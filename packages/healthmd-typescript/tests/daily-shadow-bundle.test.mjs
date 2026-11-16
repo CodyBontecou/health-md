@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { createContext, runInContext } from 'node:vm';
+import { createShadowTestPorts } from './helpers/shadow-ports.mjs';
+
+const fixtureBytes = readFileSync(new URL('./fixtures/android-frozen-native-capture-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(fixtureBytes).digest('hex'), '43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92');
+const fixture = JSON.parse(fixtureBytes);
+const bundle = readFileSync(new URL('../dist/daily-shadow-host.js', import.meta.url), 'utf8');
+const ambient = ['process', 'require', 'module', 'Buffer', 'Date', 'Intl', 'TextEncoder', 'TextDecoder',
+  'crypto', 'fetch', 'XMLHttpRequest', 'WebSocket', 'setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask'];
+function hostFactory() {
+  const globals = Object.fromEntries(ambient.map(name => [name, undefined]));
+  // Match the typed-array identity used by the injected synthetic native adapter. This grants
+  // only ECMAScript data constructors, not any Node/OS authority or ambient async scheduler.
+  Object.assign(globals, { Uint8Array, ArrayBuffer, DataView });
+  const context = createContext(globals, { codeGeneration: { strings: false, wasm: false } });
+  runInContext(bundle, context, { timeout: 2000, filename: 'daily-shadow-host.js' });
+  for (const name of ambient) assert.equal(runInContext(`typeof ${name}`, context), 'undefined', name);
+  assert.equal(typeof context.HealthMdDailyShadowHost?.create, 'function');
+  assert.deepEqual(Object.keys(context.HealthMdDailyShadowHost), ['create']);
+  return { context, create: context.HealthMdDailyShadowHost.create };
+}
+async function readExact(read, descriptor, expected) {
+  const chunks = []; const length = Number(descriptor.byteCountDecimal);
+  for (let at = 0; at < length;) {
+    const bytes = await read(String(at), Math.min(65536, length - at));
+    assert.ok(bytes.length > 0 && bytes.length <= 65536);
+    chunks.push(Buffer.from(bytes)); at += bytes.length;
+  }
+  const actual = Buffer.concat(chunks);
+  assert.equal(actual.length, length);
+  assert.equal(createHash('sha256').update(actual).digest('hex'), descriptor.sha256);
+  assert.deepEqual(actual, expected);
+}
+
+test('static bundled factory runs unchanged native captures with no Node/date/locale/encoding/network/timer ambient', async () => {
+  const { context, create } = hostFactory();
+  for (const item of fixture.cases) {
+    const native = createShadowTestPorts(); const session = create(native.ports);
+    try {
+      await session.acceptSemanticConfiguration(Buffer.from(item.semantic_configuration_utf8));
+      for (const batch of item.semantic_batches_utf8) await session.processSemanticBatch(Buffer.from(batch));
+      const semantic = await session.semanticResultDescriptor();
+      await readExact((...args) => session.readSemanticResult(...args), semantic, Buffer.from(item.semantic_result_utf8));
+      await session.acceptRenderConfiguration(Buffer.from(item.render_configuration_utf8));
+      for (const batch of item.render_batches_utf8) await session.processRenderBatch(Buffer.from(batch));
+      const header = await session.finish(); const expected = JSON.parse(item.artifact_plan_utf8);
+      assert.deepEqual({ ...header }, { schema: expected.schema, artifactPlanVersion: expected.artifact_plan_version,
+        requestId: expected.request_id, sessionId: expected.session_id, profile: expected.profile,
+        artifactCount: expected.items.length, totalByteCountDecimal: String(expected.items.reduce((sum, artifact) => sum + artifact.byte_count, 0)) });
+      assert.equal(header.artifactCount, 4);
+      for (const [index, artifact] of expected.items.entries()) {
+        const descriptor = await session.artifactDescriptor(index);
+        assert.deepEqual({ ...descriptor }, { artifactId: artifact.artifact_id, relativePath: artifact.relative_path,
+          mediaType: artifact.media_type, writeMode: artifact.write_mode, byteCountDecimal: String(artifact.byte_count), sha256: artifact.sha256 });
+        await readExact((...args) => session.readArtifact(index, ...args), descriptor, Buffer.from(artifact.content_base64, 'base64'));
+      }
+    } finally {
+      await session.dispose(); assert.equal(native.inspection().spools.length, 0);
+      assert.equal(native.inspection().hashCount, 0); await native.dispose();
+    }
+  }
+  for (const name of ambient) assert.equal(runInContext(`typeof ${name}`, context), 'undefined', name);
+});

@@ -8,7 +8,7 @@ website/docs build is required. `make test` executes the same suite locally.
 | Group | Regression boundary |
 | --- | --- |
 | Contracts | Manifest/schema/fixture/mirror validation, native metric registry and generator drift, CLI/MCP shared assets, CI deadline/result failure detection and local native coordinator queue/receipt behavior, and dependency-free synthetic clinic licensing API/authorization regressions |
-| Core | Real pure-Rust export/semantic/rollup behavior and protocol/crypto vectors, plus frozen TypeScript registry, codec and SDK-semantic producer vectors, packaged JS drift and native callback glue |
+| Core | Real pure-Rust export/semantic/rollup behavior and protocol/crypto vectors, plus frozen TypeScript registry, codec and SDK-semantic/render producer vectors, bounded shadow-session/VM tests, packaged JS drift and native callback glue |
 | CLI | Transport-neutral operation validation, normalization, scope and backend contracts in `healthmd-operations` |
 | Practice | Locked dependencies, type checking, all unit/API authorization and privacy regressions, production asset build, synthetic scanner/canary and security inventory |
 | Wake | All authentication/replay/delivery policy tests and type checks for the notification-only Worker |

@@ -1,6 +1,9 @@
 //! Private, stdin/stdout-only migration diagnostic; all domain behavior is production core code.
 
-use std::io::{self, Read, Write};
+use std::{
+    cell::Cell,
+    io::{self, Read, Write},
+};
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use healthmd_core::{
@@ -27,6 +30,10 @@ struct Step {
     json: Option<String>,
     #[serde(default)]
     cancelled: bool,
+    /// Private diagnostic only: first probe is 1; this index and later return true.
+    /// Zero also cancels the first probe. Absent preserves legacy cancelled-only bytes.
+    #[serde(default)]
+    cancel_after_probe: Option<u32>,
 }
 
 #[derive(Deserialize)]
@@ -114,6 +121,18 @@ struct Oracle {
     render: Option<RenderSession>,
 }
 
+fn cancellation_probe(step: &Step) -> impl Fn() -> bool + '_ {
+    let probes = Cell::new(0u64);
+    move || {
+        let current = probes.get().saturating_add(1);
+        probes.set(current);
+        step.cancelled
+            || step
+                .cancel_after_probe
+                .is_some_and(|threshold| current >= u64::from(threshold))
+    }
+}
+
 impl Oracle {
     fn step(&mut self, step: &Step) -> StepResult {
         if !matches!(step.op, Operation::RenderFinish) && step.json.is_none() {
@@ -136,7 +155,7 @@ impl Oracle {
                 let Some(session) = self.semantic.as_mut() else {
                     return diagnostic("oracle_state_invalid", "oracle session is unavailable");
                 };
-                match session.process_batch(json, || step.cancelled) {
+                match session.process_batch(json, cancellation_probe(step)) {
                     Ok(bytes) => {
                         let result = bytes_result(&bytes);
                         self.semantic_result = Some(bytes);
@@ -159,7 +178,7 @@ impl Oracle {
                 let Some(session) = self.render.as_mut() else {
                     return diagnostic("oracle_state_invalid", "oracle session is unavailable");
                 };
-                match session.process_batch(json, || step.cancelled) {
+                match session.process_batch(json, cancellation_probe(step)) {
                     Ok(receipt) => match serde_json::to_vec(&receipt) {
                         Ok(bytes) => bytes_result(&bytes),
                         Err(_) => {
@@ -173,7 +192,7 @@ impl Oracle {
                 let Some(session) = self.render.as_mut() else {
                     return diagnostic("oracle_state_invalid", "oracle session is unavailable");
                 };
-                match session.finish(|| step.cancelled) {
+                match session.finish(cancellation_probe(step)) {
                     Ok(plan) => match serde_json::to_vec(&plan) {
                         Ok(bytes) => bytes_result(&bytes),
                         Err(_) => {
@@ -238,6 +257,36 @@ fn main() -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn diagnostic_schedule_is_one_based_and_resets_for_each_step() {
+        let step: Step =
+            serde_json::from_str(r#"{"op":"render_finish","cancel_after_probe":3}"#).unwrap();
+        let probe = cancellation_probe(&step);
+        assert!(!probe());
+        assert!(!probe());
+        assert!(probe());
+        assert!(probe());
+        let reset = cancellation_probe(&step);
+        assert!(!reset());
+        let legacy: Step = serde_json::from_str(r#"{"op":"render_finish"}"#).unwrap();
+        let legacy_probe = cancellation_probe(&legacy);
+        assert!(!legacy_probe());
+        assert!(!legacy_probe());
+        for json in [
+            r#"{"op":"render_finish","cancel_after_probe":0}"#,
+            r#"{"op":"render_finish","cancelled":true,"cancel_after_probe":9}"#,
+        ] {
+            let immediate: Step = serde_json::from_str(json).unwrap();
+            assert!(cancellation_probe(&immediate)());
+        }
+        for json in [
+            r#"{"op":"render_finish","cancel_after_probe":-1}"#,
+            r#"{"op":"render_finish","cancel_after_probe":4294967296}"#,
+        ] {
+            assert!(serde_json::from_str::<Step>(json).is_err());
+        }
+    }
 
     #[test]
     fn strict_private_grammar_never_echoes_rejected_input() {

@@ -1,0 +1,547 @@
+import type { JsonValue, ExactScalarCodec } from '../encoding/types.js';
+import type { AndroidFrozenV4RenderDependencies, AndroidFrozenV4Renderer, OwnedSemanticResult, ShadowFinishedPlan, ShadowPlannedArtifact } from './android-frozen-v4.types.js';
+import type { CancellationProbe, Sha256Handle, SpoolHandle } from '../operations/android-frozen-daily-shadow.types.js';
+import { renderPathCollisionKey } from './unicode.js';
+import { shadowDomainPolicy } from '../generated/shadow-domain-policy.js';
+import { inventories } from '../generated/registry.js';
+import { ShapeFailure, decodeBatch, decodeConfig, nil, get, t, a, b, n, text, list, fields, strings, quote, scalarJson, type V } from './android-frozen-v4-model.js';
+import { renderFragments } from './android-frozen-v4-format.js';
+import { RenderFailure, fail, utf8, type Code } from './android-frozen-v4-errors.js';
+export { RenderFailure } from './android-frozen-v4-errors.js';
+const control = /[\u0000-\u001f\u007f-\u009f]/u;
+const reservedFM = new Set(['schema', 'schema_version', 'healthmd_schema_profile', 'date', 'type', 'raw_capture_status', 'time_context', 'unit_system', 'units']);
+const reservedJSON = new Set(['schema', 'schema_version', 'schemaProfile', 'schemaVersion', 'date', 'type', 'time_context', 'unit_system', 'units', 'raw_capture_status']);
+const profile = 'android_frozen_v4';
+const limits = {
+  config: 262144,
+  semantic: 33554432,
+  batch: 2097152,
+  artifact: 8388608,
+  total: 33554432
+};
+function small(value: string, s: ExactScalarCodec, optional = false): void {
+  if (!optional && value === '' || utf8(value, s).length > 65536 || value.includes('\0')) fail('invalid_render_batch');
+}
+function identifier(value: string, s: ExactScalarCodec): boolean {
+  return value !== '' && utf8(value, s).length <= 128 && !/[\/\\\0{}]/u.test(value) && !control.test(value);
+}
+export function validatePath(value: string, s: ExactScalarCodec): void {
+  if (!value || utf8(value, s).length > 4096 || value.startsWith('/') || value.endsWith('/') || /^[a-zA-Z]:/u.test(value) || /[\\\0{}]/u.test(value) || control.test(value) || value.split('/').some(p => !p || p === '.' || p === '..')) fail('invalid_artifact_path');
+}
+const unique = (values: readonly string[]): boolean => new Set(values).size === values.length;
+function dateParts(date: string): [number, number, number] {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(date);
+  if (!match) fail('invalid_artifact_path');
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+// Chrono 0.4.45 %Y-%m-%d accepts signed extended years, nonpadding and
+// Rust whitespace before numeric fields; trailing input remains invalid.
+// This boundary deliberately differs from semantic civil-date admission.
+function validateOwnerDate(value: string): void {
+  const space = '[\\u0009-\\u000d \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]*';
+  const match = new RegExp('^' + space + '([+-][0-9]+|[0-9]{1,4})-' + space + '([0-9]{1,2})-' + space + '([0-9]{1,2})$', 'u').exec(value);
+  if (!match || match[0] !== value) fail('invalid_render_batch');
+  const year = Number(match[1]),
+    month = Number(match[2]),
+    day = Number(match[3]);
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  if (!Number.isFinite(year) || year < -262143 || year > 262142 || month < 1 || month > 12 || day < 1 || day > days[month - 1]!) fail('invalid_render_batch');
+}
+function serial(y: number, m: number, d: number): number {
+  const year = y - (m <= 2 ? 1 : 0),
+    era = Math.floor(year / 400),
+    yoe = year - era * 400;
+  return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + Math.floor((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1 - 719468;
+}
+export function resolveTemplate(template: string, date: string): string {
+  const [y, m, d] = dateParts(date);
+  const current = serial(y, m, d),
+    weekday = ((current + 3) % 7 + 7) % 7;
+  let weekYear = y;
+  const weekOne = (year: number) => {
+    const jan4 = serial(year, 1, 4);
+    return jan4 - ((jan4 + 3) % 7 + 7) % 7;
+  };
+  if (current < weekOne(y)) weekYear--;else if (current >= weekOne(y + 1)) weekYear++;
+  const values: Record<string, string> = {
+    date,
+    year: String(y).padStart(4, '0'),
+    YR: String(y % 100).padStart(2, '0'),
+    month: String(m).padStart(2, '0'),
+    day: String(d).padStart(2, '0'),
+    weekday: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][weekday]!,
+    monthName: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1]!,
+    quarter: 'Q' + String(Math.floor((m - 1) / 3) + 1),
+    week: String(Math.floor((current - weekOne(weekYear)) / 7) + 1).padStart(2, '0'),
+    weekYear: String(weekYear).padStart(4, '0'),
+    profile
+  };
+  let result = template;
+  for (const [key, value] of Object.entries(values)) result = result.split('{' + key + '}').join(value);
+  if (/[{}]/u.test(result)) fail('invalid_artifact_path');
+  return result;
+}
+function validateTemplates(c: V, s: ExactScalarCodec): void {
+  const paths = get(c, 'paths');
+  for (const key of ['filename_template', 'folder_template']) {
+    const raw = t(paths, key);
+    if (key === 'filename_template' && !raw || utf8(raw, s).length > 4096 || /[\\\0]/u.test(raw)) fail('invalid_render_config');
+    if (raw) {
+      try {
+        const resolved = resolveTemplate(raw, '2026-07-25');
+        if (key === 'filename_template' && resolved.includes('/')) fail('invalid_render_config');
+        validatePath(resolved, s);
+      } catch (error) {
+        if (error instanceof RenderFailure) fail('invalid_render_config');
+        throw error;
+      }
+    }
+  }
+  const suffix = t(paths, 'bases_suffix');
+  if (suffix && (utf8(suffix, s).length > 256 || /[\/\\\0]/u.test(suffix))) fail('invalid_render_config');
+  for (const value of [t(paths, 'base_directory'), t(paths, 'rollup_directory'), ...fields(get(paths, 'format_folders')).map(e => text(e.value))]) if (value) {
+    if (/[{}]/u.test(value)) fail('invalid_render_config');
+    validatePath(value, s);
+  }
+}
+interface RegistryDocument {
+  registry_version: number;
+  profiles: readonly {
+    id: string;
+    profile_revision: number;
+    outputs: readonly {
+      key: string;
+      selection_id?: string;
+      selection_ids?: readonly string[];
+    }[];
+  }[];
+  metrics: readonly {
+    android: {
+      status: string;
+      selection_id?: string;
+      category_id?: string;
+    };
+  }[];
+}
+const documents = inventories as unknown as readonly {
+  sha256: string;
+  document: RegistryDocument;
+}[];
+function validateConfig(c: V, semantic: V, s: ExactScalarCodec): Map<string, Set<string>> {
+  const successor = ['apple_health_data_v11', 'android_sleep_v6'].includes(t(c, 'profile'));
+  if (n(c, 'render_input_version') !== (successor ? 2 : 1)) fail('unsupported_render_input_version');
+  if (n(c, 'artifact_plan_version') !== (successor ? 2 : 1)) fail('unsupported_artifact_plan_version');
+  const inventory = documents.find(item => item.sha256 === t(c, 'registry_sha256')),
+    raw = inventory?.document.profiles.find(p => p.id === t(c, 'profile'));
+  const retained = inventory === documents[0],
+    current = inventory === documents[1];
+  const authorityProfile = retained ? ['apple_health_data_v7', 'android_frozen_v4', 'android_analytical_v5'].includes(t(c, 'profile')) : current ? ['apple_health_data_v8', 'android_frozen_v4', 'android_analytical_v5'].includes(t(c, 'profile')) : successor;
+  const admittedRevision = authorityProfile && n(c, 'render_profile_revision') === (retained ? 1 : 2) && (n(c, 'profile_revision') === 1 || n(c, 'profile_revision') === 2 && t(c, 'profile').startsWith('apple_') && !retained);
+  if (!raw || !admittedRevision) fail('unsupported_render_profile_revision');
+  const md = get(c, 'markdown'),
+    fm = get(c, 'frontmatter');
+  if (t(c, 'schema') !== 'healthmd.render_session_config' || n(c, 'canonical_model_version') !== (successor ? 2 : 1) || inventory!.document.registry_version !== n(c, 'registry_version') || t(semantic, 'schema') !== 'healthmd.semantic_result' || n(semantic, 'canonical_model_version') !== n(c, 'canonical_model_version') || n(semantic, 'semantic_input_version') !== (successor ? 2 : 1) || t(semantic, 'registry_sha256') !== t(c, 'registry_sha256') || n(semantic, 'profile_revision') !== n(c, 'profile_revision') || t(semantic, 'session_id') !== t(c, 'session_id') || t(semantic, 'profile') !== t(c, 'profile') || t(semantic, 'state') !== 'completed' || t(c, 'locale') !== 'en-US' || !identifier(t(c, 'request_id'), s) || !identifier(t(c, 'session_id'), s) || !t(c, 'calendar_time_zone') || a(c, 'formats').length === 0 || a(c, 'formats').length > 4 || utf8(t(c, 'raw_capture_status'), s).length > 32 || n(md, 'section_header_level') === 0 || n(md, 'section_header_level') > 6 || !t(md, 'bullet') || utf8(t(md, 'bullet'), s).length > 8 || !identifier(t(fm, 'date_key'), s) || !identifier(t(fm, 'type_key'), s) || utf8(t(fm, 'type_value'), s).length > 65536 || t(fm, 'type_value').includes('\0') || fields(get(c, 'custom_frontmatter')).length > 256 || a(c, 'placeholder_frontmatter').length > 256 || a(c, 'disabled_frontmatter_keys').length > 512) fail('invalid_render_config');
+  if (!(shadowDomainPolicy.accepted_time_zone_labels as readonly string[]).includes(t(c, 'calendar_time_zone'))) fail('invalid_render_config');
+  if (a(semantic, 'rollups').length || get(c, 'rollups').kind !== 'null') fail('unsupported_render_operation');
+  if (!['complete', 'partial', 'not_requested', 'legacy_unavailable'].includes(t(c, 'raw_capture_status'))) fail('invalid_render_config');
+  if (!unique(strings(get(c, 'formats')))) fail('invalid_render_config');
+  const configured = new Set<string>();
+  for (const key of [...fields(get(c, 'custom_frontmatter')).map(e => e.key), ...strings(get(c, 'placeholder_frontmatter'))]) {
+    small(key, s);
+    if (reservedFM.has(key) || configured.has(key)) fail('invalid_render_config');
+    configured.add(key);
+  }
+  const disabled = new Set<string>();
+  for (const key of strings(get(c, 'disabled_frontmatter_keys'))) {
+    small(key, s);
+    if (reservedFM.has(key) || disabled.has(key) || configured.has(key)) fail('invalid_render_config');
+    disabled.add(key);
+  }
+  for (const e of fields(get(c, 'custom_frontmatter'))) small(text(e.value), s, true);
+  validateTemplates(c, s);
+  // The shadow operation has no remote API/destination or alternate-profile authority.
+  if (t(c, 'profile') !== profile || get(c, 'api').kind !== 'null' || t(c, 'write_mode') !== 'overwrite' || a(semantic, 'days').length !== 1) fail('host_scope_unsupported');
+  const categories = new Map<string, string>();
+  for (const m of inventory!.document.metrics) if (m.android.status === 'backed' && m.android.selection_id && m.android.category_id) {
+    const raw = m.android.category_id;
+    categories.set(m.android.selection_id, raw === 'Body Measurements' ? 'body' : ['Reproductive', 'Reproductive Health'].includes(raw) ? 'reproductive_health' : raw.toLowerCase().replace(/[^a-z0-9]+/gu, '_').replace(/^_|_$/gu, ''));
+  }
+  const output = new Map<string, Set<string>>();
+  for (const o of raw.outputs) output.set(o.key, new Set((o.selection_id ? [o.selection_id] : o.selection_ids ?? []).flatMap(id => categories.get(id) ?? [])));
+  return output;
+}
+function publicValid(v: V, s: ExactScalarCodec, depth = 0): void {
+  if (depth > 32) fail('invalid_render_batch');
+  if (v.kind === 'string') small(v.value, s);
+  if (v.kind === 'array') {
+    if (v.items.length > 4096) fail('render_limit_exceeded');
+    for (const item of v.items) publicValid(item, s, depth + 1);
+  }
+  if (v.kind === 'object') {
+    const map = new Map(fields(v).map(e => [e.key, e.value]));
+    if (map.size > 4096) fail('render_limit_exceeded');
+    for (const [key, value] of [...map].sort((a, b) => s.compareStrings(a[0], b[0]))) {
+      small(key, s);
+      publicValid(value, s, depth + 1);
+    }
+  }
+}
+function publicMatches(publicValue: V, semantic: V, s: ExactScalarCodec): boolean {
+  const kind = t(semantic, 'value_type');
+  if (kind === 'number') {
+    if (publicValue.kind !== 'number') return false;
+    const parsed = s.parseSerdeNumber(publicValue.lexeme);
+    if (!parsed) return false;
+    const expected = get(semantic, 'number'),
+      representation = t(expected, 'representation');
+    if (representation === 'binary64') {
+      const f = parsed.representation === 'binary64' ? s.binary64FromBits(parsed.bits) : Number(parsed.decimal);
+      return f !== undefined && s.binary64Bits(f) === t(expected, 'bits');
+    }
+    const decimal = t(expected, 'decimal'),
+      integer = representation === 'signed_integer' ? s.parseI64(decimal) : s.parseU64(decimal);
+    if (integer === undefined) fail('invalid_semantic_result');
+    return parsed.representation !== 'binary64' && BigInt(parsed.decimal) === integer && (representation === 'signed_integer' || integer >= 0n);
+  }
+  if (kind === 'text') return publicValue.kind === 'string' && publicValue.value === t(semantic, 'text');
+  if (kind === 'boolean') return publicValue.kind === 'boolean' && publicValue.value === b(semantic, 'boolean');
+  return publicValue.kind === 'array' && publicValue.items.length === a(semantic, 'items').length && publicValue.items.every((item, i) => item.kind === 'string' && item.value === text(a(semantic, 'items')[i]!));
+}
+async function validateOrdered(v: V, deps: AndroidFrozenV4RenderDependencies, depth = 0): Promise<void> {
+  if (depth > 64) fail('render_limit_exceeded');
+  const type = t(v, 'value_type'),
+    s = deps.scalars;
+  if (type === 'number') {
+    const decimal = t(v, 'decimal'),
+      parsed = await deps.json.parse(utf8(decimal, s), {
+        maximumBytes: 2097152,
+        yieldToHost: () => deps.ports.yieldToHost()
+      });
+    if (!parsed.ok || parsed.value.kind !== 'number' || utf8(decimal, s).length > 64) fail('invalid_render_batch');
+  } else if (type === 'string') small(t(v, 'value'), s, true);else if (type === 'array') {
+    if (a(v, 'items').length > 100000) fail('render_limit_exceeded');
+    for (const item of a(v, 'items')) await validateOrdered(item, deps, depth + 1);
+  } else if (type === 'object') {
+    const entries = a(v, 'entries');
+    if (entries.length > 4096) fail('render_limit_exceeded');
+    const keys = new Set<string>();
+    for (const entry of entries) {
+      small(t(entry, 'key'), s);
+      if (keys.has(t(entry, 'key'))) fail('invalid_render_batch');
+      keys.add(t(entry, 'key'));
+      await validateOrdered(get(entry, 'value'), deps, depth + 1);
+    }
+  }
+}
+async function validateDay(day: V, c: V, semantic: V, categories: Map<string, Set<string>>, deps: AndroidFrozenV4RenderDependencies): Promise<void> {
+  const s = deps.scalars,
+    date = t(day, 'owner_date');
+  validateOwnerDate(date);
+  const semanticDay = a(semantic, 'days').find(d => t(d, 'owner_date') === date);
+  if (!semanticDay) fail('render_presentation_mismatch');
+  if (utf8(t(day, 'title'), s).length > 65536) fail('render_limit_exceeded');
+  if (get(day, 'archive_diagnostics').kind !== 'null') fail('invalid_render_batch');
+  if (get(day, 'native_details').kind !== 'null') {
+    const docs = get(day, 'profile_documents');
+    if (get(docs, 'markdown_body').kind !== 'null' || get(docs, 'csv_rows').kind !== 'null') fail('render_presentation_mismatch');
+    fail('invalid_render_batch');
+  }
+  const accepted = new Map(a(semanticDay, 'values').map(v => [t(v, 'output_key'), get(v, 'value')]));
+  const keys = new Set<string>(),
+    ordinals = new Set<number>(),
+    frontmatter = new Set<string>();
+  for (const metric of a(day, 'metrics')) {
+    const key = t(metric, 'output_key'),
+      value = accepted.get(key),
+      path = strings(get(metric, 'json_path'));
+    if (!value || !categories.get(key)?.has(t(metric, 'category_id')) || !publicMatches(get(metric, 'public_value'), value, s) || keys.has(key) || ordinals.has(n(metric, 'ordinal')) || frontmatter.has(t(metric, 'frontmatter_key')) || reservedFM.has(t(metric, 'frontmatter_key')) || !path.length || path.length > 3) fail('render_presentation_mismatch');
+    keys.add(key);
+    ordinals.add(n(metric, 'ordinal'));
+    frontmatter.add(t(metric, 'frontmatter_key'));
+    for (const field of ['output_key', 'category_id', 'category_label', 'label', 'frontmatter_key', 'display_value']) small(t(metric, field), s);
+    small(t(metric, 'unit'), s, true);
+    if (get(metric, 'human_presentation').kind !== 'null') fail('render_presentation_mismatch');
+    for (const part of path) small(part, s);
+    if (reservedJSON.has(path[0]!)) fail('render_presentation_mismatch');
+    publicValid(get(metric, 'public_value'), s);
+  }
+  if (keys.size !== accepted.size) fail('render_presentation_mismatch');
+  const fieldKeys = new Set<string>();
+  for (const field of a(day, 'bases_frontmatter_fields')) {
+    small(t(field, 'key'), s);
+    small(t(field, 'value'), s, true);
+    if (fieldKeys.has(t(field, 'key'))) fail('invalid_render_batch');
+    fieldKeys.add(t(field, 'key'));
+  }
+  const blockKeys = new Set<string>();
+  for (const block of a(day, 'bases_frontmatter_blocks')) {
+    const key = t(block, 'key');
+    small(key, s);
+    if (blockKeys.has(key) || fieldKeys.has(key) || !a(block, 'lines').length || a(block, 'lines').length > 4096) fail('invalid_render_batch');
+    blockKeys.add(key);
+    for (const line of strings(get(block, 'lines'))) small(line, s, true);
+  }
+  for (const extension of a(day, 'extensions')) {
+    if (!b(c, 'include_platform_extensions')) fail('render_extension_not_retained');
+    const retained = a(semantic, 'retained_extensions').find(r => t(get(r, 'extension'), 'retention_token') === t(extension, 'retention_token') && t(r, 'owner_date') === date);
+    if (!retained) fail('render_extension_not_retained');
+    const expected = strings(get(get(retained, 'extension'), 'selection_ids')),
+      selection = strings(get(extension, 'selection_ids'));
+    if (!unique(selection) || selection.length !== expected.length || selection.some(id => !expected.includes(id))) fail('render_extension_selection_invalid');
+    fail('host_scope_unsupported');
+  }
+  if (a(day, 'individual_entries').length || get(day, 'daily_note').kind !== 'null') fail('host_scope_unsupported');
+  const docs = get(day, 'profile_documents'),
+    supplied = strings(get(docs, 'semantic_output_keys')),
+    has = ['markdown_body', 'csv_rows', 'json_root'].some(k => get(docs, k).kind !== 'null');
+  if (has ? !unique(supplied) || supplied.length !== accepted.size || supplied.some(k => !accepted.has(k)) : supplied.length !== 0) fail('render_presentation_mismatch');
+  const markdown = get(docs, 'markdown_body');
+  if (markdown.kind !== 'null') {
+    if (a(markdown, 'lines').length > 16384) fail('render_limit_exceeded');
+    for (const line of strings(get(markdown, 'lines'))) small(line, s, true);
+  }
+  const csv = get(docs, 'csv_rows');
+  if (csv.kind !== 'null') {
+    if (list(csv).length > 100000) fail('render_limit_exceeded');
+    for (const row of list(csv)) {
+      if (![5, 6].includes(a(row, 'cells').length)) fail('invalid_render_batch');
+      for (const cell of strings(get(row, 'cells'))) small(cell, s, true);
+    }
+  }
+  const json = get(docs, 'json_root');
+  if (json.kind !== 'null') await validateOrdered(json, deps);
+}
+async function parse(bytes: Uint8Array, max: number, deps: AndroidFrozenV4RenderDependencies, code: Code): Promise<V> {
+  const result = await deps.json.parse(bytes, {
+    maximumBytes: max,
+    yieldToHost: () => deps.ports.yieldToHost()
+  });
+  if (!result.ok) fail(code);
+  return result.value;
+}
+function path(c: V, day: V, format: string, s: ExactScalarCodec): string {
+  const p = get(c, 'paths'),
+    folders = get(p, 'format_folders');
+  let name = resolveTemplate(t(p, 'filename_template'), t(day, 'owner_date'));
+  if (!name || name.includes('/')) fail('invalid_artifact_path');
+  if (format === 'obsidian_bases' && strings(get(c, 'formats')).includes('markdown') && t(folders, format) === t(folders, 'markdown')) name += t(p, 'bases_suffix');
+  name += '.' + {
+    markdown: 'md',
+    obsidian_bases: 'md',
+    json: 'json',
+    csv: 'csv'
+  }[format];
+  const result = [t(p, 'base_directory'), t(folders, format), resolveTemplate(t(p, 'folder_template'), t(day, 'owner_date')), name].filter(Boolean).join('/');
+  validatePath(result, s);
+  return result;
+}
+export async function createAndroidFrozenV4Renderer(configBytes: Uint8Array, owned: OwnedSemanticResult, deps: AndroidFrozenV4RenderDependencies): Promise<AndroidFrozenV4Renderer> {
+  if (configBytes.byteLength > limits.config) fail('render_config_too_large');
+  if (BigInt(owned.descriptor.byteCountDecimal) > BigInt(limits.semantic)) fail('semantic_result_too_large');
+  let config: V;
+  try {
+    config = decodeConfig(await parse(new Uint8Array(configBytes), limits.config, deps, 'invalid_render_config'));
+  } catch (error) {
+    if (error instanceof ShapeFailure) fail('invalid_render_config');
+    throw error;
+  }
+  const semantic = owned.value,
+    categories = validateConfig(config, semantic, deps.scalars);
+  if (t(config, 'calendar_time_zone') !== owned.calendarTimeZone) fail('host_scope_unsupported');
+  let next = 0,
+    final = false,
+    acceptedBytes = 0,
+    terminal = false,
+    disposed = false;
+  let days = new Map<string, V>();
+  let frontier: Promise<void> = Promise.resolve();
+  const spools = new Set<SpoolHandle>(),
+    hashes = new Set<Sha256Handle>();
+  const cleanup = async () => {
+    let first: unknown;
+    for (const handle of [...hashes]) {
+      try {
+        await deps.ports.sha256.discard(handle);
+        hashes.delete(handle);
+      } catch (error) {
+        first ??= error;
+      }
+    }
+    for (const handle of [...spools]) {
+      try {
+        await deps.ports.spool.drop(handle);
+        spools.delete(handle);
+      } catch (error) {
+        first ??= error;
+      }
+    }
+    if (first !== undefined) throw first;
+  };
+  const check = (cancel: CancellationProbe) => {
+    if (disposed || terminal) fail('render_session_terminal');
+    if (cancel.isCancelled()) {
+      terminal = true;
+      fail('render_cancelled');
+    }
+  };
+  const serialize = <T,>(op: () => Promise<T>): Promise<T> => {
+    const task = frontier.then(op);
+    frontier = task.then(() => {}, () => {});
+    return task;
+  };
+  return {
+    processBatch(bytes, cancellation) {
+      const size = bytes.byteLength,
+        ownedBytes = size <= limits.batch ? new Uint8Array(bytes) : new Uint8Array(0);
+      return serialize(async () => {
+        check(cancellation);
+        if (size > limits.batch) fail('render_batch_too_large');
+        let batch: V;
+        try {
+          batch = decodeBatch(await parse(ownedBytes, limits.batch, deps, 'invalid_render_batch'));
+        } catch (error) {
+          if (error instanceof ShapeFailure) fail('invalid_render_batch');
+          throw error;
+        }
+        if (t(batch, 'schema') !== 'healthmd.render_input' || n(batch, 'render_input_version') !== n(config, 'render_input_version') || t(batch, 'session_id') !== t(config, 'session_id') || n(batch, 'batch_index') !== next || final || a(batch, 'days').length > 400) fail('render_sequence_invalid');
+        const facts = a(batch, 'days').reduce((sum, d) => sum + a(d, 'metrics').length + a(d, 'extensions').length + (get(d, 'native_details').kind === 'null' ? 0 : a(get(d, 'native_details'), 'csv_rows').length + a(get(d, 'native_details'), 'markdown_blocks').length + a(get(d, 'native_details'), 'bases_frontmatter_blocks').length + [...a(get(d, 'native_details'), 'markdown_blocks'), ...a(get(d, 'native_details'), 'bases_frontmatter_blocks')].reduce((n, b) => n + a(b, 'lines').length, 0)), 0);
+        if (facts > 4096 || acceptedBytes + size > limits.semantic) fail('render_limit_exceeded');
+        const staged = new Map(days);
+        for (const day of a(batch, 'days')) {
+          await deps.ports.yieldToHost();
+          check(cancellation);
+          await validateDay(day, config, semantic, categories, deps);
+          if (staged.has(t(day, 'owner_date'))) fail('render_sequence_invalid');
+          staged.set(t(day, 'owner_date'), day);
+        }
+        if (staged.size > 10000) fail('render_limit_exceeded');
+        days = staged;
+        acceptedBytes += size;
+        next++;
+        final = b(batch, 'final_batch');
+        const receipt = `{"next_batch_index":${next},"days_accepted":${a(batch, 'days').length},"facts_accepted":${facts},"final_batch":${final}}`;
+        return {
+          bytes: utf8(receipt, deps.scalars),
+          nextBatchIndex: next,
+          finalBatchAccepted: final
+        };
+      });
+    },
+    finish(cancellation) {
+      return serialize(async () => {
+        check(cancellation);
+        if (!final || days.size !== a(semantic, 'days').length || a(semantic, 'days').some(d => !days.has(t(d, 'owner_date')))) fail('render_sequence_invalid');
+        const artifacts: ShadowPlannedArtifact[] = [],
+          exact = new Set<string>(),
+          portable = new Set<string>();
+        let total = 0;
+        try {
+          for (const day of [...days.values()].sort((a, b) => deps.scalars.compareStrings(t(a, 'owner_date'), t(b, 'owner_date')))) {
+            await deps.ports.yieldToHost();
+            check(cancellation);
+            for (const format of ['markdown', 'obsidian_bases', 'json', 'csv'].filter(f => strings(get(config, 'formats')).includes(f))) {
+              // Render first, then validate path, exactly as the incumbent's plan builder.
+              const hash = await deps.ports.sha256.create();
+              hashes.add(hash);
+              const spool = await deps.ports.spool.begin('artifact', String(limits.artifact));
+              spools.add(spool);
+              let count = 0,
+                oversized = false;
+              for (const fragment of renderFragments(config, day, format, deps.scalars)) {
+                // Fragment producers bound scalar/line sizes; split strings before UTF-8 encoding,
+                // preserving surrogate pairs and limiting transient encoded output to one chunk.
+                let at = 0;
+                while (at < fragment.length) {
+                  let end = Math.min(at + 16384, fragment.length);
+                  if (end < fragment.length && fragment.charCodeAt(end - 1) >= 0xd800 && fragment.charCodeAt(end - 1) <= 0xdbff) end--;
+                  const chunk = utf8(fragment.slice(at, end), deps.scalars);
+                  at = end;
+                  if (count + chunk.length > limits.artifact) oversized = true;
+                  if (!oversized) {
+                    await deps.ports.spool.append(spool, String(count), chunk);
+                    await deps.ports.sha256.update(hash, chunk);
+                  }
+                  count += chunk.length;
+                  await deps.ports.yieldToHost();
+                }
+              }
+              const relativePath = path(config, day, format, deps.scalars),
+                mediaType = {
+                  markdown: 'text/markdown; charset=utf-8',
+                  obsidian_bases: 'text/markdown; charset=utf-8',
+                  json: 'application/json',
+                  csv: 'text/csv; charset=utf-8'
+                }[format]!;
+              if (oversized) fail('artifact_too_large');
+              if (artifacts.length >= 4096) fail('artifact_limit_exceeded');
+              if (total + count > limits.total) fail('inline_output_too_large');
+              const collision = renderPathCollisionKey(relativePath);
+              if (collision === undefined) fail('invalid_artifact_path');
+              if (exact.has(relativePath) || portable.has(collision)) fail('artifact_path_collision');
+              exact.add(relativePath);
+              portable.add(collision);
+              const sha256 = await deps.ports.sha256.finish(hash);
+              if (!/^[a-f0-9]{64}$/u.test(sha256)) throw new Error('shadow host output is invalid');
+              hashes.delete(hash);
+              const identity = await deps.ports.sha256.create();
+              hashes.add(identity);
+              await deps.ports.sha256.update(identity, utf8('healthmd.artifact_id.v1\0', deps.scalars));
+              for (const value of [t(config, 'request_id'), t(config, 'session_id'), profile, relativePath, mediaType, 'overwrite', sha256]) {
+                const bytes = utf8(value, deps.scalars),
+                  length = new Uint8Array(8);
+                let raw = BigInt(bytes.length);
+                for (let i = 7; i >= 0; i--) {
+                  length[i] = Number(raw & 255n);
+                  raw >>= 8n;
+                }
+                await deps.ports.sha256.update(identity, length);
+                await deps.ports.sha256.update(identity, bytes);
+              }
+              const artifactId = await deps.ports.sha256.finish(identity);
+              if (!/^[a-f0-9]{64}$/u.test(artifactId)) throw new Error('shadow host output is invalid');
+              hashes.delete(identity);
+              const descriptor = {
+                artifactId,
+                relativePath,
+                mediaType,
+                writeMode: 'overwrite' as const,
+                byteCountDecimal: String(count),
+                sha256
+              };
+              await deps.ports.spool.seal(spool, descriptor);
+              artifacts.push({
+                descriptor,
+                storage: spool
+              });
+              total += count;
+            }
+          }
+          terminal = true;
+          return {
+            header: {
+              schema: 'healthmd.artifact_plan',
+              artifactPlanVersion: 1,
+              requestId: t(config, 'request_id'),
+              sessionId: t(config, 'session_id'),
+              profile,
+              artifactCount: artifacts.length,
+              totalByteCountDecimal: String(total)
+            },
+            artifacts
+          } satisfies ShadowFinishedPlan;
+        } catch (error) {
+          try {
+            await cleanup();
+          } catch {/* Preserve the owning failure; dispose retries retained handles. */}
+          throw error;
+        }
+      });
+    },
+    async dispose() {
+      disposed = true;
+      await frontier;
+      await cleanup();
+    }
+  };
+}

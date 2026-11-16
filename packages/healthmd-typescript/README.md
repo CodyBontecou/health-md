@@ -31,9 +31,20 @@ cd packages/healthmd-core-rust
 cargo build -p healthmd-core --example migration_daily_shadow_oracle --example migration_unicode_oracle --locked --offline
 ```
 
-The codec modules are shadow prerequisites. They do not switch export authority.
+The private `createAndroidFrozenDailyShadowSession` candidate composes its own SDK
+semantic result with the Android frozen-v4 renderer. Its admitted slice is one day,
+local overwrite, with Markdown, Bases, JSON and CSV. Bounded native SHA-256 and
+in-memory spool capabilities are injected; it receives no destination, credential,
+health SDK or persisted job authority. The independent `dist/daily-shadow-host.js`
+bundle exposes `HealthMdDailyShadowHost.create(ports)` and preserves the registry
+bundle separately. Exact artifact bytes and lifecycle failures are tested against
+unchanged Kotlin captures and Rust oracle results. Restricted VM tests qualify
+portable execution only; native Hermes export integration remains pending.
+
+These shadow modules do not switch export authority.
 `npm test` runs their live Rust comparisons. The portable CI group explicitly uses
-`HEALTHMD_ENCODING_FROZEN_ONLY=1` and `HEALTHMD_SEMANTIC_FROZEN_ONLY=1` for immutable
+`HEALTHMD_ENCODING_FROZEN_ONLY=1`, `HEALTHMD_SEMANTIC_FROZEN_ONLY=1` and
+`HEALTHMD_RENDERER_FROZEN_ONLY=1` for immutable
 byte vectors, actual Kotlin capture inputs, grammar, UTF-8, integers and bounded
 chunks. Live subprocess comparisons are visibly skipped in that group.
 Full Unicode scalar and cross-string qualification is explicit:

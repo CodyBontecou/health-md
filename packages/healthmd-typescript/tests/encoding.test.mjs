@@ -31,7 +31,7 @@ async function roundtrip(input, maximumBytes = 2 * 1024 * 1024) {
 }
 function rust(inputs) {
   const source = new URL('../../healthmd-core-rust/crates/healthmd-core/examples/migration_daily_shadow_oracle.rs', import.meta.url);
-  assert.equal(sha256(readFileSync(source)), 'ef7ebe03584b8208ebaae09cc6a96b31c1e84542d29cda9f7e62e0e2681655ec', 'Oracle source must match its characterization receipt');
+  assert.equal(sha256(readFileSync(source)), '67c249c3dea41c73ec685b942e716bd4a16a40c760fdf0b5ab2feec59dbd5812', 'Oracle source must match its characterization receipt (optional probe schedule; legacy vectors unchanged)');
   const binary = fileURLToPath(new URL('../../healthmd-core-rust/target/debug/examples/migration_daily_shadow_oracle', import.meta.url));
   const run = spawnSync(binary, [], { input: JSON.stringify({ steps: inputs.map(json => ({ op: 'json_roundtrip', json })) }),
     encoding: 'utf8', timeout: 30_000, maxBuffer: 32 * 1024 * 1024 });
