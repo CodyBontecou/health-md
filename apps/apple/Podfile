@@ -69,4 +69,5 @@ post_install do |installer|
       definitions += ['$(inherited)', 'RCT_DEV=0', 'RCT_DEV_MENU=0', 'RCT_ENABLE_INSPECTOR=0', 'HERMES_ENABLE_DEBUGGER=0']
       config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] = definitions.uniq
   end
+  healthmd_remove_duplicate_synthetic_host_linkage(installer)
 end

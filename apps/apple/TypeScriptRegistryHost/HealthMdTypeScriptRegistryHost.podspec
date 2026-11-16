@@ -18,14 +18,22 @@ Pod::Spec.new do |s|
   s.dependency 'ReactAppDependencyProvider', '0.86.3'
   install_modules_dependencies(s)
 
-# Candidate additions inside Pod::Spec.new. Main integration owner applies after current build.
-# Paths assume HostConformance/ is copied under apps/apple/TypeScriptRegistryHost.
+# Synthetic test application only; it never enters the production HealthMd lifecycle.
 s.app_spec 'ConformanceHost' do |app|
   app.source_files = 'HostConformance/App/main.m'
   # The custom host's parent-pod dependency supplies the signed main-bundle JS
   # through CocoaPods' resource phase; listing it here would copy it twice.
   app.info_plist = {
-    'NSAppTransportSecurity' => { 'NSAllowsArbitraryLoads' => false }
+    'NSAppTransportSecurity' => { 'NSAllowsArbitraryLoads' => false },
+    'UIApplicationSceneManifest' => {
+      'UIApplicationSupportsMultipleScenes' => false,
+      'UISceneConfigurations' => {
+        'UIWindowSceneSessionRoleApplication' => [{
+          'UISceneConfigurationName' => 'RegistryConformance',
+          'UISceneDelegateClassName' => 'HMDRegistryConformanceSceneDelegate'
+        }]
+      }
+    }
   }
   app.scheme = { :build_configurations => { 'Run' => 'Debug-iOS', 'Test' => 'Debug-iOS' } }
 end
