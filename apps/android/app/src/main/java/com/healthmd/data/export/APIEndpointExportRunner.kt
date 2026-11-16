@@ -2,6 +2,7 @@ package com.healthmd.data.export
 
 import com.healthmd.data.health.isLikelyHealthConnectRateLimit
 import com.healthmd.data.isHealthConnectRateLimit
+import com.healthmd.domain.exportengine.APITypeScriptShadowObserver
 import com.healthmd.domain.exportengine.APIExportEnginePolicyResolver
 import com.healthmd.domain.exportengine.APIExportIdSource
 import com.healthmd.domain.exportengine.APIExportNativePlanBuilder
@@ -159,6 +160,7 @@ class APIEndpointExportRunner private constructor(
     private val maxEncodedBytes: ULong,
     private val nonLegacyUploadAttempts: Int,
     private val operationStore: APIExportOperationStore?,
+    private val typeScriptShadowObserver: APITypeScriptShadowObserver? = null,
 ) {
     /** Source-compatible constructor for focused tests and non-Dagger callers. */
     constructor(
@@ -184,6 +186,7 @@ class APIEndpointExportRunner private constructor(
         maxEncodedBytes = FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_BYTES,
         nonLegacyUploadAttempts = DEFAULT_NON_LEGACY_UPLOAD_ATTEMPTS,
         operationStore = null,
+        typeScriptShadowObserver = null,
     )
 
     private var nativeDetailService: RawSnapshotService? = null
@@ -216,6 +219,7 @@ class APIEndpointExportRunner private constructor(
         maxEncodedBytes = FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_BYTES,
         nonLegacyUploadAttempts = DEFAULT_NON_LEGACY_UPLOAD_ATTEMPTS,
         operationStore = operationStore,
+        typeScriptShadowObserver = null,
     ) {
         nativeDetailService = rawSnapshotService
     }
@@ -239,6 +243,7 @@ class APIEndpointExportRunner private constructor(
         nonLegacyUploadAttempts: Int = DEFAULT_NON_LEGACY_UPLOAD_ATTEMPTS,
         operationStore: APIExportOperationStore? = null,
         @Suppress("UNUSED_PARAMETER") testSeam: Unit = Unit,
+        typeScriptShadowObserver: APITypeScriptShadowObserver? = null,
     ) : this(
         captureSource = captureSource,
         envelopeBuilder = envelopeBuilder,
@@ -256,6 +261,7 @@ class APIEndpointExportRunner private constructor(
         maxEncodedBytes = maxEncodedBytes,
         nonLegacyUploadAttempts = nonLegacyUploadAttempts,
         operationStore = operationStore,
+        typeScriptShadowObserver = typeScriptShadowObserver,
     )
 
     suspend fun exportDates(
@@ -400,6 +406,7 @@ class APIEndpointExportRunner private constructor(
             return preparationFailure(normalizedDates)
         }
 
+        observePreparedPlanSafely(request, prepared)
         if (durableOperationId != null) {
             val store = operationStore ?: return preparationFailure(normalizedDates)
             val durable = try {
@@ -531,6 +538,7 @@ class APIEndpointExportRunner private constructor(
             rethrowCancellationOrFatal(error)
             return preparationFailurePreview(normalizedDates, attemptedDates.first())
         }
+        observePreparedPlanSafely(request, prepared)
         val days = validated.scopedBodies.map { (body, bodyDates) ->
             ExportPreviewDay(
                 date = bodyDates.first(),
@@ -689,6 +697,20 @@ class APIEndpointExportRunner private constructor(
         )
     }
 
+    private suspend fun observePreparedPlanSafely(request: FrozenAPIExportRequest, prepared: PreparedAPIPlan) {
+        val observer = typeScriptShadowObserver ?: return
+        val incumbent = prepared.observerPlan ?: return
+        coroutineContext.ensureActive()
+        try {
+            observer.observe(request, incumbent)
+        } catch (error: Throwable) {
+            if (error.isFatalExportEngineFailure()) throw error
+            // A diagnostic child's CancellationException cannot cancel a still-active operation.
+            coroutineContext.ensureActive()
+        }
+        coroutineContext.ensureActive()
+    }
+
     private suspend fun prepare(request: FrozenAPIExportRequest): PreparedAPIPlan? {
         if (request.mode == ExportEngineMode.legacy) {
             val payload = try {
@@ -746,6 +768,7 @@ class APIEndpointExportRunner private constructor(
                 return PreparedAPIPlan.fromArtifactPlan(
                     ExportEngineMode.shadow,
                     checkNotNull(nativePlan) { "shadow native API plan was not captured" },
+                    retainForObserver = typeScriptShadowObserver != null,
                 )
             }
             // Rust authority fails closed before any HTTP side effect. There is no legacy fallback.
@@ -754,7 +777,9 @@ class APIEndpointExportRunner private constructor(
 
         return when (request.mode) {
             ExportEngineMode.legacy -> null
-            ExportEngineMode.rust -> PreparedAPIPlan.fromArtifactPlan(request.mode, rust.plan)
+            ExportEngineMode.rust -> PreparedAPIPlan.fromArtifactPlan(
+                request.mode, rust.plan, retainForObserver = typeScriptShadowObserver != null,
+            )
             ExportEngineMode.shadow -> {
                 val shadowNativePlan = checkNotNull(nativePlan) {
                     "shadow native API plan was not captured"
@@ -767,7 +792,9 @@ class APIEndpointExportRunner private constructor(
                         comparison = comparator.compare(shadowNativePlan, rust.plan),
                     ),
                 )
-                PreparedAPIPlan.fromArtifactPlan(request.mode, shadowNativePlan)
+                PreparedAPIPlan.fromArtifactPlan(
+                    request.mode, shadowNativePlan, retainForObserver = typeScriptShadowObserver != null,
+                )
             }
         }
     }
@@ -1207,6 +1234,7 @@ class APIEndpointExportRunner private constructor(
     private class PreparedAPIPlan(
         val mode: ExportEngineMode,
         bodies: List<PreparedAPIBody>,
+        val observerPlan: ExportArtifactPlan? = null,
     ) {
         val bodies: List<PreparedAPIBody> = Collections.unmodifiableList(bodies.toList())
 
@@ -1218,11 +1246,13 @@ class APIEndpointExportRunner private constructor(
             fun fromArtifactPlan(
                 mode: ExportEngineMode,
                 plan: ExportArtifactPlan,
+                retainForObserver: Boolean = false,
             ): PreparedAPIPlan = PreparedAPIPlan(
                 mode = mode,
                 bodies = plan.items.map { item ->
                     PreparedAPIBody(item.relativePath, item.content)
                 },
+                observerPlan = plan.takeIf { retainForObserver },
             )
         }
     }
