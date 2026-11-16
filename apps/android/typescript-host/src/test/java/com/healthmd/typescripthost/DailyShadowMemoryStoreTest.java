@@ -251,6 +251,106 @@ public final class DailyShadowMemoryStoreTest {
         }
     }
 
+    @Test public void successfulSealReleasesOnlyUnusedReservationAndAllowsMoreThanFourTinyArtifacts() throws Exception {
+        try (DailyShadowMemoryStore store = new DailyShadowMemoryStore()) {
+            List<String> sealed = new ArrayList<>();
+            for (int i = 0; i < 12; i++) {
+                String handle = store.beginSpool("artifact", "8388608");
+                store.appendSpool(handle, "0", bytes("abc"));
+                store.sealSpool(handle, "3", ABC);
+                sealed.add(handle);
+                assertEquals(3L * sealed.size(), counter(store, "reservedBytes"));
+                assertEquals(3L * sealed.size(), counter(store, "reservedArtifactBytes"));
+                assertEquals(3L, retainedBytes(store, handle));
+                expect("host_sequence_invalid", () -> store.appendSpool(handle, "3", bytes("x")));
+            }
+            String dropped = sealed.remove(0);
+            store.dropSpool(dropped);
+            long afterDrop = 3L * sealed.size();
+            expect("host_sequence_invalid", () -> store.dropSpool(dropped));
+            assertEquals(afterDrop, counter(store, "reservedBytes"));
+            assertEquals(afterDrop, counter(store, "reservedArtifactBytes"));
+            for (String handle : sealed) store.dropSpool(handle);
+            assertEquals(0L, counter(store, "reservedBytes"));
+            assertEquals(0L, counter(store, "reservedArtifactBytes"));
+        }
+    }
+
+    @Test public void failedAndRepeatedSealsCannotReleaseReservationsOrAlterRetainedBytes() throws Exception {
+        try (DailyShadowMemoryStore store = new DailyShadowMemoryStore()) {
+            String handle = store.beginSpool("artifact", "8388608");
+            store.appendSpool(handle, "0", bytes("abc"));
+            List<String> unfinished = new ArrayList<>();
+            for (int i = 0; i < 3; i++) unfinished.add(store.beginSpool("artifact", "8388608"));
+            long before = counter(store, "reservedArtifactBytes");
+            for (String[] bad : new String[][] {{"2", ABC}, {"3", EMPTY}, {"3", ABC.toUpperCase(java.util.Locale.ROOT)}}) {
+                expect("host_digest_mismatch", () -> store.sealSpool(handle, bad[0], bad[1]));
+                assertEquals(before, counter(store, "reservedBytes"));
+                assertEquals(before, counter(store, "reservedArtifactBytes"));
+                assertEquals(65_536L, retainedBytes(store, handle));
+                expect("host_limit_exceeded", () -> store.beginSpool("artifact", "1"));
+            }
+            store.sealSpool(handle, "3", ABC);
+            long after = 3L * 8_388_608L + 3L;
+            expect("host_sequence_invalid", () -> store.sealSpool(handle, "3", ABC));
+            assertEquals(after, counter(store, "reservedBytes"));
+            assertEquals(after, counter(store, "reservedArtifactBytes"));
+            assertArrayEquals(bytes("abc"), store.readSpool(handle, "0", 3));
+            String admitted = store.beginSpool("artifact", "8388605");
+            expect("host_limit_exceeded", () -> store.beginSpool("artifact", "1"));
+            store.dropSpool(admitted);
+            store.dropSpool(handle);
+            assertEquals(3L * 8_388_608L, counter(store, "reservedArtifactBytes"));
+            for (String pending : unfinished) store.dropSpool(pending);
+            assertEquals(0L, counter(store, "reservedBytes"));
+        }
+    }
+
+    @Test public void sealedFinalPageAndZeroByteSpoolsRetainExactlyTheirChargedBytes() throws Exception {
+        try (DailyShadowMemoryStore store = new DailyShadowMemoryStore()) {
+            String handle = store.beginSpool("semantic_result", "33554432");
+            byte[] first = new byte[65_536];
+            Arrays.fill(first, (byte) 17);
+            byte[] tail = bytes("abcdefg");
+            store.appendSpool(handle, "0", first);
+            store.appendSpool(handle, "65536", tail);
+            assertEquals(131_072L, retainedBytes(store, handle));
+            byte[] expected = Arrays.copyOf(first, first.length + tail.length);
+            System.arraycopy(tail, 0, expected, first.length, tail.length);
+            store.sealSpool(handle, Integer.toString(expected.length), digest(expected));
+            assertEquals(expected.length, retainedBytes(store, handle));
+            assertEquals(expected.length, counter(store, "reservedBytes"));
+            assertArrayEquals(tail, store.readSpool(handle, "65536", 65_536));
+            String empty = store.beginSpool("artifact", "8388608");
+            store.sealSpool(empty, "0", EMPTY);
+            assertEquals(0L, retainedBytes(store, empty));
+            assertEquals(0L, counter(store, "reservedArtifactBytes"));
+            assertEquals(expected.length, counter(store, "reservedBytes"));
+            store.dropSpool(empty);
+            store.dropSpool(handle);
+            assertEquals(0L, counter(store, "reservedBytes"));
+        }
+    }
+
+    private static long counter(DailyShadowMemoryStore store, String name) throws Exception {
+        var field = DailyShadowMemoryStore.class.getDeclaredField(name);
+        field.setAccessible(true);
+        return field.getLong(store);
+    }
+    private static long retainedBytes(DailyShadowMemoryStore store, String handle) throws Exception {
+        var field = DailyShadowMemoryStore.class.getDeclaredField("spools");
+        field.setAccessible(true);
+        Object spool = ((Map<?, ?>) field.get(store)).get(handle);
+        var pages = spool.getClass().getDeclaredField("pages");
+        pages.setAccessible(true);
+        long bytes = 0;
+        for (Object page : (List<?>) pages.get(spool)) bytes += ((byte[]) page).length;
+        var reserved = spool.getClass().getDeclaredField("reservedBytes");
+        reserved.setAccessible(true);
+        assertTrue(bytes <= reserved.getLong(spool));
+        return bytes;
+    }
+
     private static byte[] bytes(String value) { return value.getBytes(StandardCharsets.UTF_8); }
     private static String digest(byte[] bytes) throws Exception {
         StringBuilder result = new StringBuilder();

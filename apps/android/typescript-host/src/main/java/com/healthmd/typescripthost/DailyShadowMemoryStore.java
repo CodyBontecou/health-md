@@ -141,6 +141,22 @@ public final class DailyShadowMemoryStore implements AutoCloseable {
             remaining -= count;
         }
         if (!hex(digest.digest()).equals(expectedSha256)) throw failure("host_digest_mismatch");
+        // A verified immutable spool no longer needs its unused append allowance. Trim the
+        // retained allocation first so reducing the reservation cannot undercount live pages.
+        if (!spool.pages.isEmpty()) {
+            int last = spool.pages.size() - 1;
+            byte[] page = spool.pages.get(last);
+            int used = (int) (spool.byteCount - (long) last * MAX_CHUNK_BYTES);
+            if (used < page.length) {
+                byte[] trimmed = Arrays.copyOf(page, used);
+                spool.pages.set(last, trimmed);
+                Arrays.fill(page, (byte) 0);
+            }
+        }
+        long released = spool.reservedBytes - spool.byteCount;
+        reservedBytes -= released;
+        if (spool.artifact) reservedArtifactBytes -= released;
+        spool.reservedBytes = spool.byteCount;
         spool.sealed = true;
     }
 
@@ -171,8 +187,8 @@ public final class DailyShadowMemoryStore implements AutoCloseable {
         Spool spool = ownSpool(handle);
         wipe(spool);
         spools.remove(handle);
-        reservedBytes -= spool.maximumBytes;
-        if (spool.artifact) reservedArtifactBytes -= spool.maximumBytes;
+        reservedBytes -= spool.reservedBytes;
+        if (spool.artifact) reservedArtifactBytes -= spool.reservedBytes;
     }
 
     /** Idempotent; it releases only this instance's resources and invalidates all its handles. */
@@ -287,12 +303,14 @@ public final class DailyShadowMemoryStore implements AutoCloseable {
 
     private static final class Spool {
         final long maximumBytes;
+        long reservedBytes;
         final boolean artifact;
         final ArrayList<byte[]> pages = new ArrayList<>();
         long byteCount;
         boolean sealed;
         Spool(long maximumBytes, boolean artifact) {
             this.maximumBytes = maximumBytes;
+            this.reservedBytes = maximumBytes;
             this.artifact = artifact;
         }
     }
