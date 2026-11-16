@@ -49,6 +49,7 @@ public final class HealthMdRegistryHost implements AutoCloseable {
     private static boolean initialized;
     private final Context context;
     private final Object executionLock = new Object();
+    private final Object lifetimeLock = new Object();
     private final AtomicBoolean disposed = new AtomicBoolean();
     private final AtomicReference<ReactHost> host = new AtomicReference<>();
     private final AtomicReference<Pending> pending = new AtomicReference<>();
@@ -74,7 +75,7 @@ public final class HealthMdRegistryHost implements AutoCloseable {
             pending.set(operation);
             try {
                 ReactHost instance = getOrCreateHost();
-                TaskInterface<Void> startup = instance.start();
+                TaskInterface<Void> startup = RuntimeStartGate.submit(lifetimeLock, disposed::get, instance::start);
                 StartupTaskAwaiter.Result started = StartupTaskAwaiter.await(
                         startup, disposed::get, WAIT_SECONDS, TimeUnit.SECONDS);
                 if (started == StartupTaskAwaiter.Result.DISPOSED) {
@@ -92,6 +93,9 @@ public final class HealthMdRegistryHost implements AutoCloseable {
                 if (callable == null) throw new HostException("host_unavailable");
                 callable.execute(operation.token, requestJSON);
                 return operation.result.get(WAIT_SECONDS, TimeUnit.SECONDS);
+            } catch (RuntimeStartGate.Closed error) {
+                discardHost();
+                throw new HostException("host_disposed");
             } catch (HostException error) {
                 discardHost();
                 throw error;
@@ -146,7 +150,7 @@ public final class HealthMdRegistryHost implements AutoCloseable {
         return created;
     }
 
-    private static synchronized void initializeRuntime(Context context) throws Exception {
+    static synchronized void initializeRuntime(Context context) throws Exception {
         if (!initialized) {
             SoLoader.init(context, OpenSourceMergedSoMapping.INSTANCE);
             DefaultNewArchitectureEntryPoint.load();
@@ -159,12 +163,14 @@ public final class HealthMdRegistryHost implements AutoCloseable {
     }
 
     private void discardHost() {
-        ReactHost existing = host.getAndSet(null);
-        if (existing != null) {
-            try {
-                existing.destroy("registry host operation ended", null);
-            } catch (Exception | LinkageError ignored) {
-                // The failed instance is never reused. Preserve the original fixed operation error.
+        synchronized (lifetimeLock) {
+            ReactHost existing = host.getAndSet(null);
+            if (existing != null) {
+                try {
+                    existing.destroy("registry host operation ended", null);
+                } catch (Exception | LinkageError ignored) {
+                    // The failed instance is never reused. Preserve the original fixed operation error.
+                }
             }
         }
     }

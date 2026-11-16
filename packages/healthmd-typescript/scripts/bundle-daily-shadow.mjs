@@ -41,8 +41,9 @@ try {
       source + '\nreturn Object.freeze(exports);\n})();\n');
   }
   visit('operations/android-frozen-daily-shadow.js');
+  visit('operations/daily-shadow-control.js');
   writeFileSync(join(packageRoot, 'dist/daily-shadow-host.js'),
     'globalThis.HealthMdDailyShadowHost = (() => {\n"use strict";\nconst modules = Object.create(null);\n' +
     [...modules.values()].join('') +
-    '\nreturn Object.freeze({create: modules["operations/android-frozen-daily-shadow.js"].createAndroidFrozenDailyShadowSession});\n})();\n');
+    '\nreturn Object.freeze({create: modules["operations/android-frozen-daily-shadow.js"].createAndroidFrozenDailyShadowSession, createControl: modules["operations/daily-shadow-control.js"].createDailyShadowControl});\n})();\n');
 } finally { rmSync(scratch, { recursive: true, force: true }); }

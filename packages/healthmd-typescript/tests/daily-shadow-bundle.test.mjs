@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createContext, runInContext } from 'node:vm';
 import { createShadowTestPorts } from './helpers/shadow-ports.mjs';
+import { assertCapturedControlCase } from './helpers/daily-shadow-driver.mjs';
 
 const fixtureBytes = readFileSync(new URL('./fixtures/android-frozen-native-capture-v1.json', import.meta.url));
 assert.equal(createHash('sha256').update(fixtureBytes).digest('hex'), '43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92');
@@ -20,8 +21,8 @@ function hostFactory() {
   runInContext(bundle, context, { timeout: 2000, filename: 'daily-shadow-host.js' });
   for (const name of ambient) assert.equal(runInContext(`typeof ${name}`, context), 'undefined', name);
   assert.equal(typeof context.HealthMdDailyShadowHost?.create, 'function');
-  assert.deepEqual(Object.keys(context.HealthMdDailyShadowHost), ['create']);
-  return { context, create: context.HealthMdDailyShadowHost.create };
+  assert.deepEqual(Object.keys(context.HealthMdDailyShadowHost), ['create', 'createControl']);
+  return { context, create: context.HealthMdDailyShadowHost.create, createControl: context.HealthMdDailyShadowHost.createControl };
 }
 async function readExact(read, descriptor, expected) {
   const chunks = []; const length = Number(descriptor.byteCountDecimal);
@@ -64,4 +65,10 @@ test('static bundled factory runs unchanged native captures with no Node/date/lo
     }
   }
   for (const name of ambient) assert.equal(runInContext(`typeof ${name}`, context), 'undefined', name);
+});
+
+
+test('restricted packaged VM drives framed uploads and exact native captures through its control factory', async () => {
+  const { createControl } = hostFactory();
+  for (const item of fixture.cases) await assertCapturedControlCase(createControl, item);
 });

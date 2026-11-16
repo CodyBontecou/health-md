@@ -11,7 +11,7 @@ val registryBundle = typescriptPackage.file("dist/registry-host.js")
 val buildRegistryBundle = tasks.register<Exec>("buildHealthMdRegistryBundle") {
     workingDir(typescriptPackage)
     inputs.files(fileTree(typescriptPackage) {
-        include("src/**", "scripts/**", "package.json", "package-lock.json", "tsconfig.json")
+        include("src/**", "scripts/**", "inputs/**", "package.json", "package-lock.json", "tsconfig.json")
         exclude("node_modules/**", "dist/**")
     })
     inputs.dir(rootProject.layout.projectDirectory.dir(
@@ -20,6 +20,13 @@ val buildRegistryBundle = tasks.register<Exec>("buildHealthMdRegistryBundle") {
     inputs.file(rootProject.layout.projectDirectory.file(
         "../cli/crates/healthmd-mcp/assets/mcp-tools-v1.json",
     ))
+    // Coexistence provenance guards read these owners during check:generated. Native builds
+    // must invalidate on owner drift even when TypeScript source itself is unchanged.
+    for (ownerWorkspace in listOf("../../packages/healthmd-core-rust", "../cli")) {
+        inputs.files(fileTree(rootProject.layout.projectDirectory.dir(ownerWorkspace)) {
+            include("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/**/Cargo.toml", "crates/**/src/**")
+        })
+    }
     outputs.dir(typescriptPackage.dir("dist"))
     // Dependencies must already be installed with frozen npm ci. Never install from a native build.
     commandLine("npm", "run", "build")
@@ -43,6 +50,23 @@ val packageRegistryBundle = tasks.register("packageHealthMdRegistryBundle") {
     }
 }
 
+// Separate ephemeral daily-shadow asset; never substitutes the registry or incumbent exporter.
+val dailyShadowBundle = typescriptPackage.file("dist/daily-shadow-host.js")
+val dailyShadowGlue = layout.projectDirectory.file("src/main/js/daily-shadow-native-glue.js")
+val dailyShadowAssets = layout.buildDirectory.dir("generated/daily-shadow-assets")
+val packageDailyShadowBundle = tasks.register("packageHealthMdDailyShadowBundle") {
+    dependsOn(buildRegistryBundle)
+    inputs.file(dailyShadowBundle)
+    inputs.file(dailyShadowGlue)
+    outputs.dir(dailyShadowAssets)
+    doLast {
+        check(dailyShadowBundle.asFile.isFile) { "Build the daily-shadow package before native packaging" }
+        val destination = dailyShadowAssets.get().file("healthmd-daily-shadow.android.js").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(dailyShadowBundle.asFile.readBytes() + byteArrayOf(10) + dailyShadowGlue.asFile.readBytes())
+    }
+}
+
 android {
     namespace = "com.healthmd.typescripthost"
     compileSdk = 36
@@ -52,6 +76,7 @@ android {
         consumerProguardFiles("consumer-rules.pro")
     }
     sourceSets.getByName("main").assets.srcDir(registryAssets)
+    sourceSets.getByName("main").assets.srcDir(dailyShadowAssets)
     sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/registry-runtime-test-assets"))
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -59,7 +84,7 @@ android {
     }
 }
 
-tasks.named("preBuild").configure { dependsOn(packageRegistryBundle) }
+tasks.named("preBuild").configure { dependsOn(packageRegistryBundle, packageDailyShadowBundle) }
 
 dependencies {
     implementation("com.facebook.react:react-android:0.86.3")
@@ -91,4 +116,26 @@ val packageRegistryRuntimeFixture = tasks.register("packageRegistryRuntimeFixtur
 }
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(packageRegistryRuntimeFixture)
+}
+
+val dailyShadowFixture = rootProject.layout.projectDirectory.file(
+    "../../packages/healthmd-typescript/tests/fixtures/android-frozen-native-capture-v1.json",
+)
+val dailyShadowTestAssets = layout.buildDirectory.dir("generated/daily-shadow-runtime-test-assets")
+android.sourceSets.getByName("androidTest").assets.srcDir(dailyShadowTestAssets)
+val packageDailyShadowRuntimeFixture = tasks.register("packageDailyShadowRuntimeFixture") {
+    inputs.file(dailyShadowFixture)
+    outputs.dir(dailyShadowTestAssets)
+    doLast {
+        val bytes = dailyShadowFixture.asFile.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        check(digest == "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92") { "Immutable Kotlin captured daily-shadow fixture changed" }
+        val destination = dailyShadowTestAssets.get().file("android-frozen-native-capture-v1.json").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(bytes)
+    }
+}
+tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
+    dependsOn(packageDailyShadowRuntimeFixture)
 }

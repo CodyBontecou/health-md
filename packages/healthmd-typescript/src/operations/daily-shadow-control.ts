@@ -1,0 +1,251 @@
+import { losslessJson } from '../encoding/json.js';
+import { exactScalars } from '../encoding/numbers.js';
+import type { JsonValue } from '../encoding/types.js';
+import { SemanticFailure } from '../domain/android-frozen-sdk.js';
+import { RenderFailure } from '../render/android-frozen-v4.js';
+import { createAndroidFrozenDailyShadowSession, ShadowHostFailure } from './android-frozen-daily-shadow.js';
+import { DAILY_SHADOW_CHUNK_BYTES, DAILY_SHADOW_LIMITS, type AndroidDailyShadowPorts,
+  type AndroidFrozenDailyShadowSession, type Sha256Handle } from './android-frozen-daily-shadow.types.js';
+
+export interface DailyShadowControl {
+  execute(controlJSON: string, chunkBase64: string): Promise<string>;
+  /** Only sets a flag; safe during an in-flight asynchronous exchange, without native callbacks. */
+  cancel(): void;
+}
+const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const maximumBase64 = 87_384;
+class CallbackFailure extends Error {}
+function fail(code: ConstructorParameters<typeof ShadowHostFailure>[0]): never { throw new ShadowHostFailure(code); }
+function decimal(value: unknown, maximum = Number.MAX_SAFE_INTEGER): number {
+  if (typeof value !== 'string' || !/^(0|[1-9][0-9]{0,15})$/.test(value)) fail('host_sequence_invalid');
+  const number = Number(value);
+  if (!Number.isSafeInteger(number) || number > maximum) fail('host_sequence_invalid');
+  return number;
+}
+export function encodeShadowChunk(bytes: Uint8Array): string {
+  if (bytes.byteLength > DAILY_SHADOW_CHUNK_BYTES) fail('host_limit_exceeded');
+  let result = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const a = bytes[i]!, b = bytes[i + 1], c = bytes[i + 2];
+    result += alphabet[a >> 2]! + alphabet[((a & 3) << 4) | ((b ?? 0) >> 4)]! +
+      (b === undefined ? '=' : alphabet[((b & 15) << 2) | ((c ?? 0) >> 6)]!) +
+      (c === undefined ? '=' : alphabet[c & 63]!);
+  }
+  return result;
+}
+export function decodeShadowChunk(value: string): Uint8Array {
+  if (typeof value !== 'string') fail('host_sequence_invalid');
+  if (value.length > maximumBase64) fail('host_limit_exceeded');
+  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) fail('host_sequence_invalid');
+  const padding = value.endsWith('==') ? 2 : value.endsWith('=') ? 1 : 0;
+  const length = value.length / 4 * 3 - padding;
+  if (length > DAILY_SHADOW_CHUNK_BYTES) fail('host_limit_exceeded');
+  const result = new Uint8Array(length); let at = 0;
+  for (let i = 0; i < value.length; i += 4) {
+    const a = alphabet.indexOf(value[i]!), b = alphabet.indexOf(value[i + 1]!);
+    const c = alphabet.indexOf(value[i + 2]!), d = alphabet.indexOf(value[i + 3]!);
+    if (at < length) result[at++] = (a << 2) | (b >> 4);
+    if (at < length) result[at++] = (b << 4) | (c >> 2);
+    if (at < length) result[at++] = (c << 6) | d;
+  }
+  if (encodeShadowChunk(result) !== value) fail('host_sequence_invalid');
+  return result;
+}
+const keys: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  open: ['operation'], beginInput: ['kind', 'ordinalDecimal', 'byteCountDecimal', 'sha256'],
+  appendInput: ['upload', 'offsetDecimal'], commitInput: ['upload'], abortInput: ['upload'],
+  semanticDescriptor: [], finishPlan: [], artifactDescriptor: ['index'],
+  readSemanticResult: ['offsetDecimal', 'maximumBytes'], readArtifact: ['index', 'offsetDecimal', 'maximumBytes'],
+  cancelSession: [], disposeSession: [],
+});
+type Control = Readonly<Record<string, string | number>>;
+async function parseControl(text: string): Promise<Control> {
+  if (typeof text !== 'string') fail('host_sequence_invalid');
+  if (text.length > 1024) fail('host_limit_exceeded');
+  const bytes = exactScalars.encodeUtf8(text);
+  if (!bytes) fail('host_sequence_invalid');
+  if (bytes.length > 1024) fail('host_limit_exceeded');
+  const parsed = await losslessJson.parse(bytes, { maximumBytes: 1024, yieldToHost: async () => {} });
+  if (!parsed.ok || parsed.value.kind !== 'object') fail('host_sequence_invalid');
+  const fields = new Map<string, JsonValue>();
+  for (const entry of parsed.value.entries) {
+    if (fields.has(entry.key)) fail('host_sequence_invalid'); fields.set(entry.key, entry.value);
+  }
+  const version = fields.get('version'), operation = fields.get('op');
+  if (version?.kind !== 'number' || version.lexeme !== '1' || operation?.kind !== 'string' || !Object.hasOwn(keys, operation.value)) fail('host_sequence_invalid');
+  const allowed = ['version', 'op', ...keys[operation.value]!];
+  if (fields.size !== allowed.length || [...fields.keys()].some(key => !allowed.includes(key))) fail('host_sequence_invalid');
+  const result: Record<string, string | number> = Object.create(null);
+  for (const [key, value] of fields) {
+    if (key === 'index' || key === 'maximumBytes' || key === 'version') {
+      if (value.kind !== 'number' || !/^(0|[1-9][0-9]*)$/.test(value.lexeme)) fail('host_sequence_invalid');
+      const number = Number(value.lexeme);
+      if (!Number.isSafeInteger(number) || number > 0xffff_ffff) fail('host_sequence_invalid');
+      result[key] = number;
+    } else {
+      if (value.kind !== 'string') fail('host_sequence_invalid'); result[key] = value.value;
+    }
+  }
+  return result;
+}
+const inputLimits = Object.freeze({
+  semantic_configuration: DAILY_SHADOW_LIMITS.semanticConfigurationBytes,
+  semantic_batch: DAILY_SHADOW_LIMITS.semanticBatchBytes,
+  render_configuration: DAILY_SHADOW_LIMITS.renderConfigurationBytes,
+  render_batch: DAILY_SHADOW_LIMITS.renderBatchBytes,
+});
+type InputKind = keyof typeof inputLimits;
+interface Upload { readonly id: string; readonly kind: InputKind; readonly bytes: Uint8Array; readonly digest: string; readonly hash: Sha256Handle; accepted: number }
+
+/** Closed framing only; domain, native storage and I/O authority stay in their existing owners. */
+export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyShadowControl {
+  let session: AndroidFrozenDailyShadowSession | undefined;
+  let phase: 'new' | 'open' | 'semantic' | 'render' | 'finished' = 'new';
+  let semanticCompleted = false, semanticNext = 0, renderNext = 0;
+  let upload: Upload | undefined;
+  let busy = false, disposed = false, cancelled = false;
+  const hashes = new Set<Sha256Handle>();
+  async function callback<T>(action: () => Promise<T>): Promise<T> {
+    try { return await action(); } catch { throw new CallbackFailure(); }
+  }
+  async function createHash(): Promise<Sha256Handle> {
+    const handle = await callback(() => ports.sha256.create());
+    if (typeof handle !== 'string' || handle.length === 0 || handle.length > 256 || !exactScalars.encodeUtf8(handle)) throw new CallbackFailure();
+    hashes.add(handle); return handle;
+  }
+  async function finishHash(handle: Sha256Handle): Promise<string> {
+    const digest = await callback(() => ports.sha256.finish(handle));
+    if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest)) throw new CallbackFailure();
+    hashes.delete(handle); return digest;
+  }
+  async function releaseUpload(): Promise<void> {
+    const current = upload; upload = undefined;
+    if (current && hashes.has(current.hash)) {
+      await callback(() => ports.sha256.discard(current.hash)); hashes.delete(current.hash);
+    }
+  }
+  async function cleanup(): Promise<boolean> {
+    disposed = true; upload = undefined; let released = true;
+    if (session) { try { await session.dispose(); session = undefined; } catch { released = false; } }
+    for (const handle of hashes) {
+      try { await callback(() => ports.sha256.discard(handle)); hashes.delete(handle); } catch { released = false; }
+    }
+    return released;
+  }
+  function success(result: unknown, operation: string | number): string {
+    const text = JSON.stringify({ ok: true, result });
+    // A 4096-byte path consisting of quotes expands when framed as JSON. The private
+    // descriptor cap allows that complete public path rather than narrowing its grammar.
+    const maximum = operation === 'artifactDescriptor' ? 9216 : operation === 'finishPlan' ? 2048 : 98304;
+    if (text.length > maximum || (exactScalars.encodeUtf8(text)?.length ?? maximum + 1) > maximum) {
+      fail('host_output_invalid');
+    }
+    return text;
+  }
+  function envelope(error: unknown): string {
+    if (error instanceof SemanticFailure || error instanceof RenderFailure || error instanceof ShadowHostFailure) {
+      const stage = error.code.startsWith('host_') ? 'host' : error instanceof SemanticFailure ? 'semantic' : 'render';
+      return JSON.stringify({ ok: false, error: { stage, code: error.code, message: error.message } });
+    }
+    return JSON.stringify({ ok: false, error: { stage: 'host', code: 'host_unavailable', message: 'shadow host is unavailable' } });
+  }
+  function expectedOrdinal(kind: InputKind): number {
+    if (kind === 'semantic_configuration' && phase === 'open') return 0;
+    if (kind === 'semantic_batch' && phase === 'semantic') return semanticNext;
+    if (kind === 'render_configuration' && phase === 'semantic' && semanticCompleted) return 0;
+    if (kind === 'render_batch' && phase === 'render') return renderNext;
+    fail('host_sequence_invalid');
+  }
+  async function dispatch(control: Control, chunkBase64: string): Promise<unknown> {
+    const op = control.op;
+    if (op === 'disposeSession') {
+      if (!await cleanup()) fail('host_unavailable'); return null;
+    }
+    if (disposed) fail('host_disposed');
+    if (op === 'open') {
+      if (phase !== 'new' || control.operation !== 'android_frozen_v4_daily_overwrite_shadow') fail('host_sequence_invalid');
+      session = createAndroidFrozenDailyShadowSession(ports); if (cancelled) session.cancel(); phase = 'open';
+      return { interfaceVersion: 1 };
+    }
+    if (op === 'cancelSession') { cancelled = true; session?.cancel(); return null; }
+    if (!session) fail('host_sequence_invalid');
+    if (op === 'beginInput') {
+      if (upload || !Object.hasOwn(inputLimits, control.kind as string)) fail('host_sequence_invalid');
+      const kind = control.kind as InputKind;
+      if (decimal(control.ordinalDecimal, 0xffff_ffff) !== expectedOrdinal(kind)) fail('host_sequence_invalid');
+      const size = decimal(control.byteCountDecimal);
+      if (size > inputLimits[kind]) fail('host_limit_exceeded');
+      if (typeof control.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(control.sha256)) fail('host_sequence_invalid');
+      const nonce = await createHash();
+      const identity = exactScalars.encodeUtf8('healthmd.shadow_upload.v1\0' + nonce)!;
+      await callback(() => ports.sha256.update(nonce, identity));
+      const id = await finishHash(nonce);
+      const hash = await createHash();
+      upload = { id, kind, bytes: new Uint8Array(size), digest: control.sha256, hash, accepted: 0 };
+      return { upload: id, acceptedOffsetDecimal: '0' };
+    }
+    if (op === 'appendInput' || op === 'commitInput' || op === 'abortInput') {
+      const current = upload;
+      if (!current || control.upload !== current.id) fail('host_sequence_invalid');
+      if (op === 'abortInput') { await releaseUpload(); return null; }
+      if (op === 'appendInput') {
+        const offset = decimal(control.offsetDecimal);
+        if (offset !== current.accepted) fail('host_sequence_invalid');
+        const bytes = decodeShadowChunk(chunkBase64);
+        if (offset + bytes.length > current.bytes.length) fail('host_limit_exceeded');
+        await callback(() => ports.sha256.update(current.hash, bytes));
+        current.bytes.set(bytes, offset); current.accepted += bytes.length;
+        return { acceptedOffsetDecimal: String(current.accepted) };
+      }
+      if (current.accepted !== current.bytes.length) fail('host_sequence_invalid');
+      const digest = await finishHash(current.hash); upload = undefined;
+      if (digest !== current.digest) fail('host_digest_mismatch');
+      if (current.kind === 'semantic_configuration') {
+        await session.acceptSemanticConfiguration(current.bytes); phase = 'semantic'; return null;
+      }
+      if (current.kind === 'semantic_batch') {
+        const result = await session.processSemanticBatch(current.bytes);
+        semanticNext = result.nextBatchIndex; semanticCompleted = result.state === 'completed'; return result;
+      }
+      if (current.kind === 'render_configuration') {
+        await session.acceptRenderConfiguration(current.bytes); phase = 'render'; return null;
+      }
+      const result = await session.processRenderBatch(current.bytes); renderNext = result.nextBatchIndex; return result;
+    }
+    if (upload) fail('host_sequence_invalid');
+    if (op === 'semanticDescriptor') return session.semanticResultDescriptor();
+    if (op === 'finishPlan') { const result = await session.finish(); phase = 'finished'; return result; }
+    if (op === 'artifactDescriptor') return session.artifactDescriptor(control.index as number);
+    if (op === 'readSemanticResult' || op === 'readArtifact') {
+      const maximum = control.maximumBytes as number;
+      if (maximum < 1 || maximum > DAILY_SHADOW_CHUNK_BYTES) fail('host_sequence_invalid');
+      decimal(control.offsetDecimal);
+      const bytes = op === 'readSemanticResult'
+        ? await session.readSemanticResult(control.offsetDecimal as string, maximum)
+        : await session.readArtifact(control.index as number, control.offsetDecimal as string, maximum);
+      return { offsetDecimal: control.offsetDecimal, chunkBase64: encodeShadowChunk(bytes) };
+    }
+    fail('host_sequence_invalid');
+  }
+  return {
+    async execute(controlJSON, chunkBase64) {
+      let acquired = false;
+      try {
+        const control = await parseControl(controlJSON);
+        if (typeof chunkBase64 !== 'string') fail('host_sequence_invalid');
+        if (chunkBase64.length > maximumBase64) fail('host_limit_exceeded');
+        if (control.op !== 'appendInput' && chunkBase64 !== '') fail('host_sequence_invalid');
+        if (busy) fail('host_busy');
+        busy = true; acquired = true;
+        return success(await dispatch(control, chunkBase64), control.op!);
+      } catch (error) {
+        if (!(error instanceof SemanticFailure || error instanceof RenderFailure || error instanceof ShadowHostFailure) ||
+            error instanceof ShadowHostFailure && ['host_unavailable', 'host_output_invalid'].includes(error.code)) {
+          await cleanup();
+        }
+        return envelope(error);
+      } finally { if (acquired) busy = false; }
+    },
+    cancel() { if (!disposed) { cancelled = true; session?.cancel(); } },
+  };
+}

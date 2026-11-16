@@ -36,10 +36,15 @@ semantic result with the Android frozen-v4 renderer. Its admitted slice is one d
 local overwrite, with Markdown, Bases, JSON and CSV. Bounded native SHA-256 and
 in-memory spool capabilities are injected; it receives no destination, credential,
 health SDK or persisted job authority. The independent `dist/daily-shadow-host.js`
-bundle exposes `HealthMdDailyShadowHost.create(ports)` and preserves the registry
+bundle exposes `HealthMdDailyShadowHost.create(ports)` and the closed chunked
+`HealthMdDailyShadowHost.createControl(ports)`, while preserving the registry
 bundle separately. Exact artifact bytes and lifecycle failures are tested against
 unchanged Kotlin captures and Rust oracle results. Restricted VM tests qualify
-portable execution only; native Hermes export integration remains pending.
+portable execution only. Android packages a separate headless RN host with native
+SHA-256 and bounded in-memory storage, per-exchange callback ownership and strict
+response framing. This host has no production export selection or destination.
+Native compilation and synthetic runtime qualification are separate gates; a VM
+pass does not qualify Hermes lifecycle, mixed-host startup or memory behavior.
 
 These shadow modules do not switch export authority.
 `npm test` runs their live Rust comparisons. The portable CI group explicitly uses
