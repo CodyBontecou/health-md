@@ -506,12 +506,36 @@ impl GeneratedDestination {
     /// Returns an error for changed identity, unsafe paths, or non-regular files.
     pub fn current_digest(&self, relative_path: &str) -> Result<Option<String>, ClientError> {
         self.ensure_identity()?;
+        #[cfg(all(test, unix))]
+        migration_root_race::after_identity_check();
         let relative = validate_generated_relative_path(relative_path)?;
         let root = Dir::open_ambient_dir(&self.root, ambient_authority()).map_err(storage_error)?;
+        #[cfg(unix)]
+        self.validate_open_root_identity(&root)?;
         let Some((parent, name)) = open_existing_safe_parent(root, &relative)? else {
             return Ok(None);
         };
         digest_cap_file(&parent, &name)
+    }
+
+    // Identity must describe the exact open capability used below, not an earlier path lookup.
+    #[cfg(unix)]
+    fn validate_open_root_identity(&self, root: &Dir) -> Result<(), ClientError> {
+        use std::os::unix::fs::MetadataExt as _;
+
+        let metadata = root
+            .try_clone()
+            .map_err(storage_error)?
+            .into_std_file()
+            .metadata()
+            .map_err(storage_error)?;
+        if !metadata.is_dir()
+            || metadata.dev() != self.identity.device
+            || metadata.ino() != self.identity.inode
+        {
+            return Err(invalid("destination identity changed"));
+        }
+        Ok(())
     }
 
     fn ensure_identity(&self) -> Result<(), ClientError> {
@@ -3787,5 +3811,99 @@ mod tests {
             assert!(!temporary.path().join(".stage.tmp").exists());
         }
         assert!(checked_byte_total([i64::MAX, 1]).is_err());
+    }
+}
+
+// Deterministic synthetic root rebinding tests; no user data or credential stores are opened.
+// Public GeneratedDestination.current_digest is the operation under test.
+#[cfg(all(test, unix))]
+mod migration_root_race {
+    use super::*;
+    use std::{cell::RefCell, sync::mpsc, time::Duration};
+
+    const ORIGINAL: &[u8] = b"synthetic bound root artifact\n";
+    const REPLACEMENT: &[u8] = b"synthetic replacement root artifact\n";
+    thread_local! {
+        static BARRIER: RefCell<Option<(mpsc::Sender<()>, mpsc::Receiver<()>)>> = const { RefCell::new(None) };
+    }
+    pub(super) fn after_identity_check() {
+        BARRIER.with(|slot| {
+            if let Some((reached, resume)) = slot.borrow_mut().take() {
+                reached
+                    .send(())
+                    .expect("synthetic identity barrier receiver");
+                resume
+                    .recv_timeout(Duration::from_secs(5))
+                    .expect("synthetic identity barrier timeout");
+            }
+        });
+    }
+
+    fn exercise(symlink: bool) {
+        let mut builder = tempfile::Builder::new();
+        builder.prefix("bound-root-race-");
+        let fixture = match std::env::var_os("HMD_FS_RACE_TMP_ROOT") {
+            Some(parent) => builder.tempdir_in(parent),
+            None => builder.tempdir(),
+        }
+        .unwrap();
+        let root = fixture.path().join("root");
+        let retired = fixture.path().join("original-root");
+        let replacement = fixture.path().join("replacement-root");
+        fs::create_dir(&root).unwrap();
+        fs::create_dir(&replacement).unwrap();
+        fs::write(root.join("artifact.bin"), ORIGINAL).unwrap();
+        fs::write(replacement.join("artifact.bin"), REPLACEMENT).unwrap();
+        let destination = GeneratedDestination::open(&root).unwrap();
+        // Establish ordinary production read behavior before the forced interleaving.
+        assert!(destination.current_digest("artifact.bin").unwrap() == Some(sha256_hex(ORIGINAL)));
+        let (reached_tx, reached_rx) = mpsc::channel();
+        let (resume_tx, resume_rx) = mpsc::channel();
+        let result = std::thread::scope(|scope| {
+            let worker = scope.spawn(move || {
+                BARRIER.with(|slot| *slot.borrow_mut() = Some((reached_tx, resume_rx)));
+                destination.current_digest("artifact.bin")
+            });
+            reached_rx
+                .recv_timeout(Duration::from_secs(5))
+                .expect("production identity check did not reach barrier");
+            // Only after ensure_identity returned success, before the ambient root is opened.
+            fs::rename(&root, &retired).unwrap();
+            if symlink {
+                std::os::unix::fs::symlink(&replacement, &root).unwrap();
+            } else {
+                fs::rename(&replacement, &root).unwrap();
+            }
+            resume_tx.send(()).unwrap();
+            worker.join().expect("synthetic read worker failed")
+        });
+        let outcome = match result {
+            Ok(Some(value)) if value == sha256_hex(ORIGINAL) => "original_bound_root",
+            Ok(Some(value)) if value == sha256_hex(REPLACEMENT) => "replacement_root",
+            Err(ClientError::InvalidTransfer(message))
+                if message == "destination identity changed" =>
+            {
+                "identity_rejected"
+            }
+            _ => "unexpected_outcome",
+        };
+        // No paths, data, system IDs, native-error payloads or actual file digests in the report.
+        eprintln!("synthetic_root_race symlink={symlink} outcome={outcome}");
+        assert!(fs::read(retired.join("artifact.bin")).unwrap() == ORIGINAL);
+        assert!(fs::read(root.join("artifact.bin")).unwrap() == REPLACEMENT);
+        assert!(
+            matches!(outcome, "original_bound_root" | "identity_rejected"),
+            "production read crossed the validated root capability boundary"
+        );
+    }
+
+    // Expected RED on the unchanged incumbent; no golden is changed to accept replacement reads.
+    #[test]
+    fn migration_root_race_regular_rebinding_cannot_read_replacement() {
+        exercise(false);
+    }
+    #[test]
+    fn migration_root_race_symlink_rebinding_cannot_read_replacement() {
+        exercise(true);
     }
 }
