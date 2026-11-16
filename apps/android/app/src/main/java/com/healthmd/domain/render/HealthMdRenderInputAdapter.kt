@@ -102,6 +102,8 @@ object HealthMdRenderInputAdapter {
         val rollupDirectory: String = "rollups",
         val basesSuffix: String = "-bases",
         val api: ApiOptions? = null,
+        /** Candidate-only native API dictionary projection; incumbents retain false forever. */
+        val nativeApiUnits: Boolean = false,
     )
 
     data class EncodedInput(
@@ -126,6 +128,11 @@ object HealthMdRenderInputAdapter {
         dailyNotesByOwnerDate: Map<String, JsonObject> = emptyMap(),
         captureContext: AndroidCaptureContext? = null,
     ): EncodedInput {
+        if (options.nativeApiUnits && (registry.profileId != "android_frozen_v4" ||
+                options.api?.envelopeVersion != 1 || options.api?.source != "android" ||
+                presentationByOwnerDate.isEmpty())) {
+            throw AdapterException("native API unit projection is unsupported")
+        }
         runCatching { ZoneId.of(calendarTimeZone) }
             .getOrElse { throw AdapterException("calendar timezone is invalid") }
         val root = runCatching { json.parseToJsonElement(semanticResult.decodeToString()).jsonObject }
@@ -166,6 +173,12 @@ object HealthMdRenderInputAdapter {
         val sessionId = root["session_id"]?.jsonPrimitive?.contentOrNull
             ?: throw AdapterException("semantic result is invalid")
         val days = root["days"]?.jsonArray ?: throw AdapterException("semantic result is invalid")
+        if (options.nativeApiUnits && days.any {
+                val owner = it.jsonObject["owner_date"]?.jsonPrimitive?.content
+                owner == null || !presentationByOwnerDate.containsKey(owner)
+            }) {
+            throw AdapterException("native API unit projection is unsupported")
+        }
         if (handoffVersion == 2 && captureContext != null &&
             ("json" in options.formats || presentationByOwnerDate.isNotEmpty())) {
             val owners = days.map { day ->
@@ -416,7 +429,14 @@ object HealthMdRenderInputAdapter {
             val public = publicValue(semanticValue)
             val presentationField = presentationFields[outputKey]
             val isClock = outputKey == "sleep_bedtime" || outputKey == "sleep_wake"
-            val unit = if (nativeWakeDateContext != null && public is JsonPrimitive && !public.isString && !isClock) {
+            val unit = if (options.nativeApiUnits) {
+                // Missing native values cannot authorize an invented API unit dictionary entry.
+                if (presentationField?.value == null) {
+                    throw AdapterException("native API unit projection is unsupported")
+                }
+                // Empty is meaningful: the native API dictionary excludes empty presentation units.
+                presentationField.unit
+            } else if (nativeWakeDateContext != null && public is JsonPrimitive && !public.isString && !isClock) {
                 canonicalSummaryUnits.getValue(outputKey).ifEmpty {
                     semanticValue["unit"]?.jsonObject?.get("id")?.jsonPrimitive?.content ?: "unitless"
                 }

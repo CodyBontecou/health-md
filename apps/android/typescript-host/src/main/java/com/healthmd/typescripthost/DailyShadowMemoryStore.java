@@ -17,6 +17,8 @@ public final class DailyShadowMemoryStore implements AutoCloseable {
     public static final int MAX_CHUNK_BYTES = 65_536;
     public static final long MAX_SEMANTIC_BYTES = 33_554_432L;
     public static final long MAX_ARTIFACT_BYTES = 8_388_608L;
+    /** Existing API-item exception; it shares the ordinary total-artifact quota. */
+    public static final long MAX_API_ARTIFACT_BYTES = 33_554_432L;
     public static final long MAX_TOTAL_ARTIFACT_BYTES = 33_554_432L;
     public static final long MAX_NATIVE_SPOOL_BYTES = 67_108_864L;
     /** Private operational cap, including zero-byte spools and unfinished hash handles. */
@@ -77,6 +79,9 @@ public final class DailyShadowMemoryStore implements AutoCloseable {
         } else if ("artifact".equals(purpose)) {
             artifact = true;
             maximum = MAX_ARTIFACT_BYTES;
+        } else if ("api_artifact".equals(purpose)) {
+            artifact = true;
+            maximum = MAX_API_ARTIFACT_BYTES;
         } else throw failure("host_scope_unsupported");
         long requested = decimal(maximumByteCountDecimal);
         if (requested > maximum) throw failure("host_limit_exceeded");

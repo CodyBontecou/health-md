@@ -332,6 +332,97 @@ public final class DailyShadowMemoryStoreTest {
         }
     }
 
+    @Test public void apiArtifactMaximumIs32MiBWhileLocalMaximumAndUnknownPurposeStayUnchanged() throws Exception {
+        try (DailyShadowMemoryStore store = new DailyShadowMemoryStore()) {
+            String api = store.beginSpool("api_artifact", "33554432");
+            assertEquals(33_554_432L, DailyShadowMemoryStore.MAX_API_ARTIFACT_BYTES);
+            assertEquals(33_554_432L, counter(store, "reservedBytes"));
+            assertEquals(33_554_432L, counter(store, "reservedArtifactBytes"));
+            expect("host_limit_exceeded", () -> store.beginSpool("api_artifact", "33554433"));
+            expect("host_limit_exceeded", () -> store.beginSpool("artifact", "8388609"));
+            expect("host_scope_unsupported", () -> store.beginSpool("api", "1"));
+            store.dropSpool(api);
+            store.dropSpool(store.beginSpool("artifact", "8388608"));
+            store.dropSpool(store.beginSpool("semantic_result", "33554432"));
+            assertEquals(0L, counter(store, "reservedBytes"));
+        }
+    }
+
+    @Test public void sealedJsonHelperAndApiArtifactShareOneTotalAndNativeReservationBudget() throws Exception {
+        try (DailyShadowMemoryStore store = new DailyShadowMemoryStore()) {
+            String helper = store.beginSpool("artifact", "8388608");
+            store.appendSpool(helper, "0", bytes("abc"));
+            store.sealSpool(helper, "3", ABC);
+            expect("host_limit_exceeded", () -> store.beginSpool("api_artifact", "33554432"));
+            String api = store.beginSpool("api_artifact", "33554429");
+            expect("host_limit_exceeded", () -> store.beginSpool("artifact", "1"));
+            expect("host_limit_exceeded", () -> store.beginSpool("api_artifact", "1"));
+            String semantic = store.beginSpool("semantic_result", "33554432");
+            assertEquals(67_108_864L, counter(store, "reservedBytes"));
+            assertEquals(33_554_432L, counter(store, "reservedArtifactBytes"));
+            expect("host_limit_exceeded", () -> store.beginSpool("semantic_result", "1"));
+            store.dropSpool(semantic);
+            store.dropSpool(api);
+            assertEquals(3L, counter(store, "reservedArtifactBytes"));
+            store.dropSpool(helper);
+            assertEquals(0L, counter(store, "reservedBytes"));
+            String halfApi = store.beginSpool("api_artifact", "16777216");
+            String localOne = store.beginSpool("artifact", "8388608");
+            String localTwo = store.beginSpool("artifact", "8388608");
+            expect("host_limit_exceeded", () -> store.beginSpool("api_artifact", "1"));
+            store.dropSpool(localOne);
+            String apiRemaining = store.beginSpool("api_artifact", "8388608");
+            expect("host_limit_exceeded", () -> store.beginSpool("artifact", "1"));
+            store.dropSpool(halfApi); store.dropSpool(localTwo); store.dropSpool(apiRemaining);
+            assertEquals(0L, counter(store, "reservedArtifactBytes"));
+        }
+    }
+
+    @Test public void tinyApiSealTrimsAndCopiesBeforeReleasingQuotaAndCannotReleaseTwice() throws Exception {
+        try (DailyShadowMemoryStore store = new DailyShadowMemoryStore()) {
+            String api = store.beginSpool("api_artifact", "33554432");
+            byte[] input = bytes("abc");
+            store.appendSpool(api, "0", input); input[0] = 0;
+            expect("host_digest_mismatch", () -> store.sealSpool(api, "3", EMPTY));
+            assertEquals(33_554_432L, counter(store, "reservedArtifactBytes"));
+            assertEquals(65_536L, retainedBytes(store, api));
+            store.sealSpool(api, "3", ABC);
+            assertEquals(3L, retainedBytes(store, api));
+            assertEquals(3L, counter(store, "reservedArtifactBytes"));
+            assertEquals(3L, counter(store, "reservedBytes"));
+            byte[] output = store.readSpool(api, "0", 3); output[0] = 0;
+            assertArrayEquals(bytes("abc"), store.readSpool(api, "0", 65_536));
+            expect("host_sequence_invalid", () -> store.appendSpool(api, "3", bytes("x")));
+            expect("host_sequence_invalid", () -> store.sealSpool(api, "3", ABC));
+            assertEquals(3L, counter(store, "reservedArtifactBytes"));
+            store.dropSpool(api);
+            expect("host_sequence_invalid", () -> store.dropSpool(api));
+            assertEquals(0L, counter(store, "reservedBytes"));
+            assertEquals(0L, counter(store, "reservedArtifactBytes"));
+        }
+    }
+
+    @Test public void apiArtifactCanRetainMoreThanLocalLimitWithSameChunkAndIndependentDigestRules() throws Exception {
+        try (DailyShadowMemoryStore store = new DailyShadowMemoryStore()) {
+            String api = store.beginSpool("api_artifact", "33554432");
+            byte[] chunk = new byte[65_536]; Arrays.fill(chunk, (byte) 41);
+            MessageDigest expected = MessageDigest.getInstance("SHA-256");
+            for (int i = 0; i < 129; i++) {
+                store.appendSpool(api, Integer.toString(i * chunk.length), chunk);
+                expected.update(chunk);
+            }
+            expect("host_limit_exceeded", () -> store.appendSpool(api, Integer.toString(129 * chunk.length), new byte[65_537]));
+            StringBuilder hash = new StringBuilder();
+            for (byte part : expected.digest()) hash.append(String.format(java.util.Locale.ROOT, "%02x", part & 255));
+            long length = 129L * chunk.length;
+            store.sealSpool(api, Long.toString(length), hash.toString());
+            assertTrue(length > DailyShadowMemoryStore.MAX_ARTIFACT_BYTES);
+            assertEquals(length, retainedBytes(store, api));
+            assertEquals(length, counter(store, "reservedArtifactBytes"));
+            assertArrayEquals(chunk, store.readSpool(api, "8388608", 65_536));
+        }
+    }
+
     private static long counter(DailyShadowMemoryStore store, String name) throws Exception {
         var field = DailyShadowMemoryStore.class.getDeclaredField(name);
         field.setAccessible(true);
