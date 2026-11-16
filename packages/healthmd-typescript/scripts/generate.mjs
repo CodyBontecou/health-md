@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { loadDataCatalogInput } from './data-catalog-input.mjs';
+import { loadUnicodeRenderPolicy } from './unicode-render-input.mjs';
 const root = new URL('../../../', import.meta.url);
 const inventories = [
   ['metric-registry-pre-v8-c77024b.json', 'b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b'],
@@ -28,3 +29,9 @@ emit('direct-catalog.ts', '// Generated from the incumbent packaged MCP catalog.
 // Separate reviewed build input; immutable subprocess transcripts are tests only.
 const { input: dataInput } = loadDataCatalogInput(root);
 emit('data-catalog.ts', '// Generated from the separately reviewed incumbent Agent Data catalog input.\nexport const dataCatalog = ' + JSON.stringify(dataInput.tools) + ';\n');
+
+const unicodeRenderPolicy = loadUnicodeRenderPolicy(root);
+emit('unicode-render-policy.ts', '// Generated from locked incumbent Unicode and domain policy APIs; never use ambient ICU.\nimport type { UnicodeRenderPolicy } from \"../render/unicode.types.js\";\nexport const unicodeRenderPolicy: UnicodeRenderPolicy = ' + JSON.stringify(unicodeRenderPolicy) + ';\n');
+
+const shadowDomainPolicy = { semantic_result_core_api_version: unicodeRenderPolicy.semantic_result_core_api_version, accepted_time_zone_labels: unicodeRenderPolicy.accepted_time_zone_labels, limits: Object.fromEntries(Object.entries(unicodeRenderPolicy.limits).filter(([key]) => key.startsWith('semantic_'))) };
+emit('shadow-domain-policy.ts', '// Generated from the incumbent domain policy APIs.\nimport type { ShadowDomainPolicy } from \"../domain/android-frozen-sdk.types.js\";\nexport const shadowDomainPolicy: ShadowDomainPolicy = ' + JSON.stringify(shadowDomainPolicy) + ';\n');

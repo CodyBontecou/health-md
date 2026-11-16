@@ -1,0 +1,97 @@
+{
+  "schema": "healthmd.migration_serde_default_parser_controls",
+  "baseline_commit": "4e67941b11b24a431fe59b6380e905c36032fcda",
+  "feature_policy": "serde_json default/raw_value/std; float_roundtrip/arbitrary_precision/preserve_order disabled",
+  "candidate_count": 70,
+  "mismatch_count": 17,
+  "cases": [
+    {
+      "input_utf8": "0.123456789012345678901234567890e-20",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MS4yMzQ1Njc4OTAxMjM0NTY2ZS0yMQ==",
+        "byte_count": 22,
+        "sha256": "ab5d8c83d22a6492915a58a19d1953b466c160150d9aa397d1bf3208cc04f8a6"
+      },
+      "serde_value_binary64_bits": "3b97520105bbfffa",
+      "node_value_binary64_bits": "3b97520105bbfffb"
+    },
+    {
+      "input_utf8": "1.23456789012345678901234567890e-7",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MS4yMzQ1Njc4OTAxMjM0NTY2ZS03",
+        "byte_count": 21,
+        "sha256": "c0629ccbd1135e186d08d487d3a43114428a836ddf3891f1a667a896a71619ea"
+      },
+      "serde_value_binary64_bits": "3e8091f1667f0595",
+      "node_value_binary64_bits": "3e8091f1667f0596"
+    },
+    {
+      "input_utf8": "1.23456789012345678901234567890e20",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MS4yMzQ1Njc4OTAxMjM0NTY3ZSsyMA==",
+        "byte_count": 22,
+        "sha256": "ecc1c75212d1c6e26af67645b76620c10e9afe9abf35598908529f4b926776bb"
+      },
+      "serde_value_binary64_bits": "441ac53a7e04bcd9",
+      "node_value_binary64_bits": "441ac53a7e04bcda"
+    },
+    {
+      "input_utf8": "1.23456789012345678901234567890e100",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MS4yMzQ1Njc4OTAxMjM0NTY3ZSsxMDA=",
+        "byte_count": 23,
+        "sha256": "427242cf92bd6eeb29f0d201a374eea68a0338b0adfc0fdd583dcea5029e4826"
+      },
+      "serde_value_binary64_bits": "54b693d8e89df183",
+      "node_value_binary64_bits": "54b693d8e89df184"
+    },
+    {
+      "input_utf8": "9.99999999999999999999999999999e-308",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MS4wMDAwMDAwMDAwMDAwMDAxZS0zMDc=",
+        "byte_count": 23,
+        "sha256": "c1b0f2fedec86e7f46ca77f82c94955cf213e99ce2e610271e5c9a0c903cd8fb"
+      },
+      "serde_value_binary64_bits": "0031fa182c40c60e",
+      "node_value_binary64_bits": "0031fa182c40c60d"
+    },
+    {
+      "input_utf8": "1.00000000000000011102230246252e-308",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MS4wMDAwMDAwMDAwMDAwMDA0ZS0zMDg=",
+        "byte_count": 23,
+        "sha256": "c92ff802183c4de19aabc8b814deffcc57482eed65708a6bb5744e4e7845152c"
+      },
+      "serde_value_binary64_bits": "000730d67819e8d3",
+      "node_value_binary64_bits": "000730d67819e8d2"
+    },
+    {
+      "input_utf8": "1.00000000000000011102230246252e-20",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MS4wMDAwMDAwMDAwMDAwMDAyZS0yMA==",
+        "byte_count": 22,
+        "sha256": "665d4be60e7d45ba5ff5b62d8eedaff8868f10860ef9a2944553d89195645137"
+      },
+      "serde_value_binary64_bits": "3bc79ca10c924225",
+      "node_value_binary64_bits": "3bc79ca10c924224"
+    },
+    {
+      "input_utf8": "1.00000000000000011102230246252e-7",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MS4wMDAwMDAwMDAwMDAwMDAyZS03",
+        "byte_count": 21,
+        "sha256": "b440c011d4fb0e559eed4a0d296ca33aa7425221a25df769975a3a7e8ddf699f"
+      },
+      "serde_value_binary64_bits": "3e7ad7f29abcaf4a",
+      "node_value_binary64_bits": "3e7ad7f29abcaf49"
+    }
+  ]
+}

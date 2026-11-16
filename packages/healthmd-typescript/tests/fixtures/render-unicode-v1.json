@@ -1,0 +1,219 @@
+{
+  "schema": "healthmd.migration_render_path_string_vectors",
+  "format_version": 1,
+  "baseline_commit": "4e67941b11b24a431fe59b6380e905c36032fcda",
+  "policy": "unicode-normalization0.1.25 Unicode17 NFKC -> unicode-casefold0.2.0 Unicode9 Full/NonTurkic -> NFKC; normalization only, separate path admission",
+  "unicode17_age_evidence": "https://www.unicode.org/Public/17.0.0/ucd/DerivedAge.txt (A7CE/A7CF/A7F1/1ADD/16EA0/16EBB/FBC3 are Age17.0)",
+  "cases": [
+    {
+      "id": "ascii-path",
+      "input_utf8": "Health/DAILY.MD",
+      "expected_key_utf8": "health/daily.md",
+      "expected_utf8_byte_count": 15,
+      "expected_key_sha256": "7ddee0acd0a12009125d950925f23dd2c0f1ed46b4e22fb495f8ff3a5124f9c8"
+    },
+    {
+      "id": "empty",
+      "input_utf8": "",
+      "expected_key_utf8": "",
+      "expected_utf8_byte_count": 0,
+      "expected_key_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "combining-out-of-order",
+      "input_utf8": "Ạ́",
+      "expected_key_utf8": "ạ́",
+      "expected_utf8_byte_count": 5,
+      "expected_key_sha256": "599713dc048d732aadd79d93b98c9d0fa63fab64526f0af2ed19beab3eaa9f69"
+    },
+    {
+      "id": "combining-reordered",
+      "input_utf8": "Ạ́",
+      "expected_key_utf8": "ạ́",
+      "expected_utf8_byte_count": 5,
+      "expected_key_sha256": "599713dc048d732aadd79d93b98c9d0fa63fab64526f0af2ed19beab3eaa9f69"
+    },
+    {
+      "id": "composition-chain",
+      "input_utf8": "Ǻ",
+      "expected_key_utf8": "ǻ",
+      "expected_utf8_byte_count": 2,
+      "expected_key_sha256": "326e052aeb010e497d65b3baf76eac48cebe08a13c433b6c32627f16887427ff"
+    },
+    {
+      "id": "equal-class-blocking",
+      "input_utf8": "Á̊",
+      "expected_key_utf8": "á̊",
+      "expected_utf8_byte_count": 4,
+      "expected_key_sha256": "6af73b9325c54fbc8ac445602c35aec58c21120d0a34b8ec1a5ec3ac6f1e8372"
+    },
+    {
+      "id": "leading-combining-order",
+      "input_utf8": "̣́A",
+      "expected_key_utf8": "̣́a",
+      "expected_utf8_byte_count": 5,
+      "expected_key_sha256": "236a18ebeb8f816615a76600a7e5e4c60a27a2caaa98999ddd44026856da28a3"
+    },
+    {
+      "id": "composition-exclusion",
+      "input_utf8": "̈́",
+      "expected_key_utf8": "̈́",
+      "expected_utf8_byte_count": 4,
+      "expected_key_sha256": "c7160bcbb39131c44c2a43001ac0ff47f6b59e9b2a34c64dccad714c79699fac"
+    },
+    {
+      "id": "hangul-jamo-lvt",
+      "input_utf8": "각",
+      "expected_key_utf8": "각",
+      "expected_utf8_byte_count": 3,
+      "expected_key_sha256": "45ec909f30174e6585c67833638ece2b73752a2e17b142f2071d058792f16c89"
+    },
+    {
+      "id": "hangul-syllable",
+      "input_utf8": "각",
+      "expected_key_utf8": "각",
+      "expected_utf8_byte_count": 3,
+      "expected_key_sha256": "45ec909f30174e6585c67833638ece2b73752a2e17b142f2071d058792f16c89"
+    },
+    {
+      "id": "hangul-lv-plus-t",
+      "input_utf8": "각",
+      "expected_key_utf8": "각",
+      "expected_utf8_byte_count": 3,
+      "expected_key_sha256": "45ec909f30174e6585c67833638ece2b73752a2e17b142f2071d058792f16c89"
+    },
+    {
+      "id": "hangul-compat-jamo",
+      "input_utf8": "ㄱㅏ",
+      "expected_key_utf8": "가",
+      "expected_utf8_byte_count": 3,
+      "expected_key_sha256": "64ee5293d31bc58b72d76ae9a86a902e90442428e29f24f4ecb257ba841cdd36"
+    },
+    {
+      "id": "fullwidth",
+      "input_utf8": "ＡＢＣ/１２３.MD",
+      "expected_key_utf8": "abc/123.md",
+      "expected_utf8_byte_count": 10,
+      "expected_key_sha256": "5a1be0d40efed92ec0588c58f6d109ef0ca2869cb0aa98e3b0a7b60243abe149"
+    },
+    {
+      "id": "compat-symbols",
+      "input_utf8": "①/Å/㍍",
+      "expected_key_utf8": "1/å/メートル",
+      "expected_utf8_byte_count": 17,
+      "expected_key_sha256": "a146142856bc4535c45304042af1409541cd489d0b7a96b816043dc513c8680d"
+    },
+    {
+      "id": "sharp-s",
+      "input_utf8": "Straße/ẞ.MD",
+      "expected_key_utf8": "strasse/ss.md",
+      "expected_utf8_byte_count": 13,
+      "expected_key_sha256": "d575a0eee0206077b61280fc411f9c5687bd30f2171a372cc82d793edd1d8e45"
+    },
+    {
+      "id": "turkic-nonturkic-fold",
+      "input_utf8": "Iİıi",
+      "expected_key_utf8": "ii̇ıi",
+      "expected_utf8_byte_count": 7,
+      "expected_key_sha256": "5fdea0dcecc09b1655cab4346718129779dbcdc351d7aa28c9ca1b1147f3f3b0"
+    },
+    {
+      "id": "turkic-dot-context",
+      "input_utf8": "İ/İ",
+      "expected_key_utf8": "i̇/i̇",
+      "expected_utf8_byte_count": 7,
+      "expected_key_sha256": "8aa0a99a614de9ed5d5631cdc82cfd46612f96df4aa698a5e088d7acacce6aa7"
+    },
+    {
+      "id": "deseret-nonbmp",
+      "input_utf8": "𐐀𐐨",
+      "expected_key_utf8": "𐐨𐐨",
+      "expected_utf8_byte_count": 8,
+      "expected_key_sha256": "30c1621ce5d9eae742d28cb320042ae3fe50ffd81395e1e0c7527146ccbd1d0a"
+    },
+    {
+      "id": "math-bold-nonbmp",
+      "input_utf8": "𝐀/𝐚",
+      "expected_key_utf8": "a/a",
+      "expected_utf8_byte_count": 3,
+      "expected_key_sha256": "0164b8258be6d35fe318f7bdd2880b7e86edf2b9d1828043a492b92400b89e08"
+    },
+    {
+      "id": "unicode17-capital-unfolded-by-v9",
+      "input_utf8": "꟎",
+      "expected_key_utf8": "꟎",
+      "expected_utf8_byte_count": 3,
+      "expected_key_sha256": "5897d4855f31f3e72451c44841be0d851cdd878ca3d374e91d79aa3b31568b6f"
+    },
+    {
+      "id": "unicode17-small-distinct",
+      "input_utf8": "꟏",
+      "expected_key_utf8": "꟏",
+      "expected_utf8_byte_count": 3,
+      "expected_key_sha256": "49bb0fc473f6abfe144e78e5c8ab69a965907232cd80d3cf341c2e972d5c2946"
+    },
+    {
+      "id": "unicode17-modifier-S-normalizes-before-v9-fold",
+      "input_utf8": "꟱",
+      "expected_key_utf8": "s",
+      "expected_utf8_byte_count": 1,
+      "expected_key_sha256": "043a718774c572bd8a25adbeb1bfcd5c0256ae11cecf9f9c3f925d0e52beaf89"
+    },
+    {
+      "id": "unicode17-beria-erfe-capital",
+      "input_utf8": "𖺠",
+      "expected_key_utf8": "𖺠",
+      "expected_utf8_byte_count": 4,
+      "expected_key_sha256": "3c83ce65f4586a7230ea11e053f73bde0733174b0581110dfa3e6e03cd2d7f67"
+    },
+    {
+      "id": "unicode17-beria-erfe-small",
+      "input_utf8": "𖺻",
+      "expected_key_utf8": "𖺻",
+      "expected_utf8_byte_count": 4,
+      "expected_key_sha256": "6bfbffd869255dcbe4d80091d96314963f94a765e174b0e354b70520666883dc"
+    },
+    {
+      "id": "unicode17-new-combining-order",
+      "input_utf8": "Á᫝",
+      "expected_key_utf8": "á᫝",
+      "expected_utf8_byte_count": 5,
+      "expected_key_sha256": "2b6f23530ab86f45def62a1b59d8b62780fa9582da1c53218963f5d8c5685c33"
+    },
+    {
+      "id": "unicode17-new-combining-reordered",
+      "input_utf8": "A᫝́",
+      "expected_key_utf8": "á᫝",
+      "expected_utf8_byte_count": 5,
+      "expected_key_sha256": "2b6f23530ab86f45def62a1b59d8b62780fa9582da1c53218963f5d8c5685c33"
+    },
+    {
+      "id": "unicode17-arabic-ligature",
+      "input_utf8": "﯃",
+      "expected_key_utf8": "﯃",
+      "expected_utf8_byte_count": 3,
+      "expected_key_sha256": "119b684d0e11eea607ba0110465f57ca19cf42b88f8572c542836629f283f4dc"
+    },
+    {
+      "id": "preserve-control-for-separate-path-validator",
+      "input_utf8": "A\u0000B",
+      "expected_key_utf8": "a\u0000b",
+      "expected_utf8_byte_count": 3,
+      "expected_key_sha256": "59b271ae1bbcb1d31d41929817f4b16fb439eb4f31520b5ad1d5ce98920a7138"
+    },
+    {
+      "id": "preserve-distinct-dotless-I",
+      "input_utf8": "I/ı",
+      "expected_key_utf8": "i/ı",
+      "expected_utf8_byte_count": 4,
+      "expected_key_sha256": "d707ea480df725825527ea59543f53c46cd679cd31f36fd885f4d834e31f602e"
+    },
+    {
+      "id": "compat-ligatures",
+      "input_utf8": "ﬃ/ﬂ/ﬁ/ﬀ",
+      "expected_key_utf8": "ffi/fl/fi/ff",
+      "expected_utf8_byte_count": 12,
+      "expected_key_sha256": "f2ec4250e23120f6541e9cb1b4ab7c25d4b9368b19db066b194f8858de3e487b"
+    }
+  ]
+}

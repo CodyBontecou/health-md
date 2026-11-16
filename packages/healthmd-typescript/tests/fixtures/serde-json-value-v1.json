@@ -1,0 +1,393 @@
+{
+  "schema": "healthmd.migration_serde_json_value_vectors",
+  "version": 1,
+  "baseline_commit": "4e67941b11b24a431fe59b6380e905c36032fcda",
+  "cases": [
+    {
+      "id": 0,
+      "input_utf8": "null",
+      "result": {
+        "ok": true,
+        "bytes_base64": "bnVsbA==",
+        "byte_count": 4,
+        "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+      }
+    },
+    {
+      "id": 1,
+      "input_utf8": "true",
+      "result": {
+        "ok": true,
+        "bytes_base64": "dHJ1ZQ==",
+        "byte_count": 4,
+        "sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+      }
+    },
+    {
+      "id": 2,
+      "input_utf8": "false",
+      "result": {
+        "ok": true,
+        "bytes_base64": "ZmFsc2U=",
+        "byte_count": 5,
+        "sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+      }
+    },
+    {
+      "id": 3,
+      "input_utf8": "0",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MA==",
+        "byte_count": 1,
+        "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+      }
+    },
+    {
+      "id": 4,
+      "input_utf8": "-0",
+      "result": {
+        "ok": true,
+        "bytes_base64": "LTAuMA==",
+        "byte_count": 4,
+        "sha256": "c26617c7ccbcaa6631b45d851b8cf56e21d2ca624bdb1193afdbd4b560702cec"
+      }
+    },
+    {
+      "id": 5,
+      "input_utf8": "0.0",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MC4w",
+        "byte_count": 3,
+        "sha256": "8aed642bf5118b9d3c859bd4be35ecac75b6e873cce34e7b6f554b06f75550d7"
+      }
+    },
+    {
+      "id": 6,
+      "input_utf8": "-0.0",
+      "result": {
+        "ok": true,
+        "bytes_base64": "LTAuMA==",
+        "byte_count": 4,
+        "sha256": "c26617c7ccbcaa6631b45d851b8cf56e21d2ca624bdb1193afdbd4b560702cec"
+      }
+    },
+    {
+      "id": 7,
+      "input_utf8": "1.0",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MS4w",
+        "byte_count": 3,
+        "sha256": "d0ff5974b6aa52cf562bea5921840c032a860a91a3512f7fe8f768f6bbe005f6"
+      }
+    },
+    {
+      "id": 8,
+      "input_utf8": "1e0",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MS4w",
+        "byte_count": 3,
+        "sha256": "d0ff5974b6aa52cf562bea5921840c032a860a91a3512f7fe8f768f6bbe005f6"
+      }
+    },
+    {
+      "id": 9,
+      "input_utf8": "1e-7",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MWUtNw==",
+        "byte_count": 4,
+        "sha256": "5b33e02f2c5103a05d32f6ba9cb058294452bfbf393967f68bb30c1bdcbbab22"
+      }
+    },
+    {
+      "id": 10,
+      "input_utf8": "1e-6",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MWUtNg==",
+        "byte_count": 4,
+        "sha256": "f465f55ffed8578e62d598c801779430834a6a908a7b2d25b4b6e9cb1e65b68d"
+      }
+    },
+    {
+      "id": 11,
+      "input_utf8": "1e20",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MWUrMjA=",
+        "byte_count": 5,
+        "sha256": "7c18c9fbdcc8281573e9db9e04f04c3790b10696f3706f0f03fa87427d33e28b"
+      }
+    },
+    {
+      "id": 12,
+      "input_utf8": "1e21",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MWUrMjE=",
+        "byte_count": 5,
+        "sha256": "241c4643fa70b1dcde1205b71be4e3bebb17e9f880c8e1a33d0ead6c27271d3c"
+      }
+    },
+    {
+      "id": 13,
+      "input_utf8": "9007199254740991",
+      "result": {
+        "ok": true,
+        "bytes_base64": "OTAwNzE5OTI1NDc0MDk5MQ==",
+        "byte_count": 16,
+        "sha256": "f40b423c2dd95ff2b2f027e22208f438cf7242862e5e746860e697308c9add26"
+      }
+    },
+    {
+      "id": 14,
+      "input_utf8": "9007199254740992",
+      "result": {
+        "ok": true,
+        "bytes_base64": "OTAwNzE5OTI1NDc0MDk5Mg==",
+        "byte_count": 16,
+        "sha256": "c681da39d7273a6a24c15c9cac3a75526ff2ecf8ba4ee60346a0c70c8163bdb2"
+      }
+    },
+    {
+      "id": 15,
+      "input_utf8": "9007199254740993",
+      "result": {
+        "ok": true,
+        "bytes_base64": "OTAwNzE5OTI1NDc0MDk5Mw==",
+        "byte_count": 16,
+        "sha256": "a1c367c29158357e62a3ff5d3e800fb7698a22396439dbc0a9d4929322afd35d"
+      }
+    },
+    {
+      "id": 16,
+      "input_utf8": "9223372036854775807",
+      "result": {
+        "ok": true,
+        "bytes_base64": "OTIyMzM3MjAzNjg1NDc3NTgwNw==",
+        "byte_count": 19,
+        "sha256": "b34a1c30a715f6bf8b7243afa7fab883ce3612b7231716bdcbbdc1982e1aed29"
+      }
+    },
+    {
+      "id": 17,
+      "input_utf8": "9223372036854775808",
+      "result": {
+        "ok": true,
+        "bytes_base64": "OTIyMzM3MjAzNjg1NDc3NTgwOA==",
+        "byte_count": 19,
+        "sha256": "c5c29af0c2b1ba23907ca40686689919361601e7740335050476b290f2f87ee8"
+      }
+    },
+    {
+      "id": 18,
+      "input_utf8": "18446744073709551615",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MTg0NDY3NDQwNzM3MDk1NTE2MTU=",
+        "byte_count": 20,
+        "sha256": "2cdb26265b4dc65e3b44d694f121fd6de99b9e4b8ae7f08d84bfa9537635ae43"
+      }
+    },
+    {
+      "id": 19,
+      "input_utf8": "18446744073709551616",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MS44NDQ2NzQ0MDczNzA5NTUyZSsxOQ==",
+        "byte_count": 22,
+        "sha256": "7e7e9a94b89d2f5e1a317a4896bacf04ce3e6fb1cf2417fcacbd840113196b2f"
+      }
+    },
+    {
+      "id": 20,
+      "input_utf8": "-9223372036854775808",
+      "result": {
+        "ok": true,
+        "bytes_base64": "LTkyMjMzNzIwMzY4NTQ3NzU4MDg=",
+        "byte_count": 20,
+        "sha256": "85386477f3af47e4a0b308ee3b3a688df16e8b2228105dd7d4dcd42a9807cb78"
+      }
+    },
+    {
+      "id": 21,
+      "input_utf8": "-9223372036854775809",
+      "result": {
+        "ok": true,
+        "bytes_base64": "LTkuMjIzMzcyMDM2ODU0Nzc2ZSsxOA==",
+        "byte_count": 22,
+        "sha256": "575c051608ec4b77805a9f4e6ccc302d3e5000b9f1f05b6f6747d7d875d7d84d"
+      }
+    },
+    {
+      "id": 22,
+      "input_utf8": "5e-324",
+      "result": {
+        "ok": true,
+        "bytes_base64": "NWUtMzI0",
+        "byte_count": 6,
+        "sha256": "c46e7ca1be4c8734f373a56530787288fa2058d73d07855e9247e949f811a42a"
+      }
+    },
+    {
+      "id": 23,
+      "input_utf8": "2.2250738585072014e-308",
+      "result": {
+        "ok": true,
+        "bytes_base64": "Mi4yMjUwNzM4NTg1MDcyMDE0ZS0zMDg=",
+        "byte_count": 23,
+        "sha256": "8d51a73768cb59d15302f6b0a4c7147a04b0cce9df743b5bf50e31ab87b2d807"
+      }
+    },
+    {
+      "id": 24,
+      "input_utf8": "1.7976931348623157e308",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MS43OTc2OTMxMzQ4NjIzMTU3ZSszMDg=",
+        "byte_count": 23,
+        "sha256": "c2784e1abd6317452708f3fbf9641c16b959561bc621a1d408c23a20aa2cb585"
+      }
+    },
+    {
+      "id": 25,
+      "input_utf8": "1.0000000000000002",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MS4wMDAwMDAwMDAwMDAwMDAy",
+        "byte_count": 18,
+        "sha256": "19119a03721db7fc2a2f06afad179bdd384cc44b54e1d4f4f57e374c5b44fbd0"
+      }
+    },
+    {
+      "id": 26,
+      "input_utf8": "0.10000000000000001",
+      "result": {
+        "ok": true,
+        "bytes_base64": "MC4x",
+        "byte_count": 3,
+        "sha256": "14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310"
+      }
+    },
+    {
+      "id": 27,
+      "input_utf8": "1e400",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "oracle_invalid_json",
+          "message": "oracle JSON is invalid"
+        }
+      }
+    },
+    {
+      "id": 28,
+      "input_utf8": "NaN",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "oracle_invalid_json",
+          "message": "oracle JSON is invalid"
+        }
+      }
+    },
+    {
+      "id": 29,
+      "input_utf8": "01",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "oracle_invalid_json",
+          "message": "oracle JSON is invalid"
+        }
+      }
+    },
+    {
+      "id": 30,
+      "input_utf8": "[1,]",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "oracle_invalid_json",
+          "message": "oracle JSON is invalid"
+        }
+      }
+    },
+    {
+      "id": 31,
+      "input_utf8": "{\"z\":0,\"a\":1,\"z\":2}",
+      "result": {
+        "ok": true,
+        "bytes_base64": "eyJhIjoxLCJ6IjoyfQ==",
+        "byte_count": 13,
+        "sha256": "99168216144c7fed5d4c54916cf98d9c66096280c04a499822a99b6658bd177a"
+      }
+    },
+    {
+      "id": 32,
+      "input_utf8": "{\"\\uE000\":1,\"\\uD800\\uDC00\":2,\"a\":3}",
+      "result": {
+        "ok": true,
+        "bytes_base64": "eyJhIjozLCLugIAiOjEsIvCQgIAiOjJ9",
+        "byte_count": 24,
+        "sha256": "912e620bef7762007fc82370a0697069a3599bb291c61cab87175f9ea7ba607c"
+      }
+    },
+    {
+      "id": 33,
+      "input_utf8": "\"\\uD800\"",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "oracle_invalid_json",
+          "message": "oracle JSON is invalid"
+        }
+      }
+    },
+    {
+      "id": 34,
+      "input_utf8": "\"\\uDC00\"",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "oracle_invalid_json",
+          "message": "oracle JSON is invalid"
+        }
+      }
+    },
+    {
+      "id": 35,
+      "input_utf8": "\"\\uD83D\\uDE00\"",
+      "result": {
+        "ok": true,
+        "bytes_base64": "IvCfmIAi",
+        "byte_count": 6,
+        "sha256": "7a0c50b92434b015545fe93ab723db2d4b2cdd14a441405624a9ce8be29f1d5a"
+      }
+    },
+    {
+      "id": 36,
+      "input_utf8": "\"/\\\\\\b\\f\\n\\r\\t\\u0000\\u2028\\u2029é\"",
+      "result": {
+        "ok": true,
+        "bytes_base64": "Ii9cXFxiXGZcblxyXHRcdTAwMDDigKjigKnDqSI=",
+        "byte_count": 29,
+        "sha256": "af1737d5aeb053025f44f9c39eb2adfb13347d310b70e88c7964c45d16c273fe"
+      }
+    },
+    {
+      "id": 37,
+      "input_utf8": "{\"é\":1,\"e\\u0301\":2}",
+      "result": {
+        "ok": true,
+        "bytes_base64": "eyJlzIEiOjIsIsOpIjoxfQ==",
+        "byte_count": 16,
+        "sha256": "a7962fb10dc1255be368ece9c22b2256605921dc6d0a8c9409d3ee406bcb86e5"
+      }
+    }
+  ]
+}

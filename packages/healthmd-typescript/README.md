@@ -24,6 +24,24 @@ cd apps/cli
 cargo build -p healthmd-cli --bin healthmd --locked --offline
 ```
 
+The migration codec differential tests also require the source-matched core oracle:
+
+```sh
+cd packages/healthmd-core-rust
+cargo build -p healthmd-core --example migration_daily_shadow_oracle --example migration_unicode_oracle --locked --offline
+```
+
+The codec modules are shadow prerequisites. They do not switch export authority.
+`npm test` runs their live Rust comparisons. The portable CI group explicitly uses
+`HEALTHMD_ENCODING_FROZEN_ONLY=1` and `HEALTHMD_SEMANTIC_FROZEN_ONLY=1` for immutable
+byte vectors, actual Kotlin capture inputs, grammar, UTF-8, integers and bounded
+chunks. Live subprocess comparisons are visibly skipped in that group.
+Full Unicode scalar and cross-string qualification is explicit:
+
+```sh
+HEALTHMD_FULL_UNICODE_DIGEST=1 HEALTHMD_UNICODE_ORACLE=../healthmd-core-rust/target/debug/examples/migration_unicode_oracle npm test
+```
+
 `npm test` builds, packs and installs the preview in an isolated temporary prefix,
 then compares stdout, stderr and exit status for the direct catalog, all 21 named
 tools and the unknown-tool error, plus nine immutable Agent Data transcript cases

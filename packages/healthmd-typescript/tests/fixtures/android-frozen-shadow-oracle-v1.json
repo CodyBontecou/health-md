@@ -1,0 +1,1356 @@
+{
+  "schema": "healthmd.migration_daily_oracle_corpus",
+  "version": 1,
+  "baseline_commit": "4e67941b11b24a431fe59b6380e905c36032fcda",
+  "source_fixture": "packages/contracts/render-input/v1/fixtures/differential-v1.json",
+  "source_fixture_sha256": "0938986585652b3df4734ed52b3e8b8be3e6122837fb947f83a764e8c56447a2",
+  "provenance": "Unchanged canonical five-artifact render scenario replayed exactly via oracle-owned typed SDK semantic facts reconstructed from literal canonical values/source IDs and registry selections. Separate NEW one-day overwrite/api-null and native pass-through scenarios retain explicit input overrides; all four content bytes match the unchanged canonical first four. Native full render fixture is render-only and is not relabelled as semantic capture evidence.",
+  "local_input_overrides": {
+    "api": null,
+    "write_mode": "overwrite"
+  },
+  "native_pass_through_override": "aggregation=pass_through on each sdk_aggregate fact",
+  "actual_native_capture_adapter_fixture": "still prerequisite before M2.1 closure; these reconstructed synthetic facts are not claimed as a Kotlin capture handoff",
+  "cases": [
+    {
+      "id": "canonical-five-artifact-reference",
+      "kind": "unchanged-canonical-render-input",
+      "request_sha256": "935a53f210adc7e42dbfff4cd1a63c45b582718523e8a851e948f8842ec318af",
+      "response_sha256": "84e20d12817c6424250d42db4ea1455f40f7e6ff8ba710beefd3ed9d0ec4d6cc",
+      "results": [
+        "opened",
+        "bytes",
+        "opened",
+        "bytes",
+        "bytes"
+      ],
+      "request": {
+        "steps": [
+          {
+            "json": "{\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"disabled_output_keys\":[],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"retain_platform_extensions\":false,\"rollup_periods\":[],\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"body_fat\",\"steps\"],\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":{\"date_range_end\":\"2026-07-25\",\"date_range_start\":\"2026-07-25\",\"enabled\":true,\"envelope_version\":1,\"exported_at\":\"2026-07-25T00:00:00Z\",\"external_record_schema\":null,\"external_record_schema_version\":null,\"external_records\":[],\"failed_date_details\":[],\"max_days_per_batch\":1,\"max_encoded_bytes\":512,\"source\":\"android\"},\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"update\"}",
+            "op": "render_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "op": "render_finish"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W3sib3duZXJfZGF0ZSI6IjIwMjYtMDctMjUiLCJ2YWx1ZXMiOlt7ImFnZ3JlZ2F0aW9uIjoic3VtIiwib3V0cHV0X2tleSI6InN0ZXBzIiwic2VtYW50aWNfaWQiOiJzdGVwcyIsInNvdXJjZV9yZWNvcmRfaWRzIjpbInIxIl0sInZhbHVlIjp7Im51bWJlciI6eyJkZWNpbWFsIjoiMTIzNCIsInJlcHJlc2VudGF0aW9uIjoidW5zaWduZWRfaW50ZWdlciJ9LCJ1bml0Ijp7ImlkIjoiY291bnQifSwidmFsdWVfdHlwZSI6Im51bWJlciJ9fSx7ImFnZ3JlZ2F0aW9uIjoibGF0ZXN0Iiwib3V0cHV0X2tleSI6ImJvZHlfZmF0X3BlcmNlbnQiLCJzZW1hbnRpY19pZCI6ImJvZHlfZmF0Iiwic291cmNlX3JlY29yZF9pZHMiOlsicjIiXSwidmFsdWUiOnsibnVtYmVyIjp7ImJpdHMiOiI0MDM0ODAwMDAwMDAwMDAwIiwicmVwcmVzZW50YXRpb24iOiJiaW5hcnk2NCJ9LCJ1bml0Ijp7ImlkIjoicGVyY2VudF8wXzEwMCJ9LCJ2YWx1ZV90eXBlIjoibnVtYmVyIn19XX1dLCJuZXh0X2JhdGNoX2luZGV4IjoxLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlX3JldmlzaW9uIjoxLCJyZWNvcmRzX2FjY2VwdGVkIjoyLCJyZWNvcmRzX2ZpbHRlcmVkIjowLCJyZWdpc3RyeV9zaGEyNTYiOiI1NmRlZjY0NGJhYTNkODFlMGM2YzJlZGEzNzMzYmZkZDdjZWVlNjU1NGNhOWVjNjA5ZGE4MDM1NmM2NTc4Yzk5IiwicmV0YWluZWRfZXh0ZW5zaW9ucyI6W10sInJvbGx1cHMiOltdLCJzY2hlbWEiOiJoZWFsdGhtZC5zZW1hbnRpY19yZXN1bHQiLCJzZW1hbnRpY19pbnB1dF92ZXJzaW9uIjoxLCJzZXNzaW9uX2lkIjoiZml4dHVyZS1zZXNzaW9uLWFuZHJvaWRfZnJvemVuX3Y0Iiwic3RhdGUiOiJjb21wbGV0ZWQifQ==",
+            "byte_count": 913,
+            "sha256": "64519c3733363384d76e241e141b3b107eaab29b2e0e53a117244d6af35a5af9"
+          },
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJuZXh0X2JhdGNoX2luZGV4IjoxLCJkYXlzX2FjY2VwdGVkIjoxLCJmYWN0c19hY2NlcHRlZCI6MiwiZmluYWxfYmF0Y2giOnRydWV9",
+            "byte_count": 78,
+            "sha256": "aa7f617720750dc23e40f89ca8d0580b1b69083367d3f36ce77743280c2219d1"
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hcnRpZmFjdF9wbGFuIiwiYXJ0aWZhY3RfcGxhbl92ZXJzaW9uIjoxLCJyZXF1ZXN0X2lkIjoiZml4dHVyZS1hbmRyb2lkX2Zyb3plbl92NCIsInNlc3Npb25faWQiOiJmaXh0dXJlLXNlc3Npb24tYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJpdGVtcyI6W3siYXJ0aWZhY3RfaWQiOiIwYzU1YTQyMDNkZmI1MzgwOTA1OGFjZWFmNWM0NTBkNTkzMzA2OGEwNTRiMmZmMzAzNGQ2YjU2NmFlNjU4ZTFiIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9NYXJrZG93bi8yMDI2LTA3LTI1Lm1kIiwibWVkaWFfdHlwZSI6InRleHQvbWFya2Rvd247IGNoYXJzZXQ9dXRmLTgiLCJ3cml0ZV9tb2RlIjoibWFya2Rvd25fbWVyZ2UiLCJjb250ZW50X2Jhc2U2NCI6IkxTMHRDbVJoZEdVNklESXdNall0TURjdE1qVUtkSGx3WlRvZ2FHVmhiSFJvTFdSaGRHRUtabWw0ZEhWeVpUb2dkSEoxWlFwdWIzUmxjem9nQ25OMFpYQnpPaUF4TWpNMENtSnZaSGxmWm1GMFgzQmxjbU5sYm5RNklESXdMalVLTFMwdENnb2pJRWhsWVd4MGFDQkVZWFJoSU9LQWxDQXlNREkyTFRBM0xUSTFDZ29qSXlCQlkzUnBkbWwwZVFvdElDb3FVM1JsY0hNNktpb2dNVEl6TkNCamIzVnVkQW9LSXlNZ1FtOWtlUW90SUNvcVFtOWtlU0JHWVhRZ1VHVnlZMlZ1ZEdGblpUb3FLaUF5TUM0MUlIQmxjbU5sYm5RSyIsImJ5dGVfY291bnQiOjIxNiwic2hhMjU2IjoiNjQ1MjUxY2JmM2M3YWNlZjk2ZDY2YmRjNjYwZGJkMzVhYzY3NmMzNGU0NDc2YTllODI0NmFhNDQ4YTlhZmQzMyJ9LHsiYXJ0aWZhY3RfaWQiOiI3MjY5Nzk4NGUxOTc2NTc4NjM2YWQxYzBjYjVhM2IyYTEwZWU0ZjRlNzlmMzc0MmNmYzRlYWE1YzY1ZTE2NWQwIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9CYXNlcy8yMDI2LTA3LTI1Lm1kIiwibWVkaWFfdHlwZSI6InRleHQvbWFya2Rvd247IGNoYXJzZXQ9dXRmLTgiLCJ3cml0ZV9tb2RlIjoib3ZlcndyaXRlIiwiY29udGVudF9iYXNlNjQiOiJMUzB0Q21SaGRHVTZJREl3TWpZdE1EY3RNalVLZEhsd1pUb2dhR1ZoYkhSb0xXUmhkR0VLWm1sNGRIVnlaVG9nZEhKMVpRcHViM1JsY3pvZ0NuTjBaWEJ6T2lBeE1qTTBDbUp2WkhsZlptRjBYM0JsY21ObGJuUTZJREl3TGpVS0xTMHRDZz09IiwiYnl0ZV9jb3VudCI6MTAwLCJzaGEyNTYiOiJmMGVjNmIzYTQ5Mjk4Zjg4MDRiYmUzZmVhNDVkMzJlMTlmYmViZDYyNTZjMGZjZmQ3MmJkOTRjNzI0NmZjNGU5In0seyJhcnRpZmFjdF9pZCI6ImUxYzc2Y2NkMzJiYTVjNzZiZWJhNTFmZWQ0NTRlZTBlMWYwYTVhNzg0N2IxM2FhZmUwY2JlNjlmNWVjMzExNjAiLCJyZWxhdGl2ZV9wYXRoIjoiSGVhbHRoL0pTT04vMjAyNi0wNy0yNS5qc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJ3cml0ZV9tb2RlIjoib3ZlcndyaXRlIiwiY29udGVudF9iYXNlNjQiOiJld29nSUNBZ0ltUmhkR1VpT2lBaU1qQXlOaTB3TnkweU5TSXNDaUFnSUNBaWRIbHdaU0k2SUNKb1pXRnNkR2d0WkdGMFlTSXNDaUFnSUNBaWRXNXBkSE1pT2lBaWJXVjBjbWxqSWl3S0lDQWdJQ0poWTNScGRtbDBlU0k2SUhzS0lDQWdJQ0FnSUNBaWMzUmxjSE1pT2lBeE1qTTBDaUFnSUNCOUxBb2dJQ0FnSW1KdlpIa2lPaUI3Q2lBZ0lDQWdJQ0FnSW1KdlpIbEdZWFJRWlhKalpXNTBJam9nTWpBdU5Rb2dJQ0FnZlFwOSIsImJ5dGVfY291bnQiOjE3Nywic2hhMjU2IjoiMjFiOTBhYjkzZDgzNWE0MTdiYzhmYjNhYWZlMjAwNGMwNjYwZDZlNjQyYzY2MmM1OTBjMDFlZmM4ZGM1ZTg2MCJ9LHsiYXJ0aWZhY3RfaWQiOiIyZjg1NTExMjBlNzk2Y2I0OTgwMjBmYzBkNTg3NjIxMWRmNmM1ZDdhNjVjMzY4NDQzNzE2ZTEzNTUxNTg0M2FkIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9DU1YvMjAyNi0wNy0yNS5jc3YiLCJtZWRpYV90eXBlIjoidGV4dC9jc3Y7IGNoYXJzZXQ9dXRmLTgiLCJ3cml0ZV9tb2RlIjoib3ZlcndyaXRlIiwiY29udGVudF9iYXNlNjQiOiJSR0YwWlN4RFlYUmxaMjl5ZVN4TlpYUnlhV01zVm1Gc2RXVXNWVzVwZEN4VWFXMWxjM1JoYlhBS01qQXlOaTB3TnkweU5TeEJZM1JwZG1sMGVTeFRkR1Z3Y3l3eE1qTTBMR052ZFc1MExBb3lNREkyTFRBM0xUSTFMRUp2Wkhrc1FtOWtlU0JHWVhRZ1VHVnlZMlZ1ZEdGblpTd3lNQzQxTEhCbGNtTmxiblFzQ2c9PSIsImJ5dGVfY291bnQiOjEzMCwic2hhMjU2IjoiY2I0Y2YwZTE4NmM5N2JhMDI2ZDRkMmI3ZmIyMDAxMzczYWU1YjA0ZDJiYjNhOTkwMDU2MTlhYjBhY2RkNjkxYyJ9LHsiYXJ0aWZhY3RfaWQiOiJmOGZlZDkwODdjMDhhZDA1M2ZiMDIyMzdlZTdhNGE4Y2EwNDM2ZTc1YWYwYTg1Nzc3NzllYzQ0Y2Q1YzQ4ZDdlIiwicmVsYXRpdmVfcGF0aCI6ImFwaS9maXh0dXJlLWFuZHJvaWRfZnJvemVuX3Y0LTAwMDAuanNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwid3JpdGVfbW9kZSI6ImFwaV9wb3N0IiwiY29udGVudF9iYXNlNjQiOiJld29nSUNBZ0luTmphR1Z0WVNJNklDSm9aV0ZzZEdodFpDNWhjR2xmWlhod2IzSjBJaXdLSUNBZ0lDSnpZMmhsYldGZmRtVnljMmx2YmlJNklERXNDaUFnSUNBaVpHRnBiSGxmY21WamIzSmtYM05qYUdWdFlTSTZJQ0pvWldGc2RHaHRaQzVvWldGc2RHaGZaR0YwWVNJc0NpQWdJQ0FpWkdGcGJIbGZjbVZqYjNKa1gzTmphR1Z0WVY5MlpYSnphVzl1SWpvZ05Dd0tJQ0FnSUNKbGVIQnZjblJsWkY5aGRDSTZJQ0l5TURJMkxUQTNMVEkxVkRBd09qQXdPakF3V2lJc0NpQWdJQ0FpYzI5MWNtTmxJam9nSW1GdVpISnZhV1FpTEFvZ0lDQWdJbVJoZEdWZmNtRnVaMlVpT2lCN0NpQWdJQ0FnSUNBZ0luTjBZWEowSWpvZ0lqSXdNall0TURjdE1qVWlMQW9nSUNBZ0lDQWdJQ0psYm1RaU9pQWlNakF5Tmkwd055MHlOU0lLSUNBZ0lIMHNDaUFnSUNBaWNtVmpiM0prWDJOdmRXNTBJam9nTVN3S0lDQWdJQ0p5WldOdmNtUnpJam9nV3dvZ0lDQWdJQ0FnSUhzS0lDQWdJQ0FnSUNBZ0lDQWdJbVJoZEdVaU9pQWlNakF5Tmkwd055MHlOU0lzQ2lBZ0lDQWdJQ0FnSUNBZ0lDSjBlWEJsSWpvZ0ltaGxZV3gwYUMxa1lYUmhJaXdLSUNBZ0lDQWdJQ0FnSUNBZ0ltRmpkR2wyYVhSNUlqb2dld29nSUNBZ0lDQWdJQ0FnSUNBZ0lDQWdJbk4wWlhCeklqb2dNVEl6TkFvZ0lDQWdJQ0FnSUNBZ0lDQjlMQW9nSUNBZ0lDQWdJQ0FnSUNBaVltOWtlU0k2SUhzS0lDQWdJQ0FnSUNBZ0lDQWdJQ0FnSUNKaWIyUjVSbUYwVUdWeVkyVnVkQ0k2SURJd0xqVUtJQ0FnSUNBZ0lDQWdJQ0FnZlN3S0lDQWdJQ0FnSUNBZ0lDQWdJbk5qYUdWdFlTSTZJQ0pvWldGc2RHaHRaQzVvWldGc2RHaGZaR0YwWVNJc0NpQWdJQ0FnSUNBZ0lDQWdJQ0p6WTJobGJXRmZkbVZ5YzJsdmJpSTZJRFFzQ2lBZ0lDQWdJQ0FnSUNBZ0lDSjBhVzFsWDJOdmJuUmxlSFFpT2lCN0NpQWdJQ0FnSUNBZ0lDQWdJQ0FnSUNBaVkyRnNaVzVrWVhKZmRHbHRaWHB2Ym1VaU9pQWlRWE5wWVM5TFlYUm9iV0Z1WkhVaUxBb2dJQ0FnSUNBZ0lDQWdJQ0FnSUNBZ0luUnBiV1Z6ZEdGdGNGOTBhVzFsZW05dVpTSTZJQ0pWVkVNaUNpQWdJQ0FnSUNBZ0lDQWdJSDBzQ2lBZ0lDQWdJQ0FnSUNBZ0lDSjFibWwwWDNONWMzUmxiU0k2SUNKdFpYUnlhV01pTEFvZ0lDQWdJQ0FnSUNBZ0lDQWlkVzVwZEhNaU9pQjdDaUFnSUNBZ0lDQWdJQ0FnSUNBZ0lDQWlZbTlrZVY5bVlYUmZjR1Z5WTJWdWRDSTZJQ0p3WlhKalpXNTBJaXdLSUNBZ0lDQWdJQ0FnSUNBZ0lDQWdJQ0p6ZEdWd2N5STZJQ0pqYjNWdWRDSUtJQ0FnSUNBZ0lDQWdJQ0FnZlFvZ0lDQWdJQ0FnSUgwS0lDQWdJRjBzQ2lBZ0lDQWlabUZwYkdWa1gyUmhkR1ZmWkdWMFlXbHNjeUk2SUZ0ZENuMD0iLCJieXRlX2NvdW50Ijo5OTgsInNoYTI1NiI6ImExZmY1YTkwNjdhYjRmNGIyNmIwZGFhMmM3ZWExZDAzOGI0NTE1Y2M4NWMyZGYxOTUxYzBhYTZlNTRkMDg1MzgifV0sInRvdGFsX2J5dGVfY291bnQiOjE2MjF9",
+            "byte_count": 3924,
+            "sha256": "3961a1068947fade72da570e573458db7fb1f5b7f4aeeb64f70d1d8d3cf08924"
+          }
+        ]
+      }
+    },
+    {
+      "id": "local-overwrite-four-derived",
+      "kind": "new-derived-local-operation",
+      "request_sha256": "1a1d6b1aae338d546ef4af5d1543c20bf072bc52674220b34d057df11172b2c8",
+      "response_sha256": "1d9621d670486020ae0bc3400a59c7775101a5c9b48ad235eda6a44273a21d0b",
+      "results": [
+        "opened",
+        "bytes",
+        "opened",
+        "bytes",
+        "bytes"
+      ],
+      "request": {
+        "steps": [
+          {
+            "json": "{\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"disabled_output_keys\":[],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"retain_platform_extensions\":false,\"rollup_periods\":[],\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"body_fat\",\"steps\"],\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":null,\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"overwrite\"}",
+            "op": "render_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "op": "render_finish"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W3sib3duZXJfZGF0ZSI6IjIwMjYtMDctMjUiLCJ2YWx1ZXMiOlt7ImFnZ3JlZ2F0aW9uIjoic3VtIiwib3V0cHV0X2tleSI6InN0ZXBzIiwic2VtYW50aWNfaWQiOiJzdGVwcyIsInNvdXJjZV9yZWNvcmRfaWRzIjpbInIxIl0sInZhbHVlIjp7Im51bWJlciI6eyJkZWNpbWFsIjoiMTIzNCIsInJlcHJlc2VudGF0aW9uIjoidW5zaWduZWRfaW50ZWdlciJ9LCJ1bml0Ijp7ImlkIjoiY291bnQifSwidmFsdWVfdHlwZSI6Im51bWJlciJ9fSx7ImFnZ3JlZ2F0aW9uIjoibGF0ZXN0Iiwib3V0cHV0X2tleSI6ImJvZHlfZmF0X3BlcmNlbnQiLCJzZW1hbnRpY19pZCI6ImJvZHlfZmF0Iiwic291cmNlX3JlY29yZF9pZHMiOlsicjIiXSwidmFsdWUiOnsibnVtYmVyIjp7ImJpdHMiOiI0MDM0ODAwMDAwMDAwMDAwIiwicmVwcmVzZW50YXRpb24iOiJiaW5hcnk2NCJ9LCJ1bml0Ijp7ImlkIjoicGVyY2VudF8wXzEwMCJ9LCJ2YWx1ZV90eXBlIjoibnVtYmVyIn19XX1dLCJuZXh0X2JhdGNoX2luZGV4IjoxLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlX3JldmlzaW9uIjoxLCJyZWNvcmRzX2FjY2VwdGVkIjoyLCJyZWNvcmRzX2ZpbHRlcmVkIjowLCJyZWdpc3RyeV9zaGEyNTYiOiI1NmRlZjY0NGJhYTNkODFlMGM2YzJlZGEzNzMzYmZkZDdjZWVlNjU1NGNhOWVjNjA5ZGE4MDM1NmM2NTc4Yzk5IiwicmV0YWluZWRfZXh0ZW5zaW9ucyI6W10sInJvbGx1cHMiOltdLCJzY2hlbWEiOiJoZWFsdGhtZC5zZW1hbnRpY19yZXN1bHQiLCJzZW1hbnRpY19pbnB1dF92ZXJzaW9uIjoxLCJzZXNzaW9uX2lkIjoiZml4dHVyZS1zZXNzaW9uLWFuZHJvaWRfZnJvemVuX3Y0Iiwic3RhdGUiOiJjb21wbGV0ZWQifQ==",
+            "byte_count": 913,
+            "sha256": "64519c3733363384d76e241e141b3b107eaab29b2e0e53a117244d6af35a5af9"
+          },
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJuZXh0X2JhdGNoX2luZGV4IjoxLCJkYXlzX2FjY2VwdGVkIjoxLCJmYWN0c19hY2NlcHRlZCI6MiwiZmluYWxfYmF0Y2giOnRydWV9",
+            "byte_count": 78,
+            "sha256": "aa7f617720750dc23e40f89ca8d0580b1b69083367d3f36ce77743280c2219d1"
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hcnRpZmFjdF9wbGFuIiwiYXJ0aWZhY3RfcGxhbl92ZXJzaW9uIjoxLCJyZXF1ZXN0X2lkIjoiZml4dHVyZS1hbmRyb2lkX2Zyb3plbl92NCIsInNlc3Npb25faWQiOiJmaXh0dXJlLXNlc3Npb24tYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJpdGVtcyI6W3siYXJ0aWZhY3RfaWQiOiJkYTZkYmQ5ZmNkOTk3NjZjZGFkNThhMDc5YzE4NGUzN2Q1YTE0MmM3YWMxZGM1OTFkZTVmNGQzODU1NTQ3YzhkIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9NYXJrZG93bi8yMDI2LTA3LTI1Lm1kIiwibWVkaWFfdHlwZSI6InRleHQvbWFya2Rvd247IGNoYXJzZXQ9dXRmLTgiLCJ3cml0ZV9tb2RlIjoib3ZlcndyaXRlIiwiY29udGVudF9iYXNlNjQiOiJMUzB0Q21SaGRHVTZJREl3TWpZdE1EY3RNalVLZEhsd1pUb2dhR1ZoYkhSb0xXUmhkR0VLWm1sNGRIVnlaVG9nZEhKMVpRcHViM1JsY3pvZ0NuTjBaWEJ6T2lBeE1qTTBDbUp2WkhsZlptRjBYM0JsY21ObGJuUTZJREl3TGpVS0xTMHRDZ29qSUVobFlXeDBhQ0JFWVhSaElPS0FsQ0F5TURJMkxUQTNMVEkxQ2dvakl5QkJZM1JwZG1sMGVRb3RJQ29xVTNSbGNITTZLaW9nTVRJek5DQmpiM1Z1ZEFvS0l5TWdRbTlrZVFvdElDb3FRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aVG9xS2lBeU1DNDFJSEJsY21ObGJuUUsiLCJieXRlX2NvdW50IjoyMTYsInNoYTI1NiI6IjY0NTI1MWNiZjNjN2FjZWY5NmQ2NmJkYzY2MGRiZDM1YWM2NzZjMzRlNDQ3NmE5ZTgyNDZhYTQ0OGE5YWZkMzMifSx7ImFydGlmYWN0X2lkIjoiNzI2OTc5ODRlMTk3NjU3ODYzNmFkMWMwY2I1YTNiMmExMGVlNGY0ZTc5ZjM3NDJjZmM0ZWFhNWM2NWUxNjVkMCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQmFzZXMvMjAyNi0wNy0yNS5tZCIsIm1lZGlhX3R5cGUiOiJ0ZXh0L21hcmtkb3duOyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiTFMwdENtUmhkR1U2SURJd01qWXRNRGN0TWpVS2RIbHdaVG9nYUdWaGJIUm9MV1JoZEdFS1ptbDRkSFZ5WlRvZ2RISjFaUXB1YjNSbGN6b2dDbk4wWlhCek9pQXhNak0wQ21KdlpIbGZabUYwWDNCbGNtTmxiblE2SURJd0xqVUtMUzB0Q2c9PSIsImJ5dGVfY291bnQiOjEwMCwic2hhMjU2IjoiZjBlYzZiM2E0OTI5OGY4ODA0YmJlM2ZlYTQ1ZDMyZTE5ZmJlYmQ2MjU2YzBmY2ZkNzJiZDk0YzcyNDZmYzRlOSJ9LHsiYXJ0aWZhY3RfaWQiOiJlMWM3NmNjZDMyYmE1Yzc2YmViYTUxZmVkNDU0ZWUwZTFmMGE1YTc4NDdiMTNhYWZlMGNiZTY5ZjVlYzMxMTYwIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9KU09OLzIwMjYtMDctMjUuanNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiZXdvZ0lDQWdJbVJoZEdVaU9pQWlNakF5Tmkwd055MHlOU0lzQ2lBZ0lDQWlkSGx3WlNJNklDSm9aV0ZzZEdndFpHRjBZU0lzQ2lBZ0lDQWlkVzVwZEhNaU9pQWliV1YwY21saklpd0tJQ0FnSUNKaFkzUnBkbWwwZVNJNklIc0tJQ0FnSUNBZ0lDQWljM1JsY0hNaU9pQXhNak0wQ2lBZ0lDQjlMQW9nSUNBZ0ltSnZaSGtpT2lCN0NpQWdJQ0FnSUNBZ0ltSnZaSGxHWVhSUVpYSmpaVzUwSWpvZ01qQXVOUW9nSUNBZ2ZRcDkiLCJieXRlX2NvdW50IjoxNzcsInNoYTI1NiI6IjIxYjkwYWI5M2Q4MzVhNDE3YmM4ZmIzYWFmZTIwMDRjMDY2MGQ2ZTY0MmM2NjJjNTkwYzAxZWZjOGRjNWU4NjAifSx7ImFydGlmYWN0X2lkIjoiMmY4NTUxMTIwZTc5NmNiNDk4MDIwZmMwZDU4NzYyMTFkZjZjNWQ3YTY1YzM2ODQ0MzcxNmUxMzU1MTU4NDNhZCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQ1NWLzIwMjYtMDctMjUuY3N2IiwibWVkaWFfdHlwZSI6InRleHQvY3N2OyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiUkdGMFpTeERZWFJsWjI5eWVTeE5aWFJ5YVdNc1ZtRnNkV1VzVlc1cGRDeFVhVzFsYzNSaGJYQUtNakF5Tmkwd055MHlOU3hCWTNScGRtbDBlU3hUZEdWd2N5d3hNak0wTEdOdmRXNTBMQW95TURJMkxUQTNMVEkxTEVKdlpIa3NRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aU3d5TUM0MUxIQmxjbU5sYm5Rc0NnPT0iLCJieXRlX2NvdW50IjoxMzAsInNoYTI1NiI6ImNiNGNmMGUxODZjOTdiYTAyNmQ0ZDJiN2ZiMjAwMTM3M2FlNWIwNGQyYmIzYTk5MDA1NjE5YWIwYWNkZDY5MWMifV0sInRvdGFsX2J5dGVfY291bnQiOjYyM30=",
+            "byte_count": 2276,
+            "sha256": "73ae6cb356f3d8b4a912154b17f48599d5e7c19d2e700844e533111142b53bce"
+          }
+        ]
+      }
+    },
+    {
+      "id": "native-sdk-pass-through-four-derived",
+      "kind": "new-derived-native-sdk-operation",
+      "request_sha256": "f48e06b17c57a028b80e27a7761d33c0f50e9d457628303f45dddb560d31cbb7",
+      "response_sha256": "10f839481d45ef8d68049c65b872a23d5e0cacc02d84f7c8c64f82d1289d87a5",
+      "results": [
+        "opened",
+        "bytes",
+        "opened",
+        "bytes",
+        "bytes"
+      ],
+      "request": {
+        "steps": [
+          {
+            "json": "{\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"disabled_output_keys\":[],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"retain_platform_extensions\":false,\"rollup_periods\":[],\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"body_fat\",\"steps\"],\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":null,\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"overwrite\"}",
+            "op": "render_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "op": "render_finish"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W3sib3duZXJfZGF0ZSI6IjIwMjYtMDctMjUiLCJ2YWx1ZXMiOlt7ImFnZ3JlZ2F0aW9uIjoicGFzc190aHJvdWdoIiwib3V0cHV0X2tleSI6InN0ZXBzIiwic2VtYW50aWNfaWQiOiJzdGVwcyIsInNvdXJjZV9yZWNvcmRfaWRzIjpbInIxIl0sInZhbHVlIjp7Im51bWJlciI6eyJkZWNpbWFsIjoiMTIzNCIsInJlcHJlc2VudGF0aW9uIjoidW5zaWduZWRfaW50ZWdlciJ9LCJ1bml0Ijp7ImlkIjoiY291bnQifSwidmFsdWVfdHlwZSI6Im51bWJlciJ9fSx7ImFnZ3JlZ2F0aW9uIjoicGFzc190aHJvdWdoIiwib3V0cHV0X2tleSI6ImJvZHlfZmF0X3BlcmNlbnQiLCJzZW1hbnRpY19pZCI6ImJvZHlfZmF0Iiwic291cmNlX3JlY29yZF9pZHMiOlsicjIiXSwidmFsdWUiOnsibnVtYmVyIjp7ImJpdHMiOiI0MDM0ODAwMDAwMDAwMDAwIiwicmVwcmVzZW50YXRpb24iOiJiaW5hcnk2NCJ9LCJ1bml0Ijp7ImlkIjoicGVyY2VudF8wXzEwMCJ9LCJ2YWx1ZV90eXBlIjoibnVtYmVyIn19XX1dLCJuZXh0X2JhdGNoX2luZGV4IjoxLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlX3JldmlzaW9uIjoxLCJyZWNvcmRzX2FjY2VwdGVkIjoyLCJyZWNvcmRzX2ZpbHRlcmVkIjowLCJyZWdpc3RyeV9zaGEyNTYiOiI1NmRlZjY0NGJhYTNkODFlMGM2YzJlZGEzNzMzYmZkZDdjZWVlNjU1NGNhOWVjNjA5ZGE4MDM1NmM2NTc4Yzk5IiwicmV0YWluZWRfZXh0ZW5zaW9ucyI6W10sInJvbGx1cHMiOltdLCJzY2hlbWEiOiJoZWFsdGhtZC5zZW1hbnRpY19yZXN1bHQiLCJzZW1hbnRpY19pbnB1dF92ZXJzaW9uIjoxLCJzZXNzaW9uX2lkIjoiZml4dHVyZS1zZXNzaW9uLWFuZHJvaWRfZnJvemVuX3Y0Iiwic3RhdGUiOiJjb21wbGV0ZWQifQ==",
+            "byte_count": 928,
+            "sha256": "bcfee5edbe055056870f3034af6288f40c64931440655187330e12f9aabd5738"
+          },
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJuZXh0X2JhdGNoX2luZGV4IjoxLCJkYXlzX2FjY2VwdGVkIjoxLCJmYWN0c19hY2NlcHRlZCI6MiwiZmluYWxfYmF0Y2giOnRydWV9",
+            "byte_count": 78,
+            "sha256": "aa7f617720750dc23e40f89ca8d0580b1b69083367d3f36ce77743280c2219d1"
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hcnRpZmFjdF9wbGFuIiwiYXJ0aWZhY3RfcGxhbl92ZXJzaW9uIjoxLCJyZXF1ZXN0X2lkIjoiZml4dHVyZS1hbmRyb2lkX2Zyb3plbl92NCIsInNlc3Npb25faWQiOiJmaXh0dXJlLXNlc3Npb24tYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJpdGVtcyI6W3siYXJ0aWZhY3RfaWQiOiJkYTZkYmQ5ZmNkOTk3NjZjZGFkNThhMDc5YzE4NGUzN2Q1YTE0MmM3YWMxZGM1OTFkZTVmNGQzODU1NTQ3YzhkIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9NYXJrZG93bi8yMDI2LTA3LTI1Lm1kIiwibWVkaWFfdHlwZSI6InRleHQvbWFya2Rvd247IGNoYXJzZXQ9dXRmLTgiLCJ3cml0ZV9tb2RlIjoib3ZlcndyaXRlIiwiY29udGVudF9iYXNlNjQiOiJMUzB0Q21SaGRHVTZJREl3TWpZdE1EY3RNalVLZEhsd1pUb2dhR1ZoYkhSb0xXUmhkR0VLWm1sNGRIVnlaVG9nZEhKMVpRcHViM1JsY3pvZ0NuTjBaWEJ6T2lBeE1qTTBDbUp2WkhsZlptRjBYM0JsY21ObGJuUTZJREl3TGpVS0xTMHRDZ29qSUVobFlXeDBhQ0JFWVhSaElPS0FsQ0F5TURJMkxUQTNMVEkxQ2dvakl5QkJZM1JwZG1sMGVRb3RJQ29xVTNSbGNITTZLaW9nTVRJek5DQmpiM1Z1ZEFvS0l5TWdRbTlrZVFvdElDb3FRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aVG9xS2lBeU1DNDFJSEJsY21ObGJuUUsiLCJieXRlX2NvdW50IjoyMTYsInNoYTI1NiI6IjY0NTI1MWNiZjNjN2FjZWY5NmQ2NmJkYzY2MGRiZDM1YWM2NzZjMzRlNDQ3NmE5ZTgyNDZhYTQ0OGE5YWZkMzMifSx7ImFydGlmYWN0X2lkIjoiNzI2OTc5ODRlMTk3NjU3ODYzNmFkMWMwY2I1YTNiMmExMGVlNGY0ZTc5ZjM3NDJjZmM0ZWFhNWM2NWUxNjVkMCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQmFzZXMvMjAyNi0wNy0yNS5tZCIsIm1lZGlhX3R5cGUiOiJ0ZXh0L21hcmtkb3duOyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiTFMwdENtUmhkR1U2SURJd01qWXRNRGN0TWpVS2RIbHdaVG9nYUdWaGJIUm9MV1JoZEdFS1ptbDRkSFZ5WlRvZ2RISjFaUXB1YjNSbGN6b2dDbk4wWlhCek9pQXhNak0wQ21KdlpIbGZabUYwWDNCbGNtTmxiblE2SURJd0xqVUtMUzB0Q2c9PSIsImJ5dGVfY291bnQiOjEwMCwic2hhMjU2IjoiZjBlYzZiM2E0OTI5OGY4ODA0YmJlM2ZlYTQ1ZDMyZTE5ZmJlYmQ2MjU2YzBmY2ZkNzJiZDk0YzcyNDZmYzRlOSJ9LHsiYXJ0aWZhY3RfaWQiOiJlMWM3NmNjZDMyYmE1Yzc2YmViYTUxZmVkNDU0ZWUwZTFmMGE1YTc4NDdiMTNhYWZlMGNiZTY5ZjVlYzMxMTYwIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9KU09OLzIwMjYtMDctMjUuanNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiZXdvZ0lDQWdJbVJoZEdVaU9pQWlNakF5Tmkwd055MHlOU0lzQ2lBZ0lDQWlkSGx3WlNJNklDSm9aV0ZzZEdndFpHRjBZU0lzQ2lBZ0lDQWlkVzVwZEhNaU9pQWliV1YwY21saklpd0tJQ0FnSUNKaFkzUnBkbWwwZVNJNklIc0tJQ0FnSUNBZ0lDQWljM1JsY0hNaU9pQXhNak0wQ2lBZ0lDQjlMQW9nSUNBZ0ltSnZaSGtpT2lCN0NpQWdJQ0FnSUNBZ0ltSnZaSGxHWVhSUVpYSmpaVzUwSWpvZ01qQXVOUW9nSUNBZ2ZRcDkiLCJieXRlX2NvdW50IjoxNzcsInNoYTI1NiI6IjIxYjkwYWI5M2Q4MzVhNDE3YmM4ZmIzYWFmZTIwMDRjMDY2MGQ2ZTY0MmM2NjJjNTkwYzAxZWZjOGRjNWU4NjAifSx7ImFydGlmYWN0X2lkIjoiMmY4NTUxMTIwZTc5NmNiNDk4MDIwZmMwZDU4NzYyMTFkZjZjNWQ3YTY1YzM2ODQ0MzcxNmUxMzU1MTU4NDNhZCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQ1NWLzIwMjYtMDctMjUuY3N2IiwibWVkaWFfdHlwZSI6InRleHQvY3N2OyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiUkdGMFpTeERZWFJsWjI5eWVTeE5aWFJ5YVdNc1ZtRnNkV1VzVlc1cGRDeFVhVzFsYzNSaGJYQUtNakF5Tmkwd055MHlOU3hCWTNScGRtbDBlU3hUZEdWd2N5d3hNak0wTEdOdmRXNTBMQW95TURJMkxUQTNMVEkxTEVKdlpIa3NRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aU3d5TUM0MUxIQmxjbU5sYm5Rc0NnPT0iLCJieXRlX2NvdW50IjoxMzAsInNoYTI1NiI6ImNiNGNmMGUxODZjOTdiYTAyNmQ0ZDJiN2ZiMjAwMTM3M2FlNWIwNGQyYmIzYTk5MDA1NjE5YWIwYWNkZDY5MWMifV0sInRvdGFsX2J5dGVfY291bnQiOjYyM30=",
+            "byte_count": 2276,
+            "sha256": "73ae6cb356f3d8b4a912154b17f48599d5e7c19d2e700844e533111142b53bce"
+          }
+        ]
+      }
+    },
+    {
+      "id": "semantic-rejected-batch-preserves-frontier",
+      "kind": "transition",
+      "request_sha256": "052a8fd26199aca67a9a53292c2d932f61cfc6d4eb4393cb54263ab6c0174735",
+      "response_sha256": "6bfd1d33d662ea715686ef3c5bd4159bc36af338528e4dbd1f55b7bb9b219072",
+      "results": [
+        "opened",
+        "invalid_semantic_batch",
+        "bytes",
+        "opened",
+        "bytes",
+        "bytes"
+      ],
+      "request": {
+        "steps": [
+          {
+            "json": "{\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"disabled_output_keys\":[],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"retain_platform_extensions\":false,\"rollup_periods\":[],\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"body_fat\",\"steps\"],\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"ffffffffffffffff\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":null,\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"overwrite\"}",
+            "op": "render_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "op": "render_finish"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "ok": true
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "invalid_semantic_batch",
+              "message": "semantic batch is invalid"
+            }
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W3sib3duZXJfZGF0ZSI6IjIwMjYtMDctMjUiLCJ2YWx1ZXMiOlt7ImFnZ3JlZ2F0aW9uIjoic3VtIiwib3V0cHV0X2tleSI6InN0ZXBzIiwic2VtYW50aWNfaWQiOiJzdGVwcyIsInNvdXJjZV9yZWNvcmRfaWRzIjpbInIxIl0sInZhbHVlIjp7Im51bWJlciI6eyJkZWNpbWFsIjoiMTIzNCIsInJlcHJlc2VudGF0aW9uIjoidW5zaWduZWRfaW50ZWdlciJ9LCJ1bml0Ijp7ImlkIjoiY291bnQifSwidmFsdWVfdHlwZSI6Im51bWJlciJ9fSx7ImFnZ3JlZ2F0aW9uIjoibGF0ZXN0Iiwib3V0cHV0X2tleSI6ImJvZHlfZmF0X3BlcmNlbnQiLCJzZW1hbnRpY19pZCI6ImJvZHlfZmF0Iiwic291cmNlX3JlY29yZF9pZHMiOlsicjIiXSwidmFsdWUiOnsibnVtYmVyIjp7ImJpdHMiOiI0MDM0ODAwMDAwMDAwMDAwIiwicmVwcmVzZW50YXRpb24iOiJiaW5hcnk2NCJ9LCJ1bml0Ijp7ImlkIjoicGVyY2VudF8wXzEwMCJ9LCJ2YWx1ZV90eXBlIjoibnVtYmVyIn19XX1dLCJuZXh0X2JhdGNoX2luZGV4IjoxLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlX3JldmlzaW9uIjoxLCJyZWNvcmRzX2FjY2VwdGVkIjoyLCJyZWNvcmRzX2ZpbHRlcmVkIjowLCJyZWdpc3RyeV9zaGEyNTYiOiI1NmRlZjY0NGJhYTNkODFlMGM2YzJlZGEzNzMzYmZkZDdjZWVlNjU1NGNhOWVjNjA5ZGE4MDM1NmM2NTc4Yzk5IiwicmV0YWluZWRfZXh0ZW5zaW9ucyI6W10sInJvbGx1cHMiOltdLCJzY2hlbWEiOiJoZWFsdGhtZC5zZW1hbnRpY19yZXN1bHQiLCJzZW1hbnRpY19pbnB1dF92ZXJzaW9uIjoxLCJzZXNzaW9uX2lkIjoiZml4dHVyZS1zZXNzaW9uLWFuZHJvaWRfZnJvemVuX3Y0Iiwic3RhdGUiOiJjb21wbGV0ZWQifQ==",
+            "byte_count": 913,
+            "sha256": "64519c3733363384d76e241e141b3b107eaab29b2e0e53a117244d6af35a5af9"
+          },
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJuZXh0X2JhdGNoX2luZGV4IjoxLCJkYXlzX2FjY2VwdGVkIjoxLCJmYWN0c19hY2NlcHRlZCI6MiwiZmluYWxfYmF0Y2giOnRydWV9",
+            "byte_count": 78,
+            "sha256": "aa7f617720750dc23e40f89ca8d0580b1b69083367d3f36ce77743280c2219d1"
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hcnRpZmFjdF9wbGFuIiwiYXJ0aWZhY3RfcGxhbl92ZXJzaW9uIjoxLCJyZXF1ZXN0X2lkIjoiZml4dHVyZS1hbmRyb2lkX2Zyb3plbl92NCIsInNlc3Npb25faWQiOiJmaXh0dXJlLXNlc3Npb24tYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJpdGVtcyI6W3siYXJ0aWZhY3RfaWQiOiJkYTZkYmQ5ZmNkOTk3NjZjZGFkNThhMDc5YzE4NGUzN2Q1YTE0MmM3YWMxZGM1OTFkZTVmNGQzODU1NTQ3YzhkIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9NYXJrZG93bi8yMDI2LTA3LTI1Lm1kIiwibWVkaWFfdHlwZSI6InRleHQvbWFya2Rvd247IGNoYXJzZXQ9dXRmLTgiLCJ3cml0ZV9tb2RlIjoib3ZlcndyaXRlIiwiY29udGVudF9iYXNlNjQiOiJMUzB0Q21SaGRHVTZJREl3TWpZdE1EY3RNalVLZEhsd1pUb2dhR1ZoYkhSb0xXUmhkR0VLWm1sNGRIVnlaVG9nZEhKMVpRcHViM1JsY3pvZ0NuTjBaWEJ6T2lBeE1qTTBDbUp2WkhsZlptRjBYM0JsY21ObGJuUTZJREl3TGpVS0xTMHRDZ29qSUVobFlXeDBhQ0JFWVhSaElPS0FsQ0F5TURJMkxUQTNMVEkxQ2dvakl5QkJZM1JwZG1sMGVRb3RJQ29xVTNSbGNITTZLaW9nTVRJek5DQmpiM1Z1ZEFvS0l5TWdRbTlrZVFvdElDb3FRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aVG9xS2lBeU1DNDFJSEJsY21ObGJuUUsiLCJieXRlX2NvdW50IjoyMTYsInNoYTI1NiI6IjY0NTI1MWNiZjNjN2FjZWY5NmQ2NmJkYzY2MGRiZDM1YWM2NzZjMzRlNDQ3NmE5ZTgyNDZhYTQ0OGE5YWZkMzMifSx7ImFydGlmYWN0X2lkIjoiNzI2OTc5ODRlMTk3NjU3ODYzNmFkMWMwY2I1YTNiMmExMGVlNGY0ZTc5ZjM3NDJjZmM0ZWFhNWM2NWUxNjVkMCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQmFzZXMvMjAyNi0wNy0yNS5tZCIsIm1lZGlhX3R5cGUiOiJ0ZXh0L21hcmtkb3duOyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiTFMwdENtUmhkR1U2SURJd01qWXRNRGN0TWpVS2RIbHdaVG9nYUdWaGJIUm9MV1JoZEdFS1ptbDRkSFZ5WlRvZ2RISjFaUXB1YjNSbGN6b2dDbk4wWlhCek9pQXhNak0wQ21KdlpIbGZabUYwWDNCbGNtTmxiblE2SURJd0xqVUtMUzB0Q2c9PSIsImJ5dGVfY291bnQiOjEwMCwic2hhMjU2IjoiZjBlYzZiM2E0OTI5OGY4ODA0YmJlM2ZlYTQ1ZDMyZTE5ZmJlYmQ2MjU2YzBmY2ZkNzJiZDk0YzcyNDZmYzRlOSJ9LHsiYXJ0aWZhY3RfaWQiOiJlMWM3NmNjZDMyYmE1Yzc2YmViYTUxZmVkNDU0ZWUwZTFmMGE1YTc4NDdiMTNhYWZlMGNiZTY5ZjVlYzMxMTYwIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9KU09OLzIwMjYtMDctMjUuanNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiZXdvZ0lDQWdJbVJoZEdVaU9pQWlNakF5Tmkwd055MHlOU0lzQ2lBZ0lDQWlkSGx3WlNJNklDSm9aV0ZzZEdndFpHRjBZU0lzQ2lBZ0lDQWlkVzVwZEhNaU9pQWliV1YwY21saklpd0tJQ0FnSUNKaFkzUnBkbWwwZVNJNklIc0tJQ0FnSUNBZ0lDQWljM1JsY0hNaU9pQXhNak0wQ2lBZ0lDQjlMQW9nSUNBZ0ltSnZaSGtpT2lCN0NpQWdJQ0FnSUNBZ0ltSnZaSGxHWVhSUVpYSmpaVzUwSWpvZ01qQXVOUW9nSUNBZ2ZRcDkiLCJieXRlX2NvdW50IjoxNzcsInNoYTI1NiI6IjIxYjkwYWI5M2Q4MzVhNDE3YmM4ZmIzYWFmZTIwMDRjMDY2MGQ2ZTY0MmM2NjJjNTkwYzAxZWZjOGRjNWU4NjAifSx7ImFydGlmYWN0X2lkIjoiMmY4NTUxMTIwZTc5NmNiNDk4MDIwZmMwZDU4NzYyMTFkZjZjNWQ3YTY1YzM2ODQ0MzcxNmUxMzU1MTU4NDNhZCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQ1NWLzIwMjYtMDctMjUuY3N2IiwibWVkaWFfdHlwZSI6InRleHQvY3N2OyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiUkdGMFpTeERZWFJsWjI5eWVTeE5aWFJ5YVdNc1ZtRnNkV1VzVlc1cGRDeFVhVzFsYzNSaGJYQUtNakF5Tmkwd055MHlOU3hCWTNScGRtbDBlU3hUZEdWd2N5d3hNak0wTEdOdmRXNTBMQW95TURJMkxUQTNMVEkxTEVKdlpIa3NRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aU3d5TUM0MUxIQmxjbU5sYm5Rc0NnPT0iLCJieXRlX2NvdW50IjoxMzAsInNoYTI1NiI6ImNiNGNmMGUxODZjOTdiYTAyNmQ0ZDJiN2ZiMjAwMTM3M2FlNWIwNGQyYmIzYTk5MDA1NjE5YWIwYWNkZDY5MWMifV0sInRvdGFsX2J5dGVfY291bnQiOjYyM30=",
+            "byte_count": 2276,
+            "sha256": "73ae6cb356f3d8b4a912154b17f48599d5e7c19d2e700844e533111142b53bce"
+          }
+        ]
+      }
+    },
+    {
+      "id": "semantic-wrong-index-retry",
+      "kind": "transition",
+      "request_sha256": "178e25b97be23844391e07c930a52a155f8f8897546125b7fac19a0a05609db3",
+      "response_sha256": "9abe595b6cf5ad0f00296645002d2e4791f66aec62b7c55c6226b215949eeeae",
+      "results": [
+        "opened",
+        "semantic_sequence_invalid",
+        "bytes",
+        "opened",
+        "bytes",
+        "bytes"
+      ],
+      "request": {
+        "steps": [
+          {
+            "json": "{\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"disabled_output_keys\":[],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"retain_platform_extensions\":false,\"rollup_periods\":[],\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"body_fat\",\"steps\"],\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_open"
+          },
+          {
+            "json": "{\"batch_index\":1,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":null,\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"overwrite\"}",
+            "op": "render_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "op": "render_finish"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "ok": true
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "semantic_sequence_invalid",
+              "message": "semantic input sequence is invalid"
+            }
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W3sib3duZXJfZGF0ZSI6IjIwMjYtMDctMjUiLCJ2YWx1ZXMiOlt7ImFnZ3JlZ2F0aW9uIjoic3VtIiwib3V0cHV0X2tleSI6InN0ZXBzIiwic2VtYW50aWNfaWQiOiJzdGVwcyIsInNvdXJjZV9yZWNvcmRfaWRzIjpbInIxIl0sInZhbHVlIjp7Im51bWJlciI6eyJkZWNpbWFsIjoiMTIzNCIsInJlcHJlc2VudGF0aW9uIjoidW5zaWduZWRfaW50ZWdlciJ9LCJ1bml0Ijp7ImlkIjoiY291bnQifSwidmFsdWVfdHlwZSI6Im51bWJlciJ9fSx7ImFnZ3JlZ2F0aW9uIjoibGF0ZXN0Iiwib3V0cHV0X2tleSI6ImJvZHlfZmF0X3BlcmNlbnQiLCJzZW1hbnRpY19pZCI6ImJvZHlfZmF0Iiwic291cmNlX3JlY29yZF9pZHMiOlsicjIiXSwidmFsdWUiOnsibnVtYmVyIjp7ImJpdHMiOiI0MDM0ODAwMDAwMDAwMDAwIiwicmVwcmVzZW50YXRpb24iOiJiaW5hcnk2NCJ9LCJ1bml0Ijp7ImlkIjoicGVyY2VudF8wXzEwMCJ9LCJ2YWx1ZV90eXBlIjoibnVtYmVyIn19XX1dLCJuZXh0X2JhdGNoX2luZGV4IjoxLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlX3JldmlzaW9uIjoxLCJyZWNvcmRzX2FjY2VwdGVkIjoyLCJyZWNvcmRzX2ZpbHRlcmVkIjowLCJyZWdpc3RyeV9zaGEyNTYiOiI1NmRlZjY0NGJhYTNkODFlMGM2YzJlZGEzNzMzYmZkZDdjZWVlNjU1NGNhOWVjNjA5ZGE4MDM1NmM2NTc4Yzk5IiwicmV0YWluZWRfZXh0ZW5zaW9ucyI6W10sInJvbGx1cHMiOltdLCJzY2hlbWEiOiJoZWFsdGhtZC5zZW1hbnRpY19yZXN1bHQiLCJzZW1hbnRpY19pbnB1dF92ZXJzaW9uIjoxLCJzZXNzaW9uX2lkIjoiZml4dHVyZS1zZXNzaW9uLWFuZHJvaWRfZnJvemVuX3Y0Iiwic3RhdGUiOiJjb21wbGV0ZWQifQ==",
+            "byte_count": 913,
+            "sha256": "64519c3733363384d76e241e141b3b107eaab29b2e0e53a117244d6af35a5af9"
+          },
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJuZXh0X2JhdGNoX2luZGV4IjoxLCJkYXlzX2FjY2VwdGVkIjoxLCJmYWN0c19hY2NlcHRlZCI6MiwiZmluYWxfYmF0Y2giOnRydWV9",
+            "byte_count": 78,
+            "sha256": "aa7f617720750dc23e40f89ca8d0580b1b69083367d3f36ce77743280c2219d1"
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hcnRpZmFjdF9wbGFuIiwiYXJ0aWZhY3RfcGxhbl92ZXJzaW9uIjoxLCJyZXF1ZXN0X2lkIjoiZml4dHVyZS1hbmRyb2lkX2Zyb3plbl92NCIsInNlc3Npb25faWQiOiJmaXh0dXJlLXNlc3Npb24tYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJpdGVtcyI6W3siYXJ0aWZhY3RfaWQiOiJkYTZkYmQ5ZmNkOTk3NjZjZGFkNThhMDc5YzE4NGUzN2Q1YTE0MmM3YWMxZGM1OTFkZTVmNGQzODU1NTQ3YzhkIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9NYXJrZG93bi8yMDI2LTA3LTI1Lm1kIiwibWVkaWFfdHlwZSI6InRleHQvbWFya2Rvd247IGNoYXJzZXQ9dXRmLTgiLCJ3cml0ZV9tb2RlIjoib3ZlcndyaXRlIiwiY29udGVudF9iYXNlNjQiOiJMUzB0Q21SaGRHVTZJREl3TWpZdE1EY3RNalVLZEhsd1pUb2dhR1ZoYkhSb0xXUmhkR0VLWm1sNGRIVnlaVG9nZEhKMVpRcHViM1JsY3pvZ0NuTjBaWEJ6T2lBeE1qTTBDbUp2WkhsZlptRjBYM0JsY21ObGJuUTZJREl3TGpVS0xTMHRDZ29qSUVobFlXeDBhQ0JFWVhSaElPS0FsQ0F5TURJMkxUQTNMVEkxQ2dvakl5QkJZM1JwZG1sMGVRb3RJQ29xVTNSbGNITTZLaW9nTVRJek5DQmpiM1Z1ZEFvS0l5TWdRbTlrZVFvdElDb3FRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aVG9xS2lBeU1DNDFJSEJsY21ObGJuUUsiLCJieXRlX2NvdW50IjoyMTYsInNoYTI1NiI6IjY0NTI1MWNiZjNjN2FjZWY5NmQ2NmJkYzY2MGRiZDM1YWM2NzZjMzRlNDQ3NmE5ZTgyNDZhYTQ0OGE5YWZkMzMifSx7ImFydGlmYWN0X2lkIjoiNzI2OTc5ODRlMTk3NjU3ODYzNmFkMWMwY2I1YTNiMmExMGVlNGY0ZTc5ZjM3NDJjZmM0ZWFhNWM2NWUxNjVkMCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQmFzZXMvMjAyNi0wNy0yNS5tZCIsIm1lZGlhX3R5cGUiOiJ0ZXh0L21hcmtkb3duOyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiTFMwdENtUmhkR1U2SURJd01qWXRNRGN0TWpVS2RIbHdaVG9nYUdWaGJIUm9MV1JoZEdFS1ptbDRkSFZ5WlRvZ2RISjFaUXB1YjNSbGN6b2dDbk4wWlhCek9pQXhNak0wQ21KdlpIbGZabUYwWDNCbGNtTmxiblE2SURJd0xqVUtMUzB0Q2c9PSIsImJ5dGVfY291bnQiOjEwMCwic2hhMjU2IjoiZjBlYzZiM2E0OTI5OGY4ODA0YmJlM2ZlYTQ1ZDMyZTE5ZmJlYmQ2MjU2YzBmY2ZkNzJiZDk0YzcyNDZmYzRlOSJ9LHsiYXJ0aWZhY3RfaWQiOiJlMWM3NmNjZDMyYmE1Yzc2YmViYTUxZmVkNDU0ZWUwZTFmMGE1YTc4NDdiMTNhYWZlMGNiZTY5ZjVlYzMxMTYwIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9KU09OLzIwMjYtMDctMjUuanNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiZXdvZ0lDQWdJbVJoZEdVaU9pQWlNakF5Tmkwd055MHlOU0lzQ2lBZ0lDQWlkSGx3WlNJNklDSm9aV0ZzZEdndFpHRjBZU0lzQ2lBZ0lDQWlkVzVwZEhNaU9pQWliV1YwY21saklpd0tJQ0FnSUNKaFkzUnBkbWwwZVNJNklIc0tJQ0FnSUNBZ0lDQWljM1JsY0hNaU9pQXhNak0wQ2lBZ0lDQjlMQW9nSUNBZ0ltSnZaSGtpT2lCN0NpQWdJQ0FnSUNBZ0ltSnZaSGxHWVhSUVpYSmpaVzUwSWpvZ01qQXVOUW9nSUNBZ2ZRcDkiLCJieXRlX2NvdW50IjoxNzcsInNoYTI1NiI6IjIxYjkwYWI5M2Q4MzVhNDE3YmM4ZmIzYWFmZTIwMDRjMDY2MGQ2ZTY0MmM2NjJjNTkwYzAxZWZjOGRjNWU4NjAifSx7ImFydGlmYWN0X2lkIjoiMmY4NTUxMTIwZTc5NmNiNDk4MDIwZmMwZDU4NzYyMTFkZjZjNWQ3YTY1YzM2ODQ0MzcxNmUxMzU1MTU4NDNhZCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQ1NWLzIwMjYtMDctMjUuY3N2IiwibWVkaWFfdHlwZSI6InRleHQvY3N2OyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiUkdGMFpTeERZWFJsWjI5eWVTeE5aWFJ5YVdNc1ZtRnNkV1VzVlc1cGRDeFVhVzFsYzNSaGJYQUtNakF5Tmkwd055MHlOU3hCWTNScGRtbDBlU3hUZEdWd2N5d3hNak0wTEdOdmRXNTBMQW95TURJMkxUQTNMVEkxTEVKdlpIa3NRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aU3d5TUM0MUxIQmxjbU5sYm5Rc0NnPT0iLCJieXRlX2NvdW50IjoxMzAsInNoYTI1NiI6ImNiNGNmMGUxODZjOTdiYTAyNmQ0ZDJiN2ZiMjAwMTM3M2FlNWIwNGQyYmIzYTk5MDA1NjE5YWIwYWNkZDY5MWMifV0sInRvdGFsX2J5dGVfY291bnQiOjYyM30=",
+            "byte_count": 2276,
+            "sha256": "73ae6cb356f3d8b4a912154b17f48599d5e7c19d2e700844e533111142b53bce"
+          }
+        ]
+      }
+    },
+    {
+      "id": "semantic-duplicate-record-retry",
+      "kind": "transition",
+      "request_sha256": "aa75c8600102ecef7e41743a2c9fe3e8a6aafca253d4a468b560782ea336b90b",
+      "response_sha256": "9abe595b6cf5ad0f00296645002d2e4791f66aec62b7c55c6226b215949eeeae",
+      "results": [
+        "opened",
+        "semantic_sequence_invalid",
+        "bytes",
+        "opened",
+        "bytes",
+        "bytes"
+      ],
+      "request": {
+        "steps": [
+          {
+            "json": "{\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"disabled_output_keys\":[],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"retain_platform_extensions\":false,\"rollup_periods\":[],\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"body_fat\",\"steps\"],\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":null,\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"overwrite\"}",
+            "op": "render_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "op": "render_finish"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "ok": true
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "semantic_sequence_invalid",
+              "message": "semantic input sequence is invalid"
+            }
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W3sib3duZXJfZGF0ZSI6IjIwMjYtMDctMjUiLCJ2YWx1ZXMiOlt7ImFnZ3JlZ2F0aW9uIjoic3VtIiwib3V0cHV0X2tleSI6InN0ZXBzIiwic2VtYW50aWNfaWQiOiJzdGVwcyIsInNvdXJjZV9yZWNvcmRfaWRzIjpbInIxIl0sInZhbHVlIjp7Im51bWJlciI6eyJkZWNpbWFsIjoiMTIzNCIsInJlcHJlc2VudGF0aW9uIjoidW5zaWduZWRfaW50ZWdlciJ9LCJ1bml0Ijp7ImlkIjoiY291bnQifSwidmFsdWVfdHlwZSI6Im51bWJlciJ9fSx7ImFnZ3JlZ2F0aW9uIjoibGF0ZXN0Iiwib3V0cHV0X2tleSI6ImJvZHlfZmF0X3BlcmNlbnQiLCJzZW1hbnRpY19pZCI6ImJvZHlfZmF0Iiwic291cmNlX3JlY29yZF9pZHMiOlsicjIiXSwidmFsdWUiOnsibnVtYmVyIjp7ImJpdHMiOiI0MDM0ODAwMDAwMDAwMDAwIiwicmVwcmVzZW50YXRpb24iOiJiaW5hcnk2NCJ9LCJ1bml0Ijp7ImlkIjoicGVyY2VudF8wXzEwMCJ9LCJ2YWx1ZV90eXBlIjoibnVtYmVyIn19XX1dLCJuZXh0X2JhdGNoX2luZGV4IjoxLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlX3JldmlzaW9uIjoxLCJyZWNvcmRzX2FjY2VwdGVkIjoyLCJyZWNvcmRzX2ZpbHRlcmVkIjowLCJyZWdpc3RyeV9zaGEyNTYiOiI1NmRlZjY0NGJhYTNkODFlMGM2YzJlZGEzNzMzYmZkZDdjZWVlNjU1NGNhOWVjNjA5ZGE4MDM1NmM2NTc4Yzk5IiwicmV0YWluZWRfZXh0ZW5zaW9ucyI6W10sInJvbGx1cHMiOltdLCJzY2hlbWEiOiJoZWFsdGhtZC5zZW1hbnRpY19yZXN1bHQiLCJzZW1hbnRpY19pbnB1dF92ZXJzaW9uIjoxLCJzZXNzaW9uX2lkIjoiZml4dHVyZS1zZXNzaW9uLWFuZHJvaWRfZnJvemVuX3Y0Iiwic3RhdGUiOiJjb21wbGV0ZWQifQ==",
+            "byte_count": 913,
+            "sha256": "64519c3733363384d76e241e141b3b107eaab29b2e0e53a117244d6af35a5af9"
+          },
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJuZXh0X2JhdGNoX2luZGV4IjoxLCJkYXlzX2FjY2VwdGVkIjoxLCJmYWN0c19hY2NlcHRlZCI6MiwiZmluYWxfYmF0Y2giOnRydWV9",
+            "byte_count": 78,
+            "sha256": "aa7f617720750dc23e40f89ca8d0580b1b69083367d3f36ce77743280c2219d1"
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hcnRpZmFjdF9wbGFuIiwiYXJ0aWZhY3RfcGxhbl92ZXJzaW9uIjoxLCJyZXF1ZXN0X2lkIjoiZml4dHVyZS1hbmRyb2lkX2Zyb3plbl92NCIsInNlc3Npb25faWQiOiJmaXh0dXJlLXNlc3Npb24tYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJpdGVtcyI6W3siYXJ0aWZhY3RfaWQiOiJkYTZkYmQ5ZmNkOTk3NjZjZGFkNThhMDc5YzE4NGUzN2Q1YTE0MmM3YWMxZGM1OTFkZTVmNGQzODU1NTQ3YzhkIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9NYXJrZG93bi8yMDI2LTA3LTI1Lm1kIiwibWVkaWFfdHlwZSI6InRleHQvbWFya2Rvd247IGNoYXJzZXQ9dXRmLTgiLCJ3cml0ZV9tb2RlIjoib3ZlcndyaXRlIiwiY29udGVudF9iYXNlNjQiOiJMUzB0Q21SaGRHVTZJREl3TWpZdE1EY3RNalVLZEhsd1pUb2dhR1ZoYkhSb0xXUmhkR0VLWm1sNGRIVnlaVG9nZEhKMVpRcHViM1JsY3pvZ0NuTjBaWEJ6T2lBeE1qTTBDbUp2WkhsZlptRjBYM0JsY21ObGJuUTZJREl3TGpVS0xTMHRDZ29qSUVobFlXeDBhQ0JFWVhSaElPS0FsQ0F5TURJMkxUQTNMVEkxQ2dvakl5QkJZM1JwZG1sMGVRb3RJQ29xVTNSbGNITTZLaW9nTVRJek5DQmpiM1Z1ZEFvS0l5TWdRbTlrZVFvdElDb3FRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aVG9xS2lBeU1DNDFJSEJsY21ObGJuUUsiLCJieXRlX2NvdW50IjoyMTYsInNoYTI1NiI6IjY0NTI1MWNiZjNjN2FjZWY5NmQ2NmJkYzY2MGRiZDM1YWM2NzZjMzRlNDQ3NmE5ZTgyNDZhYTQ0OGE5YWZkMzMifSx7ImFydGlmYWN0X2lkIjoiNzI2OTc5ODRlMTk3NjU3ODYzNmFkMWMwY2I1YTNiMmExMGVlNGY0ZTc5ZjM3NDJjZmM0ZWFhNWM2NWUxNjVkMCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQmFzZXMvMjAyNi0wNy0yNS5tZCIsIm1lZGlhX3R5cGUiOiJ0ZXh0L21hcmtkb3duOyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiTFMwdENtUmhkR1U2SURJd01qWXRNRGN0TWpVS2RIbHdaVG9nYUdWaGJIUm9MV1JoZEdFS1ptbDRkSFZ5WlRvZ2RISjFaUXB1YjNSbGN6b2dDbk4wWlhCek9pQXhNak0wQ21KdlpIbGZabUYwWDNCbGNtTmxiblE2SURJd0xqVUtMUzB0Q2c9PSIsImJ5dGVfY291bnQiOjEwMCwic2hhMjU2IjoiZjBlYzZiM2E0OTI5OGY4ODA0YmJlM2ZlYTQ1ZDMyZTE5ZmJlYmQ2MjU2YzBmY2ZkNzJiZDk0YzcyNDZmYzRlOSJ9LHsiYXJ0aWZhY3RfaWQiOiJlMWM3NmNjZDMyYmE1Yzc2YmViYTUxZmVkNDU0ZWUwZTFmMGE1YTc4NDdiMTNhYWZlMGNiZTY5ZjVlYzMxMTYwIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9KU09OLzIwMjYtMDctMjUuanNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiZXdvZ0lDQWdJbVJoZEdVaU9pQWlNakF5Tmkwd055MHlOU0lzQ2lBZ0lDQWlkSGx3WlNJNklDSm9aV0ZzZEdndFpHRjBZU0lzQ2lBZ0lDQWlkVzVwZEhNaU9pQWliV1YwY21saklpd0tJQ0FnSUNKaFkzUnBkbWwwZVNJNklIc0tJQ0FnSUNBZ0lDQWljM1JsY0hNaU9pQXhNak0wQ2lBZ0lDQjlMQW9nSUNBZ0ltSnZaSGtpT2lCN0NpQWdJQ0FnSUNBZ0ltSnZaSGxHWVhSUVpYSmpaVzUwSWpvZ01qQXVOUW9nSUNBZ2ZRcDkiLCJieXRlX2NvdW50IjoxNzcsInNoYTI1NiI6IjIxYjkwYWI5M2Q4MzVhNDE3YmM4ZmIzYWFmZTIwMDRjMDY2MGQ2ZTY0MmM2NjJjNTkwYzAxZWZjOGRjNWU4NjAifSx7ImFydGlmYWN0X2lkIjoiMmY4NTUxMTIwZTc5NmNiNDk4MDIwZmMwZDU4NzYyMTFkZjZjNWQ3YTY1YzM2ODQ0MzcxNmUxMzU1MTU4NDNhZCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQ1NWLzIwMjYtMDctMjUuY3N2IiwibWVkaWFfdHlwZSI6InRleHQvY3N2OyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiUkdGMFpTeERZWFJsWjI5eWVTeE5aWFJ5YVdNc1ZtRnNkV1VzVlc1cGRDeFVhVzFsYzNSaGJYQUtNakF5Tmkwd055MHlOU3hCWTNScGRtbDBlU3hUZEdWd2N5d3hNak0wTEdOdmRXNTBMQW95TURJMkxUQTNMVEkxTEVKdlpIa3NRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aU3d5TUM0MUxIQmxjbU5sYm5Rc0NnPT0iLCJieXRlX2NvdW50IjoxMzAsInNoYTI1NiI6ImNiNGNmMGUxODZjOTdiYTAyNmQ0ZDJiN2ZiMjAwMTM3M2FlNWIwNGQyYmIzYTk5MDA1NjE5YWIwYWNkZDY5MWMifV0sInRvdGFsX2J5dGVfY291bnQiOjYyM30=",
+            "byte_count": 2276,
+            "sha256": "73ae6cb356f3d8b4a912154b17f48599d5e7c19d2e700844e533111142b53bce"
+          }
+        ]
+      }
+    },
+    {
+      "id": "semantic-malformed-retry",
+      "kind": "transition",
+      "request_sha256": "8c77ac3f7f6994e824b3522b6b15806b85ae075827e4240105027d1aacf05642",
+      "response_sha256": "6bfd1d33d662ea715686ef3c5bd4159bc36af338528e4dbd1f55b7bb9b219072",
+      "results": [
+        "opened",
+        "invalid_semantic_batch",
+        "bytes",
+        "opened",
+        "bytes",
+        "bytes"
+      ],
+      "request": {
+        "steps": [
+          {
+            "json": "{\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"disabled_output_keys\":[],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"retain_platform_extensions\":false,\"rollup_periods\":[],\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"body_fat\",\"steps\"],\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_open"
+          },
+          {
+            "json": "{",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":null,\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"overwrite\"}",
+            "op": "render_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "op": "render_finish"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "ok": true
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "invalid_semantic_batch",
+              "message": "semantic batch is invalid"
+            }
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W3sib3duZXJfZGF0ZSI6IjIwMjYtMDctMjUiLCJ2YWx1ZXMiOlt7ImFnZ3JlZ2F0aW9uIjoic3VtIiwib3V0cHV0X2tleSI6InN0ZXBzIiwic2VtYW50aWNfaWQiOiJzdGVwcyIsInNvdXJjZV9yZWNvcmRfaWRzIjpbInIxIl0sInZhbHVlIjp7Im51bWJlciI6eyJkZWNpbWFsIjoiMTIzNCIsInJlcHJlc2VudGF0aW9uIjoidW5zaWduZWRfaW50ZWdlciJ9LCJ1bml0Ijp7ImlkIjoiY291bnQifSwidmFsdWVfdHlwZSI6Im51bWJlciJ9fSx7ImFnZ3JlZ2F0aW9uIjoibGF0ZXN0Iiwib3V0cHV0X2tleSI6ImJvZHlfZmF0X3BlcmNlbnQiLCJzZW1hbnRpY19pZCI6ImJvZHlfZmF0Iiwic291cmNlX3JlY29yZF9pZHMiOlsicjIiXSwidmFsdWUiOnsibnVtYmVyIjp7ImJpdHMiOiI0MDM0ODAwMDAwMDAwMDAwIiwicmVwcmVzZW50YXRpb24iOiJiaW5hcnk2NCJ9LCJ1bml0Ijp7ImlkIjoicGVyY2VudF8wXzEwMCJ9LCJ2YWx1ZV90eXBlIjoibnVtYmVyIn19XX1dLCJuZXh0X2JhdGNoX2luZGV4IjoxLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlX3JldmlzaW9uIjoxLCJyZWNvcmRzX2FjY2VwdGVkIjoyLCJyZWNvcmRzX2ZpbHRlcmVkIjowLCJyZWdpc3RyeV9zaGEyNTYiOiI1NmRlZjY0NGJhYTNkODFlMGM2YzJlZGEzNzMzYmZkZDdjZWVlNjU1NGNhOWVjNjA5ZGE4MDM1NmM2NTc4Yzk5IiwicmV0YWluZWRfZXh0ZW5zaW9ucyI6W10sInJvbGx1cHMiOltdLCJzY2hlbWEiOiJoZWFsdGhtZC5zZW1hbnRpY19yZXN1bHQiLCJzZW1hbnRpY19pbnB1dF92ZXJzaW9uIjoxLCJzZXNzaW9uX2lkIjoiZml4dHVyZS1zZXNzaW9uLWFuZHJvaWRfZnJvemVuX3Y0Iiwic3RhdGUiOiJjb21wbGV0ZWQifQ==",
+            "byte_count": 913,
+            "sha256": "64519c3733363384d76e241e141b3b107eaab29b2e0e53a117244d6af35a5af9"
+          },
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJuZXh0X2JhdGNoX2luZGV4IjoxLCJkYXlzX2FjY2VwdGVkIjoxLCJmYWN0c19hY2NlcHRlZCI6MiwiZmluYWxfYmF0Y2giOnRydWV9",
+            "byte_count": 78,
+            "sha256": "aa7f617720750dc23e40f89ca8d0580b1b69083367d3f36ce77743280c2219d1"
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hcnRpZmFjdF9wbGFuIiwiYXJ0aWZhY3RfcGxhbl92ZXJzaW9uIjoxLCJyZXF1ZXN0X2lkIjoiZml4dHVyZS1hbmRyb2lkX2Zyb3plbl92NCIsInNlc3Npb25faWQiOiJmaXh0dXJlLXNlc3Npb24tYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJpdGVtcyI6W3siYXJ0aWZhY3RfaWQiOiJkYTZkYmQ5ZmNkOTk3NjZjZGFkNThhMDc5YzE4NGUzN2Q1YTE0MmM3YWMxZGM1OTFkZTVmNGQzODU1NTQ3YzhkIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9NYXJrZG93bi8yMDI2LTA3LTI1Lm1kIiwibWVkaWFfdHlwZSI6InRleHQvbWFya2Rvd247IGNoYXJzZXQ9dXRmLTgiLCJ3cml0ZV9tb2RlIjoib3ZlcndyaXRlIiwiY29udGVudF9iYXNlNjQiOiJMUzB0Q21SaGRHVTZJREl3TWpZdE1EY3RNalVLZEhsd1pUb2dhR1ZoYkhSb0xXUmhkR0VLWm1sNGRIVnlaVG9nZEhKMVpRcHViM1JsY3pvZ0NuTjBaWEJ6T2lBeE1qTTBDbUp2WkhsZlptRjBYM0JsY21ObGJuUTZJREl3TGpVS0xTMHRDZ29qSUVobFlXeDBhQ0JFWVhSaElPS0FsQ0F5TURJMkxUQTNMVEkxQ2dvakl5QkJZM1JwZG1sMGVRb3RJQ29xVTNSbGNITTZLaW9nTVRJek5DQmpiM1Z1ZEFvS0l5TWdRbTlrZVFvdElDb3FRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aVG9xS2lBeU1DNDFJSEJsY21ObGJuUUsiLCJieXRlX2NvdW50IjoyMTYsInNoYTI1NiI6IjY0NTI1MWNiZjNjN2FjZWY5NmQ2NmJkYzY2MGRiZDM1YWM2NzZjMzRlNDQ3NmE5ZTgyNDZhYTQ0OGE5YWZkMzMifSx7ImFydGlmYWN0X2lkIjoiNzI2OTc5ODRlMTk3NjU3ODYzNmFkMWMwY2I1YTNiMmExMGVlNGY0ZTc5ZjM3NDJjZmM0ZWFhNWM2NWUxNjVkMCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQmFzZXMvMjAyNi0wNy0yNS5tZCIsIm1lZGlhX3R5cGUiOiJ0ZXh0L21hcmtkb3duOyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiTFMwdENtUmhkR1U2SURJd01qWXRNRGN0TWpVS2RIbHdaVG9nYUdWaGJIUm9MV1JoZEdFS1ptbDRkSFZ5WlRvZ2RISjFaUXB1YjNSbGN6b2dDbk4wWlhCek9pQXhNak0wQ21KdlpIbGZabUYwWDNCbGNtTmxiblE2SURJd0xqVUtMUzB0Q2c9PSIsImJ5dGVfY291bnQiOjEwMCwic2hhMjU2IjoiZjBlYzZiM2E0OTI5OGY4ODA0YmJlM2ZlYTQ1ZDMyZTE5ZmJlYmQ2MjU2YzBmY2ZkNzJiZDk0YzcyNDZmYzRlOSJ9LHsiYXJ0aWZhY3RfaWQiOiJlMWM3NmNjZDMyYmE1Yzc2YmViYTUxZmVkNDU0ZWUwZTFmMGE1YTc4NDdiMTNhYWZlMGNiZTY5ZjVlYzMxMTYwIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9KU09OLzIwMjYtMDctMjUuanNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiZXdvZ0lDQWdJbVJoZEdVaU9pQWlNakF5Tmkwd055MHlOU0lzQ2lBZ0lDQWlkSGx3WlNJNklDSm9aV0ZzZEdndFpHRjBZU0lzQ2lBZ0lDQWlkVzVwZEhNaU9pQWliV1YwY21saklpd0tJQ0FnSUNKaFkzUnBkbWwwZVNJNklIc0tJQ0FnSUNBZ0lDQWljM1JsY0hNaU9pQXhNak0wQ2lBZ0lDQjlMQW9nSUNBZ0ltSnZaSGtpT2lCN0NpQWdJQ0FnSUNBZ0ltSnZaSGxHWVhSUVpYSmpaVzUwSWpvZ01qQXVOUW9nSUNBZ2ZRcDkiLCJieXRlX2NvdW50IjoxNzcsInNoYTI1NiI6IjIxYjkwYWI5M2Q4MzVhNDE3YmM4ZmIzYWFmZTIwMDRjMDY2MGQ2ZTY0MmM2NjJjNTkwYzAxZWZjOGRjNWU4NjAifSx7ImFydGlmYWN0X2lkIjoiMmY4NTUxMTIwZTc5NmNiNDk4MDIwZmMwZDU4NzYyMTFkZjZjNWQ3YTY1YzM2ODQ0MzcxNmUxMzU1MTU4NDNhZCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQ1NWLzIwMjYtMDctMjUuY3N2IiwibWVkaWFfdHlwZSI6InRleHQvY3N2OyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiUkdGMFpTeERZWFJsWjI5eWVTeE5aWFJ5YVdNc1ZtRnNkV1VzVlc1cGRDeFVhVzFsYzNSaGJYQUtNakF5Tmkwd055MHlOU3hCWTNScGRtbDBlU3hUZEdWd2N5d3hNak0wTEdOdmRXNTBMQW95TURJMkxUQTNMVEkxTEVKdlpIa3NRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aU3d5TUM0MUxIQmxjbU5sYm5Rc0NnPT0iLCJieXRlX2NvdW50IjoxMzAsInNoYTI1NiI6ImNiNGNmMGUxODZjOTdiYTAyNmQ0ZDJiN2ZiMjAwMTM3M2FlNWIwNGQyYmIzYTk5MDA1NjE5YWIwYWNkZDY5MWMifV0sInRvdGFsX2J5dGVfY291bnQiOjYyM30=",
+            "byte_count": 2276,
+            "sha256": "73ae6cb356f3d8b4a912154b17f48599d5e7c19d2e700844e533111142b53bce"
+          }
+        ]
+      }
+    },
+    {
+      "id": "failed-open-preserves-session",
+      "kind": "transition",
+      "request_sha256": "275114222043236d08dfaf4b5b1d380aa84edc40bfd73fbc380575f54a212b52",
+      "response_sha256": "c08f884807f9b2a2663c94c276acc8809366565a6029920ea4f5c5935fc5fe6f",
+      "results": [
+        "opened",
+        "invalid_semantic_config",
+        "bytes",
+        "opened",
+        "bytes",
+        "bytes"
+      ],
+      "request": {
+        "steps": [
+          {
+            "json": "{\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"disabled_output_keys\":[],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"retain_platform_extensions\":false,\"rollup_periods\":[],\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"body_fat\",\"steps\"],\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_open"
+          },
+          {
+            "json": "{",
+            "op": "semantic_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":null,\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"overwrite\"}",
+            "op": "render_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "op": "render_finish"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "ok": true
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "invalid_semantic_config",
+              "message": "semantic configuration is invalid"
+            }
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W3sib3duZXJfZGF0ZSI6IjIwMjYtMDctMjUiLCJ2YWx1ZXMiOlt7ImFnZ3JlZ2F0aW9uIjoic3VtIiwib3V0cHV0X2tleSI6InN0ZXBzIiwic2VtYW50aWNfaWQiOiJzdGVwcyIsInNvdXJjZV9yZWNvcmRfaWRzIjpbInIxIl0sInZhbHVlIjp7Im51bWJlciI6eyJkZWNpbWFsIjoiMTIzNCIsInJlcHJlc2VudGF0aW9uIjoidW5zaWduZWRfaW50ZWdlciJ9LCJ1bml0Ijp7ImlkIjoiY291bnQifSwidmFsdWVfdHlwZSI6Im51bWJlciJ9fSx7ImFnZ3JlZ2F0aW9uIjoibGF0ZXN0Iiwib3V0cHV0X2tleSI6ImJvZHlfZmF0X3BlcmNlbnQiLCJzZW1hbnRpY19pZCI6ImJvZHlfZmF0Iiwic291cmNlX3JlY29yZF9pZHMiOlsicjIiXSwidmFsdWUiOnsibnVtYmVyIjp7ImJpdHMiOiI0MDM0ODAwMDAwMDAwMDAwIiwicmVwcmVzZW50YXRpb24iOiJiaW5hcnk2NCJ9LCJ1bml0Ijp7ImlkIjoicGVyY2VudF8wXzEwMCJ9LCJ2YWx1ZV90eXBlIjoibnVtYmVyIn19XX1dLCJuZXh0X2JhdGNoX2luZGV4IjoxLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlX3JldmlzaW9uIjoxLCJyZWNvcmRzX2FjY2VwdGVkIjoyLCJyZWNvcmRzX2ZpbHRlcmVkIjowLCJyZWdpc3RyeV9zaGEyNTYiOiI1NmRlZjY0NGJhYTNkODFlMGM2YzJlZGEzNzMzYmZkZDdjZWVlNjU1NGNhOWVjNjA5ZGE4MDM1NmM2NTc4Yzk5IiwicmV0YWluZWRfZXh0ZW5zaW9ucyI6W10sInJvbGx1cHMiOltdLCJzY2hlbWEiOiJoZWFsdGhtZC5zZW1hbnRpY19yZXN1bHQiLCJzZW1hbnRpY19pbnB1dF92ZXJzaW9uIjoxLCJzZXNzaW9uX2lkIjoiZml4dHVyZS1zZXNzaW9uLWFuZHJvaWRfZnJvemVuX3Y0Iiwic3RhdGUiOiJjb21wbGV0ZWQifQ==",
+            "byte_count": 913,
+            "sha256": "64519c3733363384d76e241e141b3b107eaab29b2e0e53a117244d6af35a5af9"
+          },
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJuZXh0X2JhdGNoX2luZGV4IjoxLCJkYXlzX2FjY2VwdGVkIjoxLCJmYWN0c19hY2NlcHRlZCI6MiwiZmluYWxfYmF0Y2giOnRydWV9",
+            "byte_count": 78,
+            "sha256": "aa7f617720750dc23e40f89ca8d0580b1b69083367d3f36ce77743280c2219d1"
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hcnRpZmFjdF9wbGFuIiwiYXJ0aWZhY3RfcGxhbl92ZXJzaW9uIjoxLCJyZXF1ZXN0X2lkIjoiZml4dHVyZS1hbmRyb2lkX2Zyb3plbl92NCIsInNlc3Npb25faWQiOiJmaXh0dXJlLXNlc3Npb24tYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJpdGVtcyI6W3siYXJ0aWZhY3RfaWQiOiJkYTZkYmQ5ZmNkOTk3NjZjZGFkNThhMDc5YzE4NGUzN2Q1YTE0MmM3YWMxZGM1OTFkZTVmNGQzODU1NTQ3YzhkIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9NYXJrZG93bi8yMDI2LTA3LTI1Lm1kIiwibWVkaWFfdHlwZSI6InRleHQvbWFya2Rvd247IGNoYXJzZXQ9dXRmLTgiLCJ3cml0ZV9tb2RlIjoib3ZlcndyaXRlIiwiY29udGVudF9iYXNlNjQiOiJMUzB0Q21SaGRHVTZJREl3TWpZdE1EY3RNalVLZEhsd1pUb2dhR1ZoYkhSb0xXUmhkR0VLWm1sNGRIVnlaVG9nZEhKMVpRcHViM1JsY3pvZ0NuTjBaWEJ6T2lBeE1qTTBDbUp2WkhsZlptRjBYM0JsY21ObGJuUTZJREl3TGpVS0xTMHRDZ29qSUVobFlXeDBhQ0JFWVhSaElPS0FsQ0F5TURJMkxUQTNMVEkxQ2dvakl5QkJZM1JwZG1sMGVRb3RJQ29xVTNSbGNITTZLaW9nTVRJek5DQmpiM1Z1ZEFvS0l5TWdRbTlrZVFvdElDb3FRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aVG9xS2lBeU1DNDFJSEJsY21ObGJuUUsiLCJieXRlX2NvdW50IjoyMTYsInNoYTI1NiI6IjY0NTI1MWNiZjNjN2FjZWY5NmQ2NmJkYzY2MGRiZDM1YWM2NzZjMzRlNDQ3NmE5ZTgyNDZhYTQ0OGE5YWZkMzMifSx7ImFydGlmYWN0X2lkIjoiNzI2OTc5ODRlMTk3NjU3ODYzNmFkMWMwY2I1YTNiMmExMGVlNGY0ZTc5ZjM3NDJjZmM0ZWFhNWM2NWUxNjVkMCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQmFzZXMvMjAyNi0wNy0yNS5tZCIsIm1lZGlhX3R5cGUiOiJ0ZXh0L21hcmtkb3duOyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiTFMwdENtUmhkR1U2SURJd01qWXRNRGN0TWpVS2RIbHdaVG9nYUdWaGJIUm9MV1JoZEdFS1ptbDRkSFZ5WlRvZ2RISjFaUXB1YjNSbGN6b2dDbk4wWlhCek9pQXhNak0wQ21KdlpIbGZabUYwWDNCbGNtTmxiblE2SURJd0xqVUtMUzB0Q2c9PSIsImJ5dGVfY291bnQiOjEwMCwic2hhMjU2IjoiZjBlYzZiM2E0OTI5OGY4ODA0YmJlM2ZlYTQ1ZDMyZTE5ZmJlYmQ2MjU2YzBmY2ZkNzJiZDk0YzcyNDZmYzRlOSJ9LHsiYXJ0aWZhY3RfaWQiOiJlMWM3NmNjZDMyYmE1Yzc2YmViYTUxZmVkNDU0ZWUwZTFmMGE1YTc4NDdiMTNhYWZlMGNiZTY5ZjVlYzMxMTYwIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9KU09OLzIwMjYtMDctMjUuanNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiZXdvZ0lDQWdJbVJoZEdVaU9pQWlNakF5Tmkwd055MHlOU0lzQ2lBZ0lDQWlkSGx3WlNJNklDSm9aV0ZzZEdndFpHRjBZU0lzQ2lBZ0lDQWlkVzVwZEhNaU9pQWliV1YwY21saklpd0tJQ0FnSUNKaFkzUnBkbWwwZVNJNklIc0tJQ0FnSUNBZ0lDQWljM1JsY0hNaU9pQXhNak0wQ2lBZ0lDQjlMQW9nSUNBZ0ltSnZaSGtpT2lCN0NpQWdJQ0FnSUNBZ0ltSnZaSGxHWVhSUVpYSmpaVzUwSWpvZ01qQXVOUW9nSUNBZ2ZRcDkiLCJieXRlX2NvdW50IjoxNzcsInNoYTI1NiI6IjIxYjkwYWI5M2Q4MzVhNDE3YmM4ZmIzYWFmZTIwMDRjMDY2MGQ2ZTY0MmM2NjJjNTkwYzAxZWZjOGRjNWU4NjAifSx7ImFydGlmYWN0X2lkIjoiMmY4NTUxMTIwZTc5NmNiNDk4MDIwZmMwZDU4NzYyMTFkZjZjNWQ3YTY1YzM2ODQ0MzcxNmUxMzU1MTU4NDNhZCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQ1NWLzIwMjYtMDctMjUuY3N2IiwibWVkaWFfdHlwZSI6InRleHQvY3N2OyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiUkdGMFpTeERZWFJsWjI5eWVTeE5aWFJ5YVdNc1ZtRnNkV1VzVlc1cGRDeFVhVzFsYzNSaGJYQUtNakF5Tmkwd055MHlOU3hCWTNScGRtbDBlU3hUZEdWd2N5d3hNak0wTEdOdmRXNTBMQW95TURJMkxUQTNMVEkxTEVKdlpIa3NRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aU3d5TUM0MUxIQmxjbU5sYm5Rc0NnPT0iLCJieXRlX2NvdW50IjoxMzAsInNoYTI1NiI6ImNiNGNmMGUxODZjOTdiYTAyNmQ0ZDJiN2ZiMjAwMTM3M2FlNWIwNGQyYmIzYTk5MDA1NjE5YWIwYWNkZDY5MWMifV0sInRvdGFsX2J5dGVfY291bnQiOjYyM30=",
+            "byte_count": 2276,
+            "sha256": "73ae6cb356f3d8b4a912154b17f48599d5e7c19d2e700844e533111142b53bce"
+          }
+        ]
+      }
+    },
+    {
+      "id": "processing-result-cannot-replace-completed-result",
+      "kind": "transition",
+      "request_sha256": "5167f47c0a52d7d7fd7533248e73ce98bf6ca838fabd6cff6e3d4e135aff7b06",
+      "response_sha256": "2c84c333810cc7f84cec50be736d680d8331b68b9888810cc2ac4f08e40c2eba",
+      "results": [
+        "opened",
+        "bytes",
+        "invalid_render_config",
+        "bytes",
+        "opened",
+        "bytes",
+        "bytes"
+      ],
+      "request": {
+        "steps": [
+          {
+            "json": "{\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"disabled_output_keys\":[],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"retain_platform_extensions\":false,\"rollup_periods\":[],\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"body_fat\",\"steps\"],\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":false,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":null,\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"overwrite\"}",
+            "op": "render_open"
+          },
+          {
+            "json": "{\"batch_index\":1,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":null,\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"overwrite\"}",
+            "op": "render_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "op": "render_finish"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W10sIm5leHRfYmF0Y2hfaW5kZXgiOjEsInByb2ZpbGUiOiJhbmRyb2lkX2Zyb3plbl92NCIsInByb2ZpbGVfcmV2aXNpb24iOjEsInJlY29yZHNfYWNjZXB0ZWQiOjEsInJlY29yZHNfZmlsdGVyZWQiOjAsInJlZ2lzdHJ5X3NoYTI1NiI6IjU2ZGVmNjQ0YmFhM2Q4MWUwYzZjMmVkYTM3MzNiZmRkN2NlZWU2NTU0Y2E5ZWM2MDlkYTgwMzU2YzY1NzhjOTkiLCJyZXRhaW5lZF9leHRlbnNpb25zIjpbXSwicm9sbHVwcyI6W10sInNjaGVtYSI6ImhlYWx0aG1kLnNlbWFudGljX3Jlc3VsdCIsInNlbWFudGljX2lucHV0X3ZlcnNpb24iOjEsInNlc3Npb25faWQiOiJmaXh0dXJlLXNlc3Npb24tYW5kcm9pZF9mcm96ZW5fdjQiLCJzdGF0ZSI6InByb2Nlc3NpbmcifQ==",
+            "byte_count": 430,
+            "sha256": "edff67030b9d313940314ce45c270625907c4f756c0d7e7239cd755c86393050"
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "invalid_render_config",
+              "message": "render configuration is invalid"
+            }
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W3sib3duZXJfZGF0ZSI6IjIwMjYtMDctMjUiLCJ2YWx1ZXMiOlt7ImFnZ3JlZ2F0aW9uIjoic3VtIiwib3V0cHV0X2tleSI6InN0ZXBzIiwic2VtYW50aWNfaWQiOiJzdGVwcyIsInNvdXJjZV9yZWNvcmRfaWRzIjpbInIxIl0sInZhbHVlIjp7Im51bWJlciI6eyJkZWNpbWFsIjoiMTIzNCIsInJlcHJlc2VudGF0aW9uIjoidW5zaWduZWRfaW50ZWdlciJ9LCJ1bml0Ijp7ImlkIjoiY291bnQifSwidmFsdWVfdHlwZSI6Im51bWJlciJ9fSx7ImFnZ3JlZ2F0aW9uIjoibGF0ZXN0Iiwib3V0cHV0X2tleSI6ImJvZHlfZmF0X3BlcmNlbnQiLCJzZW1hbnRpY19pZCI6ImJvZHlfZmF0Iiwic291cmNlX3JlY29yZF9pZHMiOlsicjIiXSwidmFsdWUiOnsibnVtYmVyIjp7ImJpdHMiOiI0MDM0ODAwMDAwMDAwMDAwIiwicmVwcmVzZW50YXRpb24iOiJiaW5hcnk2NCJ9LCJ1bml0Ijp7ImlkIjoicGVyY2VudF8wXzEwMCJ9LCJ2YWx1ZV90eXBlIjoibnVtYmVyIn19XX1dLCJuZXh0X2JhdGNoX2luZGV4IjoyLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlX3JldmlzaW9uIjoxLCJyZWNvcmRzX2FjY2VwdGVkIjoyLCJyZWNvcmRzX2ZpbHRlcmVkIjowLCJyZWdpc3RyeV9zaGEyNTYiOiI1NmRlZjY0NGJhYTNkODFlMGM2YzJlZGEzNzMzYmZkZDdjZWVlNjU1NGNhOWVjNjA5ZGE4MDM1NmM2NTc4Yzk5IiwicmV0YWluZWRfZXh0ZW5zaW9ucyI6W10sInJvbGx1cHMiOltdLCJzY2hlbWEiOiJoZWFsdGhtZC5zZW1hbnRpY19yZXN1bHQiLCJzZW1hbnRpY19pbnB1dF92ZXJzaW9uIjoxLCJzZXNzaW9uX2lkIjoiZml4dHVyZS1zZXNzaW9uLWFuZHJvaWRfZnJvemVuX3Y0Iiwic3RhdGUiOiJjb21wbGV0ZWQifQ==",
+            "byte_count": 913,
+            "sha256": "729b68301a4081b7dd3e15ff0cbdf12212cafce02f267cca8a45b3f52d702c1d"
+          },
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJuZXh0X2JhdGNoX2luZGV4IjoxLCJkYXlzX2FjY2VwdGVkIjoxLCJmYWN0c19hY2NlcHRlZCI6MiwiZmluYWxfYmF0Y2giOnRydWV9",
+            "byte_count": 78,
+            "sha256": "aa7f617720750dc23e40f89ca8d0580b1b69083367d3f36ce77743280c2219d1"
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hcnRpZmFjdF9wbGFuIiwiYXJ0aWZhY3RfcGxhbl92ZXJzaW9uIjoxLCJyZXF1ZXN0X2lkIjoiZml4dHVyZS1hbmRyb2lkX2Zyb3plbl92NCIsInNlc3Npb25faWQiOiJmaXh0dXJlLXNlc3Npb24tYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJpdGVtcyI6W3siYXJ0aWZhY3RfaWQiOiJkYTZkYmQ5ZmNkOTk3NjZjZGFkNThhMDc5YzE4NGUzN2Q1YTE0MmM3YWMxZGM1OTFkZTVmNGQzODU1NTQ3YzhkIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9NYXJrZG93bi8yMDI2LTA3LTI1Lm1kIiwibWVkaWFfdHlwZSI6InRleHQvbWFya2Rvd247IGNoYXJzZXQ9dXRmLTgiLCJ3cml0ZV9tb2RlIjoib3ZlcndyaXRlIiwiY29udGVudF9iYXNlNjQiOiJMUzB0Q21SaGRHVTZJREl3TWpZdE1EY3RNalVLZEhsd1pUb2dhR1ZoYkhSb0xXUmhkR0VLWm1sNGRIVnlaVG9nZEhKMVpRcHViM1JsY3pvZ0NuTjBaWEJ6T2lBeE1qTTBDbUp2WkhsZlptRjBYM0JsY21ObGJuUTZJREl3TGpVS0xTMHRDZ29qSUVobFlXeDBhQ0JFWVhSaElPS0FsQ0F5TURJMkxUQTNMVEkxQ2dvakl5QkJZM1JwZG1sMGVRb3RJQ29xVTNSbGNITTZLaW9nTVRJek5DQmpiM1Z1ZEFvS0l5TWdRbTlrZVFvdElDb3FRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aVG9xS2lBeU1DNDFJSEJsY21ObGJuUUsiLCJieXRlX2NvdW50IjoyMTYsInNoYTI1NiI6IjY0NTI1MWNiZjNjN2FjZWY5NmQ2NmJkYzY2MGRiZDM1YWM2NzZjMzRlNDQ3NmE5ZTgyNDZhYTQ0OGE5YWZkMzMifSx7ImFydGlmYWN0X2lkIjoiNzI2OTc5ODRlMTk3NjU3ODYzNmFkMWMwY2I1YTNiMmExMGVlNGY0ZTc5ZjM3NDJjZmM0ZWFhNWM2NWUxNjVkMCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQmFzZXMvMjAyNi0wNy0yNS5tZCIsIm1lZGlhX3R5cGUiOiJ0ZXh0L21hcmtkb3duOyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiTFMwdENtUmhkR1U2SURJd01qWXRNRGN0TWpVS2RIbHdaVG9nYUdWaGJIUm9MV1JoZEdFS1ptbDRkSFZ5WlRvZ2RISjFaUXB1YjNSbGN6b2dDbk4wWlhCek9pQXhNak0wQ21KdlpIbGZabUYwWDNCbGNtTmxiblE2SURJd0xqVUtMUzB0Q2c9PSIsImJ5dGVfY291bnQiOjEwMCwic2hhMjU2IjoiZjBlYzZiM2E0OTI5OGY4ODA0YmJlM2ZlYTQ1ZDMyZTE5ZmJlYmQ2MjU2YzBmY2ZkNzJiZDk0YzcyNDZmYzRlOSJ9LHsiYXJ0aWZhY3RfaWQiOiJlMWM3NmNjZDMyYmE1Yzc2YmViYTUxZmVkNDU0ZWUwZTFmMGE1YTc4NDdiMTNhYWZlMGNiZTY5ZjVlYzMxMTYwIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9KU09OLzIwMjYtMDctMjUuanNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiZXdvZ0lDQWdJbVJoZEdVaU9pQWlNakF5Tmkwd055MHlOU0lzQ2lBZ0lDQWlkSGx3WlNJNklDSm9aV0ZzZEdndFpHRjBZU0lzQ2lBZ0lDQWlkVzVwZEhNaU9pQWliV1YwY21saklpd0tJQ0FnSUNKaFkzUnBkbWwwZVNJNklIc0tJQ0FnSUNBZ0lDQWljM1JsY0hNaU9pQXhNak0wQ2lBZ0lDQjlMQW9nSUNBZ0ltSnZaSGtpT2lCN0NpQWdJQ0FnSUNBZ0ltSnZaSGxHWVhSUVpYSmpaVzUwSWpvZ01qQXVOUW9nSUNBZ2ZRcDkiLCJieXRlX2NvdW50IjoxNzcsInNoYTI1NiI6IjIxYjkwYWI5M2Q4MzVhNDE3YmM4ZmIzYWFmZTIwMDRjMDY2MGQ2ZTY0MmM2NjJjNTkwYzAxZWZjOGRjNWU4NjAifSx7ImFydGlmYWN0X2lkIjoiMmY4NTUxMTIwZTc5NmNiNDk4MDIwZmMwZDU4NzYyMTFkZjZjNWQ3YTY1YzM2ODQ0MzcxNmUxMzU1MTU4NDNhZCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQ1NWLzIwMjYtMDctMjUuY3N2IiwibWVkaWFfdHlwZSI6InRleHQvY3N2OyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiUkdGMFpTeERZWFJsWjI5eWVTeE5aWFJ5YVdNc1ZtRnNkV1VzVlc1cGRDeFVhVzFsYzNSaGJYQUtNakF5Tmkwd055MHlOU3hCWTNScGRtbDBlU3hUZEdWd2N5d3hNak0wTEdOdmRXNTBMQW95TURJMkxUQTNMVEkxTEVKdlpIa3NRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aU3d5TUM0MUxIQmxjbU5sYm5Rc0NnPT0iLCJieXRlX2NvdW50IjoxMzAsInNoYTI1NiI6ImNiNGNmMGUxODZjOTdiYTAyNmQ0ZDJiN2ZiMjAwMTM3M2FlNWIwNGQyYmIzYTk5MDA1NjE5YWIwYWNkZDY5MWMifV0sInRvdGFsX2J5dGVfY291bnQiOjYyM30=",
+            "byte_count": 2276,
+            "sha256": "73ae6cb356f3d8b4a912154b17f48599d5e7c19d2e700844e533111142b53bce"
+          }
+        ]
+      }
+    },
+    {
+      "id": "semantic-cancelled-is-terminal",
+      "kind": "transition",
+      "request_sha256": "405eb3ffa744802ddc2bd4a3625945a9e9e7063724bd08dab9ec4d98cf3b3954",
+      "response_sha256": "0bebe5c1d25a61d9babe2f9decdf8cf063fa65cc9270b4f230656284d0b46fb1",
+      "results": [
+        "opened",
+        "bytes",
+        "semantic_session_terminal",
+        "invalid_render_config"
+      ],
+      "request": {
+        "steps": [
+          {
+            "json": "{\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"disabled_output_keys\":[],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"retain_platform_extensions\":false,\"rollup_periods\":[],\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"body_fat\",\"steps\"],\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_open"
+          },
+          {
+            "cancelled": true,
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":null,\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"overwrite\"}",
+            "op": "render_open"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W10sIm5leHRfYmF0Y2hfaW5kZXgiOjAsInByb2ZpbGUiOiJhbmRyb2lkX2Zyb3plbl92NCIsInByb2ZpbGVfcmV2aXNpb24iOjEsInJlY29yZHNfYWNjZXB0ZWQiOjAsInJlY29yZHNfZmlsdGVyZWQiOjAsInJlZ2lzdHJ5X3NoYTI1NiI6IjU2ZGVmNjQ0YmFhM2Q4MWUwYzZjMmVkYTM3MzNiZmRkN2NlZWU2NTU0Y2E5ZWM2MDlkYTgwMzU2YzY1NzhjOTkiLCJyZXRhaW5lZF9leHRlbnNpb25zIjpbXSwicm9sbHVwcyI6W10sInNjaGVtYSI6ImhlYWx0aG1kLnNlbWFudGljX3Jlc3VsdCIsInNlbWFudGljX2lucHV0X3ZlcnNpb24iOjEsInNlc3Npb25faWQiOiJmaXh0dXJlLXNlc3Npb24tYW5kcm9pZF9mcm96ZW5fdjQiLCJzdGF0ZSI6ImNhbmNlbGxlZCJ9",
+            "byte_count": 429,
+            "sha256": "9415897bddfef4291d3f00cab24ef147fd429f0940017a82613305339d5acf80"
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "semantic_session_terminal",
+              "message": "semantic session is terminal"
+            }
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "invalid_render_config",
+              "message": "render configuration is invalid"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "render-rejected-batch-preserves-frontier",
+      "kind": "transition",
+      "request_sha256": "82cc1d9d1d9a28060aafdb365f98b33ceaa76f2a0ab56ed7454eeb02fafa7b3a",
+      "response_sha256": "e0cd0f40e4304b15e189f2fe015564d8ec844cb6b913860093c6a10796af8469",
+      "results": [
+        "opened",
+        "bytes",
+        "opened",
+        "render_presentation_mismatch",
+        "bytes",
+        "bytes"
+      ],
+      "request": {
+        "steps": [
+          {
+            "json": "{\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"disabled_output_keys\":[],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"retain_platform_extensions\":false,\"rollup_periods\":[],\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"body_fat\",\"steps\"],\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":null,\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"overwrite\"}",
+            "op": "render_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":999,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "op": "render_finish"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W3sib3duZXJfZGF0ZSI6IjIwMjYtMDctMjUiLCJ2YWx1ZXMiOlt7ImFnZ3JlZ2F0aW9uIjoic3VtIiwib3V0cHV0X2tleSI6InN0ZXBzIiwic2VtYW50aWNfaWQiOiJzdGVwcyIsInNvdXJjZV9yZWNvcmRfaWRzIjpbInIxIl0sInZhbHVlIjp7Im51bWJlciI6eyJkZWNpbWFsIjoiMTIzNCIsInJlcHJlc2VudGF0aW9uIjoidW5zaWduZWRfaW50ZWdlciJ9LCJ1bml0Ijp7ImlkIjoiY291bnQifSwidmFsdWVfdHlwZSI6Im51bWJlciJ9fSx7ImFnZ3JlZ2F0aW9uIjoibGF0ZXN0Iiwib3V0cHV0X2tleSI6ImJvZHlfZmF0X3BlcmNlbnQiLCJzZW1hbnRpY19pZCI6ImJvZHlfZmF0Iiwic291cmNlX3JlY29yZF9pZHMiOlsicjIiXSwidmFsdWUiOnsibnVtYmVyIjp7ImJpdHMiOiI0MDM0ODAwMDAwMDAwMDAwIiwicmVwcmVzZW50YXRpb24iOiJiaW5hcnk2NCJ9LCJ1bml0Ijp7ImlkIjoicGVyY2VudF8wXzEwMCJ9LCJ2YWx1ZV90eXBlIjoibnVtYmVyIn19XX1dLCJuZXh0X2JhdGNoX2luZGV4IjoxLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlX3JldmlzaW9uIjoxLCJyZWNvcmRzX2FjY2VwdGVkIjoyLCJyZWNvcmRzX2ZpbHRlcmVkIjowLCJyZWdpc3RyeV9zaGEyNTYiOiI1NmRlZjY0NGJhYTNkODFlMGM2YzJlZGEzNzMzYmZkZDdjZWVlNjU1NGNhOWVjNjA5ZGE4MDM1NmM2NTc4Yzk5IiwicmV0YWluZWRfZXh0ZW5zaW9ucyI6W10sInJvbGx1cHMiOltdLCJzY2hlbWEiOiJoZWFsdGhtZC5zZW1hbnRpY19yZXN1bHQiLCJzZW1hbnRpY19pbnB1dF92ZXJzaW9uIjoxLCJzZXNzaW9uX2lkIjoiZml4dHVyZS1zZXNzaW9uLWFuZHJvaWRfZnJvemVuX3Y0Iiwic3RhdGUiOiJjb21wbGV0ZWQifQ==",
+            "byte_count": 913,
+            "sha256": "64519c3733363384d76e241e141b3b107eaab29b2e0e53a117244d6af35a5af9"
+          },
+          {
+            "ok": true
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "render_presentation_mismatch",
+              "message": "render presentation does not match semantic output"
+            }
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJuZXh0X2JhdGNoX2luZGV4IjoxLCJkYXlzX2FjY2VwdGVkIjoxLCJmYWN0c19hY2NlcHRlZCI6MiwiZmluYWxfYmF0Y2giOnRydWV9",
+            "byte_count": 78,
+            "sha256": "aa7f617720750dc23e40f89ca8d0580b1b69083367d3f36ce77743280c2219d1"
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hcnRpZmFjdF9wbGFuIiwiYXJ0aWZhY3RfcGxhbl92ZXJzaW9uIjoxLCJyZXF1ZXN0X2lkIjoiZml4dHVyZS1hbmRyb2lkX2Zyb3plbl92NCIsInNlc3Npb25faWQiOiJmaXh0dXJlLXNlc3Npb24tYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJpdGVtcyI6W3siYXJ0aWZhY3RfaWQiOiJkYTZkYmQ5ZmNkOTk3NjZjZGFkNThhMDc5YzE4NGUzN2Q1YTE0MmM3YWMxZGM1OTFkZTVmNGQzODU1NTQ3YzhkIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9NYXJrZG93bi8yMDI2LTA3LTI1Lm1kIiwibWVkaWFfdHlwZSI6InRleHQvbWFya2Rvd247IGNoYXJzZXQ9dXRmLTgiLCJ3cml0ZV9tb2RlIjoib3ZlcndyaXRlIiwiY29udGVudF9iYXNlNjQiOiJMUzB0Q21SaGRHVTZJREl3TWpZdE1EY3RNalVLZEhsd1pUb2dhR1ZoYkhSb0xXUmhkR0VLWm1sNGRIVnlaVG9nZEhKMVpRcHViM1JsY3pvZ0NuTjBaWEJ6T2lBeE1qTTBDbUp2WkhsZlptRjBYM0JsY21ObGJuUTZJREl3TGpVS0xTMHRDZ29qSUVobFlXeDBhQ0JFWVhSaElPS0FsQ0F5TURJMkxUQTNMVEkxQ2dvakl5QkJZM1JwZG1sMGVRb3RJQ29xVTNSbGNITTZLaW9nTVRJek5DQmpiM1Z1ZEFvS0l5TWdRbTlrZVFvdElDb3FRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aVG9xS2lBeU1DNDFJSEJsY21ObGJuUUsiLCJieXRlX2NvdW50IjoyMTYsInNoYTI1NiI6IjY0NTI1MWNiZjNjN2FjZWY5NmQ2NmJkYzY2MGRiZDM1YWM2NzZjMzRlNDQ3NmE5ZTgyNDZhYTQ0OGE5YWZkMzMifSx7ImFydGlmYWN0X2lkIjoiNzI2OTc5ODRlMTk3NjU3ODYzNmFkMWMwY2I1YTNiMmExMGVlNGY0ZTc5ZjM3NDJjZmM0ZWFhNWM2NWUxNjVkMCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQmFzZXMvMjAyNi0wNy0yNS5tZCIsIm1lZGlhX3R5cGUiOiJ0ZXh0L21hcmtkb3duOyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiTFMwdENtUmhkR1U2SURJd01qWXRNRGN0TWpVS2RIbHdaVG9nYUdWaGJIUm9MV1JoZEdFS1ptbDRkSFZ5WlRvZ2RISjFaUXB1YjNSbGN6b2dDbk4wWlhCek9pQXhNak0wQ21KdlpIbGZabUYwWDNCbGNtTmxiblE2SURJd0xqVUtMUzB0Q2c9PSIsImJ5dGVfY291bnQiOjEwMCwic2hhMjU2IjoiZjBlYzZiM2E0OTI5OGY4ODA0YmJlM2ZlYTQ1ZDMyZTE5ZmJlYmQ2MjU2YzBmY2ZkNzJiZDk0YzcyNDZmYzRlOSJ9LHsiYXJ0aWZhY3RfaWQiOiJlMWM3NmNjZDMyYmE1Yzc2YmViYTUxZmVkNDU0ZWUwZTFmMGE1YTc4NDdiMTNhYWZlMGNiZTY5ZjVlYzMxMTYwIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9KU09OLzIwMjYtMDctMjUuanNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiZXdvZ0lDQWdJbVJoZEdVaU9pQWlNakF5Tmkwd055MHlOU0lzQ2lBZ0lDQWlkSGx3WlNJNklDSm9aV0ZzZEdndFpHRjBZU0lzQ2lBZ0lDQWlkVzVwZEhNaU9pQWliV1YwY21saklpd0tJQ0FnSUNKaFkzUnBkbWwwZVNJNklIc0tJQ0FnSUNBZ0lDQWljM1JsY0hNaU9pQXhNak0wQ2lBZ0lDQjlMQW9nSUNBZ0ltSnZaSGtpT2lCN0NpQWdJQ0FnSUNBZ0ltSnZaSGxHWVhSUVpYSmpaVzUwSWpvZ01qQXVOUW9nSUNBZ2ZRcDkiLCJieXRlX2NvdW50IjoxNzcsInNoYTI1NiI6IjIxYjkwYWI5M2Q4MzVhNDE3YmM4ZmIzYWFmZTIwMDRjMDY2MGQ2ZTY0MmM2NjJjNTkwYzAxZWZjOGRjNWU4NjAifSx7ImFydGlmYWN0X2lkIjoiMmY4NTUxMTIwZTc5NmNiNDk4MDIwZmMwZDU4NzYyMTFkZjZjNWQ3YTY1YzM2ODQ0MzcxNmUxMzU1MTU4NDNhZCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQ1NWLzIwMjYtMDctMjUuY3N2IiwibWVkaWFfdHlwZSI6InRleHQvY3N2OyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiUkdGMFpTeERZWFJsWjI5eWVTeE5aWFJ5YVdNc1ZtRnNkV1VzVlc1cGRDeFVhVzFsYzNSaGJYQUtNakF5Tmkwd055MHlOU3hCWTNScGRtbDBlU3hUZEdWd2N5d3hNak0wTEdOdmRXNTBMQW95TURJMkxUQTNMVEkxTEVKdlpIa3NRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aU3d5TUM0MUxIQmxjbU5sYm5Rc0NnPT0iLCJieXRlX2NvdW50IjoxMzAsInNoYTI1NiI6ImNiNGNmMGUxODZjOTdiYTAyNmQ0ZDJiN2ZiMjAwMTM3M2FlNWIwNGQyYmIzYTk5MDA1NjE5YWIwYWNkZDY5MWMifV0sInRvdGFsX2J5dGVfY291bnQiOjYyM30=",
+            "byte_count": 2276,
+            "sha256": "73ae6cb356f3d8b4a912154b17f48599d5e7c19d2e700844e533111142b53bce"
+          }
+        ]
+      }
+    },
+    {
+      "id": "render-wrong-index-retry",
+      "kind": "transition",
+      "request_sha256": "53fd8d4494df0b825722568bdc9622d46ff1b04c27f7728ec7401142a5c7de10",
+      "response_sha256": "aa882e1abf93c8100167152fe37573a461fe529daa567f39d9aec025b9ab135d",
+      "results": [
+        "opened",
+        "bytes",
+        "opened",
+        "render_sequence_invalid",
+        "bytes",
+        "bytes"
+      ],
+      "request": {
+        "steps": [
+          {
+            "json": "{\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"disabled_output_keys\":[],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"retain_platform_extensions\":false,\"rollup_periods\":[],\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"body_fat\",\"steps\"],\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":null,\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"overwrite\"}",
+            "op": "render_open"
+          },
+          {
+            "json": "{\"batch_index\":1,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "op": "render_finish"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W3sib3duZXJfZGF0ZSI6IjIwMjYtMDctMjUiLCJ2YWx1ZXMiOlt7ImFnZ3JlZ2F0aW9uIjoic3VtIiwib3V0cHV0X2tleSI6InN0ZXBzIiwic2VtYW50aWNfaWQiOiJzdGVwcyIsInNvdXJjZV9yZWNvcmRfaWRzIjpbInIxIl0sInZhbHVlIjp7Im51bWJlciI6eyJkZWNpbWFsIjoiMTIzNCIsInJlcHJlc2VudGF0aW9uIjoidW5zaWduZWRfaW50ZWdlciJ9LCJ1bml0Ijp7ImlkIjoiY291bnQifSwidmFsdWVfdHlwZSI6Im51bWJlciJ9fSx7ImFnZ3JlZ2F0aW9uIjoibGF0ZXN0Iiwib3V0cHV0X2tleSI6ImJvZHlfZmF0X3BlcmNlbnQiLCJzZW1hbnRpY19pZCI6ImJvZHlfZmF0Iiwic291cmNlX3JlY29yZF9pZHMiOlsicjIiXSwidmFsdWUiOnsibnVtYmVyIjp7ImJpdHMiOiI0MDM0ODAwMDAwMDAwMDAwIiwicmVwcmVzZW50YXRpb24iOiJiaW5hcnk2NCJ9LCJ1bml0Ijp7ImlkIjoicGVyY2VudF8wXzEwMCJ9LCJ2YWx1ZV90eXBlIjoibnVtYmVyIn19XX1dLCJuZXh0X2JhdGNoX2luZGV4IjoxLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlX3JldmlzaW9uIjoxLCJyZWNvcmRzX2FjY2VwdGVkIjoyLCJyZWNvcmRzX2ZpbHRlcmVkIjowLCJyZWdpc3RyeV9zaGEyNTYiOiI1NmRlZjY0NGJhYTNkODFlMGM2YzJlZGEzNzMzYmZkZDdjZWVlNjU1NGNhOWVjNjA5ZGE4MDM1NmM2NTc4Yzk5IiwicmV0YWluZWRfZXh0ZW5zaW9ucyI6W10sInJvbGx1cHMiOltdLCJzY2hlbWEiOiJoZWFsdGhtZC5zZW1hbnRpY19yZXN1bHQiLCJzZW1hbnRpY19pbnB1dF92ZXJzaW9uIjoxLCJzZXNzaW9uX2lkIjoiZml4dHVyZS1zZXNzaW9uLWFuZHJvaWRfZnJvemVuX3Y0Iiwic3RhdGUiOiJjb21wbGV0ZWQifQ==",
+            "byte_count": 913,
+            "sha256": "64519c3733363384d76e241e141b3b107eaab29b2e0e53a117244d6af35a5af9"
+          },
+          {
+            "ok": true
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "render_sequence_invalid",
+              "message": "render input sequence is invalid"
+            }
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJuZXh0X2JhdGNoX2luZGV4IjoxLCJkYXlzX2FjY2VwdGVkIjoxLCJmYWN0c19hY2NlcHRlZCI6MiwiZmluYWxfYmF0Y2giOnRydWV9",
+            "byte_count": 78,
+            "sha256": "aa7f617720750dc23e40f89ca8d0580b1b69083367d3f36ce77743280c2219d1"
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hcnRpZmFjdF9wbGFuIiwiYXJ0aWZhY3RfcGxhbl92ZXJzaW9uIjoxLCJyZXF1ZXN0X2lkIjoiZml4dHVyZS1hbmRyb2lkX2Zyb3plbl92NCIsInNlc3Npb25faWQiOiJmaXh0dXJlLXNlc3Npb24tYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJpdGVtcyI6W3siYXJ0aWZhY3RfaWQiOiJkYTZkYmQ5ZmNkOTk3NjZjZGFkNThhMDc5YzE4NGUzN2Q1YTE0MmM3YWMxZGM1OTFkZTVmNGQzODU1NTQ3YzhkIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9NYXJrZG93bi8yMDI2LTA3LTI1Lm1kIiwibWVkaWFfdHlwZSI6InRleHQvbWFya2Rvd247IGNoYXJzZXQ9dXRmLTgiLCJ3cml0ZV9tb2RlIjoib3ZlcndyaXRlIiwiY29udGVudF9iYXNlNjQiOiJMUzB0Q21SaGRHVTZJREl3TWpZdE1EY3RNalVLZEhsd1pUb2dhR1ZoYkhSb0xXUmhkR0VLWm1sNGRIVnlaVG9nZEhKMVpRcHViM1JsY3pvZ0NuTjBaWEJ6T2lBeE1qTTBDbUp2WkhsZlptRjBYM0JsY21ObGJuUTZJREl3TGpVS0xTMHRDZ29qSUVobFlXeDBhQ0JFWVhSaElPS0FsQ0F5TURJMkxUQTNMVEkxQ2dvakl5QkJZM1JwZG1sMGVRb3RJQ29xVTNSbGNITTZLaW9nTVRJek5DQmpiM1Z1ZEFvS0l5TWdRbTlrZVFvdElDb3FRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aVG9xS2lBeU1DNDFJSEJsY21ObGJuUUsiLCJieXRlX2NvdW50IjoyMTYsInNoYTI1NiI6IjY0NTI1MWNiZjNjN2FjZWY5NmQ2NmJkYzY2MGRiZDM1YWM2NzZjMzRlNDQ3NmE5ZTgyNDZhYTQ0OGE5YWZkMzMifSx7ImFydGlmYWN0X2lkIjoiNzI2OTc5ODRlMTk3NjU3ODYzNmFkMWMwY2I1YTNiMmExMGVlNGY0ZTc5ZjM3NDJjZmM0ZWFhNWM2NWUxNjVkMCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQmFzZXMvMjAyNi0wNy0yNS5tZCIsIm1lZGlhX3R5cGUiOiJ0ZXh0L21hcmtkb3duOyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiTFMwdENtUmhkR1U2SURJd01qWXRNRGN0TWpVS2RIbHdaVG9nYUdWaGJIUm9MV1JoZEdFS1ptbDRkSFZ5WlRvZ2RISjFaUXB1YjNSbGN6b2dDbk4wWlhCek9pQXhNak0wQ21KdlpIbGZabUYwWDNCbGNtTmxiblE2SURJd0xqVUtMUzB0Q2c9PSIsImJ5dGVfY291bnQiOjEwMCwic2hhMjU2IjoiZjBlYzZiM2E0OTI5OGY4ODA0YmJlM2ZlYTQ1ZDMyZTE5ZmJlYmQ2MjU2YzBmY2ZkNzJiZDk0YzcyNDZmYzRlOSJ9LHsiYXJ0aWZhY3RfaWQiOiJlMWM3NmNjZDMyYmE1Yzc2YmViYTUxZmVkNDU0ZWUwZTFmMGE1YTc4NDdiMTNhYWZlMGNiZTY5ZjVlYzMxMTYwIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9KU09OLzIwMjYtMDctMjUuanNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiZXdvZ0lDQWdJbVJoZEdVaU9pQWlNakF5Tmkwd055MHlOU0lzQ2lBZ0lDQWlkSGx3WlNJNklDSm9aV0ZzZEdndFpHRjBZU0lzQ2lBZ0lDQWlkVzVwZEhNaU9pQWliV1YwY21saklpd0tJQ0FnSUNKaFkzUnBkbWwwZVNJNklIc0tJQ0FnSUNBZ0lDQWljM1JsY0hNaU9pQXhNak0wQ2lBZ0lDQjlMQW9nSUNBZ0ltSnZaSGtpT2lCN0NpQWdJQ0FnSUNBZ0ltSnZaSGxHWVhSUVpYSmpaVzUwSWpvZ01qQXVOUW9nSUNBZ2ZRcDkiLCJieXRlX2NvdW50IjoxNzcsInNoYTI1NiI6IjIxYjkwYWI5M2Q4MzVhNDE3YmM4ZmIzYWFmZTIwMDRjMDY2MGQ2ZTY0MmM2NjJjNTkwYzAxZWZjOGRjNWU4NjAifSx7ImFydGlmYWN0X2lkIjoiMmY4NTUxMTIwZTc5NmNiNDk4MDIwZmMwZDU4NzYyMTFkZjZjNWQ3YTY1YzM2ODQ0MzcxNmUxMzU1MTU4NDNhZCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQ1NWLzIwMjYtMDctMjUuY3N2IiwibWVkaWFfdHlwZSI6InRleHQvY3N2OyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiUkdGMFpTeERZWFJsWjI5eWVTeE5aWFJ5YVdNc1ZtRnNkV1VzVlc1cGRDeFVhVzFsYzNSaGJYQUtNakF5Tmkwd055MHlOU3hCWTNScGRtbDBlU3hUZEdWd2N5d3hNak0wTEdOdmRXNTBMQW95TURJMkxUQTNMVEkxTEVKdlpIa3NRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aU3d5TUM0MUxIQmxjbU5sYm5Rc0NnPT0iLCJieXRlX2NvdW50IjoxMzAsInNoYTI1NiI6ImNiNGNmMGUxODZjOTdiYTAyNmQ0ZDJiN2ZiMjAwMTM3M2FlNWIwNGQyYmIzYTk5MDA1NjE5YWIwYWNkZDY5MWMifV0sInRvdGFsX2J5dGVfY291bnQiOjYyM30=",
+            "byte_count": 2276,
+            "sha256": "73ae6cb356f3d8b4a912154b17f48599d5e7c19d2e700844e533111142b53bce"
+          }
+        ]
+      }
+    },
+    {
+      "id": "render-finish-before-final-is-recoverable",
+      "kind": "transition",
+      "request_sha256": "de3e1dd03738fcd0f4309d3187e78d3f99713fd826aabdc256610599fa69ca73",
+      "response_sha256": "aa882e1abf93c8100167152fe37573a461fe529daa567f39d9aec025b9ab135d",
+      "results": [
+        "opened",
+        "bytes",
+        "opened",
+        "render_sequence_invalid",
+        "bytes",
+        "bytes"
+      ],
+      "request": {
+        "steps": [
+          {
+            "json": "{\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"disabled_output_keys\":[],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"retain_platform_extensions\":false,\"rollup_periods\":[],\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"body_fat\",\"steps\"],\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":null,\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"overwrite\"}",
+            "op": "render_open"
+          },
+          {
+            "op": "render_finish"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "op": "render_finish"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W3sib3duZXJfZGF0ZSI6IjIwMjYtMDctMjUiLCJ2YWx1ZXMiOlt7ImFnZ3JlZ2F0aW9uIjoic3VtIiwib3V0cHV0X2tleSI6InN0ZXBzIiwic2VtYW50aWNfaWQiOiJzdGVwcyIsInNvdXJjZV9yZWNvcmRfaWRzIjpbInIxIl0sInZhbHVlIjp7Im51bWJlciI6eyJkZWNpbWFsIjoiMTIzNCIsInJlcHJlc2VudGF0aW9uIjoidW5zaWduZWRfaW50ZWdlciJ9LCJ1bml0Ijp7ImlkIjoiY291bnQifSwidmFsdWVfdHlwZSI6Im51bWJlciJ9fSx7ImFnZ3JlZ2F0aW9uIjoibGF0ZXN0Iiwib3V0cHV0X2tleSI6ImJvZHlfZmF0X3BlcmNlbnQiLCJzZW1hbnRpY19pZCI6ImJvZHlfZmF0Iiwic291cmNlX3JlY29yZF9pZHMiOlsicjIiXSwidmFsdWUiOnsibnVtYmVyIjp7ImJpdHMiOiI0MDM0ODAwMDAwMDAwMDAwIiwicmVwcmVzZW50YXRpb24iOiJiaW5hcnk2NCJ9LCJ1bml0Ijp7ImlkIjoicGVyY2VudF8wXzEwMCJ9LCJ2YWx1ZV90eXBlIjoibnVtYmVyIn19XX1dLCJuZXh0X2JhdGNoX2luZGV4IjoxLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlX3JldmlzaW9uIjoxLCJyZWNvcmRzX2FjY2VwdGVkIjoyLCJyZWNvcmRzX2ZpbHRlcmVkIjowLCJyZWdpc3RyeV9zaGEyNTYiOiI1NmRlZjY0NGJhYTNkODFlMGM2YzJlZGEzNzMzYmZkZDdjZWVlNjU1NGNhOWVjNjA5ZGE4MDM1NmM2NTc4Yzk5IiwicmV0YWluZWRfZXh0ZW5zaW9ucyI6W10sInJvbGx1cHMiOltdLCJzY2hlbWEiOiJoZWFsdGhtZC5zZW1hbnRpY19yZXN1bHQiLCJzZW1hbnRpY19pbnB1dF92ZXJzaW9uIjoxLCJzZXNzaW9uX2lkIjoiZml4dHVyZS1zZXNzaW9uLWFuZHJvaWRfZnJvemVuX3Y0Iiwic3RhdGUiOiJjb21wbGV0ZWQifQ==",
+            "byte_count": 913,
+            "sha256": "64519c3733363384d76e241e141b3b107eaab29b2e0e53a117244d6af35a5af9"
+          },
+          {
+            "ok": true
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "render_sequence_invalid",
+              "message": "render input sequence is invalid"
+            }
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJuZXh0X2JhdGNoX2luZGV4IjoxLCJkYXlzX2FjY2VwdGVkIjoxLCJmYWN0c19hY2NlcHRlZCI6MiwiZmluYWxfYmF0Y2giOnRydWV9",
+            "byte_count": 78,
+            "sha256": "aa7f617720750dc23e40f89ca8d0580b1b69083367d3f36ce77743280c2219d1"
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hcnRpZmFjdF9wbGFuIiwiYXJ0aWZhY3RfcGxhbl92ZXJzaW9uIjoxLCJyZXF1ZXN0X2lkIjoiZml4dHVyZS1hbmRyb2lkX2Zyb3plbl92NCIsInNlc3Npb25faWQiOiJmaXh0dXJlLXNlc3Npb24tYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJpdGVtcyI6W3siYXJ0aWZhY3RfaWQiOiJkYTZkYmQ5ZmNkOTk3NjZjZGFkNThhMDc5YzE4NGUzN2Q1YTE0MmM3YWMxZGM1OTFkZTVmNGQzODU1NTQ3YzhkIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9NYXJrZG93bi8yMDI2LTA3LTI1Lm1kIiwibWVkaWFfdHlwZSI6InRleHQvbWFya2Rvd247IGNoYXJzZXQ9dXRmLTgiLCJ3cml0ZV9tb2RlIjoib3ZlcndyaXRlIiwiY29udGVudF9iYXNlNjQiOiJMUzB0Q21SaGRHVTZJREl3TWpZdE1EY3RNalVLZEhsd1pUb2dhR1ZoYkhSb0xXUmhkR0VLWm1sNGRIVnlaVG9nZEhKMVpRcHViM1JsY3pvZ0NuTjBaWEJ6T2lBeE1qTTBDbUp2WkhsZlptRjBYM0JsY21ObGJuUTZJREl3TGpVS0xTMHRDZ29qSUVobFlXeDBhQ0JFWVhSaElPS0FsQ0F5TURJMkxUQTNMVEkxQ2dvakl5QkJZM1JwZG1sMGVRb3RJQ29xVTNSbGNITTZLaW9nTVRJek5DQmpiM1Z1ZEFvS0l5TWdRbTlrZVFvdElDb3FRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aVG9xS2lBeU1DNDFJSEJsY21ObGJuUUsiLCJieXRlX2NvdW50IjoyMTYsInNoYTI1NiI6IjY0NTI1MWNiZjNjN2FjZWY5NmQ2NmJkYzY2MGRiZDM1YWM2NzZjMzRlNDQ3NmE5ZTgyNDZhYTQ0OGE5YWZkMzMifSx7ImFydGlmYWN0X2lkIjoiNzI2OTc5ODRlMTk3NjU3ODYzNmFkMWMwY2I1YTNiMmExMGVlNGY0ZTc5ZjM3NDJjZmM0ZWFhNWM2NWUxNjVkMCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQmFzZXMvMjAyNi0wNy0yNS5tZCIsIm1lZGlhX3R5cGUiOiJ0ZXh0L21hcmtkb3duOyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiTFMwdENtUmhkR1U2SURJd01qWXRNRGN0TWpVS2RIbHdaVG9nYUdWaGJIUm9MV1JoZEdFS1ptbDRkSFZ5WlRvZ2RISjFaUXB1YjNSbGN6b2dDbk4wWlhCek9pQXhNak0wQ21KdlpIbGZabUYwWDNCbGNtTmxiblE2SURJd0xqVUtMUzB0Q2c9PSIsImJ5dGVfY291bnQiOjEwMCwic2hhMjU2IjoiZjBlYzZiM2E0OTI5OGY4ODA0YmJlM2ZlYTQ1ZDMyZTE5ZmJlYmQ2MjU2YzBmY2ZkNzJiZDk0YzcyNDZmYzRlOSJ9LHsiYXJ0aWZhY3RfaWQiOiJlMWM3NmNjZDMyYmE1Yzc2YmViYTUxZmVkNDU0ZWUwZTFmMGE1YTc4NDdiMTNhYWZlMGNiZTY5ZjVlYzMxMTYwIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9KU09OLzIwMjYtMDctMjUuanNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiZXdvZ0lDQWdJbVJoZEdVaU9pQWlNakF5Tmkwd055MHlOU0lzQ2lBZ0lDQWlkSGx3WlNJNklDSm9aV0ZzZEdndFpHRjBZU0lzQ2lBZ0lDQWlkVzVwZEhNaU9pQWliV1YwY21saklpd0tJQ0FnSUNKaFkzUnBkbWwwZVNJNklIc0tJQ0FnSUNBZ0lDQWljM1JsY0hNaU9pQXhNak0wQ2lBZ0lDQjlMQW9nSUNBZ0ltSnZaSGtpT2lCN0NpQWdJQ0FnSUNBZ0ltSnZaSGxHWVhSUVpYSmpaVzUwSWpvZ01qQXVOUW9nSUNBZ2ZRcDkiLCJieXRlX2NvdW50IjoxNzcsInNoYTI1NiI6IjIxYjkwYWI5M2Q4MzVhNDE3YmM4ZmIzYWFmZTIwMDRjMDY2MGQ2ZTY0MmM2NjJjNTkwYzAxZWZjOGRjNWU4NjAifSx7ImFydGlmYWN0X2lkIjoiMmY4NTUxMTIwZTc5NmNiNDk4MDIwZmMwZDU4NzYyMTFkZjZjNWQ3YTY1YzM2ODQ0MzcxNmUxMzU1MTU4NDNhZCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQ1NWLzIwMjYtMDctMjUuY3N2IiwibWVkaWFfdHlwZSI6InRleHQvY3N2OyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiUkdGMFpTeERZWFJsWjI5eWVTeE5aWFJ5YVdNc1ZtRnNkV1VzVlc1cGRDeFVhVzFsYzNSaGJYQUtNakF5Tmkwd055MHlOU3hCWTNScGRtbDBlU3hUZEdWd2N5d3hNak0wTEdOdmRXNTBMQW95TURJMkxUQTNMVEkxTEVKdlpIa3NRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aU3d5TUM0MUxIQmxjbU5sYm5Rc0NnPT0iLCJieXRlX2NvdW50IjoxMzAsInNoYTI1NiI6ImNiNGNmMGUxODZjOTdiYTAyNmQ0ZDJiN2ZiMjAwMTM3M2FlNWIwNGQyYmIzYTk5MDA1NjE5YWIwYWNkZDY5MWMifV0sInRvdGFsX2J5dGVfY291bnQiOjYyM30=",
+            "byte_count": 2276,
+            "sha256": "73ae6cb356f3d8b4a912154b17f48599d5e7c19d2e700844e533111142b53bce"
+          }
+        ]
+      }
+    },
+    {
+      "id": "failed-render-open-preserves-session",
+      "kind": "transition",
+      "request_sha256": "a7be845397600880931953ca1fa29c2c1f9275a141a307b28e8d61a6b8f98ef8",
+      "response_sha256": "5156453902c19890f478fb1500cbaced6192cc691a5510af62f88beb3fbf49b9",
+      "results": [
+        "opened",
+        "bytes",
+        "opened",
+        "invalid_render_config",
+        "bytes",
+        "bytes"
+      ],
+      "request": {
+        "steps": [
+          {
+            "json": "{\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"disabled_output_keys\":[],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"retain_platform_extensions\":false,\"rollup_periods\":[],\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"body_fat\",\"steps\"],\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":null,\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"overwrite\"}",
+            "op": "render_open"
+          },
+          {
+            "json": "{",
+            "op": "render_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "op": "render_finish"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W3sib3duZXJfZGF0ZSI6IjIwMjYtMDctMjUiLCJ2YWx1ZXMiOlt7ImFnZ3JlZ2F0aW9uIjoic3VtIiwib3V0cHV0X2tleSI6InN0ZXBzIiwic2VtYW50aWNfaWQiOiJzdGVwcyIsInNvdXJjZV9yZWNvcmRfaWRzIjpbInIxIl0sInZhbHVlIjp7Im51bWJlciI6eyJkZWNpbWFsIjoiMTIzNCIsInJlcHJlc2VudGF0aW9uIjoidW5zaWduZWRfaW50ZWdlciJ9LCJ1bml0Ijp7ImlkIjoiY291bnQifSwidmFsdWVfdHlwZSI6Im51bWJlciJ9fSx7ImFnZ3JlZ2F0aW9uIjoibGF0ZXN0Iiwib3V0cHV0X2tleSI6ImJvZHlfZmF0X3BlcmNlbnQiLCJzZW1hbnRpY19pZCI6ImJvZHlfZmF0Iiwic291cmNlX3JlY29yZF9pZHMiOlsicjIiXSwidmFsdWUiOnsibnVtYmVyIjp7ImJpdHMiOiI0MDM0ODAwMDAwMDAwMDAwIiwicmVwcmVzZW50YXRpb24iOiJiaW5hcnk2NCJ9LCJ1bml0Ijp7ImlkIjoicGVyY2VudF8wXzEwMCJ9LCJ2YWx1ZV90eXBlIjoibnVtYmVyIn19XX1dLCJuZXh0X2JhdGNoX2luZGV4IjoxLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlX3JldmlzaW9uIjoxLCJyZWNvcmRzX2FjY2VwdGVkIjoyLCJyZWNvcmRzX2ZpbHRlcmVkIjowLCJyZWdpc3RyeV9zaGEyNTYiOiI1NmRlZjY0NGJhYTNkODFlMGM2YzJlZGEzNzMzYmZkZDdjZWVlNjU1NGNhOWVjNjA5ZGE4MDM1NmM2NTc4Yzk5IiwicmV0YWluZWRfZXh0ZW5zaW9ucyI6W10sInJvbGx1cHMiOltdLCJzY2hlbWEiOiJoZWFsdGhtZC5zZW1hbnRpY19yZXN1bHQiLCJzZW1hbnRpY19pbnB1dF92ZXJzaW9uIjoxLCJzZXNzaW9uX2lkIjoiZml4dHVyZS1zZXNzaW9uLWFuZHJvaWRfZnJvemVuX3Y0Iiwic3RhdGUiOiJjb21wbGV0ZWQifQ==",
+            "byte_count": 913,
+            "sha256": "64519c3733363384d76e241e141b3b107eaab29b2e0e53a117244d6af35a5af9"
+          },
+          {
+            "ok": true
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "invalid_render_config",
+              "message": "render configuration is invalid"
+            }
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJuZXh0X2JhdGNoX2luZGV4IjoxLCJkYXlzX2FjY2VwdGVkIjoxLCJmYWN0c19hY2NlcHRlZCI6MiwiZmluYWxfYmF0Y2giOnRydWV9",
+            "byte_count": 78,
+            "sha256": "aa7f617720750dc23e40f89ca8d0580b1b69083367d3f36ce77743280c2219d1"
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hcnRpZmFjdF9wbGFuIiwiYXJ0aWZhY3RfcGxhbl92ZXJzaW9uIjoxLCJyZXF1ZXN0X2lkIjoiZml4dHVyZS1hbmRyb2lkX2Zyb3plbl92NCIsInNlc3Npb25faWQiOiJmaXh0dXJlLXNlc3Npb24tYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJpdGVtcyI6W3siYXJ0aWZhY3RfaWQiOiJkYTZkYmQ5ZmNkOTk3NjZjZGFkNThhMDc5YzE4NGUzN2Q1YTE0MmM3YWMxZGM1OTFkZTVmNGQzODU1NTQ3YzhkIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9NYXJrZG93bi8yMDI2LTA3LTI1Lm1kIiwibWVkaWFfdHlwZSI6InRleHQvbWFya2Rvd247IGNoYXJzZXQ9dXRmLTgiLCJ3cml0ZV9tb2RlIjoib3ZlcndyaXRlIiwiY29udGVudF9iYXNlNjQiOiJMUzB0Q21SaGRHVTZJREl3TWpZdE1EY3RNalVLZEhsd1pUb2dhR1ZoYkhSb0xXUmhkR0VLWm1sNGRIVnlaVG9nZEhKMVpRcHViM1JsY3pvZ0NuTjBaWEJ6T2lBeE1qTTBDbUp2WkhsZlptRjBYM0JsY21ObGJuUTZJREl3TGpVS0xTMHRDZ29qSUVobFlXeDBhQ0JFWVhSaElPS0FsQ0F5TURJMkxUQTNMVEkxQ2dvakl5QkJZM1JwZG1sMGVRb3RJQ29xVTNSbGNITTZLaW9nTVRJek5DQmpiM1Z1ZEFvS0l5TWdRbTlrZVFvdElDb3FRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aVG9xS2lBeU1DNDFJSEJsY21ObGJuUUsiLCJieXRlX2NvdW50IjoyMTYsInNoYTI1NiI6IjY0NTI1MWNiZjNjN2FjZWY5NmQ2NmJkYzY2MGRiZDM1YWM2NzZjMzRlNDQ3NmE5ZTgyNDZhYTQ0OGE5YWZkMzMifSx7ImFydGlmYWN0X2lkIjoiNzI2OTc5ODRlMTk3NjU3ODYzNmFkMWMwY2I1YTNiMmExMGVlNGY0ZTc5ZjM3NDJjZmM0ZWFhNWM2NWUxNjVkMCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQmFzZXMvMjAyNi0wNy0yNS5tZCIsIm1lZGlhX3R5cGUiOiJ0ZXh0L21hcmtkb3duOyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiTFMwdENtUmhkR1U2SURJd01qWXRNRGN0TWpVS2RIbHdaVG9nYUdWaGJIUm9MV1JoZEdFS1ptbDRkSFZ5WlRvZ2RISjFaUXB1YjNSbGN6b2dDbk4wWlhCek9pQXhNak0wQ21KdlpIbGZabUYwWDNCbGNtTmxiblE2SURJd0xqVUtMUzB0Q2c9PSIsImJ5dGVfY291bnQiOjEwMCwic2hhMjU2IjoiZjBlYzZiM2E0OTI5OGY4ODA0YmJlM2ZlYTQ1ZDMyZTE5ZmJlYmQ2MjU2YzBmY2ZkNzJiZDk0YzcyNDZmYzRlOSJ9LHsiYXJ0aWZhY3RfaWQiOiJlMWM3NmNjZDMyYmE1Yzc2YmViYTUxZmVkNDU0ZWUwZTFmMGE1YTc4NDdiMTNhYWZlMGNiZTY5ZjVlYzMxMTYwIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9KU09OLzIwMjYtMDctMjUuanNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiZXdvZ0lDQWdJbVJoZEdVaU9pQWlNakF5Tmkwd055MHlOU0lzQ2lBZ0lDQWlkSGx3WlNJNklDSm9aV0ZzZEdndFpHRjBZU0lzQ2lBZ0lDQWlkVzVwZEhNaU9pQWliV1YwY21saklpd0tJQ0FnSUNKaFkzUnBkbWwwZVNJNklIc0tJQ0FnSUNBZ0lDQWljM1JsY0hNaU9pQXhNak0wQ2lBZ0lDQjlMQW9nSUNBZ0ltSnZaSGtpT2lCN0NpQWdJQ0FnSUNBZ0ltSnZaSGxHWVhSUVpYSmpaVzUwSWpvZ01qQXVOUW9nSUNBZ2ZRcDkiLCJieXRlX2NvdW50IjoxNzcsInNoYTI1NiI6IjIxYjkwYWI5M2Q4MzVhNDE3YmM4ZmIzYWFmZTIwMDRjMDY2MGQ2ZTY0MmM2NjJjNTkwYzAxZWZjOGRjNWU4NjAifSx7ImFydGlmYWN0X2lkIjoiMmY4NTUxMTIwZTc5NmNiNDk4MDIwZmMwZDU4NzYyMTFkZjZjNWQ3YTY1YzM2ODQ0MzcxNmUxMzU1MTU4NDNhZCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQ1NWLzIwMjYtMDctMjUuY3N2IiwibWVkaWFfdHlwZSI6InRleHQvY3N2OyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiUkdGMFpTeERZWFJsWjI5eWVTeE5aWFJ5YVdNc1ZtRnNkV1VzVlc1cGRDeFVhVzFsYzNSaGJYQUtNakF5Tmkwd055MHlOU3hCWTNScGRtbDBlU3hUZEdWd2N5d3hNak0wTEdOdmRXNTBMQW95TURJMkxUQTNMVEkxTEVKdlpIa3NRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aU3d5TUM0MUxIQmxjbU5sYm5Rc0NnPT0iLCJieXRlX2NvdW50IjoxMzAsInNoYTI1NiI6ImNiNGNmMGUxODZjOTdiYTAyNmQ0ZDJiN2ZiMjAwMTM3M2FlNWIwNGQyYmIzYTk5MDA1NjE5YWIwYWNkZDY5MWMifV0sInRvdGFsX2J5dGVfY291bnQiOjYyM30=",
+            "byte_count": 2276,
+            "sha256": "73ae6cb356f3d8b4a912154b17f48599d5e7c19d2e700844e533111142b53bce"
+          }
+        ]
+      }
+    },
+    {
+      "id": "render-batch-cancel-is-terminal",
+      "kind": "transition",
+      "request_sha256": "03234b3fd561c716f7ce7ae09ed7cca165d3fe04074f211ed48253ce9c6e6a36",
+      "response_sha256": "7e2d506c415dc55ddb429989d5a8b2b940ff8617cef4382fcfd40c9b9451142c",
+      "results": [
+        "opened",
+        "bytes",
+        "opened",
+        "render_cancelled",
+        "render_session_terminal",
+        "render_session_terminal"
+      ],
+      "request": {
+        "steps": [
+          {
+            "json": "{\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"disabled_output_keys\":[],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"retain_platform_extensions\":false,\"rollup_periods\":[],\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"body_fat\",\"steps\"],\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":null,\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"overwrite\"}",
+            "op": "render_open"
+          },
+          {
+            "cancelled": true,
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "op": "render_finish"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W3sib3duZXJfZGF0ZSI6IjIwMjYtMDctMjUiLCJ2YWx1ZXMiOlt7ImFnZ3JlZ2F0aW9uIjoic3VtIiwib3V0cHV0X2tleSI6InN0ZXBzIiwic2VtYW50aWNfaWQiOiJzdGVwcyIsInNvdXJjZV9yZWNvcmRfaWRzIjpbInIxIl0sInZhbHVlIjp7Im51bWJlciI6eyJkZWNpbWFsIjoiMTIzNCIsInJlcHJlc2VudGF0aW9uIjoidW5zaWduZWRfaW50ZWdlciJ9LCJ1bml0Ijp7ImlkIjoiY291bnQifSwidmFsdWVfdHlwZSI6Im51bWJlciJ9fSx7ImFnZ3JlZ2F0aW9uIjoibGF0ZXN0Iiwib3V0cHV0X2tleSI6ImJvZHlfZmF0X3BlcmNlbnQiLCJzZW1hbnRpY19pZCI6ImJvZHlfZmF0Iiwic291cmNlX3JlY29yZF9pZHMiOlsicjIiXSwidmFsdWUiOnsibnVtYmVyIjp7ImJpdHMiOiI0MDM0ODAwMDAwMDAwMDAwIiwicmVwcmVzZW50YXRpb24iOiJiaW5hcnk2NCJ9LCJ1bml0Ijp7ImlkIjoicGVyY2VudF8wXzEwMCJ9LCJ2YWx1ZV90eXBlIjoibnVtYmVyIn19XX1dLCJuZXh0X2JhdGNoX2luZGV4IjoxLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlX3JldmlzaW9uIjoxLCJyZWNvcmRzX2FjY2VwdGVkIjoyLCJyZWNvcmRzX2ZpbHRlcmVkIjowLCJyZWdpc3RyeV9zaGEyNTYiOiI1NmRlZjY0NGJhYTNkODFlMGM2YzJlZGEzNzMzYmZkZDdjZWVlNjU1NGNhOWVjNjA5ZGE4MDM1NmM2NTc4Yzk5IiwicmV0YWluZWRfZXh0ZW5zaW9ucyI6W10sInJvbGx1cHMiOltdLCJzY2hlbWEiOiJoZWFsdGhtZC5zZW1hbnRpY19yZXN1bHQiLCJzZW1hbnRpY19pbnB1dF92ZXJzaW9uIjoxLCJzZXNzaW9uX2lkIjoiZml4dHVyZS1zZXNzaW9uLWFuZHJvaWRfZnJvemVuX3Y0Iiwic3RhdGUiOiJjb21wbGV0ZWQifQ==",
+            "byte_count": 913,
+            "sha256": "64519c3733363384d76e241e141b3b107eaab29b2e0e53a117244d6af35a5af9"
+          },
+          {
+            "ok": true
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "render_cancelled",
+              "message": "render operation was cancelled"
+            }
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "render_session_terminal",
+              "message": "render session is terminal"
+            }
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "render_session_terminal",
+              "message": "render session is terminal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "render-finish-cancel-is-terminal",
+      "kind": "transition",
+      "request_sha256": "16f58879a91225e7d7741c56cb633f379ce08e0468963886da239f03d64c81dd",
+      "response_sha256": "338b40b915bf0e98ff84d47290c53f43c6e138e15002a594dfd3de9aebba1f40",
+      "results": [
+        "opened",
+        "bytes",
+        "opened",
+        "bytes",
+        "render_cancelled",
+        "render_session_terminal"
+      ],
+      "request": {
+        "steps": [
+          {
+            "json": "{\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"disabled_output_keys\":[],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"retain_platform_extensions\":false,\"rollup_periods\":[],\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"body_fat\",\"steps\"],\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":null,\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"overwrite\"}",
+            "op": "render_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "cancelled": true,
+            "op": "render_finish"
+          },
+          {
+            "op": "render_finish"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W3sib3duZXJfZGF0ZSI6IjIwMjYtMDctMjUiLCJ2YWx1ZXMiOlt7ImFnZ3JlZ2F0aW9uIjoic3VtIiwib3V0cHV0X2tleSI6InN0ZXBzIiwic2VtYW50aWNfaWQiOiJzdGVwcyIsInNvdXJjZV9yZWNvcmRfaWRzIjpbInIxIl0sInZhbHVlIjp7Im51bWJlciI6eyJkZWNpbWFsIjoiMTIzNCIsInJlcHJlc2VudGF0aW9uIjoidW5zaWduZWRfaW50ZWdlciJ9LCJ1bml0Ijp7ImlkIjoiY291bnQifSwidmFsdWVfdHlwZSI6Im51bWJlciJ9fSx7ImFnZ3JlZ2F0aW9uIjoibGF0ZXN0Iiwib3V0cHV0X2tleSI6ImJvZHlfZmF0X3BlcmNlbnQiLCJzZW1hbnRpY19pZCI6ImJvZHlfZmF0Iiwic291cmNlX3JlY29yZF9pZHMiOlsicjIiXSwidmFsdWUiOnsibnVtYmVyIjp7ImJpdHMiOiI0MDM0ODAwMDAwMDAwMDAwIiwicmVwcmVzZW50YXRpb24iOiJiaW5hcnk2NCJ9LCJ1bml0Ijp7ImlkIjoicGVyY2VudF8wXzEwMCJ9LCJ2YWx1ZV90eXBlIjoibnVtYmVyIn19XX1dLCJuZXh0X2JhdGNoX2luZGV4IjoxLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlX3JldmlzaW9uIjoxLCJyZWNvcmRzX2FjY2VwdGVkIjoyLCJyZWNvcmRzX2ZpbHRlcmVkIjowLCJyZWdpc3RyeV9zaGEyNTYiOiI1NmRlZjY0NGJhYTNkODFlMGM2YzJlZGEzNzMzYmZkZDdjZWVlNjU1NGNhOWVjNjA5ZGE4MDM1NmM2NTc4Yzk5IiwicmV0YWluZWRfZXh0ZW5zaW9ucyI6W10sInJvbGx1cHMiOltdLCJzY2hlbWEiOiJoZWFsdGhtZC5zZW1hbnRpY19yZXN1bHQiLCJzZW1hbnRpY19pbnB1dF92ZXJzaW9uIjoxLCJzZXNzaW9uX2lkIjoiZml4dHVyZS1zZXNzaW9uLWFuZHJvaWRfZnJvemVuX3Y0Iiwic3RhdGUiOiJjb21wbGV0ZWQifQ==",
+            "byte_count": 913,
+            "sha256": "64519c3733363384d76e241e141b3b107eaab29b2e0e53a117244d6af35a5af9"
+          },
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJuZXh0X2JhdGNoX2luZGV4IjoxLCJkYXlzX2FjY2VwdGVkIjoxLCJmYWN0c19hY2NlcHRlZCI6MiwiZmluYWxfYmF0Y2giOnRydWV9",
+            "byte_count": 78,
+            "sha256": "aa7f617720750dc23e40f89ca8d0580b1b69083367d3f36ce77743280c2219d1"
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "render_cancelled",
+              "message": "render operation was cancelled"
+            }
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "render_session_terminal",
+              "message": "render session is terminal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "render-success-is-terminal",
+      "kind": "transition",
+      "request_sha256": "6faa4f2046acbad30d5d7dc5c4522b1ed1949974036fd88331ccc5cab1aa2969",
+      "response_sha256": "3680ce8855f78999d491ea3706709e4fbb5d9a7aca832c7e810f49be39237cbe",
+      "results": [
+        "opened",
+        "bytes",
+        "opened",
+        "bytes",
+        "bytes",
+        "render_session_terminal",
+        "render_session_terminal"
+      ],
+      "request": {
+        "steps": [
+          {
+            "json": "{\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"disabled_output_keys\":[],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"retain_platform_extensions\":false,\"rollup_periods\":[],\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"body_fat\",\"steps\"],\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":null,\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"overwrite\"}",
+            "op": "render_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "op": "render_finish"
+          },
+          {
+            "op": "render_finish"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W3sib3duZXJfZGF0ZSI6IjIwMjYtMDctMjUiLCJ2YWx1ZXMiOlt7ImFnZ3JlZ2F0aW9uIjoic3VtIiwib3V0cHV0X2tleSI6InN0ZXBzIiwic2VtYW50aWNfaWQiOiJzdGVwcyIsInNvdXJjZV9yZWNvcmRfaWRzIjpbInIxIl0sInZhbHVlIjp7Im51bWJlciI6eyJkZWNpbWFsIjoiMTIzNCIsInJlcHJlc2VudGF0aW9uIjoidW5zaWduZWRfaW50ZWdlciJ9LCJ1bml0Ijp7ImlkIjoiY291bnQifSwidmFsdWVfdHlwZSI6Im51bWJlciJ9fSx7ImFnZ3JlZ2F0aW9uIjoibGF0ZXN0Iiwib3V0cHV0X2tleSI6ImJvZHlfZmF0X3BlcmNlbnQiLCJzZW1hbnRpY19pZCI6ImJvZHlfZmF0Iiwic291cmNlX3JlY29yZF9pZHMiOlsicjIiXSwidmFsdWUiOnsibnVtYmVyIjp7ImJpdHMiOiI0MDM0ODAwMDAwMDAwMDAwIiwicmVwcmVzZW50YXRpb24iOiJiaW5hcnk2NCJ9LCJ1bml0Ijp7ImlkIjoicGVyY2VudF8wXzEwMCJ9LCJ2YWx1ZV90eXBlIjoibnVtYmVyIn19XX1dLCJuZXh0X2JhdGNoX2luZGV4IjoxLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlX3JldmlzaW9uIjoxLCJyZWNvcmRzX2FjY2VwdGVkIjoyLCJyZWNvcmRzX2ZpbHRlcmVkIjowLCJyZWdpc3RyeV9zaGEyNTYiOiI1NmRlZjY0NGJhYTNkODFlMGM2YzJlZGEzNzMzYmZkZDdjZWVlNjU1NGNhOWVjNjA5ZGE4MDM1NmM2NTc4Yzk5IiwicmV0YWluZWRfZXh0ZW5zaW9ucyI6W10sInJvbGx1cHMiOltdLCJzY2hlbWEiOiJoZWFsdGhtZC5zZW1hbnRpY19yZXN1bHQiLCJzZW1hbnRpY19pbnB1dF92ZXJzaW9uIjoxLCJzZXNzaW9uX2lkIjoiZml4dHVyZS1zZXNzaW9uLWFuZHJvaWRfZnJvemVuX3Y0Iiwic3RhdGUiOiJjb21wbGV0ZWQifQ==",
+            "byte_count": 913,
+            "sha256": "64519c3733363384d76e241e141b3b107eaab29b2e0e53a117244d6af35a5af9"
+          },
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJuZXh0X2JhdGNoX2luZGV4IjoxLCJkYXlzX2FjY2VwdGVkIjoxLCJmYWN0c19hY2NlcHRlZCI6MiwiZmluYWxfYmF0Y2giOnRydWV9",
+            "byte_count": 78,
+            "sha256": "aa7f617720750dc23e40f89ca8d0580b1b69083367d3f36ce77743280c2219d1"
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hcnRpZmFjdF9wbGFuIiwiYXJ0aWZhY3RfcGxhbl92ZXJzaW9uIjoxLCJyZXF1ZXN0X2lkIjoiZml4dHVyZS1hbmRyb2lkX2Zyb3plbl92NCIsInNlc3Npb25faWQiOiJmaXh0dXJlLXNlc3Npb24tYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJpdGVtcyI6W3siYXJ0aWZhY3RfaWQiOiJkYTZkYmQ5ZmNkOTk3NjZjZGFkNThhMDc5YzE4NGUzN2Q1YTE0MmM3YWMxZGM1OTFkZTVmNGQzODU1NTQ3YzhkIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9NYXJrZG93bi8yMDI2LTA3LTI1Lm1kIiwibWVkaWFfdHlwZSI6InRleHQvbWFya2Rvd247IGNoYXJzZXQ9dXRmLTgiLCJ3cml0ZV9tb2RlIjoib3ZlcndyaXRlIiwiY29udGVudF9iYXNlNjQiOiJMUzB0Q21SaGRHVTZJREl3TWpZdE1EY3RNalVLZEhsd1pUb2dhR1ZoYkhSb0xXUmhkR0VLWm1sNGRIVnlaVG9nZEhKMVpRcHViM1JsY3pvZ0NuTjBaWEJ6T2lBeE1qTTBDbUp2WkhsZlptRjBYM0JsY21ObGJuUTZJREl3TGpVS0xTMHRDZ29qSUVobFlXeDBhQ0JFWVhSaElPS0FsQ0F5TURJMkxUQTNMVEkxQ2dvakl5QkJZM1JwZG1sMGVRb3RJQ29xVTNSbGNITTZLaW9nTVRJek5DQmpiM1Z1ZEFvS0l5TWdRbTlrZVFvdElDb3FRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aVG9xS2lBeU1DNDFJSEJsY21ObGJuUUsiLCJieXRlX2NvdW50IjoyMTYsInNoYTI1NiI6IjY0NTI1MWNiZjNjN2FjZWY5NmQ2NmJkYzY2MGRiZDM1YWM2NzZjMzRlNDQ3NmE5ZTgyNDZhYTQ0OGE5YWZkMzMifSx7ImFydGlmYWN0X2lkIjoiNzI2OTc5ODRlMTk3NjU3ODYzNmFkMWMwY2I1YTNiMmExMGVlNGY0ZTc5ZjM3NDJjZmM0ZWFhNWM2NWUxNjVkMCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQmFzZXMvMjAyNi0wNy0yNS5tZCIsIm1lZGlhX3R5cGUiOiJ0ZXh0L21hcmtkb3duOyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiTFMwdENtUmhkR1U2SURJd01qWXRNRGN0TWpVS2RIbHdaVG9nYUdWaGJIUm9MV1JoZEdFS1ptbDRkSFZ5WlRvZ2RISjFaUXB1YjNSbGN6b2dDbk4wWlhCek9pQXhNak0wQ21KdlpIbGZabUYwWDNCbGNtTmxiblE2SURJd0xqVUtMUzB0Q2c9PSIsImJ5dGVfY291bnQiOjEwMCwic2hhMjU2IjoiZjBlYzZiM2E0OTI5OGY4ODA0YmJlM2ZlYTQ1ZDMyZTE5ZmJlYmQ2MjU2YzBmY2ZkNzJiZDk0YzcyNDZmYzRlOSJ9LHsiYXJ0aWZhY3RfaWQiOiJlMWM3NmNjZDMyYmE1Yzc2YmViYTUxZmVkNDU0ZWUwZTFmMGE1YTc4NDdiMTNhYWZlMGNiZTY5ZjVlYzMxMTYwIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9KU09OLzIwMjYtMDctMjUuanNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiZXdvZ0lDQWdJbVJoZEdVaU9pQWlNakF5Tmkwd055MHlOU0lzQ2lBZ0lDQWlkSGx3WlNJNklDSm9aV0ZzZEdndFpHRjBZU0lzQ2lBZ0lDQWlkVzVwZEhNaU9pQWliV1YwY21saklpd0tJQ0FnSUNKaFkzUnBkbWwwZVNJNklIc0tJQ0FnSUNBZ0lDQWljM1JsY0hNaU9pQXhNak0wQ2lBZ0lDQjlMQW9nSUNBZ0ltSnZaSGtpT2lCN0NpQWdJQ0FnSUNBZ0ltSnZaSGxHWVhSUVpYSmpaVzUwSWpvZ01qQXVOUW9nSUNBZ2ZRcDkiLCJieXRlX2NvdW50IjoxNzcsInNoYTI1NiI6IjIxYjkwYWI5M2Q4MzVhNDE3YmM4ZmIzYWFmZTIwMDRjMDY2MGQ2ZTY0MmM2NjJjNTkwYzAxZWZjOGRjNWU4NjAifSx7ImFydGlmYWN0X2lkIjoiMmY4NTUxMTIwZTc5NmNiNDk4MDIwZmMwZDU4NzYyMTFkZjZjNWQ3YTY1YzM2ODQ0MzcxNmUxMzU1MTU4NDNhZCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQ1NWLzIwMjYtMDctMjUuY3N2IiwibWVkaWFfdHlwZSI6InRleHQvY3N2OyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiUkdGMFpTeERZWFJsWjI5eWVTeE5aWFJ5YVdNc1ZtRnNkV1VzVlc1cGRDeFVhVzFsYzNSaGJYQUtNakF5Tmkwd055MHlOU3hCWTNScGRtbDBlU3hUZEdWd2N5d3hNak0wTEdOdmRXNTBMQW95TURJMkxUQTNMVEkxTEVKdlpIa3NRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aU3d5TUM0MUxIQmxjbU5sYm5Rc0NnPT0iLCJieXRlX2NvdW50IjoxMzAsInNoYTI1NiI6ImNiNGNmMGUxODZjOTdiYTAyNmQ0ZDJiN2ZiMjAwMTM3M2FlNWIwNGQyYmIzYTk5MDA1NjE5YWIwYWNkZDY5MWMifV0sInRvdGFsX2J5dGVfY291bnQiOjYyM30=",
+            "byte_count": 2276,
+            "sha256": "73ae6cb356f3d8b4a912154b17f48599d5e7c19d2e700844e533111142b53bce"
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "render_session_terminal",
+              "message": "render session is terminal"
+            }
+          },
+          {
+            "ok": false,
+            "error": {
+              "code": "render_session_terminal",
+              "message": "render session is terminal"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "json-roundtrip-does-not-mutate-session",
+      "kind": "transition",
+      "request_sha256": "f0c9b958dbd4ab4fb15d49372ed89960ed0ca7226d59a2071ff43873fe3f2211",
+      "response_sha256": "61f35683e70c5f2000bb7eb473fe9e55bf263ee3af6c03b0bf557d63e489c41b",
+      "results": [
+        "opened",
+        "bytes",
+        "bytes",
+        "opened",
+        "bytes",
+        "bytes"
+      ],
+      "request": {
+        "steps": [
+          {
+            "json": "{\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"disabled_output_keys\":[],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"retain_platform_extensions\":false,\"rollup_periods\":[],\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"body_fat\",\"steps\"],\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_open"
+          },
+          {
+            "json": "{\"a\":1,\"a\":2}",
+            "op": "json_roundtrip"
+          },
+          {
+            "json": "{\"batch_index\":0,\"final_batch\":true,\"owner_dates\":[\"2026-07-25\"],\"records\":[{\"aggregation\":\"sum\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"steps\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r1\",\"selection_ids\":[\"steps\"],\"semantic_id\":\"steps\",\"source_ordinal\":\"1\",\"start\":null,\"value\":{\"number\":{\"decimal\":\"1234\",\"representation\":\"unsigned_integer\"},\"unit\":{\"id\":\"count\"},\"value_type\":\"number\"},\"weight\":null},{\"aggregation\":\"latest\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"body_fat_percent\",\"owner_date\":\"2026-07-25\",\"record_id\":\"r2\",\"selection_ids\":[\"body_fat\"],\"semantic_id\":\"body_fat\",\"source_ordinal\":\"2\",\"start\":null,\"value\":{\"number\":{\"bits\":\"4034800000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"percent_0_100\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":1,\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "semantic_batch"
+          },
+          {
+            "json": "{\"api\":null,\"artifact_plan_version\":1,\"calendar_time_zone\":\"Asia/Kathmandu\",\"canonical_model_version\":1,\"custom_frontmatter\":{\"fixture\":\"true\"},\"disabled_frontmatter_keys\":[],\"formats\":[\"markdown\",\"obsidian_bases\",\"json\",\"csv\"],\"frontmatter\":{\"date_key\":\"date\",\"include_date\":true,\"include_type\":true,\"type_key\":\"type\",\"type_value\":\"health-data\"},\"group_by_category\":true,\"include_metadata\":true,\"include_platform_extensions\":false,\"locale\":\"en-US\",\"markdown\":{\"bullet\":\"-\",\"custom_template\":null,\"include_summary\":false,\"section_header_level\":2,\"use_emoji\":false},\"paths\":{\"base_directory\":\"Health\",\"bases_suffix\":\"-bases\",\"filename_template\":\"{date}\",\"folder_template\":\"\",\"format_folders\":{\"csv\":\"CSV\",\"json\":\"JSON\",\"markdown\":\"Markdown\",\"obsidian_bases\":\"Bases\"},\"rollup_directory\":\"Rollups\"},\"placeholder_frontmatter\":[\"notes\"],\"profile\":\"android_frozen_v4\",\"profile_revision\":1,\"raw_capture_status\":\"not_requested\",\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"registry_version\":1,\"render_input_version\":1,\"render_profile_revision\":2,\"request_id\":\"fixture-android_frozen_v4\",\"rollups\":null,\"schema\":\"healthmd.render_session_config\",\"session_id\":\"fixture-session-android_frozen_v4\",\"unit_system\":\"metric\",\"write_mode\":\"overwrite\"}",
+            "op": "render_open"
+          },
+          {
+            "json": "{\"batch_index\":0,\"days\":[{\"archive_diagnostics\":null,\"bases_frontmatter_blocks\":[],\"bases_frontmatter_fields\":[],\"daily_note\":null,\"extensions\":[],\"individual_entries\":[],\"metrics\":[{\"category_id\":\"activity\",\"category_label\":\"Activity\",\"display_value\":\"1234\",\"frontmatter_key\":\"steps\",\"json_path\":[\"activity\",\"steps\"],\"label\":\"Steps\",\"ordinal\":0,\"output_key\":\"steps\",\"public_value\":1234,\"timestamp\":null,\"unit\":\"count\"},{\"category_id\":\"body\",\"category_label\":\"Body\",\"display_value\":\"20.5\",\"frontmatter_key\":\"body_fat_percent\",\"json_path\":[\"body\",\"bodyFatPercent\"],\"label\":\"Body Fat Percentage\",\"ordinal\":1,\"output_key\":\"body_fat_percent\",\"public_value\":20.5,\"timestamp\":null,\"unit\":\"percent\"}],\"owner_date\":\"2026-07-25\",\"title\":\"2026-07-25\"}],\"final_batch\":true,\"render_input_version\":1,\"schema\":\"healthmd.render_input\",\"session_id\":\"fixture-session-android_frozen_v4\"}",
+            "op": "render_batch"
+          },
+          {
+            "op": "render_finish"
+          }
+        ]
+      },
+      "expected": {
+        "results": [
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJhIjoyfQ==",
+            "byte_count": 7,
+            "sha256": "7e8059f495589fcd981232cc11d00b00da3802c01d688fa1cf1f6bed6e5bb33c"
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJjYW5vbmljYWxfbW9kZWxfdmVyc2lvbiI6MSwiY29yZV9hcGlfdmVyc2lvbiI6MywiZGF5cyI6W3sib3duZXJfZGF0ZSI6IjIwMjYtMDctMjUiLCJ2YWx1ZXMiOlt7ImFnZ3JlZ2F0aW9uIjoic3VtIiwib3V0cHV0X2tleSI6InN0ZXBzIiwic2VtYW50aWNfaWQiOiJzdGVwcyIsInNvdXJjZV9yZWNvcmRfaWRzIjpbInIxIl0sInZhbHVlIjp7Im51bWJlciI6eyJkZWNpbWFsIjoiMTIzNCIsInJlcHJlc2VudGF0aW9uIjoidW5zaWduZWRfaW50ZWdlciJ9LCJ1bml0Ijp7ImlkIjoiY291bnQifSwidmFsdWVfdHlwZSI6Im51bWJlciJ9fSx7ImFnZ3JlZ2F0aW9uIjoibGF0ZXN0Iiwib3V0cHV0X2tleSI6ImJvZHlfZmF0X3BlcmNlbnQiLCJzZW1hbnRpY19pZCI6ImJvZHlfZmF0Iiwic291cmNlX3JlY29yZF9pZHMiOlsicjIiXSwidmFsdWUiOnsibnVtYmVyIjp7ImJpdHMiOiI0MDM0ODAwMDAwMDAwMDAwIiwicmVwcmVzZW50YXRpb24iOiJiaW5hcnk2NCJ9LCJ1bml0Ijp7ImlkIjoicGVyY2VudF8wXzEwMCJ9LCJ2YWx1ZV90eXBlIjoibnVtYmVyIn19XX1dLCJuZXh0X2JhdGNoX2luZGV4IjoxLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlX3JldmlzaW9uIjoxLCJyZWNvcmRzX2FjY2VwdGVkIjoyLCJyZWNvcmRzX2ZpbHRlcmVkIjowLCJyZWdpc3RyeV9zaGEyNTYiOiI1NmRlZjY0NGJhYTNkODFlMGM2YzJlZGEzNzMzYmZkZDdjZWVlNjU1NGNhOWVjNjA5ZGE4MDM1NmM2NTc4Yzk5IiwicmV0YWluZWRfZXh0ZW5zaW9ucyI6W10sInJvbGx1cHMiOltdLCJzY2hlbWEiOiJoZWFsdGhtZC5zZW1hbnRpY19yZXN1bHQiLCJzZW1hbnRpY19pbnB1dF92ZXJzaW9uIjoxLCJzZXNzaW9uX2lkIjoiZml4dHVyZS1zZXNzaW9uLWFuZHJvaWRfZnJvemVuX3Y0Iiwic3RhdGUiOiJjb21wbGV0ZWQifQ==",
+            "byte_count": 913,
+            "sha256": "64519c3733363384d76e241e141b3b107eaab29b2e0e53a117244d6af35a5af9"
+          },
+          {
+            "ok": true
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJuZXh0X2JhdGNoX2luZGV4IjoxLCJkYXlzX2FjY2VwdGVkIjoxLCJmYWN0c19hY2NlcHRlZCI6MiwiZmluYWxfYmF0Y2giOnRydWV9",
+            "byte_count": 78,
+            "sha256": "aa7f617720750dc23e40f89ca8d0580b1b69083367d3f36ce77743280c2219d1"
+          },
+          {
+            "ok": true,
+            "bytes_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hcnRpZmFjdF9wbGFuIiwiYXJ0aWZhY3RfcGxhbl92ZXJzaW9uIjoxLCJyZXF1ZXN0X2lkIjoiZml4dHVyZS1hbmRyb2lkX2Zyb3plbl92NCIsInNlc3Npb25faWQiOiJmaXh0dXJlLXNlc3Npb24tYW5kcm9pZF9mcm96ZW5fdjQiLCJwcm9maWxlIjoiYW5kcm9pZF9mcm96ZW5fdjQiLCJpdGVtcyI6W3siYXJ0aWZhY3RfaWQiOiJkYTZkYmQ5ZmNkOTk3NjZjZGFkNThhMDc5YzE4NGUzN2Q1YTE0MmM3YWMxZGM1OTFkZTVmNGQzODU1NTQ3YzhkIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9NYXJrZG93bi8yMDI2LTA3LTI1Lm1kIiwibWVkaWFfdHlwZSI6InRleHQvbWFya2Rvd247IGNoYXJzZXQ9dXRmLTgiLCJ3cml0ZV9tb2RlIjoib3ZlcndyaXRlIiwiY29udGVudF9iYXNlNjQiOiJMUzB0Q21SaGRHVTZJREl3TWpZdE1EY3RNalVLZEhsd1pUb2dhR1ZoYkhSb0xXUmhkR0VLWm1sNGRIVnlaVG9nZEhKMVpRcHViM1JsY3pvZ0NuTjBaWEJ6T2lBeE1qTTBDbUp2WkhsZlptRjBYM0JsY21ObGJuUTZJREl3TGpVS0xTMHRDZ29qSUVobFlXeDBhQ0JFWVhSaElPS0FsQ0F5TURJMkxUQTNMVEkxQ2dvakl5QkJZM1JwZG1sMGVRb3RJQ29xVTNSbGNITTZLaW9nTVRJek5DQmpiM1Z1ZEFvS0l5TWdRbTlrZVFvdElDb3FRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aVG9xS2lBeU1DNDFJSEJsY21ObGJuUUsiLCJieXRlX2NvdW50IjoyMTYsInNoYTI1NiI6IjY0NTI1MWNiZjNjN2FjZWY5NmQ2NmJkYzY2MGRiZDM1YWM2NzZjMzRlNDQ3NmE5ZTgyNDZhYTQ0OGE5YWZkMzMifSx7ImFydGlmYWN0X2lkIjoiNzI2OTc5ODRlMTk3NjU3ODYzNmFkMWMwY2I1YTNiMmExMGVlNGY0ZTc5ZjM3NDJjZmM0ZWFhNWM2NWUxNjVkMCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQmFzZXMvMjAyNi0wNy0yNS5tZCIsIm1lZGlhX3R5cGUiOiJ0ZXh0L21hcmtkb3duOyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiTFMwdENtUmhkR1U2SURJd01qWXRNRGN0TWpVS2RIbHdaVG9nYUdWaGJIUm9MV1JoZEdFS1ptbDRkSFZ5WlRvZ2RISjFaUXB1YjNSbGN6b2dDbk4wWlhCek9pQXhNak0wQ21KdlpIbGZabUYwWDNCbGNtTmxiblE2SURJd0xqVUtMUzB0Q2c9PSIsImJ5dGVfY291bnQiOjEwMCwic2hhMjU2IjoiZjBlYzZiM2E0OTI5OGY4ODA0YmJlM2ZlYTQ1ZDMyZTE5ZmJlYmQ2MjU2YzBmY2ZkNzJiZDk0YzcyNDZmYzRlOSJ9LHsiYXJ0aWZhY3RfaWQiOiJlMWM3NmNjZDMyYmE1Yzc2YmViYTUxZmVkNDU0ZWUwZTFmMGE1YTc4NDdiMTNhYWZlMGNiZTY5ZjVlYzMxMTYwIiwicmVsYXRpdmVfcGF0aCI6IkhlYWx0aC9KU09OLzIwMjYtMDctMjUuanNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiZXdvZ0lDQWdJbVJoZEdVaU9pQWlNakF5Tmkwd055MHlOU0lzQ2lBZ0lDQWlkSGx3WlNJNklDSm9aV0ZzZEdndFpHRjBZU0lzQ2lBZ0lDQWlkVzVwZEhNaU9pQWliV1YwY21saklpd0tJQ0FnSUNKaFkzUnBkbWwwZVNJNklIc0tJQ0FnSUNBZ0lDQWljM1JsY0hNaU9pQXhNak0wQ2lBZ0lDQjlMQW9nSUNBZ0ltSnZaSGtpT2lCN0NpQWdJQ0FnSUNBZ0ltSnZaSGxHWVhSUVpYSmpaVzUwSWpvZ01qQXVOUW9nSUNBZ2ZRcDkiLCJieXRlX2NvdW50IjoxNzcsInNoYTI1NiI6IjIxYjkwYWI5M2Q4MzVhNDE3YmM4ZmIzYWFmZTIwMDRjMDY2MGQ2ZTY0MmM2NjJjNTkwYzAxZWZjOGRjNWU4NjAifSx7ImFydGlmYWN0X2lkIjoiMmY4NTUxMTIwZTc5NmNiNDk4MDIwZmMwZDU4NzYyMTFkZjZjNWQ3YTY1YzM2ODQ0MzcxNmUxMzU1MTU4NDNhZCIsInJlbGF0aXZlX3BhdGgiOiJIZWFsdGgvQ1NWLzIwMjYtMDctMjUuY3N2IiwibWVkaWFfdHlwZSI6InRleHQvY3N2OyBjaGFyc2V0PXV0Zi04Iiwid3JpdGVfbW9kZSI6Im92ZXJ3cml0ZSIsImNvbnRlbnRfYmFzZTY0IjoiUkdGMFpTeERZWFJsWjI5eWVTeE5aWFJ5YVdNc1ZtRnNkV1VzVlc1cGRDeFVhVzFsYzNSaGJYQUtNakF5Tmkwd055MHlOU3hCWTNScGRtbDBlU3hUZEdWd2N5d3hNak0wTEdOdmRXNTBMQW95TURJMkxUQTNMVEkxTEVKdlpIa3NRbTlrZVNCR1lYUWdVR1Z5WTJWdWRHRm5aU3d5TUM0MUxIQmxjbU5sYm5Rc0NnPT0iLCJieXRlX2NvdW50IjoxMzAsInNoYTI1NiI6ImNiNGNmMGUxODZjOTdiYTAyNmQ0ZDJiN2ZiMjAwMTM3M2FlNWIwNGQyYmIzYTk5MDA1NjE5YWIwYWNkZDY5MWMifV0sInRvdGFsX2J5dGVfY291bnQiOjYyM30=",
+            "byte_count": 2276,
+            "sha256": "73ae6cb356f3d8b4a912154b17f48599d5e7c19d2e700844e533111142b53bce"
+          }
+        ]
+      }
+    }
+  ]
+}

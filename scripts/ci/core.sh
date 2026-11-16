@@ -13,7 +13,7 @@ cargo test --locked -j 2 -p healthmd-core -p healthmd-protocol -- --quiet
 cd ../healthmd-typescript
 npm ci --ignore-scripts --no-audit --no-fund
 npm run build
-node --test tests/registry.test.mjs
+HEALTHMD_ENCODING_FROZEN_ONLY=1 HEALTHMD_SEMANTIC_FROZEN_ONLY=1 node --test tests/registry.test.mjs tests/encoding.test.mjs tests/render-unicode.test.mjs tests/android-frozen-sdk.test.mjs
 node scripts/package-apple.mjs --check
 node --test ../../apps/android/typescript-host/src/test/js/registry-native-glue.test.mjs
 node --test ../../apps/apple/TypeScriptRegistryHost/Tests/registry-native-glue.test.mjs

@@ -1,0 +1,1 @@
+{"schema":"healthmd.migration_render_path_scalar_digest","format_version":1,"normalization_unicode_version":[17,0,0],"casefold_unicode_version":[9,0,0],"framing":"ascending valid Unicode scalars: uint32BE(codepoint), uint64BE(key UTF8 byte count), key UTF8 bytes","scalar_count":1112064,"sha256":"f5b497e749ae8bfb57021e1f67c913bf452c083d0c0c5b876b57ca876b1147f7"}
