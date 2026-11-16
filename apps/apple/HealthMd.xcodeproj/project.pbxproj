@@ -7,26 +7,15 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A90000000000000000000004 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90000000000000000000002 /* main.swift */; };
-		A90000000000000000000005 /* HealthMdMCPServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90000000000000000000003 /* HealthMdMCPServer.swift */; };
-		A90000000000000000000012 /* HealthMdMCPApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90000000000000000000011 /* HealthMdMCPApp.swift */; };
-		A90000000000000000000014 /* HealthMdMCPChartRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90000000000000000000013 /* HealthMdMCPChartRenderer.swift */; };
 		1D5B9FA508C83CDD5E3B115D /* HealthMdWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 149E5168B940D0A9312FBF69 /* HealthMdWidgetBundle.swift */; };
 		23566ABF4BCC605C6A7092D4 /* HealthMdWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 058DDE8913AAEEC713FDFF5F /* HealthMdWatch.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		2BAFD29F142F1CE041BB8B6C /* WatchHealthSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0C92EF568620D0B32D839B /* WatchHealthSnapshot.swift */; };
 		307F8D7BED9367DB291E156B /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5425056890095234B6962E97 /* Foundation.framework */; };
 		3C9228291F07DB27EC7DEF37 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 21388098C540E1DD9899E9C7 /* Foundation.framework */; };
+		44D4D3D82018428CBCFFBC75 /* ScrawlKit in Frameworks */ = {isa = PBXBuildFile; productRef = AC119E5D78AB42968213BDC0 /* ScrawlKit */; };
 		55A0643059CF9F13F62D71E1 /* HealthMdWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74CD8B25767E323E53B1E898 /* HealthMdWatchApp.swift */; };
+		5B5A41B2F1B4679ACFD8E023 /* libPods-HealthMd.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 05B5B864169FF8A5BA28F274 /* libPods-HealthMd.a */; };
 		62D100022F60B00000A10000 /* Notelet in Frameworks */ = {isa = PBXBuildFile; productRef = 62D100012F60B00000A10000 /* Notelet */; };
-		C0A200000000000000000012 /* HealthMdCoreRust in Frameworks */ = {isa = PBXBuildFile; productRef = C0A200000000000000000011 /* HealthMdCoreRust */; };
-		C0A200000000000000000022 /* HealthMdCoreRust in Frameworks */ = {isa = PBXBuildFile; productRef = C0A200000000000000000021 /* HealthMdCoreRust */; };
-		C0A200000000000000000032 /* HealthMdCoreRust in Frameworks */ = {isa = PBXBuildFile; productRef = C0A200000000000000000031 /* HealthMdCoreRust */; };
-		C0A700000000000000000022 /* HealthMdJavaScriptHost in Frameworks */ = {isa = PBXBuildFile; productRef = C0A700000000000000000021 /* HealthMdJavaScriptHost */; };
-		D1EC70000000000000000012 /* HealthMdConnectionCore in Frameworks */ = {isa = PBXBuildFile; productRef = D1EC70000000000000000011 /* HealthMdConnectionCore */; };
-		D1EC70000000000000000022 /* HealthMdConnectionCore in Frameworks */ = {isa = PBXBuildFile; productRef = D1EC70000000000000000021 /* HealthMdConnectionCore */; };
-		D1EC70000000000000000032 /* HealthMdConnectionCore in Frameworks */ = {isa = PBXBuildFile; productRef = D1EC70000000000000000031 /* HealthMdConnectionCore */; };
-		D1EC70000000000000000042 /* HealthMdConnectionCore in Frameworks */ = {isa = PBXBuildFile; productRef = D1EC70000000000000000041 /* HealthMdConnectionCore */; };
-		D1EC70000000000000000043 /* HealthMdDirectClientCore in Frameworks */ = {isa = PBXBuildFile; productRef = D1EC70000000000000000044 /* HealthMdDirectClientCore */; };
 		72C844BFA1B4E3248566F30B /* HealthMdWatchWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = E07707407965C680321DD221 /* HealthMdWatchWidgetBundle.swift */; };
 		761414846D67334FF89CBD1C /* WatchDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 711A8CDB89953F166353BE5B /* WatchDashboardView.swift */; };
 		7D325EC116B58F12D79E23F0 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 792DC5A052D7F95465AF068B /* main.swift */; };
@@ -34,28 +23,33 @@
 		879D39734DDB734FC62C0104 /* WatchHealthSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EE59041238A4C32044037A6 /* WatchHealthSnapshotStore.swift */; };
 		9985A4A481A3E00BCD869EDC /* HealthWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5CDCF99E6E01498476F63ED /* HealthWidgets.swift */; };
 		A1C0A5E82F62100100A5E771 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1C0A5E72F62100100A5E771 /* Assets.xcassets */; };
-		B0995875A54768B05B29752D /* WatchHealthSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EE59041238A4C32044037A6 /* WatchHealthSnapshotStore.swift */; };
 		A1C0A5EA2F62100100A5E773 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1C0A5E92F62100100A5E772 /* Assets.xcassets */; };
+		A90000000000000000000004 /* mcp-main.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90000000000000000000002 /* mcp-main.swift */; };
+		A90000000000000000000005 /* HealthMdMCPServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90000000000000000000003 /* HealthMdMCPServer.swift */; };
+		A90000000000000000000012 /* HealthMdMCPApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90000000000000000000011 /* HealthMdMCPApp.swift */; };
+		A90000000000000000000014 /* HealthMdMCPChartRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90000000000000000000013 /* HealthMdMCPChartRenderer.swift */; };
+		B0995875A54768B05B29752D /* WatchHealthSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EE59041238A4C32044037A6 /* WatchHealthSnapshotStore.swift */; };
 		B5B8607E3E14D811F78E519E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B8B573DB34E1B6C531377506 /* Assets.xcassets */; };
 		B660CA37F4E61843D73D1979 /* WatchHealthSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0C92EF568620D0B32D839B /* WatchHealthSnapshot.swift */; };
 		C05B5A8670CDD9695D11E947 /* HealthMdWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = B13FE3C85778922B02345D54 /* HealthMdWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C0A200000000000000000012 /* HealthMdCoreRust in Frameworks */ = {isa = PBXBuildFile; productRef = C0A200000000000000000011 /* HealthMdCoreRust */; };
+		C0A200000000000000000022 /* HealthMdCoreRust in Frameworks */ = {isa = PBXBuildFile; productRef = C0A200000000000000000021 /* HealthMdCoreRust */; };
+		C0A200000000000000000032 /* HealthMdCoreRust in Frameworks */ = {isa = PBXBuildFile; productRef = C0A200000000000000000031 /* HealthMdCoreRust */; };
+		C0A700000000000000000022 /* HealthMdJavaScriptHost in Frameworks */ = {isa = PBXBuildFile; productRef = C0A700000000000000000021 /* HealthMdJavaScriptHost */; };
 		C1A000012F71000100C1A001 /* CLIExportLiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A000032F71000100C1A003 /* CLIExportLiveActivityWidget.swift */; };
 		C1A000022F71000100C1A002 /* CLIExportActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A000042F71000100C1A004 /* CLIExportActivityAttributes.swift */; };
 		CB99351F1CF717A8DA7580E9 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5425056890095234B6962E97 /* Foundation.framework */; };
+		D1EC70000000000000000012 /* HealthMdConnectionCore in Frameworks */ = {isa = PBXBuildFile; productRef = D1EC70000000000000000011 /* HealthMdConnectionCore */; };
+		D1EC70000000000000000022 /* HealthMdConnectionCore in Frameworks */ = {isa = PBXBuildFile; productRef = D1EC70000000000000000021 /* HealthMdConnectionCore */; };
+		D1EC70000000000000000032 /* HealthMdConnectionCore in Frameworks */ = {isa = PBXBuildFile; productRef = D1EC70000000000000000031 /* HealthMdConnectionCore */; };
+		D1EC70000000000000000042 /* HealthMdConnectionCore in Frameworks */ = {isa = PBXBuildFile; productRef = D1EC70000000000000000041 /* HealthMdConnectionCore */; };
+		D1EC70000000000000000043 /* HealthMdDirectClientCore in Frameworks */ = {isa = PBXBuildFile; productRef = D1EC70000000000000000044 /* HealthMdDirectClientCore */; };
 		E7A72632889E567841E8160A /* HealthMdWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7A94E3DD3CBA29DE5940F397 /* HealthMdWatchWidgets.appex */; platformFilter = watchos; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F0A09B888CE578A656870A5E /* HealthWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AEFB0CEDB2F557D759180ED /* HealthWidgetSnapshot.swift */; };
 		FCA3C8D53C123B834E3FB77C /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 21388098C540E1DD9899E9C7 /* Foundation.framework */; };
-		44D4D3D82018428CBCFFBC75 /* ScrawlKit in Frameworks */ = {isa = PBXBuildFile; productRef = AC119E5D78AB42968213BDC0 /* ScrawlKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		A9000000000000000000000A /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 624B99E72F15D70300F9103F /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = A90000000000000000000009;
-			remoteInfo = "healthmd-mcp";
-		};
 		59FFE7BF4B37DD99AD92386C /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 624B99E72F15D70300F9103F /* Project object */;
@@ -76,6 +70,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 57674F2C880323EC36867BA6;
 			remoteInfo = HealthMdWatchWidgets;
+		};
+		A9000000000000000000000A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 624B99E72F15D70300F9103F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A90000000000000000000009;
+			remoteInfo = "healthmd-mcp";
 		};
 		D555EB7D03E1BB45D909D31F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -144,14 +145,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		C11C00000000000000000001 /* NativeLicensing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = NativeLicensing.xcconfig; path = ../licensing/deploy/NativeLicensing.xcconfig; sourceTree = SOURCE_ROOT; };
-		A90000000000000000000001 /* healthmd-mcp */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "healthmd-mcp"; sourceTree = BUILT_PRODUCTS_DIR; };
-		A90000000000000000000002 /* main.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "mcp-main.swift"; path = "Sources/healthmd-mcp/main.swift"; sourceTree = "<group>"; };
-		A90000000000000000000003 /* HealthMdMCPServer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Sources/HealthMdMCPCore/HealthMdMCPServer.swift; sourceTree = "<group>"; };
-		A90000000000000000000011 /* HealthMdMCPApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Sources/HealthMdMCPCore/HealthMdMCPApp.swift; sourceTree = "<group>"; };
-		A90000000000000000000013 /* HealthMdMCPChartRenderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Sources/HealthMdMCPCore/HealthMdMCPChartRenderer.swift; sourceTree = "<group>"; };
 		055EB304BA645FACDDB1E6E5 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		058DDE8913AAEEC713FDFF5F /* HealthMdWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HealthMdWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		05B5B864169FF8A5BA28F274 /* libPods-HealthMd.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-HealthMd.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		149E5168B940D0A9312FBF69 /* HealthMdWidgetBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthMdWidgetBundle.swift; sourceTree = "<group>"; };
 		21388098C540E1DD9899E9C7 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS11.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		26E2FC207AE97863065685C9 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -162,7 +158,9 @@
 		624B99EF2F15D70300F9103F /* HealthMd.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HealthMd.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		62A1B0022F50A00100000002 /* HealthMdTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HealthMdTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		62CC00012F15D70300F9103F /* Health.md.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Health.md.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6F7EFFD8EB2C90572E0D8F7A /* Pods-HealthMd.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-HealthMd.debug.xcconfig"; path = "Target Support Files/Pods-HealthMd/Pods-HealthMd.debug.xcconfig"; sourceTree = "<group>"; };
 		711A8CDB89953F166353BE5B /* WatchDashboardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchDashboardView.swift; sourceTree = "<group>"; };
+		71F5958B952ECC89DD0E9FD6 /* Pods-HealthMd.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-HealthMd.release.xcconfig"; path = "Target Support Files/Pods-HealthMd/Pods-HealthMd.release.xcconfig"; sourceTree = "<group>"; };
 		74CD8B25767E323E53B1E898 /* HealthMdWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthMdWatchApp.swift; sourceTree = "<group>"; };
 		792DC5A052D7F95465AF068B /* main.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		7A94E3DD3CBA29DE5940F397 /* HealthMdWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HealthMdWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -171,17 +169,25 @@
 		8EE59041238A4C32044037A6 /* WatchHealthSnapshotStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchHealthSnapshotStore.swift; sourceTree = "<group>"; };
 		939A80158D7C75A1BF7A95DF /* WatchHealthWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchHealthWidgets.swift; sourceTree = "<group>"; };
 		A1C0A5E72F62100100A5E771 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A1C0A5E92F62100100A5E772 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A90000000000000000000001 /* healthmd-mcp */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "healthmd-mcp"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A90000000000000000000002 /* mcp-main.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = "mcp-main.swift"; path = "Sources/healthmd-mcp/main.swift"; sourceTree = "<group>"; };
+		A90000000000000000000003 /* HealthMdMCPServer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Sources/HealthMdMCPCore/HealthMdMCPServer.swift; sourceTree = "<group>"; };
+		A90000000000000000000011 /* HealthMdMCPApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Sources/HealthMdMCPCore/HealthMdMCPApp.swift; sourceTree = "<group>"; };
+		A90000000000000000000013 /* HealthMdMCPChartRenderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Sources/HealthMdMCPCore/HealthMdMCPChartRenderer.swift; sourceTree = "<group>"; };
 		AA0001002FAA000100AA0001 /* HealthMd.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = HealthMd.storekit; sourceTree = "<group>"; };
 		B13FE3C85778922B02345D54 /* HealthMdWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; name = HealthMdWidgets.appex; path = HealthMdWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		C1A000032F71000100C1A003 /* CLIExportLiveActivityWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CLIExportLiveActivityWidget.swift; sourceTree = "<group>"; };
-		C1A000042F71000100C1A004 /* CLIExportActivityAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CLIExportActivityAttributes.swift; path = ../HealthMd/iOS/Components/CLIExportActivityAttributes.swift; sourceTree = "<group>"; };
-		A1C0A5E92F62100100A5E772 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B8B573DB34E1B6C531377506 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		BA117C7F83AE916A975F62C0 /* HealthMdWidgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = HealthMdWidgets.entitlements; sourceTree = "<group>"; };
+		C11C00000000000000000001 /* NativeLicensing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = NativeLicensing.xcconfig; path = ../licensing/deploy/NativeLicensing.xcconfig; sourceTree = SOURCE_ROOT; };
+		C1A000032F71000100C1A003 /* CLIExportLiveActivityWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CLIExportLiveActivityWidget.swift; sourceTree = "<group>"; };
+		C1A000042F71000100C1A004 /* CLIExportActivityAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CLIExportActivityAttributes.swift; path = ../HealthMd/iOS/Components/CLIExportActivityAttributes.swift; sourceTree = "<group>"; };
 		E07707407965C680321DD221 /* HealthMdWatchWidgetBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthMdWatchWidgetBundle.swift; sourceTree = "<group>"; };
+		E43B2B2A6D7A020AF0D13752 /* Pods-HealthMd.release-ios.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-HealthMd.release-ios.xcconfig"; path = "Target Support Files/Pods-HealthMd/Pods-HealthMd.release-ios.xcconfig"; sourceTree = "<group>"; };
 		EA90FDA2F7F779C70341E2FA /* healthmd */ = {isa = PBXFileReference; includeInIndex = 0; path = healthmd; sourceTree = BUILT_PRODUCTS_DIR; };
 		F5CDCF99E6E01498476F63ED /* HealthWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthWidgets.swift; sourceTree = "<group>"; };
 		F830D69E44B7A19176A49955 /* HealthMdUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; name = HealthMdUITests.xctest; path = HealthMdUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FC6E4BF1D0EE1B7DBAA5812A /* Pods-HealthMd.debug-ios.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-HealthMd.debug-ios.xcconfig"; path = "Target Support Files/Pods-HealthMd/Pods-HealthMd.debug-ios.xcconfig"; sourceTree = "<group>"; };
 		FC78BB6242B02B37372EA33E /* healthmd.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = healthmd.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -198,7 +204,7 @@
 				macOS/Managers/HealthDataStore.swift,
 				macOS/Managers/HealthMdControlServer.swift,
 				macOS/Managers/MacIPhoneExportRequestCoordinator.swift,
-				macOS/Resources/AgentSkills/healthmd-cli.skill.md,
+				"macOS/Resources/AgentSkills/healthmd-cli.skill.md",
 				"macOS/SchedulingManager+macOS.swift",
 				macOS/Views/MacCLIView.swift,
 				macOS/Views/MacContentView.swift,
@@ -302,13 +308,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A90000000000000000000008 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		624B99EC2F15D70300F9103F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -317,6 +316,7 @@
 				62D100022F60B00000A10000 /* Notelet in Frameworks */,
 				C0A200000000000000000012 /* HealthMdCoreRust in Frameworks */,
 				D1EC70000000000000000012 /* HealthMdConnectionCore in Frameworks */,
+				5B5A41B2F1B4679ACFD8E023 /* libPods-HealthMd.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -347,6 +347,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A90000000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		D056BE6A0B1F495448877A45 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -373,6 +380,18 @@
 			);
 			name = healthmd;
 			path = Sources/healthmd;
+			sourceTree = "<group>";
+		};
+		09553128D9C1A6330FF5460A /* Pods */ = {
+			isa = PBXGroup;
+			children = (
+				6F7EFFD8EB2C90572E0D8F7A /* Pods-HealthMd.debug.xcconfig */,
+				71F5958B952ECC89DD0E9FD6 /* Pods-HealthMd.release.xcconfig */,
+				FC6E4BF1D0EE1B7DBAA5812A /* Pods-HealthMd.debug-ios.xcconfig */,
+				E43B2B2A6D7A020AF0D13752 /* Pods-HealthMd.release-ios.xcconfig */,
+			);
+			name = Pods;
+			path = Pods;
 			sourceTree = "<group>";
 		};
 		09855928DBF102044E52A8D0 /* HealthMdCLI */ = {
@@ -433,6 +452,7 @@
 				E93BB880EF644143A41073A1 /* iOS */,
 				4E536A3C7AD22A147C09BB24 /* watchOS */,
 				BCB41E190487546525982CEE /* OS X */,
+				05B5B864169FF8A5BA28F274 /* libPods-HealthMd.a */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -460,6 +480,7 @@
 				143E19CDDF259BBA7968003D /* HealthMdWatchWidgets */,
 				2A62156038CD6291B7DCEADE /* HealthMdWidgets */,
 				09855928DBF102044E52A8D0 /* HealthMdCLI */,
+				09553128D9C1A6330FF5460A /* Pods */,
 			);
 			sourceTree = "<group>";
 		};
@@ -493,7 +514,7 @@
 			isa = PBXGroup;
 			children = (
 				00892C5FF39056146340560F /* healthmd */,
-				A90000000000000000000002 /* main.swift */,
+				A90000000000000000000002 /* mcp-main.swift */,
 				A90000000000000000000003 /* HealthMdMCPServer.swift */,
 				A90000000000000000000011 /* HealthMdMCPApp.swift */,
 				A90000000000000000000013 /* HealthMdMCPChartRenderer.swift */,
@@ -561,12 +582,15 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 624B99FA2F15D70500F9103F /* Build configuration list for PBXNativeTarget "HealthMd" */;
 			buildPhases = (
+				379FA15671F2E23386BB771D /* [CP] Check Pods Manifest.lock */,
 				624B99EB2F15D70300F9103F /* Sources */,
 				624B99EC2F15D70300F9103F /* Frameworks */,
 				A4ADA70F2F70000100A4ADA7 /* Inject OAuth Broker Config */,
 				624B99ED2F15D70300F9103F /* Resources */,
 				E459765BA145EAD2EE1CDD7E /* Embed Watch Content */,
 				5C87EE32CDF9E3805D8FAAD4 /* Embed App Extensions */,
+				C089101E586FE75DC368032B /* [CP] Embed Pods Frameworks */,
+				A44F81A892101B1B3488ED7A /* [CP] Copy Pods Resources */,
 			);
 			buildRules = (
 			);
@@ -642,28 +666,13 @@
 			productReference = 62CC00012F15D70300F9103F /* Health.md.app */;
 			productType = "com.apple.product-type.application";
 		};
-		A90000000000000000000009 /* healthmd-mcp */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = A9000000000000000000000C /* Build configuration list for PBXNativeTarget "healthmd-mcp" */;
-			buildPhases = (
-				A90000000000000000000007 /* Sources */,
-				A90000000000000000000008 /* Frameworks */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = "healthmd-mcp";
-			productName = "healthmd-mcp";
-			productReference = A90000000000000000000001 /* healthmd-mcp */;
-			productType = "com.apple.product-type.tool";
-		};
 		637172F69485E85346BE969D /* healthmd */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = D62D764A704048929A8C0EF0 /* Build configuration list for PBXNativeTarget "healthmd" */;
 			buildPhases = (
 				CDBEF3BA30AA2E8A75A213C7 /* Sources */,
 				32B372CD07EB4F82FA1566B2 /* Frameworks */,
+				4A9A74151C9E3FDCFAFC3FDD /* Resources */,
 			);
 			buildRules = (
 			);
@@ -713,6 +722,23 @@
 			productName = HealthMdWatch;
 			productReference = 058DDE8913AAEEC713FDFF5F /* HealthMdWatch.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A90000000000000000000009 /* healthmd-mcp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A9000000000000000000000C /* Build configuration list for PBXNativeTarget "healthmd-mcp" */;
+			buildPhases = (
+				A90000000000000000000007 /* Sources */,
+				A90000000000000000000008 /* Frameworks */,
+				E67F86716D6928A28473F7A4 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "healthmd-mcp";
+			productName = "healthmd-mcp";
+			productReference = A90000000000000000000001 /* healthmd-mcp */;
+			productType = "com.apple.product-type.tool";
 		};
 /* End PBXNativeTarget section */
 
@@ -798,6 +824,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4A9A74151C9E3FDCFAFC3FDD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		624B99ED2F15D70300F9103F /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -842,31 +875,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-/* End PBXResourcesBuildPhase section */
-
-/* Begin PBXShellScriptBuildPhase section */
-		A4ADA70F2F70000100A4ADA7 /* Inject OAuth Broker Config */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
+		E67F86716D6928A28473F7A4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"$(SRCROOT)/scripts/inject-oauth-broker-config.sh",
-			);
-			name = "Inject OAuth Broker Config";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/OAuthBrokerConfig.plist",
-			);
 			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"$SRCROOT/scripts/inject-oauth-broker-config.sh\"";
-			showEnvVarsInLog = 0;
 		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
 		23D00B30D41D416EDA08C2B1 /* Embed CLI Helper */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -891,6 +909,84 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "python3 \"$SRCROOT/scripts/relocate_macos_cli_helpers.py\" \"$TARGET_BUILD_DIR/$WRAPPER_NAME\" --source-helpers \"$HEALTHMD_HELPER_INPUT_DIR\"\n";
+		};
+		379FA15671F2E23386BB771D /* [CP] Check Pods Manifest.lock */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
+				"${PODS_ROOT}/Manifest.lock",
+			);
+			name = "[CP] Check Pods Manifest.lock";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Pods-HealthMd-checkManifestLockResult.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+		A44F81A892101B1B3488ED7A /* [CP] Copy Pods Resources */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-HealthMd/Pods-HealthMd-resources-${CONFIGURATION}-input-files.xcfilelist",
+			);
+			name = "[CP] Copy Pods Resources";
+			outputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-HealthMd/Pods-HealthMd-resources-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-HealthMd/Pods-HealthMd-resources.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+		A4ADA70F2F70000100A4ADA7 /* Inject OAuth Broker Config */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/scripts/inject-oauth-broker-config.sh",
+			);
+			name = "Inject OAuth Broker Config";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/OAuthBrokerConfig.plist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/scripts/inject-oauth-broker-config.sh\"";
+			showEnvVarsInLog = 0;
+		};
+		C089101E586FE75DC368032B /* [CP] Embed Pods Frameworks */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-HealthMd/Pods-HealthMd-frameworks-${CONFIGURATION}-input-files.xcfilelist",
+			);
+			name = "[CP] Embed Pods Frameworks";
+			outputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-HealthMd/Pods-HealthMd-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-HealthMd/Pods-HealthMd-frameworks.sh\"\n";
+			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -957,6 +1053,17 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A90000000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A90000000000000000000004 /* mcp-main.swift in Sources */,
+				A90000000000000000000005 /* HealthMdMCPServer.swift in Sources */,
+				A90000000000000000000012 /* HealthMdMCPApp.swift in Sources */,
+				A90000000000000000000014 /* HealthMdMCPChartRenderer.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		CDBEF3BA30AA2E8A75A213C7 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -965,26 +1072,9 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A90000000000000000000007 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				A90000000000000000000004 /* main.swift in Sources */,
-				A90000000000000000000005 /* HealthMdMCPServer.swift in Sources */,
-				A90000000000000000000012 /* HealthMdMCPApp.swift in Sources */,
-				A90000000000000000000014 /* HealthMdMCPChartRenderer.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		A9000000000000000000000B /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = "healthmd-mcp";
-			target = A90000000000000000000009 /* healthmd-mcp */;
-			targetProxy = A9000000000000000000000A /* PBXContainerItemProxy */;
-		};
 		0BBB3337AE1CAD5AF660D4ED /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = healthmd;
@@ -1009,6 +1099,12 @@
 			target = A5FE1C5BA5ADBE0B3F09E8B0 /* HealthMdWatch */;
 			targetProxy = 59FFE7BF4B37DD99AD92386C /* PBXContainerItemProxy */;
 		};
+		A9000000000000000000000B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = "healthmd-mcp";
+			target = A90000000000000000000009 /* healthmd-mcp */;
+			targetProxy = A9000000000000000000000A /* PBXContainerItemProxy */;
+		};
 		B5709D81F1AEBB8EF3C93047 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = HealthMd;
@@ -1030,104 +1126,6 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		A9000000000000000000000D /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = "HealthMdCLI/healthmd-mcp.entitlements";
-				CODE_SIGN_STYLE = Automatic;
-				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
-				DEVELOPMENT_TEAM = 67KC823C9A;
-				ENABLE_HARDENED_RUNTIME = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "healthmd-mcp";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"@loader_path/../Frameworks",
-					"$(inherited)",
-				);
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				OTHER_SWIFT_FLAGS = "$(inherited) -parse-as-library";
-				PRODUCT_BUNDLE_IDENTIFIER = "com.codybontecou.obsidianhealth.healthmd-mcp";
-				PRODUCT_NAME = "healthmd-mcp";
-				SDKROOT = macosx;
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 5.0;
-			};
-			name = Release;
-		};
-		A9000000000000000000000E /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = "HealthMdCLI/healthmd-mcp.entitlements";
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
-				DEVELOPMENT_TEAM = 67KC823C9A;
-				ENABLE_HARDENED_RUNTIME = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "healthmd-mcp";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"@loader_path/../Frameworks",
-					"$(inherited)",
-				);
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				OTHER_SWIFT_FLAGS = "$(inherited) -parse-as-library";
-				PRODUCT_BUNDLE_IDENTIFIER = "com.codybontecou.obsidianhealth.healthmd-mcp";
-				PRODUCT_NAME = "healthmd-mcp";
-				SDKROOT = macosx;
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 5.0;
-			};
-			name = Debug;
-		};
-		A9000000000000000000000F /* Debug-iOS */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = "HealthMdCLI/healthmd-mcp.entitlements";
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
-				DEVELOPMENT_TEAM = 67KC823C9A;
-				ENABLE_HARDENED_RUNTIME = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "healthmd-mcp";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"@loader_path/../Frameworks",
-					"$(inherited)",
-				);
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				OTHER_SWIFT_FLAGS = "$(inherited) -parse-as-library";
-				PRODUCT_BUNDLE_IDENTIFIER = "com.codybontecou.obsidianhealth.healthmd-mcp";
-				PRODUCT_NAME = "healthmd-mcp";
-				SDKROOT = macosx;
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 5.0;
-			};
-			name = "Debug-iOS";
-		};
-		A90000000000000000000010 /* Release-iOS */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = "HealthMdCLI/healthmd-mcp.entitlements";
-				CODE_SIGN_STYLE = Automatic;
-				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
-				DEVELOPMENT_TEAM = 67KC823C9A;
-				ENABLE_HARDENED_RUNTIME = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "healthmd-mcp";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"@loader_path/../Frameworks",
-					"$(inherited)",
-				);
-				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				OTHER_SWIFT_FLAGS = "$(inherited) -parse-as-library";
-				PRODUCT_BUNDLE_IDENTIFIER = "com.codybontecou.obsidianhealth.healthmd-mcp";
-				PRODUCT_NAME = "healthmd-mcp";
-				SDKROOT = macosx;
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 5.0;
-			};
-			name = "Release-iOS";
-		};
 		1BAC721C5C094A2F9BA90F1D /* Debug-iOS */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1265,7 +1263,6 @@
 		4DFACBE9FF7BE969C8159F8A /* Debug-iOS */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Health.md CLI connects directly to your open iPhone app over the local network.";
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CODE_SIGN_ENTITLEMENTS = "HealthMdCLI/healthmd-bundled.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
@@ -1277,6 +1274,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = healthmd;
 				INFOPLIST_KEY_CFBundleIdentifier = "$(PRODUCT_BUNDLE_IDENTIFIER)";
 				INFOPLIST_KEY_CFBundleName = healthmd;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Health.md CLI connects directly to your open iPhone app over the local network.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@loader_path/../Frameworks",
 					"$(inherited)",
@@ -1326,7 +1324,6 @@
 			baseConfigurationReference = C11C00000000000000000001 /* NativeLicensing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				GOOGLE_DRIVE_REDIRECT_SCHEME = "com.codybontecou.obsidianhealth.google-drive-unconfigured";
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -1376,6 +1373,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				GOOGLE_DRIVE_REDIRECT_SCHEME = "com.codybontecou.obsidianhealth.google-drive-unconfigured";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
@@ -1384,8 +1382,8 @@
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				"SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=*27.*]" = "DEBUG $(inherited) HEALTHMD_HAS_HISTORY_AUTHORIZATION_API";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = Debug;
 		};
@@ -1394,7 +1392,6 @@
 			baseConfigurationReference = C11C00000000000000000001 /* NativeLicensing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				GOOGLE_DRIVE_REDIRECT_SCHEME = "com.codybontecou.obsidianhealth.google-drive-unconfigured";
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -1438,29 +1435,33 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				GOOGLE_DRIVE_REDIRECT_SCHEME = "com.codybontecou.obsidianhealth.google-drive-unconfigured";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=*27.*]" = "$(inherited) HEALTHMD_HAS_HISTORY_AUTHORIZATION_API";
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
-				"SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=*27.*]" = "$(inherited) HEALTHMD_HAS_HISTORY_AUTHORIZATION_API";
 			};
 			name = Release;
 		};
 		624B99FB2F15D70500F9103F /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 6F7EFFD8EB2C90572E0D8F7A /* Pods-HealthMd.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CONNECTED_APPS_WHOOP_ENABLED = NO;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = BrandAccent;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
 				CODE_SIGN_ENTITLEMENTS = HealthMd/HealthMd.entitlements;
 				CODE_SIGN_STYLE = Automatic;
+				CONNECTED_APPS_WHOOP_ENABLED = NO;
 				CURRENT_PROJECT_VERSION = 202610071226;
 				DEVELOPMENT_TEAM = 67KC823C9A;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				INFOPLIST_FILE = HealthMd/Info.plist;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -1471,29 +1472,45 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 4.0.0;
+				OTHER_CFLAGS = (
+					"$(inherited)",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
+				);
+				OTHER_CPLUSPLUSFLAGS = (
+					"$(inherited)",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
+				);
+				PODFILE_DIR = "$(SRCROOT)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.codybontecou.obsidianhealth;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REACT_NATIVE_PATH = "${PODS_ROOT}/../typescript-runtime/node_modules/react-native";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				USE_HERMES = true;
 			};
 			name = Debug;
 		};
 		624B99FC2F15D70500F9103F /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 71F5958B952ECC89DD0E9FD6 /* Pods-HealthMd.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CONNECTED_APPS_WHOOP_ENABLED = NO;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = BrandAccent;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
 				CODE_SIGN_ENTITLEMENTS = HealthMd/HealthMd.entitlements;
 				CODE_SIGN_STYLE = Automatic;
+				CONNECTED_APPS_WHOOP_ENABLED = NO;
 				CURRENT_PROJECT_VERSION = 202610071226;
 				DEVELOPMENT_TEAM = 67KC823C9A;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				INFOPLIST_FILE = HealthMd/Info.plist;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -1504,27 +1521,39 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 4.0.0;
+				OTHER_CFLAGS = (
+					"$(inherited)",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
+				);
+				OTHER_CPLUSPLUSFLAGS = (
+					"$(inherited)",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
+				);
+				PODFILE_DIR = "$(SRCROOT)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.codybontecou.obsidianhealth;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REACT_NATIVE_PATH = "${PODS_ROOT}/../typescript-runtime/node_modules/react-native";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				USE_HERMES = true;
 			};
 			name = Release;
 		};
 		62A1B0092F50A00100000009 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 202610071226;
 				DEVELOPMENT_TEAM = 67KC823C9A;
 				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 4.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.codybontecou.HealthMdTests;
@@ -1566,9 +1595,6 @@
 		62CC00062F15D70300F9103F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				HEALTHMD_HELPER_INPUT_DIR = "$(HEALTHMD_HELPER_INPUT_DIR_$(DEPLOYMENT_LOCATION))";
-				HEALTHMD_HELPER_INPUT_DIR_NO = "$(BUILT_PRODUCTS_DIR)";
-				HEALTHMD_HELPER_INPUT_DIR_YES = "$(UNINSTALLED_PRODUCTS_DIR)/$(PLATFORM_NAME)";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = BrandAccent;
 				CODE_SIGN_ENTITLEMENTS = "HealthMd/HealthMd-macOS.entitlements";
@@ -1581,6 +1607,9 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				HEALTHMD_HELPER_INPUT_DIR = "$(HEALTHMD_HELPER_INPUT_DIR_$(DEPLOYMENT_LOCATION))";
+				HEALTHMD_HELPER_INPUT_DIR_NO = "$(BUILT_PRODUCTS_DIR)";
+				HEALTHMD_HELPER_INPUT_DIR_YES = "$(UNINSTALLED_PRODUCTS_DIR)/$(PLATFORM_NAME)";
 				INFOPLIST_FILE = HealthMd/macOS/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1606,9 +1635,6 @@
 		62CC00072F15D70300F9103F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				HEALTHMD_HELPER_INPUT_DIR = "$(HEALTHMD_HELPER_INPUT_DIR_$(DEPLOYMENT_LOCATION))";
-				HEALTHMD_HELPER_INPUT_DIR_NO = "$(BUILT_PRODUCTS_DIR)";
-				HEALTHMD_HELPER_INPUT_DIR_YES = "$(UNINSTALLED_PRODUCTS_DIR)/$(PLATFORM_NAME)";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = BrandAccent;
 				CODE_SIGN_ENTITLEMENTS = "HealthMd/HealthMd-macOS.entitlements";
@@ -1621,6 +1647,9 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				HEALTHMD_HELPER_INPUT_DIR = "$(HEALTHMD_HELPER_INPUT_DIR_$(DEPLOYMENT_LOCATION))";
+				HEALTHMD_HELPER_INPUT_DIR_NO = "$(BUILT_PRODUCTS_DIR)";
+				HEALTHMD_HELPER_INPUT_DIR_YES = "$(UNINSTALLED_PRODUCTS_DIR)/$(PLATFORM_NAME)";
 				INFOPLIST_FILE = HealthMd/macOS/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1678,7 +1707,6 @@
 			baseConfigurationReference = C11C00000000000000000001 /* NativeLicensing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				GOOGLE_DRIVE_REDIRECT_SCHEME = "com.codybontecou.obsidianhealth.google-drive-unconfigured";
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -1728,6 +1756,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				GOOGLE_DRIVE_REDIRECT_SCHEME = "com.codybontecou.obsidianhealth.google-drive-unconfigured";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
@@ -1736,8 +1765,8 @@
 				SDKROOT = iphonesimulator;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				"SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=*27.*]" = "DEBUG $(inherited) HEALTHMD_HAS_HISTORY_AUTHORIZATION_API";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = "Debug-iOS";
 		};
@@ -1926,7 +1955,6 @@
 			baseConfigurationReference = C11C00000000000000000001 /* NativeLicensing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				GOOGLE_DRIVE_REDIRECT_SCHEME = "com.codybontecou.obsidianhealth.google-drive-unconfigured";
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -1970,15 +1998,16 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				GOOGLE_DRIVE_REDIRECT_SCHEME = "com.codybontecou.obsidianhealth.google-drive-unconfigured";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphonesimulator;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=*27.*]" = "$(inherited) HEALTHMD_HAS_HISTORY_AUTHORIZATION_API";
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
-				"SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=*27.*]" = "$(inherited) HEALTHMD_HAS_HISTORY_AUTHORIZATION_API";
 			};
 			name = "Release-iOS";
 		};
@@ -2013,7 +2042,6 @@
 		A68978872ECA720633FE6C3A /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Health.md CLI connects directly to your open iPhone app over the local network.";
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CODE_SIGN_ENTITLEMENTS = "HealthMdCLI/healthmd-bundled.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
@@ -2025,6 +2053,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = healthmd;
 				INFOPLIST_KEY_CFBundleIdentifier = "$(PRODUCT_BUNDLE_IDENTIFIER)";
 				INFOPLIST_KEY_CFBundleName = healthmd;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Health.md CLI connects directly to your open iPhone app over the local network.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@loader_path/../Frameworks",
 					"$(inherited)",
@@ -2038,6 +2067,104 @@
 				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
+		};
+		A9000000000000000000000D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "HealthMdCLI/healthmd-mcp.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				DEVELOPMENT_TEAM = 67KC823C9A;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "healthmd-mcp";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@loader_path/../Frameworks",
+					"$(inherited)",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				OTHER_SWIFT_FLAGS = "$(inherited) -parse-as-library";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.codybontecou.obsidianhealth.healthmd-mcp";
+				PRODUCT_NAME = "healthmd-mcp";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A9000000000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "HealthMdCLI/healthmd-mcp.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				DEVELOPMENT_TEAM = 67KC823C9A;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "healthmd-mcp";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@loader_path/../Frameworks",
+					"$(inherited)",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				OTHER_SWIFT_FLAGS = "$(inherited) -parse-as-library";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.codybontecou.obsidianhealth.healthmd-mcp";
+				PRODUCT_NAME = "healthmd-mcp";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A9000000000000000000000F /* Debug-iOS */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "HealthMdCLI/healthmd-mcp.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				DEVELOPMENT_TEAM = 67KC823C9A;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "healthmd-mcp";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@loader_path/../Frameworks",
+					"$(inherited)",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				OTHER_SWIFT_FLAGS = "$(inherited) -parse-as-library";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.codybontecou.obsidianhealth.healthmd-mcp";
+				PRODUCT_NAME = "healthmd-mcp";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = "Debug-iOS";
+		};
+		A90000000000000000000010 /* Release-iOS */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "HealthMdCLI/healthmd-mcp.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				DEVELOPMENT_TEAM = 67KC823C9A;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "healthmd-mcp";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@loader_path/../Frameworks",
+					"$(inherited)",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				OTHER_SWIFT_FLAGS = "$(inherited) -parse-as-library";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.codybontecou.obsidianhealth.healthmd-mcp";
+				PRODUCT_NAME = "healthmd-mcp";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = "Release-iOS";
 		};
 		AF1E5844A067BA274BB351F5 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -2071,15 +2198,18 @@
 		};
 		B4428BEEE2DA447693C13E95 /* Debug-iOS */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = FC6E4BF1D0EE1B7DBAA5812A /* Pods-HealthMd.debug-ios.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CONNECTED_APPS_WHOOP_ENABLED = NO;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = BrandAccent;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
 				CODE_SIGN_ENTITLEMENTS = HealthMd/HealthMd.entitlements;
 				CODE_SIGN_STYLE = Automatic;
+				CONNECTED_APPS_WHOOP_ENABLED = NO;
 				CURRENT_PROJECT_VERSION = 202610071226;
 				DEVELOPMENT_TEAM = 67KC823C9A;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				HEALTHMD_IOS_INFO_PLIST = HealthMd/Info.plist;
 				INFOPLIST_FILE = "$(HEALTHMD_IOS_INFO_PLIST)";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -2091,16 +2221,28 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 4.0.0;
+				OTHER_CFLAGS = (
+					"$(inherited)",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
+				);
+				OTHER_CPLUSPLUSFLAGS = (
+					"$(inherited)",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
+				);
+				PODFILE_DIR = "$(SRCROOT)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.codybontecou.obsidianhealth;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REACT_NATIVE_PATH = "${PODS_ROOT}/../typescript-runtime/node_modules/react-native";
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				USE_HERMES = true;
 			};
 			name = "Debug-iOS";
 		};
@@ -2155,15 +2297,18 @@
 		};
 		DB9AE14AE846497D92336564 /* Release-iOS */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = E43B2B2A6D7A020AF0D13752 /* Pods-HealthMd.release-ios.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CONNECTED_APPS_WHOOP_ENABLED = NO;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = BrandAccent;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
 				CODE_SIGN_ENTITLEMENTS = HealthMd/HealthMd.entitlements;
 				CODE_SIGN_STYLE = Automatic;
+				CONNECTED_APPS_WHOOP_ENABLED = NO;
 				CURRENT_PROJECT_VERSION = 202610071226;
 				DEVELOPMENT_TEAM = 67KC823C9A;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				INFOPLIST_FILE = HealthMd/Info.plist;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -2174,23 +2319,34 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 4.0.0;
+				OTHER_CFLAGS = (
+					"$(inherited)",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
+				);
+				OTHER_CPLUSPLUSFLAGS = (
+					"$(inherited)",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
+				);
+				PODFILE_DIR = "$(SRCROOT)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.codybontecou.obsidianhealth;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REACT_NATIVE_PATH = "${PODS_ROOT}/../typescript-runtime/node_modules/react-native";
 				SDKROOT = iphonesimulator;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				USE_HERMES = true;
 			};
 			name = "Release-iOS";
 		};
 		E7C4F785CFE30951E1B3112F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Health.md CLI connects directly to your open iPhone app over the local network.";
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CODE_SIGN_ENTITLEMENTS = "HealthMdCLI/healthmd-bundled.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
@@ -2202,6 +2358,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = healthmd;
 				INFOPLIST_KEY_CFBundleIdentifier = "$(PRODUCT_BUNDLE_IDENTIFIER)";
 				INFOPLIST_KEY_CFBundleName = healthmd;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Health.md CLI connects directly to your open iPhone app over the local network.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@loader_path/../Frameworks",
 					"$(inherited)",
@@ -2219,9 +2376,6 @@
 		EE11BB000000000000000001 /* Debug-iOS */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				HEALTHMD_HELPER_INPUT_DIR = "$(HEALTHMD_HELPER_INPUT_DIR_$(DEPLOYMENT_LOCATION))";
-				HEALTHMD_HELPER_INPUT_DIR_NO = "$(BUILT_PRODUCTS_DIR)";
-				HEALTHMD_HELPER_INPUT_DIR_YES = "$(UNINSTALLED_PRODUCTS_DIR)/$(PLATFORM_NAME)";
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = BrandAccent;
 				CODE_SIGN_ENTITLEMENTS = "HealthMd/HealthMd-macOS.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
@@ -2233,6 +2387,9 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				HEALTHMD_HELPER_INPUT_DIR = "$(HEALTHMD_HELPER_INPUT_DIR_$(DEPLOYMENT_LOCATION))";
+				HEALTHMD_HELPER_INPUT_DIR_NO = "$(BUILT_PRODUCTS_DIR)";
+				HEALTHMD_HELPER_INPUT_DIR_YES = "$(UNINSTALLED_PRODUCTS_DIR)/$(PLATFORM_NAME)";
 				INFOPLIST_FILE = HealthMd/macOS/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -2258,7 +2415,6 @@
 		FCA0951E3FA0DBF87ECB0124 /* Release-iOS */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Health.md CLI connects directly to your open iPhone app over the local network.";
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CODE_SIGN_ENTITLEMENTS = "HealthMdCLI/healthmd-bundled.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
@@ -2270,6 +2426,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = healthmd;
 				INFOPLIST_KEY_CFBundleIdentifier = "$(PRODUCT_BUNDLE_IDENTIFIER)";
 				INFOPLIST_KEY_CFBundleName = healthmd;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Health.md CLI connects directly to your open iPhone app over the local network.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@loader_path/../Frameworks",
 					"$(inherited)",
@@ -2287,9 +2444,6 @@
 		FF22CC000000000000000002 /* Release-iOS */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				HEALTHMD_HELPER_INPUT_DIR = "$(HEALTHMD_HELPER_INPUT_DIR_$(DEPLOYMENT_LOCATION))";
-				HEALTHMD_HELPER_INPUT_DIR_NO = "$(BUILT_PRODUCTS_DIR)";
-				HEALTHMD_HELPER_INPUT_DIR_YES = "$(UNINSTALLED_PRODUCTS_DIR)/$(PLATFORM_NAME)";
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = BrandAccent;
 				CODE_SIGN_ENTITLEMENTS = "HealthMd/HealthMd-macOS.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
@@ -2301,6 +2455,9 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				HEALTHMD_HELPER_INPUT_DIR = "$(HEALTHMD_HELPER_INPUT_DIR_$(DEPLOYMENT_LOCATION))";
+				HEALTHMD_HELPER_INPUT_DIR_NO = "$(BUILT_PRODUCTS_DIR)";
+				HEALTHMD_HELPER_INPUT_DIR_YES = "$(UNINSTALLED_PRODUCTS_DIR)/$(PLATFORM_NAME)";
 				INFOPLIST_FILE = HealthMd/macOS/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -2392,17 +2549,6 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		B0FA923331E317388D1FBE9C /* Build configuration list for PBXNativeTarget "HealthMdUITests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				C16397B43F9B5A43570D7C01 /* Release */,
-				78AB5261CAF2B67440C94107 /* Debug */,
-				70184F4F600C89F61C72F797 /* Debug-iOS */,
-				2E946489DB4213EE4B630C0A /* Release-iOS */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		A9000000000000000000000C /* Build configuration list for PBXNativeTarget "healthmd-mcp" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -2410,6 +2556,17 @@
 				A9000000000000000000000E /* Debug */,
 				A9000000000000000000000F /* Debug-iOS */,
 				A90000000000000000000010 /* Release-iOS */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B0FA923331E317388D1FBE9C /* Build configuration list for PBXNativeTarget "HealthMdUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C16397B43F9B5A43570D7C01 /* Release */,
+				78AB5261CAF2B67440C94107 /* Debug */,
+				70184F4F600C89F61C72F797 /* Debug-iOS */,
+				2E946489DB4213EE4B630C0A /* Release-iOS */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -2439,13 +2596,13 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		C0A700000000000000000001 /* XCLocalSwiftPackageReference "HealthMdJavaScriptHost" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/HealthMdJavaScriptHost;
-		};
 		C0A200000000000000000001 /* XCLocalSwiftPackageReference "HealthMdCoreRust" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/HealthMdCoreRust;
+		};
+		C0A700000000000000000001 /* XCLocalSwiftPackageReference "HealthMdJavaScriptHost" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/HealthMdJavaScriptHost;
 		};
 		D1EC70000000000000000001 /* XCLocalSwiftPackageReference "HealthMdConnectivity" */ = {
 			isa = XCLocalSwiftPackageReference;
@@ -2454,14 +2611,6 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		62D100002F60B00000A10000 /* XCRemoteSwiftPackageReference "notelet" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/mykolaharmash/notelet";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 1.1.0;
-			};
-		};
 		25CB6263A21849E7AF23E49D /* XCRemoteSwiftPackageReference "scrawl" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/kitlangton/scrawl";
@@ -2470,18 +2619,26 @@
 				revision = 6d4fa333475ef5170c4df683e306480f8618b95a;
 			};
 		};
+		62D100002F60B00000A10000 /* XCRemoteSwiftPackageReference "notelet" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/mykolaharmash/notelet";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.1.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		C0A700000000000000000021 /* HealthMdJavaScriptHost */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = C0A700000000000000000001 /* XCLocalSwiftPackageReference "HealthMdJavaScriptHost" */;
-			productName = HealthMdJavaScriptHost;
-		};
 		62D100012F60B00000A10000 /* Notelet */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 62D100002F60B00000A10000 /* XCRemoteSwiftPackageReference "notelet" */;
 			productName = Notelet;
+		};
+		AC119E5D78AB42968213BDC0 /* ScrawlKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 25CB6263A21849E7AF23E49D /* XCRemoteSwiftPackageReference "scrawl" */;
+			productName = ScrawlKit;
 		};
 		C0A200000000000000000011 /* HealthMdCoreRust */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -2497,6 +2654,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = C0A200000000000000000001 /* XCLocalSwiftPackageReference "HealthMdCoreRust" */;
 			productName = HealthMdCoreRust;
+		};
+		C0A700000000000000000021 /* HealthMdJavaScriptHost */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0A700000000000000000001 /* XCLocalSwiftPackageReference "HealthMdJavaScriptHost" */;
+			productName = HealthMdJavaScriptHost;
 		};
 		D1EC70000000000000000011 /* HealthMdConnectionCore */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -2522,11 +2684,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = D1EC70000000000000000001 /* XCLocalSwiftPackageReference "HealthMdConnectivity" */;
 			productName = HealthMdDirectClientCore;
-		};
-		AC119E5D78AB42968213BDC0 /* ScrawlKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 25CB6263A21849E7AF23E49D /* XCRemoteSwiftPackageReference "scrawl" */;
-			productName = ScrawlKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

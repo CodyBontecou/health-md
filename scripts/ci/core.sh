@@ -10,3 +10,10 @@ if [[ "$(uname -s)" == Linux && "$(uname -m)" == x86_64 ]] \
 fi
 cd packages/healthmd-core-rust
 cargo test --locked -j 2 -p healthmd-core -p healthmd-protocol -- --quiet
+cd ../healthmd-typescript
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
+node --test tests/registry.test.mjs
+node scripts/package-apple.mjs --check
+node --test ../../apps/android/typescript-host/src/test/js/registry-native-glue.test.mjs
+node --test ../../apps/apple/TypeScriptRegistryHost/Tests/registry-native-glue.test.mjs

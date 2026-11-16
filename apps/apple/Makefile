@@ -39,6 +39,8 @@
 SHELL       := /bin/bash
 HOST_ARCH   := $(shell uname -m)
 PROJECT     := HealthMd.xcodeproj
+# Older source revisions without a Podfile retain their incumbent project build.
+IOS_XCODE_CONTAINER = $(if $(wildcard Podfile),-workspace HealthMd.xcworkspace,-project $(PROJECT))
 IOS_SIM     ?=
 # CI can omit unused cross-architecture builds while running the full suite.
 IOS_TEST_BUILD_FLAGS ?=
@@ -60,10 +62,19 @@ IOS_TEST_RAW_LOG   ?= build/logs/xcodebuild-ios-raw.log
 COVERAGE_DIR       := build/coverage
 XCRESULT_PATH      := $(COVERAGE_DIR)/HealthMd.xcresult
 
-.PHONY: test test-ios test-macos prepare-healthmd-core-rust test-tsan coverage coverage-report check-coverage check-warnings check-apns-scheduling check-app-store-metadata check-macos-localizations update-export-schema-signature generate-export-docs check-export-docs check-export-docs-after-tests test-cli cli install-cli test-export-lab-tools check-export-lab-release
+.PHONY: test test-ios test-macos prepare-healthmd-core-rust prepare-typescript-host test-tsan coverage coverage-report check-coverage check-warnings check-apns-scheduling check-app-store-metadata check-macos-localizations update-export-schema-signature generate-export-docs check-export-docs check-export-docs-after-tests test-cli cli install-cli test-export-lab-tools check-export-lab-release
 
 prepare-healthmd-core-rust:
 	@$(CORE_RUST_PREPARE)
+
+# Locked preparation verifies committed artifacts instead of rewriting archive source.
+prepare-typescript-host:
+ifneq ($(wildcard Podfile),)
+	@test "$$(node --version)" = "v$$(cat ../../packages/healthmd-typescript/.node-version)" || { echo 'Use the pinned packages/healthmd-typescript/.node-version runtime' >&2; exit 1; }
+	cd ../../packages/healthmd-typescript && npm ci --ignore-scripts && npm run build && node scripts/package-apple.mjs --check
+	cd typescript-runtime && npm ci --ignore-scripts
+	pod _1.17.0_ install --deployment
+endif
 
 test: test-ios test-macos
 
@@ -75,7 +86,7 @@ check-app-store-metadata:
 	@python3 -m unittest discover -s scripts/tests -p 'test_validate_app_store_metadata.py'
 	@python3 scripts/validate-app-store-metadata.py
 
-test-ios: prepare-healthmd-core-rust
+test-ios: prepare-healthmd-core-rust prepare-typescript-host
 	@echo "\n━━━  iOS Tests  ━━━"
 	@mkdir -p $(TEST_RESULTS_DIR) "$(dir $(IOS_TEST_RAW_LOG))"
 	@rm -rf "$(IOS_XCRESULT_PATH)" "$(IOS_TEST_RAW_LOG)"
@@ -86,7 +97,7 @@ test-ios: prepare-healthmd-core-rust
 	  fi; \
 	  echo "Using iOS Simulator destination: $$ios_sim"; \
 	  xcodebuild test \
-	  -project $(PROJECT) \
+	  $(IOS_XCODE_CONTAINER) \
 	  -scheme HealthMd-Tests-iOS \
 	  $(IOS_DERIVED_DATA_FLAGS) \
 	  -destination "$$ios_sim" \
@@ -194,9 +205,9 @@ check-export-docs-after-tests:
 test-export-lab-tools:
 	python3 -m unittest discover -s scripts/tests -p 'test_export_performance_*.py' -v
 
-check-export-lab-release:
+check-export-lab-release: prepare-healthmd-core-rust prepare-typescript-host
 	rm -rf build/ExportLabRelease
-	xcodebuild build -project HealthMd.xcodeproj -scheme HealthMd \
+	xcodebuild build $(IOS_XCODE_CONTAINER) -scheme HealthMd \
 		-configuration Release-iOS -destination 'generic/platform=iOS' \
 		-derivedDataPath build/ExportLabRelease \
 		CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' \

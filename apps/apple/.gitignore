@@ -21,6 +21,7 @@ node_modules/
 
 # CocoaPods
 Pods/
+.xcode.env.local
 
 # Carthage
 Carthage/Build/

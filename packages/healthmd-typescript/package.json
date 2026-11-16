@@ -3,9 +3,13 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=26.13.0 <27" },
+  "engines": { "node": "^24.3.0 || ^26.0.0" },
   "bin": { "healthmd-js-preview": "dist/desktop/main.js" },
   "files": ["dist"],
+  "exports": {
+    "./domain/registry": { "types": "./dist/domain/registry.d.ts", "default": "./dist/domain/registry.js" },
+    "./operations/schema": { "types": "./dist/operations/schema.d.ts", "default": "./dist/operations/schema.js" }
+  },
   "scripts": {
     "generate": "node scripts/generate.mjs",
     "check:generated": "node scripts/generate.mjs --check",

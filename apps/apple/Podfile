@@ -1,0 +1,72 @@
+# The incumbent native app remains the entry point. This pod adds only an explicit
+# read-only preview host; no RN surface, startup hook, capture or export authority.
+require_relative 'typescript-runtime/node_modules/react-native/scripts/react_native_pods'
+require_relative 'scripts/typescript-pod-scope'
+raise 'HealthMd requires CocoaPods 1.17.0 for this lock' unless Pod::VERSION == '1.17.0'
+
+platform :ios, '17.0'
+project 'HealthMd.xcodeproj',
+  'Debug-iOS' => :debug, 'Release-iOS' => :release,
+  'Debug' => :debug, 'Release' => :release
+
+prepare_react_native_project!
+react_native_path = 'typescript-runtime/node_modules/react-native'
+
+target 'HealthMd' do
+  use_react_native!(
+    :path => react_native_path,
+    :app_path => "#{Pod::Config.instance.installation_root}/typescript-runtime"
+  )
+  pod 'HealthMdTypeScriptRegistryHost', :path => 'TypeScriptRegistryHost', :testspecs => ['HostConformance']
+end
+
+post_install do |installer|
+  projects = installer.aggregate_targets.map(&:user_project).uniq(&:path)
+  original_settings = projects.to_h do |project|
+    [project.path, project.build_configurations.to_h do |config|
+      [config.uuid, Marshal.load(Marshal.dump(config.build_settings))]
+    end]
+  end
+  react_native_post_install(installer, react_native_path, :mac_catalyst_enabled => false)
+  # RN's project-level flags would also affect independent macOS/watch/widget
+  # products. Move only this invocation's changes to the owning phone target.
+  projects.each do |project|
+    phone = project.targets.find { |target| target.name == 'HealthMd' }
+    raise 'HealthMd RN application target missing' unless phone
+    project.build_configurations.each do |config|
+      before = original_settings.fetch(project.path).fetch(config.uuid)
+      after = config.build_settings
+      changed_keys = (before.keys | after.keys).select { |key| before[key] != after[key] }
+      phone_config = phone.build_configurations.find { |candidate| candidate.name == config.name }
+      raise 'HealthMd RN application configuration missing' unless phone_config
+      changed_keys.each do |key|
+        if after.key?(key)
+          phone_config.build_settings[key] = Marshal.load(Marshal.dump(after[key]))
+        else
+          phone_config.build_settings.delete(key)
+        end
+      end
+      config.build_settings = before
+    end
+    # RN 0.86 requires this for CocoaPods' dynamic XCFramework embedding scripts:
+    # https://reactnative.dev/docs/0.86/integration-with-existing-apps
+    # Limit the build-time exception to the owning phone app, never other targets.
+    phone.build_configurations.each { |config| config.build_settings['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO' }
+    project.save
+  end
+  # Headless registry code must never start Metro/dev sockets. RN 0.86.3's core,
+  # dependencies and Hermes selectors all choose Release unless DEBUG=1 appears
+  # here. Keep the whole dependency boundary coherent in every app configuration.
+  # The native application's own Debug/Release settings remain independently owned.
+  configurations = installer.pods_project.build_configurations +
+    installer.pods_project.targets.flat_map(&:build_configurations)
+  configurations.each do |config|
+      definitions = Array(config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'])
+      definitions = definitions.flat_map { |value| value.split(' ') }
+      # The selectors grep substrings, so POD_CONFIGURATION_DEBUG=1 also selects
+      # Debug. Clean the project as well as targets before preserving inheritance.
+      definitions.reject! { |value| value.include?('DEBUG=1') || value.start_with?('RCT_DEV=', 'RCT_DEV_MENU=', 'RCT_ENABLE_INSPECTOR=', 'HERMES_ENABLE_DEBUGGER=') }
+      definitions += ['$(inherited)', 'RCT_DEV=0', 'RCT_DEV_MENU=0', 'RCT_ENABLE_INSPECTOR=0', 'HERMES_ENABLE_DEBUGGER=0']
+      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] = definitions.uniq
+  end
+end

@@ -399,16 +399,21 @@ hashes, lengths, mismatch offset, timing and resource measurements, never captur
 health values, user-derived paths, credentials or payload excerpts. Property/fuzz
 tests supplement existing vectors rather than replacing source-owned expected bytes.
 
-## Open decisions before autonomous implementation
+## Remaining decisions and qualification
 
-These have recommended directions but are not settled by a source audit:
+Implementation is authorized. The first read-only coexistence slice pins React
+Native 0.86.3 with Hermes 250829098.0.17 on mobile, Node 26.13.0 for desktop
+development, and a separate packaged JavaScriptCore host on macOS. Portable checks
+also cover Node 24.22.3. These choices do not qualify app runtime, background,
+security, upgrade or release behavior. The incumbent engines and native screens
+remain authoritative; no profile or persisted engine pin changes in this slice.
 
-- Accept this architecture and explicitly supersede the relevant Rust/UniFFI
-  decisions while retaining contract invariants.
-- Choose macOS JS host and independent-process strategy after spikes; do not make
-  the mobile RN version force a macOS UI rewrite.
-- Freeze RN/mobile tooling and Node distribution strategy, package ownership and
-  approved native dependencies after compatibility and licensing review.
+The following still require evidence beyond source inspection and compilation:
+
+- Qualify the independent macOS host and process strategy without forcing a macOS
+  UI rewrite or a runtime into watch/widget extensions.
+- Qualify the pinned mobile hosts and desktop distribution strategy, including
+  signed executable identity, host capabilities and dependency licensing.
 - Set per-platform performance thresholds using captured baselines, and name owners
   for security/storage review, profile promotion and release qualification.
 - Decide which shared mobile UI slices are part of the first release. Default:

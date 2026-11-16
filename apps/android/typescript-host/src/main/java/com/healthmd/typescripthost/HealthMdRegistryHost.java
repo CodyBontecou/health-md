@@ -4,6 +4,8 @@ import android.content.Context;
 import android.os.Looper;
 import com.facebook.react.BaseReactPackage;
 import com.facebook.react.ReactHost;
+import com.facebook.react.ReactPackage;
+import com.facebook.react.ReactPackageTurboModuleManagerDelegate;
 import com.facebook.react.bridge.JSBundleLoader;
 import com.facebook.react.bridge.JavaScriptModule;
 import com.facebook.react.bridge.NativeModule;
@@ -19,11 +21,13 @@ import com.facebook.react.interfaces.TaskInterface;
 import com.facebook.react.module.model.ReactModuleInfo;
 import com.facebook.react.module.model.ReactModuleInfoProvider;
 import com.facebook.react.runtime.ReactHostImpl;
+import com.facebook.react.runtime.CoreReactPackage;
 import com.facebook.react.runtime.hermes.HermesInstance;
 import com.facebook.react.soloader.OpenSourceMergedSoMapping;
 import com.facebook.soloader.SoLoader;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -60,6 +64,7 @@ public final class HealthMdRegistryHost implements AutoCloseable {
             throw new HostException("host_worker_required");
         }
         if (requestJSON == null || requestJSON.length() > MAX_REQUEST_BYTES
+                || !hasWellFormedUTF16(requestJSON)
                 || requestJSON.getBytes(StandardCharsets.UTF_8).length > MAX_REQUEST_BYTES) {
             throw new HostException("invalid_request");
         }
@@ -70,8 +75,12 @@ public final class HealthMdRegistryHost implements AutoCloseable {
             try {
                 ReactHost instance = getOrCreateHost();
                 TaskInterface<Void> startup = instance.start();
-                if (!startup.waitForCompletion(WAIT_SECONDS, TimeUnit.SECONDS)
-                        || startup.isFaulted() || startup.isCancelled()) {
+                StartupTaskAwaiter.Result started = StartupTaskAwaiter.await(
+                        startup, disposed::get, WAIT_SECONDS, TimeUnit.SECONDS);
+                if (started == StartupTaskAwaiter.Result.DISPOSED) {
+                    throw new HostException("host_disposed");
+                }
+                if (started != StartupTaskAwaiter.Result.READY) {
                     throw new HostException("host_unavailable");
                 }
                 ensureOpen();
@@ -110,10 +119,11 @@ public final class HealthMdRegistryHost implements AutoCloseable {
         ReactHost existing = host.get();
         if (existing != null) return existing;
         initializeRuntime(context);
+        ResultPackage resultPackage = new ResultPackage();
         DefaultReactHostDelegate delegate = new DefaultReactHostDelegate(
                 "healthmd-registry",
                 JSBundleLoader.createAssetLoader(context, "assets://healthmd-registry.android.js", true),
-                Collections.singletonList(new ResultPackage()),
+                Collections.singletonList(resultPackage),
                 new HermesInstance(),
                 null,
                 error -> {
@@ -123,7 +133,7 @@ public final class HealthMdRegistryHost implements AutoCloseable {
                     }
                     return Unit.INSTANCE;
                 },
-                new DefaultTurboModuleManagerDelegate.Builder());
+                new RegistryModuleDelegateBuilder(resultPackage));
         ComponentFactory components = new ComponentFactory();
         DefaultComponentsRegistry.register(components);
         ReactHost created = new ReactHostImpl(context, delegate, components, false, false);
@@ -187,6 +197,57 @@ public final class HealthMdRegistryHost implements AutoCloseable {
         Pending(String token) { this.token = token; }
     }
 
+    /** Validates code units before any native/UTF-8 bridge can replace malformed text. */
+    static boolean hasWellFormedUTF16(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            char unit = value.charAt(i);
+            if (Character.isHighSurrogate(unit)) {
+                if (++i >= value.length() || !Character.isLowSurrogate(value.charAt(i))) return false;
+            } else if (Character.isLowSurrogate(unit)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * RN 0.86.3 prepends CoreReactPackage to delegate packages. Validate that exact shape and
+     * remove Core before building module providers, so its native modules are never constructed.
+     * RN's default C++ engine intrinsics (microtasks/performance/DOM) remain; no OS package,
+     * legacy/Core logging module, MainReactPackage, or developer package is admitted here.
+     */
+    static List<ReactPackage> restrictedPackages(List<? extends ReactPackage> packages, ReactPackage allowed) {
+        if (allowed == null || packages.size() != 2) {
+            throw new IllegalStateException("host_unavailable");
+        }
+        boolean sawCore = false;
+        boolean sawAllowed = false;
+        for (ReactPackage candidate : packages) {
+            if (candidate == allowed && !sawAllowed) {
+                sawAllowed = true;
+            } else if (candidate != null && !sawCore
+                    && candidate.getClass() == CoreReactPackage.class) {
+                sawCore = true;
+            } else {
+                throw new IllegalStateException("host_unavailable");
+            }
+        }
+        if (!sawCore || !sawAllowed) throw new IllegalStateException("host_unavailable");
+        return Collections.singletonList(allowed);
+    }
+
+    private static final class RegistryModuleDelegateBuilder
+            extends ReactPackageTurboModuleManagerDelegate.Builder {
+        private final ReactPackage allowed;
+        RegistryModuleDelegateBuilder(ReactPackage allowed) { this.allowed = allowed; }
+
+        @Override protected ReactPackageTurboModuleManagerDelegate build(
+                ReactApplicationContext context, List<? extends ReactPackage> packages) {
+            return new DefaultTurboModuleManagerDelegate.Builder()
+                    .setPackages(restrictedPackages(packages, allowed))
+                    .setReactApplicationContext(context)
+                    .build();
+        }
+    }
+
     private final class ResultPackage extends BaseReactPackage {
         @Override public NativeModule getModule(String name, ReactApplicationContext context) {
             return "HealthMdRegistryResult".equals(name) ? new ResultModule(context) : null;
@@ -206,6 +267,7 @@ public final class HealthMdRegistryHost implements AutoCloseable {
             Pending operation = pending.get();
             if (operation == null || !operation.token.equals(token)) return;
             if (responseJSON == null || responseJSON.length() > MAX_RESPONSE_BYTES
+                    || !hasWellFormedUTF16(responseJSON)
                     || responseJSON.getBytes(StandardCharsets.UTF_8).length > MAX_RESPONSE_BYTES) {
                 operation.result.completeExceptionally(new HostException("host_output_invalid"));
             } else {

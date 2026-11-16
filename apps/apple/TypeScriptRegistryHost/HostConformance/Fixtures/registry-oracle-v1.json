@@ -1,0 +1,763 @@
+{
+  "format_version": 1,
+  "baseline_commit": "6bd3d9fde0d2a5bcd576e24f8264d2258ba0ab3f",
+  "registry_hashes": {
+    "metric-registry-pre-v8-c77024b.json": "b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b",
+    "metric-registry-v1.json": "56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99",
+    "metric-registry-v2.json": "709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78",
+    "metric-registry-v3.json": "0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337"
+  },
+  "cases": [
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":0,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":1,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "70daadc58302ad7dd50afbe7e0b225556f21edff90f503816a70cdedfd166a32",
+      "response_length": 168895
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":2,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":3,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":4,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":0,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":2,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":3,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":4,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":0,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":1,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":2,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":3,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":4,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":0,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":1,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":2,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":3,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":4,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":0,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":1,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":2,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":3,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v7\",\"registry_version\":4,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":0,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":1,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":2,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":3,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":4,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":0,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "b87ea22ae7baad94478dc5540db43ba573f4088587e320f4be024d1b5c5339d6",
+      "response_length": 168895
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":2,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":3,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":4,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":0,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":1,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":2,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":3,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":4,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":0,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":1,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":2,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":3,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":4,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":0,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":1,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":2,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":3,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v8\",\"registry_version\":4,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":0,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":1,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "68612095819d8165ec61b22746ef2f617ed02ee84ba5bdc1fbc55b001b797646",
+      "response_length": 98147
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":2,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":3,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":4,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":0,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "458df7e9e4de5ec8dd272e5dacfe90934f264d49ad099d276dd27bdf71deb99f",
+      "response_length": 98147
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":2,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":3,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":4,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":0,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":1,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":2,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":3,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":4,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":0,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":1,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":2,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":3,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":4,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":0,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":1,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":2,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":3,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_frozen_v4\",\"registry_version\":4,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":0,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":1,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "41295f5dd177cb77341e76429b4b3ac1924a536c8cc0e2fcab80e10e02b1dee9",
+      "response_length": 97915
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":2,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":3,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":4,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":0,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "67e9685367118db0f006210681696d931012a434aa55fec05b2e1250fb0ba99b",
+      "response_length": 97915
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":2,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":3,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":4,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":0,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":1,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":2,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":3,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":4,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":0,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":1,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":2,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":3,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":4,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":0,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":1,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":2,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":3,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_analytical_v5\",\"registry_version\":4,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":0,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":1,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":2,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":3,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":4,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":0,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":2,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":3,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":4,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":0,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":1,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":2,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "22587ea9b08e0080fb335e520e80d7803afef27365540a6e8e9f63d48b785286",
+      "response_length": 168911
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":3,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "a683399090f35bf771be8227597bb54d4d2ebab8b50dd8cd1e61ca1e4a4c20b0",
+      "response_length": 87
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":4,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":0,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":1,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":2,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "a683399090f35bf771be8227597bb54d4d2ebab8b50dd8cd1e61ca1e4a4c20b0",
+      "response_length": 87
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":3,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "84e71ef6ecf2ce1da85fdd65c60ef15d6323639c2afc856dec07a45561facfe1",
+      "response_length": 168929
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":4,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":0,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":1,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":2,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":3,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"apple_health_data_v11\",\"registry_version\":4,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":0,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":1,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":2,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":3,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":4,\"registry_sha256\":\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":0,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":2,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":3,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":4,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":0,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":1,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":2,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "8f40c2c5f53f7830fd1e1fe487a2dc9fb466583c80b439fd3a94fcac02f3a19a",
+      "response_length": 97673
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":3,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "a683399090f35bf771be8227597bb54d4d2ebab8b50dd8cd1e61ca1e4a4c20b0",
+      "response_length": 87
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":4,\"registry_sha256\":\"709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":0,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":1,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":2,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "a683399090f35bf771be8227597bb54d4d2ebab8b50dd8cd1e61ca1e4a4c20b0",
+      "response_length": 87
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":3,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "d2478188220bd9bdcdbe35d6fece4877047a17847d1ff354c01a73b3d8d0a394",
+      "response_length": 97715
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":4,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":0,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":1,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":2,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":3,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "9ac8c4efba8b41807a353e9ded04f2384d79a151e6d635c59a8efd508b876c78",
+      "response_length": 111
+    },
+    {
+      "request_utf8": "{\"profile_id\":\"android_sleep_v6\",\"registry_version\":4,\"registry_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}",
+      "response_sha256": "e56eabab21629e3d72c5dd6ad62743c66c5b7e5c01085e19d8466fccd03e876d",
+      "response_length": 104
+    }
+  ],
+  "provenance": "Frozen incumbent production oracle, baseline 6bd3d9f; never regenerate using TypeScript."
+}

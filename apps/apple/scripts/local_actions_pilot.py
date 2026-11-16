@@ -112,6 +112,10 @@ def run_pilot(output: Path, source_sha: str | None) -> int:
 
     try:
         logged(["make", "prepare-healthmd-core-rust"], "prepare-core.log")
+        ios_container = ["-project", "HealthMd.xcodeproj"]
+        if (APPLE_ROOT / "Podfile").is_file():
+            logged(["make", "prepare-typescript-host"], "prepare-typescript-host.log")
+            ios_container = ["-workspace", "HealthMd.xcworkspace"]
         simulator = capture("xcrun", "simctl", "create", f"Healthmd Local Pilot {output.name}",
                             tools["device_type"], tools["runtime"])
         if not re.fullmatch(r"[0-9A-Fa-f-]{36}", simulator):
@@ -120,7 +124,7 @@ def run_pilot(output: Path, source_sha: str | None) -> int:
         logged(["xcrun", "simctl", "boot", simulator], "simulator-boot.log")
         logged(["xcrun", "simctl", "bootstatus", simulator, "-b"], "simulator-ready.log")
         result = output / "HealthMd-iOS.xcresult"
-        logged(["xcodebuild", "test", "-project", "HealthMd.xcodeproj", "-scheme", "HealthMd-Tests-iOS",
+        logged(["xcodebuild", "test", *ios_container, "-scheme", "HealthMd-Tests-iOS",
                 "-configuration", "Debug-iOS", "-destination", f"platform=iOS Simulator,id={simulator}",
                 "-derivedDataPath", str(output / "DerivedData"), "-resultBundlePath", str(result),
                 "-parallel-testing-enabled", "NO", "-maximum-concurrent-test-simulator-destinations", "1",

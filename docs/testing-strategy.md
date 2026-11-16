@@ -65,6 +65,9 @@ make verify-native NATIVE_ARGS="--platform apple"
 make verify-native NATIVE_ARGS="--platform android"
 make verify-native NATIVE_ARGS="--platform all"
 make plan-native NATIVE_ARGS="--base origin/main"
+# Compile the synthetic RN registry test hosts and both Android debug flavors;
+# this builds artifacts only, without installing or executing them.
+make verify-native NATIVE_ARGS="--host-test-build"
 ```
 
 Automatic selection compares the merge-base with `origin/main` to the current
@@ -87,7 +90,12 @@ commands and separate clones do not participate. Use this entry point for heavy
 agent builds rather than launching competing native sweeps.
 
 On an arm64 Mac, Apple verification prepares source-matched Rust bindings/artifacts
-with the existing reduced `ci-arm64` scope, then compiles unsigned Debug iOS
+with the existing reduced `ci-arm64` scope, installs the separately locked TypeScript
+and phone RN dependencies, checks packaged JS drift, and runs CocoaPods with
+`--deployment`. The phone build uses `apps/apple/HealthMd.xcworkspace`; the
+independent macOS build still uses its Xcode project. RN dependencies deliberately
+use production runtime flags in every phone configuration; the SwiftUI app retains
+its own Debug settings. The queue then compiles unsigned Debug iOS
 (simulator SDK, generic destination) and macOS apps. It never boots a simulator.
 Android compiles the Play Debug APK with one arm64 ABI, two Gradle workers and
 a single-use Gradle process (`--no-daemon`) so cancellation owns the build lifetime.

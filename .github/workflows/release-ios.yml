@@ -184,6 +184,37 @@ jobs:
       - name: Prepare and validate shared Rust core for Apple
         run: make prepare-healthmd-core-rust
 
+      - name: Setup pinned TypeScript runtime
+        if: ${{ hashFiles('apps/apple/Podfile') != '' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: packages/healthmd-typescript/.node-version
+
+      - name: Install pinned CocoaPods
+        if: ${{ hashFiles('apps/apple/Podfile') != '' }}
+        run: |
+          gem install --user-install cocoapods --version 1.17.0 --no-document
+          gem_bin="$(ruby -r rubygems -e 'print Gem.user_dir')/bin"
+          echo "$gem_bin" >> "$GITHUB_PATH"
+          "$gem_bin/pod" _1.17.0_ --version
+
+      - name: Prepare locked packaged TypeScript host
+        if: ${{ hashFiles('apps/apple/Podfile') != '' }}
+        run: make prepare-typescript-host
+
+      - name: Select source-owned iOS build container
+        run: |
+          # Old-tag recovery archives the original project when that source predates RN.
+          if [[ -f Podfile ]]; then
+            test -d HealthMd.xcworkspace
+            echo 'IOS_XCODE_CONTAINER_FLAG=-workspace' >> "$GITHUB_ENV"
+            echo 'IOS_XCODE_CONTAINER_PATH=HealthMd.xcworkspace' >> "$GITHUB_ENV"
+          else
+            echo 'IOS_XCODE_CONTAINER_FLAG=-project' >> "$GITHUB_ENV"
+            echo 'IOS_XCODE_CONTAINER_PATH=HealthMd.xcodeproj' >> "$GITHUB_ENV"
+          fi
+
+
       - name: Install asc CLI
         run: |
           if ! command -v asc >/dev/null 2>&1; then
@@ -232,7 +263,7 @@ jobs:
         run: |
           # pbxproj is the source of truth; the iOS scheme shares MARKETING_VERSION/CURRENT_PROJECT_VERSION
           # with the macOS scheme so iOS+macOS ship in lockstep on the same tag.
-          SETTINGS=$(xcodebuild -project HealthMd.xcodeproj -scheme "$XCODE_SCHEME" -configuration Release -showBuildSettings -destination 'generic/platform=iOS' 2>/dev/null)
+          SETTINGS=$(xcodebuild "$IOS_XCODE_CONTAINER_FLAG" "$IOS_XCODE_CONTAINER_PATH" -scheme "$XCODE_SCHEME" -configuration Release -showBuildSettings -destination 'generic/platform=iOS' 2>/dev/null)
           ACTUAL=$(printf '%s\n' "$SETTINGS" | awk '/^[[:space:]]*MARKETING_VERSION = / {print $NF; exit}')
           BUILD=$(printf '%s\n' "$SETTINGS" | awk '/^[[:space:]]*CURRENT_PROJECT_VERSION = / {print $NF; exit}')
 
@@ -301,6 +332,7 @@ jobs:
       - name: Resolve Swift packages
         run: |
           xcodebuild -resolvePackageDependencies \
+            "$IOS_XCODE_CONTAINER_FLAG" "$IOS_XCODE_CONTAINER_PATH" \
             -scheme "$XCODE_SCHEME" \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages"
 
@@ -311,6 +343,7 @@ jobs:
         run: |
           ARCHIVE_PATH="$RUNNER_TEMP/$APP_NAME-iOS.xcarchive"
           xcodebuild archive \
+            "$IOS_XCODE_CONTAINER_FLAG" "$IOS_XCODE_CONTAINER_PATH" \
             -scheme "$XCODE_SCHEME" \
             -configuration Release \
             -destination 'generic/platform=iOS' \

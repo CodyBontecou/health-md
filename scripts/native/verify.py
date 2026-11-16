@@ -89,24 +89,45 @@ def build_lock(path, timeout):
             fcntl.flock(lock, fcntl.LOCK_UN)
 
 
-def build_plan(root, selected):
+def build_plan(root, selected, host_test_build=False):
     steps = [('rust-toolchain', root / 'packages/healthmd-core-rust', ['rustc', '--version'])] if selected else []
+    if selected:
+        typescript = root / 'packages/healthmd-typescript'
+        steps.extend([
+            ('typescript-deps', typescript, ['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund']),
+            ('typescript-build', typescript, ['npm', 'run', 'build']),
+        ])
     if 'apple' in selected:
         steps.append(('xcode-toolchain', root / 'apps/apple', ['xcodebuild', '-version']))
+        steps.extend([
+            ('apple-registry-assets', root / 'packages/healthmd-typescript', ['node', 'scripts/package-apple.mjs', '--check']),
+            ('apple-rn-deps', root / 'apps/apple/typescript-runtime', ['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund']),
+            ('apple-pods', root / 'apps/apple', ['pod', 'install', '--deployment']),
+        ])
         steps.append(('apple-core', root / 'apps/apple', ['make', 'prepare-healthmd-core-rust']))
-        common = ['xcodebuild', 'build', '-project', 'HealthMd.xcodeproj', '-quiet',
+        common = ['xcodebuild', 'build', '-quiet',
                   '-derivedDataPath', str(root / 'apps/apple/build/native-verification'),
                   '-jobs', '2', 'CODE_SIGNING_ALLOWED=NO', 'CODE_SIGNING_REQUIRED=NO',
                   'CODE_SIGN_IDENTITY=', 'DEVELOPMENT_TEAM=', 'PROVISIONING_PROFILE_SPECIFIER=',
                   'ONLY_ACTIVE_ARCH=YES', 'ARCHS=arm64']
         steps.extend([
-            ('apple-ios', root / 'apps/apple', common + ['-scheme', 'HealthMd', '-configuration', 'Debug-iOS', '-destination', 'generic/platform=iOS Simulator']),
-            ('apple-macos', root / 'apps/apple', common + ['-scheme', 'HealthMd-macOS', '-configuration', 'Debug', '-destination', 'platform=macOS,arch=arm64']),
+            ('apple-ios', root / 'apps/apple', common + ['-workspace', 'HealthMd.xcworkspace', '-scheme', 'HealthMd', '-configuration', 'Debug-iOS', '-destination', 'generic/platform=iOS Simulator']),
+            ('apple-macos', root / 'apps/apple', common + ['-project', 'HealthMd.xcodeproj', '-scheme', 'HealthMd-macOS', '-configuration', 'Debug', '-destination', 'platform=macOS,arch=arm64']),
         ])
+        if host_test_build:
+            tests = common.copy()
+            tests[1] = 'build-for-testing'
+            steps.append(('apple-registry-test-build', root / 'apps/apple', tests + [
+                '-workspace', 'HealthMd.xcworkspace', '-scheme', 'HealthMdTypeScriptRegistryHost-Unit-HostConformance',
+                '-configuration', 'Debug-iOS', '-destination', 'generic/platform=iOS Simulator']))
     if 'android' in selected:
         steps.append(('android-toolchain', root / 'apps/android', ['./gradlew', '--version']))
         steps.append(('android', root / 'apps/android', ['./gradlew', ':app:assemblePlayDebug',
                      '-Phealthmd.ciAbi=arm64-v8a', '--max-workers=2', '--console=plain', '--no-daemon']))
+        if host_test_build:
+            steps.append(('android-registry-test-build', root / 'apps/android', ['./gradlew',
+                         ':app:assembleFdroidDebug', ':typescript-host:testDebugUnitTest', ':typescript-host:assembleDebugAndroidTest',
+                         '-Phealthmd.ciAbi=arm64-v8a', '--max-workers=2', '--console=plain', '--no-daemon']))
     return steps
 
 
@@ -178,6 +199,7 @@ def main():
     parser.add_argument('--platform', choices=['auto', 'apple', 'android', 'all'], default='auto')
     parser.add_argument('--base', default='origin/main', help='Auto selection uses merge-base plus dirty/new files')
     parser.add_argument('--plan', action='store_true', help='Print commands without acquiring the queue or building')
+    parser.add_argument('--host-test-build', action='store_true', help='Compile synthetic registry host test apps; never install or execute tests')
     parser.add_argument('--wait-seconds', type=float, default=1800)
     parser.add_argument('--step-timeout', type=float, default=1800)
     args = parser.parse_args()
@@ -198,7 +220,7 @@ def main():
     if args.plan:
         print(json.dumps({'lock': str(lock), 'platforms': selection(), 'steps': [
             {'name': name, 'cwd': str(cwd), 'command': command}
-            for name, cwd, command in build_plan(root, selection())]}, indent=2))
+            for name, cwd, command in build_plan(root, selection(), args.host_test_build)]}, indent=2))
         return
     print(f'Waiting for local native build queue: {lock}', flush=True)
     with build_lock(lock, args.wait_seconds):
@@ -213,7 +235,7 @@ def main():
         # Keep this lane incremental and isolated from other worktrees/release targets.
         environment['CARGO_TARGET_DIR'] = str(root / 'packages/healthmd-core-rust/target/native-verification')
         results = root / '.pi/native-verification' / (time.strftime('%Y%m%d-%H%M%S') + '-' + uuid.uuid4().hex[:8])
-        execute(root, selected, build_plan(root, selected), results, environment, args.step_timeout)
+        execute(root, selected, build_plan(root, selected, args.host_test_build), results, environment, args.step_timeout)
 
 
 if __name__ == '__main__':

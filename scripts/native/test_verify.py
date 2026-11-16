@@ -70,6 +70,28 @@ class CoordinatorTests(unittest.TestCase):
             self.assertEqual(command[1], 'build')
             self.assertNotIn('test', command)
 
+    def test_native_hosts_build_from_locked_dependencies_and_ios_workspace(self):
+        steps = verify.build_plan(verify.ROOT, ['android', 'apple'])
+        commands = {name: command for name, _, command in steps}
+        names = [name for name, _, _ in steps]
+        self.assertIn('--ignore-scripts', commands['typescript-deps'])
+        self.assertEqual(commands['apple-pods'], ['pod', 'install', '--deployment'])
+        self.assertIn('--check', commands['apple-registry-assets'])
+        self.assertLess(names.index('typescript-build'), names.index('apple-registry-assets'))
+        self.assertLess(names.index('apple-pods'), names.index('apple-ios'))
+        self.assertIn('-workspace', commands['apple-ios'])
+        self.assertNotIn('-project', commands['apple-ios'])
+        self.assertIn('-project', commands['apple-macos'])
+
+    def test_opt_in_host_test_build_only_compiles_artifacts(self):
+        steps = verify.build_plan(verify.ROOT, ['apple', 'android'], host_test_build=True)
+        commands = {name: command for name, _, command in steps}
+        self.assertEqual(commands['apple-registry-test-build'][1], 'build-for-testing')
+        self.assertIn(':typescript-host:assembleDebugAndroidTest', commands['android-registry-test-build'])
+        for command in commands.values():
+            self.assertFalse(any('connected' in token or 'installDebug' in token for token in command))
+        self.assertNotIn('apple-registry-test-build', dict((n, c) for n, _, c in verify.build_plan(verify.ROOT, ['android'], True)))
+
     def test_changes_include_committed_dirty_deleted_and_new(self):
         base = self.git('rev-parse', 'HEAD')
         (self.root / 'committed').write_text('new')

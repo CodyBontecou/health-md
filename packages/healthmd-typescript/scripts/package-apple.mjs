@@ -10,3 +10,17 @@ for (const [source, destination] of [
     if (!bytes.equals(readFileSync(target))) throw Error('Apple packaged registry asset drift');
   } else { mkdirSync(new URL('.', target), {recursive: true}); writeFileSync(target, bytes); }
 }
+const iosRoot = new URL('../../../apps/apple/TypeScriptRegistryHost/', import.meta.url);
+const oracleBytes = readFileSync(new URL('../tests/fixtures/registry-oracle-v1.json', import.meta.url));
+const testOracle = new URL('HostConformance/Fixtures/registry-oracle-v1.json', iosRoot);
+if (process.argv.includes('--check')) {
+  if (!oracleBytes.equals(readFileSync(testOracle))) throw Error('iOS test oracle drift');
+} else { mkdirSync(new URL('.', testOracle), {recursive: true}); writeFileSync(testOracle, oracleBytes); }
+const iosBytes = Buffer.concat([
+  readFileSync(new URL('../dist/registry-host.js', import.meta.url)), Buffer.from('\n'),
+  readFileSync(new URL('JavaScript/registry-native-glue.js', iosRoot)),
+]);
+const iosTarget = new URL('Resources/healthmd-registry.ios.js', iosRoot);
+if (process.argv.includes('--check')) {
+  if (!iosBytes.equals(readFileSync(iosTarget))) throw Error('iOS packaged registry asset drift');
+} else { mkdirSync(new URL('.', iosTarget), {recursive: true}); writeFileSync(iosTarget, iosBytes); }
