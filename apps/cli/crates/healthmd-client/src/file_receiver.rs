@@ -418,8 +418,14 @@ impl GeneratedDestination {
         expected_after: &str,
     ) -> Result<(), ClientError> {
         self.ensure_identity()?;
+        #[cfg(all(test, unix))]
+        migration_root_write_race::after_identity_check();
         let relative = validate_generated_relative_path(relative_path)?;
         let root = Dir::open_ambient_dir(&self.root, ambient_authority()).map_err(storage_error)?;
+        #[cfg(unix)]
+        self.validate_open_root_identity(&root)?;
+        #[cfg(all(test, unix))]
+        migration_root_write_race::after_open_root();
         let (parent, name) = open_safe_parent(root, &relative)?;
         if digest_cap_file(&parent, &name)?.as_deref() == Some(expected_after) {
             return Ok(());
@@ -3905,5 +3911,186 @@ mod migration_root_race {
     #[test]
     fn migration_root_race_symlink_rebinding_cannot_read_replacement() {
         exercise(true);
+    }
+}
+
+#[cfg(all(test, unix))]
+mod migration_root_write_race {
+    use super::*;
+    use std::{cell::RefCell, sync::mpsc, time::Duration};
+
+    const OLD: &[u8] = b"synthetic identical preinstall target\n";
+    const STAGED: &[u8] = b"synthetic capability-bound replacement\n";
+    #[derive(Clone, Copy, PartialEq)]
+    enum Point {
+        Identity,
+        OpenRoot,
+    }
+    type Barrier = (Point, mpsc::Sender<()>, mpsc::Receiver<()>);
+    thread_local! {
+        static BARRIER: RefCell<Option<Barrier>> = const { RefCell::new(None) };
+    }
+    fn pause(point: Point) {
+        BARRIER.with(|slot| {
+            let matches = slot.borrow().as_ref().is_some_and(|value| value.0 == point);
+            if matches {
+                let (_, reached, resume) = slot.borrow_mut().take().unwrap();
+                reached.send(()).expect("synthetic write barrier receiver");
+                resume
+                    .recv_timeout(Duration::from_secs(5))
+                    .expect("synthetic write barrier timeout");
+            }
+        });
+    }
+    pub(super) fn after_identity_check() {
+        pause(Point::Identity);
+    }
+    pub(super) fn after_open_root() {
+        pause(Point::OpenRoot);
+    }
+
+    fn no_install_temporary(root: &Path) {
+        assert!(
+            !fs::read_dir(root)
+                .unwrap()
+                .filter_map(Result::ok)
+                .any(|entry| entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with(".healthmd-")),
+            "synthetic unexpected install temporary"
+        );
+    }
+    fn outcome(result: &Result<(), ClientError>, original: &[u8], other: &[u8]) -> &'static str {
+        let rejected = matches!(result, Err(ClientError::InvalidTransfer(message)) if message == "destination identity changed");
+        if other == STAGED {
+            "replacement_written"
+        } else if result.is_ok() && original == STAGED {
+            "original_bound_written"
+        } else if rejected && original == OLD && other == OLD {
+            "identity_rejected"
+        } else {
+            "unexpected_outcome"
+        }
+    }
+    fn exercise(symlink: bool, point: Point) {
+        let mut builder = tempfile::Builder::new();
+        builder.prefix("install-root-race-");
+        let fixture = if let Some(parent) = std::env::var_os("HMD_FS_WRITE_RACE_TMP_ROOT") {
+            builder.tempdir_in(parent).unwrap()
+        } else {
+            builder.tempdir().unwrap()
+        };
+        let root = fixture.path().join("root");
+        let retired = fixture.path().join("original-root");
+        let replacement = fixture.path().join("replacement-root");
+        fs::create_dir(&root).unwrap();
+        fs::create_dir(&replacement).unwrap();
+        // Identical old contents make the before-digest guard insufficient to hide the root race.
+        fs::write(root.join("artifact.bin"), OLD).unwrap();
+        fs::write(replacement.join("artifact.bin"), OLD).unwrap();
+        let source = fixture.path().join("source.bin");
+        let stage = fixture.path().join("stage.bin");
+        fs::write(&source, STAGED).unwrap();
+        let destination = GeneratedDestination::open(&root).unwrap();
+        let prepared = destination
+            .prepare_stage(
+                "artifact.bin",
+                &source,
+                &stage,
+                healthmd_protocol::v2::FileWriteMode::Overwrite,
+            )
+            .unwrap();
+        assert!(prepared.before_sha256.as_deref() == Some(sha256_hex(OLD).as_str()));
+        assert!(prepared.after_sha256 == sha256_hex(STAGED));
+        let before = prepared.before_sha256;
+        let after = prepared.after_sha256;
+        let worker_stage = stage.clone();
+        let worker_before = before.clone();
+        let worker_after = after.clone();
+        let (reached_tx, reached_rx) = mpsc::channel();
+        let (resume_tx, resume_rx) = mpsc::channel();
+        let (result, destination) = std::thread::scope(|scope| {
+            let worker = scope.spawn(move || {
+                BARRIER.with(|slot| *slot.borrow_mut() = Some((point, reached_tx, resume_rx)));
+                let result = destination.install_stage(
+                    "artifact.bin",
+                    &worker_stage,
+                    worker_before.as_deref(),
+                    &worker_after,
+                );
+                (result, destination)
+            });
+            reached_rx
+                .recv_timeout(Duration::from_secs(5))
+                .expect("production write did not reach selected barrier");
+            fs::rename(&root, &retired).unwrap();
+            if symlink {
+                std::os::unix::fs::symlink(&replacement, &root).unwrap();
+            } else {
+                fs::rename(&replacement, &root).unwrap();
+            }
+            resume_tx.send(()).unwrap();
+            worker.join().expect("synthetic write worker failed")
+        });
+        let original = fs::read(retired.join("artifact.bin")).unwrap();
+        let other = fs::read(root.join("artifact.bin")).unwrap();
+        let rejected = matches!(&result, Err(ClientError::InvalidTransfer(message)) if message == "destination identity changed");
+        let outcome = outcome(&result, &original, &other);
+        eprintln!(
+            "synthetic_install_root_race symlink={symlink} after_open={} outcome={outcome}",
+            point == Point::OpenRoot
+        );
+        assert!(fs::read(&source).unwrap() == STAGED);
+        assert!(fs::read(&stage).unwrap() == STAGED);
+        no_install_temporary(&root);
+        no_install_temporary(&retired);
+        assert!(
+            other == OLD,
+            "production install wrote into the replacement root"
+        );
+        if point == Point::Identity {
+            assert!(
+                rejected && original == OLD,
+                "preopen replacement did not fail closed"
+            );
+        } else {
+            assert!(
+                result.is_ok() && original == STAGED,
+                "postopen install did not use original capability"
+            );
+            // Restore only these owned fixture names and prove the same descriptor replays
+            // through the public API without source/stage bytes.
+            if symlink {
+                fs::remove_file(&root).unwrap();
+            } else {
+                fs::rename(&root, &replacement).unwrap();
+            }
+            fs::rename(&retired, &root).unwrap();
+            fs::remove_file(&source).unwrap();
+            fs::remove_file(&stage).unwrap();
+            destination
+                .install_stage("artifact.bin", &stage, before.as_deref(), &after)
+                .unwrap();
+            assert!(fs::read(root.join("artifact.bin")).unwrap() == STAGED);
+            assert!(fs::read(replacement.join("artifact.bin")).unwrap() == OLD);
+            no_install_temporary(&root);
+        }
+    }
+    #[test]
+    fn migration_install_preopen_regular_rebinding_cannot_write_replacement() {
+        exercise(false, Point::Identity);
+    }
+    #[test]
+    fn migration_install_preopen_symlink_rebinding_cannot_write_replacement() {
+        exercise(true, Point::Identity);
+    }
+    #[test]
+    fn migration_install_postopen_regular_keeps_original_capability_and_replays() {
+        exercise(false, Point::OpenRoot);
+    }
+    #[test]
+    fn migration_install_postopen_symlink_keeps_original_capability_and_replays() {
+        exercise(true, Point::OpenRoot);
     }
 }
