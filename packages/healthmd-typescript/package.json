@@ -1,0 +1,19 @@
+{
+  "name": "@healthmd/typescript-preview",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=26.13.0 <27" },
+  "bin": { "healthmd-js-preview": "dist/desktop/main.js" },
+  "files": ["dist"],
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "check:generated": "node scripts/generate.mjs --check",
+    "build": "npm run check:generated && tsc -p tsconfig.json && node scripts/bundle.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "check:oracle": "npm run build && node scripts/check-oracle.mjs",
+    "package:apple": "npm run build && node scripts/package-apple.mjs",
+    "prepack": "npm run build"
+  },
+  "devDependencies": { "typescript": "7.0.2" }
+}

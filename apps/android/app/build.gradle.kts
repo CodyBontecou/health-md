@@ -228,6 +228,7 @@ tasks.withType<Test>().configureEach {
 dependencies {
     implementation(project(":direct-protocol"))
     implementation(project(":healthmd-core"))
+    implementation(project(":typescript-host"))
     add("playImplementation", project(":wearable-contract"))
 
     // Compose

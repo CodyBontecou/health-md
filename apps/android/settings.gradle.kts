@@ -24,5 +24,6 @@ rootProject.name = "HealthMd"
 include(":app")
 include(":direct-protocol")
 include(":healthmd-core")
+include(":typescript-host")
 include(":wearable-contract")
 include(":wear")

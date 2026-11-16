@@ -1,0 +1,18 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(
+    name: "HealthMdJavaScriptHost",
+    platforms: [.iOS(.v17), .macOS(.v14)],
+    products: [
+        .library(name: "HealthMdJavaScriptHost", targets: ["HealthMdJavaScriptHost"])
+    ],
+    targets: [
+        .target(name: "HealthMdJavaScriptHost", resources: [.copy("Resources/registry-host.js")]),
+        .testTarget(
+            name: "HealthMdJavaScriptHostTests",
+            dependencies: ["HealthMdJavaScriptHost"],
+            resources: [.copy("Fixtures")]
+        )
+    ]
+)

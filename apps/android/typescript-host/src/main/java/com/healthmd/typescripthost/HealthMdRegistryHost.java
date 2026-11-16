@@ -1,0 +1,216 @@
+package com.healthmd.typescripthost;
+
+import android.content.Context;
+import android.os.Looper;
+import com.facebook.react.BaseReactPackage;
+import com.facebook.react.ReactHost;
+import com.facebook.react.bridge.JSBundleLoader;
+import com.facebook.react.bridge.JavaScriptModule;
+import com.facebook.react.bridge.NativeModule;
+import com.facebook.react.bridge.ReactApplicationContext;
+import com.facebook.react.bridge.ReactContextBaseJavaModule;
+import com.facebook.react.bridge.ReactMethod;
+import com.facebook.react.defaults.DefaultComponentsRegistry;
+import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint;
+import com.facebook.react.defaults.DefaultReactHostDelegate;
+import com.facebook.react.defaults.DefaultTurboModuleManagerDelegate;
+import com.facebook.react.fabric.ComponentFactory;
+import com.facebook.react.interfaces.TaskInterface;
+import com.facebook.react.module.model.ReactModuleInfo;
+import com.facebook.react.module.model.ReactModuleInfoProvider;
+import com.facebook.react.runtime.ReactHostImpl;
+import com.facebook.react.runtime.hermes.HermesInstance;
+import com.facebook.react.soloader.OpenSourceMergedSoMapping;
+import com.facebook.soloader.SoLoader;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
+import kotlin.Unit;
+
+/**
+ * Packaged, headless React Native/Hermes registry adapter. The caller owns its lifetime and must
+ * execute on a worker thread. No Activity, Metro, permissions, secrets or user stores are used.
+ * This read-only migration path never changes the existing export authority.
+ */
+public final class HealthMdRegistryHost implements AutoCloseable {
+    private static final int MAX_REQUEST_BYTES = 1_024;
+    private static final int MAX_RESPONSE_BYTES = 2 * 1_024 * 1_024;
+    // Operational upper bound only; it is not a measured performance qualification budget.
+    private static final long WAIT_SECONDS = 30;
+    private static boolean initialized;
+    private final Context context;
+    private final Object executionLock = new Object();
+    private final AtomicBoolean disposed = new AtomicBoolean();
+    private final AtomicReference<ReactHost> host = new AtomicReference<>();
+    private final AtomicReference<Pending> pending = new AtomicReference<>();
+    private final AtomicLong sequence = new AtomicLong();
+
+    public HealthMdRegistryHost(Context context) {
+        this.context = context.getApplicationContext();
+    }
+
+    /** Returns the exact shared operation response. Host failures use health-free fixed codes. */
+    public String execute(String requestJSON) throws HostException {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            throw new HostException("host_worker_required");
+        }
+        if (requestJSON == null || requestJSON.length() > MAX_REQUEST_BYTES
+                || requestJSON.getBytes(StandardCharsets.UTF_8).length > MAX_REQUEST_BYTES) {
+            throw new HostException("invalid_request");
+        }
+        synchronized (executionLock) {
+            ensureOpen();
+            Pending operation = new Pending(Long.toUnsignedString(sequence.incrementAndGet()));
+            pending.set(operation);
+            try {
+                ReactHost instance = getOrCreateHost();
+                TaskInterface<Void> startup = instance.start();
+                if (!startup.waitForCompletion(WAIT_SECONDS, TimeUnit.SECONDS)
+                        || startup.isFaulted() || startup.isCancelled()) {
+                    throw new HostException("host_unavailable");
+                }
+                ensureOpen();
+                if (instance.getCurrentReactContext() == null) {
+                    throw new HostException("host_unavailable");
+                }
+                RegistryCallable callable = instance.getCurrentReactContext()
+                        .getJSModule(RegistryCallable.class);
+                if (callable == null) throw new HostException("host_unavailable");
+                callable.execute(operation.token, requestJSON);
+                return operation.result.get(WAIT_SECONDS, TimeUnit.SECONDS);
+            } catch (HostException error) {
+                discardHost();
+                throw error;
+            } catch (InterruptedException error) {
+                discardHost();
+                Thread.currentThread().interrupt();
+                throw new HostException("host_cancelled");
+            } catch (ExecutionException error) {
+                discardHost();
+                if (error.getCause() instanceof HostException) {
+                    throw (HostException) error.getCause();
+                }
+                throw new HostException("host_unavailable");
+            } catch (Exception | LinkageError error) {
+                discardHost();
+                ensureOpen();
+                throw new HostException("host_unavailable");
+            } finally {
+                pending.compareAndSet(operation, null);
+            }
+        }
+    }
+
+    private ReactHost getOrCreateHost() throws Exception {
+        ReactHost existing = host.get();
+        if (existing != null) return existing;
+        initializeRuntime(context);
+        DefaultReactHostDelegate delegate = new DefaultReactHostDelegate(
+                "healthmd-registry",
+                JSBundleLoader.createAssetLoader(context, "assets://healthmd-registry.android.js", true),
+                Collections.singletonList(new ResultPackage()),
+                new HermesInstance(),
+                null,
+                error -> {
+                    Pending operation = pending.get();
+                    if (operation != null) {
+                        operation.result.completeExceptionally(new HostException("host_unavailable"));
+                    }
+                    return Unit.INSTANCE;
+                },
+                new DefaultTurboModuleManagerDelegate.Builder());
+        ComponentFactory components = new ComponentFactory();
+        DefaultComponentsRegistry.register(components);
+        ReactHost created = new ReactHostImpl(context, delegate, components, false, false);
+        host.set(created);
+        if (disposed.get()) {
+            host.compareAndSet(created, null);
+            created.destroy("registry host disposed", null);
+            throw new HostException("host_disposed");
+        }
+        return created;
+    }
+
+    private static synchronized void initializeRuntime(Context context) throws Exception {
+        if (!initialized) {
+            SoLoader.init(context, OpenSourceMergedSoMapping.INSTANCE);
+            DefaultNewArchitectureEntryPoint.load();
+            initialized = true;
+        }
+    }
+
+    private void ensureOpen() throws HostException {
+        if (disposed.get()) throw new HostException("host_disposed");
+    }
+
+    private void discardHost() {
+        ReactHost existing = host.getAndSet(null);
+        if (existing != null) {
+            try {
+                existing.destroy("registry host operation ended", null);
+            } catch (Exception | LinkageError ignored) {
+                // The failed instance is never reused. Preserve the original fixed operation error.
+            }
+        }
+    }
+
+    /** Cancels local waiting and asynchronously disposes the owned RN runtime. */
+    @Override public void close() {
+        if (!disposed.compareAndSet(false, true)) return;
+        Pending operation = pending.get();
+        if (operation != null) {
+            operation.result.completeExceptionally(new HostException("host_disposed"));
+        }
+        discardHost();
+    }
+
+    public interface RegistryCallable extends JavaScriptModule {
+        void execute(String token, String requestJSON);
+    }
+
+    public static final class HostException extends Exception {
+        public final String code;
+        private HostException(String code) {
+            super(code);
+            this.code = code;
+        }
+    }
+
+    private static final class Pending {
+        final String token;
+        final CompletableFuture<String> result = new CompletableFuture<>();
+        Pending(String token) { this.token = token; }
+    }
+
+    private final class ResultPackage extends BaseReactPackage {
+        @Override public NativeModule getModule(String name, ReactApplicationContext context) {
+            return "HealthMdRegistryResult".equals(name) ? new ResultModule(context) : null;
+        }
+
+        @Override public ReactModuleInfoProvider getReactModuleInfoProvider() {
+            return () -> Collections.singletonMap("HealthMdRegistryResult", new ReactModuleInfo(
+                    "HealthMdRegistryResult", ResultModule.class.getName(), false, false, false, false));
+        }
+    }
+
+    public final class ResultModule extends ReactContextBaseJavaModule {
+        ResultModule(ReactApplicationContext context) { super(context); }
+        @Override public String getName() { return "HealthMdRegistryResult"; }
+
+        @ReactMethod public void complete(String token, String responseJSON) {
+            Pending operation = pending.get();
+            if (operation == null || !operation.token.equals(token)) return;
+            if (responseJSON == null || responseJSON.length() > MAX_RESPONSE_BYTES
+                    || responseJSON.getBytes(StandardCharsets.UTF_8).length > MAX_RESPONSE_BYTES) {
+                operation.result.completeExceptionally(new HostException("host_output_invalid"));
+            } else {
+                operation.result.complete(responseJSON);
+            }
+        }
+    }
+}

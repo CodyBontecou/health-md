@@ -1,0 +1,26 @@
+// Registry ownership stays in Rust during coexistence. Never regenerate oracle expectations.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+const root = new URL('../../../', import.meta.url);
+const inventories = [
+  ['metric-registry-pre-v8-c77024b.json', 'b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b'],
+  ['metric-registry-v1.json', '56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99'],
+  ['metric-registry-v2.json', '709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78'],
+  ['metric-registry-v3.json', '0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337'],
+];
+function emit(path, content) {
+  const dest = new URL('../src/generated/' + path, import.meta.url);
+  if (process.argv.includes('--check')) {
+    if (readFileSync(dest, 'utf8') !== content) throw Error('generated asset drift: ' + path);
+  } else { mkdirSync(new URL('.', dest), { recursive: true }); writeFileSync(dest, content); }
+}
+const documents = inventories.map(([name, sha256]) => {
+  const bytes = readFileSync(new URL('packages/healthmd-core-rust/crates/healthmd-core/registry/' + name, root));
+  if (createHash('sha256').update(bytes).digest('hex') !== sha256) throw Error('registry authority drift');
+  return { sha256, document: JSON.parse(bytes) };
+});
+emit('registry.ts', '// Generated from retained immutable Rust inventories; scripts/generate.mjs.\nexport const inventories = ' + JSON.stringify(documents) + ';\n');
+const catalog = readFileSync(new URL('apps/cli/crates/healthmd-mcp/assets/mcp-tools-v1.json', root));
+if (createHash('sha256').update(catalog).digest('hex') !== '31377cf8ac0494d8410a2bd9cf69be0c65d1f0394517730e960f0f9a9016f52d') throw Error('catalog authority drift');
+emit('direct-catalog.ts', '// Generated from the incumbent packaged MCP catalog.\nexport const directCatalog = ' + JSON.stringify(JSON.parse(catalog)) + ';\n');
