@@ -139,3 +139,28 @@ val packageDailyShadowRuntimeFixture = tasks.register("packageDailyShadowRuntime
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(packageDailyShadowRuntimeFixture)
 }
+
+// Separately selectable API probe. Packaging does not authorize running the expanded corpus.
+val apiShadowFixture = rootProject.layout.projectDirectory.file(
+    "../../packages/healthmd-typescript/tests/fixtures/android-frozen-api-native-capture-v1.json",
+)
+val apiShadowTestAssets = layout.buildDirectory.dir("generated/api-shadow-runtime-test-assets")
+android.sourceSets.getByName("androidTest").assets.srcDir(apiShadowTestAssets)
+val packageApiShadowRuntimeFixture = tasks.register("packageApiShadowRuntimeFixture") {
+    inputs.file(apiShadowFixture)
+    outputs.dir(apiShadowTestAssets)
+    doLast {
+        val bytes = apiShadowFixture.asFile.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        check(bytes.size == 138816 && digest == "421c6615663835913c19bd7c057bdfd96877632e787c563c92bf3b560de2657e") {
+            "Immutable native API capture fixture changed"
+        }
+        val destination = apiShadowTestAssets.get().file("android-frozen-api-native-capture-v1.json").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(bytes)
+    }
+}
+tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
+    dependsOn(packageApiShadowRuntimeFixture)
+}

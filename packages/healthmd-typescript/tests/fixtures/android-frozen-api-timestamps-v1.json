@@ -1,0 +1,420 @@
+{
+  "schema": "healthmd.migration_api_config_characterization",
+  "schema_version": 1,
+  "kind": "Public Rust clock validation plus complete two-artifact plans for every accepted clock; original default-false BMI input family",
+  "baseline_commit": "d8c7376e2742c5daaea8e6844d3c6a7a30922b34",
+  "oracle_provenance": ".pi/rn-migration/M2/api-native-capture/oracle-provenance.json",
+  "binary_sha256": "999ff75bb114aeaf96884ae96f03041d7990b60ae44a3cd51dfd7b6e7fcc114c",
+  "source_policy": "Chrono0.4.45 locked; exact original request copied, only exported_at replaced and steps truncated after render_open",
+  "cases": [
+    {
+      "exported_at": "2026-03-16T00:00:00Z",
+      "request_sha256": "a79822b6a6384f26d39c7c606b8287beac4e46a60af20801dee874e333bcee2b",
+      "response_sha256": "a1bb54a190145911da17f77683e1a31d7cf64dd6949bbea1ddbad6b1b772b600",
+      "result": {
+        "ok": true
+      },
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"},{\"artifact_id\":\"1af2680e98fe5b19e6bae25d20251e0d706e02980ad06dff80639645b3345fa1\",\"relative_path\":\"api/migration-steps-body-bmi-request-0000.json\",\"media_type\":\"application/json\",\"write_mode\":\"api_post\",\"content_base64\":\"ewogICAgInNjaGVtYSI6ICJoZWFsdGhtZC5hcGlfZXhwb3J0IiwKICAgICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYSI6ICJoZWFsdGhtZC5oZWFsdGhfZGF0YSIsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYV92ZXJzaW9uIjogNCwKICAgICJleHBvcnRlZF9hdCI6ICIyMDI2LTAzLTE2VDAwOjAwOjAwWiIsCiAgICAic291cmNlIjogImFuZHJvaWQiLAogICAgImRhdGVfcmFuZ2UiOiB7CiAgICAgICAgInN0YXJ0IjogIjIwMjYtMDMtMTUiLAogICAgICAgICJlbmQiOiAiMjAyNi0wMy0xNSIKICAgIH0sCiAgICAicmVjb3JkX2NvdW50IjogMSwKICAgICJyZWNvcmRzIjogWwogICAgICAgIHsKICAgICAgICAgICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAgICAgICAgICJ0eXBlIjogImhlYWx0aC1kYXRhIiwKICAgICAgICAgICAgImFjdGl2aXR5IjogewogICAgICAgICAgICAgICAgInN0ZXBzIjogMTIzNAogICAgICAgICAgICB9LAogICAgICAgICAgICAiYm9keSI6IHsKICAgICAgICAgICAgICAgICJ3ZWlnaHQiOiA4MS4wLAogICAgICAgICAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAgICAgICAgICJibWkiOiAyNS4wCiAgICAgICAgICAgIH0sCiAgICAgICAgICAgICJzY2hlbWEiOiAiaGVhbHRobWQuaGVhbHRoX2RhdGEiLAogICAgICAgICAgICAic2NoZW1hX3ZlcnNpb24iOiA0LAogICAgICAgICAgICAidGltZV9jb250ZXh0IjogewogICAgICAgICAgICAgICAgImNhbGVuZGFyX3RpbWV6b25lIjogIlVUQyIsCiAgICAgICAgICAgICAgICAidGltZXN0YW1wX3RpbWV6b25lIjogIlVUQyIKICAgICAgICAgICAgfSwKICAgICAgICAgICAgInVuaXRfc3lzdGVtIjogIm1ldHJpYyIsCiAgICAgICAgICAgICJ1bml0cyI6IHsKICAgICAgICAgICAgICAgICJibWkiOiAidW5pdGxlc3MiLAogICAgICAgICAgICAgICAgImhlaWdodF9tIjogImNtIiwKICAgICAgICAgICAgICAgICJzdGVwcyI6ICJjb3VudCIsCiAgICAgICAgICAgICAgICAid2VpZ2h0X2tnIjogImtnIgogICAgICAgICAgICB9CiAgICAgICAgfQogICAgXSwKICAgICJmYWlsZWRfZGF0ZV9kZXRhaWxzIjogW10KfQ==\",\"byte_count\":1096,\"sha256\":\"1ec39a413caeed60bf2b2a9c9a72e770afeec3f15d795a02027f77aef549389a\"}],\"total_byte_count\":1309}",
+      "full_request_sha256": "e7ae103d6250031871b4d61e2d72e60acef27d40412305b410d6c7145078fd87",
+      "full_response_sha256": "651ada4445801bccea6c9cf602c82f8a4b7df24b11b2b2ba18e8e377c3041bf7"
+    },
+    {
+      "exported_at": "2026-03-16t00:00:00z",
+      "request_sha256": "3047be6fab0926fccb7d5d86f8395750ff9efac0514092bed77cd0eb55633e30",
+      "response_sha256": "a1bb54a190145911da17f77683e1a31d7cf64dd6949bbea1ddbad6b1b772b600",
+      "result": {
+        "ok": true
+      },
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"},{\"artifact_id\":\"40621b8c369954e753c03a9731c3c614de5ccab4dd03da3c4584ae59db6a95fd\",\"relative_path\":\"api/migration-steps-body-bmi-request-0000.json\",\"media_type\":\"application/json\",\"write_mode\":\"api_post\",\"content_base64\":\"ewogICAgInNjaGVtYSI6ICJoZWFsdGhtZC5hcGlfZXhwb3J0IiwKICAgICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYSI6ICJoZWFsdGhtZC5oZWFsdGhfZGF0YSIsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYV92ZXJzaW9uIjogNCwKICAgICJleHBvcnRlZF9hdCI6ICIyMDI2LTAzLTE2dDAwOjAwOjAweiIsCiAgICAic291cmNlIjogImFuZHJvaWQiLAogICAgImRhdGVfcmFuZ2UiOiB7CiAgICAgICAgInN0YXJ0IjogIjIwMjYtMDMtMTUiLAogICAgICAgICJlbmQiOiAiMjAyNi0wMy0xNSIKICAgIH0sCiAgICAicmVjb3JkX2NvdW50IjogMSwKICAgICJyZWNvcmRzIjogWwogICAgICAgIHsKICAgICAgICAgICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAgICAgICAgICJ0eXBlIjogImhlYWx0aC1kYXRhIiwKICAgICAgICAgICAgImFjdGl2aXR5IjogewogICAgICAgICAgICAgICAgInN0ZXBzIjogMTIzNAogICAgICAgICAgICB9LAogICAgICAgICAgICAiYm9keSI6IHsKICAgICAgICAgICAgICAgICJ3ZWlnaHQiOiA4MS4wLAogICAgICAgICAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAgICAgICAgICJibWkiOiAyNS4wCiAgICAgICAgICAgIH0sCiAgICAgICAgICAgICJzY2hlbWEiOiAiaGVhbHRobWQuaGVhbHRoX2RhdGEiLAogICAgICAgICAgICAic2NoZW1hX3ZlcnNpb24iOiA0LAogICAgICAgICAgICAidGltZV9jb250ZXh0IjogewogICAgICAgICAgICAgICAgImNhbGVuZGFyX3RpbWV6b25lIjogIlVUQyIsCiAgICAgICAgICAgICAgICAidGltZXN0YW1wX3RpbWV6b25lIjogIlVUQyIKICAgICAgICAgICAgfSwKICAgICAgICAgICAgInVuaXRfc3lzdGVtIjogIm1ldHJpYyIsCiAgICAgICAgICAgICJ1bml0cyI6IHsKICAgICAgICAgICAgICAgICJibWkiOiAidW5pdGxlc3MiLAogICAgICAgICAgICAgICAgImhlaWdodF9tIjogImNtIiwKICAgICAgICAgICAgICAgICJzdGVwcyI6ICJjb3VudCIsCiAgICAgICAgICAgICAgICAid2VpZ2h0X2tnIjogImtnIgogICAgICAgICAgICB9CiAgICAgICAgfQogICAgXSwKICAgICJmYWlsZWRfZGF0ZV9kZXRhaWxzIjogW10KfQ==\",\"byte_count\":1096,\"sha256\":\"f282f399ab4a2a3415834e5248ae11d988c129978139185dfd55308a08c4db45\"}],\"total_byte_count\":1309}",
+      "full_request_sha256": "f12fd79ca21d167308727293cbe66b0f7cd5daf57619294521d01d5ab0228058",
+      "full_response_sha256": "ab1f3676561955f1a880346bbea0b9bcdcb0e9e020bbe528119406ef25627009"
+    },
+    {
+      "exported_at": "2026-03-16 00:00:00Z",
+      "request_sha256": "adfd7c97ba06338d4596098a89f3c2dc041fecec318041d1a727e25f8ea760d2",
+      "response_sha256": "a1bb54a190145911da17f77683e1a31d7cf64dd6949bbea1ddbad6b1b772b600",
+      "result": {
+        "ok": true
+      },
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"},{\"artifact_id\":\"3321914f3cd90886cf6ead279ee6ddac7958991b5676bbdc1217d68bbffe5aee\",\"relative_path\":\"api/migration-steps-body-bmi-request-0000.json\",\"media_type\":\"application/json\",\"write_mode\":\"api_post\",\"content_base64\":\"ewogICAgInNjaGVtYSI6ICJoZWFsdGhtZC5hcGlfZXhwb3J0IiwKICAgICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYSI6ICJoZWFsdGhtZC5oZWFsdGhfZGF0YSIsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYV92ZXJzaW9uIjogNCwKICAgICJleHBvcnRlZF9hdCI6ICIyMDI2LTAzLTE2IDAwOjAwOjAwWiIsCiAgICAic291cmNlIjogImFuZHJvaWQiLAogICAgImRhdGVfcmFuZ2UiOiB7CiAgICAgICAgInN0YXJ0IjogIjIwMjYtMDMtMTUiLAogICAgICAgICJlbmQiOiAiMjAyNi0wMy0xNSIKICAgIH0sCiAgICAicmVjb3JkX2NvdW50IjogMSwKICAgICJyZWNvcmRzIjogWwogICAgICAgIHsKICAgICAgICAgICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAgICAgICAgICJ0eXBlIjogImhlYWx0aC1kYXRhIiwKICAgICAgICAgICAgImFjdGl2aXR5IjogewogICAgICAgICAgICAgICAgInN0ZXBzIjogMTIzNAogICAgICAgICAgICB9LAogICAgICAgICAgICAiYm9keSI6IHsKICAgICAgICAgICAgICAgICJ3ZWlnaHQiOiA4MS4wLAogICAgICAgICAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAgICAgICAgICJibWkiOiAyNS4wCiAgICAgICAgICAgIH0sCiAgICAgICAgICAgICJzY2hlbWEiOiAiaGVhbHRobWQuaGVhbHRoX2RhdGEiLAogICAgICAgICAgICAic2NoZW1hX3ZlcnNpb24iOiA0LAogICAgICAgICAgICAidGltZV9jb250ZXh0IjogewogICAgICAgICAgICAgICAgImNhbGVuZGFyX3RpbWV6b25lIjogIlVUQyIsCiAgICAgICAgICAgICAgICAidGltZXN0YW1wX3RpbWV6b25lIjogIlVUQyIKICAgICAgICAgICAgfSwKICAgICAgICAgICAgInVuaXRfc3lzdGVtIjogIm1ldHJpYyIsCiAgICAgICAgICAgICJ1bml0cyI6IHsKICAgICAgICAgICAgICAgICJibWkiOiAidW5pdGxlc3MiLAogICAgICAgICAgICAgICAgImhlaWdodF9tIjogImNtIiwKICAgICAgICAgICAgICAgICJzdGVwcyI6ICJjb3VudCIsCiAgICAgICAgICAgICAgICAid2VpZ2h0X2tnIjogImtnIgogICAgICAgICAgICB9CiAgICAgICAgfQogICAgXSwKICAgICJmYWlsZWRfZGF0ZV9kZXRhaWxzIjogW10KfQ==\",\"byte_count\":1096,\"sha256\":\"390de5c4f6168faef9ef88daa24098f8a294ca209c73a4d62d9ee0f7e31a1e77\"}],\"total_byte_count\":1309}",
+      "full_request_sha256": "432cd5c2218bd364d991cb637b74f632d24c77432e98f8fd2086c4ef2c7a9c33",
+      "full_response_sha256": "e4f7a69bfc8bfee9bacbf9c034fe20b545df8701448d29e3e1a2a7c4f688055b"
+    },
+    {
+      "exported_at": "2026-03-16T00:00:00.123456789Z",
+      "request_sha256": "ec710f88bffb27d8839d3cc8a2c76208d9a303a2b19ec391e882afd40b89ecbb",
+      "response_sha256": "a1bb54a190145911da17f77683e1a31d7cf64dd6949bbea1ddbad6b1b772b600",
+      "result": {
+        "ok": true
+      },
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"},{\"artifact_id\":\"c6794a1b8dfe2ab9a8a58dc9d7a0e15b792f613f00942d6579c2406a5bd7d83b\",\"relative_path\":\"api/migration-steps-body-bmi-request-0000.json\",\"media_type\":\"application/json\",\"write_mode\":\"api_post\",\"content_base64\":\"ewogICAgInNjaGVtYSI6ICJoZWFsdGhtZC5hcGlfZXhwb3J0IiwKICAgICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYSI6ICJoZWFsdGhtZC5oZWFsdGhfZGF0YSIsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYV92ZXJzaW9uIjogNCwKICAgICJleHBvcnRlZF9hdCI6ICIyMDI2LTAzLTE2VDAwOjAwOjAwLjEyMzQ1Njc4OVoiLAogICAgInNvdXJjZSI6ICJhbmRyb2lkIiwKICAgICJkYXRlX3JhbmdlIjogewogICAgICAgICJzdGFydCI6ICIyMDI2LTAzLTE1IiwKICAgICAgICAiZW5kIjogIjIwMjYtMDMtMTUiCiAgICB9LAogICAgInJlY29yZF9jb3VudCI6IDEsCiAgICAicmVjb3JkcyI6IFsKICAgICAgICB7CiAgICAgICAgICAgICJkYXRlIjogIjIwMjYtMDMtMTUiLAogICAgICAgICAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAgICAgICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAgICAgICAgICJzdGVwcyI6IDEyMzQKICAgICAgICAgICAgfSwKICAgICAgICAgICAgImJvZHkiOiB7CiAgICAgICAgICAgICAgICAid2VpZ2h0IjogODEuMCwKICAgICAgICAgICAgICAgICJoZWlnaHQiOiAxLjgsCiAgICAgICAgICAgICAgICAiYm1pIjogMjUuMAogICAgICAgICAgICB9LAogICAgICAgICAgICAic2NoZW1hIjogImhlYWx0aG1kLmhlYWx0aF9kYXRhIiwKICAgICAgICAgICAgInNjaGVtYV92ZXJzaW9uIjogNCwKICAgICAgICAgICAgInRpbWVfY29udGV4dCI6IHsKICAgICAgICAgICAgICAgICJjYWxlbmRhcl90aW1lem9uZSI6ICJVVEMiLAogICAgICAgICAgICAgICAgInRpbWVzdGFtcF90aW1lem9uZSI6ICJVVEMiCiAgICAgICAgICAgIH0sCiAgICAgICAgICAgICJ1bml0X3N5c3RlbSI6ICJtZXRyaWMiLAogICAgICAgICAgICAidW5pdHMiOiB7CiAgICAgICAgICAgICAgICAiYm1pIjogInVuaXRsZXNzIiwKICAgICAgICAgICAgICAgICJoZWlnaHRfbSI6ICJjbSIsCiAgICAgICAgICAgICAgICAic3RlcHMiOiAiY291bnQiLAogICAgICAgICAgICAgICAgIndlaWdodF9rZyI6ICJrZyIKICAgICAgICAgICAgfQogICAgICAgIH0KICAgIF0sCiAgICAiZmFpbGVkX2RhdGVfZGV0YWlscyI6IFtdCn0=\",\"byte_count\":1106,\"sha256\":\"35a8604f26208664810fefa1ffceb3b631e4b8c2d27eeef1b7e7cd4d55bc440c\"}],\"total_byte_count\":1319}",
+      "full_request_sha256": "3a0b01142e57b31dbc4d7c06d2d405b5d81dbaf9e0c2a911f9a06d32fd8ea0a5",
+      "full_response_sha256": "1486e095925326f05d5323fa18d07c4e9ee113e8b7499a94228196d76a727e50"
+    },
+    {
+      "exported_at": "2026-03-16T00:00:00.123456789012345Z",
+      "request_sha256": "3632fdab9450a71d5d5f3b2e2db9337d444fa2c360468fb51bdd22c16191a12e",
+      "response_sha256": "a1bb54a190145911da17f77683e1a31d7cf64dd6949bbea1ddbad6b1b772b600",
+      "result": {
+        "ok": true
+      },
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"},{\"artifact_id\":\"0f4483d2053174d9be86253c0b6936603afd44b3ffc4cc7b6251b7f7a1410421\",\"relative_path\":\"api/migration-steps-body-bmi-request-0000.json\",\"media_type\":\"application/json\",\"write_mode\":\"api_post\",\"content_base64\":\"ewogICAgInNjaGVtYSI6ICJoZWFsdGhtZC5hcGlfZXhwb3J0IiwKICAgICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYSI6ICJoZWFsdGhtZC5oZWFsdGhfZGF0YSIsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYV92ZXJzaW9uIjogNCwKICAgICJleHBvcnRlZF9hdCI6ICIyMDI2LTAzLTE2VDAwOjAwOjAwLjEyMzQ1Njc4OTAxMjM0NVoiLAogICAgInNvdXJjZSI6ICJhbmRyb2lkIiwKICAgICJkYXRlX3JhbmdlIjogewogICAgICAgICJzdGFydCI6ICIyMDI2LTAzLTE1IiwKICAgICAgICAiZW5kIjogIjIwMjYtMDMtMTUiCiAgICB9LAogICAgInJlY29yZF9jb3VudCI6IDEsCiAgICAicmVjb3JkcyI6IFsKICAgICAgICB7CiAgICAgICAgICAgICJkYXRlIjogIjIwMjYtMDMtMTUiLAogICAgICAgICAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAgICAgICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAgICAgICAgICJzdGVwcyI6IDEyMzQKICAgICAgICAgICAgfSwKICAgICAgICAgICAgImJvZHkiOiB7CiAgICAgICAgICAgICAgICAid2VpZ2h0IjogODEuMCwKICAgICAgICAgICAgICAgICJoZWlnaHQiOiAxLjgsCiAgICAgICAgICAgICAgICAiYm1pIjogMjUuMAogICAgICAgICAgICB9LAogICAgICAgICAgICAic2NoZW1hIjogImhlYWx0aG1kLmhlYWx0aF9kYXRhIiwKICAgICAgICAgICAgInNjaGVtYV92ZXJzaW9uIjogNCwKICAgICAgICAgICAgInRpbWVfY29udGV4dCI6IHsKICAgICAgICAgICAgICAgICJjYWxlbmRhcl90aW1lem9uZSI6ICJVVEMiLAogICAgICAgICAgICAgICAgInRpbWVzdGFtcF90aW1lem9uZSI6ICJVVEMiCiAgICAgICAgICAgIH0sCiAgICAgICAgICAgICJ1bml0X3N5c3RlbSI6ICJtZXRyaWMiLAogICAgICAgICAgICAidW5pdHMiOiB7CiAgICAgICAgICAgICAgICAiYm1pIjogInVuaXRsZXNzIiwKICAgICAgICAgICAgICAgICJoZWlnaHRfbSI6ICJjbSIsCiAgICAgICAgICAgICAgICAic3RlcHMiOiAiY291bnQiLAogICAgICAgICAgICAgICAgIndlaWdodF9rZyI6ICJrZyIKICAgICAgICAgICAgfQogICAgICAgIH0KICAgIF0sCiAgICAiZmFpbGVkX2RhdGVfZGV0YWlscyI6IFtdCn0=\",\"byte_count\":1112,\"sha256\":\"57e607a6bd7e9d3299d64224c1065c7062709e1e8df360b182d4f118aefdaa6c\"}],\"total_byte_count\":1325}",
+      "full_request_sha256": "c42e71d89145f9f4c7eb8884e8d95245575cafc67ac1196adfa6cc4ed14f5de5",
+      "full_response_sha256": "25072950e09566778028d7ff09c339b834e7bbe5dcb1a6a75867d7351e69d09e"
+    },
+    {
+      "exported_at": "2026-03-16T00:00:00.Z",
+      "request_sha256": "dbc809318de0989954976b89647d1e22930a6dcdd10fb305ac5f40d328e1256c",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2026-03-16T00:00:60Z",
+      "request_sha256": "7ecac3dfae2f2359499887b84fd9991dd59c71e3365c2b40a1e05130d69a5706",
+      "response_sha256": "a1bb54a190145911da17f77683e1a31d7cf64dd6949bbea1ddbad6b1b772b600",
+      "result": {
+        "ok": true
+      },
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"},{\"artifact_id\":\"569046ded6bc90547d63c8ebaa2c1b21c7f4938790f1fe140497385994237093\",\"relative_path\":\"api/migration-steps-body-bmi-request-0000.json\",\"media_type\":\"application/json\",\"write_mode\":\"api_post\",\"content_base64\":\"ewogICAgInNjaGVtYSI6ICJoZWFsdGhtZC5hcGlfZXhwb3J0IiwKICAgICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYSI6ICJoZWFsdGhtZC5oZWFsdGhfZGF0YSIsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYV92ZXJzaW9uIjogNCwKICAgICJleHBvcnRlZF9hdCI6ICIyMDI2LTAzLTE2VDAwOjAwOjYwWiIsCiAgICAic291cmNlIjogImFuZHJvaWQiLAogICAgImRhdGVfcmFuZ2UiOiB7CiAgICAgICAgInN0YXJ0IjogIjIwMjYtMDMtMTUiLAogICAgICAgICJlbmQiOiAiMjAyNi0wMy0xNSIKICAgIH0sCiAgICAicmVjb3JkX2NvdW50IjogMSwKICAgICJyZWNvcmRzIjogWwogICAgICAgIHsKICAgICAgICAgICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAgICAgICAgICJ0eXBlIjogImhlYWx0aC1kYXRhIiwKICAgICAgICAgICAgImFjdGl2aXR5IjogewogICAgICAgICAgICAgICAgInN0ZXBzIjogMTIzNAogICAgICAgICAgICB9LAogICAgICAgICAgICAiYm9keSI6IHsKICAgICAgICAgICAgICAgICJ3ZWlnaHQiOiA4MS4wLAogICAgICAgICAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAgICAgICAgICJibWkiOiAyNS4wCiAgICAgICAgICAgIH0sCiAgICAgICAgICAgICJzY2hlbWEiOiAiaGVhbHRobWQuaGVhbHRoX2RhdGEiLAogICAgICAgICAgICAic2NoZW1hX3ZlcnNpb24iOiA0LAogICAgICAgICAgICAidGltZV9jb250ZXh0IjogewogICAgICAgICAgICAgICAgImNhbGVuZGFyX3RpbWV6b25lIjogIlVUQyIsCiAgICAgICAgICAgICAgICAidGltZXN0YW1wX3RpbWV6b25lIjogIlVUQyIKICAgICAgICAgICAgfSwKICAgICAgICAgICAgInVuaXRfc3lzdGVtIjogIm1ldHJpYyIsCiAgICAgICAgICAgICJ1bml0cyI6IHsKICAgICAgICAgICAgICAgICJibWkiOiAidW5pdGxlc3MiLAogICAgICAgICAgICAgICAgImhlaWdodF9tIjogImNtIiwKICAgICAgICAgICAgICAgICJzdGVwcyI6ICJjb3VudCIsCiAgICAgICAgICAgICAgICAid2VpZ2h0X2tnIjogImtnIgogICAgICAgICAgICB9CiAgICAgICAgfQogICAgXSwKICAgICJmYWlsZWRfZGF0ZV9kZXRhaWxzIjogW10KfQ==\",\"byte_count\":1096,\"sha256\":\"2de4d6bb7bb08b1298ab4e2043dba8f1d41b61a6cce632a94bf3c55b282e2e3e\"}],\"total_byte_count\":1309}",
+      "full_request_sha256": "84503736fee942569110afdae7ca9e8d29f576d044a159d0eef300882eb68a8e",
+      "full_response_sha256": "ab244f64de13786aa2c755b544702bfe59ea8b9cb43893ba891ffbafdf017cf8"
+    },
+    {
+      "exported_at": "2026-03-16T00:00:61Z",
+      "request_sha256": "7aa3d081951ea406c628ccb6bb73828f267023807ca76c9b5050b9a8f585aa0f",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2026-03-16T00:00:00+23:59",
+      "request_sha256": "843869c12318bf8a39ee2d69823ee5d8709179081a81e4db1012a574bf04a6bb",
+      "response_sha256": "a1bb54a190145911da17f77683e1a31d7cf64dd6949bbea1ddbad6b1b772b600",
+      "result": {
+        "ok": true
+      },
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"},{\"artifact_id\":\"b69f30bae1d690baf34766afcd19a92f21677e309debee7087fe4ca1bdbaebcf\",\"relative_path\":\"api/migration-steps-body-bmi-request-0000.json\",\"media_type\":\"application/json\",\"write_mode\":\"api_post\",\"content_base64\":\"ewogICAgInNjaGVtYSI6ICJoZWFsdGhtZC5hcGlfZXhwb3J0IiwKICAgICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYSI6ICJoZWFsdGhtZC5oZWFsdGhfZGF0YSIsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYV92ZXJzaW9uIjogNCwKICAgICJleHBvcnRlZF9hdCI6ICIyMDI2LTAzLTE2VDAwOjAwOjAwKzIzOjU5IiwKICAgICJzb3VyY2UiOiAiYW5kcm9pZCIsCiAgICAiZGF0ZV9yYW5nZSI6IHsKICAgICAgICAic3RhcnQiOiAiMjAyNi0wMy0xNSIsCiAgICAgICAgImVuZCI6ICIyMDI2LTAzLTE1IgogICAgfSwKICAgICJyZWNvcmRfY291bnQiOiAxLAogICAgInJlY29yZHMiOiBbCiAgICAgICAgewogICAgICAgICAgICAiZGF0ZSI6ICIyMDI2LTAzLTE1IiwKICAgICAgICAgICAgInR5cGUiOiAiaGVhbHRoLWRhdGEiLAogICAgICAgICAgICAiYWN0aXZpdHkiOiB7CiAgICAgICAgICAgICAgICAic3RlcHMiOiAxMjM0CiAgICAgICAgICAgIH0sCiAgICAgICAgICAgICJib2R5IjogewogICAgICAgICAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgICAgICAgICAiaGVpZ2h0IjogMS44LAogICAgICAgICAgICAgICAgImJtaSI6IDI1LjAKICAgICAgICAgICAgfSwKICAgICAgICAgICAgInNjaGVtYSI6ICJoZWFsdGhtZC5oZWFsdGhfZGF0YSIsCiAgICAgICAgICAgICJzY2hlbWFfdmVyc2lvbiI6IDQsCiAgICAgICAgICAgICJ0aW1lX2NvbnRleHQiOiB7CiAgICAgICAgICAgICAgICAiY2FsZW5kYXJfdGltZXpvbmUiOiAiVVRDIiwKICAgICAgICAgICAgICAgICJ0aW1lc3RhbXBfdGltZXpvbmUiOiAiVVRDIgogICAgICAgICAgICB9LAogICAgICAgICAgICAidW5pdF9zeXN0ZW0iOiAibWV0cmljIiwKICAgICAgICAgICAgInVuaXRzIjogewogICAgICAgICAgICAgICAgImJtaSI6ICJ1bml0bGVzcyIsCiAgICAgICAgICAgICAgICAiaGVpZ2h0X20iOiAiY20iLAogICAgICAgICAgICAgICAgInN0ZXBzIjogImNvdW50IiwKICAgICAgICAgICAgICAgICJ3ZWlnaHRfa2ciOiAia2ciCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICBdLAogICAgImZhaWxlZF9kYXRlX2RldGFpbHMiOiBbXQp9\",\"byte_count\":1101,\"sha256\":\"e53185d530bf11b3341b652047bd0de32bbf927305470fc1cc7d2ae509b0366a\"}],\"total_byte_count\":1314}",
+      "full_request_sha256": "0666c0151e25a907b7abd915da2e3aa19f6dcf1e2a5c080067134f515389d5db",
+      "full_response_sha256": "2c4974c354d7d903a0dae173452082bb0dd3e069c888b6c428a85023885df906"
+    },
+    {
+      "exported_at": "2026-03-16T00:00:00-23:59",
+      "request_sha256": "3c8c3cfa4c47b1a8e947534f9793643952b7ebb80ec8bf5f66d01fb741e0febb",
+      "response_sha256": "a1bb54a190145911da17f77683e1a31d7cf64dd6949bbea1ddbad6b1b772b600",
+      "result": {
+        "ok": true
+      },
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"},{\"artifact_id\":\"66f48f5503996721bb916b0b5ebc53b279cd1a07036efe52d98af7e09e2c91ae\",\"relative_path\":\"api/migration-steps-body-bmi-request-0000.json\",\"media_type\":\"application/json\",\"write_mode\":\"api_post\",\"content_base64\":\"ewogICAgInNjaGVtYSI6ICJoZWFsdGhtZC5hcGlfZXhwb3J0IiwKICAgICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYSI6ICJoZWFsdGhtZC5oZWFsdGhfZGF0YSIsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYV92ZXJzaW9uIjogNCwKICAgICJleHBvcnRlZF9hdCI6ICIyMDI2LTAzLTE2VDAwOjAwOjAwLTIzOjU5IiwKICAgICJzb3VyY2UiOiAiYW5kcm9pZCIsCiAgICAiZGF0ZV9yYW5nZSI6IHsKICAgICAgICAic3RhcnQiOiAiMjAyNi0wMy0xNSIsCiAgICAgICAgImVuZCI6ICIyMDI2LTAzLTE1IgogICAgfSwKICAgICJyZWNvcmRfY291bnQiOiAxLAogICAgInJlY29yZHMiOiBbCiAgICAgICAgewogICAgICAgICAgICAiZGF0ZSI6ICIyMDI2LTAzLTE1IiwKICAgICAgICAgICAgInR5cGUiOiAiaGVhbHRoLWRhdGEiLAogICAgICAgICAgICAiYWN0aXZpdHkiOiB7CiAgICAgICAgICAgICAgICAic3RlcHMiOiAxMjM0CiAgICAgICAgICAgIH0sCiAgICAgICAgICAgICJib2R5IjogewogICAgICAgICAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgICAgICAgICAiaGVpZ2h0IjogMS44LAogICAgICAgICAgICAgICAgImJtaSI6IDI1LjAKICAgICAgICAgICAgfSwKICAgICAgICAgICAgInNjaGVtYSI6ICJoZWFsdGhtZC5oZWFsdGhfZGF0YSIsCiAgICAgICAgICAgICJzY2hlbWFfdmVyc2lvbiI6IDQsCiAgICAgICAgICAgICJ0aW1lX2NvbnRleHQiOiB7CiAgICAgICAgICAgICAgICAiY2FsZW5kYXJfdGltZXpvbmUiOiAiVVRDIiwKICAgICAgICAgICAgICAgICJ0aW1lc3RhbXBfdGltZXpvbmUiOiAiVVRDIgogICAgICAgICAgICB9LAogICAgICAgICAgICAidW5pdF9zeXN0ZW0iOiAibWV0cmljIiwKICAgICAgICAgICAgInVuaXRzIjogewogICAgICAgICAgICAgICAgImJtaSI6ICJ1bml0bGVzcyIsCiAgICAgICAgICAgICAgICAiaGVpZ2h0X20iOiAiY20iLAogICAgICAgICAgICAgICAgInN0ZXBzIjogImNvdW50IiwKICAgICAgICAgICAgICAgICJ3ZWlnaHRfa2ciOiAia2ciCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICBdLAogICAgImZhaWxlZF9kYXRlX2RldGFpbHMiOiBbXQp9\",\"byte_count\":1101,\"sha256\":\"bfe6408aca3913f5c3499c73e6bab43ee732296828ffbe67a297d688ad6e6c3d\"}],\"total_byte_count\":1314}",
+      "full_request_sha256": "3cedef7a872df4310d895653ced5bd3be52950b4fd68202d1f3c302c2bf7a33c",
+      "full_response_sha256": "94176b5ce2f801d4f5d00be56e7b468507ac43c16434f83d7ecccd8ee5ff5bc9"
+    },
+    {
+      "exported_at": "2026-03-16T00:00:00+24:00",
+      "request_sha256": "295dc4d34fbe6e252ea7f2a08e37317409e8ba08d4305a0b807ef631c58a091e",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2026-03-16T00:00:00+00:60",
+      "request_sha256": "864221395b8195b43c3abe422cd269ec0b313c3124df19f17ceeca27c732c4e8",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2026-03-16T00:00:00-00:00",
+      "request_sha256": "5069e849db1817d53fd3a3c6ec2994a6f633c1c733a733302dc3fce70c3e1400",
+      "response_sha256": "a1bb54a190145911da17f77683e1a31d7cf64dd6949bbea1ddbad6b1b772b600",
+      "result": {
+        "ok": true
+      },
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"},{\"artifact_id\":\"1cf8283b4ca2ff44ba1aa1226d0c47b6764c67d3b96bdc2a00afb70f2d75449e\",\"relative_path\":\"api/migration-steps-body-bmi-request-0000.json\",\"media_type\":\"application/json\",\"write_mode\":\"api_post\",\"content_base64\":\"ewogICAgInNjaGVtYSI6ICJoZWFsdGhtZC5hcGlfZXhwb3J0IiwKICAgICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYSI6ICJoZWFsdGhtZC5oZWFsdGhfZGF0YSIsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYV92ZXJzaW9uIjogNCwKICAgICJleHBvcnRlZF9hdCI6ICIyMDI2LTAzLTE2VDAwOjAwOjAwLTAwOjAwIiwKICAgICJzb3VyY2UiOiAiYW5kcm9pZCIsCiAgICAiZGF0ZV9yYW5nZSI6IHsKICAgICAgICAic3RhcnQiOiAiMjAyNi0wMy0xNSIsCiAgICAgICAgImVuZCI6ICIyMDI2LTAzLTE1IgogICAgfSwKICAgICJyZWNvcmRfY291bnQiOiAxLAogICAgInJlY29yZHMiOiBbCiAgICAgICAgewogICAgICAgICAgICAiZGF0ZSI6ICIyMDI2LTAzLTE1IiwKICAgICAgICAgICAgInR5cGUiOiAiaGVhbHRoLWRhdGEiLAogICAgICAgICAgICAiYWN0aXZpdHkiOiB7CiAgICAgICAgICAgICAgICAic3RlcHMiOiAxMjM0CiAgICAgICAgICAgIH0sCiAgICAgICAgICAgICJib2R5IjogewogICAgICAgICAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgICAgICAgICAiaGVpZ2h0IjogMS44LAogICAgICAgICAgICAgICAgImJtaSI6IDI1LjAKICAgICAgICAgICAgfSwKICAgICAgICAgICAgInNjaGVtYSI6ICJoZWFsdGhtZC5oZWFsdGhfZGF0YSIsCiAgICAgICAgICAgICJzY2hlbWFfdmVyc2lvbiI6IDQsCiAgICAgICAgICAgICJ0aW1lX2NvbnRleHQiOiB7CiAgICAgICAgICAgICAgICAiY2FsZW5kYXJfdGltZXpvbmUiOiAiVVRDIiwKICAgICAgICAgICAgICAgICJ0aW1lc3RhbXBfdGltZXpvbmUiOiAiVVRDIgogICAgICAgICAgICB9LAogICAgICAgICAgICAidW5pdF9zeXN0ZW0iOiAibWV0cmljIiwKICAgICAgICAgICAgInVuaXRzIjogewogICAgICAgICAgICAgICAgImJtaSI6ICJ1bml0bGVzcyIsCiAgICAgICAgICAgICAgICAiaGVpZ2h0X20iOiAiY20iLAogICAgICAgICAgICAgICAgInN0ZXBzIjogImNvdW50IiwKICAgICAgICAgICAgICAgICJ3ZWlnaHRfa2ciOiAia2ciCiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICBdLAogICAgImZhaWxlZF9kYXRlX2RldGFpbHMiOiBbXQp9\",\"byte_count\":1101,\"sha256\":\"1b8f0ac334a8c12dabcbe65219eb95344def6be29e78a8a31b468312e191db86\"}],\"total_byte_count\":1314}",
+      "full_request_sha256": "bbe10e5f2dcebee3df6659241f73e5b3f00c9fd99d618934699133f42c23e56d",
+      "full_response_sha256": "5c15e78bbf64ae5a4f9cb764635cbe513dcb7182ca1430960f04c4b2fc5b1d84"
+    },
+    {
+      "exported_at": "2026-03-16T00:00:00+0000",
+      "request_sha256": "105f034dc518cd26d8ea975734ff64a4115a0c2c42d4a1411c397134b4387462",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2026-03-16T00:00:00+00:00:00",
+      "request_sha256": "7d662aa54a3c48ed11d80221f087b8c09d9d8dd72181438075a2c308f56fe038",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2026-03-16T24:00:00Z",
+      "request_sha256": "b1d87e3d8706f3c463faf0f16dff6f8e1ec55bbf40e1b2a3568fa78d4fdfacf6",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2026-03-16T00:60:00Z",
+      "request_sha256": "17f2517f1be30f43d66a9ab9dc91e0c52ec8e9affdd96dc1d5db2bc1c3cce8d0",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2026-03-16T0:00:00Z",
+      "request_sha256": "ace3fda9e2784cbf6cf98989eb56ad90b05ef128bcb0af7fee09b8cbe2489858",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2026-3-16T00:00:00Z",
+      "request_sha256": "1b7d5e4372a3eba1c4925bbd61d5ca2bb256fd88c912a0a68f7b92035b1ff7d8",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2026-03-1T00:00:00Z",
+      "request_sha256": "2a347b2d498be0cdf7764b373af9ddc4e547fcd68fa732b9a2befdd90dd24028",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2026-03-16T00:00Z",
+      "request_sha256": "e3f87571b2fd54c71c467247f8ce4b311fea44c1177d3bd9f5bb7f863871842d",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2026-03-16T00:00:00",
+      "request_sha256": "bfc02fa4a8a4a84870f091d4b45a1cb28698338883142c0d940bb3b344b7f887",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2026-03-16T00:00:00Z ",
+      "request_sha256": "b41acb7b8799bcd94cd79dfab2bf21c5ff712f2112c96288b2e4d06953f19b01",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": " 2026-03-16T00:00:00Z",
+      "request_sha256": "0aeb29ebf190d53b619fb1a208a87bbdd49c81c5c90ef8351fc9796557736dad",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "0000-01-01T00:00:00Z",
+      "request_sha256": "fc2961921cbbcff338617954232bb8433b3dcbb85d6a76a48fa488e27d1adc41",
+      "response_sha256": "a1bb54a190145911da17f77683e1a31d7cf64dd6949bbea1ddbad6b1b772b600",
+      "result": {
+        "ok": true
+      },
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"},{\"artifact_id\":\"f7b4a223514d6f114441637edff64840017595f69dc91b9011f9395582b43a2b\",\"relative_path\":\"api/migration-steps-body-bmi-request-0000.json\",\"media_type\":\"application/json\",\"write_mode\":\"api_post\",\"content_base64\":\"ewogICAgInNjaGVtYSI6ICJoZWFsdGhtZC5hcGlfZXhwb3J0IiwKICAgICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYSI6ICJoZWFsdGhtZC5oZWFsdGhfZGF0YSIsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYV92ZXJzaW9uIjogNCwKICAgICJleHBvcnRlZF9hdCI6ICIwMDAwLTAxLTAxVDAwOjAwOjAwWiIsCiAgICAic291cmNlIjogImFuZHJvaWQiLAogICAgImRhdGVfcmFuZ2UiOiB7CiAgICAgICAgInN0YXJ0IjogIjIwMjYtMDMtMTUiLAogICAgICAgICJlbmQiOiAiMjAyNi0wMy0xNSIKICAgIH0sCiAgICAicmVjb3JkX2NvdW50IjogMSwKICAgICJyZWNvcmRzIjogWwogICAgICAgIHsKICAgICAgICAgICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAgICAgICAgICJ0eXBlIjogImhlYWx0aC1kYXRhIiwKICAgICAgICAgICAgImFjdGl2aXR5IjogewogICAgICAgICAgICAgICAgInN0ZXBzIjogMTIzNAogICAgICAgICAgICB9LAogICAgICAgICAgICAiYm9keSI6IHsKICAgICAgICAgICAgICAgICJ3ZWlnaHQiOiA4MS4wLAogICAgICAgICAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAgICAgICAgICJibWkiOiAyNS4wCiAgICAgICAgICAgIH0sCiAgICAgICAgICAgICJzY2hlbWEiOiAiaGVhbHRobWQuaGVhbHRoX2RhdGEiLAogICAgICAgICAgICAic2NoZW1hX3ZlcnNpb24iOiA0LAogICAgICAgICAgICAidGltZV9jb250ZXh0IjogewogICAgICAgICAgICAgICAgImNhbGVuZGFyX3RpbWV6b25lIjogIlVUQyIsCiAgICAgICAgICAgICAgICAidGltZXN0YW1wX3RpbWV6b25lIjogIlVUQyIKICAgICAgICAgICAgfSwKICAgICAgICAgICAgInVuaXRfc3lzdGVtIjogIm1ldHJpYyIsCiAgICAgICAgICAgICJ1bml0cyI6IHsKICAgICAgICAgICAgICAgICJibWkiOiAidW5pdGxlc3MiLAogICAgICAgICAgICAgICAgImhlaWdodF9tIjogImNtIiwKICAgICAgICAgICAgICAgICJzdGVwcyI6ICJjb3VudCIsCiAgICAgICAgICAgICAgICAid2VpZ2h0X2tnIjogImtnIgogICAgICAgICAgICB9CiAgICAgICAgfQogICAgXSwKICAgICJmYWlsZWRfZGF0ZV9kZXRhaWxzIjogW10KfQ==\",\"byte_count\":1096,\"sha256\":\"3f656d384447dafb0eed65fb0e53b44ed83ddac132b4c96b3e8b5b8b7e920f14\"}],\"total_byte_count\":1309}",
+      "full_request_sha256": "3a9c3e97ff9bab01256c8fb94ddfb46b07bfc2a71ceaeab8c0aaa6cec2d545ba",
+      "full_response_sha256": "5424607aa37e91d9758846a543a1a1b90def4f4cf2088bfcebb4a6fba3ba01c3"
+    },
+    {
+      "exported_at": "9999-12-31T23:59:59Z",
+      "request_sha256": "a6ff260a874478aafca2f6ecad07a86e55d69443ffbfd818201151df7e571c39",
+      "response_sha256": "a1bb54a190145911da17f77683e1a31d7cf64dd6949bbea1ddbad6b1b772b600",
+      "result": {
+        "ok": true
+      },
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"},{\"artifact_id\":\"e4b44168b4b047c31f2c3318b8def582dae3c64d6f415a5f0eaffdc33ea89fd4\",\"relative_path\":\"api/migration-steps-body-bmi-request-0000.json\",\"media_type\":\"application/json\",\"write_mode\":\"api_post\",\"content_base64\":\"ewogICAgInNjaGVtYSI6ICJoZWFsdGhtZC5hcGlfZXhwb3J0IiwKICAgICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYSI6ICJoZWFsdGhtZC5oZWFsdGhfZGF0YSIsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYV92ZXJzaW9uIjogNCwKICAgICJleHBvcnRlZF9hdCI6ICI5OTk5LTEyLTMxVDIzOjU5OjU5WiIsCiAgICAic291cmNlIjogImFuZHJvaWQiLAogICAgImRhdGVfcmFuZ2UiOiB7CiAgICAgICAgInN0YXJ0IjogIjIwMjYtMDMtMTUiLAogICAgICAgICJlbmQiOiAiMjAyNi0wMy0xNSIKICAgIH0sCiAgICAicmVjb3JkX2NvdW50IjogMSwKICAgICJyZWNvcmRzIjogWwogICAgICAgIHsKICAgICAgICAgICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAgICAgICAgICJ0eXBlIjogImhlYWx0aC1kYXRhIiwKICAgICAgICAgICAgImFjdGl2aXR5IjogewogICAgICAgICAgICAgICAgInN0ZXBzIjogMTIzNAogICAgICAgICAgICB9LAogICAgICAgICAgICAiYm9keSI6IHsKICAgICAgICAgICAgICAgICJ3ZWlnaHQiOiA4MS4wLAogICAgICAgICAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAgICAgICAgICJibWkiOiAyNS4wCiAgICAgICAgICAgIH0sCiAgICAgICAgICAgICJzY2hlbWEiOiAiaGVhbHRobWQuaGVhbHRoX2RhdGEiLAogICAgICAgICAgICAic2NoZW1hX3ZlcnNpb24iOiA0LAogICAgICAgICAgICAidGltZV9jb250ZXh0IjogewogICAgICAgICAgICAgICAgImNhbGVuZGFyX3RpbWV6b25lIjogIlVUQyIsCiAgICAgICAgICAgICAgICAidGltZXN0YW1wX3RpbWV6b25lIjogIlVUQyIKICAgICAgICAgICAgfSwKICAgICAgICAgICAgInVuaXRfc3lzdGVtIjogIm1ldHJpYyIsCiAgICAgICAgICAgICJ1bml0cyI6IHsKICAgICAgICAgICAgICAgICJibWkiOiAidW5pdGxlc3MiLAogICAgICAgICAgICAgICAgImhlaWdodF9tIjogImNtIiwKICAgICAgICAgICAgICAgICJzdGVwcyI6ICJjb3VudCIsCiAgICAgICAgICAgICAgICAid2VpZ2h0X2tnIjogImtnIgogICAgICAgICAgICB9CiAgICAgICAgfQogICAgXSwKICAgICJmYWlsZWRfZGF0ZV9kZXRhaWxzIjogW10KfQ==\",\"byte_count\":1096,\"sha256\":\"9ad8b86fd9b2a3434f9e26e78bf805873137d74810486332c6ee4682c7d237f4\"}],\"total_byte_count\":1309}",
+      "full_request_sha256": "b6c139b6c55c511603ea16c26f34f72371699c962cfcd2f0c2a6a2665556d947",
+      "full_response_sha256": "5d4f9f79e7c5b237c717881f8b982b01d717dbd582bea3474eca3dfbb72f56b3"
+    },
+    {
+      "exported_at": "+2026-03-16T00:00:00Z",
+      "request_sha256": "ad9edfbc50e4b3b2c5e7f8d99056c4082f7ba3166263b1be7e29fc72ff691363",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2026-02-29T00:00:00Z",
+      "request_sha256": "9d4b1048a81e483ecae79b2dbe8996214cf6929220691577cfbaecd7322183b4",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2028-02-29T00:00:00Z",
+      "request_sha256": "a3dbf25ce6d28203f976ad6c656d365dcdf7ab1b55687999bdba8b54c1a87dfc",
+      "response_sha256": "a1bb54a190145911da17f77683e1a31d7cf64dd6949bbea1ddbad6b1b772b600",
+      "result": {
+        "ok": true
+      },
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"},{\"artifact_id\":\"7546f26c5fe77213f193ffce647c0f70c15b2c1fe95614c3a94392e6712a723b\",\"relative_path\":\"api/migration-steps-body-bmi-request-0000.json\",\"media_type\":\"application/json\",\"write_mode\":\"api_post\",\"content_base64\":\"ewogICAgInNjaGVtYSI6ICJoZWFsdGhtZC5hcGlfZXhwb3J0IiwKICAgICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYSI6ICJoZWFsdGhtZC5oZWFsdGhfZGF0YSIsCiAgICAiZGFpbHlfcmVjb3JkX3NjaGVtYV92ZXJzaW9uIjogNCwKICAgICJleHBvcnRlZF9hdCI6ICIyMDI4LTAyLTI5VDAwOjAwOjAwWiIsCiAgICAic291cmNlIjogImFuZHJvaWQiLAogICAgImRhdGVfcmFuZ2UiOiB7CiAgICAgICAgInN0YXJ0IjogIjIwMjYtMDMtMTUiLAogICAgICAgICJlbmQiOiAiMjAyNi0wMy0xNSIKICAgIH0sCiAgICAicmVjb3JkX2NvdW50IjogMSwKICAgICJyZWNvcmRzIjogWwogICAgICAgIHsKICAgICAgICAgICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAgICAgICAgICJ0eXBlIjogImhlYWx0aC1kYXRhIiwKICAgICAgICAgICAgImFjdGl2aXR5IjogewogICAgICAgICAgICAgICAgInN0ZXBzIjogMTIzNAogICAgICAgICAgICB9LAogICAgICAgICAgICAiYm9keSI6IHsKICAgICAgICAgICAgICAgICJ3ZWlnaHQiOiA4MS4wLAogICAgICAgICAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAgICAgICAgICJibWkiOiAyNS4wCiAgICAgICAgICAgIH0sCiAgICAgICAgICAgICJzY2hlbWEiOiAiaGVhbHRobWQuaGVhbHRoX2RhdGEiLAogICAgICAgICAgICAic2NoZW1hX3ZlcnNpb24iOiA0LAogICAgICAgICAgICAidGltZV9jb250ZXh0IjogewogICAgICAgICAgICAgICAgImNhbGVuZGFyX3RpbWV6b25lIjogIlVUQyIsCiAgICAgICAgICAgICAgICAidGltZXN0YW1wX3RpbWV6b25lIjogIlVUQyIKICAgICAgICAgICAgfSwKICAgICAgICAgICAgInVuaXRfc3lzdGVtIjogIm1ldHJpYyIsCiAgICAgICAgICAgICJ1bml0cyI6IHsKICAgICAgICAgICAgICAgICJibWkiOiAidW5pdGxlc3MiLAogICAgICAgICAgICAgICAgImhlaWdodF9tIjogImNtIiwKICAgICAgICAgICAgICAgICJzdGVwcyI6ICJjb3VudCIsCiAgICAgICAgICAgICAgICAid2VpZ2h0X2tnIjogImtnIgogICAgICAgICAgICB9CiAgICAgICAgfQogICAgXSwKICAgICJmYWlsZWRfZGF0ZV9kZXRhaWxzIjogW10KfQ==\",\"byte_count\":1096,\"sha256\":\"d9b41bab2e35f7f250c24ee386d689a6f0f29e442500f5e38f63d0c5c1c9d878\"}],\"total_byte_count\":1309}",
+      "full_request_sha256": "96b98ae4ae21f3890da20cfcefb3c808c5703a92f4104300a24669b40b22c249",
+      "full_response_sha256": "a62368a2ca155816adeda946b34b5539b07e4ecac34889d9bd2990fddeef323b"
+    },
+    {
+      "exported_at": "2026-00-16T00:00:00Z",
+      "request_sha256": "4134fa2060e2346b5d3663a6990bb883350a0184aad22b1d121675cd29a4b6e0",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2026-03-00T00:00:00Z",
+      "request_sha256": "9f19808a13ef64f781a4c984f255a74966a5c047b937b3ce95f5b8d6d5e0f8d0",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2026-03-16T00:00:00,5Z",
+      "request_sha256": "e760cfbdfe53d4ccacd6971649ead94c5e4b2c9858830cfb43d03dc12c3920d8",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2026-03-16\t00:00:00Z",
+      "request_sha256": "bb639933684970961c26293d9ec1571f5bced4e485f1ce15ac39aa5e0b06122e",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "2026-03-16T00:00:00.١Z",
+      "request_sha256": "e6a053c63fb65c0d3a78dd350b3bd3eb8aff28ae10e0bfa5549428e5d87d1fe3",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    },
+    {
+      "exported_at": "",
+      "request_sha256": "0e35aa8e366a0ce929d146c93ceddb2e07c31c6adace62b96377ffc6d91f19f7",
+      "response_sha256": "cc54b8b556f30861a8546e8c8dadb05b72d7b6f1b2d2ab5e0eb33e1bac33dae6",
+      "result": {
+        "ok": false,
+        "error": {
+          "code": "invalid_render_config",
+          "message": "render configuration is invalid"
+        }
+      }
+    }
+  ],
+  "base_fixture": "android-frozen-api-native-capture-v1.json:steps-body-bmi/target8388608/original_default_false"
+}

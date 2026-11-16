@@ -237,6 +237,9 @@ function* json(c: V, day: V, s: ExactScalarCodec): Generator<string> {
     yield* pretty(root, s, 0, true);
     return;
   }
+  yield* prettyEntries(publicJsonEntries(c, day, s), s);
+}
+function publicJsonEntries(c: V, day: V, s: ExactScalarCodec): { key: string; value: V }[] {
   const entries: {
     key: string;
     value: V;
@@ -270,10 +273,13 @@ function* json(c: V, day: V, s: ExactScalarCodec): Generator<string> {
     key,
     value: item.value
   });
+  return entries;
+}
+function* prettyEntries(entries: readonly { key: string; value: V; ordered?: boolean }[], s: ExactScalarCodec): Generator<string> {
   yield '{\n';
   for (const [i, entry] of entries.entries()) {
     yield '    ' + quote(entry.key) + ': ';
-    yield* pretty(entry.value, s, 1);
+    yield* pretty(entry.value, s, 1, entry.ordered ?? false);
     yield (i + 1 < entries.length ? ',' : '') + '\n';
   }
   yield '}';
@@ -304,4 +310,68 @@ function* csv(day: V, s: ExactScalarCodec): Generator<string> {
 }
 export function* renderFragments(c: V, day: V, format: string, s: ExactScalarCodec): Generator<string> {
   if (format === 'markdown') yield* markdown(c, day, s);else if (format === 'obsidian_bases') yield* frontmatter(c, day, true, s);else if (format === 'json') yield* json(c, day, s);else yield* csv(day, s);
+}
+
+/** Rust frozen-v4 API record grammar; supplied ordered documents retain their exact decimals. */
+function* apiRecord(c: V, day: V, s: ExactScalarCodec): Generator<string> {
+  const omitted = new Set(['schema', 'schema_version', 'time_context', 'unit_system', 'units']);
+  const root = get(get(day, 'profile_documents'), 'json_root');
+  const entries: { key: string; value: V; ordered?: boolean }[] = root.kind !== 'null' && t(root, 'value_type') === 'object'
+    ? a(root, 'entries').filter(entry => !omitted.has(t(entry, 'key')))
+      .map(entry => ({ key: t(entry, 'key'), value: get(entry, 'value'), ordered: true }))
+    : publicJsonEntries(c, day, s).filter(entry => !omitted.has(entry.key));
+  const units = sorted(a(day, 'metrics'), 'output_key', s).filter(metric => t(metric, 'unit') !== '')
+    .map(metric => ({ key: t(metric, 'output_key'), value: str(t(metric, 'unit')) }))
+    .sort((left, right) => s.compareStrings(left.key, right.key));
+  entries.push(
+    { key: 'schema', value: str('healthmd.health_data') },
+    { key: 'schema_version', value: { kind: 'number', lexeme: '4' } },
+    { key: 'time_context', value: object([
+      { key: 'calendar_timezone', value: str(t(c, 'calendar_time_zone')) },
+      { key: 'timestamp_timezone', value: str('UTC') },
+    ]) },
+    { key: 'unit_system', value: str('metric') },
+    { key: 'units', value: object(units) },
+  );
+  yield* prettyEntries(entries, s);
+}
+function* indented(input: Iterable<string>, spaces: number, first: boolean): Generator<string> {
+  const indentation = ' '.repeat(spaces);
+  if (first) yield indentation;
+  for (const fragment of input) yield fragment.replace(/\n/g, '\n' + indentation);
+}
+
+/** One-day frozen API-v1 bytes only. Admission, batching, destinations and credentials are external. */
+export function* renderApiFragments(c: V, day: V, s: ExactScalarCodec): Generator<string> {
+  const api = get(c, 'api');
+  yield '{\n';
+  for (const [key, value] of [
+    ['schema', quote('healthmd.api_export')], ['schema_version', '1'],
+    ['daily_record_schema', quote('healthmd.health_data')], ['daily_record_schema_version', '4'],
+    ['exported_at', quote(t(api, 'exported_at'))], ['source', quote('android')],
+  ]) yield '    ' + quote(key!) + ': ' + value + ',\n';
+  yield '    "date_range": ';
+  yield* indented(prettyEntries([
+    { key: 'start', value: str(t(api, 'date_range_start')) },
+    { key: 'end', value: str(t(api, 'date_range_end')) },
+  ], s), 4, false);
+  yield ',\n    "record_count": 1,\n    "records": [\n';
+  yield* indented(apiRecord(c, day, s), 8, true);
+  yield '\n    ],\n    "failed_date_details": ';
+  const failures = a(api, 'failed_date_details');
+  if (!failures.length) yield '[]';
+  else {
+    yield '[\n';
+    for (const [index, failure] of failures.entries()) {
+      const entries = [{ key: 'date', value: str(t(failure, 'timestamp')) }, { key: 'reason', value: str(t(failure, 'reason')) }];
+      const details = get(failure, 'error_details');
+      if (details.kind !== 'null' && /[^\u0009-\u000d \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]/u.test(text(details))) {
+        entries.push({ key: 'errorDetails', value: details });
+      }
+      yield* indented(prettyEntries(entries, s), 8, true);
+      yield (index + 1 < failures.length ? ',' : '') + '\n';
+    }
+    yield '    ]';
+  }
+  yield '\n}';
 }

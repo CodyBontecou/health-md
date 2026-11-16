@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 
 const CHUNK = 65_536;
-const DEFAULTS = Object.freeze({ semanticResultBytes: 33_554_432, artifactBytes: 8_388_608,
+const DEFAULTS = Object.freeze({ semanticResultBytes: 33_554_432, artifactBytes: 8_388_608, apiArtifactBytes: 33_554_432,
   totalArtifactBytes: 33_554_432, nativeSpoolBytes: 67_108_864 });
 const failure = code => Object.assign(new Error(code), { code });
 function decimal(text) {
@@ -53,9 +53,9 @@ export function createShadowTestPorts({ limits: overrides = {} } = {}) {
     spool: Object.freeze({
       async begin(purpose, maximumByteCountDecimal) {
         alive();
-        if (purpose !== 'semantic_result' && purpose !== 'artifact') throw failure('host_scope_unsupported');
+        if (purpose !== 'semantic_result' && purpose !== 'artifact' && purpose !== 'api_artifact') throw failure('host_scope_unsupported');
         const maximum = decimal(maximumByteCountDecimal);
-        if (maximum > limits[purpose === 'artifact' ? 'artifactBytes' : 'semanticResultBytes']) throw failure('host_limit_exceeded');
+        if (maximum > limits[purpose === 'artifact' ? 'artifactBytes' : purpose === 'api_artifact' ? 'apiArtifactBytes' : 'semanticResultBytes']) throw failure('host_limit_exceeded');
         const id = handle('spool:');
         spools.set(id, { purpose, maximum, bytes: 0, chunks: [], hash: createHash('sha256'), sealed: false });
         return id;
@@ -65,14 +65,14 @@ export function createShadowTestPorts({ limits: overrides = {} } = {}) {
         if (entry.sealed || decimal(offsetDecimal) !== entry.bytes) throw failure('host_sequence_invalid');
         chunk(bytes);
         if (entry.bytes + bytes.length > entry.maximum || totalBytes + bytes.length > limits.nativeSpoolBytes ||
-          entry.purpose === 'artifact' && artifactBytes + bytes.length > limits.totalArtifactBytes) throw failure('host_limit_exceeded');
+          entry.purpose !== 'semantic_result' && artifactBytes + bytes.length > limits.totalArtifactBytes) throw failure('host_limit_exceeded');
         // Validate every boundary before copying or mutating any committed state.
         const owned = new Uint8Array(bytes);
         entry.hash.update(owned);
         if (owned.length > 0) entry.chunks.push(owned);
         entry.bytes += owned.length;
         totalBytes += owned.length;
-        if (entry.purpose === 'artifact') artifactBytes += owned.length;
+        if (entry.purpose !== 'semantic_result') artifactBytes += owned.length;
       },
       async seal(id, descriptor) {
         const entry = own(spools, id);
@@ -100,7 +100,7 @@ export function createShadowTestPorts({ limits: overrides = {} } = {}) {
       },
       async drop(id) {
         const entry = own(spools, id); totalBytes -= entry.bytes;
-        if (entry.purpose === 'artifact') artifactBytes -= entry.bytes;
+        if (entry.purpose !== 'semantic_result') artifactBytes -= entry.bytes;
         entry.chunks.length = 0; spools.delete(id);
       },
     }),

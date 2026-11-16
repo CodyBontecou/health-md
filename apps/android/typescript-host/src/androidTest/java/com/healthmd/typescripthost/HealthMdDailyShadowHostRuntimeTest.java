@@ -165,6 +165,136 @@ public final class HealthMdDailyShadowHostRuntimeTest {
             }
         }
     }
+    /** New API scope: authorize this method's ten synthetic scenarios separately from local4. */
+    @Test public void packagedHermesApiLaneMatchesFrozenNativeCandidateFixtures() throws Exception {
+        isolatedContext();
+        Context testContext = InstrumentationRegistry.getInstrumentation().getContext();
+        byte[] fixture;
+        try (InputStream input = testContext.getAssets().open("android-frozen-api-native-capture-v1.json");
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[8192]; int count;
+            while ((count = input.read(chunk)) != -1) {
+                assertTrue("bounded public API fixture", output.size() + count <= 1048576);
+                output.write(chunk, 0, count);
+            }
+            fixture = output.toByteArray();
+        }
+        assertEquals(138816, fixture.length);
+        assertEquals("421c6615663835913c19bd7c057bdfd96877632e787c563c92bf3b560de2657e", sha256(fixture));
+        JSONObject corpus = new JSONObject(new String(fixture, StandardCharsets.UTF_8));
+        JSONArray cases = corpus.getJSONArray("cases");
+        assertEquals(2, cases.length());
+        int originalCases = 0, candidateCases = 0, combinedCases = 0;
+        for (int sample = 0; sample < cases.length(); sample++) {
+            JSONArray variants = cases.getJSONObject(sample).getJSONArray("variants");
+            assertEquals(2, variants.length());
+            for (int variantIndex = 0; variantIndex < variants.length(); variantIndex++) {
+                JSONObject variant = variants.getJSONObject(variantIndex);
+                String originalClass = "original.default_false";
+                String candidateClass = variant.getString("input_policy");
+                assertEquals("candidate.native_api_units.v1", candidateClass);
+                assertTrue(variant.getBoolean("native_api_units"));
+                assertFalse("two retained input-policy classes", originalClass.equals(candidateClass));
+                assertApiScenario(variant, "original_default_false_render_configuration_utf8",
+                        "original_default_false_render_batches_utf8", "original_default_false_rust_plan_utf8", 2, originalClass);
+                originalCases++;
+                assertApiScenario(variant, "render_configuration_utf8", "render_batches_utf8",
+                        "full_rust_artifact_plan_utf8", 2, candidateClass);
+                candidateCases++;
+            }
+        }
+        JSONArray derived = corpus.getJSONArray("derived_combined_five");
+        JSONArray unchangedLocalCases = cases();
+        assertEquals(2, derived.length());
+        for (int i = 0; i < derived.length(); i++) {
+            JSONObject combined = derived.getJSONObject(i);
+            assertTrue("derived provenance remains explicit", combined.getString("source_kind").startsWith("Derived:"));
+            assertTrue(combined.getBoolean("first_four_items_exact_unchanged"));
+            String suffix = "-derived-local-four-plus-api";
+            String id = combined.getString("id");
+            assertTrue("recognized combined fixture identity", id.endsWith(suffix));
+            String localId = id.substring(0, id.length() - suffix.length());
+            JSONObject original = null;
+            for (int j = 0; j < unchangedLocalCases.length(); j++) {
+                JSONObject local = unchangedLocalCases.getJSONObject(j);
+                if (localId.equals(local.getString("id"))) { assertNull(original); original = local; }
+            }
+            assertNotNull("unchanged actual local capture", original);
+            JSONObject localPlan = new JSONObject(original.getString("artifact_plan_utf8"));
+            JSONObject combinedPlan = new JSONObject(combined.getString("artifact_plan_utf8"));
+            assertEquals(localPlan.getString("request_id"), combinedPlan.getString("request_id"));
+            assertEquals(localPlan.getString("session_id"), combinedPlan.getString("session_id"));
+            JSONArray firstFour = localPlan.getJSONArray("items");
+            JSONArray combinedItems = combinedPlan.getJSONArray("items");
+            assertEquals(4, firstFour.length()); assertEquals(5, combinedItems.length());
+            for (int j = 0; j < firstFour.length(); j++) {
+                JSONObject old = firstFour.getJSONObject(j), retained = combinedItems.getJSONObject(j);
+                assertEquals(old.length(), retained.length());
+                for (String key : new String[] {"artifact_id", "relative_path", "media_type", "write_mode",
+                        "byte_count", "sha256", "content_base64"}) {
+                    assertEquals("unchanged local fixture item " + j + " " + key, old.getString(key), retained.getString(key));
+                }
+                assertEquals("overwrite", retained.getString("write_mode"));
+            }
+            assertEquals("api_post", combinedItems.getJSONObject(4).getString("write_mode"));
+            assertApiScenario(combined, "render_configuration_utf8", "render_batches_utf8", "artifact_plan_utf8", 5, "derived.combined_five");
+            combinedCases++;
+        }
+        assertEquals(4, originalCases); assertEquals(4, candidateCases); assertEquals(2, combinedCases);
+        assertEquals(10, originalCases + candidateCases + combinedCases);
+    }
+
+    /** Uses this isolated session's own semantic output and compares every bounded artifact byte. */
+    private static void assertApiScenario(JSONObject input, String configurationKey, String batchesKey,
+            String planKey, int expectedCount, String inputClass) throws Exception {
+        assertTrue("fixed provenance class", inputClass.equals("original.default_false")
+                || inputClass.equals("candidate.native_api_units.v1") || inputClass.equals("derived.combined_five"));
+        try (HealthMdDailyShadowHost host = new HealthMdDailyShadowHost(isolatedContext())) {
+            execute(host, control("open").put("operation", "android_frozen_v4_api_v1_shadow"), "");
+            upload(host, "semantic_configuration", 0, input.getString("semantic_configuration_utf8"));
+            JSONArray batches = input.getJSONArray("semantic_batches_utf8");
+            for (int i = 0; i < batches.length(); i++) upload(host, "semantic_batch", i, batches.getString(i));
+            byte[] semantic = input.getString("semantic_result_utf8").getBytes(StandardCharsets.UTF_8);
+            assertTrue("bounded semantic fixture", semantic.length <= 33554432);
+            JSONObject descriptor = (JSONObject) execute(host, control("semanticDescriptor"), "");
+            assertEquals(Integer.toString(semantic.length), descriptor.getString("byteCountDecimal"));
+            assertEquals(sha256(semantic), descriptor.getString("sha256"));
+            assertTrue("exact own semantic bytes " + inputClass, Arrays.equals(semantic, read(host, false, 0, semantic.length)));
+            upload(host, "render_configuration", 0, input.getString(configurationKey));
+            batches = input.getJSONArray(batchesKey);
+            for (int i = 0; i < batches.length(); i++) upload(host, "render_batch", i, batches.getString(i));
+            JSONObject header = (JSONObject) execute(host, control("finishPlan"), "");
+            JSONObject expected = new JSONObject(input.getString(planKey));
+            JSONArray items = expected.getJSONArray("items");
+            assertEquals(expectedCount, items.length()); assertEquals(expectedCount, header.getInt("artifactCount"));
+            assertEquals(expected.getString("schema"), header.getString("schema"));
+            assertEquals(expected.getInt("artifact_plan_version"), header.getInt("artifactPlanVersion"));
+            assertEquals(expected.getString("request_id"), header.getString("requestId"));
+            assertEquals(expected.getString("session_id"), header.getString("sessionId"));
+            assertEquals(expected.getString("profile"), header.getString("profile"));
+            assertEquals(expected.getString("total_byte_count"), header.getString("totalByteCountDecimal"));
+            long total = 0;
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject item = items.getJSONObject(i);
+                int count = item.getInt("byte_count");
+                assertTrue("bounded artifact fixture", count >= 0 && count <= (item.getString("write_mode").equals("api_post") ? 33554432 : 8388608));
+                total += count; assertTrue("bounded artifact total", total <= 33554432);
+                JSONObject actual = (JSONObject) execute(host, control("artifactDescriptor").put("index", i), "");
+                for (String[] names : new String[][] {{"artifact_id","artifactId"},{"relative_path","relativePath"},
+                        {"media_type","mediaType"},{"write_mode","writeMode"},{"sha256","sha256"},{"byte_count","byteCountDecimal"}}) {
+                    assertEquals("artifact metadata " + inputClass + " " + i + " " + names[0], item.getString(names[0]), actual.getString(names[1]));
+                }
+                byte[] bytes = read(host, true, i, count);
+                byte[] expectedBytes = Base64.getDecoder().decode(item.getString("content_base64"));
+                assertEquals(count, expectedBytes.length); assertEquals(count, bytes.length);
+                assertEquals(item.getString("sha256"), sha256(bytes));
+                assertTrue("exact ordered artifact bytes " + inputClass + " " + i, Arrays.equals(expectedBytes, bytes));
+            }
+            assertEquals(Long.toString(total), header.getString("totalByteCountDecimal"));
+            execute(host, control("disposeSession"), "");
+        }
+    }
+
     @Test public void nativeInputBoundsWorkerRequirementAndDisposalFailClosed() throws Exception {
         try (HealthMdDailyShadowHost host = new HealthMdDailyShadowHost(isolatedContext())) {
             for (String text : new String[] {null, "\ud800", "\udc00"}) {

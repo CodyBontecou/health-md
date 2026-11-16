@@ -150,7 +150,7 @@ class NativeTypeScriptDailyShadowPlanner(
             }
         }
 
-    private class Transport(private val client: TypeScriptDailyShadowHostClient) {
+    internal class Transport(private val client: TypeScriptDailyShadowHostClient) {
         fun call(op: String, vararg fields: Pair<String, JsonElement>, chunk: String = ""): JsonElement {
             val control = JsonObject(linkedMapOf("version" to JsonPrimitive(1), "op" to JsonPrimitive(op), *fields)).toString()
             if (strictBytes(control).size > 1024) failure(TypeScriptDailyShadowFailureReason.INPUT_TOO_LARGE)
@@ -239,7 +239,7 @@ class NativeTypeScriptDailyShadowPlanner(
         private const val SEMANTIC_BYTES = 33554432
         private const val ARTIFACT_BYTES = 8388608
         private const val TOTAL_ARTIFACT_BYTES = 33554432
-        private data class Descriptor(val count: Int, val sha256: String)
+        internal data class Descriptor(val count: Int, val sha256: String)
         // runInterruptible must see the interruption even when a native wrapper converted it
         // to its fixed HostException while retaining the worker thread's interrupted flag.
         private fun preserveInterruption(error: Exception) {

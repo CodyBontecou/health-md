@@ -9,6 +9,7 @@ export const DAILY_SHADOW_LIMITS = Object.freeze({
   renderBatchBytes: 2_097_152,
   semanticResultBytes: 33_554_432,
   artifactBytes: 8_388_608,
+  apiArtifactBytes: 33_554_432,
   totalArtifactBytes: 33_554_432,
   // A completed semantic result and all artifacts may coexist. Input uploads are separate.
   nativeSpoolBytes: 67_108_864,
@@ -34,7 +35,7 @@ export interface ShadowSha256Port {
 
 /** Bounded in-memory chunks only. No destination, path, file, credential or network capability. */
 export interface ShadowSpoolPort {
-  begin(purpose: "semantic_result" | "artifact", maximumByteCountDecimal: string): Promise<SpoolHandle>;
+  begin(purpose: "semantic_result" | "artifact" | "api_artifact", maximumByteCountDecimal: string): Promise<SpoolHandle>;
   append(handle: SpoolHandle, offsetDecimal: string, bytes: Uint8Array): Promise<void>;
   seal(handle: SpoolHandle, descriptor: ByteDescriptor): Promise<void>;
   read(handle: SpoolHandle, offsetDecimal: string, maximumBytes: number): Promise<Uint8Array>;
@@ -74,11 +75,13 @@ export interface ArtifactPlanHeader {
   readonly totalByteCountDecimal: string;
 }
 
-export interface ArtifactDescriptor extends ByteDescriptor {
+export type ShadowArtifactWriteMode = "overwrite" | "api_post";
+
+export interface ArtifactDescriptor<Mode extends ShadowArtifactWriteMode = "overwrite"> extends ByteDescriptor {
   readonly artifactId: string;
   readonly relativePath: string;
   readonly mediaType: string;
-  readonly writeMode: "overwrite";
+  readonly writeMode: Mode;
 }
 
 export type ShadowHostErrorCode =
@@ -86,7 +89,7 @@ export type ShadowHostErrorCode =
   | "host_digest_mismatch" | "host_busy" | "host_disposed" | "host_cancelled"
   | "host_unavailable" | "host_output_invalid";
 
-export interface AndroidFrozenDailyShadowSession {
+export interface AndroidFrozenDailyShadowSession<Mode extends ShadowArtifactWriteMode = "overwrite"> {
   acceptSemanticConfiguration(bytes: Uint8Array): Promise<void>;
   processSemanticBatch(bytes: Uint8Array): Promise<SemanticProgressReceipt>;
   /** Latest successfully committed semantic result; a rejected batch cannot replace it. */
@@ -96,8 +99,11 @@ export interface AndroidFrozenDailyShadowSession {
   acceptRenderConfiguration(bytes: Uint8Array): Promise<void>;
   processRenderBatch(bytes: Uint8Array): Promise<RenderBatchReceipt>;
   finish(): Promise<ArtifactPlanHeader>;
-  artifactDescriptor(index: number): Promise<ArtifactDescriptor>;
+  artifactDescriptor(index: number): Promise<ArtifactDescriptor<Mode>>;
   readArtifact(index: number, offsetDecimal: string, maximumBytes: number): Promise<Uint8Array>;
   cancel(): void;
   dispose(): Promise<void>;
 }
+
+/** The API operation may retain ordinary local helpers beside its API envelope. */
+export type AndroidFrozenApiShadowSession = AndroidFrozenDailyShadowSession<ShadowArtifactWriteMode>;

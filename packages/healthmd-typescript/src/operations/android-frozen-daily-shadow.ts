@@ -7,7 +7,7 @@ import { createAndroidFrozenV4Renderer, RenderFailure } from '../render/android-
 import type { AndroidFrozenV4Renderer, ShadowFinishedPlan } from '../render/android-frozen-v4.types.js';
 import {
   DAILY_SHADOW_CHUNK_BYTES, DAILY_SHADOW_LIMITS,
-  type AndroidDailyShadowPorts, type AndroidFrozenDailyShadowSession,
+  type AndroidDailyShadowPorts, type AndroidFrozenDailyShadowSession, type AndroidFrozenApiShadowSession,
   type ByteDescriptor, type Sha256Handle, type ShadowHostErrorCode, type SpoolHandle,
 } from './android-frozen-daily-shadow.types.js';
 
@@ -48,6 +48,17 @@ function readBounds(offsetDecimal: string, maximumBytes: number, descriptor: Byt
 /** Private ephemeral candidate. It has no export destination, persisted pin or SDK authority. */
 class PortFailure extends Error {}
 export function createAndroidFrozenDailyShadowSession(nativePorts: AndroidDailyShadowPorts): AndroidFrozenDailyShadowSession {
+  return createShadowSession(nativePorts, 'local_overwrite');
+}
+
+/** Separate ephemeral API candidate; no endpoint, credentials or persisted engine authority. */
+export function createAndroidFrozenApiShadowSession(nativePorts: AndroidDailyShadowPorts): AndroidFrozenApiShadowSession {
+  return createShadowSession(nativePorts, 'api_v1');
+}
+
+function createShadowSession(nativePorts: AndroidDailyShadowPorts, operation: 'local_overwrite'): AndroidFrozenDailyShadowSession;
+function createShadowSession(nativePorts: AndroidDailyShadowPorts, operation: 'api_v1'): AndroidFrozenApiShadowSession;
+function createShadowSession(nativePorts: AndroidDailyShadowPorts, operation: 'local_overwrite' | 'api_v1'): AndroidFrozenApiShadowSession {
   // Callback failures must never impersonate retryable domain or host admission errors.
   async function callback<T>(action: () => Promise<T>): Promise<T> {
     try { return await action(); } catch { throw new PortFailure(); }
@@ -181,7 +192,7 @@ export function createAndroidFrozenDailyShadowSession(nativePorts: AndroidDailyS
         if (!completed || !latest || calendarTimeZone === undefined || renderer || plan) fail('host_sequence_invalid');
         if (cancelled) fail('host_cancelled');
         renderer = await createAndroidFrozenV4Renderer(owned, { value: latest.value, descriptor: latest.descriptor, calendarTimeZone }, {
-          json: losslessJson, scalars: exactScalars, ports,
+          json: losslessJson, scalars: exactScalars, ports, operation,
         });
       });
     },

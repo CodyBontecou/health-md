@@ -5,7 +5,7 @@ import { renderPathCollisionKey } from './unicode.js';
 import { shadowDomainPolicy } from '../generated/shadow-domain-policy.js';
 import { inventories } from '../generated/registry.js';
 import { ShapeFailure, decodeBatch, decodeConfig, nil, get, t, a, b, n, text, list, fields, strings, quote, scalarJson, type V } from './android-frozen-v4-model.js';
-import { renderFragments } from './android-frozen-v4-format.js';
+import { renderFragments, renderApiFragments } from './android-frozen-v4-format.js';
 import { RenderFailure, fail, utf8, type Code } from './android-frozen-v4-errors.js';
 export { RenderFailure } from './android-frozen-v4-errors.js';
 const control = /[\u0000-\u001f\u007f-\u009f]/u;
@@ -37,7 +37,7 @@ function dateParts(date: string): [number, number, number] {
 // Chrono 0.4.45 %Y-%m-%d accepts signed extended years, nonpadding and
 // Rust whitespace before numeric fields; trailing input remains invalid.
 // This boundary deliberately differs from semantic civil-date admission.
-function validateOwnerDate(value: string): void {
+function validateOwnerDate(value: string): number {
   const space = '[\\u0009-\\u000d \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]*';
   const match = new RegExp('^' + space + '([+-][0-9]+|[0-9]{1,4})-' + space + '([0-9]{1,2})-' + space + '([0-9]{1,2})$', 'u').exec(value);
   if (!match || match[0] !== value) fail('invalid_render_batch');
@@ -47,6 +47,41 @@ function validateOwnerDate(value: string): void {
   const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
   const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   if (!Number.isFinite(year) || year < -262143 || year > 262142 || month < 1 || month > 12 || day < 1 || day > days[month - 1]!) fail('invalid_render_batch');
+  return serial(year, month, day);
+}
+// Chrono 0.4.45 parse_from_rfc3339: fixed-width ASCII civil/time fields,
+// T/t/space, Z/z or offsets through 23:59 (including U+2212 minus), fractional digits and leap seconds.
+// Validation only: retain the original clock string, including every fractional digit.
+function rfc3339(value: string): boolean {
+  const match = /^([0-9]{4}-[0-9]{2}-[0-9]{2})[Tt ]([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.[0-9]+)?(?:[Zz]|[+\-\u2212]([0-9]{2}):([0-9]{2}))$/u.exec(value);
+  if (!match || match[0] !== value || Number(match[2]) > 23 || Number(match[3]) > 59 || Number(match[4]) > 60 ||
+      (match[5] !== undefined && (Number(match[5]) > 23 || Number(match[6]) > 59))) return false;
+  try { validateOwnerDate(match[1]!); return true; } catch { return false; }
+}
+function validateApi(api: V, s: ExactScalarCodec): void {
+  let start: number, end: number;
+  try {
+    start = validateOwnerDate(t(api, 'date_range_start'));
+    end = validateOwnerDate(t(api, 'date_range_end'));
+  } catch { fail('invalid_render_config'); }
+  const encoded = get(api, 'max_encoded_bytes');
+  if (!b(api, 'enabled') || n(api, 'envelope_version') === 0 || n(api, 'max_days_per_batch') === 0 ||
+      n(api, 'max_days_per_batch') > 7 || encoded.kind !== 'number' || BigInt(encoded.lexeme) === 0n ||
+      !rfc3339(t(api, 'exported_at')) || !identifier(t(api, 'source'), s) || start > end ||
+      a(api, 'failed_date_details').length > 10000 || a(api, 'external_records').length > 10000 ||
+      (get(api, 'external_record_schema').kind === 'null') !== (get(api, 'external_record_schema_version').kind === 'null')) fail('invalid_render_config');
+  for (const failure of a(api, 'failed_date_details')) {
+    try { validateOwnerDate(t(failure, 'owner_date')); } catch { fail('invalid_render_config'); }
+    if (!rfc3339(t(failure, 'timestamp')) || !identifier(t(failure, 'reason'), s)) fail('invalid_render_config');
+    const details = get(failure, 'error_details');
+    if (details.kind !== 'null') small(text(details), s, true);
+  }
+  for (const external of a(api, 'external_records')) {
+    try { validateOwnerDate(t(external, 'owner_date')); } catch { fail('invalid_render_config'); }
+    publicValid(get(external, 'value'), s);
+  }
+  if (n(api, 'envelope_version') !== 1 || t(api, 'source') !== 'android' || a(api, 'external_records').length ||
+      get(api, 'external_record_schema').kind !== 'null') fail('unsupported_render_operation');
 }
 function serial(y: number, m: number, d: number): number {
   const year = y - (m <= 2 ? 1 : 0),
@@ -128,7 +163,7 @@ const documents = inventories as unknown as readonly {
   sha256: string;
   document: RegistryDocument;
 }[];
-function validateConfig(c: V, semantic: V, s: ExactScalarCodec): Map<string, Set<string>> {
+function validateConfig(c: V, semantic: V, s: ExactScalarCodec, operation: 'local_overwrite' | 'api_v1'): Map<string, Set<string>> {
   const successor = ['apple_health_data_v11', 'android_sleep_v6'].includes(t(c, 'profile'));
   if (n(c, 'render_input_version') !== (successor ? 2 : 1)) fail('unsupported_render_input_version');
   if (n(c, 'artifact_plan_version') !== (successor ? 2 : 1)) fail('unsupported_artifact_plan_version');
@@ -145,6 +180,7 @@ function validateConfig(c: V, semantic: V, s: ExactScalarCodec): Map<string, Set
   if (!(shadowDomainPolicy.accepted_time_zone_labels as readonly string[]).includes(t(c, 'calendar_time_zone'))) fail('invalid_render_config');
   if (a(semantic, 'rollups').length || get(c, 'rollups').kind !== 'null') fail('unsupported_render_operation');
   if (!['complete', 'partial', 'not_requested', 'legacy_unavailable'].includes(t(c, 'raw_capture_status'))) fail('invalid_render_config');
+  if (operation === 'api_v1' && get(c, 'api').kind !== 'null') validateApi(get(c, 'api'), s);
   if (!unique(strings(get(c, 'formats')))) fail('invalid_render_config');
   const configured = new Set<string>();
   for (const key of [...fields(get(c, 'custom_frontmatter')).map(e => e.key), ...strings(get(c, 'placeholder_frontmatter'))]) {
@@ -160,8 +196,16 @@ function validateConfig(c: V, semantic: V, s: ExactScalarCodec): Map<string, Set
   }
   for (const e of fields(get(c, 'custom_frontmatter'))) small(text(e.value), s, true);
   validateTemplates(c, s);
-  // The shadow operation has no remote API/destination or alternate-profile authority.
-  if (t(c, 'profile') !== profile || get(c, 'api').kind !== 'null' || t(c, 'write_mode') !== 'overwrite' || a(semantic, 'days').length !== 1) fail('host_scope_unsupported');
+  // These are destination-neutral candidates; neither grants network or persisted engine authority.
+  if (t(c, 'profile') !== profile || t(c, 'write_mode') !== 'overwrite' || a(semantic, 'days').length !== 1) fail('host_scope_unsupported');
+  const api = get(c, 'api');
+  if (operation === 'local_overwrite') {
+    if (api.kind !== 'null') fail('host_scope_unsupported');
+  } else {
+    if (api.kind === 'null' || !strings(get(c, 'formats')).includes('json') || a(api, 'failed_date_details').length ||
+        t(api, 'date_range_start') !== t(a(semantic, 'days')[0]!, 'owner_date') ||
+        t(api, 'date_range_end') !== t(a(semantic, 'days')[0]!, 'owner_date')) fail('host_scope_unsupported');
+  }
   const categories = new Map<string, string>();
   for (const m of inventory!.document.metrics) if (m.android.status === 'backed' && m.android.selection_id && m.android.category_id) {
     const raw = m.android.category_id;
@@ -347,7 +391,7 @@ export async function createAndroidFrozenV4Renderer(configBytes: Uint8Array, own
     throw error;
   }
   const semantic = owned.value,
-    categories = validateConfig(config, semantic, deps.scalars);
+    categories = validateConfig(config, semantic, deps.scalars, deps.operation ?? 'local_overwrite');
   if (t(config, 'calendar_time_zone') !== owned.calendarTimeZone) fail('host_scope_unsupported');
   let next = 0,
     final = false,
@@ -436,85 +480,98 @@ export async function createAndroidFrozenV4Renderer(configBytes: Uint8Array, own
           exact = new Set<string>(),
           portable = new Set<string>();
         let total = 0;
+        const add = async (fragments: Iterable<string>, resolvePath: () => string, mediaType: string, writeMode: 'overwrite' | 'api_post') => {
+          const itemLimit = writeMode === 'api_post' ? limits.total : limits.artifact;
+          // Sealed local helpers retain only actual bytes. Reserve at most the remaining total;
+          // still finish counting/formatting overflow so domain errors precede host quota errors.
+          const maximum = writeMode === 'api_post' ? limits.total - total : itemLimit;
+          // Render first, then validate path, exactly as the incumbent's plan builder.
+          const hash = await deps.ports.sha256.create();
+          hashes.add(hash);
+          const spool = await deps.ports.spool.begin(writeMode === 'api_post' ? 'api_artifact' : 'artifact', String(maximum));
+          spools.add(spool);
+          let count = 0,
+            oversized = false;
+          for (const fragment of fragments) {
+            // Fragment producers bound scalar/line sizes; split strings before UTF-8 encoding,
+            // preserving surrogate pairs and limiting transient encoded output to one chunk.
+            let at = 0;
+            while (at < fragment.length) {
+              let end = Math.min(at + 16384, fragment.length);
+              if (end < fragment.length && fragment.charCodeAt(end - 1) >= 0xd800 && fragment.charCodeAt(end - 1) <= 0xdbff) end--;
+              const chunk = utf8(fragment.slice(at, end), deps.scalars);
+              at = end;
+              if (count + chunk.length > itemLimit) oversized = true;
+              if (!oversized && count + chunk.length <= maximum) {
+                await deps.ports.spool.append(spool, String(count), chunk);
+                await deps.ports.sha256.update(hash, chunk);
+              }
+              count += chunk.length;
+              await deps.ports.yieldToHost();
+            }
+          }
+          const relativePath = resolvePath();
+          if (oversized) fail('artifact_too_large');
+          if (artifacts.length >= 4096) fail('artifact_limit_exceeded');
+          if (total + count > limits.total) fail('inline_output_too_large');
+          const collision = renderPathCollisionKey(relativePath);
+          if (collision === undefined) fail('invalid_artifact_path');
+          if (exact.has(relativePath) || portable.has(collision)) fail('artifact_path_collision');
+          exact.add(relativePath);
+          portable.add(collision);
+          const sha256 = await deps.ports.sha256.finish(hash);
+          if (!/^[a-f0-9]{64}$/u.test(sha256)) throw new Error('shadow host output is invalid');
+          hashes.delete(hash);
+          const identity = await deps.ports.sha256.create();
+          hashes.add(identity);
+          await deps.ports.sha256.update(identity, utf8('healthmd.artifact_id.v1\0', deps.scalars));
+          for (const value of [t(config, 'request_id'), t(config, 'session_id'), profile, relativePath, mediaType, writeMode, sha256]) {
+            const bytes = utf8(value, deps.scalars),
+              length = new Uint8Array(8);
+            let raw = BigInt(bytes.length);
+            for (let i = 7; i >= 0; i--) {
+              length[i] = Number(raw & 255n);
+              raw >>= 8n;
+            }
+            await deps.ports.sha256.update(identity, length);
+            await deps.ports.sha256.update(identity, bytes);
+          }
+          const artifactId = await deps.ports.sha256.finish(identity);
+          if (!/^[a-f0-9]{64}$/u.test(artifactId)) throw new Error('shadow host output is invalid');
+          hashes.delete(identity);
+          const descriptor = {
+            artifactId,
+            relativePath,
+            mediaType,
+            writeMode,
+            byteCountDecimal: String(count),
+            sha256
+          };
+          await deps.ports.spool.seal(spool, descriptor);
+          artifacts.push({
+            descriptor,
+            storage: spool
+          });
+          total += count;
+        };
         try {
           for (const day of [...days.values()].sort((a, b) => deps.scalars.compareStrings(t(a, 'owner_date'), t(b, 'owner_date')))) {
             await deps.ports.yieldToHost();
             check(cancellation);
             for (const format of ['markdown', 'obsidian_bases', 'json', 'csv'].filter(f => strings(get(config, 'formats')).includes(f))) {
-              // Render first, then validate path, exactly as the incumbent's plan builder.
-              const hash = await deps.ports.sha256.create();
-              hashes.add(hash);
-              const spool = await deps.ports.spool.begin('artifact', String(limits.artifact));
-              spools.add(spool);
-              let count = 0,
-                oversized = false;
-              for (const fragment of renderFragments(config, day, format, deps.scalars)) {
-                // Fragment producers bound scalar/line sizes; split strings before UTF-8 encoding,
-                // preserving surrogate pairs and limiting transient encoded output to one chunk.
-                let at = 0;
-                while (at < fragment.length) {
-                  let end = Math.min(at + 16384, fragment.length);
-                  if (end < fragment.length && fragment.charCodeAt(end - 1) >= 0xd800 && fragment.charCodeAt(end - 1) <= 0xdbff) end--;
-                  const chunk = utf8(fragment.slice(at, end), deps.scalars);
-                  at = end;
-                  if (count + chunk.length > limits.artifact) oversized = true;
-                  if (!oversized) {
-                    await deps.ports.spool.append(spool, String(count), chunk);
-                    await deps.ports.sha256.update(hash, chunk);
-                  }
-                  count += chunk.length;
-                  await deps.ports.yieldToHost();
-                }
-              }
-              const relativePath = path(config, day, format, deps.scalars),
-                mediaType = {
-                  markdown: 'text/markdown; charset=utf-8',
-                  obsidian_bases: 'text/markdown; charset=utf-8',
-                  json: 'application/json',
-                  csv: 'text/csv; charset=utf-8'
-                }[format]!;
-              if (oversized) fail('artifact_too_large');
-              if (artifacts.length >= 4096) fail('artifact_limit_exceeded');
-              if (total + count > limits.total) fail('inline_output_too_large');
-              const collision = renderPathCollisionKey(relativePath);
-              if (collision === undefined) fail('invalid_artifact_path');
-              if (exact.has(relativePath) || portable.has(collision)) fail('artifact_path_collision');
-              exact.add(relativePath);
-              portable.add(collision);
-              const sha256 = await deps.ports.sha256.finish(hash);
-              if (!/^[a-f0-9]{64}$/u.test(sha256)) throw new Error('shadow host output is invalid');
-              hashes.delete(hash);
-              const identity = await deps.ports.sha256.create();
-              hashes.add(identity);
-              await deps.ports.sha256.update(identity, utf8('healthmd.artifact_id.v1\0', deps.scalars));
-              for (const value of [t(config, 'request_id'), t(config, 'session_id'), profile, relativePath, mediaType, 'overwrite', sha256]) {
-                const bytes = utf8(value, deps.scalars),
-                  length = new Uint8Array(8);
-                let raw = BigInt(bytes.length);
-                for (let i = 7; i >= 0; i--) {
-                  length[i] = Number(raw & 255n);
-                  raw >>= 8n;
-                }
-                await deps.ports.sha256.update(identity, length);
-                await deps.ports.sha256.update(identity, bytes);
-              }
-              const artifactId = await deps.ports.sha256.finish(identity);
-              if (!/^[a-f0-9]{64}$/u.test(artifactId)) throw new Error('shadow host output is invalid');
-              hashes.delete(identity);
-              const descriptor = {
-                artifactId,
-                relativePath,
-                mediaType,
-                writeMode: 'overwrite' as const,
-                byteCountDecimal: String(count),
-                sha256
-              };
-              await deps.ports.spool.seal(spool, descriptor);
-              artifacts.push({
-                descriptor,
-                storage: spool
-              });
-              total += count;
+              await add(renderFragments(config, day, format, deps.scalars), () => path(config, day, format, deps.scalars), {
+                markdown: 'text/markdown; charset=utf-8', obsidian_bases: 'text/markdown; charset=utf-8',
+                json: 'application/json', csv: 'text/csv; charset=utf-8',
+              }[format]!, 'overwrite');
+            }
+            if (deps.operation === 'api_v1') {
+              // Exactly one admitted owner day. The byte target never splits/rejects that record.
+              // The incumbent has no additional cancellation probe in API envelope formatting.
+              await add(renderApiFragments(config, day, deps.scalars), () => {
+                const value = `api/${t(config, 'request_id')}-0000.json`;
+                validatePath(value, deps.scalars);
+                return value;
+              }, 'application/json', 'api_post');
             }
           }
           terminal = true;

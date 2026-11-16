@@ -48,9 +48,9 @@ async function failure(control, request, code, stage = 'host', message = message
   });
   return response.error;
 }
-async function open(control) {
+async function open(control, selectedOperation = operation) {
   assert.deepEqual(await success(control, command('open', {
-    operation
+    operation: selectedOperation
   })), {
     interfaceVersion: 1
   });
@@ -130,12 +130,12 @@ async function dispose(control, host) {
   assert.equal(host.inspection().spools.length, 0);
   await host.dispose();
 }
-export async function assertCapturedControlCase(createDailyShadowControl, item) {
+export async function assertCapturedControlCase(createDailyShadowControl, item, selectedOperation = operation) {
   assert.equal(item.capture_count, 1);
   const host = createShadowTestPorts(),
     control = createDailyShadowControl(host.ports);
   try {
-    await open(control);
+    await open(control, selectedOperation);
     // Tiny chunks cross UTF-8 scalar boundaries without exposing strings to the domain.
     assert.equal(await upload(control, 'semantic_configuration', item.semantic_configuration_utf8, 0, 7), null);
     for (const [ordinal, batch] of item.semantic_batches_utf8.entries()) {

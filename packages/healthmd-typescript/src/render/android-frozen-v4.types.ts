@@ -1,7 +1,7 @@
 import type { ExactScalarCodec, JsonValue, LosslessJsonCodec } from "../encoding/types.js";
 import type {
   AndroidDailyShadowPorts, ArtifactDescriptor, ArtifactPlanHeader, ByteDescriptor,
-  CancellationProbe, SpoolHandle,
+  CancellationProbe, SpoolHandle, ShadowArtifactWriteMode,
 } from "../operations/android-frozen-daily-shadow.types.js";
 
 /** Internal only: supplied by the combined session's own completed TS semantic stage. */
@@ -16,10 +16,12 @@ export interface AndroidFrozenV4RenderDependencies {
   readonly json: LosslessJsonCodec;
   readonly scalars: ExactScalarCodec;
   readonly ports: AndroidDailyShadowPorts;
+  /** Private operation admission; the existing factory remains local-only. */
+  readonly operation?: "local_overwrite" | "api_v1";
 }
 
 export interface ShadowPlannedArtifact {
-  readonly descriptor: ArtifactDescriptor;
+  readonly descriptor: ArtifactDescriptor<ShadowArtifactWriteMode>;
   /** The operation owner retains this capability; it never crosses untrusted control JSON. */
   readonly storage: SpoolHandle;
 }

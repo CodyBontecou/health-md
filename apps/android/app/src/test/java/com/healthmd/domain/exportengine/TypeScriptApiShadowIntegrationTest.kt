@@ -1,0 +1,96 @@
+package com.healthmd.domain.exportengine
+
+import java.nio.file.Files
+import java.time.Instant
+import java.util.Base64
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.*
+import org.junit.Assert.*
+import org.junit.Test
+
+/** Actual frozen native captures -> Kotlin adapters -> real Node controller -> validated API plan. */
+class TypeScriptApiShadowIntegrationTest {
+    @Test fun bothNativeCapturedDaysAndBothTargetsMatchExactApiBytesAndRawUploads() = runTest {
+        val registry = TypeScriptDailyShadowProcessHost().use { TypeScriptDailyShadowTestSupport.registry(it) }
+        for (fixture in ApiShadowFixture.cases()) {
+            val request = fixture.request()
+            var calls = 0
+            lateinit var client: TypeScriptDailyShadowProcessHost
+            val planner = NativeTypeScriptApiShadowPlanner(
+                TypeScriptApiShadowRegistryProvider { assertSame(request, it); calls++; registry },
+                TypeScriptDailyShadowHostFactory { TypeScriptDailyShadowProcessHost().also { client = it } }, Dispatchers.Default,
+            )
+            val plan = planner.plan(request)
+            ApiShadowFixture.assertPlan(fixture.variant.getValue("native_api_plan").jsonObject, plan)
+            assertEquals(1, calls); assertEquals(1, client.closeCalls); assertEquals(0, client.cancelCalls)
+            assertFalse(client.isProcessAlive); assertEquals(0L, client.diagnosticBytes)
+            val expected = listOf("semantic_configuration" to fixture.text("semantic_configuration_utf8")) +
+                fixture.texts("semantic_batches_utf8").map { "semantic_batch" to it } +
+                listOf("render_configuration" to fixture.text("render_configuration_utf8")) +
+                fixture.texts("render_batches_utf8").map { "render_batch" to it }
+            assertEquals(expected.size, client.uploads.size)
+            expected.zip(client.uploads).forEach { (input, actual) ->
+                assertEquals(input.first, actual.first)
+                assertTrue("actual native adapter DTO bytes", input.second.encodeToByteArray().contentEquals(actual.second))
+            }
+            val semantic = fixture.text("semantic_result_utf8").encodeToByteArray()
+            val read = ByteArray(semantic.size)
+            client.semanticReads.forEach { (offset, bytes) -> bytes.copyInto(read, offset) }
+            assertTrue("own TS semantic result exact bytes", semantic.contentEquals(read))
+            val copy = plan.items.single().content; copy.fill(0)
+            ApiShadowFixture.assertPlan(fixture.variant.getValue("native_api_plan").jsonObject, plan)
+        }
+    }
+}
+
+internal class ApiShadowFixture(val captured: TypeScriptDailyShadowCapturedCase, val case: JsonObject, val variant: JsonObject) {
+    fun text(key: String): String = variant.getValue(key).jsonPrimitive.content
+    fun texts(key: String): List<String> = variant.getValue(key).jsonArray.map { it.jsonPrimitive.content }
+    fun request(): FrozenAPIExportRequest {
+        val config = Json.parseToJsonElement(text("render_configuration_utf8")).jsonObject
+        val api = config.getValue("api").jsonObject
+        val data = captured.data()
+        return FrozenAPIExportRequest.capture(
+            requestedDates = listOf(data.date), records = listOf(data), failedDateDetails = emptyList(),
+            settings = captured.settings(), mode = ExportEngineMode.shadow,
+            ids = APIExportIds(config.getValue("request_id").jsonPrimitive.content, config.getValue("session_id").jsonPrimitive.content),
+            calendarTimeZone = case.getValue("calendar_time_zone").jsonPrimitive.content,
+            exportedAt = Instant.parse(case.getValue("exported_at").jsonPrimitive.content),
+            maxDaysPerBatch = api.getValue("max_days_per_batch").jsonPrimitive.int,
+            maxEncodedBytes = variant.getValue("max_encoded_bytes").jsonPrimitive.content.toULong(),
+        )
+    }
+    companion object {
+        fun cases(): List<ApiShadowFixture> {
+            val bytes = Files.readAllBytes(TypeScriptDailyShadowTestSupport.root().resolve(
+                "packages/healthmd-typescript/tests/fixtures/android-frozen-api-native-capture-v1.json"))
+            assertEquals(138816, bytes.size)
+            assertEquals("421c6615663835913c19bd7c057bdfd96877632e787c563c92bf3b560de2657e", sha256Hex(bytes))
+            val root = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject
+            val captures = TypeScriptDailyShadowTestSupport.cases()
+            return root.getValue("cases").jsonArray.flatMap { element ->
+                val case = element.jsonObject
+                val capture = captures.single { it.id == case.getValue("case_id").jsonPrimitive.content }
+                case.getValue("variants").jsonArray.map { ApiShadowFixture(capture, case, it.jsonObject) }
+            }.also { assertEquals(4, it.size) }
+        }
+        fun assertPlan(expected: JsonObject, actual: ExportArtifactPlan) {
+            assertEquals(expected.getValue("schema").jsonPrimitive.content, actual.schema)
+            assertEquals(expected.getValue("artifact_plan_version").jsonPrimitive.content.toUInt(), actual.artifactPlanVersion)
+            assertEquals(expected.getValue("request_id").jsonPrimitive.content, actual.requestId)
+            assertEquals(expected.getValue("session_id").jsonPrimitive.content, actual.sessionId)
+            assertEquals(AndroidExportProfile.android_frozen_v4, actual.profile)
+            assertEquals(expected.getValue("total_byte_count").jsonPrimitive.content.toULong(), actual.totalByteCount)
+            val items = expected.getValue("items").jsonArray; assertEquals(1, items.size); assertEquals(1, actual.items.size)
+            val original = items.single().jsonObject; val item = actual.items.single()
+            assertEquals(original.getValue("artifact_id").jsonPrimitive.content, item.artifactId)
+            assertEquals(original.getValue("relative_path").jsonPrimitive.content, item.relativePath)
+            assertEquals(original.getValue("media_type").jsonPrimitive.content, item.mediaType)
+            assertEquals(ExportArtifactWriteMode.api_post, item.writeMode)
+            assertEquals(original.getValue("byte_count").jsonPrimitive.content.toULong(), item.byteCount)
+            assertEquals(original.getValue("sha256").jsonPrimitive.content, item.sha256)
+            assertTrue("exact frozen native API bytes", Base64.getDecoder().decode(original.getValue("content_base64").jsonPrimitive.content).contentEquals(item.content))
+        }
+    }
+}
