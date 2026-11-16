@@ -216,6 +216,22 @@ android {
 
 // Changing opt-in native QA must invalidate test receipts, including rebuilt bytes at the same path.
 tasks.withType<Test>().configureEach {
+    // JVM shadow integration executes this packaged code and synthetic backend outside the JVM.
+    // Track their bytes/toolchain so ordinary Gradle reuse cannot retain stale passing results.
+    val typescriptPackage = rootProject.layout.projectDirectory.dir("../../packages/healthmd-typescript")
+    dependsOn(":typescript-host:buildHealthMdRegistryBundle")
+    inputs.dir(typescriptPackage.dir("dist")).withPropertyName("healthmdShadowTypeScriptDist")
+    inputs.files(
+        typescriptPackage.file("tests/helpers/native-shadow-stdio.mjs"),
+        typescriptPackage.file("tests/helpers/shadow-ports.mjs"),
+        typescriptPackage.file("tests/fixtures/registry-oracle-v1.json"),
+        typescriptPackage.file("tests/fixtures/android-frozen-native-capture-v1.json"),
+        typescriptPackage.file(".node-version"),
+    ).withPropertyName("healthmdShadowIntegrationInputs")
+    inputs.property("healthmdShadowNodeVersion", providers.exec {
+        workingDir(typescriptPackage)
+        commandLine("node", "--version")
+    }.standardOutput.asText.map { it.trim() })
     val hostCoreLibrary = providers.environmentVariable("HEALTHMD_HOST_CORE_LIBRARY")
     inputs.property("healthmdHostCoreLibrary", hostCoreLibrary.orElse(""))
     inputs.property("healthmdWakeDateConsumerFixtureDirectory",

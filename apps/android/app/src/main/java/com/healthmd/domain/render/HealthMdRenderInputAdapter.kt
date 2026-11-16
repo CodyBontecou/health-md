@@ -978,10 +978,9 @@ object HealthMdRenderInputAdapter {
         } else {
             JsonNull
         }
+        val hasProfileDocument = markdown != JsonNull || rows != JsonNull || jsonRoot != JsonNull
         return buildJsonObject {
-            val documentOutputKeys = if (nativeWakeDateContext != null && jsonRoot == JsonNull) {
-                emptyList()
-            } else semanticOutputKeys
+            val documentOutputKeys = if (hasProfileDocument) semanticOutputKeys else emptyList()
             put("semantic_output_keys", JsonArray(documentOutputKeys.sorted().map(::JsonPrimitive)))
             put("markdown_body", markdown)
             put("csv_rows", rows)

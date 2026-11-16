@@ -11,6 +11,21 @@ import org.junit.Test;
 
 /** ABI inventory only; actual callback ownership and RN execution require runtime tests. */
 public final class DailyShadowHostBoundaryTest {
+    @Test public void publicPureResponseValidationSurfaceHasNoNativeCapabilities() throws Exception {
+        assertTrue(Modifier.isPublic(DailyShadowResponseValidator.class.getModifiers()));
+        assertTrue(Modifier.isPublic(DailyShadowResponseValidator.Failure.class.getModifiers()));
+        Method validate = DailyShadowResponseValidator.class.getDeclaredMethod("validate", String.class);
+        assertTrue(Modifier.isPublic(validate.getModifiers()));
+        assertTrue(Modifier.isStatic(validate.getModifiers()));
+        assertEquals(String.class, validate.getReturnType());
+        Method generic = DailyShadowResponseValidator.class.getDeclaredMethod("validateJson", String.class, int.class);
+        assertTrue(Modifier.isPublic(generic.getModifiers()));
+        assertTrue(Modifier.isStatic(generic.getModifiers()));
+        assertEquals(void.class, generic.getReturnType());
+        assertEquals(0, DailyShadowResponseValidator.class.getConstructors().length);
+        for (Method method : DailyShadowResponseValidator.class.getDeclaredMethods())
+            assertFalse(method.isAnnotationPresent(ReactMethod.class));
+    }
     @Test public void incumbentOwnsOneSynchronizedBootstrapForBothHosts() throws Exception {
         Method initializer = HealthMdRegistryHost.class.getDeclaredMethod("initializeRuntime", android.content.Context.class);
         assertTrue(Modifier.isStatic(initializer.getModifiers()));

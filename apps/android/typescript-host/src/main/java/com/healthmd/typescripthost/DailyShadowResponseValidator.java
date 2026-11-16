@@ -4,18 +4,15 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** Strict bounded response JSON; duplicate decoded keys are rejected at every nesting level. */
-final class DailyShadowResponseValidator {
+public final class DailyShadowResponseValidator {
     private DailyShadowResponseValidator() {}
-    static final class Failure extends Exception {
+    public static final class Failure extends Exception {
         private static final long serialVersionUID = 1L;
         Failure() { super("host_output_invalid"); }
     }
     /** Null means valid nonterminal envelope. A fixed terminal code retires the native owner. */
-    static String validate(String source) throws Failure {
-        if (!DailyShadowBridgeCodec.boundedText(source, 98304)) throw bad();
-        Reader reader = new Reader(source);
-        Value root = reader.value(1);
-        reader.space(); if (reader.position != source.length()) throw bad();
+    public static String validate(String source) throws Failure {
+        Value root = parse(source, 98304);
         if (root.object == null || root.object.size() != 2) throw bad();
         Value ok = root.object.get("ok");
         if (ok == null || ok.kind != 'b') throw bad();
@@ -31,6 +28,18 @@ final class DailyShadowResponseValidator {
         if (!("host".equals(stage) || "semantic".equals(stage) || "render".equals(stage))) throw bad();
         return "host".equals(stage) && DailyShadowBridgeCodec.terminalHostCode(code) ? code : null;
     }
+    /** Pure syntax/UTF16/UTF8/depth/duplicate validation for a bounded native semantic handoff. */
+    public static void validateJson(String source, int maximumBytes) throws Failure {
+        if (maximumBytes < 1 || maximumBytes > 33554432) throw bad();
+        parse(source, maximumBytes);
+    }
+    private static Value parse(String source, int maximumBytes) throws Failure {
+        if (!DailyShadowBridgeCodec.boundedText(source, maximumBytes)) throw bad();
+        Reader reader = new Reader(source, maximumBytes);
+        Value root = reader.value(1);
+        reader.space(); if (reader.position != source.length()) throw bad();
+        return root;
+    }
     private static String string(Value value) throws Failure {
         if (value == null || value.kind != 's') throw bad(); return value.text;
     }
@@ -44,7 +53,8 @@ final class DailyShadowResponseValidator {
     private static final class Reader {
         final String source;
         int position;
-        Reader(String source) { this.source = source; }
+        final int maximumBytes;
+        Reader(String source, int maximumBytes) { this.source = source; this.maximumBytes = maximumBytes; }
         char peek() { return position < source.length() ? source.charAt(position) : '\0'; }
         void space() { while (peek() == ' ' || peek() == '\t' || peek() == '\n' || peek() == '\r') position++; }
         boolean take(char c) { if (peek() != c) return false; position++; return true; }
@@ -118,7 +128,7 @@ final class DailyShadowResponseValidator {
                 output.append(c);
             }
             String result = output.toString();
-            if (!DailyShadowBridgeCodec.boundedText(result, 98304)) throw bad(); return result;
+            if (!DailyShadowBridgeCodec.boundedText(result, maximumBytes)) throw bad(); return result;
         }
     }
 }

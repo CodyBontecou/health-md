@@ -10,6 +10,9 @@ import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.SleepDayAttribution
 import java.time.ZoneId
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import com.healthmd.domain.model.CompatibilitySchemaProfile
+import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.HealthData
 import java.time.LocalDate
 import kotlinx.serialization.json.JsonObject
@@ -61,6 +64,40 @@ class HealthMdRenderInputAdapterTest {
             .getValue("metrics").jsonArray.single().jsonObject
         assertThat(metric.getValue("output_key").jsonPrimitive.content).isEqualTo("steps")
         assertThat(metric.getValue("public_value").jsonPrimitive.content).isEqualTo("1234")
+    }
+
+    @Test
+    fun historicalBasesOnlyOmitsDocumentAuthorityWhileValidDocumentsRetainSelectedKeys() {
+        val captured = HealthData(LocalDate.of(2026, 7, 25), activity = ActivityData(steps = 1234))
+        for (analytical in listOf(false, true)) {
+            val profileId = if (analytical) "android_analytical_v5" else "android_frozen_v4"
+            val selectedRegistry = if (analytical) registry().copy(profileId = profileId,
+                publicProfileId = "android-analytical-v5", publicSchemaVersion = 5u) else registry()
+            val semantic = JsonObject(Json.parseToJsonElement(semanticResult().decodeToString()).jsonObject.toMutableMap()
+                .apply { put("profile", JsonPrimitive(profileId)) }).toString().encodeToByteArray()
+            val customization = FormatCustomization(compatibilitySchemaProfile = if (analytical)
+                CompatibilitySchemaProfile.ANDROID_ANALYTICAL_V5 else CompatibilitySchemaProfile.IOS_V4_FROZEN)
+            for (formats in listOf(listOf("obsidian_bases"), listOf("markdown"), listOf("csv"), listOf("json"),
+                listOf("markdown", "obsidian_bases", "json", "csv"))) {
+                val encoded = HealthMdRenderInputAdapter.encode(semantic, selectedRegistry, "UTC",
+                    HealthMdRenderInputAdapter.Options("historical-doc-authority", formats),
+                    presentationByOwnerDate = mapOf(captured.date.toString() to captured), presentationCustomization = customization)
+                val day = Json.parseToJsonElement(encoded.batches.single().decodeToString()).jsonObject
+                    .getValue("days").jsonArray.single().jsonObject
+                // Keep a nonempty accepted semantic output to distinguish missing documents
+                // from an empty capture or filtered output set.
+                assertThat(day.getValue("metrics").jsonArray).hasSize(1)
+                assertThat(day.getValue("metrics").jsonArray.single().jsonObject.getValue("output_key").jsonPrimitive.content).isEqualTo("steps")
+                val docs = day.getValue("profile_documents").jsonObject
+                if (formats == listOf("obsidian_bases")) {
+                    assertThat(docs.getValue("semantic_output_keys").jsonArray).isEmpty()
+                    for (field in listOf("markdown_body", "csv_rows", "json_root")) assertThat(docs.getValue(field)).isEqualTo(JsonNull)
+                } else {
+                    assertThat(docs.getValue("semantic_output_keys").jsonArray.map { it.jsonPrimitive.content }).containsExactly("steps")
+                    assertThat(listOf("markdown_body", "csv_rows", "json_root").any { docs.getValue(it) != JsonNull }).isTrue()
+                }
+            }
+        }
     }
 
     @Test

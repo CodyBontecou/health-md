@@ -30,6 +30,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /** Request/session IDs are injectable so orchestration and artifact identity are deterministic in tests. */
 data class DailyAggregateExportIds(
@@ -401,6 +403,7 @@ class AndroidDailyAggregateExportPlanner(
             sessionId = UUID.randomUUID().toString(),
         )
     },
+    private val typeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
 ) : LocalDailyAggregateExportPlanner {
     override suspend fun plan(
         data: HealthData,
@@ -502,10 +505,9 @@ class AndroidDailyAggregateExportPlanner(
                         code = error.toShadowFailureCode(),
                     ),
                 )
-                return planned(
-                    policy.mode,
+                return observedPlan(
+                    request,
                     checkNotNull(nativePlan) { "shadow native plan was not captured" },
-                    request.formats,
                 )
             }
             return LocalDailyAggregatePlanningResult.Failed(policy.mode)
@@ -513,7 +515,7 @@ class AndroidDailyAggregateExportPlanner(
 
         return when (policy.mode) {
             ExportEngineMode.legacy -> LocalDailyAggregatePlanningResult.Legacy
-            ExportEngineMode.rust -> planned(policy.mode, rust.plan, request.formats)
+            ExportEngineMode.rust -> observedPlan(request, rust.plan)
             ExportEngineMode.shadow -> {
                 val shadowNativePlan = checkNotNull(nativePlan) {
                     "shadow native plan was not captured"
@@ -526,9 +528,27 @@ class AndroidDailyAggregateExportPlanner(
                         comparison = comparator.compare(shadowNativePlan, rust.plan),
                     ),
                 )
-                planned(policy.mode, shadowNativePlan, request.formats)
+                observedPlan(request, shadowNativePlan)
             }
         }
+    }
+
+    private suspend fun observedPlan(
+        request: FrozenDailyAggregateExportRequest,
+        incumbentPlan: ExportArtifactPlan,
+    ): LocalDailyAggregatePlanningResult.Planned {
+        if (typeScriptShadowObserver != null) {
+            currentCoroutineContext().ensureActive()
+            try {
+                typeScriptShadowObserver.observe(request, incumbentPlan)
+            } catch (error: Throwable) {
+                if (error.isFatalExportEngineFailure()) throw error
+                // A candidate's own CancellationException is diagnostic while this job is active.
+                currentCoroutineContext().ensureActive()
+            }
+            currentCoroutineContext().ensureActive()
+        }
+        return planned(request.mode, incumbentPlan, request.formats)
     }
 
     private fun emitSafely(diagnostic: ShadowExportDiagnostic) {

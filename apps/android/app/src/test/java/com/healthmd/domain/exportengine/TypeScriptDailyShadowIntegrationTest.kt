@@ -1,0 +1,225 @@
+package com.healthmd.domain.exportengine
+
+import com.healthmd.domain.model.ExportFormat
+import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Real Kotlin adapters -> isolated persistent Node TS controller -> native validated immutable plan. */
+class TypeScriptDailyShadowIntegrationTest {
+    @Test
+    fun actualCapturedModelsProduceExactUploadsSemanticBytesAndAllFourValidatedArtifacts() = runTest {
+        val root = TypeScriptDailyShadowTestSupport.root()
+        val registry = TypeScriptDailyShadowProcessHost(root).use { TypeScriptDailyShadowTestSupport.registry(it, root) }
+        for (case in TypeScriptDailyShadowTestSupport.cases(root)) {
+            var captures = 0
+            val data = run { captures++; case.data() }
+            val frozen = case.request(data)
+            var registryCalls = 0
+            val clients = mutableListOf<TypeScriptDailyShadowProcessHost>()
+            val candidate = NativeTypeScriptDailyShadowPlanner(
+                registryProvider = TypeScriptDailyShadowRegistryProvider { request ->
+                    registryCalls++
+                    assertSame(frozen, request)
+                    assertSame(data, request.data)
+                    registry
+                },
+                hostFactory = TypeScriptDailyShadowHostFactory {
+                    TypeScriptDailyShadowProcessHost(root).also(clients::add)
+                },
+                dispatcher = Dispatchers.Default,
+            )
+            val actual = candidate.plan(frozen)
+            assertEquals(1, captures)
+            assertEquals(1, registryCalls)
+            assertEquals(1, clients.size)
+            assertSame(data, frozen.data)
+            TypeScriptDailyShadowTestSupport.assertPlan(case.plan(), actual)
+            val client = clients.single()
+            assertExactUploads(case, client)
+            assertExactSemanticReadout(case, client)
+            assertEquals(0, client.cancelCalls)
+            assertEquals(1, client.closeCalls)
+            assertFalse(client.isProcessAlive)
+            assertEquals(0L, client.diagnosticBytes)
+            // Mutating the returned defensive read cannot change the validated write plan.
+            val copy = actual.items.first().content
+            copy.fill(0)
+            TypeScriptDailyShadowTestSupport.assertPlan(case.plan(), actual)
+        }
+    }
+
+    @Test
+    fun observerHookComparesActualTypeScriptOnceAndReturnsSameNativeAuthorityWithoutRecaptureOrWrites() = runTest {
+        val root = TypeScriptDailyShadowTestSupport.root()
+        val registry = TypeScriptDailyShadowProcessHost(root).use { TypeScriptDailyShadowTestSupport.registry(it, root) }
+        for (case in TypeScriptDailyShadowTestSupport.cases(root)) {
+            var captures = 0
+            val data = run { captures++; case.data() }
+            var incumbentCalls = 0
+            var rustShadowCalls = 0
+            var candidateCalls = 0
+            var observerCalls = 0
+            var incumbent: ExportArtifactPlan? = null
+            var incumbentRequest: FrozenDailyAggregateExportRequest? = null
+            val clients = mutableListOf<TypeScriptDailyShadowProcessHost>()
+            val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            val native = TypeScriptDailyShadowTestSupport.nativePlanner()
+            val candidate = NativeTypeScriptDailyShadowPlanner(
+                registryProvider = TypeScriptDailyShadowRegistryProvider { request ->
+                    assertSame(incumbentRequest, request)
+                    assertSame(data, request.data)
+                    registry
+                },
+                hostFactory = TypeScriptDailyShadowHostFactory {
+                    TypeScriptDailyShadowProcessHost(root).also(clients::add)
+                },
+                dispatcher = Dispatchers.Default,
+            )
+            val comparing = ComparingTypeScriptDailyShadowObserver(
+                candidate = DailyAggregateTypeScriptCandidatePlanner { request ->
+                    candidateCalls++
+                    assertSame(incumbentRequest, request)
+                    candidate.plan(request)
+                },
+                evidenceSink = TypeScriptDailyShadowEvidenceSink(evidence::add),
+            )
+            val planner = AndroidDailyAggregateExportPlanner(
+                nativePlanner = DailyAggregateNativePlanBuilder { request ->
+                    incumbentCalls++
+                    incumbentRequest = request
+                    assertSame(data, request.data)
+                    native.plan(request).also { incumbent = it }
+                },
+                policyResolver = LocalExportEnginePolicyResolver { profile ->
+                    ResolvedExportEnginePolicy(ExportEngineMode.shadow, profile,
+                        ExportEnginePolicyTarget.ANDROID_FROZEN_V4)
+                },
+                rustPlanner = DailyAggregateRustPlanner { request ->
+                    rustShadowCalls++
+                    assertSame(incumbentRequest, request)
+                    // Existing Rust shadow failure stays incumbent. No Rust bridge is loaded.
+                    throw IllegalStateException("synthetic incumbent shadow unavailable")
+                },
+                idSource = DailyAggregateExportIdSource(case::ids),
+                typeScriptShadowObserver = DailyAggregateTypeScriptShadowObserver { request, plan ->
+                    observerCalls++
+                    assertSame(incumbentRequest, request)
+                    assertSame(incumbent, plan)
+                    comparing.observe(request, plan)
+                },
+            )
+            val result = planner.plan(data, case.settings())
+            assertTrue(result is LocalDailyAggregatePlanningResult.Planned)
+            result as LocalDailyAggregatePlanningResult.Planned
+            assertSame(incumbent, result.plan)
+            assertEquals(ExportEngineMode.shadow, result.mode)
+            assertEquals(1, captures)
+            assertEquals(1, incumbentCalls)
+            assertEquals(1, rustShadowCalls)
+            assertEquals(1, candidateCalls)
+            assertEquals(1, observerCalls)
+            assertEquals(1, clients.size)
+            TypeScriptDailyShadowTestSupport.assertPlan(case.plan(), result.plan)
+            assertEquals(1, evidence.size)
+            assertTrue(evidence.single() is TypeScriptDailyShadowEvidence.Compared)
+            val comparison = (evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison
+            assertTrue(comparison.matches)
+            assertExactUploads(case, clients.single())
+            assertExactSemanticReadout(case, clients.single())
+            assertEquals(1, clients.single().closeCalls)
+            assertFalse(clients.single().isProcessAlive)
+            // No destination writer, provider capture API or export service is supplied to this seam.
+            // The returned native plan is the sole write authority; destination runtime is unrun.
+        }
+    }
+
+    @Test
+    fun allFifteenAdmittedFormatSubsetsMatchProductionNativeWithoutRecapture() = runTest {
+        val root = TypeScriptDailyShadowTestSupport.root()
+        val registry = TypeScriptDailyShadowProcessHost(root).use { TypeScriptDailyShadowTestSupport.registry(it, root) }
+        val case = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-body-bmi" }
+        var captures = 0
+        val data = run { captures++; case.data() }
+        val native = TypeScriptDailyShadowTestSupport.nativePlanner()
+        val clients = mutableListOf<TypeScriptDailyShadowProcessHost>()
+        var registryCalls = 0
+        val candidate = NativeTypeScriptDailyShadowPlanner(
+            registryProvider = TypeScriptDailyShadowRegistryProvider { request ->
+                registryCalls++
+                assertSame(data, request.data)
+                registry
+            },
+            hostFactory = TypeScriptDailyShadowHostFactory {
+                TypeScriptDailyShadowProcessHost(root).also(clients::add)
+            },
+            dispatcher = Dispatchers.Default,
+        )
+        // Constructing the candidate grants no activation: only explicit plan calls below start hosts.
+        assertTrue(clients.isEmpty())
+        assertEquals(0, registryCalls)
+        val formats = listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
+        for (mask in 1 until (1 shl formats.size)) {
+            val selected = formats.filterIndexed { index, _ -> (mask and (1 shl index)) != 0 }.toSet()
+            val request = FrozenDailyAggregateExportRequest.capture(data, case.settings().copy(exportFormats = selected),
+                AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, case.ids())
+            assertSame(data, request.data)
+            val expected = native.plan(request)
+            val actual = try {
+                candidate.plan(request)
+            } catch (error: TypeScriptDailyShadowException) {
+                val diagnostic = clients.lastOrNull()?.lastFailure
+                throw AssertionError("Synthetic format subset failed: mask=$mask stage=${diagnostic?.first ?: "unknown"} " +
+                    "code=${diagnostic?.second ?: "unknown"} reason=${error.reason.name}", error)
+            }
+            assertEquals(selected.size, actual.items.size)
+            assertEquals(expected, actual)
+            assertTrue(ExportArtifactPlanComparator().compare(expected, actual).matches)
+            expected.items.zip(actual.items).forEach { (original, item) ->
+                assertEquals(original.artifactId, item.artifactId)
+                assertEquals(original.relativePath, item.relativePath)
+                assertEquals(original.mediaType, item.mediaType)
+                assertEquals(original.writeMode, item.writeMode)
+                assertEquals(original.byteCount, item.byteCount)
+                assertEquals(original.sha256, item.sha256)
+                assertArrayEquals("Format subset must preserve incumbent exact bytes", original.content, item.content)
+            }
+            assertExactSemanticReadout(case, clients.last())
+            assertEquals(1, clients.last().closeCalls)
+            assertEquals(0, clients.last().cancelCalls)
+            assertFalse(clients.last().isProcessAlive)
+            assertEquals(0L, clients.last().diagnosticBytes)
+        }
+        assertEquals(1, captures)
+        assertEquals(15, registryCalls)
+        assertEquals(15, clients.size)
+    }
+
+    private fun assertExactUploads(case: TypeScriptDailyShadowCapturedCase, client: TypeScriptDailyShadowProcessHost) {
+        val expected = listOf("semantic_configuration" to case.text("semantic_configuration_utf8")) +
+            case.texts("semantic_batches_utf8").map { "semantic_batch" to it } +
+            listOf("render_configuration" to case.text("render_configuration_utf8")) +
+            case.texts("render_batches_utf8").map { "render_batch" to it }
+        assertEquals(expected.size, client.uploads.size)
+        expected.zip(client.uploads).forEach { (original, actual) ->
+            assertEquals(original.first, actual.first)
+            assertArrayEquals("Actual Kotlin adapter input changed", original.second.encodeToByteArray(), actual.second)
+        }
+    }
+
+    private fun assertExactSemanticReadout(case: TypeScriptDailyShadowCapturedCase, client: TypeScriptDailyShadowProcessHost) {
+        val output = ByteArrayOutputStream()
+        for ((offset, bytes) in client.semanticReads) {
+            assertEquals(output.size(), offset)
+            output.write(bytes)
+        }
+        assertArrayEquals("Candidate must consume its own exact completed TS semantic bytes",
+            case.text("semantic_result_utf8").encodeToByteArray(), output.toByteArray())
+    }
+}
