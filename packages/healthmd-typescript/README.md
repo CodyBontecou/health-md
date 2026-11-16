@@ -1,8 +1,9 @@
 # TypeScript coexistence boundary
 
 This preview implements exact-authority registry snapshots and offline LocalDirect
-MCP schema discovery. Rust/native products remain authoritative. No export profile,
-persisted engine pin, credential owner, protocol version or public artifact changes.
+MCP schema discovery, including the separate Agent Data declarations. Rust/native
+products remain authoritative. No export profile, persisted engine pin, credential
+owner, protocol version or public artifact changes.
 The migration architecture is [RFC-0007](../../docs/architecture/rfc-0007-typescript-react-native-migration.md).
 
 Use the pinned Node release in `.node-version` and install this component separately:
@@ -24,11 +25,13 @@ cargo build -p healthmd-cli --bin healthmd --locked --offline
 ```
 
 `npm test` builds, packs and installs the preview in an isolated temporary prefix,
-then compares stdout, stderr and exit status for the catalog, all 21 named tools
-and the unknown-tool error. Run `healthmd-js-preview --json mcp schema [tool]`
-from the installed package. This separate executable has no pairing, MCP serving,
-Agent Data, human-output or stateful commands. The incumbent unknown-tool message
-mentions `--data`; the preview does not implement that option yet.
+then compares stdout, stderr and exit status for the direct catalog, all 21 named
+tools and the unknown-tool error, plus nine immutable Agent Data transcript cases
+(the catalog, five tools, unknown tool and both cross-profile denials). Run
+`healthmd-js-preview --json mcp schema [--data] [tool]` from the installed package.
+This separate executable provides offline discovery; pairing, MCP serving, Agent
+Data grant evaluation, record access, human output and stateful commands remain
+with the incumbent.
 
 The portable operation `executeRegistryRequest` accepts one bounded JSON string
 with `profile_id`, `registry_version` and `registry_sha256`. It returns exact compact
@@ -38,8 +41,19 @@ private, digest-checked at build time, and accepts no external registry data.
 `HealthMdRegistryHost.execute(requestJSON)` without imports or runtime downloads.
 
 Registry ownership remains in `healthmd-core-rust`; `npm run generate` mechanically
-embeds the four retained inventories and incumbent direct catalog. Intentional
-authority changes require contract review before updating generator pins.
+embeds the four retained inventories, incumbent direct catalog and the separate
+`inputs/data-catalog-v1.json`. The latter is mechanically captured from production
+Rust schema discovery, with source and dependency pins. To verify it independently
+after building the source-matched incumbent, run:
+
+```sh
+node scripts/verify-data-catalog-input.mjs
+```
+
+This check reconstructs the input in memory from Rust output, compares exact bytes,
+and leaves the input and test expectations unchanged. The immutable nine-case
+transcript is used only by tests. Intentional authority changes require contract
+review before updating generator pins.
 `tests/fixtures/registry-oracle-v1.json` freezes independent Rust outputs as byte
 lengths and SHA-256 digests at the recorded baseline. Never regenerate expectations
 using TypeScript. `check:oracle` also compares exact strings to the live incumbent.

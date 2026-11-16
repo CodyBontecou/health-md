@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { directCatalog } from "../generated/direct-catalog.js";
+import { dataCatalog } from "../generated/data-catalog.js";
 import { SchemaLookupError, toolCatalog } from "../operations/schema.js";
 
 // Keep Node's ambient APIs out of portable packages. This host uses only argv and
@@ -11,19 +12,23 @@ declare const process: {
   exitCode: number | undefined;
 };
 
-// This preview exposes only offline LocalDirect schema discovery. It never opens
+// This preview exposes only offline direct-device and Agent Data schema discovery. It never opens
 // a native trust store, a listener, a data store or an export destination.
 const arguments_ = process.argv.slice(2);
 const jsonFlags = arguments_.filter((argument) => argument === "--json");
 const positional = arguments_.filter((argument) => argument !== "--json");
-if (jsonFlags.length !== 1 || positional.length < 2 || positional.length > 3
+const schemaArguments = positional.slice(2);
+const dataFlags = schemaArguments.filter((argument) => argument === "--data");
+const toolArguments = schemaArguments.filter((argument) => argument !== "--data");
+if (jsonFlags.length !== 1 || dataFlags.length > 1 || toolArguments.length > 1
     || positional[0] !== "mcp" || positional[1] !== "schema"
-    || positional.some((argument) => argument.startsWith("-"))) {
-  process.stderr.write("Usage: healthmd-js-preview --json mcp schema [tool]\n");
+    || toolArguments.some((argument) => argument.startsWith("-"))) {
+  process.stderr.write("Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n");
   process.exitCode = 2;
 } else {
   try {
-    writeJson(toolCatalog(directCatalog, positional[2]));
+    const data = dataFlags.length === 1;
+    writeJson(toolCatalog(data ? dataCatalog : directCatalog, toolArguments[0], data ? "data_read_only" : "local_direct"));
   } catch (error: unknown) {
     if (!(error instanceof SchemaLookupError)) throw error;
     writeJson({

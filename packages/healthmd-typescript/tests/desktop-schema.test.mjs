@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -11,6 +12,11 @@ const repositoryRoot = path.resolve(packageRoot, "../..");
 const rustBinary = path.join(repositoryRoot, "apps/cli/target/debug/healthmd");
 const declarations = JSON.parse(readFileSync(path.join(repositoryRoot,
   "apps/cli/crates/healthmd-mcp/assets/mcp-tools-v1.json"), "utf8"));
+const dataFixtureBytes = readFileSync(new URL("./fixtures/desktop-data-schema-rust-v1.json", import.meta.url));
+assert.equal(createHash("sha256").update(dataFixtureBytes).digest("hex"),
+  "2356f705bcaf30f1673a02046d0d2867272e1ab13dc6c6a1a5b3e404fa223ed0",
+  "The independent Rust oracle transcript is immutable; characterize changes instead of regenerating from TypeScript");
+const dataTranscripts = JSON.parse(dataFixtureBytes);
 
 test("installed desktop preview matches incumbent offline schema stdout, stderr and exit", () => {
   assert.ok(existsSync(rustBinary), "Build the source-matched incumbent: cd apps/cli && cargo build -p healthmd-cli --bin healthmd --locked --offline");
@@ -40,14 +46,39 @@ test("installed desktop preview matches incumbent offline schema stdout, stderr 
       assert.deepEqual(replacement.stdout, incumbent.stdout, `stdout ${suffix[0] ?? "catalog"}`);
       assert.deepEqual(replacement.stderr, incumbent.stderr, `stderr ${suffix[0] ?? "catalog"}`);
     }
+    // Compare both implementations against the same independently captured Rust bytes. Runtime
+    // comparison alone could accidentally accept a coordinated change to both implementations.
+    assert.equal(dataTranscripts.cases.length, 9);
+    const dataDeclarations = JSON.parse(Buffer.from(dataTranscripts.cases[0].stdout_base64, "base64")).tools;
+    assert.deepEqual(dataDeclarations.map((tool) => tool.name), ["healthmd_data_catalog", "healthmd_data_records",
+      "healthmd_data_record_read", "healthmd_data_artifacts", "healthmd_data_artifact_read"]);
+    for (const fixture of dataTranscripts.cases) {
+      const expectedStdout = Buffer.from(fixture.stdout_base64, "base64");
+      const expectedStderr = Buffer.from(fixture.stderr_base64, "base64");
+      assert.equal(expectedStdout.length, fixture.stdout_length);
+      assert.equal(createHash("sha256").update(expectedStdout).digest("hex"), fixture.stdout_sha256);
+      assert.equal(expectedStderr.length, 0);
+      for (const command of [rustBinary, executable]) {
+        assert.equal(existsSync(state), false, `state before ${fixture.case}`);
+        const actual = run(command, fixture.argv, temporary, env);
+        assert.equal(actual.signal, null);
+        assert.equal(actual.status, fixture.exit_status, `exit ${fixture.case}`);
+        assert.deepEqual(actual.stdout, expectedStdout, `stdout ${fixture.case}`);
+        assert.deepEqual(actual.stderr, expectedStderr, `stderr ${fixture.case}`);
+        assert.equal(existsSync(state), false, `state after ${fixture.case}`);
+      }
+    }
     assert.equal(existsSync(state), false, "Offline discovery must not open or create CLI state");
     const rejected = run(executable, ["--json", "mcp", "schema", "private-synthetic-rejected-name"], temporary, env);
     assert.ok(!rejected.stdout.includes(Buffer.from("private-synthetic-rejected-name")), "Unknown input must not escape into public errors");
-    for (const arguments_ of [["--json", "mcp", "serve"], ["--json", "direct", "devices"], ["--json", "mcp", "schema", "--data"]]) {
+    for (const arguments_ of [["--json", "mcp", "serve"], ["--json", "direct", "devices"],
+      ["--json", "mcp", "serve-data"], ["--json", "data", "ingest"],
+      ["--json", "mcp", "schema", "--data", "--data"],
+      ["--json", "mcp", "schema", "--database", "private-synthetic-path"]]) {
       const unsupported = run(executable, arguments_, temporary, env);
       assert.equal(unsupported.status, 2);
       assert.equal(unsupported.stdout.length, 0);
-      assert.equal(unsupported.stderr.toString(), "Usage: healthmd-js-preview --json mcp schema [tool]\n");
+      assert.equal(unsupported.stderr.toString(), "Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n");
     }
     assert.equal(existsSync(state), false);
     assert.deepEqual(readdirSync(temporary).sort(), ["installed", "npm-cache", path.basename(archive)].sort());

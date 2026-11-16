@@ -1,7 +1,7 @@
 // Registry ownership stays in Rust during coexistence. Never regenerate oracle expectations.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { loadDataCatalogInput } from './data-catalog-input.mjs';
 const root = new URL('../../../', import.meta.url);
 const inventories = [
   ['metric-registry-pre-v8-c77024b.json', 'b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b'],
@@ -24,3 +24,7 @@ emit('registry.ts', '// Generated from retained immutable Rust inventories; scri
 const catalog = readFileSync(new URL('apps/cli/crates/healthmd-mcp/assets/mcp-tools-v1.json', root));
 if (createHash('sha256').update(catalog).digest('hex') !== '31377cf8ac0494d8410a2bd9cf69be0c65d1f0394517730e960f0f9a9016f52d') throw Error('catalog authority drift');
 emit('direct-catalog.ts', '// Generated from the incumbent packaged MCP catalog.\nexport const directCatalog = ' + JSON.stringify(JSON.parse(catalog)) + ';\n');
+
+// Separate reviewed build input; immutable subprocess transcripts are tests only.
+const { input: dataInput } = loadDataCatalogInput(root);
+emit('data-catalog.ts', '// Generated from the separately reviewed incumbent Agent Data catalog input.\nexport const dataCatalog = ' + JSON.stringify(dataInput.tools) + ';\n');
