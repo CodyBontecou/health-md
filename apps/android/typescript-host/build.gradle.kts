@@ -164,3 +164,28 @@ val packageApiShadowRuntimeFixture = tasks.register("packageApiShadowRuntimeFixt
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(packageApiShadowRuntimeFixture)
 }
+
+// Failure-only API corpus has a separate runtime permission gate.
+val apiFailureFixture = rootProject.layout.projectDirectory.file(
+    "../../packages/healthmd-typescript/tests/fixtures/android-frozen-api-failure-native-capture-v1.json",
+)
+val apiFailureTestAssets = layout.buildDirectory.dir("generated/api-failure-runtime-test-assets")
+android.sourceSets.getByName("androidTest").assets.srcDir(apiFailureTestAssets)
+val packageApiFailureRuntimeFixture = tasks.register("packageApiFailureRuntimeFixture") {
+    inputs.file(apiFailureFixture)
+    outputs.dir(apiFailureTestAssets)
+    doLast {
+        val bytes = apiFailureFixture.asFile.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        check(bytes.size == 106240 && digest == "2631568d3c3b8d01bcb49c38b09b4c8fae408318dc44d3ec127235ccc930a572") {
+            "Immutable failure-only native API fixture changed"
+        }
+        val destination = apiFailureTestAssets.get().file("android-frozen-api-failure-native-capture-v1.json").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(bytes)
+    }
+}
+tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
+    dependsOn(packageApiFailureRuntimeFixture)
+}

@@ -1,5 +1,7 @@
 package com.healthmd.domain.exportengine
 
+import com.healthmd.data.export.APIExportEnvelopeBuilder
+import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.core.CoreMetricRegistrySnapshot
 import com.healthmd.domain.model.HEALTHMD_CORE_REGISTRY_SHA256
 import com.healthmd.domain.model.SleepDayAttribution
@@ -25,9 +27,10 @@ class NativeTypeScriptApiShadowPlanner(
     private val hostFactory: TypeScriptDailyShadowHostFactory,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : APITypeScriptCandidatePlanner {
+    private enum class Outcome { SUCCESSFUL_DAY, NO_HEALTH_DATA_ONLY }
     override suspend fun plan(request: FrozenAPIExportRequest): ExportArtifactPlan =
         runInterruptible(dispatcher) {
-            admit(request)
+            val outcome = admit(request)
             var client: TypeScriptDailyShadowHostClient? = null
             var completed = false
             try {
@@ -44,7 +47,7 @@ class NativeTypeScriptApiShadowPlanner(
                 val batches = HealthMdSemanticInputAdapter.boundedBatches(
                     sessionId = request.ids.sessionId,
                     profile = HealthMdSemanticInputAdapter.Profile.FROZEN_V4,
-                    healthData = listOf(request.records.single()), registry = registry,
+                    healthData = request.records, registry = registry,
                     converter = customization.unitConverter, calendarTimeZone = zone,
                     timeFormat = customization.timeFormat,
                     includeLegacyAndroidAliases = customization.includeLegacyAndroidAliases,
@@ -79,10 +82,19 @@ class NativeTypeScriptApiShadowPlanner(
                 exactNumber(semanticRoot.getValue("profile_revision"), 1)
                 exactNumber(semanticRoot.getValue("next_batch_index"), batches.size)
                 val days = semanticRoot["days"] as? JsonArray ?: invalid()
-                if (days.size != 1 || (days.single() as? JsonObject)?.text("owner_date") != request.records.single().date.toString()) invalid()
+                if (outcome == Outcome.SUCCESSFUL_DAY) {
+                    if (days.size != 1 || (days.single() as? JsonObject)?.text("owner_date") != request.records.single().date.toString()) invalid()
+                } else {
+                    if (batches.size != 1 || days.isNotEmpty()) invalid()
+                    exactNumber(semanticRoot["records_accepted"] ?: invalid(), 0)
+                    exactNumber(semanticRoot["records_filtered"] ?: invalid(), 0)
+                    for (key in listOf("rollups", "retained_extensions")) {
+                        if ((semanticRoot[key] as? JsonArray)?.isEmpty() != true) invalid()
+                    }
+                }
                 // The handoff is this session's own verified TS result, never an external fixture/result.
                 authority(registry)
-                val render = renderInput(request, registry, zone, semantic)
+                val render = renderInput(request, registry, zone, semantic, outcome)
                 transport.upload("render_configuration", 0, render.configuration).mustBeNull()
                 render.batches.forEachIndexed { index, bytes ->
                     val accepted = transport.upload("render_batch", index, bytes).obj("nextBatchIndex", "finalBatchAccepted")
@@ -93,16 +105,17 @@ class NativeTypeScriptApiShadowPlanner(
                 if (header.text("schema") != ExportArtifactPlan.SCHEMA || header.text("requestId") != request.ids.requestId ||
                     header.text("sessionId") != request.ids.sessionId || header.text("profile") != request.profile.name) invalidPlan()
                 exactNumber(header.getValue("artifactPlanVersion"), 1)
-                exactNumber(header.getValue("artifactCount"), 2)
+                val apiIndex = if (outcome == Outcome.NO_HEALTH_DATA_ONLY) 0 else 1
+                exactNumber(header.getValue("artifactCount"), apiIndex + 1)
                 val total = decimal(header.text("totalByteCountDecimal"), TOTAL_ARTIFACT_BYTES)
-                val items = (0..1).map { index ->
+                val items = (0..apiIndex).map { index ->
                     val metadata = transport.call("artifactDescriptor", "index" to JsonPrimitive(index)).metadata(9216,
                         "artifactId", "relativePath", "mediaType", "writeMode", "byteCountDecimal", "sha256",
                     )
-                    val path = if (index == 0) "health/${request.records.single().date}.json" else apiArtifactPath(request.ids.requestId, 0)
-                    val mode = if (index == 0) ExportArtifactWriteMode.overwrite else ExportArtifactWriteMode.api_post
+                    val path = if (index == apiIndex) apiArtifactPath(request.ids.requestId, 0) else "health/${request.records.single().date}.json"
+                    val mode = if (index == apiIndex) ExportArtifactWriteMode.api_post else ExportArtifactWriteMode.overwrite
                     if (metadata.text("relativePath") != path || metadata.text("mediaType") != "application/json" || metadata.text("writeMode") != mode.name) invalidPlan()
-                    val maximum = if (index == 0) ARTIFACT_BYTES else TOTAL_ARTIFACT_BYTES
+                    val maximum = if (index == apiIndex) TOTAL_ARTIFACT_BYTES else ARTIFACT_BYTES
                     val descriptor = Descriptor(decimal(metadata.text("byteCountDecimal"), maximum), digest(metadata.text("sha256")))
                     val content = transport.read(descriptor, index)
                     strictText(content)
@@ -116,7 +129,7 @@ class NativeTypeScriptApiShadowPlanner(
                     requestId = request.ids.requestId, sessionId = request.ids.sessionId,
                     profile = request.profile, items = items, totalByteCount = total.toULong(),
                 )
-                val plan = fullPlan.copy(items = listOf(fullPlan.items[1]))
+                val plan = fullPlan.copy(items = listOf(fullPlan.items[apiIndex]))
                 transport.call("disposeSession").mustBeNull()
                 completed = true
                 plan
@@ -136,7 +149,7 @@ class NativeTypeScriptApiShadowPlanner(
             }
         }
 
-    private fun renderInput(request: FrozenAPIExportRequest, registry: CoreMetricRegistrySnapshot, zone: String, semantic: ByteArray): HealthMdRenderInputAdapter.EncodedInput {
+    private fun renderInput(request: FrozenAPIExportRequest, registry: CoreMetricRegistrySnapshot, zone: String, semantic: ByteArray, outcome: Outcome): HealthMdRenderInputAdapter.EncodedInput {
         val customization = request.settings.formatCustomization.forFrozenApiV4()
         return HealthMdRenderInputAdapter.encode(
             semanticResult = semantic, registry = registry, calendarTimeZone = zone,
@@ -149,9 +162,16 @@ class NativeTypeScriptApiShadowPlanner(
                 api = HealthMdRenderInputAdapter.ApiOptions(
                     envelopeVersion = request.envelopeVersion, exportedAt = request.exportedAt.toString(), source = "android",
                     dateRangeStart = request.dateRangeStart.toString(), dateRangeEnd = request.dateRangeEnd.toString(),
+                    failedDateDetails = request.failedDateDetails.map { failure ->
+                        HealthMdRenderInputAdapter.ApiFailureOptions(
+                            ownerDate = failure.date.toString(),
+                            timestamp = APIExportEnvelopeBuilder.failureTimestamp(failure.date, request.calendarTimeZone),
+                            reason = APIExportEnvelopeBuilder.failureReasonWireValue(failure.reason), errorDetails = failure.errorDetails,
+                        )
+                    },
                     maxDaysPerBatch = request.maxDaysPerBatch, maxEncodedBytes = request.maxEncodedBytes,
                 ),
-                nativeApiUnits = true,
+                nativeApiUnits = outcome == Outcome.SUCCESSFUL_DAY,
             ),
             presentationByOwnerDate = request.records.associateBy { it.date.toString() },
             presentationCustomization = customization, captureContext = request.captureContext,
@@ -171,17 +191,21 @@ class NativeTypeScriptApiShadowPlanner(
         private fun failure(reason: TypeScriptDailyShadowFailureReason): Nothing = throw TypeScriptDailyShadowException(reason)
         private fun invalid(): Nothing = failure(TypeScriptDailyShadowFailureReason.INVALID_RESPONSE)
         private fun invalidPlan(): Nothing = failure(TypeScriptDailyShadowFailureReason.INVALID_PLAN)
-        private fun admit(request: FrozenAPIExportRequest) {
+        private fun admit(request: FrozenAPIExportRequest): Outcome {
             val context = request.captureContext
             val detail = request.settings.exportDetailSelection()
             if (request.profile != AndroidExportProfile.android_frozen_v4 || request.suppliedPin != null || context == null ||
                 context.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || context.exportProfileID != request.profile.publicProfileId ||
                 context.zoneId.id != request.calendarTimeZone || request.envelopeVersion != 1 ||
                 request.settings.includeGranularData || detail.any || detail.sleepSessionList || detail.analyticalExpansion ||
-                request.records.size != 1 || request.requestedDates.size != 1 || request.failedDateDetails.isNotEmpty() ||
-                request.records.single().date != request.requestedDates.single()) {
-                failure(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
-            }
+                request.requestedDates.size != 1) failure(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
+            if (request.records.size == 1 && request.failedDateDetails.isEmpty() &&
+                request.records.single().date == request.requestedDates.single()) return Outcome.SUCCESSFUL_DAY
+            val failedDay = request.failedDateDetails.singleOrNull()
+            if (request.records.isEmpty() && failedDay != null && request.calendarTimeZone == "UTC" &&
+                failedDay.date == request.requestedDates.single() && failedDay.reason == ExportFailureReason.NO_HEALTH_DATA &&
+                failedDay.errorDetails?.all { it.code in 0x20..0x7e } != false) return Outcome.NO_HEALTH_DATA_ONLY
+            failure(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
         }
         private fun authority(registry: CoreMetricRegistrySnapshot) {
             if (registry.profileId != "android_frozen_v4" || registry.publicProfileId != "android-frozen-v4" ||

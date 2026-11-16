@@ -342,7 +342,7 @@ function* indented(input: Iterable<string>, spaces: number, first: boolean): Gen
 }
 
 /** One-day frozen API-v1 bytes only. Admission, batching, destinations and credentials are external. */
-export function* renderApiFragments(c: V, day: V, s: ExactScalarCodec): Generator<string> {
+export function* renderApiFragments(c: V, day: V | null, s: ExactScalarCodec): Generator<string> {
   const api = get(c, 'api');
   yield '{\n';
   for (const [key, value] of [
@@ -355,9 +355,14 @@ export function* renderApiFragments(c: V, day: V, s: ExactScalarCodec): Generato
     { key: 'start', value: str(t(api, 'date_range_start')) },
     { key: 'end', value: str(t(api, 'date_range_end')) },
   ], s), 4, false);
-  yield ',\n    "record_count": 1,\n    "records": [\n';
-  yield* indented(apiRecord(c, day, s), 8, true);
-  yield '\n    ],\n    "failed_date_details": ';
+  if (day === null) {
+    // Failure-only has no semantic/native record and no invented local JSON helper.
+    yield ',\n    "record_count": 0,\n    "records": [],\n    "failed_date_details": ';
+  } else {
+    yield ',\n    "record_count": 1,\n    "records": [\n';
+    yield* indented(apiRecord(c, day, s), 8, true);
+    yield '\n    ],\n    "failed_date_details": ';
+  }
   const failures = a(api, 'failed_date_details');
   if (!failures.length) yield '[]';
   else {

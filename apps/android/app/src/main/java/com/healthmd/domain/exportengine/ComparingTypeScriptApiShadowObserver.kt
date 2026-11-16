@@ -1,5 +1,6 @@
 package com.healthmd.domain.exportengine
 
+import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.SleepDayAttribution
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -52,11 +53,17 @@ class ComparingTypeScriptApiShadowObserver(
             request.profile != AndroidExportProfile.android_frozen_v4 || request.envelopeVersion != 1) return false
         val context = request.captureContext ?: return false
         val detail = request.settings.exportDetailSelection()
-        return context.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
+        val common = context.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
             context.exportProfileID == request.profile.publicProfileId &&
             context.zoneId.id == request.calendarTimeZone &&
             !request.settings.includeGranularData && !detail.any && !detail.sleepSessionList &&
-            !detail.analyticalExpansion && request.records.size == 1 && request.requestedDates.size == 1 &&
-            request.failedDateDetails.isEmpty() && request.records.single().date == request.requestedDates.single()
+            !detail.analyticalExpansion && request.requestedDates.size == 1
+        if (!common) return false
+        if (request.records.size == 1 && request.failedDateDetails.isEmpty() &&
+            request.records.single().date == request.requestedDates.single()) return true
+        val failure = request.failedDateDetails.singleOrNull() ?: return false
+        return request.records.isEmpty() && request.calendarTimeZone == "UTC" &&
+            failure.date == request.requestedDates.single() && failure.reason == ExportFailureReason.NO_HEALTH_DATA &&
+            failure.errorDetails?.all { it.code in 0x20..0x7e } != false
     }
 }

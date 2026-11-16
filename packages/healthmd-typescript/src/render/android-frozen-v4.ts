@@ -197,14 +197,28 @@ function validateConfig(c: V, semantic: V, s: ExactScalarCodec, operation: 'loca
   for (const e of fields(get(c, 'custom_frontmatter'))) small(text(e.value), s, true);
   validateTemplates(c, s);
   // These are destination-neutral candidates; neither grants network or persisted engine authority.
-  if (t(c, 'profile') !== profile || t(c, 'write_mode') !== 'overwrite' || a(semantic, 'days').length !== 1) fail('host_scope_unsupported');
+  if (t(c, 'profile') !== profile || t(c, 'write_mode') !== 'overwrite') fail('host_scope_unsupported');
   const api = get(c, 'api');
+  const semanticDays = a(semantic, 'days');
   if (operation === 'local_overwrite') {
-    if (api.kind !== 'null') fail('host_scope_unsupported');
+    if (api.kind !== 'null' || semanticDays.length !== 1) fail('host_scope_unsupported');
   } else {
-    if (api.kind === 'null' || !strings(get(c, 'formats')).includes('json') || a(api, 'failed_date_details').length ||
-        t(api, 'date_range_start') !== t(a(semantic, 'days')[0]!, 'owner_date') ||
-        t(api, 'date_range_end') !== t(a(semantic, 'days')[0]!, 'owner_date')) fail('host_scope_unsupported');
+    if (api.kind === 'null' || !strings(get(c, 'formats')).includes('json')) fail('host_scope_unsupported');
+    const failures = a(api, 'failed_date_details');
+    if (semanticDays.length === 1 && failures.length === 0) {
+      if (t(api, 'date_range_start') !== t(semanticDays[0]!, 'owner_date') ||
+          t(api, 'date_range_end') !== t(semanticDays[0]!, 'owner_date')) fail('host_scope_unsupported');
+    } else if (semanticDays.length === 0 && failures.length === 1) {
+      const failure = failures[0]!, details = get(failure, 'error_details');
+      if (t(c, 'calendar_time_zone') !== 'UTC' || n(semantic, 'records_accepted') !== 0 ||
+          n(semantic, 'records_filtered') !== 0 || a(semantic, 'retained_extensions').length ||
+          strings(get(c, 'formats')).length !== 1 || t(failure, 'reason') !== 'no_health_data' ||
+          t(failure, 'timestamp') !== t(failure, 'owner_date') + 'T00:00:00Z' ||
+          t(api, 'date_range_start') !== t(api, 'date_range_end') ||
+          (details.kind !== 'null' && /[^\u0020-\u007e]/u.test(text(details)))) fail('host_scope_unsupported');
+      // The owning renderer checks failure/range coverage at finish, after cancellation
+      // and final-batch validation. Do not turn that recoverable error into an open error.
+    } else fail('host_scope_unsupported');
   }
   const categories = new Map<string, string>();
   for (const m of inventory!.document.metrics) if (m.android.status === 'backed' && m.android.selection_id && m.android.category_id) {
@@ -476,6 +490,8 @@ export async function createAndroidFrozenV4Renderer(configBytes: Uint8Array, own
       return serialize(async () => {
         check(cancellation);
         if (!final || days.size !== a(semantic, 'days').length || a(semantic, 'days').some(d => !days.has(t(d, 'owner_date')))) fail('render_sequence_invalid');
+        if (deps.operation === 'api_v1' && days.size === 0 &&
+            t(a(get(config, 'api'), 'failed_date_details')[0]!, 'owner_date') !== t(get(config, 'api'), 'date_range_start')) fail('invalid_render_config');
         const artifacts: ShadowPlannedArtifact[] = [],
           exact = new Set<string>(),
           portable = new Set<string>();
@@ -564,15 +580,15 @@ export async function createAndroidFrozenV4Renderer(configBytes: Uint8Array, own
                 json: 'application/json', csv: 'text/csv; charset=utf-8',
               }[format]!, 'overwrite');
             }
-            if (deps.operation === 'api_v1') {
-              // Exactly one admitted owner day. The byte target never splits/rejects that record.
-              // The incumbent has no additional cancellation probe in API envelope formatting.
-              await add(renderApiFragments(config, day, deps.scalars), () => {
-                const value = `api/${t(config, 'request_id')}-0000.json`;
-                validatePath(value, deps.scalars);
-                return value;
-              }, 'application/json', 'api_post');
-            }
+          }
+          if (deps.operation === 'api_v1') {
+            // One indivisible successful or failed owner date. Empty capture has no helper/day
+            // and only the finish entry probe; the incumbent never probes inside API formatting.
+            await add(renderApiFragments(config, days.values().next().value ?? null, deps.scalars), () => {
+              const value = `api/${t(config, 'request_id')}-0000.json`;
+              validatePath(value, deps.scalars);
+              return value;
+            }, 'application/json', 'api_post');
           }
           terminal = true;
           return {

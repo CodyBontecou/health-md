@@ -48,7 +48,8 @@ class NativeTypeScriptApiShadowPlannerTest {
             original.mode, original.ids, original.calendarTimeZone, original.exportedAt)
         val registry = registry()
         val failureOnly = FrozenAPIExportRequest.capture(original.requestedDates, emptyList(),
-            listOf(FailedDateDetail(original.requestedDates.single(), ExportFailureReason.NO_HEALTH_DATA)),
+            // The characterized UTC NO_HEALTH_DATA outcome is now supported; other reasons remain closed.
+            listOf(FailedDateDetail(original.requestedDates.single(), ExportFailureReason.UNKNOWN)),
             original.settings, original.mode, original.ids, original.calendarTimeZone, original.exportedAt)
         val secondDay = original.records.single().copy(date = original.records.single().date.plusDays(1))
         val multiDay = FrozenAPIExportRequest.capture(original.requestedDates + secondDay.date,

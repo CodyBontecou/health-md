@@ -244,11 +244,64 @@ public final class HealthMdDailyShadowHostRuntimeTest {
         assertEquals(10, originalCases + candidateCases + combinedCases);
     }
 
+    /** Separate new eight-case failure scope; requires explicit authorization after APK build. */
+    @Test public void packagedHermesFailureOnlyApiMatchesAllEightNativeProducerCases() throws Exception {
+        isolatedContext();
+        Context context = InstrumentationRegistry.getInstrumentation().getContext();
+        byte[] fixture;
+        try (InputStream input = context.getAssets().open("android-frozen-api-failure-native-capture-v1.json");
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[8192]; int count;
+            while ((count = input.read(chunk)) != -1) {
+                assertTrue("bounded public failure fixture", output.size() + count <= 1048576);
+                output.write(chunk, 0, count);
+            }
+            fixture = output.toByteArray();
+        }
+        assertEquals(106240, fixture.length);
+        assertEquals("2631568d3c3b8d01bcb49c38b09b4c8fae408318dc44d3ec127235ccc930a572", sha256(fixture));
+        JSONArray cases = new JSONObject(new String(fixture, StandardCharsets.UTF_8)).getJSONArray("cases");
+        assertEquals(8, cases.length());
+        for (int i = 0; i < cases.length(); i++) {
+            JSONObject sample = cases.getJSONObject(i);
+            assertFalse(sample.getBoolean("native_api_units"));
+            assertEquals(0, sample.getInt("successful_capture_count"));
+            assertEquals("UTC", sample.getString("calendar_time_zone"));
+            JSONObject semantic = new JSONObject(sample.getString("semantic_result_utf8"));
+            assertEquals("completed", semantic.getString("state"));
+            assertEquals(1, semantic.getInt("next_batch_index"));
+            assertEquals(0, semantic.getInt("records_accepted")); assertEquals(0, semantic.getInt("records_filtered"));
+            for (String key : new String[] {"days", "rollups", "retained_extensions"}) assertEquals(0, semantic.getJSONArray(key).length());
+            JSONArray semanticBatches = sample.getJSONArray("semantic_batches_utf8"); assertEquals(1, semanticBatches.length());
+            JSONObject empty = new JSONObject(semanticBatches.getString(0));
+            assertEquals(0, empty.getJSONArray("owner_dates").length()); assertEquals(0, empty.getJSONArray("records").length());
+            JSONObject configuration = new JSONObject(sample.getString("render_configuration_utf8"));
+            assertEquals("UTC", configuration.getString("calendar_time_zone"));
+            JSONObject api = configuration.getJSONObject("api");
+            JSONArray failures = api.getJSONArray("failed_date_details"); assertEquals(1, failures.length());
+            JSONObject failure = failures.getJSONObject(0);
+            assertEquals("no_health_data", failure.getString("reason"));
+            assertEquals(failure.getString("owner_date") + "T00:00:00Z", failure.getString("timestamp"));
+            if (!failure.isNull("error_details")) {
+                String details = failure.getString("error_details");
+                for (int j = 0; j < details.length(); j++) assertTrue(details.charAt(j) >= 0x20 && details.charAt(j) <= 0x7e);
+            }
+            JSONArray renderBatches = sample.getJSONArray("render_batches_utf8"); assertEquals(1, renderBatches.length());
+            JSONObject emptyRender = new JSONObject(renderBatches.getString(0));
+            assertEquals(0, emptyRender.getJSONArray("days").length()); assertTrue(emptyRender.getBoolean("final_batch"));
+            JSONObject plan = new JSONObject(sample.getString("full_rust_artifact_plan_utf8"));
+            assertEquals(1, plan.getJSONArray("items").length());
+            assertEquals("api_post", plan.getJSONArray("items").getJSONObject(0).getString("write_mode"));
+            assertApiScenario(sample, "render_configuration_utf8", "render_batches_utf8", "full_rust_artifact_plan_utf8", 1, "failure.no_health_data");
+        }
+    }
+
     /** Uses this isolated session's own semantic output and compares every bounded artifact byte. */
     private static void assertApiScenario(JSONObject input, String configurationKey, String batchesKey,
             String planKey, int expectedCount, String inputClass) throws Exception {
         assertTrue("fixed provenance class", inputClass.equals("original.default_false")
-                || inputClass.equals("candidate.native_api_units.v1") || inputClass.equals("derived.combined_five"));
+                || inputClass.equals("candidate.native_api_units.v1") || inputClass.equals("derived.combined_five")
+                || inputClass.equals("failure.no_health_data"));
         try (HealthMdDailyShadowHost host = new HealthMdDailyShadowHost(isolatedContext())) {
             execute(host, control("open").put("operation", "android_frozen_v4_api_v1_shadow"), "");
             upload(host, "semantic_configuration", 0, input.getString("semantic_configuration_utf8"));
