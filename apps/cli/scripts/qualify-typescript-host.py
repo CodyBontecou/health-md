@@ -144,6 +144,20 @@ def main():
             (output / 'retained-context-test.log').write_bytes(stdout + stderr)
             receipt['checks'].append({'command': [str(unit_binary)], 'exit': code, 'kind': 'native context regressions'})
             assert code == 0 and not stderr, 'native context regression failed'
+            reader_binary = output / 'macos-trust-reader-test'
+            command = ['clang++', '-std=c++20', '-Wall', '-Wextra', '-Werror',
+                       '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1',
+                       str(ROOT / 'apps/cli/tests/typescript-host/macos-trust-reader.mm'),
+                       str(ROOT / 'apps/cli/tests/typescript-host/macos-trust-reader-test.mm'),
+                       '-framework', 'Security', '-framework', 'CoreFoundation', '-o', str(reader_binary)]
+            code, stdout, stderr = run(command, ROOT, environment, 120)
+            (output / 'macos-trust-reader-compile.log').write_bytes(stdout + stderr)
+            receipt['checks'].append({'command': command, 'exit': code, 'kind': 'injected credential reader compile'})
+            assert code == 0, 'injected credential reader compilation failed'
+            code, stdout, stderr = run([str(reader_binary)], output, environment)
+            (output / 'macos-trust-reader-test.log').write_bytes(stdout + stderr)
+            receipt['checks'].append({'command': [str(reader_binary)], 'exit': code, 'kind': 'injected credential reader regressions'})
+            assert code == 0 and not stderr, 'injected credential reader regression failed'
             command = [str(node), str(ROOT / 'apps/cli/scripts/bundle-typescript-host-conformance.mjs'), str(output), args.fixture_case]
             code, stdout, stderr = run(command, ROOT, environment, 120)
             (output / 'bundle.log').write_bytes(stdout + stderr)

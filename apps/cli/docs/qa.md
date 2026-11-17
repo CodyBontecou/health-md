@@ -43,6 +43,12 @@ only redacted metadata crosses into JavaScript. Use `--fixture-case control-name
 successful case in the frozen device corpus) to compile a different immutable native input. This
 does not test persisted JSON decoding, native date formatting/sorting, or OS credential storage.
 
+The command also compiles the macOS GET-only credential reader against Security.framework and
+runs its fully injected API tests. These check the deployed service/account, explicit user-default
+keychain scope, interaction restoration, and native resource cleanup without selecting the real
+credential API table. The reader remains disconnected from the host pending native UTF-8/JSON
+decoding, helper framing/supervision and signed credential qualification.
+
 This checks local bootstrap behavior. The dynamic SDK layout, signed credential identity and
 upgrades, other desktop targets, MCP serving, and signal/lifecycle behavior remain separate
 qualification gates. The installed preview still requires its separately qualified native adapter
