@@ -15,6 +15,10 @@ const corpora = {
  records: ['records-rust-v1.json', '12ad67d6b81df5dc4273058fd6a799bf8f87c92ca087d077fefefe21085f02c8'],
  'records-expansion': ['records-expansion-rust-v1.json', 'ec30587537376dbe4d31c06170c704796feeaf6b287193659acf7b3d1b36ef85'],
  'records-edges': ['records-ndjson-edges-rust-v1.json', '8a552b7743e3a4e3f1b6d5b09496360a2eec717687023bb42a9c7512d8a9527d'],
+ 'artifacts': ['artifacts-rust-v1.json', 'ce0d55b08a9a9ba37fb9269519164e79386d994380dc981e1e8524c0f5e95ef9'],
+ 'artifacts-bulk': ['artifacts-bulk-read-rust-v1.json', '701768a79a24ec7c064d256c1c0f7f8f8759ff3478836b4fa674771ac4a6d328'],
+ 'artifacts-boundaries': ['artifact-boundaries-rust-v1.json', '40bb26e3d463238918c52445584ab378d035877b836729984d056a5686bd926c'],
+ 'artifacts-metadata': ['artifact-metadata-rust-v1.json', '353842108e1acb39ef4519a62364e3c95e16e9ad19ba8c56fcbab20efe2da87f'],
  'record-read-probe': ['record-read-rust-v1.json', '3ba3e414dc8726ec7e2cbd9bdb45082eda318a1cbec440704c3bd1485e758cd8'],
  'record-read': ['record-read-rust-v1.json', '3ba3e414dc8726ec7e2cbd9bdb45082eda318a1cbec440704c3bd1485e758cd8'],
  'record-read-boundaries': ['record-read-boundaries-rust-v1.json', '906d44e996c30ea0fb5a8201382f314eca43d83fa99589bf38e6e8608d52c788'],
@@ -28,11 +32,15 @@ const row = JSON.parse(corpusBytes).cases.find(c => c.case_id === caseId);
 if (!row) throw Error('Unknown fixed case');
 const payloadReads = caseId === 'empty' || failureCase === 'payload-byte-flip' || failureCase === 'indexed-byte-count-plus-one' ? 0 : 1;
 const expansionReads = { 'all-common-full': [3, 7113], 'all-common-empty': [0, 0], 'snapshot-steps-full': [1, 459], 'snapshot-steps-empty': [0, 0], 'all-lossless-full': [4, 8014], 'all-lossless-empty': [0, 0] };
+const artifactProfile = operation.startsWith('artifacts');
+const artifactRead = operation === 'artifacts-boundaries' || operation === 'artifacts-bulk' && !caseId.startsWith('list-');
+const artifactReads = artifactRead && ['read-full-known', 'known-page-2268'].includes(caseId) ? 1 : 0;
+const artifactAttempts = artifactReads + (artifactProfile && caseId === 'corrupt-default' ? 1 : 0);
 const recordRead = operation.startsWith('record-read');
 const recordDenied = caseId === 'empty' || caseId === 'steps-only-absent-id';
 const hashExpected = recordRead && !recordDenied && caseId !== 'steps-only-page-2048' ? 1 : 0;
-const [reads, verifiedBytes] = operation === 'catalog' ? [0, 0] : recordRead ? recordDenied ? [0, 0] : [1, 163] : operation === 'records-edges' ? [1, row.setup.mutation.byte_count] : operation === 'records-expansion' ? expansionReads[caseId] ?? [] : [payloadReads, payloadReads * 163];
-const attempts = operation === 'catalog' ? 0 : recordRead ? reads : operation === 'records-expansion' || operation === 'records-edges' ? reads : caseId === 'empty' ? 0 : 1;
+const [reads, verifiedBytes] = operation === 'catalog' ? [0, 0] : artifactProfile ? [artifactReads, artifactReads * 163] : recordRead ? recordDenied ? [0, 0] : [1, 163] : operation === 'records-edges' ? [1, row.setup.mutation.byte_count] : operation === 'records-expansion' ? expansionReads[caseId] ?? [] : [payloadReads, payloadReads * 163];
+const attempts = operation === 'catalog' ? 0 : artifactProfile ? artifactAttempts : recordRead ? reads : operation === 'records-expansion' || operation === 'records-edges' ? reads : caseId === 'empty' ? 0 : 1;
 if (reads === undefined) throw Error('Unknown expansion scenario');
 mkdirSync(out, { recursive: false, mode: 0o700 });
 const pkg = join(repository, 'packages/healthmd-typescript');
@@ -102,7 +110,7 @@ ${operation === 'record-read-probe' ? `
  if(probe.hashCreates!==3||probe.hashUpdates!==3||probe.hashFinishes!==1||probe.hashDiscards!==2||probe.hashLive!==0||probe.hashUpdatedBytes!=="4")throw Error("native hash binding lifecycle mismatch");
 ` : ''}
  const hashBaseline=native.stats();
- const session=await modules["desktop/agent-data-catalog-conformance.js"].${recordRead ? 'openAgentDataRecordReadConformance' : operation !== 'catalog' ? 'openAgentDataRecordsConformance' : 'openAgentDataCatalogConformance'}(native,${recordRead ? 'native.sha256,' : ''}${JSON.stringify(version)});
+ const session=await modules["desktop/agent-data-catalog-conformance.js"].${artifactProfile ? artifactRead ? 'openAgentDataArtifactReadConformance' : 'openAgentDataArtifactsConformance' : recordRead ? 'openAgentDataRecordReadConformance' : operation !== 'catalog' ? 'openAgentDataRecordsConformance' : 'openAgentDataCatalogConformance'}(native,${recordRead ? 'native.sha256,' : ''}${JSON.stringify(version)});
  let pending=Buffer.alloc(0);
  for await(const chunk of process.stdin){
   pending=Buffer.concat([pending,chunk]);
@@ -132,7 +140,7 @@ const store = join(out, 'store'); mkdirSync(store, { mode: 0o700 });
 const databasePath = join(store, 'store.sqlite'), grantPath = join(store, 'grant.json');
 writeFileSync(databasePath, db, { flag: 'wx', mode: 0o600 });
 let grantJson = operation !== 'catalog' ? row.grant_json_utf8 : row.grant_utf8;
-if (operation === 'records-edges') {
+if (operation === 'records-edges' || operation === 'artifacts-metadata') {
  const original = readFileSync(join(fixtureRoot, 'catalog-rust-v1.json'));
  if (sha(original) !== corpora.catalog[1]) throw Error('Immutable grant source changed');
  grantJson = JSON.parse(original).cases.find(c => c.case_id === 'full').grant_utf8;

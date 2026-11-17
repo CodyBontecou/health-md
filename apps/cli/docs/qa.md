@@ -209,6 +209,26 @@ required before those requests are admitted by the packaged profile. Native hash
 show exactly five canonical bytes for success, zero hash work after the 2048-byte page rejection,
 and zero payload/hash work for denied or missing records.
 
+Whole-artifact qualification uses `--artifacts-case full|steps-only|empty` and the five
+`--artifacts-bulk-case` controls. Full listing exposes the five stored artifact headers only
+when the retained grant explicitly permits bulk download and all scopes/detail levels are
+unrestricted. A separately captured otherwise-identical bulk-false grant lists no artifacts.
+There is no `download_allowed` field. Artifact reads use the existing opaque verified-byte
+capability and indexed artifact SHA, without canonical-value hashing.
+
+`--artifact-boundary-case` covers complete 163-byte reads at page size 2268, the 2048-byte
+rejection, missing IDs, bulk denial and a corrupt-body copy. Unlike `record_read`, the artifact
+page-size check precedes payload verification: the corrupt copy with a 2048-byte page returns
+page-too-small without attempting a body read. Bulk denial precedes ID lookup.
+
+`--artifact-metadata-case` covers negative counts/schema versions, exact signed-64 maxima,
+unknown format/detail values and schema position order. These derived reader controls preserve
+the incumbent's normalizations: negative counts become zero, negative schema versions become
+null, unknown physical format becomes JSON, and unknown detail levels are omitted. The native
+adapter supplies raw signed decimal strings and ordered schema/detail rows to TS. Existing
+record metadata DTOs remain unchanged. These controls do not qualify import/revision updates,
+live stores, signed pagination, other operating systems or ordinary product activation.
+
 ## Automated gate
 
 The shared smoke harness requires Python 3.11+ and builds only this CLI workspace. Its default

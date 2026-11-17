@@ -104,13 +104,14 @@ function identifiers(values: string[] | null, count: number, length: number): vo
     if (!value.length || encodeUtf8(value)!.length > length || /[\u0000-\u001f\u007f-\u009f]/u.test(value)) return bad();
   }
 }
-interface Grant {
+interface Scope {
   metrics: string[] | null;
   sources: string[] | null;
   dates: readonly [AgentDataDate, AgentDataDate] | null;
   times: readonly [AgentDataInstant, AgentDataInstant] | null;
   levels: string[];
 }
+interface Grant extends Scope { bulkDownload: boolean; }
 function interval<T>(value: JsonValue, start: string, end: string, parser: (s: string) => T | undefined): readonly [T, T] | null {
   if (value.kind !== 'object') return bad();
   const tag = text(new Map(value.entries.map(e => [e.key, e.value])).get('type'));
@@ -129,13 +130,14 @@ function decodeGrant(value: JsonValue): Grant {
   const dates = interval(f.get('dates')!, 'start_date', 'end_date', parseAgentDataGrantDate);
   const times = interval(f.get('times')!, 'start_inclusive', 'end_exclusive', parseAgentDataGrantInstant);
   const levels = strings(f.get('detail_levels'));
-  if (levels.some(s => s !== 'common' && s !== 'lossless') || f.get('bulk_download')?.kind !== 'boolean') return bad();
+  const bulk = f.get('bulk_download');
+  if (levels.some(s => s !== 'common' && s !== 'lossless') || bulk?.kind !== 'boolean') return bad();
   if (schema !== 'healthmd.agent_data_grant' || version !== 1n) return bad();
   identifiers(metrics, 512, 512); identifiers(sources, 128, 128);
   if (dates !== null && dates[0].days > dates[1].days) return bad();
   if (times !== null && compareAgentDataInstants(times[0], times[1]) >= 0) return bad();
   if (!levels.length || new Set(levels).size !== levels.length) return bad();
-  return { metrics, sources, dates, times, levels };
+  return { metrics, sources, dates, times, levels, bulkDownload: bulk.value };
 }
 interface RecordScope {
   metrics: string[];
@@ -168,7 +170,7 @@ async function snapshot(value: unknown): Promise<Snapshot> {
   }
   return { revision, records };
 }
-function allowed(grant: Grant, record: RecordScope): boolean {
+function allowed(grant: Scope, record: RecordScope): boolean {
   if (!grant.levels.includes(record.level) || !record.metrics.length ||
       !record.metrics.every(m => grant.metrics === null || grant.metrics.includes(m)) ||
       grant.sources !== null && !grant.sources.includes(record.source)) return false;
@@ -308,4 +310,7 @@ export async function openAgentDataCatalog(port: NativeAgentDataCatalogPort): Pr
 
 // Internal shared seams for stored records. These are not package export paths.
 export { nativeObject, nativeArray, scalar, nullableScalar, parse, snapshot, allowed, selection, identifiers, interval, fields, text, strings, integer, nativeFailure, indexFailure };
-export type { Grant, RecordScope, Snapshot };
+export type { Grant, Scope, RecordScope, Snapshot };
+export function allowsFullArtifacts(grant: Grant): boolean {
+  return grant.bulkDownload && grant.metrics === null && grant.sources === null && grant.dates === null && grant.times === null && grant.levels.includes('common') && grant.levels.includes('lossless');
+}

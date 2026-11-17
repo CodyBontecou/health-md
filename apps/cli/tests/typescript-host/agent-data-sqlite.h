@@ -42,6 +42,10 @@ struct AgentDataArtifactDescriptor {
   std::string artifact_id;
   std::uint64_t byte_count;
   std::shared_ptr<const AgentDataArtifactCapability> capability;
+  struct SchemaRow { std::string schema; std::optional<std::string> schema_version_raw; };
+  std::string byte_count_raw, media_type, physical_format_raw, capture_status, record_count_raw;
+  std::vector<SchemaRow> schemas_raw;
+  std::vector<std::string> detail_levels_raw;
 };
 struct AgentDataRecordsSnapshot {
   std::string index_revision;

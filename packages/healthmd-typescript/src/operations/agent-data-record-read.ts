@@ -1,3 +1,4 @@
+import { encodeBase64UrlNoPad } from '../encoding/base64-url.js';
 import type { JsonValue } from '../encoding/types.js';
 import { losslessJson } from '../encoding/json.js';
 import { openAgentDataGrant, allowed, nativeObject, scalar, AgentDataCatalogFailure } from './internal/agent-data.js';
@@ -8,17 +9,6 @@ const pause = async (): Promise<void> => {};
 const fail = (code: string, message = 'The Agent Data store could not complete the bounded read.'): never => { throw new AgentDataCatalogFailure(code, message, 'query'); };
 const text = (value: string): JsonValue => ({ kind: 'string', value });
 const number = (value: bigint | number): JsonValue => ({ kind: 'number', lexeme: String(value) });
-function base64(bytes: Uint8Array): string {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-  let result = '';
-  for (let at = 0; at < bytes.length; at += 3) {
-    const a = bytes[at]!, b = bytes[at + 1], c = bytes[at + 2];
-    result += alphabet[a >> 2]! + alphabet[((a & 3) << 4) | ((b ?? 0) >> 4)]!;
-    if (b !== undefined) result += alphabet[((b & 15) << 2) | ((c ?? 0) >> 6)]!;
-    if (c !== undefined) result += alphabet[c & 63]!;
-  }
-  return result;
-}
 async function valueDigest(value: JsonValue, sha: NativeValueSha256Port): Promise<string> {
   let handle: unknown, created = false, finished = false;
   try {
@@ -79,7 +69,7 @@ export async function openAgentDataRecordRead(source: NativeAgentDataRecordsPort
       const end = offset + BigInt(bytes.length), complete = end === total;
       const item: JsonValue = { kind: 'object', entries: Object.entries({
         type: text('record_chunk'), offset: number(offset), byte_count: number(bytes.length), total_byte_count: number(total),
-        media_type: text('application/json'), encoding: text('base64'), data: text(base64(bytes)),
+        media_type: text('application/json'), encoding: text('base64'), data: text(encodeBase64UrlNoPad(bytes)),
         complete: { kind: 'boolean', value: complete } as JsonValue, sha256: text(digest), record_id: text(id),
       }).map(([key, value]) => ({ key, value })) };
       return { indexRevision: current.revision, items: [item], nextOffset: complete ? null : end };

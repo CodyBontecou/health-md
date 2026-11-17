@@ -169,6 +169,41 @@ void ReadVerifiedArtifact(const v8::FunctionCallbackInfo<v8::Value>& args){
   args.GetReturnValue().Set(reply);
  }catch(...){Throw(isolate);}
 }
+void LoadArtifactsSnapshot(const v8::FunctionCallbackInfo<v8::Value>& args){
+ auto* isolate=args.GetIsolate();
+ try{
+  auto* state=State(args);if(!state){Throw(isolate);return;}
+  const auto result=state->get().loadRecordsSnapshot();const auto c=isolate->GetCurrentContext();auto reply=v8::Object::New(isolate);
+  if(const auto* error=std::get_if<AgentDataStoreError>(&result)){
+   if(!Failure(c,reply,*error)){Throw(isolate);return;}
+  }else{
+   const auto& snapshot=std::get<AgentDataRecordsSnapshot>(result);
+   if(snapshot.artifacts.size()>static_cast<std::size_t>(std::numeric_limits<int>::max())||
+      !PutText(c,reply,"status","success")||!PutText(c,reply,"schema","healthmd.native_agent_data_artifacts_snapshot")||
+      !Put(c,reply,"schemaVersion",v8::Integer::New(isolate,1))||!PutText(c,reply,"backing","database")||!PutText(c,reply,"indexRevision",snapshot.index_revision)){Throw(isolate);return;}
+   auto artifacts=v8::Array::New(isolate,static_cast<int>(snapshot.artifacts.size()));std::vector<PayloadToken> tokens;tokens.reserve(snapshot.artifacts.size());
+   for(std::size_t at=0;at<snapshot.artifacts.size();++at){const auto& artifact=snapshot.artifacts[at];
+    if(artifact.schemas_raw.size()>static_cast<std::size_t>(std::numeric_limits<int>::max())||artifact.detail_levels_raw.size()>static_cast<std::size_t>(std::numeric_limits<int>::max())){Throw(isolate);return;}
+    auto item=v8::Object::New(isolate),token=v8::Object::New(isolate);
+    auto schemas=v8::Array::New(isolate,static_cast<int>(artifact.schemas_raw.size()));
+    for(std::size_t i=0;i<artifact.schemas_raw.size();++i){const auto& row=artifact.schemas_raw[i];auto schema=v8::Object::New(isolate);
+     if(!PutText(c,schema,"schema",row.schema)||!PutOptional(c,schema,"schemaVersionRaw",row.schema_version_raw)||!schemas->CreateDataProperty(c,static_cast<std::uint32_t>(i),schema).FromMaybe(false)){Throw(isolate);return;}}
+    auto levels=v8::Array::New(isolate,static_cast<int>(artifact.detail_levels_raw.size()));
+    for(std::size_t i=0;i<artifact.detail_levels_raw.size();++i){v8::Local<v8::String> value;
+     if(!Text(isolate,artifact.detail_levels_raw[i]).ToLocal(&value)||!levels->CreateDataProperty(c,static_cast<std::uint32_t>(i),value).FromMaybe(false)){Throw(isolate);return;}}
+    if(!artifact.capability||!token->SetIntegrityLevel(c,v8::IntegrityLevel::kFrozen).FromMaybe(false)||
+       !PutText(c,item,"artifactId",artifact.artifact_id)||!PutText(c,item,"byteCountRaw",artifact.byte_count_raw)||!PutText(c,item,"mediaType",artifact.media_type)||
+       !PutText(c,item,"physicalFormatRaw",artifact.physical_format_raw)||!PutText(c,item,"captureStatus",artifact.capture_status)||!PutText(c,item,"recordCountRaw",artifact.record_count_raw)||
+       !Put(c,item,"schemasRaw",schemas)||!Put(c,item,"detailLevelsRaw",levels)||!Put(c,item,"capability",token)||
+       !artifacts->CreateDataProperty(c,static_cast<std::uint32_t>(at),item).FromMaybe(false)){Throw(isolate);return;}
+    tokens.push_back({v8::Global<v8::Object>(isolate,token),artifact.capability});
+   }
+   if(!Put(c,reply,"artifacts",artifacts)){Throw(isolate);return;}
+   state->payload_tokens=std::move(tokens);
+  }
+  args.GetReturnValue().Set(reply);
+ }catch(...){Throw(isolate);}
+}
 std::size_t HashIndex(NativeState* state,v8::Isolate* isolate,v8::Local<v8::Value> value){
  if(value->IsObject())for(std::size_t at=0;at<state->hash_tokens.size();++at)if(state->hash_tokens[at].token.Get(isolate)->StrictEquals(value))return at;
  return state->hash_tokens.size();
@@ -264,9 +299,9 @@ void Stats(const v8::FunctionCallbackInfo<v8::Value>& args){
 }
 bool InstallNative(v8::Local<v8::Context> context,NativeState* state){
  auto* isolate=v8::Isolate::GetCurrent();auto object=v8::Object::New(isolate);
- const char* names[]={"loadGrant","loadSnapshot","loadRecordsSnapshot","readVerifiedArtifact","stats"};
- const v8::FunctionCallback callbacks[]={LoadGrant,LoadSnapshot,LoadRecordsSnapshot,ReadVerifiedArtifact,Stats};
- for(unsigned i=0;i<5;++i){v8::Local<v8::Function> f;if(!v8::Function::New(context,callbacks[i],v8::External::New(isolate,state)).ToLocal(&f)||!Put(context,object,names[i],f))return false;}
+ const char* names[]={"loadGrant","loadSnapshot","loadRecordsSnapshot","readVerifiedArtifact","stats","loadArtifactsSnapshot"};
+ const v8::FunctionCallback callbacks[]={LoadGrant,LoadSnapshot,LoadRecordsSnapshot,ReadVerifiedArtifact,Stats,LoadArtifactsSnapshot};
+ for(unsigned i=0;i<6;++i){v8::Local<v8::Function> f;if(!v8::Function::New(context,callbacks[i],v8::External::New(isolate,state)).ToLocal(&f)||!Put(context,object,names[i],f))return false;}
  auto hash=v8::Object::New(isolate);
  const char* hash_names[]={"create","update","finish","discard"};
  const v8::FunctionCallback hash_callbacks[]={HashCreate,HashUpdate,HashFinish,HashDiscard};

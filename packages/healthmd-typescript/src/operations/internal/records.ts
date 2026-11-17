@@ -8,7 +8,7 @@ import {
   AgentDataCatalogFailure, openAgentDataGrant, nativeObject, nativeArray, scalar, nullableScalar,
   snapshot, allowed, selection, identifiers, interval, fields, text, nativeFailure, indexFailure,
 } from './agent-data.js';
-import type { Grant, RecordScope } from './agent-data.js';
+import type { Scope, RecordScope } from './agent-data.js';
 import type { NativeAgentDataRecordsPort, AgentDataRecordsContext } from '../agent-data-records.types.js';
 import type { AgentDataCatalogPage } from '../agent-data-catalog.types.js';
 
@@ -105,7 +105,7 @@ function clone(value: unknown): JsonValue {
     default: throw Error('shape');
   }
 }
-function query(input: JsonValue): Grant {
+function query(input: JsonValue): Scope {
   if (input.kind !== 'object') throw Error('shape');
   const entries = new Map(input.entries.map(e => [e.key, e.value]));
   if ([...entries.keys()].some(k => !['metrics', 'sources', 'dates', 'times', 'detail_level'].includes(k))) throw Error('shape');
@@ -119,7 +119,7 @@ function query(input: JsonValue): Grant {
   if (level !== 'common' && level !== 'lossless' || dates !== null && dates[0].days > dates[1].days || times !== null && compareAgentDataInstants(times[0], times[1]) >= 0) throw Error('shape');
   return { metrics, sources, dates, times, levels: [level] };
 }
-function matches(q: Grant, r: RecordScope): boolean {
+function matches(q: Scope, r: RecordScope): boolean {
   return r.metrics.some(m => q.metrics === null || q.metrics.includes(m)) && allowed({ ...q, metrics: null }, r);
 }
 function item(record: IndexedRecord, value: JsonValue): JsonValue {
@@ -134,7 +134,7 @@ function item(record: IndexedRecord, value: JsonValue): JsonValue {
 async function length(value: JsonValue): Promise<number> {
   let n = 0; await losslessJson.writeCanonical(value, { async write(bytes) { n += bytes.length; } }, pause); return n;
 }
-async function payload(port: NativeAgentDataRecordsPort, artifact: Artifact): Promise<Uint8Array> {
+async function payload(port: Pick<NativeAgentDataRecordsPort, 'readVerifiedArtifact'>, artifact: Artifact): Promise<Uint8Array> {
   let raw: unknown;
   try { raw = await port.readVerifiedArtifact(artifact.capability); } catch { return fail('healthmd_agent_index_invalid'); }
   try {
@@ -199,7 +199,7 @@ export async function openAgentDataRecords(port: NativeAgentDataRecordsPort): Pr
   await load(port, 'open');
   return {
     async records(page, queryJson) {
-      let p: AgentDataCatalogPage, q: Grant;
+      let p: AgentDataCatalogPage, q: Scope;
       try {
         const raw = nativeObject(page, ['maxItems', 'maxBytes', 'offset']);
         if (typeof raw.maxItems !== 'number' || !Number.isInteger(raw.maxItems) || raw.maxItems < 1 || raw.maxItems > 1000 || typeof raw.maxBytes !== 'number' || !Number.isInteger(raw.maxBytes) || raw.maxBytes < 1 || raw.maxBytes > 1048576 || typeof raw.offset !== 'bigint' || raw.offset < 0n || raw.offset > 18446744073709551615n) throw Error('shape');
@@ -228,5 +228,5 @@ export async function openAgentDataRecords(port: NativeAgentDataRecordsPort): Pr
   };
 }
 
-export { load as loadRecordsSnapshot, readRecordValue };
+export { load as loadRecordsSnapshot, readRecordValue, payload as readVerifiedPayload };
 export type { IndexedRecord, RecordsSnapshot };

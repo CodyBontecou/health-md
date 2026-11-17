@@ -1,0 +1,118 @@
+{
+  "schema": "healthmd.migration.agent_data_artifact_bulk_controls_actual_rust",
+  "schema_version": 1,
+  "binary_sha256": "c203eeb221043b14a74f5ac977ac28c3332568300d9a9cd30cd76ececde21381",
+  "raw_inputs_sha256": "c5de78b86bdd90446f48158c286e46493f4d26c4d3b9d2721462baad0f43517a",
+  "cases": [
+    {
+      "case_id": "list-full-bulk-false",
+      "grant_case_id": "full-bulk-false",
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_artifacts\",\"arguments\":{}}}\n",
+      "grant_json_utf8": "{\"bulk_download\":false,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\",\"lossless\"],\"metrics\":{\"type\":\"all_available\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[],\\\"next_cursor\\\":null,\\\"operation\\\":\\\"artifacts\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":0,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "item_count": 0,
+      "is_error": false,
+      "stdout_sha256": "6ed09002f0c35445716e22884ae95a630d4246b374cae56f99986255ef430f7e",
+      "command": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/fixture/databases/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-artifacts/bulk-controls/grants/full-bulk-false.json"
+      ]
+    },
+    {
+      "case_id": "read-full-known",
+      "grant_case_id": "full",
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_artifact_read\",\"arguments\":{\"artifact_id\":\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\"}}}\n",
+      "grant_json_utf8": "{\"bulk_download\":true,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\",\"lossless\"],\"metrics\":{\"type\":\"all_available\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"artifact_id\\\":\\\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\\\",\\\"byte_count\\\":163,\\\"complete\\\":true,\\\"data\\\":\\\"eyJhY3Rpdml0eSI6eyJzdGVwcyI6MTIzNDV9LCJkYXRlIjoiMjAyNi0wMy0xNSIsInJhd19jYXB0dXJlX3N0YXR1cyI6ImNvbXBsZXRlIiwic2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJzY2hlbWFfdmVyc2lvbiI6OCwidHlwZSI6ImhlYWx0aC1kYXRhIiwidW5pdHMiOnt9fQ\\\",\\\"encoding\\\":\\\"base64\\\",\\\"media_type\\\":\\\"application/json\\\",\\\"offset\\\":0,\\\"sha256\\\":\\\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\\\",\\\"total_byte_count\\\":163,\\\"type\\\":\\\"artifact_chunk\\\"}],\\\"next_cursor\\\":null,\\\"operation\\\":\\\"artifact_read\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":1,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "item_count": 1,
+      "is_error": false,
+      "stdout_sha256": "8c27224602ab68fe702653cb7b0b3fa06a6743e9a2d73baea0d7b6e89d65710a",
+      "command": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/fixture/databases/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/fixture/grants/full.json"
+      ]
+    },
+    {
+      "case_id": "read-bulk-false-known",
+      "grant_case_id": "full-bulk-false",
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_artifact_read\",\"arguments\":{\"artifact_id\":\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\"}}}\n",
+      "grant_json_utf8": "{\"bulk_download\":false,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\",\"lossless\"],\"metrics\":{\"type\":\"all_available\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_bulk_download_denied\\\",\\\"message\\\":\\\"The configured Agent Data grant does not permit whole-artifact downloads.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "item_count": 0,
+      "is_error": true,
+      "stdout_sha256": "cceb8ce919a7cb1f30e848530fbf7d6c5ca52a23db33da38ca25907a6a5b0a2e",
+      "command": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/fixture/databases/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-artifacts/bulk-controls/grants/full-bulk-false.json"
+      ]
+    },
+    {
+      "case_id": "read-full-absent",
+      "grant_case_id": "full",
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_artifact_read\",\"arguments\":{\"artifact_id\":\"0000000000000000000000000000000000000000000000000000000000000000\"}}}\n",
+      "grant_json_utf8": "{\"bulk_download\":true,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\",\"lossless\"],\"metrics\":{\"type\":\"all_available\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_artifact_unavailable\\\",\\\"message\\\":\\\"The requested Agent Data artifact is unavailable.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "item_count": 0,
+      "is_error": true,
+      "stdout_sha256": "d6e2bc14b053801bec66859b719bc8fc19c26bcfaa789cf54206ac9307e62afe",
+      "command": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/fixture/databases/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/fixture/grants/full.json"
+      ]
+    },
+    {
+      "case_id": "read-bulk-false-absent",
+      "grant_case_id": "full-bulk-false",
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_artifact_read\",\"arguments\":{\"artifact_id\":\"0000000000000000000000000000000000000000000000000000000000000000\"}}}\n",
+      "grant_json_utf8": "{\"bulk_download\":false,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\",\"lossless\"],\"metrics\":{\"type\":\"all_available\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_bulk_download_denied\\\",\\\"message\\\":\\\"The configured Agent Data grant does not permit whole-artifact downloads.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "item_count": 0,
+      "is_error": true,
+      "stdout_sha256": "cceb8ce919a7cb1f30e848530fbf7d6c5ca52a23db33da38ca25907a6a5b0a2e",
+      "command": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/fixture/databases/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-artifacts/bulk-controls/grants/full-bulk-false.json"
+      ]
+    }
+  ]
+}

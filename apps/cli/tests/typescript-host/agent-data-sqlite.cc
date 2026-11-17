@@ -11,6 +11,7 @@
 #include <cerrno>
 #include <cstring>
 #include <mutex>
+#include <map>
 #include <utility>
 namespace healthmd_conformance {
 namespace {
@@ -61,9 +62,21 @@ AgentDataRecordsSnapshot metadata(sqlite3* db){
  AgentDataRecordsSnapshot result;
  try{Statement s(db,"SELECT value FROM store_meta WHERE key = 'content_revision'");if(!s.row())throw Error::index_invalid;result.index_revision=text(s.p,0);}
  catch(Error){throw Error::store_metadata_invalid;}
- {Statement s(db,"SELECT artifact_id, byte_count, media_type, physical_format, capture_status, record_count FROM artifacts ORDER BY artifact_id");while(s.row()){const auto id=text(s.p,0);integer(s.p,1);const auto count=sqlite3_column_int64(s.p,1);for(int i=2;i<=4;++i)(void)text(s.p,i);integer(s.p,5);result.artifacts.push_back({id,count<0?0U:static_cast<std::uint64_t>(count),nullptr});}}
- {Statement s(db,"SELECT artifact_id, schema, schema_version FROM artifact_schemas ORDER BY artifact_id, position");while(s.row()){(void)text(s.p,0);(void)text(s.p,1);integer(s.p,2,true);}}
- {Statement s(db,"SELECT artifact_id, detail_level FROM artifact_detail_levels");while(s.row()){(void)text(s.p,0);(void)text(s.p,1);}}
+ {Statement s(db,"SELECT artifact_id, byte_count, media_type, physical_format, capture_status, record_count FROM artifacts ORDER BY artifact_id");while(s.row()){
+  AgentDataArtifactDescriptor artifact;artifact.artifact_id=text(s.p,0);integer(s.p,1);const auto count=sqlite3_column_int64(s.p,1);artifact.byte_count=count<0?0U:static_cast<std::uint64_t>(count);artifact.byte_count_raw=std::to_string(count);
+  artifact.media_type=text(s.p,2);artifact.physical_format_raw=text(s.p,3);artifact.capture_status=text(s.p,4);integer(s.p,5);artifact.record_count_raw=std::to_string(sqlite3_column_int64(s.p,5));result.artifacts.push_back(std::move(artifact));
+ }}
+ std::map<std::string,std::vector<AgentDataArtifactDescriptor::SchemaRow>> schemas;
+ {Statement s(db,"SELECT artifact_id, schema, schema_version FROM artifact_schemas ORDER BY artifact_id, position");while(s.row()){
+  const auto id=text(s.p,0);AgentDataArtifactDescriptor::SchemaRow row;row.schema=text(s.p,1);integer(s.p,2,true);if(sqlite3_column_type(s.p,2)!=SQLITE_NULL)row.schema_version_raw=std::to_string(sqlite3_column_int64(s.p,2));schemas[id].push_back(std::move(row));
+ }}
+ std::map<std::string,std::vector<std::string>> details;
+ {Statement s(db,"SELECT artifact_id, detail_level FROM artifact_detail_levels");while(s.row()){const auto id=text(s.p,0);details[id].push_back(text(s.p,1));}}
+ // Preserve query row order and raw values; portable policy normalizes recognized levels.
+ for(auto& artifact:result.artifacts){
+  if(auto found=schemas.find(artifact.artifact_id);found!=schemas.end()){artifact.schemas_raw=std::move(found->second);schemas.erase(found);}
+  if(auto found=details.find(artifact.artifact_id);found!=details.end()){artifact.detail_levels_raw=std::move(found->second);details.erase(found);}
+ }
  {Statement s(db,"SELECT record_id, artifact_id, locator_type, locator_value, metric_ids, source_id, source_schema, source_schema_version, detail_level, owner_date, start_time, end_time, capture_status FROM records");
   while(s.row()){
    AgentDataIndexedRecord row;row.record_id=text(s.p,0);row.artifact_id=text(s.p,1);row.locator_type=text(s.p,2);row.locator_value=text(s.p,3);

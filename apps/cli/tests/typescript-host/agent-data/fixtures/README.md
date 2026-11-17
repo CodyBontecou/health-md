@@ -86,3 +86,22 @@ metadata and 163-byte payload independently of expected output. The public chunk
 canonical five-byte value `12345`, SHA-256
 `5994471abb01112afcc18159f6cc74b4f511b99806da59b3caf5a9c173cacfc5`.
 Provenance and original repeated captures remain in ignored `.pi/rn-migration/agent-data-record-read/`.
+
+`artifacts-rust-v1.json` freezes the original three listing cases, SHA-256
+`ce0d55b08a9a9ba37fb9269519164e79386d994380dc981e1e8524c0f5e95ef9`.
+`artifacts-bulk-read-rust-v1.json` adds five actual bulk/read controls, SHA-256
+`701768a79a24ec7c064d256c1c0f7f8f8759ff3478836b4fa674771ac4a6d328`.
+`artifacts-raw-v1.json` and `artifacts-selected-payload-v1.json` preserve inputs independently
+of expected output. Original full grant already has `bulk_download:true`; the separate false
+clone changes only that field, with setup provenance retained.
+
+`artifact-boundaries-rust-v1.json` contains six actual page/denial/corruption cases, SHA-256
+`40bb26e3d463238918c52445584ab378d035877b836729984d056a5686bd926c`.
+Its corrupt input is byte-identical to the existing immutable `records-payload-byte-flip.sqlite`.
+The new `artifact-metadata-rust-v1.json` contains four derived reader controls, SHA-256
+`353842108e1acb39ef4519a62364e3c95e16e9ad19ba8c56fcbab20efe2da87f`.
+`artifact-metadata-inputs/<case>/store.sqlite.gz` preserves exact setup databases, with both
+compressed/decompressed hashes and lengths in the corpus. All cases were captured twice from
+actual Rust after freezing setup, and all original inputs remained unchanged. These derived
+stores are not production importer or revision/coherence proofs. Receipts and raw captures
+remain in ignored `.pi/rn-migration/agent-data-artifacts/`.
