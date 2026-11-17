@@ -11,14 +11,24 @@ import kotlinx.serialization.json.*
 import org.junit.Assert.*
 import org.junit.Test
 
-/** Eight actual empty native producer inputs; never constructs a successful HealthData/day. */
+/** Actual empty native producer inputs; never constructs a successful HealthData/day. */
 class TypeScriptApiFailureShadowIntegrationTest {
     @Test fun eightClosedFailuresUseOwnEmptySemanticsAndExactNativeApiPlanWithObserver() = runTest {
+        compareExactFailureCases(TypeScriptApiFailureFixture.cases())
+    }
+
+    @Test fun twoAccessDeniedFailuresUseOwnEmptySemanticsAndExactNativeApiPlanWithObserver() = runTest {
+        compareExactFailureCases(TypeScriptApiFailureFixture.accessDeniedCases(), ExportFailureReason.ACCESS_DENIED)
+    }
+
+    private suspend fun compareExactFailureCases(fixtures: List<TypeScriptApiFailureFixture>,
+        reason: ExportFailureReason = ExportFailureReason.NO_HEALTH_DATA) {
         val registry = TypeScriptDailyShadowProcessHost().use { TypeScriptDailyShadowTestSupport.registry(it) }
-        for (fixture in TypeScriptApiFailureFixture.cases()) {
+        for (fixture in fixtures) {
             lateinit var client: TypeScriptDailyShadowProcessHost
             var registryCalls = 0; var candidateCalls = 0; var actual: ExportArtifactPlan? = null
-            val request = fixture.request()
+            val request = fixture.request(reason = reason)
+            assertEquals(reason, request.failedDateDetails.single().reason)
             val candidate = NativeTypeScriptApiShadowPlanner(TypeScriptApiShadowRegistryProvider {
                 registryCalls++; assertSame(request, it); registry
             }, TypeScriptDailyShadowHostFactory { TypeScriptDailyShadowProcessHost().also { client = it } })
@@ -61,7 +71,9 @@ class TypeScriptApiFailureShadowIntegrationTest {
             fail("successful native-unit guard was weakened")
         } catch (error: HealthMdRenderInputAdapter.AdapterException) { assertEquals("native API unit projection is unsupported", error.message) }
         val pins = listOf(ExportEngineMode.shadow, ExportEngineMode.rust).map { mode -> testPin(mode).copy(ianaTimeZone = "UTC") }
-        val requests = listOf(fixture.request(reason = ExportFailureReason.UNKNOWN), fixture.request(details = "\u0085"),
+        val requests = listOf(fixture.request(reason = ExportFailureReason.UNKNOWN),
+            fixture.request(reason = ExportFailureReason.ACCESS_DENIED, details = ""),
+            fixture.request(reason = ExportFailureReason.ACCESS_DENIED, details = "synthetic_failure"), fixture.request(details = "\u0085"),
             fixture.request(zone = "Etc/UTC")) + pins.map { fixture.request(mode = it.engine, pin = it) }
         for (invalid in requests) {
             var reads = 0; var creates = 0
@@ -71,6 +83,10 @@ class TypeScriptApiFailureShadowIntegrationTest {
                 fail("unqualified failure scope accepted")
             } catch (error: TypeScriptDailyShadowException) { assertEquals(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED, error.reason) }
             assertEquals(0, reads); assertEquals(0, creates)
+            var observations = 0
+            ComparingTypeScriptApiShadowObserver(APITypeScriptCandidatePlanner { observations++; error("must skip unqualified failure") })
+                .observe(invalid, fixture.plan())
+            assertEquals(0, observations)
         }
         var calls = 0
         ComparingTypeScriptApiShadowObserver(APITypeScriptCandidatePlanner { calls++; error("Rust must skip") })
@@ -162,6 +178,17 @@ internal class TypeScriptApiFailureFixture(val value: JsonObject) {
             return Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject.getValue("cases").jsonArray
                 .map { TypeScriptApiFailureFixture(it.jsonObject) }.also { assertEquals(8, it.size) }
         }
+        fun accessDeniedCases(): List<TypeScriptApiFailureFixture> {
+            val bytes = Files.readAllBytes(TypeScriptDailyShadowTestSupport.root().resolve("packages/healthmd-typescript/tests/fixtures/android-frozen-api-access-denied-native-capture-v1.json"))
+            // Coordinator pins the wrapper containing the two untouched actual native/Rust captures.
+            assertEquals(ACCESS_DENIED_FIXTURE_BYTES, bytes.size)
+            assertEquals(ACCESS_DENIED_FIXTURE_SHA256, sha256Hex(bytes))
+            return Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject.getValue("cases").jsonArray
+                .map { TypeScriptApiFailureFixture(it.jsonObject) }.also { assertEquals(2, it.size) }
+        }
+        private const val ACCESS_DENIED_FIXTURE_BYTES = 25982
+        private const val ACCESS_DENIED_FIXTURE_SHA256 = "462fa8deabcbe8ec5b77d5cf5bcd120afd236c83b1688b4dab6989250ccbe8a3"
+
         fun planFrom(value: JsonObject): ExportArtifactPlan {
             val item = value.getValue("items").jsonArray.single().jsonObject
             return ExportArtifactPlan(value.getValue("schema").jsonPrimitive.content, value.getValue("artifact_plan_version").jsonPrimitive.content.toUInt(),

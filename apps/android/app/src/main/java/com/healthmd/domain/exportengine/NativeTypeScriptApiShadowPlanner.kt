@@ -21,13 +21,21 @@ import kotlinx.serialization.json.*
 
 private typealias Descriptor = NativeTypeScriptDailyShadowPlanner.Companion.Descriptor
 
+/** Only observed failure-only inputs; mixed-day admission retains its separate reason guard. */
+internal fun admitsTypeScriptApiFailureOnly(reason: ExportFailureReason, details: String?): Boolean =
+    when (reason) {
+        ExportFailureReason.NO_HEALTH_DATA -> details?.all { it.code in 0x20..0x7e } != false
+        ExportFailureReason.ACCESS_DENIED -> details == null
+        else -> false
+    }
+
 /** Explicit destination-neutral API candidate; never sends requests or changes an engine pin. */
 class NativeTypeScriptApiShadowPlanner(
     private val registryProvider: TypeScriptApiShadowRegistryProvider,
     private val hostFactory: TypeScriptDailyShadowHostFactory,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : APITypeScriptCandidatePlanner {
-    private enum class Outcome { SUCCESSFUL_DAY, NO_HEALTH_DATA_ONLY, MIXED_ADJACENT_DAYS }
+    private enum class Outcome { SUCCESSFUL_DAY, FAILURE_ONLY_DAY, MIXED_ADJACENT_DAYS }
     override suspend fun plan(request: FrozenAPIExportRequest): ExportArtifactPlan =
         runInterruptible(dispatcher) {
             val outcome = admit(request)
@@ -82,7 +90,7 @@ class NativeTypeScriptApiShadowPlanner(
                 exactNumber(semanticRoot.getValue("profile_revision"), 1)
                 exactNumber(semanticRoot.getValue("next_batch_index"), batches.size)
                 val days = semanticRoot["days"] as? JsonArray ?: invalid()
-                if (outcome != Outcome.NO_HEALTH_DATA_ONLY) {
+                if (outcome != Outcome.FAILURE_ONLY_DAY) {
                     if (days.size != 1 || (days.single() as? JsonObject)?.text("owner_date") != request.records.single().date.toString()) invalid()
                 } else {
                     if (batches.size != 1 || days.isNotEmpty()) invalid()
@@ -105,7 +113,7 @@ class NativeTypeScriptApiShadowPlanner(
                 if (header.text("schema") != ExportArtifactPlan.SCHEMA || header.text("requestId") != request.ids.requestId ||
                     header.text("sessionId") != request.ids.sessionId || header.text("profile") != request.profile.name) invalidPlan()
                 exactNumber(header.getValue("artifactPlanVersion"), 1)
-                val firstApiIndex = if (outcome == Outcome.NO_HEALTH_DATA_ONLY) 0 else 1
+                val firstApiIndex = if (outcome == Outcome.FAILURE_ONLY_DAY) 0 else 1
                 val artifactCountValue = header.getValue("artifactCount")
                 val artifactCount = if (outcome == Outcome.MIXED_ADJACENT_DAYS) {
                     val count = (artifactCountValue as? JsonPrimitive)?.takeUnless { it.isString }?.content ?: invalid()
@@ -182,7 +190,7 @@ class NativeTypeScriptApiShadowPlanner(
                     },
                     maxDaysPerBatch = request.maxDaysPerBatch, maxEncodedBytes = request.maxEncodedBytes,
                 ),
-                nativeApiUnits = outcome != Outcome.NO_HEALTH_DATA_ONLY,
+                nativeApiUnits = outcome != Outcome.FAILURE_ONLY_DAY,
             ),
             presentationByOwnerDate = request.records.associateBy { it.date.toString() },
             presentationCustomization = customization, captureContext = request.captureContext,
@@ -213,8 +221,8 @@ class NativeTypeScriptApiShadowPlanner(
                 request.records.single().date == request.requestedDates.single()) return Outcome.SUCCESSFUL_DAY
             val failedDay = request.failedDateDetails.singleOrNull()
             if (request.requestedDates.size == 1 && request.records.isEmpty() && failedDay != null && request.calendarTimeZone == "UTC" &&
-                failedDay.date == request.requestedDates.single() && failedDay.reason == ExportFailureReason.NO_HEALTH_DATA &&
-                failedDay.errorDetails?.all { it.code in 0x20..0x7e } != false) return Outcome.NO_HEALTH_DATA_ONLY
+                failedDay.date == request.requestedDates.single() &&
+                admitsTypeScriptApiFailureOnly(failedDay.reason, failedDay.errorDetails)) return Outcome.FAILURE_ONLY_DAY
             if (request.mode == ExportEngineMode.shadow && request.requestedDates.size == 2 && request.records.size == 1 && failedDay != null &&
                 request.calendarTimeZone == "UTC" && request.records.single().date == request.requestedDates.first() &&
                 failedDay.date == request.requestedDates.last() && failedDay.date == request.records.single().date.plusDays(1) &&

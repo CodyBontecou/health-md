@@ -251,12 +251,15 @@ function validateConfig(c: V, semantic: V, s: ExactScalarCodec, operation: 'loca
       // Coverage belongs to finish, after ordinary helper formatting/path validation.
     } else if (semanticDays.length === 0 && failures.length === 1) {
       const failure = failures[0]!, details = get(failure, 'error_details');
+      const reason = t(failure, 'reason');
+      const admittedFailure = reason === 'no_health_data'
+        ? details.kind === 'null' || !/[^\u0020-\u007e]/u.test(text(details))
+        : reason === 'access_denied' && details.kind === 'null';
       if (t(c, 'calendar_time_zone') !== 'UTC' || n(semantic, 'records_accepted') !== 0 ||
           n(semantic, 'records_filtered') !== 0 || a(semantic, 'retained_extensions').length ||
-          strings(get(c, 'formats')).length !== 1 || t(failure, 'reason') !== 'no_health_data' ||
+          strings(get(c, 'formats')).length !== 1 || !admittedFailure ||
           t(failure, 'timestamp') !== t(failure, 'owner_date') + 'T00:00:00Z' ||
-          t(api, 'date_range_start') !== t(api, 'date_range_end') ||
-          (details.kind !== 'null' && /[^\u0020-\u007e]/u.test(text(details)))) fail('host_scope_unsupported');
+          t(api, 'date_range_start') !== t(api, 'date_range_end')) fail('host_scope_unsupported');
       // The owning renderer checks failure/range coverage at finish, after cancellation
       // and final-batch validation. Do not turn that recoverable error into an open error.
     } else fail('host_scope_unsupported');

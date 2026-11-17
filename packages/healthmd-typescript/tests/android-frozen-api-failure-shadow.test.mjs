@@ -15,6 +15,10 @@ assert.equal(createHash('sha256').update(bytes).digest('hex'), '2631568d3c3b8d01
 const cases = JSON.parse(bytes).cases;
 assert.equal(cases.length, 8);
 const first = cases.find(c => c.case_id === 'none' && c.max_encoded_bytes === '8388608');
+const deniedBytes = readFileSync(new URL('./fixtures/android-frozen-api-access-denied-native-capture-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(deniedBytes).digest('hex'), '462fa8deabcbe8ec5b77d5cf5bcd120afd236c83b1688b4dab6989250ccbe8a3');
+const deniedCases = JSON.parse(deniedBytes).cases;
+assert.deepEqual(deniedCases.map(input => input.max_encoded_bytes), ['1', '8388608']);
 
 async function exercise(create, input) {
   assert.equal(input.successful_capture_count, 0);
@@ -64,6 +68,10 @@ test('failure-only control consumes its own empty semantics and emits all eight 
   for (const input of cases) await exercise(createDailyShadowControl, input);
 });
 
+test('access-denied empty captures emit the exact incumbent envelope at both byte targets', async () => {
+  for (const input of deniedCases) await exercise(createDailyShadowControl, input);
+});
+
 test('restricted static bundle executes empty-capture plans without ambient authority or local helper files', async () => {
   const ambient = ['process', 'require', 'module', 'Buffer', 'Date', 'Intl', 'TextEncoder', 'TextDecoder',
     'crypto', 'fetch', 'XMLHttpRequest', 'WebSocket', 'setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask'];
@@ -71,7 +79,7 @@ test('restricted static bundle executes empty-capture plans without ambient auth
     { codeGeneration: { strings: false, wasm: false } });
   runInContext(readFileSync(new URL('../dist/daily-shadow-host.js', import.meta.url), 'utf8'), context, { timeout: 2000 });
   for (const name of ambient) assert.equal(runInContext(`typeof ${name}`, context), 'undefined');
-  for (const input of cases) await exercise(context.HealthMdDailyShadowHost.createControl, input);
+  for (const input of [...cases, ...deniedCases]) await exercise(context.HealthMdDailyShadowHost.createControl, input);
 });
 
 test('closed failure admission remains transactional and does not enable the empty local operation', async () => {
@@ -81,6 +89,7 @@ test('closed failure admission remains transactional and does not enable the emp
     c => { c.api = null; }, c => { c.api.failed_date_details = []; },
     c => { c.api.failed_date_details.push({ ...c.api.failed_date_details[0] }); },
     c => { c.api.failed_date_details[0].reason = 'no_vault'; },
+    c => { Object.assign(c.api.failed_date_details[0], { reason: 'access_denied', error_details: 'unqualified details' }); },
     c => { c.api.failed_date_details[0].timestamp = '2026-03-15T00:00:00+00:00'; },
     c => { c.calendar_time_zone = 'Etc/UTC'; },
     c => { c.api.failed_date_details[0].error_details = '\u0085'; },
