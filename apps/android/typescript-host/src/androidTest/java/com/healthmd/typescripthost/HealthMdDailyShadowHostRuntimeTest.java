@@ -601,6 +601,69 @@ public final class HealthMdDailyShadowHostRuntimeTest {
         }
     }
 
+    /** Separate two-capture weight-entry runtime gate; no provider or destination is supplied. */
+    @Test public void packagedHermesWeightEntryMatchesBothNativePlannerCases() throws Exception {
+        isolatedContext();
+        Context testContext = InstrumentationRegistry.getInstrumentation().getContext();
+        byte[] fixture;
+        try (InputStream input = testContext.getAssets().open("android-frozen-weight-entry-native-planner-uploads-v1.json");
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[8192]; int count;
+            while ((count = input.read(chunk)) != -1) {
+                assertTrue("bounded synthetic native weight uploads", output.size() + count <= 1048576);
+                output.write(chunk, 0, count);
+            }
+            fixture = output.toByteArray();
+        }
+        assertEquals(35643, fixture.length);
+        assertEquals("9521624a51798cf71364bb894fa0dd22e1dcd9669c0617fe61fb370c6d5f692c", sha256(fixture));
+        JSONObject corpus = new JSONObject(new String(fixture, StandardCharsets.UTF_8));
+        assertEquals("healthmd.migration_weight_entry_native_planner_uploads", corpus.getString("schema"));
+        assertEquals(1, corpus.getInt("schema_version"));
+        JSONArray cases = corpus.getJSONArray("cases");
+        assertEquals(2, cases.length());
+        for (int i = 0; i < cases.length(); i++) {
+            JSONObject sample = cases.getJSONObject(i);
+            assertEquals(i == 0 ? "steps-only" : "steps-body-bmi", sample.getString("case_id"));
+            assertEquals("b2c97d47349b2f9017b3e7a4ec2ee5ad0c6a78b653e4511885a174578bbc2160",
+                    sample.getString("original_native_fixture_sha256"));
+            assertEquals("passed", sample.getString("comparison_status"));
+            JSONObject scenario = new JSONObject();
+            JSONArray uploads = sample.getJSONArray("actual_uploads");
+            assertEquals(4, uploads.length());
+            String[] kinds = {"semantic_configuration", "semantic_batch", "render_configuration", "render_batch"};
+            for (int j = 0; j < uploads.length(); j++) {
+                JSONObject upload = uploads.getJSONObject(j);
+                assertEquals(kinds[j], upload.getString("kind")); assertEquals(0, upload.getInt("ordinal"));
+                String text = upload.getString("json_utf8"); byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+                assertEquals(Integer.toString(bytes.length), upload.getString("byte_count_decimal"));
+                assertEquals(upload.getString("sha256"), sha256(bytes));
+                int maximum = j == 0 || j == 2 ? 262144 : j == 1 ? 1048576 : 2097152;
+                assertTrue("bounded native adapter upload", bytes.length <= maximum);
+                if (j == 0) scenario.put("semantic_configuration_utf8", text);
+                else if (j == 1) scenario.put("semantic_batches_utf8", new JSONArray().put(text));
+                else if (j == 2) scenario.put("render_configuration_utf8", text);
+                else scenario.put("render_batches_utf8", new JSONArray().put(text));
+            }
+            String semantic = sample.getString("actual_semantic_result_utf8");
+            assertEquals(sample.getString("actual_semantic_result_sha256"), sha256(semantic.getBytes(StandardCharsets.UTF_8)));
+            scenario.put("semantic_result_utf8", semantic);
+            scenario.put("artifact_plan_utf8", sample.getString("actual_plan_utf8"));
+            JSONArray items = new JSONObject(sample.getString("actual_plan_utf8")).getJSONArray("items");
+            assertEquals(i == 0 ? 1 : 2, items.length());
+            String date = new JSONObject(sample.getString("source_capture_utf8")).getString("date");
+            assertEquals("health/" + date + ".json", items.getJSONObject(0).getString("relative_path"));
+            assertEquals("application/json", items.getJSONObject(0).getString("media_type"));
+            for (int j = 0; j < items.length(); j++) assertEquals("overwrite", items.getJSONObject(j).getString("write_mode"));
+            if (i == 1) {
+                assertEquals("entries/body/weight-" + date + "-00-00.md", items.getJSONObject(1).getString("relative_path"));
+                assertEquals("text/markdown; charset=utf-8", items.getJSONObject(1).getString("media_type"));
+            }
+            assertPlanScenario(scenario, "render_configuration_utf8", "render_batches_utf8", "artifact_plan_utf8", items.length(),
+                    "weight.entry", "android_frozen_v4_weight_entry_overwrite_shadow");
+        }
+    }
+
     /** Uses this isolated session's own semantic output and compares every bounded artifact byte. */
     private static void assertApiScenario(JSONObject input, String configurationKey, String batchesKey,
             String planKey, int expectedCount, String inputClass) throws Exception {
@@ -617,8 +680,9 @@ public final class HealthMdDailyShadowHostRuntimeTest {
             String planKey, int expectedCount, String inputClass, String operation) throws Exception {
         assertTrue("fixed operation and provenance", (operation.equals("android_frozen_v4_daily_append_shadow")
                 && inputClass.equals("direct.append")) || (operation.equals("android_frozen_v4_daily_direct_update_shadow")
-                && inputClass.equals("direct.update")) || (operation.equals("android_frozen_v4_api_v1_shadow")
-                && !inputClass.equals("direct.append") && !inputClass.equals("direct.update")));
+                && inputClass.equals("direct.update")) || (operation.equals("android_frozen_v4_weight_entry_overwrite_shadow")
+                && inputClass.equals("weight.entry")) || (operation.equals("android_frozen_v4_api_v1_shadow")
+                && !inputClass.equals("direct.append") && !inputClass.equals("direct.update") && !inputClass.equals("weight.entry")));
         try (HealthMdDailyShadowHost host = new HealthMdDailyShadowHost(isolatedContext())) {
             execute(host, control("open").put("operation", operation), "");
             upload(host, "semantic_configuration", 0, input.getString("semantic_configuration_utf8"));

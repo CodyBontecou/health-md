@@ -314,3 +314,28 @@ val packageScopedNightNoteRuntimeFixture = tasks.register("packageScopedNightNot
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(packageScopedNightNoteRuntimeFixture)
 }
+
+// Weight entries remain a separately selected synthetic test-only runtime permission gate.
+val weightEntryPlannerFixture = rootProject.layout.projectDirectory.file(
+    "../../packages/healthmd-typescript/tests/fixtures/android-frozen-weight-entry-native-planner-uploads-v1.json",
+)
+val weightEntryPlannerTestAssets = layout.buildDirectory.dir("generated/weight-entry-runtime-test-assets")
+android.sourceSets.getByName("androidTest").assets.srcDir(weightEntryPlannerTestAssets)
+val packageWeightEntryRuntimeFixture = tasks.register("packageWeightEntryRuntimeFixture") {
+    inputs.file(weightEntryPlannerFixture)
+    outputs.dir(weightEntryPlannerTestAssets)
+    doLast {
+        val bytes = weightEntryPlannerFixture.asFile.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        check(bytes.size == 35643 && digest == "9521624a51798cf71364bb894fa0dd22e1dcd9669c0617fe61fb370c6d5f692c") {
+            "Immutable native weight entry planner upload fixture changed"
+        }
+        val destination = weightEntryPlannerTestAssets.get().file("android-frozen-weight-entry-native-planner-uploads-v1.json").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(bytes)
+    }
+}
+tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
+    dependsOn(packageWeightEntryRuntimeFixture)
+}
