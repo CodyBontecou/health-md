@@ -135,6 +135,7 @@ class Transcript:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--metadata-session', action='store_true', help='Explicit shared catalog/artifacts normal-key profile')
     parser.add_argument('--node-prefix', type=Path, required=True)
     parser.add_argument('--libuv-prefix', type=Path, required=True)
     parser.add_argument('--simdjson-prefix', type=Path, required=True)
@@ -151,7 +152,7 @@ def main():
     environment = {k: v for k, v in os.environ.items() if not k.startswith('NODE_') and k not in ['OPENSSL_CONF', 'OPENSSL_MODULES', 'OPENSSL_ENGINES']}
     environment['PATH'] = str(node.parent) + os.pathsep + environment.get('PATH', '')
     assert subprocess.check_output([str(node), '--version'], env=environment) == b'v26.13.0\n'
-    parent = ROOT / '.pi/rn-migration/agent-data-cursor-normal/host-gates'
+    parent = ROOT / ('.pi/rn-migration/agent-data-session-normal/host-gates' if args.metadata_session else '.pi/rn-migration/agent-data-cursor-normal/host-gates')
     parent.mkdir(parents=True, exist_ok=True)
     output = args.output.resolve() if args.output else Path(tempfile.mkdtemp(prefix='gate-', dir=parent))
     if args.output:
@@ -179,8 +180,37 @@ def main():
     assert hashlib.sha256(page2_line).hexdigest() == 'f17487c8addbb75fc8cf3543f7a5d7c1968502094da8f0891086621cbe12acaa'
     assert hashlib.sha256(cold_line).hexdigest() == '137f81324ea6d7f1cc1819c154a1e2b147d3e2bfcff58f2bcf0494d07b559eda'
     assert page2_line == fixed_lines[2]
+    if args.metadata_session:
+        name = 'metadata-session-normal-rust-v1.json'
+        assert sha(FIXTURES / name) == 'f7744654929625772d8bfee098dca9cc350a1fdf3d2024c5d9295fe266d86f65'
+        metadata_normal = json.loads((FIXTURES / name).read_text())
+        observed = metadata_normal['runs'][0]
+        observed_lines = observed['warm']['stdout_utf8'].encode().splitlines(keepends=True)
+        observed_requests = observed['warm']['requests_ndjson_utf8'].splitlines(keepends=True)
+        assert len(observed_lines) == 5 and len(observed_requests) == 6
+        assert observed_lines[0] == initialization
+        inputs = {'initialize_ndjson_utf8': observed_requests[0], 'ack_ndjson_utf8': observed_requests[1],
+                  'first_request_ndjson_utf8': observed_requests[2],
+                  'second_request_template': json.loads(observed_requests[5]),
+                  'cold_request_template': json.loads(observed['cold']['requests_ndjson_utf8'].splitlines()[-1])}
+        artifacts_request = observed_requests[3].encode()
+        cross_template = json.loads(observed_requests[4])
+        original_artifacts_cursor = json.loads(json.loads(observed_lines[2])['result']['content'][0]['text'])['next_cursor'].encode()
+        artifacts_prefix, artifacts_suffix = observed_lines[2].split(original_artifacts_cursor)
+        expected_artifacts_payload = decode_url(original_artifacts_cursor.decode().split('.')[0])
+        assert len(expected_artifacts_payload) == 195
+        cross_line, page2_line = observed_lines[3], observed_lines[4]
+        cold_line = observed['cold']['stdout_utf8'].encode().splitlines(keepends=True)[-1]
+        for replay in metadata_normal['runs']:
+            lines = replay['warm']['stdout_utf8'].encode().splitlines(keepends=True)
+            assert lines[0] == initialization and lines[3] == cross_line and lines[4] == page2_line
+            token = json.loads(json.loads(lines[2])['result']['content'][0]['text'])['next_cursor'].encode()
+            assert lines[2] == artifacts_prefix + token + artifacts_suffix
+            assert decode_url(token.decode().split('.')[0]) == expected_artifacts_payload
+            assert replay['cold']['stdout_utf8'].encode() == initialization + cold_line
     receipt = {'status': 'running', 'scope': 'Synthetic installed package + actual native SQLite/SHA/HMAC/OS random only; no product activation',
-               'source_before': verify.snapshot(ROOT), 'checks': [], 'fixture_sha256': PINS,
+               'operation': 'metadata-session-normal' if args.metadata_session else 'catalog-cursor-normal',
+               'source_before': verify.snapshot(ROOT), 'checks': [], 'fixture_sha256': {**PINS, **({'metadata-session-normal-rust-v1.json': 'f7744654929625772d8bfee098dca9cc350a1fdf3d2024c5d9295fe266d86f65'} if args.metadata_session else {})},
                'sdk': {'libraries': {str(p): sha(p) for p in [node, runtime, uv, simd]},
                        'headers': {str(p): sha(p) for include in includes for p in sorted(include.rglob('*')) if p.is_file()},
                        'compiler': subprocess.check_output(['clang++', '--version'], env=environment).decode()},
@@ -201,7 +231,7 @@ def main():
     try:
         with verify.build_lock(common / 'healthmd-native-verification.lock', 600):
             bundle = output / 'bundle'
-            run([str(node), 'apps/cli/scripts/bundle-agent-data-catalog-conformance.mjs', str(bundle), 'full-catalog-two-pages-4', 'catalog-cursor-normal'], 'bundle')
+            run([str(node), 'apps/cli/scripts/bundle-agent-data-catalog-conformance.mjs', str(bundle), 'catalog-artifacts-shared-session-crossoperation-cursor' if args.metadata_session else 'full-catalog-two-pages-4', 'metadata-session-normal' if args.metadata_session else 'catalog-cursor-normal'], 'bundle')
             store_before, fixtures_before = inventory(bundle / 'store'), inventory(FIXTURES)
             receipt['store_inventory_before'] = store_before
             receipt['fixture_inventory_before'] = fixtures_before
@@ -215,7 +245,7 @@ def main():
             run(command, 'compile')
             receipt['binary_sha256'] = sha(binary)
             receipt['bundle'] = json.loads((bundle / 'bundle-receipt.json').read_text())
-            tokens, observations = [], []
+            tokens, artifact_tokens, observations = [], [], []
             for number in [1, 2]:
                 warm = Transcript(binary, output, environment, f'run-{number}-warm')
                 try:
@@ -233,14 +263,32 @@ def main():
                     assert len(first['items']) == 4
                     # Persist nonce and complete dependent requests BEFORE send/spawn.
                     (output / f'run-{number}-first-cursor.txt').write_text(cursor)
+                    warm_extra = b''
+                    if args.metadata_session:
+                        warm.send(artifacts_request)
+                        artifacts_line = warm.wait(3)
+                        artifact_cursor = json.loads(json.loads(artifacts_line)['result']['content'][0]['text'])['next_cursor']
+                        assert isinstance(artifact_cursor, str) and artifact_cursor.count('.') == 1
+                        payload, signature = artifact_cursor.split('.')
+                        assert decode_url(payload) == expected_artifacts_payload and len(decode_url(signature)) == 32
+                        assert artifacts_line == artifacts_prefix + artifact_cursor.encode('ascii') + artifacts_suffix
+                        (output / f'run-{number}-artifacts-cursor.txt').write_text(artifact_cursor)
+                        artifact_tokens.append(artifact_cursor)
+                        cross_request = json.loads(json.dumps(cross_template))
+                        cross_request['params']['arguments']['page']['cursor'] = cursor
+                        cross_raw = encoded(cross_request)
+                        (output / f'run-{number}-cross-request.ndjson').write_bytes(cross_raw)
+                        warm.send(cross_raw)
+                        assert warm.wait(4) == cross_line
+                        warm_extra = artifacts_line + cross_line
                     request = json.loads(json.dumps(inputs['second_request_template']))
                     request['params']['arguments']['page']['cursor'] = cursor
                     dependent = encoded(request)
                     (output / f'run-{number}-second-request.ndjson').write_bytes(dependent)
                     warm.send(dependent)
-                    assert warm.wait(3) == page2_line, 'page2 differs from exact actual Rust NDJSON'
+                    assert warm.wait(5 if args.metadata_session else 3) == page2_line, 'page2 differs from exact actual Rust NDJSON'
                     warm_result = warm.finish()
-                    assert bytes(warm.streams['stdout']) == initialization + first_line + page2_line, 'unexpected, missing or reordered warm output'
+                    assert bytes(warm.streams['stdout']) == initialization + first_line + warm_extra + page2_line, 'unexpected, missing or reordered warm output'
                 finally:
                     warm.cleanup()
                 request = json.loads(json.dumps(inputs['cold_request_template']))
@@ -264,6 +312,9 @@ def main():
                 assert inventory(FIXTURES) == fixtures_before, 'canonical fixtures changed'
                 save()
             assert tokens[0] != tokens[1], 'independent normal native MAC tokens unexpectedly identical'
+            if args.metadata_session:
+                assert len(artifact_tokens) == 2 and artifact_tokens[0] != artifact_tokens[1], 'independent normal artifact MAC tokens unexpectedly identical'
+                receipt['observed_artifacts_tokens_differ_not_entropy_qualification'] = True
             receipt['observations'] = observations
             receipt['same_binary_reused_all_four_processes'] = True
             receipt['observed_tokens_differ_not_entropy_qualification'] = True
