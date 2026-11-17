@@ -1,0 +1,82 @@
+{
+  "schema": "healthmd.migration.artifact_read_cursor_actual_rust",
+  "schema_version": 1,
+  "case_id": "full-artifact-read-two-chunks-84-79",
+  "key_fixture_hex": "0707070707070707070707070707070707070707070707070707070707070707",
+  "binary_sha256": "eae1009350882de0317e0533d58318016941ac612c9d16f39e068f7d83719cb1",
+  "source_pins_sha256": "a0e73856925bae2a63544fd87e925a318ee5c3797b67bba44eeda729faf412e3",
+  "input_templates_sha256": "1afe23aa0d50a70d1661283bd101790f97711af9f23adc931a2e7b13df8362e1",
+  "original_artifact_read_fixture_sha256": "701768a79a24ec7c064d256c1c0f7f8f8759ff3478836b4fa674771ac4a6d328",
+  "actual": {
+    "command": [
+      "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-cursors/oracle/bin/healthmd",
+      "--json",
+      "mcp",
+      "serve-data",
+      "--database",
+      "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/fixture/databases/store.sqlite",
+      "--grant",
+      "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/fixture/grants/full.json"
+    ],
+    "initial_requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_artifact_read\",\"arguments\":{\"artifact_id\":\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\",\"page\":{\"max_items\":1,\"max_bytes\":2160,\"cursor\":null}}}}\n",
+    "second_request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_artifact_read\",\"arguments\":{\"artifact_id\":\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\",\"page\":{\"max_items\":1,\"max_bytes\":2160,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6Ijk3ZmY4YzY0NTZhOGU4ODhhNGYyNzgyYTBiYmFkMTBhNzliNjhkZjcyNDE2NDkxMzNhMGQzNDQ4Zjk2MWUwYzIiLCJvZmZzZXQiOjg0fQ.KQPMcnXan597r6l92_qTFVl_Qv7KwEqnRtYMtp0bCnU\"}}}}\n",
+    "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"artifact_id\\\":\\\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\\\",\\\"byte_count\\\":84,\\\"complete\\\":false,\\\"data\\\":\\\"eyJhY3Rpdml0eSI6eyJzdGVwcyI6MTIzNDV9LCJkYXRlIjoiMjAyNi0wMy0xNSIsInJhd19jYXB0dXJlX3N0YXR1cyI6ImNvbXBsZXRlIiwic2No\\\",\\\"encoding\\\":\\\"base64\\\",\\\"media_type\\\":\\\"application/json\\\",\\\"offset\\\":0,\\\"sha256\\\":\\\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\\\",\\\"total_byte_count\\\":163,\\\"type\\\":\\\"artifact_chunk\\\"}],\\\"next_cursor\\\":\\\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6Ijk3ZmY4YzY0NTZhOGU4ODhhNGYyNzgyYTBiYmFkMTBhNzliNjhkZjcyNDE2NDkxMzNhMGQzNDQ4Zjk2MWUwYzIiLCJvZmZzZXQiOjg0fQ.KQPMcnXan597r6l92_qTFVl_Qv7KwEqnRtYMtp0bCnU\\\",\\\"operation\\\":\\\"artifact_read\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":1,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"artifact_id\\\":\\\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\\\",\\\"byte_count\\\":79,\\\"complete\\\":true,\\\"data\\\":\\\"ZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJzY2hlbWFfdmVyc2lvbiI6OCwidHlwZSI6ImhlYWx0aC1kYXRhIiwidW5pdHMiOnt9fQ\\\",\\\"encoding\\\":\\\"base64\\\",\\\"media_type\\\":\\\"application/json\\\",\\\"offset\\\":84,\\\"sha256\\\":\\\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\\\",\\\"total_byte_count\\\":163,\\\"type\\\":\\\"artifact_chunk\\\"}],\\\"next_cursor\\\":null,\\\"operation\\\":\\\"artifact_read\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":1,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n",
+    "stderr_utf8": "",
+    "exit": 0,
+    "pages": [
+      {
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_artifact_read\",\"arguments\":{\"artifact_id\":\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\",\"page\":{\"max_items\":1,\"max_bytes\":2160,\"cursor\":null}}}}\n",
+        "response": {
+          "id": 2,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"items\":[{\"artifact_id\":\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\",\"byte_count\":84,\"complete\":false,\"data\":\"eyJhY3Rpdml0eSI6eyJzdGVwcyI6MTIzNDV9LCJkYXRlIjoiMjAyNi0wMy0xNSIsInJhd19jYXB0dXJlX3N0YXR1cyI6ImNvbXBsZXRlIiwic2No\",\"encoding\":\"base64\",\"media_type\":\"application/json\",\"offset\":0,\"sha256\":\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\",\"total_byte_count\":163,\"type\":\"artifact_chunk\"}],\"next_cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6Ijk3ZmY4YzY0NTZhOGU4ODhhNGYyNzgyYTBiYmFkMTBhNzliNjhkZjcyNDE2NDkxMzNhMGQzNDQ4Zjk2MWUwYzIiLCJvZmZzZXQiOjg0fQ.KQPMcnXan597r6l92_qTFVl_Qv7KwEqnRtYMtp0bCnU\",\"operation\":\"artifact_read\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":1,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+                "type": "text"
+              }
+            ],
+            "isError": false
+          }
+        }
+      },
+      {
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_artifact_read\",\"arguments\":{\"artifact_id\":\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\",\"page\":{\"max_items\":1,\"max_bytes\":2160,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6Ijk3ZmY4YzY0NTZhOGU4ODhhNGYyNzgyYTBiYmFkMTBhNzliNjhkZjcyNDE2NDkxMzNhMGQzNDQ4Zjk2MWUwYzIiLCJvZmZzZXQiOjg0fQ.KQPMcnXan597r6l92_qTFVl_Qv7KwEqnRtYMtp0bCnU\"}}}}\n",
+        "response": {
+          "id": 3,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"items\":[{\"artifact_id\":\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\",\"byte_count\":79,\"complete\":true,\"data\":\"ZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJzY2hlbWFfdmVyc2lvbiI6OCwidHlwZSI6ImhlYWx0aC1kYXRhIiwidW5pdHMiOnt9fQ\",\"encoding\":\"base64\",\"media_type\":\"application/json\",\"offset\":84,\"sha256\":\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\",\"total_byte_count\":163,\"type\":\"artifact_chunk\"}],\"next_cursor\":null,\"operation\":\"artifact_read\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":1,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+                "type": "text"
+              }
+            ],
+            "isError": false
+          }
+        }
+      }
+    ],
+    "inspection": {
+      "cursor_text_from_actual_response": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6Ijk3ZmY4YzY0NTZhOGU4ODhhNGYyNzgyYTBiYmFkMTBhNzliNjhkZjcyNDE2NDkxMzNhMGQzNDQ4Zjk2MWUwYzIiLCJvZmZzZXQiOjg0fQ.KQPMcnXan597r6l92_qTFVl_Qv7KwEqnRtYMtp0bCnU",
+      "payload_utf8_from_actual_base64": "{\"version\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"97ff8c6456a8e888a4f2782a0bbad10a79b68df7241649133a0d3448f961e0c2\",\"offset\":84}",
+      "payload_sha256": "e48eba8e30d6263b29ec810dc0f9ed26d525d0a7d580de2ed774fa27ab902fef",
+      "signature_byte_count": 32,
+      "observed_fingerprint": "97ff8c6456a8e888a4f2782a0bbad10a79b68df7241649133a0d3448f961e0c2",
+      "source_derived_fingerprint_input_utf8": "{\"operation\":{\"artifact_id\":\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\",\"type\":\"artifact_read\"},\"page\":{\"cursor\":null,\"max_bytes\":2160,\"max_items\":1},\"schema\":\"healthmd.agent_data_query\",\"schema_version\":1}",
+      "source_derived_fingerprint_input_bytes": 229,
+      "fingerprint_verified_against_actual": true,
+      "chunk_lengths": [
+        84,
+        79
+      ],
+      "chunk_offsets": [
+        0,
+        84
+      ],
+      "full_artifact_sha256": "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+      "no_signature_generated_or_normalized": true,
+      "chunk_bytes_reconstruct_actual_original_raw_artifact": true
+    }
+  }
+}

@@ -75,6 +75,19 @@ export async function artifactsFromSnapshot(grant: Grant, current: Snapshot, p: 
   const next = p.offset + BigInt(items.length);
   return { indexRevision: current.revision, items, nextOffset: next < BigInt(values.length) ? next : null };
 }
+/** Reads raw bytes using the exact admitted snapshot and generation-bound capability. */
+export async function artifactReadFromSnapshot(port: NativeAgentDataArtifactsPort, grant: Grant, current: Snapshot, p: { readonly maxBytes: number; readonly offset: bigint }, id: string): Promise<AgentDataCatalogPageResult> {
+  if (!allowsFullArtifacts(grant)) return fail('healthmd_agent_bulk_download_denied', 'The configured Agent Data grant does not permit whole-artifact downloads.');
+  const artifact = current.artifacts.find(a => a.id === id);
+  if (!artifact) return fail('healthmd_agent_artifact_unavailable', 'The requested Agent Data artifact is unavailable.');
+  if (p.maxBytes <= 2048) return fail('healthmd_agent_page_too_small', 'The requested Agent Data page is too small for a data chunk.');
+  const bytes = await readVerifiedPayload(port, { count: artifact.count, capability: artifact.capability });
+  if (p.offset > BigInt(bytes.length)) return fail('healthmd_agent_cursor_invalid', 'The Agent Data cursor is invalid.');
+  const maximum = Math.max(1, Math.floor((p.maxBytes - 2048) / 4) * 3), start = Number(p.offset), end = Math.min(bytes.length, start + maximum);
+  const chunk = bytes.subarray(start, end), complete = end === bytes.length;
+  return { indexRevision: current.revision, items: [object({ type: text('artifact_chunk'), artifact_id: text(artifact.id), offset: number(p.offset), byte_count: number(chunk.length), total_byte_count: number(bytes.length),
+    media_type: text(artifact.media), encoding: text('base64'), data: text(encodeBase64UrlNoPad(chunk)), complete: { kind: 'boolean', value: complete }, sha256: text(artifact.id) })], nextOffset: complete ? null : BigInt(end) };
+}
 export async function openAgentDataArtifacts(port: NativeAgentDataArtifactsPort): Promise<AgentDataArtifactsContext> {
   const grant = await openAgentDataGrant(port);
   await load(port, 'open');
@@ -88,16 +101,7 @@ export async function openAgentDataArtifacts(port: NativeAgentDataArtifactsPort)
       try { id = scalar(artifactId); if (!/^[0-9a-f]{64}$/.test(id)) throw Error('shape'); }
       catch { return fail('query_arguments', 'invalid agent data artifact identifier'); }
       const current = await load(port, 'query');
-      if (!allowsFullArtifacts(grant)) return fail('healthmd_agent_bulk_download_denied', 'The configured Agent Data grant does not permit whole-artifact downloads.');
-      const artifact = current.artifacts.find(a => a.id === id);
-      if (!artifact) return fail('healthmd_agent_artifact_unavailable', 'The requested Agent Data artifact is unavailable.');
-      if (p.maxBytes <= 2048) return fail('healthmd_agent_page_too_small', 'The requested Agent Data page is too small for a data chunk.');
-      const bytes = await readVerifiedPayload(port, { count: artifact.count, capability: artifact.capability });
-      if (p.offset > BigInt(bytes.length)) return fail('healthmd_agent_cursor_invalid', 'The Agent Data cursor is invalid.');
-      const maximum = Math.max(1, Math.floor((p.maxBytes - 2048) / 4) * 3), start = Number(p.offset), end = Math.min(bytes.length, start + maximum);
-      const chunk = bytes.subarray(start, end), complete = end === bytes.length;
-      return { indexRevision: current.revision, items: [object({ type: text('artifact_chunk'), artifact_id: text(artifact.id), offset: number(p.offset), byte_count: number(chunk.length), total_byte_count: number(bytes.length),
-        media_type: text(artifact.media), encoding: text('base64'), data: text(encodeBase64UrlNoPad(chunk)), complete: { kind: 'boolean', value: complete }, sha256: text(artifact.id) })], nextOffset: complete ? null : BigInt(end) };
+      return artifactReadFromSnapshot(port, grant, current, p, id);
     },
   };
 }
