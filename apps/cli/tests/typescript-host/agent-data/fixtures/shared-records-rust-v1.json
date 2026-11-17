@@ -1,0 +1,280 @@
+{
+  "schema": "healthmd.migration.shared_catalog_records_actual_rust",
+  "schema_version": 1,
+  "inputs_json_utf8": "{\n  \"schema\": \"healthmd.migration.shared_catalog_records_inputs\",\n  \"schema_version\": 1,\n  \"setup\": \"Existing original frozen syntheticSQLite/fullgrant; no setup writes\",\n  \"binary_sha256\": \"eae1009350882de0317e0533d58318016941ac612c9d16f39e068f7d83719cb1\",\n  \"database_sha256\": \"4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f\",\n  \"full_grant_sha256\": \"93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657\",\n  \"full_grant_utf8\": \"{\\\"bulk_download\\\":true,\\\"dates\\\":{\\\"type\\\":\\\"all_available\\\"},\\\"detail_levels\\\":[\\\"common\\\",\\\"lossless\\\"],\\\"metrics\\\":{\\\"type\\\":\\\"all_available\\\"},\\\"schema\\\":\\\"healthmd.agent_data_grant\\\",\\\"schema_version\\\":1,\\\"sources\\\":{\\\"type\\\":\\\"all_available\\\"},\\\"times\\\":{\\\"type\\\":\\\"all_available\\\"}}\",\n  \"general_records_inputs_sha256\": \"4f8500fc1352ade6ed4c1c39dabcacf370d606ceb524a5563eb6f7f4fcb1ac6d\",\n  \"independent_requests\": [\n    {\n      \"jsonrpc\": \"2.0\",\n      \"id\": 1,\n      \"method\": \"initialize\",\n      \"params\": {\n        \"protocolVersion\": \"2025-11-25\",\n        \"capabilities\": {}\n      }\n    },\n    {\n      \"jsonrpc\": \"2.0\",\n      \"method\": \"notifications/initialized\"\n    },\n    {\n      \"jsonrpc\": \"2.0\",\n      \"id\": 2,\n      \"method\": \"tools/call\",\n      \"params\": {\n        \"name\": \"healthmd_data_catalog\",\n        \"arguments\": {\n          \"page\": {\n            \"max_items\": 4,\n            \"max_bytes\": 262144,\n            \"cursor\": null\n          }\n        }\n      }\n    },\n    {\n      \"jsonrpc\": \"2.0\",\n      \"id\": 3,\n      \"method\": \"tools/call\",\n      \"params\": {\n        \"name\": \"healthmd_data_records\",\n        \"arguments\": {\n          \"metrics\": {\n            \"type\": \"explicit\",\n            \"metric_ids\": [\n              \"healthmd.health_data#/sleep/asleep_minutes\",\n              \"healthmd.health_data#/activity/steps\"\n            ]\n          },\n          \"sources\": {\n            \"type\": \"explicit\",\n            \"source_ids\": [\n              \"healthmd.healthkit_records\",\n              \"healthmd.health_data\"\n            ]\n          },\n          \"detail_level\": \"common\",\n          \"page\": {\n            \"max_items\": 1,\n            \"max_bytes\": 262144,\n            \"cursor\": null\n          }\n        }\n      }\n    }\n  ],\n  \"foreign_records_request_template\": {\n    \"jsonrpc\": \"2.0\",\n    \"id\": 4,\n    \"method\": \"tools/call\",\n    \"params\": {\n      \"name\": \"healthmd_data_records\",\n      \"arguments\": {\n        \"metrics\": {\n          \"type\": \"explicit\",\n          \"metric_ids\": [\n            \"healthmd.health_data#/sleep/asleep_minutes\",\n            \"healthmd.health_data#/activity/steps\"\n          ]\n        },\n        \"sources\": {\n          \"type\": \"explicit\",\n          \"source_ids\": [\n            \"healthmd.healthkit_records\",\n            \"healthmd.health_data\"\n          ]\n        },\n        \"detail_level\": \"common\",\n        \"page\": {\n          \"max_items\": 1,\n          \"max_bytes\": 262144,\n          \"cursor\": null\n        }\n      }\n    }\n  },\n  \"records_continuation_request_template\": {\n    \"jsonrpc\": \"2.0\",\n    \"id\": 5,\n    \"method\": \"tools/call\",\n    \"params\": {\n      \"name\": \"healthmd_data_records\",\n      \"arguments\": {\n        \"metrics\": {\n          \"type\": \"explicit\",\n          \"metric_ids\": [\n            \"healthmd.health_data#/sleep/asleep_minutes\",\n            \"healthmd.health_data#/activity/steps\"\n          ]\n        },\n        \"sources\": {\n          \"type\": \"explicit\",\n          \"source_ids\": [\n            \"healthmd.healthkit_records\",\n            \"healthmd.health_data\"\n          ]\n        },\n        \"detail_level\": \"common\",\n        \"page\": {\n          \"max_items\": 1,\n          \"max_bytes\": 262144,\n          \"cursor\": null\n        }\n      }\n    }\n  },\n  \"request_order\": \"catalog first; records explicit-input-order first; foreign catalog token in same records query; honest records continuation\"\n}\n",
+  "source_pins": {
+    "retained_source_commit": "f6a9e897f22abbd87965ab61b52cdc3e2b6e4622",
+    "retained_binary_sha256": "eae1009350882de0317e0533d58318016941ac612c9d16f39e068f7d83719cb1",
+    "source_manifest_sha256": "b17c20f973c055bed72e9ba5b8614cc8e6da26d5b9b77a84c9bbc6e6c15056a2",
+    "compiled_primary_inputs": {
+      "apps/cli/Cargo.lock": "104bfcb3bc5dabfe303aaef81b6d94c8e5289e938bb7fd5ba2371ef10007dda8",
+      "apps/cli/Cargo.toml": "a88aefd81fb8543a51a25cbfb5fb3e027522f2629f73bb70a3b876b3f7dd4b15",
+      "apps/cli/crates/healthmd-cli/Cargo.toml": "201d0f70fa97365caf680c0bacaaeebc0a2c56ac41c1e13803f3011798920e1c",
+      "apps/cli/crates/healthmd-cli/src/bin/healthmd-mcp/main.rs": "888addf13827ba86c97754aa97308e5ac03ffe85e2fd7c9075a24281c888be01",
+      "apps/cli/crates/healthmd-cli/src/direct_denial_test_support.rs": "56d6b4055d621c624886f56bf31ae43bec229cfb720917843d8b1ee3443afcca",
+      "apps/cli/crates/healthmd-cli/src/guidance.rs": "43f1cb58c1b0aef62e9075232d8cf59eb31ad988e63c1ef5f06a333a219509f9",
+      "apps/cli/crates/healthmd-cli/src/lib.rs": "f21f1c6bdc13af6030ade9382a8c3952d13b2e144cb91de65b03be1c303067d5",
+      "apps/cli/crates/healthmd-cli/src/main.rs": "bb67939b4d9c407c7629bce7370c57ddbbae7c3db626280f083c4cbc64fa7236",
+      "apps/cli/crates/healthmd-cli/src/mcp/data_backend.rs": "45d9d731752ecd95dc5faf15e54101369178c5594da4dd4c4e9a5cb492232f35",
+      "apps/cli/crates/healthmd-cli/src/mcp/data_object.rs": "e4b104e003570cfbecf0924aa81f3c424fb866f4b6125a0dee7e028e4cd978f8",
+      "apps/cli/crates/healthmd-cli/src/mcp/data_sqlite.rs": "5541a971e99d3d3c371073bcaf0d765b2d9018ddfebab20b44c7346c8826d2b6",
+      "apps/cli/crates/healthmd-cli/src/mcp/direct_backend.rs": "43e7dbd323acb1371ddb6094885fe30f5018d151eac922853255d88b7d4787c0",
+      "apps/cli/crates/healthmd-cli/src/mcp/ingest.rs": "63ce16789504eb15068b999c04190372acc5aef5504a580dac87b7612bd20d31",
+      "apps/cli/crates/healthmd-cli/src/mcp/ingest_http.rs": "99d4859cf52719dfc152c6ab7d6d01e358980954169ee5e8ded87eeda7f1cd9d",
+      "apps/cli/crates/healthmd-cli/src/mcp/mod.rs": "b1797aba4cc41b7368c58ac33d8bb0df8b802a0d681e8c7c3f8473cc82cf4483",
+      "apps/cli/crates/healthmd-cli/src/onboarding.rs": "ea1cc76fdb08f44bfba6f482e079cd121ffe6c2a49636470f919aa7bd51c7eba",
+      "apps/cli/crates/healthmd-cli/src/output.rs": "49b21a5d23736047fb23af3bf183f45c18803dfa4b6eda0498383cbe89ec0115",
+      "apps/cli/crates/healthmd-cli/src/pairing.rs": "fdc3e25f3ec82ea0588d632ca045477b9fea3e6c0d2d6044f33eef67fe285a60",
+      "apps/cli/crates/healthmd-cli/tests/agent_data_http.rs": "cec4f939f82d217b40c4b65fd805660669d92d4356d6889808403c6eacaa1880",
+      "apps/cli/crates/healthmd-cli/tests/agent_data_ingest.rs": "83a507c94f8e59736ab1ab8303fa437b433154ce66d401f9041410d1d0e7e7ac",
+      "apps/cli/crates/healthmd-cli/tests/agent_data_ingest_http.rs": "aa0e1d4283ebe24c0178ce57defdbfc3240090e44a611f76eb2064f391487f6c",
+      "apps/cli/crates/healthmd-cli/tests/agent_data_object.rs": "d579f573d2a5d1271028904ae9c4e3a6f0eaadfdf1d10f2564a93e273805b6de",
+      "apps/cli/crates/healthmd-cli/tests/agent_data_object_tls.rs": "9a21e2071c2aab1b4b60b95f82d0a072831880e058bd704b2a9f6deeaef0ddad",
+      "apps/cli/crates/healthmd-cli/tests/agent_data_sqlite.rs": "2a3f7fad0ae37404ce9ba0682e77541df76989e6b8df401a16f41830e5e73926",
+      "apps/cli/crates/healthmd-cli/tests/agent_data_stdio.rs": "6eb296097ab11dba6d8919f58716a793bf0014121a9dfd3baa02735cbbb57852",
+      "apps/cli/crates/healthmd-cli/tests/credential_helper.rs": "2ebb38d1c28f43615fad41b01d40dfbe551af1888694ec2fd67593c7aadeeee5",
+      "apps/cli/crates/healthmd-cli/tests/guidance.rs": "96b372dd76a995cafddd8581d2e99452d8d732ae7b55a7e8fd963d13dc08c3f7",
+      "apps/cli/crates/healthmd-cli/tests/mcp_surface_separation.rs": "88f65f21466300bedb0a09fac4737172627c5fac39a2de9c36a241f9f339f50f",
+      "apps/cli/crates/healthmd-client/Cargo.toml": "79cf4b483f915e306a967a578550568cacc184813f45ba2957bac2e55ff489a6",
+      "apps/cli/crates/healthmd-client/src/credentials.rs": "4fced54da0f0b99440253add1b018edbcb44b375da688ee52a3015cb8a3bff2f",
+      "apps/cli/crates/healthmd-client/src/direct.rs": "9cf74bfd713dd58d2ed9b33b288d9c060a88d05347a9da7d7b1ab54261858252",
+      "apps/cli/crates/healthmd-client/src/direct_fake_peer_tests.rs": "855e31aef9a6d7d25566ec641b9bc4f94d3894238a92af92e13c578fc8cd8925",
+      "apps/cli/crates/healthmd-client/src/file_receiver.rs": "bfad3c00bbd32bcc881c40420b28da278b319e4d65614a33b4466ac00ca571a8",
+      "apps/cli/crates/healthmd-client/src/generated_path.rs": "83a09a4488de460f762d63a8da767ea30306e3a3be7e2f1b6fc6526dd8a9a8e0",
+      "apps/cli/crates/healthmd-client/src/handshake.rs": "0e3e872bb04a0adc3cf97e54e2590ef0dd5701fbe713cbeeac3b204b3cc9dddd",
+      "apps/cli/crates/healthmd-client/src/history.rs": "79bbdd43f02f065071223b20fa49784d4827137ec3edecf11fcd72ceed3ae422",
+      "apps/cli/crates/healthmd-client/src/history_tests.rs": "6ca59db94e1fbd1738355112b08883849ad784eb42a007d12cc7dd6b8da4b977",
+      "apps/cli/crates/healthmd-client/src/job.rs": "d0070ce7c3020dfd7e6f6db3092af40ee122662e32f20941476c2f82adbcd118",
+      "apps/cli/crates/healthmd-client/src/lib.rs": "82bae50b242c0dbd5d17d8ca3675642b828e72454ec41e2a65a0789679212e28",
+      "apps/cli/crates/healthmd-client/src/limits.rs": "d9960807c8ebe75f4f73aa9e50d6b1a7f945bb3a1f0fe737ccc65cb1369cc18c",
+      "apps/cli/crates/healthmd-client/src/markdown.rs": "8cd2010bc4b1df788898c994657e3357ddb2e37cd5cd29446a691c8c0df38afe",
+      "apps/cli/crates/healthmd-client/src/packet.rs": "aacf215d9359bb2d67c9a7483bb1faf18c3e0b3bb5b674cf7f7e1f254fcb6557",
+      "apps/cli/crates/healthmd-client/src/raw_receiver.rs": "d10ff6ccbc968500c7b1fcac585578fe3f6797a063f136368d008850b1b03c8a",
+      "apps/cli/crates/healthmd-client/src/secure_channel.rs": "adcc97283b8ab5dbf4d1156aca2754f2ace25929a865aa962dac2c4fbc4e7e81",
+      "apps/cli/crates/healthmd-client/src/storage.rs": "49769af6d0246a41efdb3a21535df4435e435997bb045651d985826adfccd293",
+      "apps/cli/crates/healthmd-client/src/test_support.rs": "d98f92c634c4dea876a51ac32905ecc5570c3d800685f114db77a19999522593",
+      "apps/cli/crates/healthmd-client/src/trust.rs": "cb8de913b5f196f4edaeb3808a999c7c3be2c8c328427cc59f76bc1aee3ac484",
+      "apps/cli/crates/healthmd-client/src/v2_job.rs": "8880dcf6dbb6644fc32d0e5ff4c2a0e885db4fa721885b885228013f67a3c0ff",
+      "apps/cli/crates/healthmd-client/src/v2_receiver.rs": "b2f6a18e52cff1f84d6d12585b97130b04b3d3197b4b972af4e114eb2c1ef610",
+      "apps/cli/crates/healthmd-client/src/wake.rs": "712a09b342cf229e0fea9cf9903b8114d5607a51c18b88564ef8cea8b1a48bff",
+      "apps/cli/crates/healthmd-client/tests/android_live_listener.rs": "3fe114afeca27bb84084e632e98b684df2d157b461603a41dffc9214cd8b0855",
+      "apps/cli/crates/healthmd-client/tests/export_history_resume.rs": "17267f619a791bc3599f6eff93165232081697880c582a27a34beb3886e785eb",
+      "apps/cli/crates/healthmd-mcp/Cargo.toml": "5affa065eafbd19d846b0aa27b713bbd0320fa0d552e7beb9827f6dcac5a9c66",
+      "apps/cli/crates/healthmd-mcp/src/application.rs": "b4bca83d952e5fa6714df52d8bb02aeb85734cc13faeb76b9c40839b247ab287",
+      "apps/cli/crates/healthmd-mcp/src/apps.rs": "77a7fb5f16c78b0f1fdac4bdcc0569180e5926fe966499874152c01349d45336",
+      "apps/cli/crates/healthmd-mcp/src/auth/jwt.rs": "75553b0d0626faa4fdc0ac2832dc075faedc1ae891a02d539c37ea4f0a06b55c",
+      "apps/cli/crates/healthmd-mcp/src/auth/mod.rs": "5208174f1f6b2961c08f6970cd17decd147998608954a4c1774c41511249ea40",
+      "apps/cli/crates/healthmd-mcp/src/backend.rs": "d7d42f45f9cb26837c4f910be9360367bb4a2d0fab5bc58b9834f34128b9c7bb",
+      "apps/cli/crates/healthmd-mcp/src/catalog.rs": "ffd8ca6b18a2fef82d617d3b60d5d8efa4b14f61bbc7ff4ff2d7a76390f72d19",
+      "apps/cli/crates/healthmd-mcp/src/chart.rs": "0d50e370844c811e0c14840d7fff90b09a45c752f55536eda45a995b5c6e353c",
+      "apps/cli/crates/healthmd-mcp/src/jsonrpc.rs": "b7082b9dc860f5b20509ae0517bb76db2f6cb29d06525e463ac4342b081284ae",
+      "apps/cli/crates/healthmd-mcp/src/lib.rs": "27d6f02c69b86bc86500b01b568dd2669530ae8311890b47bc220d76d95e0430",
+      "apps/cli/crates/healthmd-mcp/src/result.rs": "067030a7a6fe1b3c851ba36a210e79d1d45a1821a35c88306c4aee14c8a46c4e",
+      "apps/cli/crates/healthmd-mcp/src/transport/mod.rs": "d59ea95c49f8fc77b416ef94ab77cfb1bcf835cb66e70a21c01582c39853bde1",
+      "apps/cli/crates/healthmd-mcp/src/transport/oauth_http.rs": "95a2dcc52ce5fa7ced9191ddccb024dfdb575891cb98eea767c8a7524017dcc8",
+      "apps/cli/crates/healthmd-mcp/src/transport/streamable_http.rs": "645624818ab535982df3af4a85908caeab0ee95a46ee5cb0b4964afeee25dccf",
+      "apps/cli/crates/healthmd-mcp/tests/data_surface_dispatch.rs": "ca1c8c909b7d4751fafa9272b9dc82486eb91e97f751a97b5994673172e7cfeb",
+      "apps/cli/crates/healthmd-operations/Cargo.toml": "174e82e56036f8b36497121e413117fd931d3b236265ca39506802e41a8bdf04",
+      "apps/cli/crates/healthmd-operations/examples/generate_mcp_catalog.rs": "2be027a9670f0c50ba7f717f228aab256dc2838d35aebbf4c87f32f10e5ef3f5",
+      "apps/cli/crates/healthmd-operations/src/backend.rs": "5d6e996aa61be84cb10b34ebb4fd633d8892e1e3432bd88a31c23f60a7fd9ef7",
+      "apps/cli/crates/healthmd-operations/src/data.rs": "6bec9b56cc384e44390c10f4bd55121fb8859f0fdc22e3a7f6ca6917604db258",
+      "apps/cli/crates/healthmd-operations/src/lib.rs": "e0133c01d1efeb818e0d5b94bfc70958b70d942983a40aaf27a6b6a17eb73191",
+      "apps/cli/crates/healthmd-operations/src/limits.rs": "2a5f0ea3854fdb54550a1e075195407141321cc2cc1edeb91c05a3f047485184",
+      "apps/cli/crates/healthmd-operations/src/model.rs": "66140499a19e080bd62e73d92bea9c33feae6f49d74ef5b3257ec8670a56c608",
+      "apps/cli/crates/healthmd-operations/src/normalize.rs": "ab026b1d0e991bc2c79f8c02b2b8348241bcbfc9195474d46fc9d22bd6aefd54",
+      "apps/cli/crates/healthmd-operations/src/receipt.rs": "82efc6d84d830cf4c4eb8cd83db2a7c74953e0ad028a5cb45bf51f923dd05a1b",
+      "apps/cli/crates/healthmd-operations/src/registry.rs": "c036f371965923874628123a8959c1d4d830667fe2a92bb6fb8a7c4e7b12faf9",
+      "apps/cli/crates/healthmd-operations/src/service.rs": "0104127cfdf159d43eff42296d693a12bdaf2265dfe6039eeeddd2af8444191c",
+      "packages/healthmd-core-rust/Cargo.lock": "170a5432597cb057c398cb44b91bb2449bd26ba4fe085eced8671d51fc29af58",
+      "packages/healthmd-core-rust/Cargo.toml": "60605c0354b90c3edb72070dcc0cdc2ee8dc7091802cc1eba8178102b8c30799",
+      "packages/healthmd-core-rust/crates/healthmd-core-uniffi/Cargo.toml": "03de99b8aae0e0ebb5c0a7a2d5af54a6f08d6215f919ad8646dba5e68582cb0c",
+      "packages/healthmd-core-rust/crates/healthmd-core-uniffi/src/lib.rs": "474ac5e7fac4a22287c5a465c2cb29f3ba892e04c412d75376e0831a1d8c99bb",
+      "packages/healthmd-core-rust/crates/healthmd-core-uniffi/tests/historical_client.rs": "f5d20a20b695b9b5857ab16ea4d569fa27eaa8b26f87376471ac33eae3ecb632",
+      "packages/healthmd-core-rust/crates/healthmd-core/Cargo.toml": "63536d8d221925c2428fd5febe40ed05f52fb640c4872fafba57625a269e2481",
+      "packages/healthmd-core-rust/crates/healthmd-core/examples/migration_daily_shadow_oracle.rs": "67c249c3dea41c73ec685b942e716bd4a16a40c760fdf0b5ab2feec59dbd5812",
+      "packages/healthmd-core-rust/crates/healthmd-core/examples/migration_registry_oracle.rs": "362804374050286005d1e23988deeacbe18f72f91b760e9954e2746939ab6515",
+      "packages/healthmd-core-rust/crates/healthmd-core/examples/migration_unicode_oracle.rs": "6753539fcfb1919fa9f875cd0ba75fb1c7f5def49d33759ae316e29b76251176",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/authority.rs": "8964c0199073dd81fb5827aaa5e0681dfe09ccff5b1610ac418f11515e9bf748",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/lib.rs": "0e7546613f475b201f8f6c2fe1a64a7b3ad531b3eed91a6c1df2d9af7d206fc2",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/registry.rs": "b264b97ca29a46dcf37017fdeda59de2d1ac026f4087d8a1fe5951e66d03da13",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/android_analytical_v5.rs": "6ebe64474145f22fd77bd11a70854ac23a20b1632b054b3480f18fe4c797c3a3",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/android_frozen_v4.rs": "f7b223bc74766222e855469f69fe0fe048910299b8895e21da8b590cc7f88992",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/apple_range_rollup_v9.rs": "dab1658828b1207b8053a25466fb3d6dbe9aa920c5231f9276752a2717cc4a0d",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/apple_rollup_v7.rs": "91014b8c9bae05eccb963801b59eb706aff2e38f0e61e72e5e3aa76de1c7c16a",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/apple_rollup_v8.rs": "5dccdc03f80ceedc41bae4e6809b558c1b44d88443ca69ccb69623bdc972a6ff",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/apple_v7.rs": "d3010fbf3c886b7bcad56ab6b5410f65fec90114dc5489d27701733f273e8968",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/apple_v8.rs": "0a548483449d097e4046c663e79677a4116f63bddc3740808fd2da14bc99412f",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/artifact_plan.rs": "986913e90e031b32f114c73ad52fa95511d78fdc13ef500f12fe81bd4a7614c7",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/format.rs": "90bc9ffdc3d9aa5017893d7d860790857eeb2dd69a61c65ee195964cdea2947d",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/markdown_merge.rs": "06a31d16d5d40b15d007b6e62fe477fd9b349e6f2349f9f4004f8fa5af8e8f62",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/markdown_merge/scoped_note.rs": "a0dc50dd1c5c928d95c28976fe96da05e7eaca7fa313f40ffb950b212a1a9668",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/markdown_merge/wake_date.rs": "48eb7b31b3185977b165fbbc6b35cd1f199ed3711a628059d2ba58907333ae0c",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/markdown_merge/wake_date/document.rs": "3e1d41a0aafe24b33d74d6e6eee6be0b1c90464574ae1372857ba6b9143d53df",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/markdown_merge_v1.rs": "a81751d2e6682c121dbae1cc13b844390254de49b9d45255c3d51d3ded205059",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/mod.rs": "84c9f7068b31623e78bff3802ddcb5693c5916a1dae9b8dd1e1c042c958852fb",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/sleep_profiles.rs": "2ff3f4f15576bd64c6a22d6d40177c331137743f71bdd3d6a236a040d94fa59a",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/sleep_profiles/api_record.rs": "da11ad3b0dacecff2489210fddd7404c824fe4b1fe86a756b2a46d2d16402d25",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/sleep_profiles/public_numbers.rs": "c74251f7f63b814cb4f56dd00ae2e1773750e7c2933516295f82326bc04479c6",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/render/stream.rs": "405124471c30c1aa4dcc2cdca5a57711e49cbdc10c8e9cd97570fcf0645bbd94",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/semantic.rs": "7155d5b761f4dbebe7fd74656d20da7c35fbec6209c9fc49b5c1da37d5513b84",
+      "packages/healthmd-core-rust/crates/healthmd-core/src/sleep.rs": "9c353793a430fb752c3e3ff556f953a52681153489648864bc07224aa8114eb5",
+      "packages/healthmd-core-rust/crates/healthmd-core/tests/historical_authority.rs": "0079bc445a070c3fa9c3a154af23353919611a47331196b81add9bf786c630d2",
+      "packages/healthmd-core-rust/crates/healthmd-core/tests/render_differential.rs": "4caeb9c3898954db81c367dd08c492e11621d59024515b3ccd0c4e71435e1102",
+      "packages/healthmd-core-rust/crates/healthmd-core/tests/render_native_bases.rs": "a41a739c1515bdf8d577045f66ddccfa4ca13ae1a872e892474bae59b3b79ff0",
+      "packages/healthmd-core-rust/crates/healthmd-core/tests/semantic_differential.rs": "1de7a1413a700e318372f3bc4fd91afc9efe09bbcbce3c342c1f13c2c4232982",
+      "packages/healthmd-core-rust/crates/healthmd-core/tests/sleep_attribution.rs": "dbdb7204c1a12869befa80785766d82b2489dedf3be0aad173db6ccce02bcc30",
+      "packages/healthmd-core-rust/crates/healthmd-core/tests/sleep_range_summary.rs": "81bcdabdc293b3f809edbbd436ee4880f666e6fd7f81bcc41d009c4b54b1e249",
+      "packages/healthmd-core-rust/crates/healthmd-core/tests/sleep_rendering.rs": "f7fb83359afca600fe3645513f949bf518134c92f13d14451e44f5dfb765a62d",
+      "packages/healthmd-core-rust/crates/healthmd-core/tests/workout_range_authority.rs": "f9d843e9cce6a34ebcdcbd38a6a36b09f609acc67419ee5cf41b20b93760bdfb",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/Cargo.toml": "14c8e442a1ef89c68b8c8c9694db9ec16ac93cc4d288c57a9a0d647fc700177f",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/src/crypto.rs": "6b7313a02ab68b4972dc2b2e92f7a16eb49c7ea21e39e9b8ddd437bd96a578ab",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/src/encoding.rs": "0f4628639305344afbfd8f7e7efc54d2ef3898e4984f4a32c2b95d571b7be6ad",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/src/foundation.rs": "2f10429abf1e318bd74b946174603a835e6cb0b353933695cfb44caf4749ba94",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/src/history.rs": "f0621985ff2ea011410299ccc7de82a933527d53f0939844623136c1727306e6",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/src/lib.rs": "74f454c79af6f50bdb5b3293f8616d29257ec6f365165b0cf3ff1b5bbac28c1c",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/src/models.rs": "68e5013e418cb39a15eb9af97bcc1ebbd123e60e958ae19e5c4d3b6b10055a91",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/src/notes.rs": "a514efd42a264a274b8d8c5fedf9d7ba3eca63ee3302144e75b57fd08234cc98",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/src/time.rs": "fd30fe75b64784931c63b5d032adedbd87d4be4660a1682fd24ee4b493fe7e84",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/src/transfer.rs": "07569320944eaf3dfa52902cd5b2fba2fafba025b18eedca00a3de92f226facb",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/src/v2.rs": "dc6a69c2795134c9ecb53f9b206ea7ccd9abde4852be9f23c410c84b3ecb687b",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/src/wire.rs": "66b5409d8467141327b9a60e2a03757f31fde3a7ce8d867995063fc0d59d7787",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/tests/kotlin_v2_vectors.rs": "380214d69140912b85d515b748f0dae7a24924281b9771090dcd5e8927c22d36",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/tests/profile_policy.rs": "3d621c67a37322228c3a6cfc7e6328653a2255efea168bd37f86b7d1cc9f5c33",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/tests/scoped_note_policy.rs": "f29022d7390b39043ee4d875b033d278f507f673f5fffb9122ed160fd00fc33a",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/tests/shared_pairing_v3_vectors.rs": "91be62274fb240d36871879f341734f9d04ce7fe879e008d12b1ec3a6c147007",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/tests/swift_v1_profile_vectors.rs": "ebbc921a0b45d73fd7cea60c3e4aaaf4e8a82ac1c0e0c60c9db730b75767b1e3",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/tests/swift_v1_vectors.rs": "ab4ec277c94794e5c44b499a7ce2f8eca44d1f52ad813fc0109d84c694861de2",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/tests/swift_v3_query_vectors.rs": "40bad7bbd93c55cc6081211164acb6bfed5f55179fa8e6f02731e02f007c663b",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/tests/v2_profile_policy.rs": "b6812a5724daff3e7e46104a2f46f09fcb8a1cf0f14a1aa796a7aa6aeb8d5d6e",
+      "packages/healthmd-core-rust/crates/healthmd-protocol/tests/v2_profile_vectors.rs": "4ef8cc69fd37595b824fa0da24a24ff05313da258e369487e6beefe53a4e0f54",
+      "packages/healthmd-core-rust/vendor/askama_derive/Cargo.lock": "49c8e915679c4866f9f0b3308a24dee57d525411554ccb07688c727935eb8b1f",
+      "packages/healthmd-core-rust/vendor/askama_derive/Cargo.toml": "ed2f169030988497128de00d10eb57d512ff77993356f12276ccc8e1a6ca2f03",
+      "packages/healthmd-core-rust/vendor/askama_derive/benches/complex-expression.rs": "57b54eb53aad4d1cf2ed4bf11f2ad5aaad12ab582545308e0a3cdff950187770",
+      "packages/healthmd-core-rust/vendor/askama_derive/benches/derive-template.rs": "6c3c312bad0fbb5ec5fa8f46535ae4c73bb4fcbe559ab050382a72cb690402fe",
+      "packages/healthmd-core-rust/vendor/askama_derive/src/ascii_str.rs": "272ed728e3e024cefbf16b9a004ad806781cff95f613d34c35a4e8479224d16f",
+      "packages/healthmd-core-rust/vendor/askama_derive/src/config.rs": "f5bad3147aab36f1113ed145d8afff60b5802a8d5cf910bd31eb2faf07418a44",
+      "packages/healthmd-core-rust/vendor/askama_derive/src/filter_fn.rs": "de93d0af92713c6851eddafd9a1d58b5c570eebd3b4f08c4f64f779aeb455564",
+      "packages/healthmd-core-rust/vendor/askama_derive/src/generator.rs": "2813180f836edfe2230d164f0dd848244e76a9f887a46a488490467abe6c41a5",
+      "packages/healthmd-core-rust/vendor/askama_derive/src/generator/expr.rs": "189400d3bd12a9156fcd5fa052e29bd4619ae5beb9153b0f1c92164eb41d2ca9",
+      "packages/healthmd-core-rust/vendor/askama_derive/src/generator/filter.rs": "d958e621560fc395323e7a97f0eaf36352d07be3fbcb06fc604bc89f996a288e",
+      "packages/healthmd-core-rust/vendor/askama_derive/src/generator/helpers/macro_invocation.rs": "df47707cab5edab7d6aa1320c4f0ec9420ccf848c02eb0f846fcb27c7e761d2d",
+      "packages/healthmd-core-rust/vendor/askama_derive/src/generator/helpers/mod.rs": "b4de6e933964f65b3cbfdef2468ed2635df210301282c66cc95f4077ccd9b160",
+      "packages/healthmd-core-rust/vendor/askama_derive/src/generator/helpers/paths.rs": "ce3ae51cf9797a5893d66b0b24a4a53d640a94d515f0567956907b8cd4078b5f",
+      "packages/healthmd-core-rust/vendor/askama_derive/src/generator/node.rs": "7e3b0abb3a5c3cd1d0421409c5ba64ef1f0f482a04e81a1c2bd23f059b6d83fe",
+      "packages/healthmd-core-rust/vendor/askama_derive/src/heritage.rs": "8fceaff570b1f9d4572c06ff860684ba5ce30c062b0cabff5034f8d659960c89",
+      "packages/healthmd-core-rust/vendor/askama_derive/src/html.rs": "91ee580663d8ad08460373d9e5c8ed196ab0ce61eb113dc8d43ad19ca6671422",
+      "packages/healthmd-core-rust/vendor/askama_derive/src/input.rs": "40126658a90b4041946f2caecb293797f7743c1148d481111859dfa1e3559b56",
+      "packages/healthmd-core-rust/vendor/askama_derive/src/integration.rs": "e53715e2ebce35103eb68b341e1f7471a88366168229ea2ec72ec4a0822323ce",
+      "packages/healthmd-core-rust/vendor/askama_derive/src/lib.rs": "a56a7829804ab90f08bc16fb1dd956ae9f43d69712466fd7aad41a195634137e",
+      "packages/healthmd-core-rust/vendor/askama_derive/src/spans.rs": "fa5fe2e62b061134ea261e151dd672281007a1ca45dbca04a68581d903f3a569",
+      "packages/healthmd-core-rust/vendor/askama_derive/src/spans/rustc_literal_escaper.rs": "bfc9025ab9ae61820f34ee0e595e1a46744fce436e417a3260386cd5292dd913",
+      "packages/healthmd-core-rust/vendor/askama_derive/src/tests.rs": "5c00bb481fd48e50a8209c66b0a40bbafbdf7b2f31f65b586edb259d21542b08",
+      "packages/healthmd-core-rust/xtask/Cargo.toml": "10f0e67f6197cbd09f866aa1f73c23287c0aa0da6d736ac2489c87651bbf2721",
+      "packages/healthmd-core-rust/xtask/src/bin/uniffi-bindgen.rs": "f7a2dd11fb370e9595bdfa6c32fc41a9b67a60bbab06ec711cb7a03eb873ffa6",
+      "packages/healthmd-core-rust/xtask/src/main.rs": "467ce6a778cb205bfd755c3d22b1cb13c35c21f73987e8decb3e5d35749c8b61"
+    },
+    "pin_scope": "Original source-copied Rust Cargo source/manifests/locks only; CLI build/qualifier scripts and TS have advanced independently and are not executed by retained oracle."
+  },
+  "actual": {
+    "command": [
+      "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-cursors/oracle/bin/healthmd",
+      "--json",
+      "mcp",
+      "serve-data",
+      "--database",
+      "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/fixture/databases/store.sqlite",
+      "--grant",
+      "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/fixture/grants/full.json"
+    ],
+    "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":null,\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":null},\\\"detail_level\\\":\\\"common\\\",\\\"metric_id\\\":\\\"healthmd.health_data#/activity/steps\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.health_data\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-16\\\",\\\"first_time\\\":null,\\\"last_owner_date\\\":\\\"2026-03-16\\\",\\\"last_time\\\":null},\\\"detail_level\\\":\\\"common\\\",\\\"metric_id\\\":\\\"healthmd.health_data#/records/0/heart/restingHeartRate\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.health_data\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":null,\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":null},\\\"detail_level\\\":\\\"common\\\",\\\"metric_id\\\":\\\"healthmd.health_data#/sleep/asleep_minutes\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.health_data\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":\\\"2026-03-15T12:00:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":\\\"2026-03-15T12:05:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.healthkit_records#metric:heart_rate_avg\\\",\\\"record_count\\\":2,\\\"source_id\\\":\\\"healthmd.healthkit_records\\\",\\\"type\\\":\\\"metric\\\"}],\\\"next_cursor\\\":\\\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\\\",\\\"operation\\\":\\\"catalog\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":4,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"artifact\\\":{\\\"artifact_id\\\":\\\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\\\",\\\"schema\\\":\\\"healthmd.health_data\\\",\\\"schema_version\\\":8},\\\"capture_status\\\":\\\"complete\\\",\\\"detail_level\\\":\\\"common\\\",\\\"end_time\\\":null,\\\"inline\\\":true,\\\"locator\\\":{\\\"pointer\\\":\\\"/activity/steps\\\",\\\"type\\\":\\\"json_pointer\\\"},\\\"metric_ids\\\":[\\\"healthmd.health_data#/activity/steps\\\"],\\\"owner_date\\\":\\\"2026-03-15\\\",\\\"record_id\\\":\\\"63d6b1d389f69b49af427ffe48b3a593419048dce08358706afd0a98505e5e6a\\\",\\\"source_id\\\":\\\"healthmd.health_data\\\",\\\"start_time\\\":null,\\\"type\\\":\\\"record\\\",\\\"value\\\":12345}],\\\"next_cursor\\\":\\\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6ImQ4YmE0ZTVhNGM5ZWJiZjg4NGM1OGExZmRlODNhMmM1ODdkMTU0Y2E0NTFiZTRlYWRmZmQyMTlhYzRjNzQ2ODciLCJvZmZzZXQiOjF9.IxVOzwp6bQ2s7143fm03YNA7UQuqWNtskiFGdIZbjCw\\\",\\\"operation\\\":\\\"records\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":1,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n{\"id\":4,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_stale\\\",\\\"message\\\":\\\"The Agent Data cursor no longer matches this data store and query.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":5,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"artifact\\\":{\\\"artifact_id\\\":\\\"dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879\\\",\\\"schema\\\":\\\"healthmd.health_data\\\",\\\"schema_version\\\":8},\\\"capture_status\\\":\\\"complete\\\",\\\"detail_level\\\":\\\"common\\\",\\\"end_time\\\":null,\\\"inline\\\":true,\\\"locator\\\":{\\\"pointer\\\":\\\"/sleep/asleep_minutes\\\",\\\"type\\\":\\\"json_pointer\\\"},\\\"metric_ids\\\":[\\\"healthmd.health_data#/sleep/asleep_minutes\\\"],\\\"owner_date\\\":\\\"2026-03-15\\\",\\\"record_id\\\":\\\"7fb4369817da007ab7f64038667bc46d6948065cb282407c658053e2d3a30448\\\",\\\"source_id\\\":\\\"healthmd.health_data\\\",\\\"start_time\\\":null,\\\"type\\\":\\\"record\\\",\\\"value\\\":480}],\\\"next_cursor\\\":null,\\\"operation\\\":\\\"records\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":1,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n",
+    "stderr_utf8": "",
+    "exit": 0,
+    "responses": [
+      {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {
+              "listChanged": false
+            }
+          },
+          "instructions": "Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.",
+          "protocolVersion": "2025-11-25",
+          "serverInfo": {
+            "name": "healthmd-mcp",
+            "version": "0.1.0-alpha.7"
+          }
+        }
+      },
+      {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"items\":[{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":null,\"last_owner_date\":\"2026-03-15\",\"last_time\":null},\"detail_level\":\"common\",\"metric_id\":\"healthmd.health_data#/activity/steps\",\"record_count\":1,\"source_id\":\"healthmd.health_data\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-16\",\"first_time\":null,\"last_owner_date\":\"2026-03-16\",\"last_time\":null},\"detail_level\":\"common\",\"metric_id\":\"healthmd.health_data#/records/0/heart/restingHeartRate\",\"record_count\":1,\"source_id\":\"healthmd.health_data\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":null,\"last_owner_date\":\"2026-03-15\",\"last_time\":null},\"detail_level\":\"common\",\"metric_id\":\"healthmd.health_data#/sleep/asleep_minutes\",\"record_count\":1,\"source_id\":\"healthmd.health_data\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":\"2026-03-15T12:00:00Z\",\"last_owner_date\":\"2026-03-15\",\"last_time\":\"2026-03-15T12:05:00Z\"},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.healthkit_records#metric:heart_rate_avg\",\"record_count\":2,\"source_id\":\"healthmd.healthkit_records\",\"type\":\"metric\"}],\"next_cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\",\"operation\":\"catalog\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":4,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+              "type": "text"
+            }
+          ],
+          "isError": false
+        }
+      },
+      {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"items\":[{\"artifact\":{\"artifact_id\":\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\",\"schema\":\"healthmd.health_data\",\"schema_version\":8},\"capture_status\":\"complete\",\"detail_level\":\"common\",\"end_time\":null,\"inline\":true,\"locator\":{\"pointer\":\"/activity/steps\",\"type\":\"json_pointer\"},\"metric_ids\":[\"healthmd.health_data#/activity/steps\"],\"owner_date\":\"2026-03-15\",\"record_id\":\"63d6b1d389f69b49af427ffe48b3a593419048dce08358706afd0a98505e5e6a\",\"source_id\":\"healthmd.health_data\",\"start_time\":null,\"type\":\"record\",\"value\":12345}],\"next_cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6ImQ4YmE0ZTVhNGM5ZWJiZjg4NGM1OGExZmRlODNhMmM1ODdkMTU0Y2E0NTFiZTRlYWRmZmQyMTlhYzRjNzQ2ODciLCJvZmZzZXQiOjF9.IxVOzwp6bQ2s7143fm03YNA7UQuqWNtskiFGdIZbjCw\",\"operation\":\"records\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":1,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+              "type": "text"
+            }
+          ],
+          "isError": false
+        }
+      },
+      {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"error\":\"healthmd_agent_cursor_stale\",\"message\":\"The Agent Data cursor no longer matches this data store and query.\"}",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      },
+      {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"items\":[{\"artifact\":{\"artifact_id\":\"dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879\",\"schema\":\"healthmd.health_data\",\"schema_version\":8},\"capture_status\":\"complete\",\"detail_level\":\"common\",\"end_time\":null,\"inline\":true,\"locator\":{\"pointer\":\"/sleep/asleep_minutes\",\"type\":\"json_pointer\"},\"metric_ids\":[\"healthmd.health_data#/sleep/asleep_minutes\"],\"owner_date\":\"2026-03-15\",\"record_id\":\"7fb4369817da007ab7f64038667bc46d6948065cb282407c658053e2d3a30448\",\"source_id\":\"healthmd.health_data\",\"start_time\":null,\"type\":\"record\",\"value\":480}],\"next_cursor\":null,\"operation\":\"records\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":1,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+              "type": "text"
+            }
+          ],
+          "isError": false
+        }
+      }
+    ],
+    "inspection": {
+      "catalog_signed_payload_utf8": "{\"version\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "records_signed_payload_utf8": "{\"version\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"d8ba4e5a4c9ebbf884c58a1fde83a2c587d154ca451be4eadffd219ac4c74687\",\"offset\":1}",
+      "foreign_catalog_cursor_error": {
+        "error": "healthmd_agent_cursor_stale",
+        "message": "The Agent Data cursor no longer matches this data store and query."
+      },
+      "records_continuation_after_foreign_rejection": "success",
+      "item_counts": [
+        4,
+        1,
+        null,
+        1
+      ]
+    }
+  },
+  "repeat_exact": true
+}

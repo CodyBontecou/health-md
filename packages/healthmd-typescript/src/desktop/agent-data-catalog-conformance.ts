@@ -1,3 +1,5 @@
+import { openAgentDataRecordsSession } from '../operations/agent-data-records-session.js';
+import type { NativeAgentDataRecordsSessionPort } from '../operations/agent-data-records-session.types.js';
 /** Private compiled-host qualification profile. Ordinary CLI serving stays incumbent.
  * Named profiles admit separately qualified operations without UI. The cursor
  * profiles admit separately scoped pagination; full product serving remains gated.
@@ -191,9 +193,26 @@ export async function openAgentDataMetadataSessionConformance(
     if (operation === 'catalog') return context.catalog(owned);
     if (operation === 'artifacts') return context.artifacts(owned);
     throw new AgentDataConformanceScope();
-  }, true, false, true);
+  }, true, false, 'metadata');
   return { handle: session.handle, close: () => context.close() };
 }
+/** Records and both metadata tools share one native admission and cursor key. */
+export async function openAgentDataRecordsSessionConformance(
+  port: NativeAgentDataRecordsSessionPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort, productVersion: string,
+): Promise<AgentDataCatalogConformanceSession> {
+  const context = await openAgentDataRecordsSession(port, sha256, mac);
+  const session = createSession(productVersion, 'catalog', (page, query, cursor, operation) => {
+    const owned = { maxItems: page.maxItems, maxBytes: page.maxBytes, cursor };
+    switch (operation) {
+      case 'catalog': return context.catalog(owned);
+      case 'artifacts': return context.artifacts(owned);
+      case 'records': return context.records(owned, query);
+      default: throw new AgentDataConformanceScope();
+    }
+  }, true, 'records', 'records');
+  return { handle: session.handle, close: () => context.close() };
+}
+
 /** Exact backend-page DTO shared by single-page and aggregate traversal. */
 function queryPagePayload(operation: string, result: AgentDataCatalogPageResult & { readonly nextCursor?: string | null }, cursors: boolean): JsonValue {
   if (result.nextOffset !== null && (!cursors || typeof result.nextCursor !== 'string')) throw new AgentDataConformanceScope();
@@ -207,7 +226,7 @@ function createSession(productVersion: string, fixedOperation: AgentDataOperatio
   run: (page: AgentDataCatalogPage, query: JsonValue, cursor: string | null, operation: AgentDataOperation) => Promise<AgentDataCatalogPageResult & { readonly nextCursor?: string | null }>,
   cursors = false,
   allPages: 'catalog' | 'records' | 'record_read' | 'artifacts' | false = false,
-  metadataRouting = false,
+  routing: 'metadata' | 'records' | false = false,
 ): AgentDataCatalogConformanceSession {
   const used = new Set<string>();
   return {
@@ -247,9 +266,10 @@ function createSession(productVersion: string, fixedOperation: AgentDataOperatio
       if (method !== 'tools/call') return error(id, -32601, 'Method not found');
       const name = string(field(params, 'name')) ?? '';
       let operation = fixedOperation;
-      if (metadataRouting) {
+      if (routing) {
         if (name === 'healthmd_data_catalog') operation = 'catalog';
         else if (name === 'healthmd_data_artifacts') operation = 'artifacts';
+        else if (routing === 'records' && name === 'healthmd_data_records') operation = 'records';
       }
       const tool = { catalog: 'healthmd_data_catalog', records: 'healthmd_data_records', record_read: 'healthmd_data_record_read', artifacts: 'healthmd_data_artifacts', artifact_read: 'healthmd_data_artifact_read' }[operation];
       if (['healthmd_data_catalog', 'healthmd_data_records', 'healthmd_data_record_read', 'healthmd_data_artifacts', 'healthmd_data_artifact_read'].includes(name) && name !== tool) throw new AgentDataConformanceScope();

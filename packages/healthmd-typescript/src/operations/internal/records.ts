@@ -216,6 +216,17 @@ export async function recordsFromSnapshot(port: NativeAgentDataRecordsPort, gran
   return { indexRevision: current.revision, items, nextOffset: next < BigInt(selected.length) ? next : null };
 }
 export function copyRecordsQuery(value: JsonValue): Scope { return query(clone(value)); }
+/** Owns and validates once, then serializes the source typed Records operation. */
+export function copyRecordsInvocation(value: JsonValue): { scope: Scope; operation: JsonValue } {
+  const scope = copyRecordsQuery(value);
+  const all = (): JsonValue => obj({ type: str('all_available') });
+  const explicit = (values: string[] | null, key: string): JsonValue => values === null ? all() : obj({ type: str('explicit'), [key]: { kind: 'array', items: values.map(str) } });
+  const operation = obj({ type: str('records'), metrics: explicit(scope.metrics, 'metric_ids'), sources: explicit(scope.sources, 'source_ids'),
+    dates: scope.dates === null ? all() : obj({ type: str('exact'), start_date: str(scope.dates[0].text), end_date: str(scope.dates[1].text) }),
+    times: scope.times === null ? all() : obj({ type: str('exact'), start_inclusive: str(formatAgentDataUtcInstant(scope.times[0])), end_exclusive: str(formatAgentDataUtcInstant(scope.times[1])) }),
+    detail_level: str(scope.levels[0]!) });
+  return { scope, operation };
+}
 export async function openAgentDataRecords(port: NativeAgentDataRecordsPort): Promise<AgentDataRecordsContext> {
   const grant = await openAgentDataGrant(port);
   await load(port, 'open');
