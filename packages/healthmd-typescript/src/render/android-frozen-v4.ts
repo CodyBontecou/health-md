@@ -194,7 +194,7 @@ const documents = inventories as unknown as readonly {
   sha256: string;
   document: RegistryDocument;
 }[];
-function validateConfig(c: V, semantic: V, s: ExactScalarCodec, operation: 'local_overwrite' | 'local_append' | 'local_direct_update' | 'api_v1'): Map<string, Set<string>> {
+function validateConfig(c: V, semantic: V, s: ExactScalarCodec, operation: 'local_overwrite' | 'local_append' | 'local_direct_update' | 'local_weight_entry' | 'api_v1'): Map<string, Set<string>> {
   const successor = ['apple_health_data_v11', 'android_sleep_v6'].includes(t(c, 'profile'));
   if (n(c, 'render_input_version') !== (successor ? 2 : 1)) fail('unsupported_render_input_version');
   if (n(c, 'artifact_plan_version') !== (successor ? 2 : 1)) fail('unsupported_artifact_plan_version');
@@ -231,8 +231,11 @@ function validateConfig(c: V, semantic: V, s: ExactScalarCodec, operation: 'loca
   if (t(c, 'profile') !== profile || t(c, 'write_mode') !== (operation === 'local_append' ? 'append' : operation === 'local_direct_update' ? 'update' : 'overwrite')) fail('host_scope_unsupported');
   const api = get(c, 'api');
   const semanticDays = a(semantic, 'days');
-  if (operation === 'local_overwrite' || operation === 'local_append' || operation === 'local_direct_update') {
+  if (operation === 'local_overwrite' || operation === 'local_append' || operation === 'local_direct_update' || operation === 'local_weight_entry') {
     if (api.kind !== 'null' || semanticDays.length !== 1) fail('host_scope_unsupported');
+    if (operation === 'local_weight_entry' && (t(c, 'calendar_time_zone') !== 'UTC' ||
+        strings(get(c, 'formats')).length !== 1 || strings(get(c, 'formats'))[0] !== 'json' ||
+        b(c, 'include_platform_extensions'))) fail('host_scope_unsupported');
   } else {
     if (api.kind === 'null' || !strings(get(c, 'formats')).includes('json')) fail('host_scope_unsupported');
     const failures = a(api, 'failed_date_details');
@@ -396,7 +399,33 @@ async function validateDay(day: V, c: V, semantic: V, categories: Map<string, Se
     if (!unique(selection) || selection.length !== expected.length || selection.some(id => !expected.includes(id))) fail('render_extension_selection_invalid');
     fail('host_scope_unsupported');
   }
-  if (a(day, 'individual_entries').length || get(day, 'daily_note').kind !== 'null') fail('host_scope_unsupported');
+  const entries = a(day, 'individual_entries');
+  if (deps.operation !== 'local_weight_entry') {
+    if (entries.length || get(day, 'daily_note').kind !== 'null') fail('host_scope_unsupported');
+  } else {
+    // Owning RenderIndividualEntry validation precedes the narrower weight admission.
+    const entryIds = new Set<string>();
+    for (const entry of entries) {
+      validatePath(t(entry, 'relative_path'), s);
+      small(t(entry, 'entry_id'), s);
+      small(t(entry, 'title'), s, true);
+      if (entryIds.has(t(entry, 'entry_id'))) fail('invalid_render_batch');
+      entryIds.add(t(entry, 'entry_id'));
+      if (fields(get(entry, 'frontmatter')).length > 256 || a(entry, 'body_lines').length > 4096) fail('render_limit_exceeded');
+      const outputKeys = strings(get(entry, 'output_keys'));
+      if (!outputKeys.length || !unique(outputKeys) || outputKeys.some(key => !accepted.has(key))) fail('render_presentation_mismatch');
+      for (const field of fields(get(entry, 'frontmatter'))) {
+        small(field.key, s);
+        small(text(field.value), s, true);
+      }
+      for (const line of strings(get(entry, 'body_lines'))) small(line, s, true);
+      const document = get(entry, 'document');
+      if (document.kind !== 'null') {
+        if (a(document, 'lines').length > 16384) fail('render_limit_exceeded');
+        for (const line of strings(get(document, 'lines'))) small(line, s, true);
+      }
+    }
+  }
   const docs = get(day, 'profile_documents'),
     supplied = strings(get(docs, 'semantic_output_keys')),
     has = ['markdown_body', 'csv_rows', 'json_root'].some(k => get(docs, k).kind !== 'null');
@@ -416,6 +445,17 @@ async function validateDay(day: V, c: V, semantic: V, categories: Map<string, Se
   }
   const json = get(docs, 'json_root');
   if (json.kind !== 'null') await validateOrdered(json, deps);
+  if (deps.operation === 'local_weight_entry') {
+    if (entries.length > 1 || get(day, 'daily_note').kind !== 'null') fail('host_scope_unsupported');
+    for (const entry of entries) {
+      const outputKeys = strings(get(entry, 'output_keys'));
+      const document = get(entry, 'document');
+      if (outputKeys.length !== 1 || outputKeys[0] !== 'weight_kg' || n(entry, 'ordinal') !== 0 ||
+          t(entry, 'title') !== 'Weight' || fields(get(entry, 'frontmatter')).length ||
+          a(entry, 'body_lines').length || document.kind === 'null') fail('host_scope_unsupported');
+      if (strings(get(document, 'lines')).some(line => /[\r\n]/u.test(line))) fail('host_scope_unsupported');
+    }
+  }
 }
 async function parse(bytes: Uint8Array, max: number, deps: AndroidFrozenV4RenderDependencies, code: Code): Promise<V> {
   const result = await deps.json.parse(bytes, {
@@ -626,6 +666,24 @@ export async function createAndroidFrozenV4Renderer(configBytes: Uint8Array, own
                 markdown: 'text/markdown; charset=utf-8', obsidian_bases: 'text/markdown; charset=utf-8',
                 json: 'application/json', csv: 'text/csv; charset=utf-8',
               }[format]!, deps.operation === 'local_append' ? 'append' : deps.operation === 'local_direct_update' && format === 'markdown' ? 'markdown_merge' : 'overwrite');
+            }
+            if (deps.operation === 'local_weight_entry') {
+              for (const entry of a(day, 'individual_entries')) {
+                const document = get(entry, 'document');
+                const lines = strings(get(document, 'lines'));
+                function* fragments(): Iterable<string> {
+                  for (let index = 0; index < lines.length; index++) {
+                    yield lines[index]!;
+                    if (index < lines.length - 1) yield '\n';
+                  }
+                  if (b(document, 'trailing_newline')) yield '\n';
+                }
+                await add(fragments(), () => {
+                  const relativePath = t(entry, 'relative_path');
+                  validatePath(relativePath, deps.scalars);
+                  return relativePath;
+                }, 'text/markdown; charset=utf-8', 'overwrite');
+              }
             }
           }
           if (deps.operation === 'api_v1') {

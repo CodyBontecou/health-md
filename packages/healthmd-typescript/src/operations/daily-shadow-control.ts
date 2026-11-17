@@ -4,7 +4,7 @@ import type { JsonValue } from '../encoding/types.js';
 import { SemanticFailure } from '../domain/android-frozen-sdk.js';
 import { RenderFailure } from '../render/android-frozen-v4.js';
 import { prepareAndroidFrozenNightNotePatch, type AndroidFrozenNightNoteInput } from '../render/android-frozen-scoped-note.js';
-import { createAndroidFrozenDailyShadowSession, createAndroidFrozenApiShadowSession, createAndroidFrozenDailyAppendShadowSession, createAndroidFrozenDailyDirectUpdateShadowSession, ShadowHostFailure } from './android-frozen-daily-shadow.js';
+import { createAndroidFrozenDailyShadowSession, createAndroidFrozenApiShadowSession, createAndroidFrozenDailyAppendShadowSession, createAndroidFrozenDailyDirectUpdateShadowSession, createAndroidFrozenWeightEntryShadowSession, ShadowHostFailure } from './android-frozen-daily-shadow.js';
 import { DAILY_SHADOW_CHUNK_BYTES, DAILY_SHADOW_LIMITS, type AndroidDailyShadowPorts,
   type AndroidFrozenApiShadowSession, type AndroidFrozenAppendShadowSession, type AndroidFrozenDirectUpdateShadowSession,
   type ByteDescriptor, type Sha256Handle, type SpoolHandle } from './android-frozen-daily-shadow.types.js';
@@ -235,6 +235,7 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
       const create = control.operation === 'android_frozen_v4_daily_overwrite_shadow' ? createAndroidFrozenDailyShadowSession
         : control.operation === 'android_frozen_v4_daily_append_shadow' ? createAndroidFrozenDailyAppendShadowSession
         : control.operation === 'android_frozen_v4_daily_direct_update_shadow' ? createAndroidFrozenDailyDirectUpdateShadowSession
+        : control.operation === 'android_frozen_v4_weight_entry_overwrite_shadow' ? createAndroidFrozenWeightEntryShadowSession
         : control.operation === 'android_frozen_v4_api_v1_shadow' ? createAndroidFrozenApiShadowSession : undefined;
       const openNote = control.operation === 'android_frozen_v4_scoped_night_note_shadow';
       if (phase !== 'new' || (!create && !openNote)) fail('host_sequence_invalid');

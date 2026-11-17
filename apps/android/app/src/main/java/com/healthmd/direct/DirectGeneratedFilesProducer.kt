@@ -17,6 +17,10 @@ import com.healthmd.domain.exportengine.LocalDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.LocalDailyAggregatePlanningResult
 import com.healthmd.domain.exportengine.ProductionDailyAggregateNativePlanBuilder
 import com.healthmd.domain.exportengine.ShadowExportDiagnosticSink
+import com.healthmd.domain.exportengine.NativeWeightEntryShadow
+import com.healthmd.domain.exportengine.DailyAggregateExportIdSource
+import com.healthmd.domain.model.IndividualTrackingSettings
+import com.healthmd.domain.model.MetricTrackingConfig
 import com.healthmd.domain.exportengine.AndroidExportProfile
 import com.healthmd.domain.exportengine.ExportEngineMode
 import com.healthmd.domain.exportengine.FrozenDailyAggregateExportRequest
@@ -57,6 +61,16 @@ data class ProducedGeneratedFile(
     val scopedNotePolicy: ScopedDailyNotePolicy? = null,
 )
 
+internal data class DirectWeightEntryShadowConfiguration(
+    val ids: DailyAggregateExportIdSource,
+    val observer: DirectWeightEntryShadowObserver,
+)
+
+internal fun interface DirectWeightEntryShadowObserver {
+    suspend fun observe(request: FrozenDailyAggregateExportRequest, entry: NativeWeightEntryShadow?,
+        incumbent: List<DirectLocalWriteShadowArtifact>)
+}
+
 @Singleton
 class DirectGeneratedFilesProducer private constructor(
     private val healthRepository: HealthRepository,
@@ -67,6 +81,7 @@ class DirectGeneratedFilesProducer private constructor(
     private val dailyAggregatePlanner: LocalDailyAggregateExportPlanner,
     private val localWriteShadow: DirectLocalWriteShadowConfiguration? = null,
     private val scopedNightPatchShadow: DirectScopedNightPatchShadowObserver? = null,
+    private val weightEntryShadow: DirectWeightEntryShadowConfiguration? = null,
 ) {
     @Inject
     constructor(
@@ -103,6 +118,7 @@ class DirectGeneratedFilesProducer private constructor(
         @Suppress("UNUSED_PARAMETER") testSeam: Unit = Unit,
         localWriteShadow: DirectLocalWriteShadowConfiguration? = null,
         scopedNightPatchShadow: DirectScopedNightPatchShadowObserver? = null,
+        weightEntryShadow: DirectWeightEntryShadowConfiguration? = null,
     ) : this(
         healthRepository = healthRepository,
         markdownExporter = markdownExporter,
@@ -112,6 +128,7 @@ class DirectGeneratedFilesProducer private constructor(
         dailyAggregatePlanner = dailyAggregatePlanner,
         localWriteShadow = localWriteShadow,
         scopedNightPatchShadow = scopedNightPatchShadow,
+        weightEntryShadow = weightEntryShadow,
     )
     private val dailyNoteInjector = DailyNoteInjector()
     private val individualEntryExporter = IndividualEntryExporter()
@@ -177,10 +194,10 @@ class DirectGeneratedFilesProducer private constructor(
                 if (data.hasAnyData) {
                     val aggregates = plannedAggregateFiles(data, capturedSettings)
                     observeLocalWrite(data, capturedSettings, aggregates, dates.size == 1)
-                    (aggregates +
-                        dailyNote(data, capturedSettings, scopedNoteVersion, dates.size == 1) +
-                        individualEntries(data, capturedSettings))
-                        .forEach { stage(it, staged, output) }
+                    val notes = dailyNote(data, capturedSettings, scopedNoteVersion, dates.size == 1)
+                    val entries = individualEntries(data, capturedSettings)
+                    observeWeightEntry(data, capturedSettings, aggregates, notes, entries, dates.size == 1)
+                    (aggregates + notes + entries).forEach { stage(it, staged, output) }
                 }
                 completed += 1
                 onProgress(completed, dates.size)
@@ -384,6 +401,44 @@ class DirectGeneratedFilesProducer private constructor(
         } catch (error: Throwable) {
             if (error.isFatalExportEngineFailure()) throw error
             // Active observer-only cancellation/failure cannot replace incumbent preparation.
+            currentCoroutineContext().ensureActive()
+        }
+        currentCoroutineContext().ensureActive()
+    }
+
+    /** Optional native capture-once observation; never selects content or staging UUIDs. */
+    private suspend fun observeWeightEntry(data: HealthData, settings: ExportSettings,
+        aggregates: List<PlannedContent>, notes: List<PlannedContent>, entries: List<PlannedContent>, singleDay: Boolean) {
+        val configuration = weightEntryShadow ?: return
+        val context = settings.executionSleepCaptureContext ?: return
+        val detail = settings.exportDetailSelection()
+        val tracking = IndividualTrackingSettings(globalEnabled = true, enabledMetrics = setOf("weight"),
+            metricConfigs = mapOf("weight" to MetricTrackingConfig(trackIndividually = true)))
+        if (!singleDay || settings.exportMode != ExportMode.COMPATIBILITY || settings.writeMode != WriteMode.OVERWRITE ||
+            settings.executionEnginePin != null || settings.executionEngineAuthorityIsFrozen ||
+            settings.formatCustomization.compatibilitySchemaProfile != CompatibilitySchemaProfile.IOS_V4_FROZEN ||
+            settings.formatCustomization.unitPreference != com.healthmd.domain.model.UnitPreference.METRIC ||
+            context.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || context.exportProfileID != "android-frozen-v4" ||
+            context.zoneId.id != "UTC" || settings.selectedExportFormats != setOf(ExportFormat.JSON) ||
+            settings.individualTracking != tracking || settings.dailyNoteInjection.enabled || notes.isNotEmpty() ||
+            settings.includeGranularData || detail.any || detail.sleepSessionList || detail.analyticalExpansion ||
+            aggregates.size != 1 || aggregates.single().format != ArtifactFormat.JSON ||
+            aggregates.single().writeMode != FileWriteMode.OVERWRITE || aggregates.single().scopedNotePolicy != null ||
+            entries.size != (if (data.body.weight == null) 0 else 1)) return
+        if (entries.any { it.relativePath != "entries/body/weight-${data.date}-00-00.md" ||
+                it.format != ArtifactFormat.MARKDOWN || it.writeMode != FileWriteMode.OVERWRITE || it.scopedNotePolicy != null }) return
+        currentCoroutineContext().ensureActive()
+        try {
+            val request = FrozenDailyAggregateExportRequest.capture(data, settings, AndroidExportProfile.android_frozen_v4,
+                ExportEngineMode.shadow, configuration.ids.next())
+            val entry = entries.singleOrNull()?.let { NativeWeightEntryShadow(it.relativePath, it.bytes) }
+            val incumbent = Collections.unmodifiableList((aggregates + entries).map {
+                DirectLocalWriteShadowArtifact(it.relativePath, it.format, it.writeMode, it.bytes)
+            })
+            configuration.observer.observe(request, entry, incumbent)
+            currentCoroutineContext().ensureActive()
+        } catch (error: Throwable) {
+            if (error.isFatalExportEngineFailure()) throw error
             currentCoroutineContext().ensureActive()
         }
         currentCoroutineContext().ensureActive()

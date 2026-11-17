@@ -230,6 +230,8 @@ tasks.withType<Test>().configureEach {
         typescriptPackage.file("tests/fixtures/android-frozen-direct-append-native-capture-v1.json"),
         typescriptPackage.file("tests/fixtures/android-frozen-direct-update-native-capture-v1.json"),
         typescriptPackage.file("tests/fixtures/scoped-night-note-native-inputs-v1.json"),
+        typescriptPackage.file("tests/fixtures/android-frozen-weight-entry-native-capture-v1.json"),
+        typescriptPackage.file("tests/fixtures/android-frozen-weight-entry-native-planner-uploads-v1.json"),
         typescriptPackage.file(".node-version"),
     ).withPropertyName("healthmdShadowIntegrationInputs")
     inputs.property("healthmdShadowNodeVersion", providers.exec {

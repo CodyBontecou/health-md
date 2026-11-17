@@ -17,7 +17,7 @@ export interface AndroidFrozenV4RenderDependencies {
   readonly scalars: ExactScalarCodec;
   readonly ports: AndroidDailyShadowPorts;
   /** Private operation admission; the existing factory remains local-only. */
-  readonly operation?: "local_overwrite" | "local_append" | "local_direct_update" | "api_v1";
+  readonly operation?: "local_overwrite" | "local_append" | "local_direct_update" | "local_weight_entry" | "api_v1";
 }
 
 export interface ShadowPlannedArtifact {

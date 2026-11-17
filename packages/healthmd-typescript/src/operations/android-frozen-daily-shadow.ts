@@ -66,11 +66,16 @@ export function createAndroidFrozenDailyDirectUpdateShadowSession(nativePorts: A
   return createShadowSession(nativePorts, 'local_direct_update');
 }
 
-function createShadowSession(nativePorts: AndroidDailyShadowPorts, operation: 'local_overwrite'): AndroidFrozenDailyShadowSession;
+/** @internal Single weight-entry overwrite observation; native still owns presentation and staging. */
+export function createAndroidFrozenWeightEntryShadowSession(nativePorts: AndroidDailyShadowPorts): AndroidFrozenDailyShadowSession {
+  return createShadowSession(nativePorts, 'local_weight_entry');
+}
+
+function createShadowSession(nativePorts: AndroidDailyShadowPorts, operation: 'local_overwrite' | 'local_weight_entry'): AndroidFrozenDailyShadowSession;
 function createShadowSession(nativePorts: AndroidDailyShadowPorts, operation: 'local_direct_update'): AndroidFrozenDirectUpdateShadowSession;
 function createShadowSession(nativePorts: AndroidDailyShadowPorts, operation: 'local_append'): AndroidFrozenAppendShadowSession;
 function createShadowSession(nativePorts: AndroidDailyShadowPorts, operation: 'api_v1'): AndroidFrozenApiShadowSession;
-function createShadowSession(nativePorts: AndroidDailyShadowPorts, operation: 'local_overwrite' | 'local_append' | 'local_direct_update' | 'api_v1'): AndroidFrozenDailyShadowSession<ShadowArtifactWriteMode> {
+function createShadowSession(nativePorts: AndroidDailyShadowPorts, operation: 'local_overwrite' | 'local_append' | 'local_direct_update' | 'local_weight_entry' | 'api_v1'): AndroidFrozenDailyShadowSession<ShadowArtifactWriteMode> {
   // Callback failures must never impersonate retryable domain or host admission errors.
   async function callback<T>(action: () => Promise<T>): Promise<T> {
     try { return await action(); } catch { throw new PortFailure(); }

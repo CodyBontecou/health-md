@@ -52,13 +52,18 @@ class NativeTypeScriptDailyShadowPlanner(
     internal suspend fun planDirectUpdate(request: FrozenDailyAggregateExportRequest): ExportArtifactPlan =
         planOperation(request, ShadowOperation.DIRECT_UPDATE)
 
+    /** One optional already-rendered native weight entry; no re-export or YAML interpretation. */
+    internal suspend fun planWeightEntry(request: FrozenDailyAggregateExportRequest, entry: NativeWeightEntryShadow?): ExportArtifactPlan =
+        planOperation(request, ShadowOperation.WEIGHT_ENTRY, entry)
+
     private enum class ShadowOperation(val controllerName: String, val configurationWriteMode: String) {
         OVERWRITE("android_frozen_v4_daily_overwrite_shadow", "overwrite"),
         APPEND("android_frozen_v4_daily_append_shadow", "append"),
-        DIRECT_UPDATE("android_frozen_v4_daily_direct_update_shadow", "update");
+        DIRECT_UPDATE("android_frozen_v4_daily_direct_update_shadow", "update"),
+        WEIGHT_ENTRY("android_frozen_v4_weight_entry_overwrite_shadow", "overwrite");
 
         fun artifactMode(format: ExportFormat): ExportArtifactWriteMode = when (this) {
-            OVERWRITE -> ExportArtifactWriteMode.overwrite
+            OVERWRITE, WEIGHT_ENTRY -> ExportArtifactWriteMode.overwrite
             APPEND -> ExportArtifactWriteMode.append
             DIRECT_UPDATE -> if (format == ExportFormat.MARKDOWN) ExportArtifactWriteMode.markdown_merge
                 else ExportArtifactWriteMode.overwrite
@@ -68,12 +73,14 @@ class NativeTypeScriptDailyShadowPlanner(
     private suspend fun planOperation(
         request: FrozenDailyAggregateExportRequest,
         operation: ShadowOperation,
+        entry: NativeWeightEntryShadow? = null,
     ): ExportArtifactPlan =
         runInterruptible(dispatcher) {
             if (operation != ShadowOperation.OVERWRITE && request.mode != ExportEngineMode.shadow) {
                 failure(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
             }
             admit(request)
+            if (operation == ShadowOperation.WEIGHT_ENTRY) admitWeightEntry(request, entry)
             var client: TypeScriptDailyShadowHostClient? = null
             var completed = false
             try {
@@ -127,7 +134,7 @@ class NativeTypeScriptDailyShadowPlanner(
                 if (days.size != 1 || (days.single() as? JsonObject)?.text("owner_date") != request.data.date.toString()) invalid()
                 // The handoff is this session's own verified TS result, never an external fixture/result.
                 authority(registry)
-                val render = renderInput(request, registry, zone, semantic, operation.configurationWriteMode)
+                val render = renderInput(request, registry, zone, semantic, operation.configurationWriteMode, entry)
                 transport.upload("render_configuration", 0, render.configuration).mustBeNull()
                 render.batches.forEachIndexed { index, bytes ->
                     val accepted = transport.upload("render_batch", index, bytes).obj("nextBatchIndex", "finalBatchAccepted")
@@ -138,19 +145,22 @@ class NativeTypeScriptDailyShadowPlanner(
                 if (header.text("schema") != ExportArtifactPlan.SCHEMA || header.text("requestId") != request.ids.requestId ||
                     header.text("sessionId") != request.ids.sessionId || header.text("profile") != request.profile.name) invalidPlan()
                 exactNumber(header.getValue("artifactPlanVersion"), 1)
-                exactNumber(header.getValue("artifactCount"), request.formats.size)
+                val expectedFormats = request.formats + if (entry == null) emptyList() else listOf(ExportFormat.MARKDOWN)
+                exactNumber(header.getValue("artifactCount"), expectedFormats.size)
                 val total = decimal(header.text("totalByteCountDecimal"), TOTAL_ARTIFACT_BYTES)
-                val items = request.formats.mapIndexed { index, format ->
+                val items = expectedFormats.mapIndexed { index, format ->
                     val metadata = transport.call("artifactDescriptor", "index" to JsonPrimitive(index)).metadata(9216,
                         "artifactId", "relativePath", "mediaType", "writeMode", "byteCountDecimal", "sha256",
                     )
-                    val path = request.relativePath(format)
+                    val isEntry = entry != null && index == request.formats.size
+                    val path = if (isEntry) requireNotNull(entry).relativePath else request.relativePath(format)
                     val media = mediaType(format)
                     val writeMode = operation.artifactMode(format)
                     if (metadata.text("relativePath") != path || metadata.text("mediaType") != media || metadata.text("writeMode") != writeMode.name) invalidPlan()
                     val descriptor = Descriptor(decimal(metadata.text("byteCountDecimal"), ARTIFACT_BYTES), digest(metadata.text("sha256")))
                     val content = transport.read(descriptor, index)
                     strictText(content)
+                    if (isEntry && !content.contentEquals(requireNotNull(entry).content)) invalidPlan()
                     ExportArtifactPlanItem(
                         artifactId = metadata.text("artifactId"), relativePath = path, mediaType = media,
                         writeMode = writeMode, content = content,
@@ -241,7 +251,7 @@ class NativeTypeScriptDailyShadowPlanner(
         }
     }
 
-    private fun renderInput(request: FrozenDailyAggregateExportRequest, registry: CoreMetricRegistrySnapshot, zone: String, semantic: ByteArray, configurationWriteMode: String): HealthMdRenderInputAdapter.EncodedInput {
+    private fun renderInput(request: FrozenDailyAggregateExportRequest, registry: CoreMetricRegistrySnapshot, zone: String, semantic: ByteArray, configurationWriteMode: String, entry: NativeWeightEntryShadow? = null): HealthMdRenderInputAdapter.EncodedInput {
         val markdown = request.customization.markdownTemplate
         val frontmatter = request.customization.frontmatterConfig
         return HealthMdRenderInputAdapter.encode(
@@ -262,6 +272,21 @@ class NativeTypeScriptDailyShadowPlanner(
             ),
             presentationByOwnerDate = mapOf(request.data.date.toString() to request.data),
             presentationCustomization = request.customization, captureContext = request.captureContext,
+            individualEntriesByOwnerDate = if (entry == null) emptyMap() else mapOf(request.data.date.toString() to listOf(
+                buildJsonObject {
+                    put("entry_id", "native-weight-" + request.data.date.toString())
+                    put("output_keys", JsonArray(listOf(JsonPrimitive("weight_kg"))))
+                    put("relative_path", entry.relativePath); put("title", "Weight")
+                    put("frontmatter", buildJsonObject { }); put("body_lines", JsonArray(emptyList()))
+                    put("ordinal", 0)
+                    val document = strictText(entry.content)
+                    val trailing = document.endsWith('\n')
+                    val lines = (if (trailing) document.dropLast(1) else document).split('\n')
+                    put("document", buildJsonObject {
+                        put("lines", JsonArray(lines.map(::JsonPrimitive))); put("trailing_newline", trailing)
+                    })
+                }
+            )),
         )
     }
 
@@ -287,6 +312,20 @@ class NativeTypeScriptDailyShadowPlanner(
                 request.includeGranularData || request.detail.any || request.detail.sleepSessionList || request.detail.analyticalExpansion ||
                 request.formats.isEmpty() || request.formats != request.formats.distinct().sortedBy(ExportFormat::ordinal)) {
                 failure(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
+            }
+        }
+        private fun admitWeightEntry(request: FrozenDailyAggregateExportRequest, entry: NativeWeightEntryShadow?) {
+            if (request.captureContext?.zoneId?.id != "UTC" || request.formats != listOf(ExportFormat.JSON) ||
+                request.customization.compatibilitySchemaProfile != com.healthmd.domain.model.CompatibilitySchemaProfile.IOS_V4_FROZEN ||
+                request.customization.unitPreference != UnitPreference.METRIC || (entry != null) != (request.data.body.weight != null)) {
+                failure(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
+            }
+            if (entry != null) {
+                if (entry.relativePath != "entries/body/weight-${request.data.date}-00-00.md" || entry.content.size > ARTIFACT_BYTES) {
+                    failure(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
+                }
+                val text = strictText(entry.content)
+                if (!text.endsWith('\n') || '\r' in text) failure(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
             }
         }
         private fun authority(registry: CoreMetricRegistrySnapshot) {
