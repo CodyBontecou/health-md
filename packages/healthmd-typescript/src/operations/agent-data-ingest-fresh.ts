@@ -1,0 +1,20 @@
+import { deriveFreshAppleV8Index } from './agent-data-fresh-v8-index.js';
+import type { FreshAppleV8Index } from './agent-data-fresh-v8-index.js';
+import { completeAgentDataUploadReceipt, verifyCompleteAgentDataUpload } from './agent-data-ingest-replay.js';
+import type { CompleteIngestReplayPorts, CompleteReplayManifest, CompleteReplaySnapshot } from './agent-data-ingest-replay.js';
+
+export interface CompleteIngestFreshPorts extends Omit<CompleteIngestReplayPorts, 'promoteCompleteReplay'> {
+  readVerifiedArtifact(manifest: CompleteReplayManifest): Promise<Uint8Array>;
+  hashIndexInput(bytes: Uint8Array): Promise<string>;
+  promoteCompleteFresh(manifest: CompleteReplayManifest, index: FreshAppleV8Index): Promise<CompleteReplaySnapshot>;
+}
+
+/** The native owner initializes a new isolated database before invoking this private operation. */
+export async function ingestFreshCompleteAppleV8Upload(ports: CompleteIngestFreshPorts) {
+  const manifest = Object.freeze(await verifyCompleteAgentDataUpload(ports));
+  const payload = await ports.readVerifiedArtifact(manifest);
+  const index = await deriveFreshAppleV8Index(payload, manifest, bytes => ports.hashIndexInput(bytes),
+    () => ports.yieldToHost());
+  const partition = await ports.promoteCompleteFresh(manifest, index);
+  return completeAgentDataUploadReceipt(manifest, partition);
+}

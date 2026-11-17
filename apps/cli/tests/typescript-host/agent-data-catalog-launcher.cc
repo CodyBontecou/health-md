@@ -7,8 +7,12 @@
 #include "agent-data-value-sha256.h"
 #include "agent-data-cursor-mac.h"
 #include "agent-data-catalog-bundle.h"
-#if defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY)
+#if defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY) && defined(HEALTHMD_SYNTHETIC_INGEST_FRESH)
+#error "Select one private ingest profile."
+#elif defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY)
 #include "agent-data-ingest-replay-binding.h"
+#elif defined(HEALTHMD_SYNTHETIC_INGEST_FRESH)
+#include "agent-data-ingest-fresh-binding.h"
 #endif
 #if defined(HEALTHMD_SYNTHETIC_AGENT_DATA_CANCEL_BARRIER)
 #include "agent-data-cancel-barrier.h"
@@ -46,6 +50,8 @@ struct CursorToken { v8::Global<v8::Object> token; CursorMacCapability capabilit
 struct NativeState {
 #if defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY)
  std::unique_ptr<NativeIngestReplayBinding> ingest_replay; // Native owner outlives isolate callbacks/setup.
+#elif defined(HEALTHMD_SYNTHETIC_INGEST_FRESH)
+ std::unique_ptr<NativeIngestFreshBinding> ingest_fresh;
 #endif
 #if defined(HEALTHMD_SYNTHETIC_AGENT_DATA_CANCEL_BARRIER)
  std::unique_ptr<SyntheticSnapshotBarrier> snapshot_barrier; // Outlives CommonEnvironmentSetup cleanup.
@@ -419,7 +425,7 @@ void Stats(const v8::FunctionCallbackInfo<v8::Value>& args){
   args.GetReturnValue().Set(reply);
  }catch(...){Throw(isolate);}
 }
-#if defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY)
+#if defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY) || defined(HEALTHMD_SYNTHETIC_INGEST_FRESH)
 [[maybe_unused]] // Legacy callback references remain compiled, but no legacy port is installed in this profile.
 #endif
 bool InstallNative(v8::Local<v8::Context> context,NativeState* state){
@@ -569,6 +575,8 @@ int RunNode(const std::vector<std::string>& application_arguments, NativeState* 
         ~TokenLifetime(){
 #if defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY)
           if(state->ingest_replay)state->ingest_replay->close();
+#elif defined(HEALTHMD_SYNTHETIC_INGEST_FRESH)
+          if (state->ingest_fresh) state->ingest_fresh->close();
 #endif
           state->payload_tokens.clear();state->hash_tokens.clear();state->hashes.close();state->cursor_tokens.clear();state->cursors.closeAll();}
       } token_lifetime{state}; // Reset persistent V8 identities before isolate teardown.
@@ -580,6 +588,9 @@ int RunNode(const std::vector<std::string>& application_arguments, NativeState* 
 #if defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY)
       state->ingest_replay=NativeIngestReplayBinding::install(setup->context());
       if(!state->ingest_replay)return 1;
+#elif defined(HEALTHMD_SYNTHETIC_INGEST_FRESH)
+      state->ingest_fresh = NativeIngestFreshBinding::install(setup->context());
+      if (!state->ingest_fresh) return 1;
 #else
       if (!InstallNative(setup->context(), state)) return 1;
 #endif

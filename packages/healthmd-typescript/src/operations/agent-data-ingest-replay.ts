@@ -14,13 +14,13 @@ export interface CompleteIngestReplayPorts {
   yieldToHost(): Promise<void>;
 }
 
-interface CompleteReplayManifest {
+export interface CompleteReplayManifest {
   readonly ownerDate: string;
   readonly byteCountDecimal: string;
   readonly sha256: string;
 }
 
-interface CompleteReplaySnapshot {
+export interface CompleteReplaySnapshot {
   readonly ownerDate: string;
   readonly revisionId: string;
   readonly byteCountDecimal: string;
@@ -45,7 +45,7 @@ function unsigned(value: JsonValue | undefined): bigint {
   return result;
 }
 
-async function readManifest(ports: CompleteIngestReplayPorts): Promise<CompleteReplayManifest> {
+async function readManifest(ports: Pick<CompleteIngestReplayPorts, 'readManifest' | 'yieldToHost'>): Promise<CompleteReplayManifest> {
   const bytes = await ports.readManifest();
   const parsed = await losslessJson.parse(bytes, { maximumBytes: maximumManifestBytes, yieldToHost: () => ports.yieldToHost() });
   if (!parsed.ok || parsed.value.kind !== 'object') incomplete();
@@ -87,13 +87,18 @@ async function readManifest(ports: CompleteIngestReplayPorts): Promise<CompleteR
   return { ownerDate, byteCountDecimal: String(byteCount), sha256 };
 }
 
-/** Pure orchestration over narrowly bound native read and transaction capabilities. */
-export async function replayCompleteAgentDataUpload(ports: CompleteIngestReplayPorts) {
+/** Private Apple-v8 complete manifest and native-owned upload integrity gate. */
+export async function verifyCompleteAgentDataUpload(
+  ports: Pick<CompleteIngestReplayPorts, 'readManifest' | 'readArtifactByteCount' | 'hashArtifact' | 'yieldToHost'>,
+): Promise<CompleteReplayManifest> {
   const manifest = await readManifest(ports);
   if (await ports.readArtifactByteCount() !== manifest.byteCountDecimal || await ports.hashArtifact() !== manifest.sha256) {
     throw new CompleteReplayFailure('artifact_unverified');
   }
-  const state = await ports.promoteCompleteReplay(manifest);
+  return manifest;
+}
+
+export function completeAgentDataUploadReceipt(manifest: CompleteReplayManifest, state: CompleteReplaySnapshot) {
   if (state.ownerDate !== manifest.ownerDate || state.revisionId !== manifest.sha256 ||
       state.byteCountDecimal !== manifest.byteCountDecimal || state.completeRevisionPresent !== true ||
       state.partialRevisionPresent !== false) {
@@ -109,4 +114,11 @@ export async function replayCompleteAgentDataUpload(ports: CompleteIngestReplayP
       completeness: { type: 'complete' } }, complete_revision_present: state.completeRevisionPresent,
       partial_revision_present: state.partialRevisionPresent },
   };
+}
+
+/** Pure orchestration over narrowly bound native read and transaction capabilities. */
+export async function replayCompleteAgentDataUpload(ports: CompleteIngestReplayPorts) {
+  const manifest = await verifyCompleteAgentDataUpload(ports);
+  const state = await ports.promoteCompleteReplay(manifest);
+  return completeAgentDataUploadReceipt(manifest, state);
 }
