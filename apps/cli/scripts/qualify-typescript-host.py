@@ -86,6 +86,8 @@ def main():
     parser.add_argument('--fixture-case', default='mixed-platforms',
                         help='Immutable successful corpus case compiled into this synthetic executable')
     parser.add_argument('--raw-fixture-case', help='Compile one frozen raw credential case instead of typed metadata')
+    parser.add_argument('--helper-timeout', action='store_true',
+                        help='Compile a blocking synthetic helper and 500ms parent deadline; requires --same-image-get --raw-fixture-case valid')
     parser.add_argument('--native-get-failure', action='store_true',
                         help='Compile a fixed injected native GET failure; requires --same-image-get --raw-fixture-case valid')
     parser.add_argument('--same-image-get', action='store_true',
@@ -130,6 +132,8 @@ def main():
         parser.error('--same-image-get requires one fixed --raw-fixture-case')
     if args.native_get_failure and not (args.same_image_get and args.raw_fixture_case == 'valid'):
         parser.error('--native-get-failure requires --same-image-get --raw-fixture-case valid')
+    if args.helper_timeout and not (args.same_image_get and args.raw_fixture_case == 'valid' and not args.native_get_failure):
+        parser.error('--helper-timeout requires --same-image-get --raw-fixture-case valid and excludes --native-get-failure')
     codec = ROOT / 'apps/cli/tests/typescript-host/codec'
     raw_flags = []
     if raw_mode:
@@ -155,7 +159,7 @@ def main():
         assert sample['raw_input_sha256'] == (None if raw is None else hashlib.sha256(raw.encode()).hexdigest())
         raw_flags = ['-fobjc-arc', '-fno-fast-math', '-ffp-contract=off', '-I' + str(codec),
                      '-isystem', str(simd / 'include')]
-    if args.native_get_failure:
+    if args.native_get_failure or args.helper_timeout:
         sample = next(c for c in cases if c['case_id'] == 'store-unavailable')
     rejected = next(c for c in cases if c['case_id'] == 'extra-argument')
     catalog_path = ROOT / 'packages/healthmd-typescript/tests/fixtures/desktop-direct-catalog-rust-v1.json'
@@ -166,6 +170,7 @@ def main():
                'node_binary_sha256': sha(node), 'runtime_sha256': sha(runtime),
                'fixture_sha256': FIXTURE_SHA, 'fixture_case': args.raw_fixture_case if raw_mode else args.fixture_case,
                'native_get_failure': args.native_get_failure,
+               'helper_timeout_ms': 500 if args.helper_timeout else None,
                'fixture_mode': 'same-image-get' if args.same_image_get else 'raw' if raw_mode else 'typed',
                'catalog_sha256': CATALOG_SHA, 'output': str(output), 'checks': [],
                'limitations': ['No real credential/store/principal/signing/upgrade qualification',
@@ -237,16 +242,24 @@ def main():
                 helper_fixtures = [codec / 'fixtures/helper-get-rust-v1.json', codec / 'fixtures/helper-get-supplemental-rust-v1.json']
                 assert [sha(p) for p in helper_fixtures] == [HELPER_GET_SHA, HELPER_EXTRA_SHA], 'immutable helper GET fixtures changed'
                 helper_sources = [str(host_sources / 'helper-get-codec.cc'), str(codec / 'ignored-json.cc'), str(codec / 'rust-number.cc')]
-                for test, source, arguments in [
+                targets = [
                     ('helper-get-codec-test', 'helper-get-codec-test.cc', [str(p) for p in helper_fixtures]),
                     ('same-image-get-test', 'same-image-get-test.mm', []),
-                ]:
+                    ('helper-get-child-test', 'helper-get-child-test.mm', []),
+                ]
+                if args.helper_timeout:
+                    targets.append(('same-image-get-fault-test', 'same-image-get-fault-test.mm', []))
+                for test, source, arguments in targets:
                     unit = output / test
                     command = ['clang++', '-std=c++20', '-Wall', '-Wextra', '-Werror',
                                '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1', '-I' + str(host_sources),
                                *raw_flags, *helper_sources, str(host_sources / source)]
-                    if test == 'same-image-get-test':
+                    if test != 'helper-get-codec-test':
                         command.append(str(host_sources / 'same-image-get.mm'))
+                    if test == 'same-image-get-fault-test':
+                        private = output / 'timeout-private'
+                        private.mkdir(mode=0o700)
+                        command += ['-DHEALTHMD_GET_TIMEOUT_STATE_PATH=' + json.dumps(str(private / 'entered'))]
                     command += [str(simd / 'lib/libsimdjson_static.a'), '-o', str(unit)]
                     code, stdout, stderr = run(command, ROOT, environment, 120)
                     (output / (test + '-compile.log')).write_bytes(stdout + stderr)
@@ -281,6 +294,8 @@ def main():
                 command += ['-DHEALTHMD_SAME_IMAGE_GET=1',
                             str(ROOT / 'apps/cli/tests/typescript-host/helper-get-codec.cc'),
                             str(ROOT / 'apps/cli/tests/typescript-host/same-image-get.mm')]
+            if args.helper_timeout:
+                command += ['-DHEALTHMD_SYNTHETIC_GET_TIMEOUT=1']
             code, stdout, stderr = run(command, ROOT, environment, 120)
             (output / 'compile.log').write_bytes(stdout + stderr)
             receipt['checks'].append({'command': command, 'exit': code, 'kind': 'synthetic native launcher'})
@@ -317,7 +332,9 @@ def main():
                 proof.unlink(missing_ok=True)
                 helper_proof.unlink(missing_ok=True)
                 marker.unlink(missing_ok=True)
+                started = time.monotonic()
                 code, stdout, stderr = run([str(executable), *argv], canaries, env, 15 if args.same_image_get else 10)
+                elapsed = time.monotonic() - started
                 evidence = json.loads(proof.read_text()) if proof.exists() else None
                 expected_proof = {'node_initialized': True, 'native_context_calls': calls,
                                   'identity_reads': min(calls, 1), 'trust_reads': calls,
@@ -326,12 +343,17 @@ def main():
                 helper_okay = child_evidence is None
                 if args.same_image_get:
                     expected_proof.update(helper_spawned=calls, helper_reaped=calls,
-                                          helper_dispatched=bool(calls), helper_exit=0 if calls else -1)
-                    helper_okay = child_evidence == ({'node_initialized': False, 'native_credential_reads': calls} if calls else None)
-                passed = (code == exit_code and evidence == expected_proof and helper_okay
+                                          helper_dispatched=bool(calls), helper_exit=(137 if args.helper_timeout else 0) if calls else -1)
+                    expected_child = {'node_initialized': False, 'native_credential_reads': 0 if args.helper_timeout else calls}
+                    if args.helper_timeout:
+                        expected_child['blocking_fixture'] = True
+                    helper_okay = child_evidence == (expected_child if calls else None)
+                # Reject an immediate unrelated kill/error masquerading as the 500ms timeout.
+                timing_okay = not (args.helper_timeout and calls) or elapsed >= 0.45
+                passed = (code == exit_code and evidence == expected_proof and helper_okay and timing_okay
                           and not marker.exists() and not (output / 'forbidden-state').exists()
                           and stdout == expected and stderr == expected_stderr)
-                receipt['checks'].append({'kind': name, 'argv': argv, 'exit': code, 'native_proof': evidence, 'native_helper_proof': child_evidence,
+                receipt['checks'].append({'kind': name, 'argv': argv, 'exit': code, 'native_proof': evidence, 'native_helper_proof': child_evidence, 'elapsed_seconds': elapsed,
                                           'stdout_sha256': hashlib.sha256(stdout).hexdigest(),
                                           'stderr_sha256': hashlib.sha256(stderr).hexdigest(), 'passed': passed})
                 save()

@@ -19,6 +19,13 @@
 #endif
 #include "same-image-get.h"
 #endif
+#if defined(HEALTHMD_SYNTHETIC_GET_TIMEOUT) && HEALTHMD_SYNTHETIC_GET_TIMEOUT == 1
+#if !defined(HEALTHMD_SAME_IMAGE_GET) || HEALTHMD_SAME_IMAGE_GET != 1
+#error "The synthetic timeout requires the same-image fixture target."
+#endif
+#include <chrono>
+#include <thread>
+#endif
 
 #include <node.h>
 #include <node_version.h>
@@ -64,26 +71,40 @@ struct ProofState {
 };
 
 #if defined(HEALTHMD_SAME_IMAGE_GET) && HEALTHMD_SAME_IMAGE_GET == 1
+bool WriteHelperProof(std::uint64_t reads, bool blocking_fixture = false) {
+  // This proof records actual child callback entry, never an inferred parent count.
+  FILE* output = std::fopen(healthmd_proof::kHelperProofFile, "wx");
+  if (output == nullptr) return false;
+  const bool written = std::fprintf(output,
+      "{\"node_initialized\":false,\"native_credential_reads\":%llu%s}\n",
+      static_cast<unsigned long long>(reads),
+      blocking_fixture ? ",\"blocking_fixture\":true" : "") >= 0 && std::fflush(output) == 0;
+  const bool closed = std::fclose(output) == 0;
+  return written && closed;
+}
 healthmd_conformance::HelperGetReply ReadHelperFixture() {
   using namespace healthmd_conformance;
+#if defined(HEALTHMD_SYNTHETIC_GET_TIMEOUT) && HEALTHMD_SYNTHETIC_GET_TIMEOUT == 1
+  // Compile-time fault only: prove reader entry, then block without touching any SDK.
+  if (!WriteHelperProof(0, true)) return {};
+  for (;;) std::this_thread::sleep_for(std::chrono::hours(24));
+#else
   std::uint64_t reads = 0;
   auto raw = readRawFixtureCredential(reads);
-  // This proof records the actual child callback, never an inferred parent count.
-  FILE* output = std::fopen(healthmd_proof::kHelperProofFile, "wx");
-  if (output == nullptr) return {};
-  const bool written = std::fprintf(output,
-      "{\"node_initialized\":false,\"native_credential_reads\":%llu}\n",
-      static_cast<unsigned long long>(reads)) >= 0 && std::fflush(output) == 0;
-  const bool closed = std::fclose(output) == 0;
-  if (!written || !closed) return {};
+  if (!WriteHelperProof(reads)) return {};
   if (std::holds_alternative<std::monostate>(raw)) return {HelperGetKind::missing, {}};
   if (auto* bytes = std::get_if<std::vector<std::uint8_t>>(&raw))
     return {HelperGetKind::value, std::move(*bytes)};
   return {};
+#endif
 }
 healthmd_conformance::TrustResult LoadHelperTrust(ProofState& state) {
   using namespace healthmd_conformance;
+#if defined(HEALTHMD_SYNTHETIC_GET_TIMEOUT) && HEALTHMD_SYNTHETIC_GET_TIMEOUT == 1
+  auto reply = superviseSameImageGet(state.helper_stats, std::chrono::milliseconds(500));
+#else
   auto reply = superviseSameImageGet(state.helper_stats);
+#endif
   if (reply.kind == HelperGetKind::missing) return std::monostate{};
   if (reply.kind != HelperGetKind::value) return Failure::direct_storage_unavailable;
   return decodeRawFixtureTrust(MacosTrustReadResult{std::move(reply.bytes)}, state.fixture_owner);

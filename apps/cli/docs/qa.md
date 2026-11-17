@@ -80,6 +80,14 @@ Use `--raw-fixture-case missing --same-image-get` for the missing-record case. T
 native GET failure, use `--raw-fixture-case valid --same-image-get --native-get-failure`; its
 CLI output is compared with the existing Rust store-unavailable transcript.
 
+Use `--raw-fixture-case valid --same-image-get --helper-timeout` for a compile-time blocking
+fixture with a 500 ms parent deadline. Its child records native callback entry before blocking
+and performs no credential read. The check requires termination/reaping and the frozen CLI
+storage error, with a lower timing bound to reject immediate unrelated failures. A separate
+native probe completes another GET after a timeout to check that the serial gate is reusable.
+The child-framing probe checks EOF handling, invalid trailing JSON and the 1 MiB request limit
+against the immutable Rust corpus.
+
 The helper operation uses one 10-second deadline starting before its serial gate. Timeout or
 cancellation triggers owned-child termination and synchronous reaping; kernel spawn/reap calls
 can exceed that wall-clock duration. This synthetic check does not qualify parent-death
