@@ -496,6 +496,111 @@ public final class HealthMdDailyShadowHostRuntimeTest {
         }
     }
 
+    /** Separate eight-tuple synthetic note gate; runtime requires its own explicit permission. */
+    @Test public void packagedHermesScopedNightNoteMatchesAllEightNativeInputPatches() throws Exception {
+        isolatedContext();
+        Context testContext = InstrumentationRegistry.getInstrumentation().getContext();
+        byte[] fixture;
+        try (InputStream input = testContext.getAssets().open("scoped-night-note-native-inputs-v1.json");
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[8192]; int count;
+            while ((count = input.read(chunk)) != -1) {
+                assertTrue("bounded synthetic note fixture", output.size() + count <= 1048576);
+                output.write(chunk, 0, count);
+            }
+            fixture = output.toByteArray();
+        }
+        assertEquals(14353, fixture.length);
+        assertEquals("eb59a7d056c928faad080a158cb5148a0104dac57d87014b309a3c421b7d68e5", sha256(fixture));
+        JSONObject corpus = new JSONObject(new String(fixture, StandardCharsets.UTF_8));
+        assertEquals("healthmd.migration_scoped_android_night_note_inputs", corpus.getString("schema"));
+        assertEquals(1, corpus.getInt("schema_version"));
+        JSONArray cases = corpus.getJSONArray("cases");
+        assertEquals(8, cases.length());
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
+        for (int i = 0; i < cases.length(); i++) {
+            JSONObject sample = cases.getJSONObject(i);
+            String source = sample.getString("source_capture_id");
+            assertTrue(source.equals("steps-only") || source.equals("steps-body-bmi"));
+            boolean sections = sample.getBoolean("inject_sections");
+            boolean create = sample.getBoolean("create_if_missing");
+            String id = source + "-sections-" + sections + "-create-" + create;
+            assertEquals(id, sample.getString("case_id"));
+            assertTrue("each native tuple once", seen.add(id));
+            assertEquals("ANDROID_FROZEN_V4", sample.getString("profile"));
+            assertEquals("UTC", sample.getString("calendar_timezone"));
+            JSONObject note = new JSONObject().put("profile", "android_frozen_v4")
+                    .put("calendar_timezone", sample.getString("calendar_timezone"))
+                    .put("record_json", sample.getString("record_json_utf8"))
+                    .put("bases", sample.getString("bases_utf8"))
+                    .put("markdown", sample.getString("markdown_utf8"))
+                    .put("selected_properties", sample.getJSONArray("selected_properties"))
+                    .put("inject_sections", sections);
+            assertEquals("closed native DTO only", 7, note.length());
+            if (!sections) assertEquals("", note.getString("markdown"));
+            byte[] request = note.toString().getBytes(StandardCharsets.UTF_8);
+            assertTrue("native upload ceiling", request.length <= 262144);
+            byte[] expected = sample.getString("actual_patch_utf8").getBytes(StandardCharsets.UTF_8);
+            assertTrue("native patch ceiling", expected.length <= 8388608);
+            assertEquals(sample.getString("actual_patch_sha256"), sha256(expected));
+            try (HealthMdDailyShadowHost host = new HealthMdDailyShadowHost(isolatedContext())) {
+                JSONObject opened = (JSONObject) execute(host, control("open")
+                        .put("operation", "android_frozen_v4_scoped_night_note_shadow"), "");
+                assertEquals(1, opened.length()); assertEquals(1, opened.getInt("interfaceVersion"));
+                uploadScopedNote(host, request);
+                JSONObject descriptor = (JSONObject) execute(host, control("notePatchDescriptor"), "");
+                assertEquals(2, descriptor.length());
+                assertTrue(descriptor.get("byteCountDecimal") instanceof String);
+                assertEquals(Integer.toString(expected.length), descriptor.getString("byteCountDecimal"));
+                assertTrue(descriptor.get("sha256") instanceof String);
+                assertEquals(sample.getString("actual_patch_sha256"), descriptor.getString("sha256"));
+                byte[] actual = readScopedNote(host, expected.length);
+                assertEquals(expected.length, actual.length);
+                assertEquals(sample.getString("actual_patch_sha256"), sha256(actual));
+                assertTrue("exact own native patch " + id, Arrays.equals(expected, actual));
+                assertSame(JSONObject.NULL, execute(host, control("disposeSession"), ""));
+            }
+        }
+        assertEquals(8, seen.size());
+    }
+
+    private static void uploadScopedNote(HealthMdDailyShadowHost host, byte[] bytes) throws Exception {
+        JSONObject begun = (JSONObject) execute(host, control("beginInput").put("kind", "scoped_note_input")
+                .put("ordinalDecimal", "0").put("byteCountDecimal", Integer.toString(bytes.length))
+                .put("sha256", sha256(bytes)), "");
+        assertEquals(2, begun.length());
+        String upload = begun.getString("upload"); assertTrue(upload.matches("[a-f0-9]{64}"));
+        assertEquals("0", begun.getString("acceptedOffsetDecimal"));
+        for (int offset = 0; offset < bytes.length; offset += 65536) {
+            byte[] chunk = Arrays.copyOfRange(bytes, offset, Math.min(bytes.length, offset + 65536));
+            JSONObject accepted = (JSONObject) execute(host, control("appendInput").put("upload", upload)
+                    .put("offsetDecimal", Integer.toString(offset)), Base64.getEncoder().encodeToString(chunk));
+            assertEquals(1, accepted.length());
+            assertEquals(Integer.toString(offset + chunk.length), accepted.getString("acceptedOffsetDecimal"));
+        }
+        assertSame(JSONObject.NULL, execute(host, control("commitInput").put("upload", upload), ""));
+    }
+
+    private static byte[] readScopedNote(HealthMdDailyShadowHost host, int length) throws Exception {
+        try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            for (int offset = 0; offset < length; offset += 65536) {
+                int count = Math.min(65536, length - offset);
+                JSONObject chunk = (JSONObject) execute(host, control("readNotePatch")
+                        .put("offsetDecimal", Integer.toString(offset)).put("maximumBytes", count), "");
+                assertEquals(2, chunk.length());
+                assertTrue(chunk.get("offsetDecimal") instanceof String);
+                assertEquals(Integer.toString(offset), chunk.getString("offsetDecimal"));
+                assertTrue(chunk.get("chunkBase64") instanceof String);
+                String encoded = chunk.getString("chunkBase64");
+                assertEquals((count + 2) / 3 * 4, encoded.length());
+                byte[] bytes = Base64.getDecoder().decode(encoded);
+                assertEquals(encoded, Base64.getEncoder().encodeToString(bytes));
+                assertEquals(count, bytes.length); output.write(bytes);
+            }
+            return output.toByteArray();
+        }
+    }
+
     /** Uses this isolated session's own semantic output and compares every bounded artifact byte. */
     private static void assertApiScenario(JSONObject input, String configurationKey, String batchesKey,
             String planKey, int expectedCount, String inputClass) throws Exception {

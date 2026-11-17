@@ -289,3 +289,28 @@ val packageDirectUpdateRuntimeFixture = tasks.register("packageDirectUpdateRunti
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(packageDirectUpdateRuntimeFixture)
 }
+
+// Scoped Night notes use a separately selected synthetic runtime permission gate.
+val scopedNightNoteFixture = rootProject.layout.projectDirectory.file(
+    "../../packages/healthmd-typescript/tests/fixtures/scoped-night-note-native-inputs-v1.json",
+)
+val scopedNightNoteTestAssets = layout.buildDirectory.dir("generated/scoped-night-note-runtime-test-assets")
+android.sourceSets.getByName("androidTest").assets.srcDir(scopedNightNoteTestAssets)
+val packageScopedNightNoteRuntimeFixture = tasks.register("packageScopedNightNoteRuntimeFixture") {
+    inputs.file(scopedNightNoteFixture)
+    outputs.dir(scopedNightNoteTestAssets)
+    doLast {
+        val bytes = scopedNightNoteFixture.asFile.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        check(bytes.size == 14353 && digest == "eb59a7d056c928faad080a158cb5148a0104dac57d87014b309a3c421b7d68e5") {
+            "Immutable scoped Night note native input fixture changed"
+        }
+        val destination = scopedNightNoteTestAssets.get().file("scoped-night-note-native-inputs-v1.json").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(bytes)
+    }
+}
+tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
+    dependsOn(packageScopedNightNoteRuntimeFixture)
+}
