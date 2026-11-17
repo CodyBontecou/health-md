@@ -36,6 +36,13 @@ device-list and offline-catalog bytes with frozen Rust transcripts and tests int
 and preload environment variables under both executable names. The native callback returns only
 fixed synthetic metadata; it never opens credentials, a device, or a network endpoint.
 
+The synthetic native context retains one typed installation identity and reloads its in-memory
+trust provider for every snapshot. Its focused regressions cover revocation, owner mismatch and
+store failures before the packaged-host checks run. Reconnect secrets remain native byte vectors;
+only redacted metadata crosses into JavaScript. Use `--fixture-case control-names` (or another
+successful case in the frozen device corpus) to compile a different immutable native input. This
+does not test persisted JSON decoding, native date formatting/sorting, or OS credential storage.
+
 This checks local bootstrap behavior. The dynamic SDK layout, signed credential identity and
 upgrades, other desktop targets, MCP serving, and signal/lifecycle behavior remain separate
 qualification gates. The installed preview still requires its separately qualified native adapter

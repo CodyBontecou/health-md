@@ -74,6 +74,8 @@ def main():
     parser.add_argument('--node-prefix', type=Path, required=True)
     parser.add_argument('--libuv-prefix', type=Path, required=True)
     parser.add_argument('--output', type=Path, help='New, task-owned output directory; must not already exist')
+    parser.add_argument('--fixture-case', default='mixed-platforms',
+                        help='Immutable successful corpus case compiled into this synthetic executable')
     args = parser.parse_args()
     if platform.system() != 'Darwin' or platform.machine() != 'arm64':
         parser.error('This local proof currently qualifies macOS arm64 only; other targets remain unrun.')
@@ -105,7 +107,9 @@ def main():
     fixture_path = ROOT / 'packages/healthmd-typescript/tests/fixtures/desktop-direct-devices-rust-v1.json'
     assert sha(fixture_path) == FIXTURE_SHA, 'immutable native fixture changed'
     cases = json.loads(fixture_path.read_text())['cases']
-    sample = next(c for c in cases if c['case_id'] == 'mixed-platforms')
+    sample = next((c for c in cases if c['case_id'] == args.fixture_case), None)
+    if sample is None or sample.get('native_reply', {}).get('status') != 'success':
+        parser.error('--fixture-case must name an immutable successful native metadata case')
     rejected = next(c for c in cases if c['case_id'] == 'extra-argument')
     catalog_path = ROOT / 'packages/healthmd-typescript/tests/fixtures/desktop-direct-catalog-rust-v1.json'
     assert sha(catalog_path) == CATALOG_SHA, 'immutable native catalog changed'
@@ -113,8 +117,10 @@ def main():
     receipt = {'scope': 'Synthetic native-to-TS bootstrap/closed-code conformance only', 'status': 'running',
                'source_before': verify.snapshot(ROOT), 'node_version': '26.13.0',
                'node_binary_sha256': sha(node), 'runtime_sha256': sha(runtime),
-               'fixture_sha256': FIXTURE_SHA, 'catalog_sha256': CATALOG_SHA, 'output': str(output), 'checks': [],
+               'fixture_sha256': FIXTURE_SHA, 'fixture_case': args.fixture_case,
+               'catalog_sha256': CATALOG_SHA, 'output': str(output), 'checks': [],
                'limitations': ['No real credential/store/principal/signing/upgrade qualification',
+                               'Typed context does not qualify raw JSON/base64/date parsing, sorting or trustedMac/wake persistence',
                                'Dynamic local SDK dependency is not a redistributable release layout',
                                'Two names test bootstrap/data arguments only, not MCP serve compatibility',
                                'Other four release targets, full CLI/help, signal/lifecycle and GA rollback unrun']}
@@ -125,7 +131,20 @@ def main():
     save()
     with verify.build_lock(common / 'healthmd-native-verification.lock', 600):
         try:
-            command = [str(node), str(ROOT / 'apps/cli/scripts/bundle-typescript-host-conformance.mjs'), str(output)]
+            unit_binary = output / 'retained-context-test'
+            command = ['clang++', '-std=c++20', '-Wall', '-Wextra', '-Werror',
+                       '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1',
+                       str(ROOT / 'apps/cli/tests/typescript-host/retained-context.cc'),
+                       str(ROOT / 'apps/cli/tests/typescript-host/retained-context-test.cc'), '-o', str(unit_binary)]
+            code, stdout, stderr = run(command, ROOT, environment, 120)
+            (output / 'retained-context-compile.log').write_bytes(stdout + stderr)
+            receipt['checks'].append({'command': command, 'exit': code, 'kind': 'native context regression compile'})
+            assert code == 0, 'native context regression compilation failed'
+            code, stdout, stderr = run([str(unit_binary)], output, environment)
+            (output / 'retained-context-test.log').write_bytes(stdout + stderr)
+            receipt['checks'].append({'command': [str(unit_binary)], 'exit': code, 'kind': 'native context regressions'})
+            assert code == 0 and not stderr, 'native context regression failed'
+            command = [str(node), str(ROOT / 'apps/cli/scripts/bundle-typescript-host-conformance.mjs'), str(output), args.fixture_case]
             code, stdout, stderr = run(command, ROOT, environment, 120)
             (output / 'bundle.log').write_bytes(stdout + stderr)
             receipt['checks'].append({'command': command, 'exit': code, 'kind': 'fixed TypeScript closure'})
@@ -133,7 +152,9 @@ def main():
             binary = output / 'healthmd'
             command = ['clang++', '-std=c++20', '-Wall', '-Wextra', '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1',
                        '-isystem', str(node_prefix / 'include/node'), '-isystem', str(uv_prefix / 'include'),
-                       '-I' + str(output / 'include'), str(ROOT / 'apps/cli/tests/typescript-host/launcher.cc'),
+                       '-I' + str(output / 'include'), '-I' + str(ROOT / 'apps/cli/tests/typescript-host'),
+                       str(ROOT / 'apps/cli/tests/typescript-host/launcher.cc'),
+                       str(ROOT / 'apps/cli/tests/typescript-host/retained-context.cc'),
                        str(runtime), str(uv_library), '-o', str(binary)]
             code, stdout, stderr = run(command, ROOT, environment, 120)
             (output / 'compile.log').write_bytes(stdout + stderr)
@@ -171,7 +192,8 @@ def main():
                 marker.unlink(missing_ok=True)
                 code, stdout, stderr = run([str(executable), *argv], canaries, env, 10)
                 evidence = json.loads(proof.read_text()) if proof.exists() else None
-                passed = (code == exit_code and evidence == {'node_initialized': True, 'native_context_calls': calls}
+                passed = (code == exit_code and evidence == {'node_initialized': True, 'native_context_calls': calls,
+                                                             'identity_reads': min(calls, 1), 'trust_reads': calls}
                           and not marker.exists() and not (output / 'forbidden-state').exists()
                           and stdout == expected and stderr == expected_stderr)
                 receipt['checks'].append({'kind': name, 'argv': argv, 'exit': code, 'native_proof': evidence,

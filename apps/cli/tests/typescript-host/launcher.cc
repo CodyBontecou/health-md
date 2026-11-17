@@ -7,6 +7,7 @@
 // Synthetic conformance host only. No credential, trust, SDK, socket or destination adapter.
 // The coordinator supplies a generated, immutable proof-assets.h at compile time.
 #include <cstddef>
+#include "retained-context.h"
 #include "proof-assets.h"
 
 #include <node.h>
@@ -41,7 +42,63 @@ constexpr char kScriptLabel[] = "healthmd-embedded-conformance.cjs";
 struct ProofState {
   bool node_initialized = false;
   std::uint64_t native_context_calls = 0;
+  std::shared_ptr<healthmd_conformance::MemoryProvider> provider;
+  std::unique_ptr<healthmd_conformance::RetainedContext> context;
 };
+
+v8::MaybeLocal<v8::String> Text(v8::Isolate* isolate, const std::string& value) {
+  if (value.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) return {};
+  return v8::String::NewFromUtf8(isolate, value.data(), v8::NewStringType::kNormal,
+                               static_cast<int>(value.size()));
+}
+
+bool Put(v8::Local<v8::Context> context, v8::Local<v8::Object> object,
+         const char* key, v8::Local<v8::Value> value) {
+  v8::Local<v8::String> name;
+  return v8::String::NewFromUtf8(v8::Isolate::GetCurrent(), key).ToLocal(&name) &&
+         object->CreateDataProperty(context, name, value).FromMaybe(false);
+}
+
+bool PutText(v8::Local<v8::Context> context, v8::Local<v8::Object> object,
+             const char* key, const std::string& value) {
+  v8::Local<v8::String> text;
+  return Text(v8::Isolate::GetCurrent(), value).ToLocal(&text) && Put(context, object, key, text);
+}
+
+v8::MaybeLocal<v8::String> Reply(v8::Local<v8::Context> context,
+                                const healthmd_conformance::SnapshotResult& result) {
+  auto* isolate = v8::Isolate::GetCurrent();
+  auto reply = v8::Object::New(isolate);
+  if (const auto* failure = std::get_if<healthmd_conformance::Failure>(&result)) {
+    if (!PutText(context, reply, "status", "failure") ||
+        !PutText(context, reply, "reason", healthmd_conformance::failureCode(*failure))) return {};
+  } else {
+    const auto& metadata = std::get<healthmd_conformance::Metadata>(result);
+    if (!PutText(context, reply, "status", "success") ||
+        !PutText(context, reply, "installationId", metadata.installation_id) ||
+        metadata.sources.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) return {};
+    auto sources = v8::Array::New(isolate, static_cast<int>(metadata.sources.size()));
+    for (std::size_t index = 0; index < metadata.sources.size(); ++index) {
+      const auto& source = metadata.sources[index];
+      auto item = v8::Object::New(isolate);
+      if (!PutText(context, item, "installationId", source.installation_id) ||
+          !PutText(context, item, "displayName", source.display_name) ||
+          !PutText(context, item, "pairedAtUtcSeconds", source.paired_at) ||
+          !PutText(context, item, "lastConnectedAtUtcSeconds", source.last_connected_at)) return {};
+      if (source.platform == healthmd_conformance::Platform::absent) {
+        if (!Put(context, item, "platform", v8::Null(isolate))) return {};
+      } else {
+        if (source.platform != healthmd_conformance::Platform::ios &&
+            source.platform != healthmd_conformance::Platform::android) return {};
+        const char* platform = source.platform == healthmd_conformance::Platform::ios ? "ios" : "android";
+        if (!PutText(context, item, "platform", platform)) return {};
+      }
+      if (!sources->CreateDataProperty(context, static_cast<std::uint32_t>(index), item).FromMaybe(false)) return {};
+    }
+    if (!Put(context, reply, "sources", sources)) return {};
+  }
+  return v8::JSON::Stringify(context, reply);
+}
 
 // No namespace discovery, paths, account or per-invocation configuration enters the binding.
 void Snapshot(const v8::FunctionCallbackInfo<v8::Value>& args) {
@@ -50,25 +107,44 @@ void Snapshot(const v8::FunctionCallbackInfo<v8::Value>& args) {
     isolate->ThrowException(v8::Exception::TypeError(
         v8::String::NewFromUtf8Literal(isolate, "native snapshot unavailable")));
   };
+  try {
   if (args.Length() != 0 || !args.Data()->IsExternal()) {
     fail();
     return;
   }
   auto* state = static_cast<ProofState*>(args.Data().As<v8::External>()->Value());
-  if (state == nullptr || healthmd_proof::kReplyJson == nullptr ||
+  if (state == nullptr ||
       state->native_context_calls == std::numeric_limits<std::uint64_t>::max()) {
     fail();
     return;
   }
   // This is the only lazy synthetic context entry. Registration is not a context open.
   ++state->native_context_calls;
+  if (!state->provider) {
+    state->provider = std::make_shared<healthmd_conformance::MemoryProvider>(
+        healthmd_proof::fixedIdentity(), healthmd_proof::fixedTrust());
+  }
+  healthmd_conformance::SnapshotResult result;
+  if (!state->context) {
+    auto opened = healthmd_conformance::RetainedContext::open(state->provider);
+    if (const auto* failure = std::get_if<healthmd_conformance::Failure>(&opened)) {
+      result = *failure;
+    } else {
+      state->context = std::move(std::get<std::unique_ptr<healthmd_conformance::RetainedContext>>(opened));
+      result = state->context->snapshot();
+    }
+  } else {
+    result = state->context->snapshot();
+  }
   v8::Local<v8::String> reply;
-  if (!v8::String::NewFromUtf8(isolate, healthmd_proof::kReplyJson,
-                              v8::NewStringType::kNormal).ToLocal(&reply)) {
+  if (!Reply(isolate->GetCurrentContext(), result).ToLocal(&reply)) {
     fail();
     return;
   }
   args.GetReturnValue().Set(reply);
+  } catch (...) {
+    fail();
+  }
 }
 
 void RegisterMetadata(v8::Local<v8::Object> exports,
@@ -147,9 +223,11 @@ bool WriteProof(const ProofState& state) {
   FILE* output = std::fopen(healthmd_proof::kProofFile, "wx");
   if (output == nullptr) return false;
   const int result = std::fprintf(output,
-      "{\"node_initialized\":%s,\"native_context_calls\":%llu}\n",
+      "{\"node_initialized\":%s,\"native_context_calls\":%llu,\"identity_reads\":%llu,\"trust_reads\":%llu}\n",
       state.node_initialized ? "true" : "false",
-      static_cast<unsigned long long>(state.native_context_calls));
+      static_cast<unsigned long long>(state.native_context_calls),
+      static_cast<unsigned long long>(state.provider ? state.provider->identityReads() : 0),
+      static_cast<unsigned long long>(state.provider ? state.provider->trustReads() : 0));
   const bool okay = result >= 0 && std::fflush(output) == 0;
   const bool closed = std::fclose(output) == 0;
   return okay && closed;
