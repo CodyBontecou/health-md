@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { nativeFixtureHeader } from './typescript-native-fixture.mjs';
 // Compile a fixed source closure and synthetic fixture; never load user code.
 const repository = fileURLToPath(new URL('../../../', import.meta.url));
-if(process.argv.length<3||process.argv.length>5)throw Error('Usage: node bundle-typescript-host-conformance.mjs <owned-output> [fixed-case] [typed|raw|raw-failure]');
+if(process.argv.length<3||process.argv.length>6)throw Error('Usage: node bundle-typescript-host-conformance.mjs <owned-output> [fixed-case] [typed|raw|raw-failure] [fixed-identity-case]');
 const mode=process.argv[4]??'typed';
 if(mode!=='typed'&&mode!=='raw'&&mode!=='raw-failure')throw Error('Unknown synthetic fixture mode');
 const out=resolve(process.argv[2]);
@@ -62,8 +62,21 @@ if(mode!=='typed'){
  const value=raw===null?'std::nullopt':'std::vector<std::uint8_t>{'+[...Buffer.from(raw,'utf8')].map(b=>'0x'+b.toString(16).padStart(2,'0')).join(',')+'}';
  rawFactory='namespace healthmd_proof { inline bool fixedRawGetFails(){return '+(mode==='raw-failure'?'true':'false')+';} inline std::optional<std::vector<std::uint8_t>> fixedRawRecord(){return '+value+';} }\n';
 }
-const header='#pragma once\n#include <cstddef>\n#include <optional>\n'+nativeFixtureHeader(sample)+rawFactory+'\nnamespace healthmd_proof {\ninline constexpr char kBundle[]=\n'+literal(Buffer.from(bootstrap))+';\ninline constexpr std::size_t kBundleSize=sizeof(kBundle)-1;\ninline constexpr const char* kProofFile=\n'+literal(Buffer.from(proof))+';\ninline constexpr const char* kHelperProofFile=\n'+literal(Buffer.from(join(build,'native-helper-proof.json')))+';\n}\n';
+let identityFixtureSha=null;
+const identityCase=process.argv[5]??null;
+const identityDirectory=join(build,'identity-fixture');
+if(identityCase!==null){
+ if(mode!=='raw')throw Error('Existing identity fixtures require raw metadata mode');
+ const bytes=readFileSync(join(repository,'apps/cli/tests/typescript-host/codec/fixtures/native-identity-rust-v1.json'));
+ identityFixtureSha=createHash('sha256').update(bytes).digest('hex');
+ if(identityFixtureSha!=='5fec21b582fc5d8c7819463784610f9644ad8d7028685ff979f15406e062dd0a')throw Error('Immutable identity fixture changed');
+ const row=JSON.parse(bytes).cases.find(c=>c.case_id===identityCase);
+ if(!row||typeof row.raw_input_hex!=='string'||!/^(?:[0-9a-f]{2})*$/.test(row.raw_input_hex))throw Error('Unknown fixed identity fixture');
+ mkdirSync(identityDirectory,{mode:0o700});
+ writeFileSync(join(identityDirectory,'identity.json'),Buffer.from(row.raw_input_hex,'hex'),{flag:'wx',mode:0o600});
+}
+const header='#pragma once\n#include <cstddef>\n#include <optional>\n'+nativeFixtureHeader(sample)+rawFactory+'\nnamespace healthmd_proof {\ninline constexpr char kBundle[]=\n'+literal(Buffer.from(bootstrap))+';\ninline constexpr std::size_t kBundleSize=sizeof(kBundle)-1;\ninline constexpr const char* kProofFile=\n'+literal(Buffer.from(proof))+';\ninline constexpr const char* kHelperProofFile=\n'+literal(Buffer.from(join(build,'native-helper-proof.json')))+';\ninline constexpr const char* kIdentityDirectory=\n'+literal(Buffer.from(identityDirectory))+';\n}\n';
 writeFileSync(join(include,'proof-assets.h'),header);
 const sha=value=>createHash('sha256').update(value).digest('hex');
-writeFileSync(join(out,'bundle-receipt.json'),JSON.stringify({source:'actual TypeScript desktop host static closure, no external module loader',module_ids:[...modules.keys()],program_bytes:Buffer.byteLength(bootstrap),program_sha256:sha(bootstrap),header_sha256:sha(header),fixture_sha256:sha(bytes),case_id:selectedCase,mode,raw_fixture_sha256:rawFixtureSha,expected_stdout_sha256:mode==='typed'?sha(sample.stdout_utf8):null,proof_path:proof,compiler_command:[join(pkg,'node_modules/.bin/tsc'),'-p',join(build,'tsconfig.json')]},null,2)+'\n');
+writeFileSync(join(out,'bundle-receipt.json'),JSON.stringify({source:'actual TypeScript desktop host static closure, no external module loader',module_ids:[...modules.keys()],program_bytes:Buffer.byteLength(bootstrap),program_sha256:sha(bootstrap),header_sha256:sha(header),fixture_sha256:sha(bytes),case_id:selectedCase,mode,identity_case:identityCase,identity_fixture_sha256:identityFixtureSha,raw_fixture_sha256:rawFixtureSha,expected_stdout_sha256:mode==='typed'?sha(sample.stdout_utf8):null,proof_path:proof,compiler_command:[join(pkg,'node_modules/.bin/tsc'),'-p',join(build,'tsconfig.json')]},null,2)+'\n');
 console.log('Prepared closed program and fixed native metadata header:',Buffer.byteLength(bootstrap),'bytes');

@@ -93,14 +93,22 @@ checks native request admission; interactive CLI/MCP signal handling remains sep
 
 The manual qualifier also runs the existing-identity file-capability prerequisite tests. They
 exercise held descriptors and deterministic path swaps without discovering a user's directory
-or changing file contents, modes, identity IDs or credentials. Identity decoding and packaged
-identity startup are still pending. Final identity symlink/nonregular rejection is a deliberate
+or changing file contents, modes, identity IDs or credentials. Default-user discovery, missing-identity creation and product startup are still pending. Final identity symlink/nonregular rejection is a deliberate
 security difference requiring compatibility review before product activation. Successful
 non-UTF-8 directory coverage is reported unrun when the filesystem rejects that fixture.
 The [Rust identity corpus](../tests/typescript-host/codec/fixtures/native-identity-rust-v1.json)
 retains offset, fractional and leap-second behavior, including an accepted year-zero offset
 that serializes to a negative UTC year. Reading an existing identity must preserve its original
 bytes; canonical reserialization is not a safe rewrite of every accepted identity.
+
+Add `--existing-identity-case canonical-valid` to `--raw-fixture-case valid --same-image-get`
+to read a frozen, task-owned `identity.json` through the native held-file adapter and decoder
+before the packaged TypeScript metadata operation. The file is created only by the build driver;
+its path and bytes stay native at runtime. Each invocation checks unchanged bytes, inode, mode,
+owner and modification time. The manual qualifier runs all 72 Rust identity codec cases and the
+26 timestamp-string cases first. Invalid identities must stop before credential GET; valid but
+different owner IDs must preserve the frozen trust-binding failure. Fixture choice is compiled
+in and never enables default-user directory discovery or real credential access.
 
 The helper operation uses one 10-second deadline starting before its serial gate. Timeout or
 cancellation triggers owned-child termination and synchronous reaping; kernel spawn/reap calls

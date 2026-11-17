@@ -36,6 +36,14 @@
 #endif
 #endif
 
+#if defined(HEALTHMD_EXISTING_IDENTITY_FIXTURE) && HEALTHMD_EXISTING_IDENTITY_FIXTURE == 1
+#if !defined(HEALTHMD_SAME_IMAGE_GET) || HEALTHMD_SAME_IMAGE_GET != 1
+#error "Existing identity fixtures require the synthetic same-image GET target."
+#endif
+#include "existing-identity-file.h"
+#include "codec/native-identity.h"
+#endif
+
 #include <node.h>
 #include <node_version.h>
 #include <uv.h>
@@ -69,6 +77,11 @@ struct ProofState {
   bool node_initialized = false;
   std::uint64_t native_context_calls = 0;
   std::uint64_t native_credential_reads = 0;
+#if defined(HEALTHMD_EXISTING_IDENTITY_FIXTURE) && HEALTHMD_EXISTING_IDENTITY_FIXTURE == 1
+  std::uint64_t identity_root_opens = 0;
+  std::uint64_t identity_file_admissions = 0;
+  std::uint64_t identity_decodes = 0;
+#endif
 #if defined(HEALTHMD_SAME_IMAGE_GET) && HEALTHMD_SAME_IMAGE_GET == 1
   healthmd_conformance::SameImageGetStats helper_stats;
 #endif
@@ -129,6 +142,27 @@ healthmd_conformance::TrustResult LoadFixtureTrust(ProofState& state) {
 #else
   return healthmd_conformance::loadRawFixtureTrust(state.fixture_owner, state.native_credential_reads);
 #endif
+}
+#endif
+
+#if defined(HEALTHMD_EXISTING_IDENTITY_FIXTURE) && HEALTHMD_EXISTING_IDENTITY_FIXTURE == 1
+healthmd_conformance::IdentityResult LoadExistingFixtureIdentity(ProofState& state) {
+  using namespace healthmd_conformance;
+  ++state.identity_root_opens;
+  auto root = ExistingIdentityRoot::open(healthmd_proof::kIdentityDirectory);
+  if (std::holds_alternative<Failure>(root)) return Failure::direct_storage_unavailable;
+  auto file = std::get<ExistingIdentityRoot>(root).admitExisting();
+  if (!std::holds_alternative<ExistingIdentityFile>(file)) return Failure::direct_storage_unavailable;
+  ++state.identity_file_admissions;
+  auto raw = std::get<ExistingIdentityFile>(file).readAll();
+  if (std::holds_alternative<Failure>(raw)) return Failure::direct_storage_unavailable;
+  const auto& bytes = std::get<std::vector<std::uint8_t>>(raw);
+  const auto view = bytes.empty() ? std::string_view{} :
+      std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+  ++state.identity_decodes;
+  auto decoded = healthmd_native_prototype::decodeNativeIdentity(view);
+  if (std::holds_alternative<Failure>(decoded)) return Failure::direct_storage_unavailable;
+  return std::get<healthmd_native_prototype::DecodedNativeIdentity>(decoded).identity;
 }
 #endif
 
@@ -208,8 +242,14 @@ void Snapshot(const v8::FunctionCallbackInfo<v8::Value>& args) {
   ++state->native_context_calls;
   if (!state->provider) {
 #if defined(HEALTHMD_RAW_FIXTURE) && HEALTHMD_RAW_FIXTURE == 1
+#if defined(HEALTHMD_EXISTING_IDENTITY_FIXTURE) && HEALTHMD_EXISTING_IDENTITY_FIXTURE == 1
+    const auto identity = LoadExistingFixtureIdentity(*state);
+    if (const auto* value = std::get_if<healthmd_conformance::Identity>(&identity))
+      state->fixture_owner = value->installation_id;
+#else
     const auto identity = healthmd_proof::fixedIdentity();
     state->fixture_owner = identity.installation_id;
+#endif
     state->provider = std::make_shared<healthmd_conformance::MemoryProvider>(identity, std::monostate{});
 #else
     state->provider = std::make_shared<healthmd_conformance::MemoryProvider>(
@@ -325,6 +365,9 @@ bool WriteProof(const ProofState& state) {
 #if defined(HEALTHMD_SAME_IMAGE_GET) && HEALTHMD_SAME_IMAGE_GET == 1
       ",\"helper_spawned\":%llu,\"helper_reaped\":%llu,\"helper_dispatched\":%s,\"helper_exit\":%d"
 #endif
+#if defined(HEALTHMD_EXISTING_IDENTITY_FIXTURE) && HEALTHMD_EXISTING_IDENTITY_FIXTURE == 1
+      ",\"identity_root_opens\":%llu,\"identity_file_admissions\":%llu,\"identity_decodes\":%llu"
+#endif
       "}\n",
       state.node_initialized ? "true" : "false",
       static_cast<unsigned long long>(state.native_context_calls),
@@ -335,6 +378,11 @@ bool WriteProof(const ProofState& state) {
       , static_cast<unsigned long long>(state.helper_stats.spawned),
       static_cast<unsigned long long>(state.helper_stats.reaped),
       state.helper_stats.request_dispatched ? "true" : "false", state.helper_stats.child_exit
+#endif
+#if defined(HEALTHMD_EXISTING_IDENTITY_FIXTURE) && HEALTHMD_EXISTING_IDENTITY_FIXTURE == 1
+      , static_cast<unsigned long long>(state.identity_root_opens),
+      static_cast<unsigned long long>(state.identity_file_admissions),
+      static_cast<unsigned long long>(state.identity_decodes)
 #endif
       );
   const bool okay = result >= 0 && std::fflush(output) == 0;

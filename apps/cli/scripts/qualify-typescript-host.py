@@ -10,6 +10,7 @@ import platform
 import selectors
 import shutil
 import signal
+import stat
 import subprocess
 import tempfile
 import time
@@ -21,6 +22,7 @@ RAW_CORPUS_SHA = 'ac4d43c30308dc756f54901e48344ab68b8b670e858f8d8f288a2f4927298f
 RAW_CLI_SHA = '2ce5202e2072ed5c8ae1e10ecc34379c7066f06112301fa086b0e998b428a02e'
 RAW_EXTRA_SHA = 'dbfc3cbe556734921c35e65e89aad2035dcc09f1fbacde05dc9bda66ae52a664'
 RAW_MULTI_SHA = '4aaf3710c727889723e08e97cc6c27bf3664c44ecac0f04d52dedd6e437c9046'
+IDENTITY_SHA = '5fec21b582fc5d8c7819463784610f9644ad8d7028685ff979f15406e062dd0a'
 HELPER_GET_SHA = '942494b1872784e79678bf60e0a53310dd4beacc49ea0408690c133abe59af51'
 HELPER_EXTRA_SHA = '2111e7ed4602bcc05d39fd73dea6ce0d91ac296f4b7a5a3128cae7a43a3cc556'
 RUST188_SHA = '9030fe5807ec915623cc73654d98150beb99237ad963c58f1cc921c1f1d4f96b'
@@ -86,6 +88,8 @@ def main():
     parser.add_argument('--fixture-case', default='mixed-platforms',
                         help='Immutable successful corpus case compiled into this synthetic executable')
     parser.add_argument('--raw-fixture-case', help='Compile one frozen raw credential case instead of typed metadata')
+    parser.add_argument('--existing-identity-case',
+                        help='Compile one frozen existing identity.json file; requires --same-image-get --raw-fixture-case valid')
     parser.add_argument('--helper-pre-canceled', action='store_true',
                         help='Compile a fixed pre-canceled helper request; requires --same-image-get --raw-fixture-case valid')
     parser.add_argument('--helper-timeout', action='store_true',
@@ -129,6 +133,7 @@ def main():
     sample = next((c for c in cases if c['case_id'] == args.fixture_case), None)
     if sample is None or sample.get('native_reply', {}).get('status') != 'success':
         parser.error('--fixture-case must name an immutable successful native metadata case')
+    fixed_owner = sample['native_reply']['installationId']
     raw_mode = args.raw_fixture_case is not None
     if args.same_image_get and not raw_mode:
         parser.error('--same-image-get requires one fixed --raw-fixture-case')
@@ -165,6 +170,21 @@ def main():
                      '-isystem', str(simd / 'include')]
     if args.native_get_failure or args.helper_timeout or args.helper_pre_canceled:
         sample = next(c for c in cases if c['case_id'] == 'store-unavailable')
+    identity_case = None
+    identity_invalid = False
+    if args.existing_identity_case is not None:
+        if not (args.same_image_get and args.raw_fixture_case == 'valid') or args.helper_pre_canceled or args.helper_timeout or args.native_get_failure:
+            parser.error('Existing identity mode requires --same-image-get --raw-fixture-case valid and excludes other faults')
+        identity_path = codec / 'fixtures/native-identity-rust-v1.json'
+        assert sha(identity_path) == IDENTITY_SHA, 'immutable identity fixture changed'
+        identity_case = next((c for c in json.loads(identity_path.read_text())['cases'] if c['case_id'] == args.existing_identity_case), None)
+        if identity_case is None:
+            parser.error('Unknown frozen existing identity case')
+        identity_invalid = not identity_case['result']['ok']
+        if identity_invalid:
+            sample = next(c for c in cases if c['case_id'] == 'store-unavailable')
+        elif identity_case['result']['installation_uuid'].lower() != fixed_owner.lower():
+            sample = next(c for c in cases if c['case_id'] == 'invalid-owner')
     rejected = next(c for c in cases if c['case_id'] == 'extra-argument')
     catalog_path = ROOT / 'packages/healthmd-typescript/tests/fixtures/desktop-direct-catalog-rust-v1.json'
     assert sha(catalog_path) == CATALOG_SHA, 'immutable native catalog changed'
@@ -176,6 +196,7 @@ def main():
                'native_get_failure': args.native_get_failure,
                'helper_timeout_ms': 500 if args.helper_timeout else None,
                'helper_pre_canceled': args.helper_pre_canceled,
+               'existing_identity_case': args.existing_identity_case,
                'fixture_mode': 'same-image-get' if args.same_image_get else 'raw' if raw_mode else 'typed',
                'catalog_sha256': CATALOG_SHA, 'output': str(output), 'checks': [],
                'limitations': ['No real credential/store/principal/signing/upgrade qualification',
@@ -223,7 +244,7 @@ def main():
             receipt['checks'].append({'command': command, 'exit': code, 'kind': 'existing identity capability prerequisite checks'})
             assert code == 0 and not stderr, 'existing identity capability prerequisite failed'
             receipt['identity_capability_prerequisite'] = {
-                'scope': 'Native path/type/held-descriptor checks only; no identity decoding or packaged identity startup',
+                'scope': 'File-capability unit checks only; composed identity mode has separate codec and packaged-host checks',
                 'unrun': ['Positive existing non-UTF8 root: filesystem rejected fixture creation'] if b'UNRUN positive existing nonUTF8 root' in stdout else [],
                 'security_difference': 'Final identity symlink/nonregular rejection tightens incumbent following/blocking; product compatibility review remains pending',
             }
@@ -296,8 +317,31 @@ def main():
                     receipt['checks'].append({'command': command, 'exit': code, 'kind': test + ' regressions'})
                     assert code == 0 and not stderr, test + ' regression failed'
                 receipt['helper_get_fixture_sha256'] = [HELPER_GET_SHA, HELPER_EXTRA_SHA]
+            if identity_case is not None:
+                for test, sources, arguments in [
+                    ('identity-clock-test', ['identity-clock.cc', 'identity-clock-test.cc'],
+                     [str(codec / 'fixtures/native-identity-rust-v1.json'), 'strings']),
+                    ('identity-visitor-test', ['identity-visitor.cc', 'identity-clock.cc', 'ignored-json.cc', 'identity-visitor-test.cc'], []),
+                ]:
+                    unit = output / test
+                    command = ['clang++', '-std=c++20', '-Wall', '-Wextra', '-Werror',
+                               '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1',
+                               '-I' + str(ROOT / 'apps/cli/tests/typescript-host'), *raw_flags,
+                               *[str(codec / name) for name in sources],
+                               str(simd / 'lib/libsimdjson_static.a'), '-o', str(unit)]
+                    code, stdout, stderr = run(command, ROOT, environment, 120)
+                    (output / (test + '-compile.log')).write_bytes(stdout + stderr)
+                    receipt['checks'].append({'command': command, 'exit': code, 'kind': test + ' compile'})
+                    assert code == 0, test + ' compilation failed'
+                    command = [str(unit), *arguments]
+                    code, stdout, stderr = run(command, output, environment, 30)
+                    (output / (test + '.log')).write_bytes(stdout + stderr)
+                    receipt['checks'].append({'command': command, 'exit': code, 'kind': test + ' exact Rust oracle checks'})
+                    assert code == 0 and not stderr, test + ' failed'
             command = [str(node), str(ROOT / 'apps/cli/scripts/bundle-typescript-host-conformance.mjs'), str(output),
                        args.raw_fixture_case if raw_mode else args.fixture_case, 'raw-failure' if args.native_get_failure else 'raw' if raw_mode else 'typed']
+            if identity_case is not None:
+                command.append(args.existing_identity_case)
             code, stdout, stderr = run(command, ROOT, environment, 120)
             (output / 'bundle.log').write_bytes(stdout + stderr)
             receipt['checks'].append({'command': command, 'exit': code, 'kind': 'fixed TypeScript closure'})
@@ -319,6 +363,10 @@ def main():
                 command += ['-DHEALTHMD_SAME_IMAGE_GET=1',
                             str(ROOT / 'apps/cli/tests/typescript-host/helper-get-codec.cc'),
                             str(ROOT / 'apps/cli/tests/typescript-host/same-image-get.mm')]
+            if identity_case is not None:
+                command += ['-DHEALTHMD_EXISTING_IDENTITY_FIXTURE=1',
+                            str(ROOT / 'apps/cli/tests/typescript-host/existing-identity-file.cc'),
+                            str(codec / 'identity-visitor.cc'), str(codec / 'identity-clock.cc')]
             if args.helper_timeout:
                 command += ['-DHEALTHMD_SYNTHETIC_GET_TIMEOUT=1']
             if args.helper_pre_canceled:
@@ -331,6 +379,20 @@ def main():
             receipt['linked_libraries'] = subprocess.check_output(['otool', '-L', str(binary)], text=True)
             proof = output / 'native-proof.json'
             helper_proof = output / 'native-helper-proof.json'
+            identity_file = output / 'identity-fixture/identity.json'
+            def identity_evidence():
+                if identity_case is None:
+                    return None
+                metadata = identity_file.stat(follow_symlinks=False)
+                assert stat.S_ISREG(metadata.st_mode), 'owned identity fixture is no longer regular'
+                return {'sha256': sha(identity_file), 'device': metadata.st_dev, 'inode': metadata.st_ino,
+                        'size': metadata.st_size, 'mode': metadata.st_mode, 'uid': metadata.st_uid,
+                        'gid': metadata.st_gid, 'mtime_ns': metadata.st_mtime_ns}
+            identity_before = identity_evidence()
+            if identity_case is not None:
+                assert identity_before['sha256'] == hashlib.sha256(bytes.fromhex(identity_case['raw_input_hex'])).hexdigest()
+                receipt['identity_fixture_sha256'] = IDENTITY_SHA
+                receipt['identity_before'] = identity_before
             canaries = output / 'canaries'
             canaries.mkdir()
             marker = canaries / 'executed'
@@ -364,24 +426,29 @@ def main():
                 elapsed = time.monotonic() - started
                 evidence = json.loads(proof.read_text()) if proof.exists() else None
                 expected_proof = {'node_initialized': True, 'native_context_calls': calls,
-                                  'identity_reads': min(calls, 1), 'trust_reads': calls,
+                                  'identity_reads': min(calls, 1), 'trust_reads': 0 if identity_invalid else calls,
                                   'native_credential_reads': calls if raw_mode and not args.same_image_get else 0}
                 child_evidence = json.loads(helper_proof.read_text()) if helper_proof.exists() else None
                 helper_okay = child_evidence is None
                 if args.same_image_get:
-                    helper_calls = 0 if args.helper_pre_canceled else calls
+                    helper_calls = 0 if args.helper_pre_canceled or identity_invalid else calls
                     expected_proof.update(helper_spawned=helper_calls, helper_reaped=helper_calls,
                                           helper_dispatched=bool(helper_calls), helper_exit=(137 if args.helper_timeout else 0) if helper_calls else -1)
                     expected_child = {'node_initialized': False, 'native_credential_reads': 0 if args.helper_timeout else calls}
                     if args.helper_timeout:
                         expected_child['blocking_fixture'] = True
                     helper_okay = child_evidence == (expected_child if helper_calls else None)
+                if identity_case is not None:
+                    expected_proof.update(identity_root_opens=min(calls, 1),
+                                          identity_file_admissions=min(calls, 1), identity_decodes=min(calls, 1))
+                current_identity = identity_evidence()
+                assert current_identity == identity_before, 'existing identity bytes/metadata changed during read-only host invocation'
                 # Reject an immediate unrelated kill/error masquerading as the 500ms timeout.
                 timing_okay = not (args.helper_timeout and calls) or elapsed >= 0.45
                 passed = (code == exit_code and evidence == expected_proof and helper_okay and timing_okay
                           and not marker.exists() and not (output / 'forbidden-state').exists()
                           and stdout == expected and stderr == expected_stderr)
-                receipt['checks'].append({'kind': name, 'argv': argv, 'exit': code, 'native_proof': evidence, 'native_helper_proof': child_evidence, 'elapsed_seconds': elapsed,
+                receipt['checks'].append({'kind': name, 'argv': argv, 'exit': code, 'native_proof': evidence, 'native_helper_proof': child_evidence, 'elapsed_seconds': elapsed, 'identity_unchanged': current_identity == identity_before,
                                           'stdout_sha256': hashlib.sha256(stdout).hexdigest(),
                                           'stderr_sha256': hashlib.sha256(stderr).hexdigest(), 'passed': passed})
                 save()
@@ -414,6 +481,8 @@ def main():
                           ['--json', 'direct', 'devices'] + injection, base, 2, 0,
                           rejected['stdout_utf8'].encode(), rejected['stderr_utf8'].encode())
             assert not (canaries / 'forbidden-coverage').exists() and not (canaries / 'forbidden-warnings').exists()
+            receipt['identity_after'] = identity_evidence()
+            assert receipt['identity_after'] == identity_before, 'existing identity changed at end of host checks'
             receipt['source_after'] = verify.snapshot(ROOT)
             assert receipt['source_before'] == receipt['source_after'], 'source changed during conformance'
             receipt['status'] = 'passed_synthetic_boundary_only'
