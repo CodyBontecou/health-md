@@ -1,0 +1,224 @@
+{
+  "scope": "Actual Rust stdio initialize/ping and control framing; no general query concurrency",
+  "prefix_hex": "7b226a736f6e727063223a22322e30222c226964223a312c226d6574686f64223a22696e697469616c697a65222c22706172616d73223a7b2270726f746f636f6c56657273696f6e223a22323032352d31312d3235222c226361706162696c6974696573223a7b7d7d7d0a",
+  "continuation_hex": "7b226a736f6e727063223a22322e30222c226964223a332c226d6574686f64223a2270696e67227d0a",
+  "incumbent_fresh_processes": 24,
+  "cases": [
+    {
+      "id": "inclusive-limit",
+      "frame_bytes": 2097153,
+      "frame_sha256": "c6d239fc68a9df8dc9f6feed88522c86134be3c773e7c3ed1c33cf5bce41a4a8",
+      "repeat_count": 2,
+      "stdin_sha256": "19f154873862cb68c99a62d26766d61a58e1de6f2b3360573324a64989e25f46",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{}}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{}}\n",
+      "stdout_sha256": "d4181d4aca59e493ebdf3b228dd5370105056dff530b40599c7425f567848f8f",
+      "stderr_utf8": "",
+      "exit": 0,
+      "wire_frame": {
+        "prefix_hex": "7b226a736f6e727063223a22322e30222c226964223a322c226d6574686f64223a2270696e67227d",
+        "repeat_byte": 32,
+        "repeat_count": 2097112,
+        "suffix_hex": "0a"
+      },
+      "recover_after_frame": true
+    },
+    {
+      "id": "overflow-recover",
+      "frame_bytes": 2097154,
+      "frame_sha256": "bfb4b7fee78b4fe4528fd016b22fac6801f49c73ec94f479c67e798db066c90d",
+      "repeat_count": 2,
+      "stdin_sha256": "99c6893697e72f3ff4d985b8229cc464861582e7ea6f47ade54084e6324a07d0",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"error\":{\"code\":-32700,\"message\":\"Parse error\"},\"id\":null,\"jsonrpc\":\"2.0\"}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{}}\n",
+      "stdout_sha256": "7aba8ff525a33b1623edf3a40717f5378b745b6e80e509f0324b4e7f5708055a",
+      "stderr_utf8": "",
+      "exit": 0,
+      "wire_frame": {
+        "prefix_hex": "7b226a736f6e727063223a22322e30222c226964223a322c226d6574686f64223a2270696e67227d",
+        "repeat_byte": 32,
+        "repeat_count": 2097113,
+        "suffix_hex": "0a"
+      },
+      "recover_after_frame": true
+    },
+    {
+      "id": "overflow-eof",
+      "frame_bytes": 2097153,
+      "frame_sha256": "65b9f504ad873b60769b9a919f08db5dea4dcd009252a30e8b21b9439f46baa5",
+      "repeat_count": 2,
+      "stdin_sha256": "be603948f918d5b99cf55252781b3929dd7b8ea02df1e408e1b7f2f4748450c6",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"error\":{\"code\":-32700,\"message\":\"Parse error\"},\"id\":null,\"jsonrpc\":\"2.0\"}\n",
+      "stdout_sha256": "5b3387bc3531fdbaf506ad14dd93db93ea5f8540cd7d971e4bbe0e88a96ad730",
+      "stderr_utf8": "",
+      "exit": 0,
+      "wire_frame": {
+        "prefix_hex": "7b226a736f6e727063223a22322e30222c226964223a322c226d6574686f64223a2270696e67227d",
+        "repeat_byte": 32,
+        "repeat_count": 2097113,
+        "suffix_hex": ""
+      },
+      "recover_after_frame": false
+    },
+    {
+      "id": "unicode-trim",
+      "frame_bytes": 50,
+      "frame_sha256": "c541ec468a3921a3d636aec6310352f7e0b24ec2469caf1d940dd8d2babb15e4",
+      "repeat_count": 2,
+      "stdin_sha256": "fd13a0c04b42d6e8ad2a176999c8f07210d11f3e3d63130da7b5616be34c67f5",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{}}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{}}\n",
+      "stdout_sha256": "d4181d4aca59e493ebdf3b228dd5370105056dff530b40599c7425f567848f8f",
+      "stderr_utf8": "",
+      "exit": 0,
+      "wire_frame": {
+        "prefix_hex": "c285e380807b226a736f6e727063223a22322e30222c226964223a322c226d6574686f64223a2270696e67227de280890d0a",
+        "repeat_byte": 0,
+        "repeat_count": 0,
+        "suffix_hex": ""
+      },
+      "recover_after_frame": true
+    },
+    {
+      "id": "bom-not-whitespace",
+      "frame_bytes": 44,
+      "frame_sha256": "9ae47ceea0ab31825a03e84c60f2baeec9310af1e5c0e2bfdb604353e14c38b9",
+      "repeat_count": 2,
+      "stdin_sha256": "291330fb4f164d9a3ff4a1f00b1da827eb701a542ef237df0893de7e88ea9371",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"error\":{\"code\":-32700,\"message\":\"Parse error\"},\"id\":null,\"jsonrpc\":\"2.0\"}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{}}\n",
+      "stdout_sha256": "7aba8ff525a33b1623edf3a40717f5378b745b6e80e509f0324b4e7f5708055a",
+      "stderr_utf8": "",
+      "exit": 0,
+      "wire_frame": {
+        "prefix_hex": "efbbbf7b226a736f6e727063223a22322e30222c226964223a322c226d6574686f64223a2270696e67227d0a",
+        "repeat_byte": 0,
+        "repeat_count": 0,
+        "suffix_hex": ""
+      },
+      "recover_after_frame": true
+    },
+    {
+      "id": "whitespace-no-frame",
+      "frame_bytes": 50,
+      "frame_sha256": "f23a333084bf3e2e61b1974976f431da3c7056b9e242d98f63e25e6311e04781",
+      "repeat_count": 2,
+      "stdin_sha256": "ba1bf1312b0bd6f0e7707727765ea191dfd7e27093cc850fdb125a11e65182b8",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{}}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{}}\n",
+      "stdout_sha256": "d4181d4aca59e493ebdf3b228dd5370105056dff530b40599c7425f567848f8f",
+      "stderr_utf8": "",
+      "exit": 0,
+      "wire_frame": {
+        "prefix_hex": "20c285e38080090d0a7b226a736f6e727063223a22322e30222c226964223a322c226d6574686f64223a2270696e67227d0a",
+        "repeat_byte": 0,
+        "repeat_count": 0,
+        "suffix_hex": ""
+      },
+      "recover_after_frame": true
+    },
+    {
+      "id": "lossy-single-byte",
+      "frame_bytes": 45,
+      "frame_sha256": "80150380a1016709076e9459e9d9457dd82ae32d7066fa52974dd493c824e483",
+      "repeat_count": 2,
+      "stdin_sha256": "25b8911647834d79373b11beb8a1a12b143a4e66b583db6bd28479a12226c081",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":\"a�z\",\"jsonrpc\":\"2.0\",\"result\":{}}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{}}\n",
+      "stdout_sha256": "51b0242124eae59952a9185da807b0cf03454eeb7b54adc5e91733c0e09b8426",
+      "stderr_utf8": "",
+      "exit": 0,
+      "wire_frame": {
+        "prefix_hex": "7b226a736f6e727063223a22322e30222c226964223a2261ff7a222c226d6574686f64223a2270696e67227d0a",
+        "repeat_byte": 0,
+        "repeat_count": 0,
+        "suffix_hex": ""
+      },
+      "recover_after_frame": true
+    },
+    {
+      "id": "lossy-truncated-prefix",
+      "frame_bytes": 46,
+      "frame_sha256": "d3df80aa54444b48a6c1e5c44168435b403903c6dac9e3270e7bf6eda27a75c1",
+      "repeat_count": 2,
+      "stdin_sha256": "11fab9dc43d2be374bb625511157881a69b05b510900bc425316d51b5b860455",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":\"a�z\",\"jsonrpc\":\"2.0\",\"result\":{}}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{}}\n",
+      "stdout_sha256": "51b0242124eae59952a9185da807b0cf03454eeb7b54adc5e91733c0e09b8426",
+      "stderr_utf8": "",
+      "exit": 0,
+      "wire_frame": {
+        "prefix_hex": "7b226a736f6e727063223a22322e30222c226964223a2261e2827a222c226d6574686f64223a2270696e67227d0a",
+        "repeat_byte": 0,
+        "repeat_count": 0,
+        "suffix_hex": ""
+      },
+      "recover_after_frame": true
+    },
+    {
+      "id": "lossy-surrogate",
+      "frame_bytes": 47,
+      "frame_sha256": "264b6c357ea94bf644b3e622d35e3f322f4e7827a86d5086622b1774b998156a",
+      "repeat_count": 2,
+      "stdin_sha256": "283cbaac67dab591d646bd6131642b5ea6d765b16d6491ba4c7267f12e39a469",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":\"a���z\",\"jsonrpc\":\"2.0\",\"result\":{}}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{}}\n",
+      "stdout_sha256": "7c6285cb3548e064ba759f28139f4fc97b4e7f1aed1401fed4973b190f7f3b36",
+      "stderr_utf8": "",
+      "exit": 0,
+      "wire_frame": {
+        "prefix_hex": "7b226a736f6e727063223a22322e30222c226964223a2261eda0807a222c226d6574686f64223a2270696e67227d0a",
+        "repeat_byte": 0,
+        "repeat_count": 0,
+        "suffix_hex": ""
+      },
+      "recover_after_frame": true
+    },
+    {
+      "id": "crlf",
+      "frame_bytes": 42,
+      "frame_sha256": "c83cd1e4a99917d7666e36ef08d65a54dc8b7db608beab72929a85c2c190f9bc",
+      "repeat_count": 2,
+      "stdin_sha256": "7e8df111d6752ff081c0bff1203019369cc6f30a03c2f30632886975a86ff298",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{}}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{}}\n",
+      "stdout_sha256": "d4181d4aca59e493ebdf3b228dd5370105056dff530b40599c7425f567848f8f",
+      "stderr_utf8": "",
+      "exit": 0,
+      "wire_frame": {
+        "prefix_hex": "7b226a736f6e727063223a22322e30222c226964223a322c226d6574686f64223a2270696e67227d0d0a",
+        "repeat_byte": 0,
+        "repeat_count": 0,
+        "suffix_hex": ""
+      },
+      "recover_after_frame": true
+    },
+    {
+      "id": "large-valid-json",
+      "frame_bytes": 2097153,
+      "frame_sha256": "744d9cb8d62f5966e7a83f456dc2a8561d85fedf121c069d39118effe1ceb295",
+      "repeat_count": 2,
+      "stdin_sha256": "231d626ca4c9b67ed0639bddc146562277934c702c5a5efd3131adc68d70e6ef",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"error\":{\"code\":-32601,\"message\":\"Method not found\"},\"id\":2,\"jsonrpc\":\"2.0\"}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{}}\n",
+      "stdout_sha256": "8f10108f26f4c02fa9a528509e7acf20dca6b01169cffb1030be3eb35a05a0f6",
+      "stderr_utf8": "",
+      "exit": 0,
+      "wire_frame": {
+        "prefix_hex": "7b226a736f6e727063223a22322e30222c226964223a322c226d6574686f64223a22",
+        "repeat_byte": 120,
+        "repeat_count": 2097116,
+        "suffix_hex": "227d0a"
+      },
+      "recover_after_frame": true
+    },
+    {
+      "id": "large-lossy-json",
+      "frame_bytes": 2097153,
+      "frame_sha256": "518e3c92b97e3fc2a064a02b8340111240e486a682c368b1b280527a2d71c0d2",
+      "repeat_count": 2,
+      "stdin_sha256": "5c746b509bc5bec9ac96cc68fab937c504d64ca2c9b2497261a1f9e420cd9b03",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"error\":{\"code\":-32601,\"message\":\"Method not found\"},\"id\":2,\"jsonrpc\":\"2.0\"}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{}}\n",
+      "stdout_sha256": "8f10108f26f4c02fa9a528509e7acf20dca6b01169cffb1030be3eb35a05a0f6",
+      "stderr_utf8": "",
+      "exit": 0,
+      "wire_frame": {
+        "prefix_hex": "7b226a736f6e727063223a22322e30222c226964223a322c226d6574686f64223a22",
+        "repeat_byte": 255,
+        "repeat_count": 2097116,
+        "suffix_hex": "227d0a"
+      },
+      "recover_after_frame": true
+    }
+  ]
+}

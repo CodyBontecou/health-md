@@ -32,7 +32,7 @@ def inventory(root):
     return result
 
 
-def transcript(binary, requests, environment, cwd, *, close_after_last_frame=False):
+def transcript(binary, requests, environment, cwd, *, close_after_last_frame=False, write_steps=None):
     child = subprocess.Popen([str(binary), '--json', 'mcp', 'serve-data'], cwd=cwd, env=environment,
                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                              start_new_session=True)
@@ -42,13 +42,14 @@ def transcript(binary, requests, environment, cwd, *, close_after_last_frame=Fal
         # The incumbent cancels outstanding work on EOF. Wait for each reply first.
         with selectors.DefaultSelector() as select:
             select.register(child.stdout, selectors.EVENT_READ)
-            frames = requests.splitlines(keepends=True)
-            for index, frame in enumerate(frames):
+            if write_steps is None:
+                frames = requests.splitlines(keepends=True)
+                write_steps = [(frame, not (close_after_last_frame and index == len(frames) - 1)
+                                and 'id' in json.loads(frame)) for index, frame in enumerate(frames)]
+            for frame, expects_response in write_steps:
                 child.stdin.write(frame)
                 child.stdin.flush()
-                if close_after_last_frame and index == len(frames) - 1:
-                    break
-                if 'id' not in json.loads(frame):
+                if not expects_response:
                     continue
                 start = len(output)
                 while b'\n' not in output[start:]:
@@ -77,6 +78,7 @@ def transcript(binary, requests, environment, cwd, *, close_after_last_frame=Fal
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--stdio-boundaries', action='store_true')
     parser.add_argument('--stdio-eof', action='store_true')
     parser.add_argument('--five-tool', action='store_true')
     parser.add_argument('--shared-reads', action='store_true')
@@ -116,7 +118,7 @@ def main():
     parser.add_argument('--simdjson-prefix', type=Path, required=True)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    if sum(bool(x) for x in [args.stdio_eof, args.five_tool, args.shared_reads, args.shared_records, args.metadata_session_rpc_ids, args.metadata_session, args.artifacts_all_pages, args.record_read_all_pages, args.records_all_pages, args.catalog_all_pages, args.artifact_read_cursor, args.artifacts_cursor, args.record_read_cursor, args.records_cursor, args.catalog_cursor_boundaries, args.catalog_cursor_controls, args.catalog_cursor, args.artifact_metadata_case, args.artifact_boundary_case, args.artifacts_case, args.artifacts_bulk_case, args.record_read_case, args.record_read_boundary_case, args.records_edge_case, args.records_expansion_case, args.records_case, args.records_failure_case, args.failure_case]) > 1:
+    if sum(bool(x) for x in [args.stdio_boundaries, args.stdio_eof, args.five_tool, args.shared_reads, args.shared_records, args.metadata_session_rpc_ids, args.metadata_session, args.artifacts_all_pages, args.record_read_all_pages, args.records_all_pages, args.catalog_all_pages, args.artifact_read_cursor, args.artifacts_cursor, args.record_read_cursor, args.records_cursor, args.catalog_cursor_boundaries, args.catalog_cursor_controls, args.catalog_cursor, args.artifact_metadata_case, args.artifact_boundary_case, args.artifacts_case, args.artifacts_bulk_case, args.record_read_case, args.record_read_boundary_case, args.records_edge_case, args.records_expansion_case, args.records_case, args.records_failure_case, args.failure_case]) > 1:
         parser.error('Choose one records or startup-failure profile.')
     if args.artifacts_cursor_admission_probe and args.failure_case != 'content-revision-missing':
         parser.error('--artifacts-cursor-admission-probe requires --failure-case content-revision-missing')
@@ -132,8 +134,9 @@ def main():
         parser.error('--hash-binding-probe requires --record-read-case steps-only')
     artifacts_cursor_profile = args.artifacts_cursor or args.artifacts_cursor_admission_probe
     records_cursor_profile = args.records_cursor or args.records_cursor_admission_probe
-    cursor_profile = args.catalog_cursor or args.catalog_cursor_controls or args.catalog_cursor_boundaries or records_cursor_profile or args.record_read_cursor or artifacts_cursor_profile or args.artifact_read_cursor or args.catalog_all_pages or args.records_all_pages or args.record_read_all_pages or args.artifacts_all_pages or args.metadata_session or args.metadata_session_rpc_ids or args.shared_records or args.shared_reads or args.five_tool or args.stdio_eof
-    operation = 'stdio-eof' if args.stdio_eof else 'five-tool' if args.five_tool else 'shared-reads' if args.shared_reads else 'shared-records' if args.shared_records else 'metadata-session-rpc-ids' if args.metadata_session_rpc_ids else 'metadata-session' if args.metadata_session else 'artifacts-all-pages' if args.artifacts_all_pages else 'record-read-all-pages' if args.record_read_all_pages else 'records-all-pages' if args.records_all_pages else 'catalog-all-pages' if args.catalog_all_pages else 'artifact-read-cursor' if args.artifact_read_cursor else 'artifacts-cursor' if artifacts_cursor_profile else 'record-read-cursor' if args.record_read_cursor else 'records-cursor' if records_cursor_profile else 'catalog-cursor-boundaries' if args.catalog_cursor_boundaries else 'catalog-cursor-controls' if args.catalog_cursor_controls else 'catalog-cursor' if args.catalog_cursor else 'artifacts-metadata' if args.artifact_metadata_case else 'artifacts-boundaries' if args.artifact_boundary_case else 'artifacts' if args.artifacts_case else 'artifacts-bulk' if args.artifacts_bulk_case else 'record-read-probe' if args.hash_binding_probe else 'record-read' if args.record_read_case else 'record-read-boundaries' if args.record_read_boundary_case else 'records-edges' if args.records_edge_case else 'records-expansion' if args.records_expansion_case else 'records' if args.records_case or args.records_failure_case else 'catalog'
+    stdio_controls = args.stdio_eof or args.stdio_boundaries
+    cursor_profile = args.catalog_cursor or args.catalog_cursor_controls or args.catalog_cursor_boundaries or records_cursor_profile or args.record_read_cursor or artifacts_cursor_profile or args.artifact_read_cursor or args.catalog_all_pages or args.records_all_pages or args.record_read_all_pages or args.artifacts_all_pages or args.metadata_session or args.metadata_session_rpc_ids or args.shared_records or args.shared_reads or args.five_tool or stdio_controls
+    operation = 'stdio-boundaries' if args.stdio_boundaries else 'stdio-eof' if args.stdio_eof else 'five-tool' if args.five_tool else 'shared-reads' if args.shared_reads else 'shared-records' if args.shared_records else 'metadata-session-rpc-ids' if args.metadata_session_rpc_ids else 'metadata-session' if args.metadata_session else 'artifacts-all-pages' if args.artifacts_all_pages else 'record-read-all-pages' if args.record_read_all_pages else 'records-all-pages' if args.records_all_pages else 'catalog-all-pages' if args.catalog_all_pages else 'artifact-read-cursor' if args.artifact_read_cursor else 'artifacts-cursor' if artifacts_cursor_profile else 'record-read-cursor' if args.record_read_cursor else 'records-cursor' if records_cursor_profile else 'catalog-cursor-boundaries' if args.catalog_cursor_boundaries else 'catalog-cursor-controls' if args.catalog_cursor_controls else 'catalog-cursor' if args.catalog_cursor else 'artifacts-metadata' if args.artifact_metadata_case else 'artifacts-boundaries' if args.artifact_boundary_case else 'artifacts' if args.artifacts_case else 'artifacts-bulk' if args.artifacts_bulk_case else 'record-read-probe' if args.hash_binding_probe else 'record-read' if args.record_read_case else 'record-read-boundaries' if args.record_read_boundary_case else 'records-edges' if args.records_edge_case else 'records-expansion' if args.records_expansion_case else 'records' if args.records_case or args.records_failure_case else 'catalog'
     if (platform.system(), platform.machine()) != ('Darwin', 'arm64'):
         parser.error('Only synthetic macOS arm64 closed rollback-journal scope is qualified here.')
     node = args.node_prefix.resolve() / 'bin/node'
@@ -156,7 +159,7 @@ def main():
         common = ROOT / common
     fixtures = ROOT / 'apps/cli/tests/typescript-host/agent-data/fixtures'
     assert sha(fixtures / 'catalog-rust-v1.json') == '3484a2288609ed7987c48fa7b1db6052c7e481d2e9cf9b117784a53bc6fe64ac'
-    base_case = 'initialize-eof' if args.stdio_eof else 'all-five-with-discovery' if args.five_tool else 'record-and-artifact-reads' if args.shared_reads else 'catalog-explicit-records' if args.shared_records else 'metadata-session-rpc-id-controls-after-ACA4' if args.metadata_session_rpc_ids else 'catalog-artifacts-shared-session-crossoperation-cursor' if args.metadata_session else 'full-artifacts-all-pages-3' if args.artifacts_all_pages else 'steps-only-record-read-all-pages-3-2' if args.record_read_all_pages else 'all-common-full-records-all-pages-2' if args.records_all_pages else 'full-catalog-all-pages-4' if args.catalog_all_pages else 'full-artifact-read-two-chunks-84-79' if args.artifact_read_cursor else 'full-artifacts-two-pages-3' if artifacts_cursor_profile else 'steps-only-record-read-two-chunks-3-2' if args.record_read_cursor else 'all-common-full-two-pages-2' if records_cursor_profile else 'catalog-cursor-boundaries-6' if args.catalog_cursor_boundaries else 'catalog-cursor-controls-44' if args.catalog_cursor_controls else 'full-catalog-two-pages-4' if args.catalog_cursor else args.artifact_metadata_case or args.artifact_boundary_case or args.artifacts_case or args.artifacts_bulk_case or args.record_read_case or args.record_read_boundary_case or args.records_edge_case or args.records_expansion_case or args.records_case or ('steps-only' if args.records_failure_case else 'full' if args.failure_case else args.case)
+    base_case = 'inclusive-limit' if args.stdio_boundaries else 'initialize-eof' if args.stdio_eof else 'all-five-with-discovery' if args.five_tool else 'record-and-artifact-reads' if args.shared_reads else 'catalog-explicit-records' if args.shared_records else 'metadata-session-rpc-id-controls-after-ACA4' if args.metadata_session_rpc_ids else 'catalog-artifacts-shared-session-crossoperation-cursor' if args.metadata_session else 'full-artifacts-all-pages-3' if args.artifacts_all_pages else 'steps-only-record-read-all-pages-3-2' if args.record_read_all_pages else 'all-common-full-records-all-pages-2' if args.records_all_pages else 'full-catalog-all-pages-4' if args.catalog_all_pages else 'full-artifact-read-two-chunks-84-79' if args.artifact_read_cursor else 'full-artifacts-two-pages-3' if artifacts_cursor_profile else 'steps-only-record-read-two-chunks-3-2' if args.record_read_cursor else 'all-common-full-two-pages-2' if records_cursor_profile else 'catalog-cursor-boundaries-6' if args.catalog_cursor_boundaries else 'catalog-cursor-controls-44' if args.catalog_cursor_controls else 'full-catalog-two-pages-4' if args.catalog_cursor else args.artifact_metadata_case or args.artifact_boundary_case or args.artifacts_case or args.artifacts_bulk_case or args.record_read_case or args.record_read_boundary_case or args.records_edge_case or args.records_expansion_case or args.records_case or ('steps-only' if args.records_failure_case else 'full' if args.failure_case else args.case)
     row = next(c for c in json.loads((fixtures / 'catalog-rust-v1.json').read_text())['cases'] if c['case_id'] == ('full' if cursor_profile or args.artifact_metadata_case or args.artifact_boundary_case or args.artifacts_case or args.artifacts_bulk_case or args.record_read_case or args.record_read_boundary_case or args.records_case or args.records_expansion_case or args.records_edge_case else base_case))
     if args.records_case:
         assert sha(fixtures / 'records-rust-v1.json') == '12ad67d6b81df5dc4273058fd6a799bf8f87c92ca087d077fefefe21085f02c8'
@@ -215,14 +218,31 @@ def main():
         assert sha(fixtures / 'record-read-cursor-rust-v1.json') == '9c68e9c91572b4627ce59e2a9039926668bca50c3241728a9300a57f2c2e2c86'
         row = dict(json.loads((fixtures / 'record-read-cursor-rust-v1.json').read_text())['actual'])
         row['requests_ndjson_utf8'] = row['initial_requests_ndjson_utf8'] + row['second_request_ndjson_utf8']
-    eof_cases = []
+    stdio_cases = []
     if args.stdio_eof:
         corpus = fixtures / 'stdio-eof-rust-v1.json'
         assert sha(corpus) == 'a088dff392ca741b0b529f5c2cd5c707396cab37a270825cadf39772b5e4e0d9'
-        eof_cases = json.loads(corpus.read_text())['cases']
-        assert [case['case_id'] for case in eof_cases] == ['initialize-eof', 'initialize-lf', 'ping-eof', 'ping-lf']
-        for case in eof_cases:
+        stdio_cases = json.loads(corpus.read_text())['cases']
+        assert [case['case_id'] for case in stdio_cases] == ['initialize-eof', 'initialize-lf', 'ping-eof', 'ping-lf']
+        for case in stdio_cases:
             assert case['stdin_hex'] == case['prefix_hex'] + case['tail_hex']
+    if args.stdio_boundaries:
+        corpus = fixtures / 'stdio-boundaries-rust-v1.json'
+        assert sha(corpus) == 'e8fc6922b18a4f532ab53466d3ceecf51f81eb95b5a483d5a8446b934317017d'
+        framing = json.loads(corpus.read_text())
+        stdio_cases = framing['cases']
+        assert len(stdio_cases) == 12 and framing['incumbent_fresh_processes'] == 24
+        initialize = bytes.fromhex(framing['prefix_hex'])
+        continuation = bytes.fromhex(framing['continuation_hex'])
+        for case in stdio_cases:
+            frame = case['wire_frame']
+            raw = bytes.fromhex(frame['prefix_hex']) + bytes([frame['repeat_byte']]) * frame['repeat_count'] + bytes.fromhex(frame['suffix_hex'])
+            assert len(raw) == case['frame_bytes'] and hashlib.sha256(raw).hexdigest() == case['frame_sha256']
+            case['case_id'] = case['id']
+            case['write_steps'] = [(initialize, True), (raw, case['recover_after_frame'])]
+            if case['recover_after_frame']:
+                case['write_steps'].append((continuation, True))
+            assert hashlib.sha256(b''.join(chunk for chunk, _ in case['write_steps'])).hexdigest() == case['stdin_sha256']
     if args.five_tool:
         corpus = fixtures / 'five-tool-session-rust-v1.json'
         assert sha(corpus) == '44bf96155ad35c1b3c18c0493f62c8251e34e79e8c46ccc97a125834012be619'
@@ -359,14 +379,14 @@ def main():
                 command += ['-DHEALTHMD_SYNTHETIC_RECORDS_CURSOR_ADMISSION_PROBE=1']
             if args.cursor_admission_probe:
                 command += ['-DHEALTHMD_SYNTHETIC_CURSOR_ADMISSION_PROBE=1']
-            if cursor_profile and not args.stdio_eof:
+            if cursor_profile and not stdio_controls:
                 command += ['-DHEALTHMD_SYNTHETIC_CURSOR_FIXED_KEY=1']
             if args.hash_binding_probe:
                 command += ['-DHEALTHMD_SYNTHETIC_HASH_BINDING_PROBE=1']
             run(command, 'compile')
             receipt['binary_sha256'] = sha(binary)
             receipt['bundle'] = json.loads((bundle / 'bundle-receipt.json').read_text())
-            for case in eof_cases or [row]:
+            for case in stdio_cases or [row]:
                 for repeat in range(2):
                     if args.failure_case:
                         child = subprocess.Popen([str(binary), '--json', 'mcp', 'serve-data'], cwd=output,
@@ -383,15 +403,19 @@ def main():
                                 if stream is not None:
                                     stream.close()
                     else:
-                        requests = bytes.fromhex(case['stdin_hex']) if args.stdio_eof else case['requests_ndjson_utf8'].encode()
+                        if args.stdio_boundaries:
+                            requests = b''.join(chunk for chunk, _ in case['write_steps'])
+                        else:
+                            requests = bytes.fromhex(case['stdin_hex']) if args.stdio_eof else case['requests_ndjson_utf8'].encode()
                         code, stdout, stderr = transcript(binary, requests, environment, output,
-                                                          close_after_last_frame=args.stdio_eof)
-                    name = f"{case['case_id']}-{repeat}" if args.stdio_eof else f'run-{repeat}'
+                                                          close_after_last_frame=args.stdio_eof,
+                                                          write_steps=case.get('write_steps'))
+                    name = f"{case['case_id']}-{repeat}" if stdio_controls else f'run-{repeat}'
                     (output / f'{name}.stdout').write_bytes(stdout)
                     (output / f'{name}.stderr').write_bytes(stderr)
                     check = {'kind': 'actual native SQLite MCP transcript', 'repeat': repeat, 'exit': code,
                              'stdout_sha256': hashlib.sha256(stdout).hexdigest(), 'stderr_bytes': len(stderr)}
-                    if args.stdio_eof:
+                    if stdio_controls:
                         check.update(case=case['case_id'], stdin_sha256=hashlib.sha256(requests).hexdigest())
                     receipt['checks'].append(check)
                     save()

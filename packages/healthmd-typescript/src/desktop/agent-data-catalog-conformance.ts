@@ -1,4 +1,5 @@
 import { dataCatalog } from '../generated/data-catalog.js';
+import { incumbentMaximumDecodedBytes } from './internal/mcp-frames.js';
 import { openAgentDataSession } from '../operations/agent-data-session.js';
 import { openAgentDataRecordsSession } from '../operations/agent-data-records-session.js';
 import type { NativeAgentDataRecordsSessionPort } from '../operations/agent-data-records-session.types.js';
@@ -218,6 +219,7 @@ export async function openAgentDataRecordsSessionConformance(
 /** Full five-operation router for the installed native host. */
 export async function openAgentDataSessionConformance(
   port: NativeAgentDataRecordsSessionPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort, productVersion: string,
+  framing: "private" | "incumbent" = "private",
 ): Promise<AgentDataCatalogConformanceSession> {
   const context = await openAgentDataSession(port, sha256, mac);
   const session = createSession(productVersion, 'catalog', (page, query, cursor, operation) => {
@@ -229,7 +231,7 @@ export async function openAgentDataSessionConformance(
       case 'record_read': return context.recordRead(request, string(field(query, 'record_id')) ?? '');
       case 'artifact_read': return context.artifactRead(request, string(field(query, 'artifact_id')) ?? '');
     }
-  }, true, 'all', 'all');
+  }, true, 'all', 'all', framing === 'incumbent' ? incumbentMaximumDecodedBytes : undefined);
   return { handle: session.handle, close: () => context.close() };
 }
 
@@ -255,11 +257,12 @@ function createSession(productVersion: string, fixedOperation: AgentDataOperatio
   cursors = false,
   allPages: 'catalog' | 'records' | 'record_read' | 'artifacts' | 'all' | false = false,
   routing: 'metadata' | 'records' | 'all' | false = false,
+  maximumFrameBytes = 1048576,
 ): AgentDataCatalogConformanceSession {
   const used = new Set<string>();
   return {
     async handle(frame) {
-      const parsed = await losslessJson.parse(frame, { maximumBytes: 1048576, yieldToHost: pause });
+      const parsed = await losslessJson.parse(frame, { maximumBytes: maximumFrameBytes, yieldToHost: pause });
       const error = (id: JsonValue, code: number, message: string) => bytes(object({ id, jsonrpc: text('2.0'), error: object({ code: number(code), message: text(message) }) }));
       const success = (id: JsonValue, result: JsonValue) => bytes(object({ id, jsonrpc: text('2.0'), result }));
       if (!parsed.ok) return error(nil, -32700, 'Parse error');
