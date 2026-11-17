@@ -11,6 +11,7 @@ const out = resolve(process.argv[2]), caseId = process.argv[3], operation = proc
 const failureCase = process.argv[5] ?? null;
 if (failureCase !== null && (operation !== 'records' || caseId !== 'steps-only' || !['payload-byte-flip', 'indexed-byte-count-plus-one', 'missing-json-pointer'].includes(failureCase))) throw Error('Unknown fixed records failure');
 const corpora = {
+ 'catalog-cursor': ['catalog-cursor-rust-v1.json', '4af163f264d609beb703c9b432e08e61a7d93cf57f6d537be456ae57ff66996c'],
  catalog: ['catalog-rust-v1.json', '3484a2288609ed7987c48fa7b1db6052c7e481d2e9cf9b117784a53bc6fe64ac'],
  records: ['records-rust-v1.json', '12ad67d6b81df5dc4273058fd6a799bf8f87c92ca087d077fefefe21085f02c8'],
  'records-expansion': ['records-expansion-rust-v1.json', 'ec30587537376dbe4d31c06170c704796feeaf6b287193659acf7b3d1b36ef85'],
@@ -28,7 +29,9 @@ const fixtureRoot = join(repository, 'apps/cli/tests/typescript-host/agent-data/
 const corpusBytes = readFileSync(join(fixtureRoot, corpora[operation][0]));
 const digest = value => createHash('sha256').update(value).digest('hex');
 if (digest(corpusBytes) !== corpora[operation][1]) throw Error('Immutable corpus changed');
-const row = JSON.parse(corpusBytes).cases.find(c => c.case_id === caseId);
+const cursorProfile = operation === 'catalog-cursor';
+const corpus = JSON.parse(corpusBytes);
+const row = cursorProfile ? (corpus.case_id === caseId ? corpus.actual : undefined) : corpus.cases.find(c => c.case_id === caseId);
 if (!row) throw Error('Unknown fixed case');
 const payloadReads = caseId === 'empty' || failureCase === 'payload-byte-flip' || failureCase === 'indexed-byte-count-plus-one' ? 0 : 1;
 const expansionReads = { 'all-common-full': [3, 7113], 'all-common-empty': [0, 0], 'snapshot-steps-full': [1, 459], 'snapshot-steps-empty': [0, 0], 'all-lossless-full': [4, 8014], 'all-lossless-empty': [0, 0] };
@@ -38,9 +41,9 @@ const artifactReads = artifactRead && ['read-full-known', 'known-page-2268'].inc
 const artifactAttempts = artifactReads + (artifactProfile && caseId === 'corrupt-default' ? 1 : 0);
 const recordRead = operation.startsWith('record-read');
 const recordDenied = caseId === 'empty' || caseId === 'steps-only-absent-id';
-const hashExpected = recordRead && !recordDenied && caseId !== 'steps-only-page-2048' ? 1 : 0;
-const [reads, verifiedBytes] = operation === 'catalog' ? [0, 0] : artifactProfile ? [artifactReads, artifactReads * 163] : recordRead ? recordDenied ? [0, 0] : [1, 163] : operation === 'records-edges' ? [1, row.setup.mutation.byte_count] : operation === 'records-expansion' ? expansionReads[caseId] ?? [] : [payloadReads, payloadReads * 163];
-const attempts = operation === 'catalog' ? 0 : artifactProfile ? artifactAttempts : recordRead ? reads : operation === 'records-expansion' || operation === 'records-edges' ? reads : caseId === 'empty' ? 0 : 1;
+const hashExpected = cursorProfile ? 2 : recordRead && !recordDenied && caseId !== 'steps-only-page-2048' ? 1 : 0;
+const [reads, verifiedBytes] = (operation === 'catalog' || cursorProfile) ? [0, 0] : artifactProfile ? [artifactReads, artifactReads * 163] : recordRead ? recordDenied ? [0, 0] : [1, 163] : operation === 'records-edges' ? [1, row.setup.mutation.byte_count] : operation === 'records-expansion' ? expansionReads[caseId] ?? [] : [payloadReads, payloadReads * 163];
+const attempts = (operation === 'catalog' || cursorProfile) ? 0 : artifactProfile ? artifactAttempts : recordRead ? reads : operation === 'records-expansion' || operation === 'records-edges' ? reads : caseId === 'empty' ? 0 : 1;
 if (reads === undefined) throw Error('Unknown expansion scenario');
 mkdirSync(out, { recursive: false, mode: 0o700 });
 const pkg = join(repository, 'packages/healthmd-typescript');
@@ -110,7 +113,7 @@ ${operation === 'record-read-probe' ? `
  if(probe.hashCreates!==3||probe.hashUpdates!==3||probe.hashFinishes!==1||probe.hashDiscards!==2||probe.hashLive!==0||probe.hashUpdatedBytes!=="4")throw Error("native hash binding lifecycle mismatch");
 ` : ''}
  const hashBaseline=native.stats();
- const session=await modules["desktop/agent-data-catalog-conformance.js"].${artifactProfile ? artifactRead ? 'openAgentDataArtifactReadConformance' : 'openAgentDataArtifactsConformance' : recordRead ? 'openAgentDataRecordReadConformance' : operation !== 'catalog' ? 'openAgentDataRecordsConformance' : 'openAgentDataCatalogConformance'}(native,${recordRead ? 'native.sha256,' : ''}${JSON.stringify(version)});
+ const session=await modules["desktop/agent-data-catalog-conformance.js"].${cursorProfile ? 'openAgentDataCatalogCursorConformance' : artifactProfile ? artifactRead ? 'openAgentDataArtifactReadConformance' : 'openAgentDataArtifactsConformance' : recordRead ? 'openAgentDataRecordReadConformance' : operation !== 'catalog' ? 'openAgentDataRecordsConformance' : 'openAgentDataCatalogConformance'}(native,${cursorProfile ? 'native.sha256,native.cursorMac,' : recordRead ? 'native.sha256,' : ''}${JSON.stringify(version)});
  let pending=Buffer.alloc(0);
  for await(const chunk of process.stdin){
   pending=Buffer.concat([pending,chunk]);
@@ -124,10 +127,12 @@ ${operation === 'record-read-probe' ? `
   if(pending.length>1048576)throw Error("private frame bound");
  }
  if(pending.length!==0)throw Error("private framing scope");
+ if(session.close)await session.close();
  const stats=native.stats();
- if(stats.grantReads!==1||stats.databaseOpens!==1||stats.snapshotCalls!==2||stats.metadataLoads!==2)throw Error("native traversal proof failed");
-${operation !== 'catalog' ? `if(stats.payloadReadAttempts!==${attempts}||stats.verifiedPayloadReads!==${reads}||stats.verifiedPayloadBytes!==${verifiedBytes})throw Error("native payload traversal proof failed");` : 'if(stats.payloadReadAttempts!==0||stats.verifiedPayloadReads!==0||stats.verifiedPayloadBytes!==0)throw Error("metadata unexpectedly read payload");'}
-if(stats.hashCreates-hashBaseline.hashCreates!==${hashExpected}||stats.hashUpdates-hashBaseline.hashUpdates!==${hashExpected}||stats.hashFinishes-hashBaseline.hashFinishes!==${hashExpected}||stats.hashDiscards-hashBaseline.hashDiscards!==0||stats.hashLive!==0||BigInt(stats.hashUpdatedBytes)-BigInt(hashBaseline.hashUpdatedBytes)!==${hashExpected*5}n)throw Error("native canonical-value hash traversal proof failed");
+${cursorProfile ? 'if(stats.cursorCreates!==1||stats.cursorSigns!==1||stats.cursorVerifies!==1||stats.cursorCloses!==1||stats.cursorLive!==0||stats.cursorRandomFills!==0||stats.cursorSignedBytes!=="195"||stats.cursorVerifiedBytes!=="195")throw Error("native cursor traversal proof failed");' : ''}
+ if(stats.grantReads!==1||stats.databaseOpens!==1||stats.snapshotCalls!==${cursorProfile ? 3 : 2}||stats.metadataLoads!==${cursorProfile ? 3 : 2})throw Error("native traversal proof failed");
+${operation !== 'catalog' && !cursorProfile ? `if(stats.payloadReadAttempts!==${attempts}||stats.verifiedPayloadReads!==${reads}||stats.verifiedPayloadBytes!==${verifiedBytes})throw Error("native payload traversal proof failed");` : 'if(stats.payloadReadAttempts!==0||stats.verifiedPayloadReads!==0||stats.verifiedPayloadBytes!==0)throw Error("metadata unexpectedly read payload");'}
+if(stats.hashCreates-hashBaseline.hashCreates!==${hashExpected}||stats.hashUpdates-hashBaseline.hashUpdates!==${hashExpected}||stats.hashFinishes-hashBaseline.hashFinishes!==${hashExpected}||stats.hashDiscards-hashBaseline.hashDiscards!==0||stats.hashLive!==0||BigInt(stats.hashUpdatedBytes)-BigInt(hashBaseline.hashUpdatedBytes)!==${cursorProfile ? 288 : hashExpected*5}n)throw Error("native canonical-value hash traversal proof failed");
 })().catch(failure=>{
  const kind=modules["operations/agent-data-catalog.js"].AgentDataCatalogFailure;
  const message=failure instanceof kind && failure.phase==="open" ? "healthmd: "+failure.message : "healthmd: synthetic catalog qualification failed";
@@ -140,11 +145,11 @@ const store = join(out, 'store'); mkdirSync(store, { mode: 0o700 });
 const databasePath = join(store, 'store.sqlite'), grantPath = join(store, 'grant.json');
 writeFileSync(databasePath, db, { flag: 'wx', mode: 0o600 });
 let grantJson = operation !== 'catalog' ? row.grant_json_utf8 : row.grant_utf8;
-if (operation === 'records-edges' || operation === 'artifacts-metadata') {
+if (cursorProfile || operation === 'records-edges' || operation === 'artifacts-metadata') {
  const original = readFileSync(join(fixtureRoot, 'catalog-rust-v1.json'));
  if (sha(original) !== corpora.catalog[1]) throw Error('Immutable grant source changed');
  grantJson = JSON.parse(original).cases.find(c => c.case_id === 'full').grant_utf8;
- if (sha(grantJson) !== row.setup.base_grant_sha256) throw Error('Original grant differs');
+ if (!cursorProfile && sha(grantJson) !== row.setup.base_grant_sha256) throw Error('Original grant differs');
 }
 writeFileSync(grantPath, grantJson, { flag: 'wx', mode: 0o600 });
 function literal(value) {
@@ -156,5 +161,5 @@ const header = '#pragma once\n#include <string_view>\ninline constexpr std::stri
 mkdirSync(join(out, 'include'));
 writeFileSync(join(out, 'include/agent-data-catalog-bundle.h'), header);
 writeFileSync(join(out, 'closed-program.cjs'), bootstrap);
-writeFileSync(join(out, 'bundle-receipt.json'), JSON.stringify({ case_id: caseId, operation, failure_case: failureCase, traversal: { attempts, reads, verifiedBytes, hashExpected, hashBytes: hashExpected * 5 }, tarball_sha256: sha(readFileSync(tarball)), installed_entry: entry, product_version: version, module_ids: [...modules.keys()], bootstrap_sha256: sha(bootstrap), header_sha256: sha(header), database_sha256: sha(db), grant_sha256: sha(grantJson) }, null, 2) + '\n');
+writeFileSync(join(out, 'bundle-receipt.json'), JSON.stringify({ case_id: caseId, operation, failure_case: failureCase, traversal: { attempts, reads, verifiedBytes, hashExpected, hashBytes: cursorProfile ? 288 : hashExpected * 5 }, tarball_sha256: sha(readFileSync(tarball)), installed_entry: entry, product_version: version, module_ids: [...modules.keys()], bootstrap_sha256: sha(bootstrap), header_sha256: sha(header), database_sha256: sha(db), grant_sha256: sha(grantJson) }, null, 2) + '\n');
 console.log('Prepared installed Agent Data closure:', modules.size, 'modules');

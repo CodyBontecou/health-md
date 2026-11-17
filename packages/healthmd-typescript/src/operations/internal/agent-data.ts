@@ -274,40 +274,48 @@ export async function openAgentDataGrant(port: Pick<NativeAgentDataCatalogPort, 
   return grant;
 }
 
+/** Copies and validates exact page bounds before any native await. */
+export function copyCatalogPage(page: AgentDataCatalogPage): AgentDataCatalogPage {
+  let maxItems: number, maxBytes: number, offset: bigint;
+  try {
+    const p = nativeObject(page, ['maxItems', 'maxBytes', 'offset']);
+    if (typeof p.maxItems !== 'number' || !Number.isInteger(p.maxItems) || p.maxItems < 1 || p.maxItems > 1000 ||
+    typeof p.maxBytes !== 'number' || !Number.isInteger(p.maxBytes) || p.maxBytes < 1 || p.maxBytes > 1048576 ||
+    typeof p.offset !== 'bigint' || p.offset < 0n || p.offset > 18446744073709551615n) return bad();
+    maxItems = p.maxItems; maxBytes = p.maxBytes; offset = p.offset;
+  } catch { return queryFailure('query_arguments', 'invalid agent data page bounds'); }
+  return { maxItems, maxBytes, offset };
+}
+export async function catalogFromSnapshot(grant: Grant, current: Snapshot, page: AgentDataCatalogPage): Promise<AgentDataCatalogPageResult> {
+  const { maxItems, maxBytes, offset } = copyCatalogPage(page);
+  const values = aggregate(current.records, grant);
+  if (offset > BigInt(values.length)) return queryFailure('healthmd_agent_cursor_invalid', 'The Agent Data cursor is invalid.');
+  const items: JsonValue[] = [];
+  let total = 0;
+  for (let i = Number(offset); i < values.length && items.length < maxItems; i++) {
+    const value = values[i]!;
+    let length = 0;
+    await losslessJson.writeCanonical(value, { async write(bytes) { length += bytes.length; } }, pause);
+    if (length > maxBytes) return queryFailure('healthmd_agent_page_too_small', 'The requested Agent Data page is too small for one catalog item.');
+    if (items.length && total + length > maxBytes) break;
+    total += length; items.push(value);
+  }
+  const next = offset + BigInt(items.length);
+  return { indexRevision: current.revision, items, nextOffset: next < BigInt(values.length) ? next : null };
+}
 export async function openAgentDataCatalog(port: NativeAgentDataCatalogPort): Promise<AgentDataCatalogContext> {
   const grant = await openAgentDataGrant(port);
   await loadSnapshot(port, 'open');
   return {
     async catalog(page: AgentDataCatalogPage): Promise<AgentDataCatalogPageResult> {
-      // Snapshot the typed page before awaiting native work. A cursor is authenticated
-      // by the native caller; this operation independently validates its exact offset.
-      let maxItems: number, maxBytes: number, offset: bigint;
-      try {
-        const p = nativeObject(page, ['maxItems', 'maxBytes', 'offset']);
-        if (typeof p.maxItems !== 'number' || !Number.isInteger(p.maxItems) || p.maxItems < 1 || p.maxItems > 1000 ||
-            typeof p.maxBytes !== 'number' || !Number.isInteger(p.maxBytes) || p.maxBytes < 1 || p.maxBytes > 1048576 ||
-            typeof p.offset !== 'bigint' || p.offset < 0n || p.offset > 18446744073709551615n) return bad();
-        maxItems = p.maxItems; maxBytes = p.maxBytes; offset = p.offset;
-      } catch { return queryFailure('query_arguments', 'invalid agent data page bounds'); }
+      const owned = copyCatalogPage(page);
       const current = await loadSnapshot(port, 'query');
-      const values = aggregate(current.records, grant);
-      if (offset > BigInt(values.length)) return queryFailure('healthmd_agent_cursor_invalid', 'The Agent Data cursor is invalid.');
-      const items: JsonValue[] = [];
-      let total = 0;
-      for (let i = Number(offset); i < values.length && items.length < maxItems; i++) {
-        const value = values[i]!;
-        let length = 0;
-        await losslessJson.writeCanonical(value, { async write(bytes) { length += bytes.length; } }, pause);
-        if (length > maxBytes) return queryFailure('healthmd_agent_page_too_small', 'The requested Agent Data page is too small for one catalog item.');
-        if (items.length && total + length > maxBytes) break;
-        total += length; items.push(value);
-      }
-      const next = offset + BigInt(items.length);
-      return { indexRevision: current.revision, items, nextOffset: next < BigInt(values.length) ? next : null };
+      return catalogFromSnapshot(grant, current, owned);
     },
   };
 }
 
+export { loadSnapshot as loadCatalogSnapshot };
 // Internal shared seams for stored records. These are not package export paths.
 export { nativeObject, nativeArray, scalar, nullableScalar, parse, snapshot, allowed, selection, identifiers, interval, fields, text, strings, integer, nativeFailure, indexFailure };
 export type { Grant, Scope, RecordScope, Snapshot };

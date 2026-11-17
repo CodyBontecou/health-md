@@ -5,6 +5,7 @@
 #endif
 #include "agent-data-sqlite.h"
 #include "agent-data-value-sha256.h"
+#include "agent-data-cursor-mac.h"
 #include "agent-data-catalog-bundle.h"
 #include <node.h>
 #include <node_version.h>
@@ -35,14 +36,19 @@ struct HashToken {
  v8::Global<v8::Object> token;
  ValueSha256Capability capability;
 };
+struct CursorToken { v8::Global<v8::Object> token; CursorMacCapability capability; };
 struct NativeState {
  std::unique_ptr<AgentDataSqliteCatalog> store;
+ bool grant_ready=false, catalog_ready=false;
  std::vector<PayloadToken> payload_tokens;
  NativeValueSha256Session hashes;
+ NativeCursorMacSession cursors;
+ std::vector<CursorToken> cursor_tokens;
  std::vector<HashToken> hash_tokens;
 #if defined(HEALTHMD_SYNTHETIC_HASH_BINDING_PROBE)
  bool fail_next_hash_finish=false;
 #endif
+ bool cursorReady() const noexcept { return grant_ready&&catalog_ready; }
  AgentDataSqliteCatalog& get(){
   if(!store)store=std::make_unique<AgentDataSqliteCatalog>(std::string(healthmd_agent_data_database_path),std::string(healthmd_agent_data_grant_path));
   return *store;
@@ -86,16 +92,19 @@ void LoadGrant(const v8::FunctionCallbackInfo<v8::Value>& args){
  auto* isolate=args.GetIsolate();
  try{
   auto* state=State(args);if(!state){Throw(isolate);return;}
+  state->grant_ready=false;
   const auto result=state->get().loadGrant();const auto context=isolate->GetCurrentContext();auto reply=v8::Object::New(isolate);bool okay;
   if(const auto* error=std::get_if<AgentDataStoreError>(&result))okay=Failure(context,reply,*error);
   else okay=PutText(context,reply,"status","success")&&PutText(context,reply,"grantJson",std::get<std::string>(result));
-  if(!okay){Throw(isolate);return;}args.GetReturnValue().Set(reply);
+  if(!okay){Throw(isolate);return;}state->grant_ready=std::holds_alternative<std::string>(result);args.GetReturnValue().Set(reply);
  }catch(...){Throw(isolate);}
 }
+void CursorCreate(const v8::FunctionCallbackInfo<v8::Value>& args);
 void LoadSnapshot(const v8::FunctionCallbackInfo<v8::Value>& args){
  auto* isolate=args.GetIsolate();
  try{
   auto* state=State(args);if(!state){Throw(isolate);return;}
+  state->catalog_ready=false;
   const auto result=state->get().loadSnapshot();const auto context=isolate->GetCurrentContext();auto reply=v8::Object::New(isolate);
   if(const auto* error=std::get_if<AgentDataStoreError>(&result)){
    if(!Failure(context,reply,*error)){Throw(isolate);return;}
@@ -112,6 +121,16 @@ void LoadSnapshot(const v8::FunctionCallbackInfo<v8::Value>& args){
    }
    if(!Put(context,reply,"records",rows)){Throw(isolate);return;}
   }
+  state->catalog_ready=std::holds_alternative<AgentDataCatalogSnapshot>(result);
+#if defined(HEALTHMD_SYNTHETIC_CURSOR_ADMISSION_PROBE)
+  if(state->catalog_ready||!state->grant_ready||state->get().stats().metadata_loads==0){Throw(isolate);return;}
+  v8::Local<v8::Function> probe;
+  if(!v8::Function::New(context,CursorCreate,v8::External::New(isolate,state)).ToLocal(&probe)){Throw(isolate);return;}
+  v8::TryCatch rejected(isolate);
+  auto outcome=probe->Call(context,v8::Undefined(isolate),0,nullptr);
+  if(!outcome.IsEmpty()||!rejected.HasCaught()||state->cursors.stats().creates!=0){Throw(isolate);return;}
+  rejected.Reset();
+#endif
   args.GetReturnValue().Set(reply);
  }catch(...){Throw(isolate);}
 }
@@ -280,6 +299,70 @@ void HashFailNextFinish(const v8::FunctionCallbackInfo<v8::Value>& args){
  state->fail_next_hash_finish=true;
 }
 #endif
+// Copy exact Uint8Array views before native work; reject shared/detached backing.
+bool CursorBytes(v8::Local<v8::Value> value,std::vector<std::uint8_t>& owned){
+ if(!value->IsUint8Array())return false;
+ auto view=value.As<v8::Uint8Array>();auto buffer=view->Buffer();
+ if(buffer->IsSharedArrayBuffer()||buffer->WasDetached())return false;
+ const auto backing=buffer->GetBackingStore();const auto length=view->ByteLength(),offset=view->ByteOffset();
+ if(offset>backing->ByteLength()||length>backing->ByteLength()-offset)return false;
+ owned.resize(length);if(length)std::memcpy(owned.data(),static_cast<const std::uint8_t*>(backing->Data())+offset,length);
+ return true;
+}
+std::size_t CursorIndex(NativeState* state,v8::Isolate* isolate,v8::Local<v8::Value> value){
+ if(value->IsObject())for(std::size_t at=0;at<state->cursor_tokens.size();++at)if(state->cursor_tokens[at].token.Get(isolate)->StrictEquals(value))return at;
+ return state->cursor_tokens.size();
+}
+void CursorCreate(const v8::FunctionCallbackInfo<v8::Value>& args){
+ auto* isolate=args.GetIsolate();
+ try{
+  auto* state=State(args);
+  if(!state||!state->cursorReady()){Throw(isolate);return;}
+  const auto result=state->cursors.create();
+  if(!std::holds_alternative<CursorMacCapability>(result)){Throw(isolate);return;}
+  const auto cap=std::get<CursorMacCapability>(result);
+  struct Pending{NativeState* state;CursorMacCapability cap;bool committed=false;~Pending(){if(!committed)state->cursors.close(cap);}} pending{state,cap};
+  auto token=v8::Object::New(isolate);
+  if(!token->SetIntegrityLevel(isolate->GetCurrentContext(),v8::IntegrityLevel::kFrozen).FromMaybe(false)){Throw(isolate);return;}
+  state->cursor_tokens.push_back({v8::Global<v8::Object>(isolate,token),cap});pending.committed=true;args.GetReturnValue().Set(token);
+ }catch(...){Throw(isolate);}
+}
+void CursorSign(const v8::FunctionCallbackInfo<v8::Value>& args){
+ auto* isolate=args.GetIsolate();
+ try{
+  if(args.Length()!=2||!args.Data()->IsExternal()){Throw(isolate);return;}
+  auto* state=static_cast<NativeState*>(args.Data().As<v8::External>()->Value());const auto at=CursorIndex(state,isolate,args[0]);
+  std::vector<std::uint8_t> message;
+  if(at==state->cursor_tokens.size()||!CursorBytes(args[1],message)){Throw(isolate);return;}
+  const auto result=state->cursors.sign(state->cursor_tokens[at].capability,message);
+  if(!std::holds_alternative<std::array<std::uint8_t,32>>(result)){Throw(isolate);return;}
+  const auto& signature=std::get<std::array<std::uint8_t,32>>(result);
+  auto buffer=v8::ArrayBuffer::New(isolate,signature.size());
+  std::memcpy(buffer->GetBackingStore()->Data(),signature.data(),signature.size());
+  args.GetReturnValue().Set(v8::Uint8Array::New(buffer,0,signature.size()));
+ }catch(...){Throw(isolate);}
+}
+void CursorVerify(const v8::FunctionCallbackInfo<v8::Value>& args){
+ auto* isolate=args.GetIsolate();
+ try{
+  if(args.Length()!=3||!args.Data()->IsExternal()){Throw(isolate);return;}
+  auto* state=static_cast<NativeState*>(args.Data().As<v8::External>()->Value());const auto at=CursorIndex(state,isolate,args[0]);
+  std::vector<std::uint8_t> message,signature;
+  if(at==state->cursor_tokens.size()||!CursorBytes(args[1],message)||!CursorBytes(args[2],signature)){Throw(isolate);return;}
+  const auto result=state->cursors.verify(state->cursor_tokens[at].capability,message,signature);
+  if(!std::holds_alternative<bool>(result)){Throw(isolate);return;}
+  args.GetReturnValue().Set(v8::Boolean::New(isolate,std::get<bool>(result)));
+ }catch(...){Throw(isolate);}
+}
+void CursorClose(const v8::FunctionCallbackInfo<v8::Value>& args){
+ auto* isolate=args.GetIsolate();
+ try{
+  if(args.Length()!=1||!args.Data()->IsExternal()){Throw(isolate);return;}
+  auto* state=static_cast<NativeState*>(args.Data().As<v8::External>()->Value());const auto at=CursorIndex(state,isolate,args[0]);
+  if(at==state->cursor_tokens.size()||!state->cursors.close(state->cursor_tokens[at].capability)){Throw(isolate);return;}
+  state->cursor_tokens.erase(state->cursor_tokens.begin()+static_cast<std::ptrdiff_t>(at));args.GetReturnValue().Set(v8::Undefined(isolate));
+ }catch(...){Throw(isolate);}
+}
 void Stats(const v8::FunctionCallbackInfo<v8::Value>& args){
  auto* isolate=args.GetIsolate();
  try{
@@ -294,6 +377,11 @@ void Stats(const v8::FunctionCallbackInfo<v8::Value>& args){
   const std::uint64_t hash_values[]={hash.creates,hash.updates,hash.finishes,hash.discards,hash.live};
   for(unsigned i=0;i<5;++i)if(hash_values[i]>9007199254740991ULL||!Put(c,reply,hash_names[i],v8::Number::New(isolate,static_cast<double>(hash_values[i])))){Throw(isolate);return;}
   if(!PutText(c,reply,"hashUpdatedBytes",std::to_string(hash.updated_bytes))){Throw(isolate);return;}
+  const auto cursor=state->cursors.stats();
+  const char* cursor_names[]={"cursorCreates","cursorSigns","cursorVerifies","cursorCloses","cursorLive","cursorRandomFills"};
+  const std::uint64_t cursor_values[]={cursor.creates,cursor.signs,cursor.verifies,cursor.closes,cursor.live,cursor.random_fills};
+  for(unsigned i=0;i<6;++i)if(cursor_values[i]>9007199254740991ULL||!Put(c,reply,cursor_names[i],v8::Number::New(isolate,static_cast<double>(cursor_values[i])))){Throw(isolate);return;}
+  if(!PutText(c,reply,"cursorSignedBytes",std::to_string(cursor.signed_bytes))||!PutText(c,reply,"cursorVerifiedBytes",std::to_string(cursor.verified_bytes))){Throw(isolate);return;}
   args.GetReturnValue().Set(reply);
  }catch(...){Throw(isolate);}
 }
@@ -311,6 +399,11 @@ bool InstallNative(v8::Local<v8::Context> context,NativeState* state){
  if(!v8::Function::New(context,HashFailNextFinish,v8::External::New(isolate,state)).ToLocal(&fail_finish)||!Put(context,hash,"failNextFinish",fail_finish))return false;
 #endif
  if(!hash->SetIntegrityLevel(context,v8::IntegrityLevel::kFrozen).FromMaybe(false)||!Put(context,object,"sha256",hash))return false;
+ auto mac=v8::Object::New(isolate);
+ const char* mac_names[]={"create","sign","verify","close"};
+ const v8::FunctionCallback mac_callbacks[]={CursorCreate,CursorSign,CursorVerify,CursorClose};
+ for(unsigned i=0;i<4;++i){v8::Local<v8::Function> f;if(!v8::Function::New(context,mac_callbacks[i],v8::External::New(isolate,state)).ToLocal(&f)||!Put(context,mac,mac_names[i],f))return false;}
+ if(!mac->SetIntegrityLevel(context,v8::IntegrityLevel::kFrozen).FromMaybe(false)||!Put(context,object,"cursorMac",mac))return false;
  return object->SetIntegrityLevel(context,v8::IntegrityLevel::kFrozen).FromMaybe(false)&&
   context->Global()->DefineOwnProperty(context,v8::String::NewFromUtf8Literal(isolate,"__healthmdAgentDataNative"),object,static_cast<v8::PropertyAttribute>(v8::ReadOnly|v8::DontDelete)).FromMaybe(false);
 }
@@ -432,7 +525,7 @@ int RunNode(const std::vector<std::string>& application_arguments, NativeState* 
       v8::Context::Scope context_scope(setup->context());
       struct TokenLifetime {
         NativeState* state;
-        ~TokenLifetime(){state->payload_tokens.clear();state->hash_tokens.clear();state->hashes.close();}
+        ~TokenLifetime(){state->payload_tokens.clear();state->hash_tokens.clear();state->hashes.close();state->cursor_tokens.clear();state->cursors.closeAll();}
       } token_lifetime{state}; // Reset persistent V8 identities before isolate teardown.
       node::SetProcessExitHandler(setup->env(), [&](node::Environment* env, int code) {
         explicit_exit = true;

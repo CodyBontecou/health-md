@@ -4,30 +4,12 @@ import { losslessJson } from '../encoding/json.js';
 import { openAgentDataGrant, allowed, nativeObject, scalar, AgentDataCatalogFailure } from './internal/agent-data.js';
 import { loadRecordsSnapshot, readRecordValue } from './internal/records.js';
 import type { NativeAgentDataRecordsPort } from './agent-data-records.types.js';
+import { valueDigest } from './internal/value-digest.js';
 import type { AgentDataRecordReadContext, NativeValueSha256Port } from './agent-data-record-read.types.js';
 const pause = async (): Promise<void> => {};
 const fail = (code: string, message = 'The Agent Data store could not complete the bounded read.'): never => { throw new AgentDataCatalogFailure(code, message, 'query'); };
 const text = (value: string): JsonValue => ({ kind: 'string', value });
 const number = (value: bigint | number): JsonValue => ({ kind: 'number', lexeme: String(value) });
-async function valueDigest(value: JsonValue, sha: NativeValueSha256Port): Promise<string> {
-  let handle: unknown, created = false, finished = false;
-  try {
-    handle = await sha.create(); created = true;
-    if (handle === null || typeof handle !== 'object') return fail('healthmd_agent_query_failed');
-    await losslessJson.writeCanonical(value, {
-      async write(bytes) {
-        for (let at = 0; at < bytes.length; at += 65536) await sha.update(handle, new Uint8Array(bytes.subarray(at, at + 65536)));
-      },
-    }, pause);
-    const digest = await sha.finish(handle);
-    if (typeof digest !== 'string' || !/^[0-9a-f]{64}$/.test(digest)) return fail('healthmd_agent_query_failed');
-    finished = true;
-    return digest;
-  } catch { return fail('healthmd_agent_query_failed'); }
-  finally {
-    if (created && !finished) { try { await sha.discard(handle); } catch { /* Preserve the primary fixed failure. */ } }
-  }
-}
 /** Native-only verified source projection with a separately owned standard SHA-256 port. */
 export async function openAgentDataRecordRead(source: NativeAgentDataRecordsPort, sha256: NativeValueSha256Port): Promise<AgentDataRecordReadContext> {
   const grant = await openAgentDataGrant(source);

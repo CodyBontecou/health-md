@@ -1,6 +1,6 @@
 /** Private compiled-host qualification profile. Ordinary CLI serving stays incumbent.
- * This profile admits catalog single-page/no-UI calls; other tools, UI, all_pages
- * and cursor crypto require their own integration gates before product serving.
+ * Named profiles admit separately qualified operations without UI. The cursor
+ * profile admits catalog paging only; all_pages and full product serving remain gated.
  */
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
@@ -12,6 +12,8 @@ import { openAgentDataRecords } from '../operations/agent-data-records.js';
 import type { NativeAgentDataRecordsPort } from '../operations/agent-data-records.types.js';
 import { openAgentDataRecordRead } from '../operations/agent-data-record-read.js';
 import type { NativeValueSha256Port } from '../operations/agent-data-record-read.types.js';
+import { openAgentDataCatalogCursor } from '../operations/agent-data-cursor.js';
+import type { NativeCursorMacPort } from '../operations/agent-data-cursor.types.js';
 import { openAgentDataArtifacts } from '../operations/agent-data-artifacts.js';
 import type { NativeAgentDataArtifactsPort } from '../operations/agent-data-artifacts.types.js';
 const pause = async (): Promise<void> => {};
@@ -54,7 +56,7 @@ export class AgentDataConformanceScope extends Error {
 }
 const instructions = 'Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.';
 const protocols = ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'];
-export interface AgentDataCatalogConformanceSession { handle(frame: Uint8Array): Promise<Uint8Array | undefined>; }
+export interface AgentDataCatalogConformanceSession { handle(frame: Uint8Array): Promise<Uint8Array | undefined>; close?(): Promise<void>; }
 /** Uses the real shared grant/catalog operation; never accepts prefiltered results. */
 export async function openAgentDataCatalogConformance(
   port: NativeAgentDataCatalogPort, productVersion: string,
@@ -83,8 +85,18 @@ export async function openAgentDataArtifactReadConformance(port: NativeAgentData
   const context = await openAgentDataArtifacts(port);
   return createSession(productVersion, 'artifact_read', (page, query) => context.artifactRead(page, string(field(query, 'artifact_id')) ?? ''));
 }
+/** First signed-cursor profile: catalog only; other cursor operations remain gated. */
+export async function openAgentDataCatalogCursorConformance(
+  port: NativeAgentDataCatalogPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort, productVersion: string,
+): Promise<AgentDataCatalogConformanceSession> {
+  const context = await openAgentDataCatalogCursor(port, sha256, mac);
+  const session = createSession(productVersion, 'catalog', (page, _query, cursor) =>
+    context.catalog({ maxItems: page.maxItems, maxBytes: page.maxBytes, cursor }), true);
+  return { handle: session.handle, close: () => context.close() };
+}
 function createSession(productVersion: string, operation: 'catalog' | 'records' | 'record_read' | 'artifacts' | 'artifact_read',
-  run: (page: AgentDataCatalogPage, query: JsonValue) => Promise<AgentDataCatalogPageResult>,
+  run: (page: AgentDataCatalogPage, query: JsonValue, cursor: string | null) => Promise<AgentDataCatalogPageResult & { readonly nextCursor?: string | null }>,
+  cursors = false,
 ): AgentDataCatalogConformanceSession {
   const used = new Set<string>();
   return {
@@ -133,6 +145,7 @@ function createSession(productVersion: string, operation: 'catalog' | 'records' 
       if (all !== undefined && all.kind !== 'boolean') return error(id, -32602, 'Invalid tool arguments');
       if (all?.kind === 'boolean' && all.value) throw new AgentDataConformanceScope();
       let maxItems = 250, maxBytes = 262144;
+      let requestedCursor: string | null = null;
       const page = field(args, 'page');
       if (page !== undefined) {
         if (!keys(page, ['max_items', 'max_bytes', 'cursor'])) return error(id, -32602, 'Invalid tool arguments');
@@ -142,15 +155,16 @@ function createSession(productVersion: string, operation: 'catalog' | 'records' 
         const cursor = field(page, 'cursor');
         if (cursor !== undefined && cursor.kind !== 'null') {
           if (cursor.kind !== 'string' || (encodeUtf8(cursor.value)?.length ?? Infinity) > 8192) return error(id, -32602, 'Invalid tool arguments');
-          throw new AgentDataConformanceScope();
+          if (!cursors) throw new AgentDataConformanceScope();
+          requestedCursor = cursor.value;
         }
       }
       try {
         const query: JsonValue = args.kind === 'object' ? { kind: 'object', entries: args.entries.filter(entry => queryKeys.includes(entry.key)) } : object({});
-        const result = await run({ maxItems, maxBytes, offset: 0n }, query);
-        if (result.nextOffset !== null) throw new AgentDataConformanceScope();
+        const result = await run({ maxItems, maxBytes, offset: 0n }, query, requestedCursor);
+        if (result.nextOffset !== null && (!cursors || typeof result.nextCursor !== 'string')) throw new AgentDataConformanceScope();
         const payload = object({ schema: text('healthmd.agent_query_response'), schema_version: number(1),
-          operation: text(operation), items: { kind: 'array', items: result.items }, next_cursor: nil,
+          operation: text(operation), items: { kind: 'array', items: result.items }, next_cursor: cursors && result.nextCursor != null ? text(result.nextCursor) : nil,
           receipt: object({ index_revision: text(result.indexRevision), policy_enforced: { kind: 'boolean', value: true },
             returned_items: number(result.items.length), source_kind: text('database') }) });
         return success(id, object({ content: { kind: 'array', items: [object({ type: text('text'), text: text(await jsonText(payload)) })] }, isError: { kind: 'boolean', value: false } }));
