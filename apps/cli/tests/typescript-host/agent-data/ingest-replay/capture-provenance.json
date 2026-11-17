@@ -1,0 +1,18 @@
+{
+  "source": "actual native Rust CLI, first captured context",
+  "compiled_rust_cli_sha256": "c203eeb221043b14a74f5ac977ac28c3332568300d9a9cd30cd76ececde21381",
+  "capture_driver_sha256": "a0f0758ce2214ae2aecf25dade441821676881068c54bdb03d0f7f4f29e7b632",
+  "compiled_source_pins": 178,
+  "schema_version": 2,
+  "inputs_and_outputs": {
+    "first.sqlite": "f92c06a14451ff5d6c2792dd96889eab51c88a91def75be776e942e40e906ac6",
+    "replay.sqlite": "404b2b27997113d78b477ad8be010e8fffaa7deb887f6266c744c3e33b6d396e",
+    "receipt.json": "2b58d4377493e46addb4a0afcce612a8628279254a234a4e60f004968935e6a1",
+    "readback.ndjson": "82f2a306eed2f1d497d5b96560dd2117dac3a293ec1ade379678640fc2504986",
+    "day.json": "5769a86804f5c3b6ade1f3f66025333a0f15bd03f8e4b3095625c3c3b2018bd5",
+    "manifest.json": "3b6f070e3d3ba06ea5719c682f1b4a2860971bb6f7fba79ebf9d62e9350d0c4b",
+    "full-grant.json": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+    "readback-requests.ndjson": "5a1aa0389e80635450a4933e11c760cc89a44a7b049e3c5b5632bbbf26e49ef3"
+  },
+  "details": "first.sqlite and replay.sqlite are separate raw producer captures of the same synthetic store. Readback and receipt bytes are preserved exactly."
+}

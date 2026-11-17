@@ -1,0 +1,4 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{}}}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"healthmd_data_catalog","arguments":{"page":{"max_items":250,"max_bytes":262144}}}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"healthmd_data_artifacts","arguments":{"page":{"max_items":250,"max_bytes":262144}}}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"healthmd_data_artifact_read","arguments":{"artifact_id":"5769a86804f5c3b6ade1f3f66025333a0f15bd03f8e4b3095625c3c3b2018bd5","page":{"max_items":250,"max_bytes":262144}}}}

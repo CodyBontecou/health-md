@@ -7,6 +7,9 @@
 #include "agent-data-value-sha256.h"
 #include "agent-data-cursor-mac.h"
 #include "agent-data-catalog-bundle.h"
+#if defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY)
+#include "agent-data-ingest-replay-binding.h"
+#endif
 #if defined(HEALTHMD_SYNTHETIC_AGENT_DATA_CANCEL_BARRIER)
 #include "agent-data-cancel-barrier.h"
 #endif
@@ -41,6 +44,9 @@ struct HashToken {
 };
 struct CursorToken { v8::Global<v8::Object> token; CursorMacCapability capability; };
 struct NativeState {
+#if defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY)
+ std::unique_ptr<NativeIngestReplayBinding> ingest_replay; // Native owner outlives isolate callbacks/setup.
+#endif
 #if defined(HEALTHMD_SYNTHETIC_AGENT_DATA_CANCEL_BARRIER)
  std::unique_ptr<SyntheticSnapshotBarrier> snapshot_barrier; // Outlives CommonEnvironmentSetup cleanup.
 #endif
@@ -413,6 +419,9 @@ void Stats(const v8::FunctionCallbackInfo<v8::Value>& args){
   args.GetReturnValue().Set(reply);
  }catch(...){Throw(isolate);}
 }
+#if defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY)
+[[maybe_unused]] // Legacy callback references remain compiled, but no legacy port is installed in this profile.
+#endif
 bool InstallNative(v8::Local<v8::Context> context,NativeState* state){
  auto* isolate=v8::Isolate::GetCurrent();auto object=v8::Object::New(isolate);
  const char* names[]={"loadGrant","loadSnapshot","loadRecordsSnapshot","readVerifiedArtifact","stats","loadArtifactsSnapshot"};
@@ -557,14 +566,23 @@ int RunNode(const std::vector<std::string>& application_arguments, NativeState* 
       v8::Context::Scope context_scope(setup->context());
       struct TokenLifetime {
         NativeState* state;
-        ~TokenLifetime(){state->payload_tokens.clear();state->hash_tokens.clear();state->hashes.close();state->cursor_tokens.clear();state->cursors.closeAll();}
+        ~TokenLifetime(){
+#if defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY)
+          if(state->ingest_replay)state->ingest_replay->close();
+#endif
+          state->payload_tokens.clear();state->hash_tokens.clear();state->hashes.close();state->cursor_tokens.clear();state->cursors.closeAll();}
       } token_lifetime{state}; // Reset persistent V8 identities before isolate teardown.
       node::SetProcessExitHandler(setup->env(), [&](node::Environment* env, int code) {
         explicit_exit = true;
         explicit_code = code;
         node::Stop(env);
       });
+#if defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY)
+      state->ingest_replay=NativeIngestReplayBinding::install(setup->context());
+      if(!state->ingest_replay)return 1;
+#else
       if (!InstallNative(setup->context(), state)) return 1;
+#endif
       const std::string_view bundle = healthmd_agent_data_bootstrap;
       if (!node::LoadEnvironment(setup->env(), bundle).IsEmpty()) {
         exit_code = node::SpinEventLoop(setup->env()).FromMaybe(1);

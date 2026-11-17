@@ -1,0 +1,23 @@
+{
+  "outcome": "accepted",
+  "partition": {
+    "authoritative": {
+      "completeness": {
+        "type": "complete"
+      },
+      "revision_id": "5769a86804f5c3b6ade1f3f66025333a0f15bd03f8e4b3095625c3c3b2018bd5"
+    },
+    "complete_revision_present": true,
+    "owner_date": "2026-03-15",
+    "partial_revision_present": false
+  },
+  "schema": "healthmd.agent_ingest_response",
+  "schema_version": 1,
+  "stored": {
+    "byte_count": 186,
+    "completeness": {
+      "type": "complete"
+    },
+    "revision_id": "5769a86804f5c3b6ade1f3f66025333a0f15bd03f8e4b3095625c3c3b2018bd5"
+  }
+}
