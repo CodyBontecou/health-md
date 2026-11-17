@@ -1,5 +1,6 @@
 import { dataCatalog } from '../generated/data-catalog.js';
 import { incumbentMaximumDecodedBytes } from './internal/mcp-frames.js';
+import { AgentDataQueryWaiters } from './internal/mcp-query-waiters.js';
 import { openAgentDataSession } from '../operations/agent-data-session.js';
 import { openAgentDataRecordsSession } from '../operations/agent-data-records-session.js';
 import type { NativeAgentDataRecordsSessionPort } from '../operations/agent-data-records-session.types.js';
@@ -221,6 +222,14 @@ export async function openAgentDataSessionConformance(
   port: NativeAgentDataRecordsSessionPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort, productVersion: string,
   framing: "private" | "incumbent" = "private",
 ): Promise<AgentDataCatalogConformanceSession> {
+  const { session, close } = await openAgentDataRouter(port, sha256, mac, productVersion, framing);
+  return { handle: session.handle, close };
+}
+
+async function openAgentDataRouter(
+  port: NativeAgentDataRecordsSessionPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort,
+  productVersion: string, framing: "private" | "incumbent",
+) {
   const context = await openAgentDataSession(port, sha256, mac);
   const session = createSession(productVersion, 'catalog', (page, query, cursor, operation) => {
     const request = { maxItems: page.maxItems, maxBytes: page.maxBytes, cursor };
@@ -232,7 +241,55 @@ export async function openAgentDataSessionConformance(
       case 'artifact_read': return context.artifactRead(request, string(field(query, 'artifact_id')) ?? '');
     }
   }, true, 'all', 'all', framing === 'incumbent' ? incumbentMaximumDecodedBytes : undefined);
-  return { handle: session.handle, close: () => context.close() };
+  return { session, close: () => context.close() };
+}
+
+/** @internal Explicit installed-host qualification for scheduled Agent Data cancellation. */
+export async function openScheduledAgentDataSessionConformance(
+  port: NativeAgentDataRecordsSessionPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort,
+  productVersion: string, publish: (reply: Uint8Array) => Promise<void>, beforeQuery: () => Promise<void>,
+): Promise<{ accept(frame: Uint8Array): Promise<void>; close(): Promise<void> }> {
+  const { session, close } = await openAgentDataRouter(port, sha256, mac, productVersion, 'incumbent');
+  const waiters = new AgentDataQueryWaiters();
+  let writes = Promise.resolve();
+  function emit(reply: Uint8Array): Promise<void> {
+    writes = writes.then(() => publish(reply));
+    return writes;
+  }
+  return {
+    async accept(frame) {
+      const prepared = await session.prepare(frame, true);
+      if (prepared === undefined) return;
+      if (prepared instanceof Uint8Array) {
+        await emit(prepared);
+        return;
+      }
+      if (prepared.kind === 'cancel') {
+        waiters.cancel(prepared.key);
+        return;
+      }
+      const started = waiters.start(prepared.key, async cancel => {
+        const work = (async () => {
+          await beforeQuery();
+          if (cancel.requested) return undefined;
+          return prepared.run();
+        })();
+        try {
+          const reply = await Promise.race([work, cancel.whenRequested.then(() => undefined)]);
+          if (cancel.requested) await emit(await prepared.cancelled());
+          else if (reply !== undefined) await emit(reply);
+        } finally {
+          // Replying to the cancelled waiter never retires the held operation.
+          await work;
+        }
+      });
+      if (started !== 'started') throw new AgentDataConformanceScope();
+    },
+    async close() {
+      try { await waiters.close(); }
+      finally { await close(); }
+    },
+  };
 }
 
 /** Exact backend-page DTO shared by single-page and aggregate traversal. */
@@ -252,115 +309,153 @@ async function discoveryPayload(): Promise<JsonValue> {
   if (!parsed.ok || parsed.value.kind !== 'array' || parsed.value.items.length !== dataCatalog.length) throw new AgentDataConformanceScope();
   return object({ tools: parsed.value });
 }
+type PreparedQuery = {
+  readonly kind: 'query';
+  readonly key: string;
+  run(): Promise<Uint8Array>;
+  cancelled(): Promise<Uint8Array>;
+};
+type PreparedFrame = Uint8Array | PreparedQuery | { readonly kind: 'cancel'; readonly key: string } | undefined;
+
 function createSession(productVersion: string, fixedOperation: AgentDataOperation,
   run: (page: AgentDataCatalogPage, query: JsonValue, cursor: string | null, operation: AgentDataOperation) => Promise<AgentDataCatalogPageResult & { readonly nextCursor?: string | null }>,
   cursors = false,
   allPages: 'catalog' | 'records' | 'record_read' | 'artifacts' | 'all' | false = false,
   routing: 'metadata' | 'records' | 'all' | false = false,
   maximumFrameBytes = 1048576,
-): AgentDataCatalogConformanceSession {
+) {
   const used = new Set<string>();
   let uiEnabled = false;
+  const prepare = async (frame: Uint8Array, scheduled: boolean): Promise<PreparedFrame> => {
+    const parsed = await losslessJson.parse(frame, { maximumBytes: maximumFrameBytes, yieldToHost: pause });
+    const error = (id: JsonValue, code: number, message: string) => bytes(object({ id, jsonrpc: text('2.0'), error: object({ code: number(code), message: text(message) }) }));
+    const success = (id: JsonValue, result: JsonValue) => bytes(object({ id, jsonrpc: text('2.0'), result }));
+    if (!parsed.ok) return error(nil, -32700, 'Parse error');
+    const request = parsed.value;
+    if (scheduled && string(field(request, 'method')) === 'notifications/cancelled') {
+      const target = field(field(request, 'params') ?? nil, 'requestId');
+      return target === undefined ? undefined : { kind: 'cancel', key: await jsonText(target) };
+    }
+    if (request.kind !== 'object' || string(field(request, 'jsonrpc')) !== '2.0') return error(nil, -32600, 'Invalid request');
+    const id = field(request, 'id'); const method = string(field(request, 'method'));
+    if (method === undefined) return error(id ?? nil, -32600, 'Invalid request');
+    if (id === undefined) return undefined;
+    let validId = id.kind === 'string' && (encodeUtf8(id.value)?.length ?? Infinity) <= 128;
+    if (id.kind === 'number') {
+      const value = exactScalars.parseSerdeNumber(id.lexeme);
+      validId = value !== undefined && value.representation !== 'binary64' && exactScalars.parseI64(value.decimal) !== undefined;
+    }
+    const key = await jsonText(id);
+    if (!validId || (encodeUtf8(key)?.length ?? Infinity) > 128) return error(id, -32600, 'Invalid request');
+    if (used.has(key)) return error(id, -32600, 'Duplicate request identifier');
+    if (used.size >= 16384) return error(id, -32001, 'Session request limit exceeded');
+    used.add(key);
+    const params = field(request, 'params') ?? object({});
+    if (method === 'initialize') {
+      const protocol = string(field(params, 'protocolVersion'));
+      if (protocol === undefined || !protocols.includes(protocol)) return error(id, -32602, 'Unsupported MCP protocol version');
+      const extensions = field(field(params, 'capabilities') ?? nil, 'extensions');
+      const mimeTypes = field(field(extensions ?? nil, 'io.modelcontextprotocol/ui') ?? nil, 'mimeTypes');
+      const requestedUi = mimeTypes?.kind === 'array' && mimeTypes.items.some(value => string(value) === 'text/html;profile=mcp-app');
+      if (requestedUi && routing !== 'all') throw new AgentDataConformanceScope();
+      if (routing === 'all') uiEnabled = requestedUi;
+      const capabilities: Record<string, JsonValue> = { tools: object({ listChanged: { kind: 'boolean', value: false } }) };
+      if (requestedUi) {
+        capabilities.resources = object({ subscribe: { kind: 'boolean', value: false }, listChanged: { kind: 'boolean', value: false } });
+        capabilities.extensions = object({ 'io.modelcontextprotocol/ui': object({ mimeTypes: { kind: 'array', items: [text('text/html;profile=mcp-app')] } }) });
+      }
+      return success(id, object({ protocolVersion: text(protocol),
+        capabilities: object(capabilities),
+        serverInfo: object({ name: text('healthmd-mcp'), version: text(productVersion) }), instructions: text(instructions) }));
+    }
+    if (method === 'ping') return success(id, object({}));
+    if (method === 'tools/list') {
+      // The incumbent ignores params for tools/list, including non-object values.
+      if (routing !== 'all') throw new AgentDataConformanceScope();
+      return success(id, await discoveryPayload());
+    }
+    if (method.startsWith('resources/')) {
+      if (routing !== 'all') throw new AgentDataConformanceScope();
+      if (uiEnabled && method === 'resources/list') return success(id, object({ resources: { kind: 'array', items: [] } }));
+      if (uiEnabled && method === 'resources/read') return error(id, -32601, 'Unknown resource URI');
+    }
+    if (method !== 'tools/call') return error(id, -32601, 'Method not found');
+    const name = string(field(params, 'name')) ?? '';
+    let operation = fixedOperation;
+    if (routing) {
+      if (name === 'healthmd_data_catalog') operation = 'catalog';
+      else if (name === 'healthmd_data_artifacts') operation = 'artifacts';
+      else if ((routing === 'records' || routing === 'all') && name === 'healthmd_data_records') operation = 'records';
+      else if (routing === 'all' && name === 'healthmd_data_record_read') operation = 'record_read';
+      else if (routing === 'all' && name === 'healthmd_data_artifact_read') operation = 'artifact_read';
+    }
+    const tool = { catalog: 'healthmd_data_catalog', records: 'healthmd_data_records', record_read: 'healthmd_data_record_read', artifacts: 'healthmd_data_artifacts', artifact_read: 'healthmd_data_artifact_read' }[operation];
+    if (['healthmd_data_catalog', 'healthmd_data_records', 'healthmd_data_record_read', 'healthmd_data_artifacts', 'healthmd_data_artifact_read'].includes(name) && name !== tool) throw new AgentDataConformanceScope();
+    if (name !== tool) return error(id, -32602, 'Unknown tool');
+    const args = field(params, 'arguments') ?? object({});
+    const queryKeys = operation === 'records' ? ['metrics', 'sources', 'dates', 'times', 'detail_level'] : operation === 'record_read' ? ['record_id'] : operation === 'artifact_read' ? ['artifact_id'] : [];
+    if (!keys(args, ['page', 'all_pages', ...queryKeys])) return error(id, -32602, 'Invalid tool arguments');
+    const all = field(args, 'all_pages');
+    if (all !== undefined && all.kind !== 'boolean') return error(id, -32602, 'Invalid tool arguments');
+    const traverse = all?.kind === 'boolean' && all.value;
+    if (traverse && allPages !== operation && allPages !== 'all') throw new AgentDataConformanceScope();
+    let maxItems = 250, maxBytes = 262144;
+    let requestedCursor: string | null = null;
+    const page = field(args, 'page');
+    if (page !== undefined) {
+      if (!keys(page, ['max_items', 'max_bytes', 'cursor'])) return error(id, -32602, 'Invalid tool arguments');
+      const items = integer(field(page, 'max_items'), 1000n), size = integer(field(page, 'max_bytes'), 1048576n);
+      if (items === undefined || size === undefined) return error(id, -32602, 'Invalid tool arguments');
+      maxItems = items; maxBytes = size;
+      const cursor = field(page, 'cursor');
+      if (cursor !== undefined && cursor.kind !== 'null') {
+        if (cursor.kind !== 'string' || (encodeUtf8(cursor.value)?.length ?? Infinity) > 8192) return error(id, -32602, 'Invalid tool arguments');
+        if (!cursors) throw new AgentDataConformanceScope();
+        requestedCursor = cursor.value;
+      }
+    }
+    const responseId = id;
+    async function toolReply(payload: JsonValue, isError: boolean): Promise<Uint8Array> {
+      return success(responseId, object({
+        content: { kind: 'array', items: [object({ type: text('text'), text: text(await jsonText(payload)) })] },
+        isError: { kind: 'boolean', value: isError },
+      }));
+    }
+    return {
+      kind: 'query',
+      key,
+      cancelled: () => toolReply(object({
+        error: text('healthmd_request_cancelled'),
+        message: text('The transient health query waiter was cancelled.'),
+        operation_outcome: text('cancelled'),
+        status: text('cancelled'),
+      }), true),
+      async run() {
+        try {
+          const query: JsonValue = args.kind === 'object' ? { kind: 'object', entries: args.entries.filter(entry => queryKeys.includes(entry.key)) } : object({});
+          const fetchPage = async (cursor: string | null): Promise<JsonValue> => {
+            const result = await run({ maxItems, maxBytes, offset: 0n }, query, cursor, operation);
+            return queryPagePayload(operation, result, cursors);
+          };
+          const payload = routing === 'all' ? await executeQueryPages(requestedCursor, fetchPage, traverse)
+            : traverse ? await collectQueryPages(requestedCursor, fetchPage) : await fetchPage(requestedCursor);
+          return toolReply(payload, false);
+        } catch (failure) {
+          if (!(failure instanceof AgentDataCatalogFailure)) throw failure;
+          if (failure.code === 'query_arguments') return error(id, -32602, 'Invalid tool arguments');
+          const payload = object({ error: text(failure.code), message: text(failure.message) });
+          return toolReply(payload, true);
+        }
+      },
+    };
+  };
   return {
-    async handle(frame) {
-      const parsed = await losslessJson.parse(frame, { maximumBytes: maximumFrameBytes, yieldToHost: pause });
-      const error = (id: JsonValue, code: number, message: string) => bytes(object({ id, jsonrpc: text('2.0'), error: object({ code: number(code), message: text(message) }) }));
-      const success = (id: JsonValue, result: JsonValue) => bytes(object({ id, jsonrpc: text('2.0'), result }));
-      if (!parsed.ok) return error(nil, -32700, 'Parse error');
-      const request = parsed.value;
-      if (request.kind !== 'object' || string(field(request, 'jsonrpc')) !== '2.0') return error(nil, -32600, 'Invalid request');
-      const id = field(request, 'id'); const method = string(field(request, 'method'));
-      if (method === undefined) return error(id ?? nil, -32600, 'Invalid request');
-      if (id === undefined) return undefined;
-      let validId = id.kind === 'string' && (encodeUtf8(id.value)?.length ?? Infinity) <= 128;
-      if (id.kind === 'number') {
-        const value = exactScalars.parseSerdeNumber(id.lexeme);
-        validId = value !== undefined && value.representation !== 'binary64' && exactScalars.parseI64(value.decimal) !== undefined;
-      }
-      const key = await jsonText(id);
-      if (!validId || (encodeUtf8(key)?.length ?? Infinity) > 128) return error(id, -32600, 'Invalid request');
-      if (used.has(key)) return error(id, -32600, 'Duplicate request identifier');
-      if (used.size >= 16384) return error(id, -32001, 'Session request limit exceeded');
-      used.add(key);
-      const params = field(request, 'params') ?? object({});
-      if (method === 'initialize') {
-        const protocol = string(field(params, 'protocolVersion'));
-        if (protocol === undefined || !protocols.includes(protocol)) return error(id, -32602, 'Unsupported MCP protocol version');
-        const extensions = field(field(params, 'capabilities') ?? nil, 'extensions');
-        const mimeTypes = field(field(extensions ?? nil, 'io.modelcontextprotocol/ui') ?? nil, 'mimeTypes');
-        const requestedUi = mimeTypes?.kind === 'array' && mimeTypes.items.some(value => string(value) === 'text/html;profile=mcp-app');
-        if (requestedUi && routing !== 'all') throw new AgentDataConformanceScope();
-        if (routing === 'all') uiEnabled = requestedUi;
-        const capabilities: Record<string, JsonValue> = { tools: object({ listChanged: { kind: 'boolean', value: false } }) };
-        if (requestedUi) {
-          capabilities.resources = object({ subscribe: { kind: 'boolean', value: false }, listChanged: { kind: 'boolean', value: false } });
-          capabilities.extensions = object({ 'io.modelcontextprotocol/ui': object({ mimeTypes: { kind: 'array', items: [text('text/html;profile=mcp-app')] } }) });
-        }
-        return success(id, object({ protocolVersion: text(protocol),
-          capabilities: object(capabilities),
-          serverInfo: object({ name: text('healthmd-mcp'), version: text(productVersion) }), instructions: text(instructions) }));
-      }
-      if (method === 'ping') return success(id, object({}));
-      if (method === 'tools/list') {
-        // The incumbent ignores params for tools/list, including non-object values.
-        if (routing !== 'all') throw new AgentDataConformanceScope();
-        return success(id, await discoveryPayload());
-      }
-      if (method.startsWith('resources/')) {
-        if (routing !== 'all') throw new AgentDataConformanceScope();
-        if (uiEnabled && method === 'resources/list') return success(id, object({ resources: { kind: 'array', items: [] } }));
-        if (uiEnabled && method === 'resources/read') return error(id, -32601, 'Unknown resource URI');
-      }
-      if (method !== 'tools/call') return error(id, -32601, 'Method not found');
-      const name = string(field(params, 'name')) ?? '';
-      let operation = fixedOperation;
-      if (routing) {
-        if (name === 'healthmd_data_catalog') operation = 'catalog';
-        else if (name === 'healthmd_data_artifacts') operation = 'artifacts';
-        else if ((routing === 'records' || routing === 'all') && name === 'healthmd_data_records') operation = 'records';
-        else if (routing === 'all' && name === 'healthmd_data_record_read') operation = 'record_read';
-        else if (routing === 'all' && name === 'healthmd_data_artifact_read') operation = 'artifact_read';
-      }
-      const tool = { catalog: 'healthmd_data_catalog', records: 'healthmd_data_records', record_read: 'healthmd_data_record_read', artifacts: 'healthmd_data_artifacts', artifact_read: 'healthmd_data_artifact_read' }[operation];
-      if (['healthmd_data_catalog', 'healthmd_data_records', 'healthmd_data_record_read', 'healthmd_data_artifacts', 'healthmd_data_artifact_read'].includes(name) && name !== tool) throw new AgentDataConformanceScope();
-      if (name !== tool) return error(id, -32602, 'Unknown tool');
-      const args = field(params, 'arguments') ?? object({});
-      const queryKeys = operation === 'records' ? ['metrics', 'sources', 'dates', 'times', 'detail_level'] : operation === 'record_read' ? ['record_id'] : operation === 'artifact_read' ? ['artifact_id'] : [];
-      if (!keys(args, ['page', 'all_pages', ...queryKeys])) return error(id, -32602, 'Invalid tool arguments');
-      const all = field(args, 'all_pages');
-      if (all !== undefined && all.kind !== 'boolean') return error(id, -32602, 'Invalid tool arguments');
-      const traverse = all?.kind === 'boolean' && all.value;
-      if (traverse && allPages !== operation && allPages !== 'all') throw new AgentDataConformanceScope();
-      let maxItems = 250, maxBytes = 262144;
-      let requestedCursor: string | null = null;
-      const page = field(args, 'page');
-      if (page !== undefined) {
-        if (!keys(page, ['max_items', 'max_bytes', 'cursor'])) return error(id, -32602, 'Invalid tool arguments');
-        const items = integer(field(page, 'max_items'), 1000n), size = integer(field(page, 'max_bytes'), 1048576n);
-        if (items === undefined || size === undefined) return error(id, -32602, 'Invalid tool arguments');
-        maxItems = items; maxBytes = size;
-        const cursor = field(page, 'cursor');
-        if (cursor !== undefined && cursor.kind !== 'null') {
-          if (cursor.kind !== 'string' || (encodeUtf8(cursor.value)?.length ?? Infinity) > 8192) return error(id, -32602, 'Invalid tool arguments');
-          if (!cursors) throw new AgentDataConformanceScope();
-          requestedCursor = cursor.value;
-        }
-      }
-      try {
-        const query: JsonValue = args.kind === 'object' ? { kind: 'object', entries: args.entries.filter(entry => queryKeys.includes(entry.key)) } : object({});
-        const fetchPage = async (cursor: string | null): Promise<JsonValue> => {
-          const result = await run({ maxItems, maxBytes, offset: 0n }, query, cursor, operation);
-          return queryPagePayload(operation, result, cursors);
-        };
-        const payload = routing === 'all' ? await executeQueryPages(requestedCursor, fetchPage, traverse)
-          : traverse ? await collectQueryPages(requestedCursor, fetchPage) : await fetchPage(requestedCursor);
-        return success(id, object({ content: { kind: 'array', items: [object({ type: text('text'), text: text(await jsonText(payload)) })] }, isError: { kind: 'boolean', value: false } }));
-      } catch (failure) {
-        if (!(failure instanceof AgentDataCatalogFailure)) throw failure;
-        if (failure.code === 'query_arguments') return error(id, -32602, 'Invalid tool arguments');
-        const payload = object({ error: text(failure.code), message: text(failure.message) });
-        return success(id, object({ content: { kind: 'array', items: [object({ type: text('text'), text: text(await jsonText(payload)) })] }, isError: { kind: 'boolean', value: true } }));
-      }
+    prepare,
+    async handle(frame: Uint8Array): Promise<Uint8Array | undefined> {
+      const prepared = await prepare(frame, false);
+      if (prepared instanceof Uint8Array) return prepared;
+      if (prepared?.kind === 'query') return prepared.run();
+      return undefined;
     },
   };
 }

@@ -11,6 +11,7 @@ const out = resolve(process.argv[2]), caseId = process.argv[3], operation = proc
 const failureCase = process.argv[5] ?? null;
 if (failureCase !== null && (operation !== 'records' || caseId !== 'steps-only' || !['payload-byte-flip', 'indexed-byte-count-plus-one', 'missing-json-pointer'].includes(failureCase))) throw Error('Unknown fixed records failure');
 const corpora = {
+ 'active-cancel': ['agent-data-active-cancellation-rust-v1.json', '6dea4ee3312951ce2df150390d9966687be41ae04d02913162a4aec8521209af'],
  'ui-resources': ['ui-negotiation-rust-v1.json', 'dbc7e0f7dd9ef6cb4b843f2da14cde1fdf1b4d4e4e1e5759fd39834eb8fb4aba'],
  'stdio-boundaries': ['stdio-boundaries-rust-v1.json', 'e8fc6922b18a4f532ab53466d3ceecf51f81eb95b5a483d5a8446b934317017d'],
  'stdio-eof': ['stdio-eof-rust-v1.json', 'a088dff392ca741b0b529f5c2cd5c707396cab37a270825cadf39772b5e4e0d9'],
@@ -49,6 +50,7 @@ const fixtureRoot = join(repository, 'apps/cli/tests/typescript-host/agent-data/
 const corpusBytes = readFileSync(join(fixtureRoot, corpora[operation][0]));
 const digest = value => createHash('sha256').update(value).digest('hex');
 if (digest(corpusBytes) !== corpora[operation][1]) throw Error('Immutable corpus changed');
+const activeCancel = operation === 'active-cancel';
 const stdioBoundaries = operation === 'stdio-boundaries';
 const stdioControls = operation === 'stdio-eof' || stdioBoundaries;
 const uiResources = operation === 'ui-resources';
@@ -70,9 +72,9 @@ const recordReadCursor = operation === 'record-read-cursor';
 const recordsCursor = operation === 'records-cursor';
 const boundaryCursor = operation === 'catalog-cursor-boundaries';
 const normalCursor = operation === 'catalog-cursor-normal';
-const cursorProfile = operation === 'catalog-cursor' || cursorControls || normalCursor || boundaryCursor || recordsCursor || recordReadCursor || artifactsCursor || artifactReadCursor || allPages || recordsAllPages || recordReadAllPages || artifactsAllPages || metadataSession || sharedRecords || sharedReads || fiveTool || pureControlProfile;
+const cursorProfile = operation === 'catalog-cursor' || cursorControls || normalCursor || boundaryCursor || recordsCursor || recordReadCursor || artifactsCursor || artifactReadCursor || allPages || recordsAllPages || recordReadAllPages || artifactsAllPages || metadataSession || sharedRecords || sharedReads || fiveTool || pureControlProfile || activeCancel;
 const corpus = JSON.parse(corpusBytes);
-const row = stdioControls ? corpus.cases.find(c => (stdioBoundaries ? c.id : c.case_id) === caseId) : uiResources ? (caseId === 'agent-data-ui-resources-lifecycle' ? corpus.actual : undefined) : fiveTool ? (caseId === 'all-five-with-discovery' ? corpus.actual : undefined) : sharedReads ? (caseId === 'record-and-artifact-reads' ? corpus.actual : undefined) : sharedRecords ? (caseId === 'catalog-explicit-records' ? corpus.actual : undefined) : metadataSession ? (corpus.case_id === caseId ? corpus.actual : undefined) : artifactsAllPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordReadAllPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordsAllPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : allPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : artifactReadCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : artifactsCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordReadCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordsCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : boundaryCursor ? (caseId === 'catalog-cursor-boundaries-6' ? corpus.actual : undefined) : cursorControls ? (caseId === 'catalog-cursor-controls-44' ? corpus.actual : undefined) : cursorProfile ? (corpus.case_id === caseId ? corpus.actual : undefined) : corpus.cases.find(c => c.case_id === caseId);
+const row = activeCancel ? (caseId === 'cancel-before-store-release' ? corpus.actual : undefined) : stdioControls ? corpus.cases.find(c => (stdioBoundaries ? c.id : c.case_id) === caseId) : uiResources ? (caseId === 'agent-data-ui-resources-lifecycle' ? corpus.actual : undefined) : fiveTool ? (caseId === 'all-five-with-discovery' ? corpus.actual : undefined) : sharedReads ? (caseId === 'record-and-artifact-reads' ? corpus.actual : undefined) : sharedRecords ? (caseId === 'catalog-explicit-records' ? corpus.actual : undefined) : metadataSession ? (corpus.case_id === caseId ? corpus.actual : undefined) : artifactsAllPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordReadAllPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordsAllPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : allPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : artifactReadCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : artifactsCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordReadCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordsCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : boundaryCursor ? (caseId === 'catalog-cursor-boundaries-6' ? corpus.actual : undefined) : cursorControls ? (caseId === 'catalog-cursor-controls-44' ? corpus.actual : undefined) : cursorProfile ? (corpus.case_id === caseId ? corpus.actual : undefined) : corpus.cases.find(c => c.case_id === caseId);
 if (!row) throw Error('Unknown fixed case');
 const payloadReads = caseId === 'empty' || failureCase === 'payload-byte-flip' || failureCase === 'indexed-byte-count-plus-one' ? 0 : 1;
 const expansionReads = { 'all-common-full': [3, 7113], 'all-common-empty': [0, 0], 'snapshot-steps-full': [1, 459], 'snapshot-steps-empty': [0, 0], 'all-lossless-full': [4, 8014], 'all-lossless-empty': [0, 0] };
@@ -130,7 +132,8 @@ visit('desktop/agent-data-catalog-conformance.js');
 visit('desktop/internal/mcp-frames.js');
 const version = readFileSync(join(repository, 'apps/cli/Cargo.toml'), 'utf8').match(/^version\s*=\s*"([^"]+)"/m)?.[1];
 if (!version) throw Error('Missing owning product version');
-const bootstrap = '"use strict";\nif(process.versions.node!=="26.13.0")throw Error("closed runtime unavailable");\nconst modules=Object.create(null);\n' + [...modules.values()].join('') + `
+const program = '"use strict";\nif(process.versions.node!=="26.13.0")throw Error("closed runtime unavailable");\nconst modules=Object.create(null);\n' + [...modules.values()].join('');
+const ordinary = `
 void (async()=>{
  if(JSON.stringify(process.argv.slice(2))!==JSON.stringify(["--json","mcp","serve-data"]))throw Error("private conformance invocation required");
  const native=globalThis.__healthmdAgentDataNative;
@@ -189,6 +192,37 @@ if(stats.hashCreates-hashBaseline.hashCreates!==${normalCursor || metadataNormal
  process.stderr.write(message+"\\n");process.exitCode=1;
 });
 `;
+const scheduled = `
+void (async()=>{
+ if(JSON.stringify(process.argv.slice(2))!==JSON.stringify(["--json","mcp","serve-data"]))throw Error("private conformance invocation required");
+ const native=globalThis.__healthmdAgentDataNative;
+ const router=modules["desktop/agent-data-catalog-conformance.js"];
+ const frames=modules["desktop/internal/mcp-frames.js"];
+ const decoder=new TextDecoder("utf-8",{ignoreBOM:true});
+ const publish=reply=>new Promise((resolve,reject)=>process.stdout.write(Buffer.concat([reply,Buffer.from("\\n")]),error=>error?reject(error):resolve()));
+ let queryCount=0;
+ const session=await router.openScheduledAgentDataSessionConformance(native,native.sha256,native.cursorMac,${JSON.stringify(version)},publish,async()=>{
+   queryCount++;
+   if(queryCount===1)await native.testSnapshotBarrier.wait();
+ });
+ try{
+   await frames.pumpIncumbentAgentDataFrames(process.stdin, async owned=>{
+     const text=frames.trimIncumbentStdioText(decoder.decode(owned));
+     if(text.length!==0)await session.accept(Buffer.from(text,"utf8"));
+   });
+ }finally{await session.close();}
+ const gate=native.testSnapshotBarrier.stats(),stats=native.stats();
+ if(queryCount!==2||gate.entered!==1||gate.released!==1||gate.retired!==1||gate.live!==0)throw Error("native cancellation barrier proof failed");
+ if(stats.grantReads!==1||stats.databaseOpens!==1||stats.snapshotCalls!==2||stats.metadataLoads!==2||
+    stats.payloadReadAttempts!==0||stats.verifiedPayloadReads!==0||stats.verifiedPayloadBytes!==0)throw Error("native cancellation read traversal proof failed");
+ if(stats.hashCreates!==1||stats.hashUpdates!==1||stats.hashFinishes!==1||stats.hashDiscards!==0||stats.hashLive!==0||stats.hashUpdatedBytes!=="146")throw Error("native cancellation hash traversal proof failed");
+ if(stats.cursorCreates!==1||stats.cursorSigns!==0||stats.cursorVerifies!==0||stats.cursorCloses!==1||stats.cursorLive!==0||
+    stats.cursorRandomFills!==1||stats.cursorSignedBytes!=="0"||stats.cursorVerifiedBytes!=="0")throw Error("native cancellation cursor proof failed");
+})().catch(()=>{
+ process.stderr.write("healthmd: synthetic cancellation qualification failed\\n");process.exitCode=1;
+});
+`;
+const bootstrap = program + (activeCancel ? scheduled : ordinary);
 const db = readFileSync(join(fixtureRoot, 'catalog-store-v1.sqlite'));
 if (sha(db) !== '4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f') throw Error('Immutable database changed');
 const store = join(out, 'store'); mkdirSync(store, { mode: 0o700 });

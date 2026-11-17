@@ -1,0 +1,160 @@
+{
+  "schema": "healthmd.migration.agent_data_active_cancellation_diagnostic",
+  "schema_version": 1,
+  "requests": [
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "initialize",
+      "params": {
+        "protocolVersion": "2025-11-25",
+        "capabilities": {}
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "tools/call",
+      "params": {
+        "name": "healthmd_data_catalog",
+        "arguments": {
+          "page": {
+            "max_items": 250,
+            "max_bytes": 262144
+          }
+        },
+        "_meta": {
+          "progressToken": "synthetic-active-cancel"
+        }
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "method": "notifications/cancelled",
+      "params": {
+        "requestId": 2,
+        "reason": "synthetic entered-store cancellation"
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "method": "tools/call",
+      "params": {
+        "name": "healthmd_data_catalog",
+        "arguments": {
+          "page": {
+            "max_items": 250,
+            "max_bytes": 262144
+          }
+        },
+        "_meta": {
+          "progressToken": "synthetic-active-cancel"
+        }
+      }
+    }
+  ],
+  "actual": {
+    "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_request_cancelled\\\",\\\"message\\\":\\\"The transient health query waiter was cancelled.\\\",\\\"operation_outcome\\\":\\\"cancelled\\\",\\\"status\\\":\\\"cancelled\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":null,\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":null},\\\"detail_level\\\":\\\"common\\\",\\\"metric_id\\\":\\\"healthmd.health_data#/activity/steps\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.health_data\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-16\\\",\\\"first_time\\\":null,\\\"last_owner_date\\\":\\\"2026-03-16\\\",\\\"last_time\\\":null},\\\"detail_level\\\":\\\"common\\\",\\\"metric_id\\\":\\\"healthmd.health_data#/records/0/heart/restingHeartRate\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.health_data\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":null,\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":null},\\\"detail_level\\\":\\\"common\\\",\\\"metric_id\\\":\\\"healthmd.health_data#/sleep/asleep_minutes\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.health_data\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":\\\"2026-03-15T12:00:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":\\\"2026-03-15T12:05:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.healthkit_records#metric:heart_rate_avg\\\",\\\"record_count\\\":2,\\\"source_id\\\":\\\"healthmd.healthkit_records\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":\\\"2026-03-15T12:05:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":\\\"2026-03-15T12:05:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.healthkit_records#metric:heart_rate_min\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.healthkit_records\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-16\\\",\\\"first_time\\\":\\\"2026-03-16T07:00:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-16\\\",\\\"last_time\\\":\\\"2026-03-16T07:00:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.raw-changes#wire:steps\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.raw-changes\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":null,\\\"first_time\\\":null,\\\"last_owner_date\\\":null,\\\"last_time\\\":null},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.raw-snapshot#wire:heart_rate_samples\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.raw-snapshot\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":\\\"2026-03-15T12:00:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":\\\"2026-03-15T12:00:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.raw-snapshot#wire:steps\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.raw-snapshot\\\",\\\"type\\\":\\\"metric\\\"}],\\\"next_cursor\\\":null,\\\"operation\\\":\\\"catalog\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":8,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n",
+    "stderr_utf8": "",
+    "exit": 0,
+    "responses": [
+      {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {
+              "listChanged": false
+            }
+          },
+          "instructions": "Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.",
+          "protocolVersion": "2025-11-25",
+          "serverInfo": {
+            "name": "healthmd-mcp",
+            "version": "0.1.0-alpha.7"
+          }
+        }
+      },
+      {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"error\":\"healthmd_request_cancelled\",\"message\":\"The transient health query waiter was cancelled.\",\"operation_outcome\":\"cancelled\",\"status\":\"cancelled\"}",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      },
+      {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"items\":[{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":null,\"last_owner_date\":\"2026-03-15\",\"last_time\":null},\"detail_level\":\"common\",\"metric_id\":\"healthmd.health_data#/activity/steps\",\"record_count\":1,\"source_id\":\"healthmd.health_data\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-16\",\"first_time\":null,\"last_owner_date\":\"2026-03-16\",\"last_time\":null},\"detail_level\":\"common\",\"metric_id\":\"healthmd.health_data#/records/0/heart/restingHeartRate\",\"record_count\":1,\"source_id\":\"healthmd.health_data\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":null,\"last_owner_date\":\"2026-03-15\",\"last_time\":null},\"detail_level\":\"common\",\"metric_id\":\"healthmd.health_data#/sleep/asleep_minutes\",\"record_count\":1,\"source_id\":\"healthmd.health_data\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":\"2026-03-15T12:00:00Z\",\"last_owner_date\":\"2026-03-15\",\"last_time\":\"2026-03-15T12:05:00Z\"},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.healthkit_records#metric:heart_rate_avg\",\"record_count\":2,\"source_id\":\"healthmd.healthkit_records\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":\"2026-03-15T12:05:00Z\",\"last_owner_date\":\"2026-03-15\",\"last_time\":\"2026-03-15T12:05:00Z\"},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.healthkit_records#metric:heart_rate_min\",\"record_count\":1,\"source_id\":\"healthmd.healthkit_records\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-16\",\"first_time\":\"2026-03-16T07:00:00Z\",\"last_owner_date\":\"2026-03-16\",\"last_time\":\"2026-03-16T07:00:00Z\"},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.raw-changes#wire:steps\",\"record_count\":1,\"source_id\":\"healthmd.raw-changes\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":null,\"first_time\":null,\"last_owner_date\":null,\"last_time\":null},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.raw-snapshot#wire:heart_rate_samples\",\"record_count\":1,\"source_id\":\"healthmd.raw-snapshot\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":\"2026-03-15T12:00:00Z\",\"last_owner_date\":\"2026-03-15\",\"last_time\":\"2026-03-15T12:00:00Z\"},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.raw-snapshot#wire:steps\",\"record_count\":1,\"source_id\":\"healthmd.raw-snapshot\",\"type\":\"metric\"}],\"next_cursor\":null,\"operation\":\"catalog\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":8,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+              "type": "text"
+            }
+          ],
+          "isError": false
+        }
+      }
+    ],
+    "entered_utf8": "query-entered\n",
+    "trace": [
+      {
+        "ordinal": 1,
+        "event": "sent_frame_1"
+      },
+      {
+        "ordinal": 2,
+        "event": "received_response_1"
+      },
+      {
+        "ordinal": 3,
+        "event": "sent_frame_2"
+      },
+      {
+        "ordinal": 4,
+        "event": "first_query_store_seam_entered_gate_closed"
+      },
+      {
+        "ordinal": 5,
+        "event": "sent_frame_3"
+      },
+      {
+        "ordinal": 6,
+        "event": "received_response_2"
+      },
+      {
+        "ordinal": 7,
+        "event": "actual_cancellation_response_received_while_gate_closed"
+      },
+      {
+        "ordinal": 8,
+        "event": "release_permit_sent"
+      },
+      {
+        "ordinal": 9,
+        "event": "sent_frame_4"
+      },
+      {
+        "ordinal": 10,
+        "event": "received_response_3"
+      },
+      {
+        "ordinal": 11,
+        "event": "actual_sqlite_catalog_continuation_verified"
+      },
+      {
+        "ordinal": 12,
+        "event": "child_exit_zero_after_pipe_drain"
+      }
+    ]
+  },
+  "fresh_process_repeat_exact": true,
+  "qualification": "Dispatched store-seam waiter cancellation; not an SQLite syscall interruption."
+}

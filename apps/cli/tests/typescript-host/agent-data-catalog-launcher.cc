@@ -7,6 +7,9 @@
 #include "agent-data-value-sha256.h"
 #include "agent-data-cursor-mac.h"
 #include "agent-data-catalog-bundle.h"
+#if defined(HEALTHMD_SYNTHETIC_AGENT_DATA_CANCEL_BARRIER)
+#include "agent-data-cancel-barrier.h"
+#endif
 #include <node.h>
 #include <node_version.h>
 #include <uv.h>
@@ -38,6 +41,9 @@ struct HashToken {
 };
 struct CursorToken { v8::Global<v8::Object> token; CursorMacCapability capability; };
 struct NativeState {
+#if defined(HEALTHMD_SYNTHETIC_AGENT_DATA_CANCEL_BARRIER)
+ std::unique_ptr<SyntheticSnapshotBarrier> snapshot_barrier; // Outlives CommonEnvironmentSetup cleanup.
+#endif
  std::unique_ptr<AgentDataSqliteCatalog> store;
  bool grant_ready=false, index_ready=false;
  std::vector<PayloadToken> payload_tokens;
@@ -426,6 +432,10 @@ bool InstallNative(v8::Local<v8::Context> context,NativeState* state){
  const v8::FunctionCallback mac_callbacks[]={CursorCreate,CursorSign,CursorVerify,CursorClose};
  for(unsigned i=0;i<4;++i){v8::Local<v8::Function> f;if(!v8::Function::New(context,mac_callbacks[i],v8::External::New(isolate,state)).ToLocal(&f)||!Put(context,mac,mac_names[i],f))return false;}
  if(!mac->SetIntegrityLevel(context,v8::IntegrityLevel::kFrozen).FromMaybe(false)||!Put(context,object,"cursorMac",mac))return false;
+#if defined(HEALTHMD_SYNTHETIC_AGENT_DATA_CANCEL_BARRIER)
+ state->snapshot_barrier=SyntheticSnapshotBarrier::install(context,object);
+ if(!state->snapshot_barrier)return false;
+#endif
  return object->SetIntegrityLevel(context,v8::IntegrityLevel::kFrozen).FromMaybe(false)&&
   context->Global()->DefineOwnProperty(context,v8::String::NewFromUtf8Literal(isolate,"__healthmdAgentDataNative"),object,static_cast<v8::PropertyAttribute>(v8::ReadOnly|v8::DontDelete)).FromMaybe(false);
 }

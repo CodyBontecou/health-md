@@ -11,6 +11,7 @@ import platform
 import selectors
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -78,6 +79,7 @@ def transcript(binary, requests, environment, cwd, *, close_after_last_frame=Fal
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--active-cancel', action='store_true')
     parser.add_argument('--ui-resources', action='store_true')
     parser.add_argument('--stdio-boundaries', action='store_true')
     parser.add_argument('--stdio-eof', action='store_true')
@@ -119,7 +121,7 @@ def main():
     parser.add_argument('--simdjson-prefix', type=Path, required=True)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    if sum(bool(x) for x in [args.ui_resources, args.stdio_boundaries, args.stdio_eof, args.five_tool, args.shared_reads, args.shared_records, args.metadata_session_rpc_ids, args.metadata_session, args.artifacts_all_pages, args.record_read_all_pages, args.records_all_pages, args.catalog_all_pages, args.artifact_read_cursor, args.artifacts_cursor, args.record_read_cursor, args.records_cursor, args.catalog_cursor_boundaries, args.catalog_cursor_controls, args.catalog_cursor, args.artifact_metadata_case, args.artifact_boundary_case, args.artifacts_case, args.artifacts_bulk_case, args.record_read_case, args.record_read_boundary_case, args.records_edge_case, args.records_expansion_case, args.records_case, args.records_failure_case, args.failure_case]) > 1:
+    if sum(bool(x) for x in [args.active_cancel, args.ui_resources, args.stdio_boundaries, args.stdio_eof, args.five_tool, args.shared_reads, args.shared_records, args.metadata_session_rpc_ids, args.metadata_session, args.artifacts_all_pages, args.record_read_all_pages, args.records_all_pages, args.catalog_all_pages, args.artifact_read_cursor, args.artifacts_cursor, args.record_read_cursor, args.records_cursor, args.catalog_cursor_boundaries, args.catalog_cursor_controls, args.catalog_cursor, args.artifact_metadata_case, args.artifact_boundary_case, args.artifacts_case, args.artifacts_bulk_case, args.record_read_case, args.record_read_boundary_case, args.records_edge_case, args.records_expansion_case, args.records_case, args.records_failure_case, args.failure_case]) > 1:
         parser.error('Choose one records or startup-failure profile.')
     if args.artifacts_cursor_admission_probe and args.failure_case != 'content-revision-missing':
         parser.error('--artifacts-cursor-admission-probe requires --failure-case content-revision-missing')
@@ -137,8 +139,8 @@ def main():
     records_cursor_profile = args.records_cursor or args.records_cursor_admission_probe
     stdio_controls = args.stdio_eof or args.stdio_boundaries
     pure_control_profile = stdio_controls or args.ui_resources
-    cursor_profile = args.catalog_cursor or args.catalog_cursor_controls or args.catalog_cursor_boundaries or records_cursor_profile or args.record_read_cursor or artifacts_cursor_profile or args.artifact_read_cursor or args.catalog_all_pages or args.records_all_pages or args.record_read_all_pages or args.artifacts_all_pages or args.metadata_session or args.metadata_session_rpc_ids or args.shared_records or args.shared_reads or args.five_tool or pure_control_profile
-    operation = 'ui-resources' if args.ui_resources else 'stdio-boundaries' if args.stdio_boundaries else 'stdio-eof' if args.stdio_eof else 'five-tool' if args.five_tool else 'shared-reads' if args.shared_reads else 'shared-records' if args.shared_records else 'metadata-session-rpc-ids' if args.metadata_session_rpc_ids else 'metadata-session' if args.metadata_session else 'artifacts-all-pages' if args.artifacts_all_pages else 'record-read-all-pages' if args.record_read_all_pages else 'records-all-pages' if args.records_all_pages else 'catalog-all-pages' if args.catalog_all_pages else 'artifact-read-cursor' if args.artifact_read_cursor else 'artifacts-cursor' if artifacts_cursor_profile else 'record-read-cursor' if args.record_read_cursor else 'records-cursor' if records_cursor_profile else 'catalog-cursor-boundaries' if args.catalog_cursor_boundaries else 'catalog-cursor-controls' if args.catalog_cursor_controls else 'catalog-cursor' if args.catalog_cursor else 'artifacts-metadata' if args.artifact_metadata_case else 'artifacts-boundaries' if args.artifact_boundary_case else 'artifacts' if args.artifacts_case else 'artifacts-bulk' if args.artifacts_bulk_case else 'record-read-probe' if args.hash_binding_probe else 'record-read' if args.record_read_case else 'record-read-boundaries' if args.record_read_boundary_case else 'records-edges' if args.records_edge_case else 'records-expansion' if args.records_expansion_case else 'records' if args.records_case or args.records_failure_case else 'catalog'
+    cursor_profile = args.catalog_cursor or args.catalog_cursor_controls or args.catalog_cursor_boundaries or records_cursor_profile or args.record_read_cursor or artifacts_cursor_profile or args.artifact_read_cursor or args.catalog_all_pages or args.records_all_pages or args.record_read_all_pages or args.artifacts_all_pages or args.metadata_session or args.metadata_session_rpc_ids or args.shared_records or args.shared_reads or args.five_tool or pure_control_profile or args.active_cancel
+    operation = 'active-cancel' if args.active_cancel else 'ui-resources' if args.ui_resources else 'stdio-boundaries' if args.stdio_boundaries else 'stdio-eof' if args.stdio_eof else 'five-tool' if args.five_tool else 'shared-reads' if args.shared_reads else 'shared-records' if args.shared_records else 'metadata-session-rpc-ids' if args.metadata_session_rpc_ids else 'metadata-session' if args.metadata_session else 'artifacts-all-pages' if args.artifacts_all_pages else 'record-read-all-pages' if args.record_read_all_pages else 'records-all-pages' if args.records_all_pages else 'catalog-all-pages' if args.catalog_all_pages else 'artifact-read-cursor' if args.artifact_read_cursor else 'artifacts-cursor' if artifacts_cursor_profile else 'record-read-cursor' if args.record_read_cursor else 'records-cursor' if records_cursor_profile else 'catalog-cursor-boundaries' if args.catalog_cursor_boundaries else 'catalog-cursor-controls' if args.catalog_cursor_controls else 'catalog-cursor' if args.catalog_cursor else 'artifacts-metadata' if args.artifact_metadata_case else 'artifacts-boundaries' if args.artifact_boundary_case else 'artifacts' if args.artifacts_case else 'artifacts-bulk' if args.artifacts_bulk_case else 'record-read-probe' if args.hash_binding_probe else 'record-read' if args.record_read_case else 'record-read-boundaries' if args.record_read_boundary_case else 'records-edges' if args.records_edge_case else 'records-expansion' if args.records_expansion_case else 'records' if args.records_case or args.records_failure_case else 'catalog'
     if (platform.system(), platform.machine()) != ('Darwin', 'arm64'):
         parser.error('Only synthetic macOS arm64 closed rollback-journal scope is qualified here.')
     node = args.node_prefix.resolve() / 'bin/node'
@@ -161,7 +163,7 @@ def main():
         common = ROOT / common
     fixtures = ROOT / 'apps/cli/tests/typescript-host/agent-data/fixtures'
     assert sha(fixtures / 'catalog-rust-v1.json') == '3484a2288609ed7987c48fa7b1db6052c7e481d2e9cf9b117784a53bc6fe64ac'
-    base_case = 'agent-data-ui-resources-lifecycle' if args.ui_resources else 'inclusive-limit' if args.stdio_boundaries else 'initialize-eof' if args.stdio_eof else 'all-five-with-discovery' if args.five_tool else 'record-and-artifact-reads' if args.shared_reads else 'catalog-explicit-records' if args.shared_records else 'metadata-session-rpc-id-controls-after-ACA4' if args.metadata_session_rpc_ids else 'catalog-artifacts-shared-session-crossoperation-cursor' if args.metadata_session else 'full-artifacts-all-pages-3' if args.artifacts_all_pages else 'steps-only-record-read-all-pages-3-2' if args.record_read_all_pages else 'all-common-full-records-all-pages-2' if args.records_all_pages else 'full-catalog-all-pages-4' if args.catalog_all_pages else 'full-artifact-read-two-chunks-84-79' if args.artifact_read_cursor else 'full-artifacts-two-pages-3' if artifacts_cursor_profile else 'steps-only-record-read-two-chunks-3-2' if args.record_read_cursor else 'all-common-full-two-pages-2' if records_cursor_profile else 'catalog-cursor-boundaries-6' if args.catalog_cursor_boundaries else 'catalog-cursor-controls-44' if args.catalog_cursor_controls else 'full-catalog-two-pages-4' if args.catalog_cursor else args.artifact_metadata_case or args.artifact_boundary_case or args.artifacts_case or args.artifacts_bulk_case or args.record_read_case or args.record_read_boundary_case or args.records_edge_case or args.records_expansion_case or args.records_case or ('steps-only' if args.records_failure_case else 'full' if args.failure_case else args.case)
+    base_case = 'cancel-before-store-release' if args.active_cancel else 'agent-data-ui-resources-lifecycle' if args.ui_resources else 'inclusive-limit' if args.stdio_boundaries else 'initialize-eof' if args.stdio_eof else 'all-five-with-discovery' if args.five_tool else 'record-and-artifact-reads' if args.shared_reads else 'catalog-explicit-records' if args.shared_records else 'metadata-session-rpc-id-controls-after-ACA4' if args.metadata_session_rpc_ids else 'catalog-artifacts-shared-session-crossoperation-cursor' if args.metadata_session else 'full-artifacts-all-pages-3' if args.artifacts_all_pages else 'steps-only-record-read-all-pages-3-2' if args.record_read_all_pages else 'all-common-full-records-all-pages-2' if args.records_all_pages else 'full-catalog-all-pages-4' if args.catalog_all_pages else 'full-artifact-read-two-chunks-84-79' if args.artifact_read_cursor else 'full-artifacts-two-pages-3' if artifacts_cursor_profile else 'steps-only-record-read-two-chunks-3-2' if args.record_read_cursor else 'all-common-full-two-pages-2' if records_cursor_profile else 'catalog-cursor-boundaries-6' if args.catalog_cursor_boundaries else 'catalog-cursor-controls-44' if args.catalog_cursor_controls else 'full-catalog-two-pages-4' if args.catalog_cursor else args.artifact_metadata_case or args.artifact_boundary_case or args.artifacts_case or args.artifacts_bulk_case or args.record_read_case or args.record_read_boundary_case or args.records_edge_case or args.records_expansion_case or args.records_case or ('steps-only' if args.records_failure_case else 'full' if args.failure_case else args.case)
     row = next(c for c in json.loads((fixtures / 'catalog-rust-v1.json').read_text())['cases'] if c['case_id'] == ('full' if cursor_profile or args.artifact_metadata_case or args.artifact_boundary_case or args.artifacts_case or args.artifacts_bulk_case or args.record_read_case or args.record_read_boundary_case or args.records_case or args.records_expansion_case or args.records_edge_case else base_case))
     if args.records_case:
         assert sha(fixtures / 'records-rust-v1.json') == '12ad67d6b81df5dc4273058fd6a799bf8f87c92ca087d077fefefe21085f02c8'
@@ -245,6 +247,10 @@ def main():
             if case['recover_after_frame']:
                 case['write_steps'].append((continuation, True))
             assert hashlib.sha256(b''.join(chunk for chunk, _ in case['write_steps'])).hexdigest() == case['stdin_sha256']
+    if args.active_cancel:
+        corpus = fixtures / 'agent-data-active-cancellation-rust-v1.json'
+        assert sha(corpus) == '6dea4ee3312951ce2df150390d9966687be41ae04d02913162a4aec8521209af'
+        row = dict(json.loads(corpus.read_text())['actual'])
     if args.ui_resources:
         corpus = fixtures / 'ui-negotiation-rust-v1.json'
         assert sha(corpus) == 'dbc7e0f7dd9ef6cb4b843f2da14cde1fdf1b4d4e4e1e5759fd39834eb8fb4aba'
@@ -387,14 +393,27 @@ def main():
                 command += ['-DHEALTHMD_SYNTHETIC_RECORDS_CURSOR_ADMISSION_PROBE=1']
             if args.cursor_admission_probe:
                 command += ['-DHEALTHMD_SYNTHETIC_CURSOR_ADMISSION_PROBE=1']
-            if cursor_profile and not pure_control_profile:
+            if args.active_cancel:
+                command += ['-DHEALTHMD_SYNTHETIC_AGENT_DATA_CANCEL_BARRIER=1', str(host / 'agent-data-cancel-barrier.cc')]
+            if cursor_profile and not pure_control_profile and not args.active_cancel:
                 command += ['-DHEALTHMD_SYNTHETIC_CURSOR_FIXED_KEY=1']
             if args.hash_binding_probe:
                 command += ['-DHEALTHMD_SYNTHETIC_HASH_BINDING_PROBE=1']
             run(command, 'compile')
             receipt['binary_sha256'] = sha(binary)
             receipt['bundle'] = json.loads((bundle / 'bundle-receipt.json').read_text())
-            for case in stdio_cases or [row]:
+            if args.active_cancel:
+                probe = output / 'cancel-probe'
+                run([sys.executable, 'apps/cli/scripts/replay-agent-data-cancel-probe.py',
+                     '--binary', str(binary), '--store-root', str(bundle / 'store'),
+                     '--output', str(probe)], 'active-cancel-replay')
+                observed = json.loads((probe / 'receipt.json').read_text())
+                assert observed['status'] == 'passed_synthetic_barrier_only'
+                assert observed['stdout_sha256'] == hashlib.sha256(row['stdout_utf8'].encode()).hexdigest()
+                assert observed['binary_sha256'] == receipt['binary_sha256']
+                assert inventory(bundle / 'store') == store_before and inventory(fixtures) == fixtures_before
+                receipt['active_cancel_replay'] = observed
+            for case in [] if args.active_cancel else stdio_cases or [row]:
                 for repeat in range(2):
                     if args.failure_case:
                         child = subprocess.Popen([str(binary), '--json', 'mcp', 'serve-data'], cwd=output,
