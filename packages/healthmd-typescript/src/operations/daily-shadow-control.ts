@@ -3,9 +3,11 @@ import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
 import { SemanticFailure } from '../domain/android-frozen-sdk.js';
 import { RenderFailure } from '../render/android-frozen-v4.js';
+import { prepareAndroidFrozenNightNotePatch, type AndroidFrozenNightNoteInput } from '../render/android-frozen-scoped-note.js';
 import { createAndroidFrozenDailyShadowSession, createAndroidFrozenApiShadowSession, createAndroidFrozenDailyAppendShadowSession, createAndroidFrozenDailyDirectUpdateShadowSession, ShadowHostFailure } from './android-frozen-daily-shadow.js';
 import { DAILY_SHADOW_CHUNK_BYTES, DAILY_SHADOW_LIMITS, type AndroidDailyShadowPorts,
-  type AndroidFrozenApiShadowSession, type AndroidFrozenAppendShadowSession, type AndroidFrozenDirectUpdateShadowSession, type Sha256Handle } from './android-frozen-daily-shadow.types.js';
+  type AndroidFrozenApiShadowSession, type AndroidFrozenAppendShadowSession, type AndroidFrozenDirectUpdateShadowSession,
+  type ByteDescriptor, type Sha256Handle, type SpoolHandle } from './android-frozen-daily-shadow.types.js';
 
 export interface DailyShadowControl {
   execute(controlJSON: string, chunkBase64: string): Promise<string>;
@@ -56,6 +58,7 @@ const keys: Readonly<Record<string, readonly string[]>> = Object.freeze({
   appendInput: ['upload', 'offsetDecimal'], commitInput: ['upload'], abortInput: ['upload'],
   semanticDescriptor: [], finishPlan: [], artifactDescriptor: ['index'],
   readSemanticResult: ['offsetDecimal', 'maximumBytes'], readArtifact: ['index', 'offsetDecimal', 'maximumBytes'],
+  notePatchDescriptor: [], readNotePatch: ['offsetDecimal', 'maximumBytes'],
   cancelSession: [], disposeSession: [],
 });
 type Control = Readonly<Record<string, string | number>>;
@@ -93,9 +96,31 @@ const inputLimits = Object.freeze({
   semantic_batch: DAILY_SHADOW_LIMITS.semanticBatchBytes,
   render_configuration: DAILY_SHADOW_LIMITS.renderConfigurationBytes,
   render_batch: DAILY_SHADOW_LIMITS.renderBatchBytes,
+  scoped_note_input: 262_144,
 });
 type InputKind = keyof typeof inputLimits;
 interface Upload { readonly id: string; readonly kind: InputKind; readonly bytes: Uint8Array; readonly digest: string; readonly hash: Sha256Handle; accepted: number }
+
+async function parseNoteInput(bytes: Uint8Array, yieldToHost: () => Promise<void>): Promise<AndroidFrozenNightNoteInput> {
+  const parsed = await losslessJson.parse(bytes, { maximumBytes: inputLimits.scoped_note_input, yieldToHost });
+  if (!parsed.ok || parsed.value.kind !== 'object' || parsed.value.entries.length !== 7) fail('host_sequence_invalid');
+  const fields = new Map(parsed.value.entries.map(({ key, value }) => [key, value]));
+  const profile = fields.get('profile'), timezone = fields.get('calendar_timezone');
+  const record = fields.get('record_json'), bases = fields.get('bases'), markdown = fields.get('markdown');
+  const selected = fields.get('selected_properties'), sections = fields.get('inject_sections');
+  if (profile?.kind !== 'string' || timezone?.kind !== 'string' || record?.kind !== 'string' ||
+      bases?.kind !== 'string' || markdown?.kind !== 'string' || selected?.kind !== 'array' ||
+      sections?.kind !== 'boolean') fail('host_sequence_invalid');
+  if (profile.value !== 'android_frozen_v4' || timezone.value !== 'UTC') fail('host_scope_unsupported');
+  const selectedProperties = selected.items.map(item => {
+    if (item.kind !== 'string') fail('host_sequence_invalid');
+    return item.value;
+  });
+  return {
+    profile: 'android-frozen-v4', calendarTimezone: 'UTC', recordJson: record.value, bases: bases.value,
+    markdown: markdown.value, selectedProperties, injectSections: sections.value,
+  };
+}
 
 /** Closed framing only; domain, native storage and I/O authority stay in their existing owners. */
 export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyShadowControl {
@@ -103,6 +128,8 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
   let phase: 'new' | 'open' | 'semantic' | 'render' | 'finished' = 'new';
   let semanticCompleted = false, semanticNext = 0, renderNext = 0;
   let upload: Upload | undefined;
+  let noteMode = false;
+  let noteStorage: SpoolHandle | undefined, noteDescriptor: ByteDescriptor | undefined;
   let busy = false, disposed = false, cancelled = false;
   const hashes = new Set<Sha256Handle>();
   async function callback<T>(action: () => Promise<T>): Promise<T> {
@@ -127,10 +154,48 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
   async function cleanup(): Promise<boolean> {
     disposed = true; upload = undefined; let released = true;
     if (session) { try { await session.dispose(); session = undefined; } catch { released = false; } }
+    if (noteStorage !== undefined) {
+      try { await callback(() => ports.spool.drop(noteStorage!)); noteStorage = undefined; } catch { released = false; }
+    }
+    noteDescriptor = undefined;
     for (const handle of hashes) {
       try { await callback(() => ports.sha256.discard(handle)); hashes.delete(handle); } catch { released = false; }
     }
     return released;
+  }
+  function checkNoteCancellation(): void {
+    if (cancelled) fail('host_cancelled');
+  }
+  async function yieldNote(): Promise<void> {
+    checkNoteCancellation();
+    await callback(() => ports.yieldToHost());
+    checkNoteCancellation();
+  }
+  async function prepareNote(bytes: Uint8Array): Promise<void> {
+    try {
+      checkNoteCancellation();
+      const input = await parseNoteInput(bytes, yieldNote);
+      const patch = exactScalars.encodeUtf8(await prepareAndroidFrozenNightNotePatch(input, yieldNote));
+      checkNoteCancellation();
+      if (!patch || patch.length === 0 || patch.length > DAILY_SHADOW_LIMITS.artifactBytes) fail('host_output_invalid');
+      const storage = await callback(() => ports.spool.begin('artifact', String(patch.length)));
+      noteStorage = storage;
+      const hash = await createHash();
+      for (let offset = 0; offset < patch.length; offset += DAILY_SHADOW_CHUNK_BYTES) {
+        checkNoteCancellation();
+        const chunk = patch.subarray(offset, offset + DAILY_SHADOW_CHUNK_BYTES);
+        await callback(() => ports.spool.append(storage, String(offset), chunk));
+        await callback(() => ports.sha256.update(hash, chunk));
+      }
+      const descriptor = { byteCountDecimal: String(patch.length), sha256: await finishHash(hash) };
+      await callback(() => ports.spool.seal(storage, descriptor));
+      checkNoteCancellation();
+      noteDescriptor = descriptor;
+      phase = 'finished';
+    } catch (error) {
+      if (cancelled) await cleanup();
+      throw error;
+    }
   }
   function success(result: unknown, operation: string | number): string {
     const text = JSON.stringify({ ok: true, result });
@@ -150,6 +215,10 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
     return JSON.stringify({ ok: false, error: { stage: 'host', code: 'host_unavailable', message: 'shadow host is unavailable' } });
   }
   function expectedOrdinal(kind: InputKind): number {
+    if (noteMode) {
+      if (kind === 'scoped_note_input' && phase === 'open') return 0;
+      fail('host_sequence_invalid');
+    }
     if (kind === 'semantic_configuration' && phase === 'open') return 0;
     if (kind === 'semantic_batch' && phase === 'semantic') return semanticNext;
     if (kind === 'render_configuration' && phase === 'semantic' && semanticCompleted) return 0;
@@ -167,16 +236,19 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
         : control.operation === 'android_frozen_v4_daily_append_shadow' ? createAndroidFrozenDailyAppendShadowSession
         : control.operation === 'android_frozen_v4_daily_direct_update_shadow' ? createAndroidFrozenDailyDirectUpdateShadowSession
         : control.operation === 'android_frozen_v4_api_v1_shadow' ? createAndroidFrozenApiShadowSession : undefined;
-      if (phase !== 'new' || !create) fail('host_sequence_invalid');
-      session = create(ports); if (cancelled) session.cancel(); phase = 'open';
+      const openNote = control.operation === 'android_frozen_v4_scoped_night_note_shadow';
+      if (phase !== 'new' || (!create && !openNote)) fail('host_sequence_invalid');
+      noteMode = openNote;
+      session = create?.(ports); if (cancelled) session?.cancel(); phase = 'open';
       return { interfaceVersion: 1 };
     }
     if (op === 'cancelSession') { cancelled = true; session?.cancel(); return null; }
-    if (!session) fail('host_sequence_invalid');
+    if (!session && !noteMode) fail('host_sequence_invalid');
     if (op === 'beginInput') {
       if (upload || !Object.hasOwn(inputLimits, control.kind as string)) fail('host_sequence_invalid');
       const kind = control.kind as InputKind;
       if (decimal(control.ordinalDecimal, 0xffff_ffff) !== expectedOrdinal(kind)) fail('host_sequence_invalid');
+      if (noteMode) checkNoteCancellation();
       const size = decimal(control.byteCountDecimal);
       if (size > inputLimits[kind]) fail('host_limit_exceeded');
       if (typeof control.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(control.sha256)) fail('host_sequence_invalid');
@@ -204,6 +276,10 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
       if (current.accepted !== current.bytes.length) fail('host_sequence_invalid');
       const digest = await finishHash(current.hash); upload = undefined;
       if (digest !== current.digest) fail('host_digest_mismatch');
+      if (current.kind === 'scoped_note_input') {
+        await prepareNote(current.bytes); return null;
+      }
+      if (!session) fail('host_sequence_invalid');
       if (current.kind === 'semantic_configuration') {
         await session.acceptSemanticConfiguration(current.bytes); phase = 'semantic'; return null;
       }
@@ -217,6 +293,19 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
       const result = await session.processRenderBatch(current.bytes); renderNext = result.nextBatchIndex; return result;
     }
     if (upload) fail('host_sequence_invalid');
+    if (noteMode) {
+      if (!noteDescriptor || noteStorage === undefined) fail('host_sequence_invalid');
+      if (op === 'notePatchDescriptor') return noteDescriptor;
+      if (op !== 'readNotePatch') fail('host_sequence_invalid');
+      const storage = noteStorage;
+      const length = decimal(noteDescriptor.byteCountDecimal);
+      const offset = decimal(control.offsetDecimal, length), maximum = control.maximumBytes as number;
+      if (maximum < 1 || maximum > DAILY_SHADOW_CHUNK_BYTES) fail('host_sequence_invalid');
+      const bytes = await callback(() => ports.spool.read(storage, String(offset), maximum));
+      if (!(bytes instanceof Uint8Array) || bytes.length !== Math.min(maximum, length - offset)) fail('host_output_invalid');
+      return { offsetDecimal: control.offsetDecimal, chunkBase64: encodeShadowChunk(bytes) };
+    }
+    if (!session) fail('host_sequence_invalid');
     if (op === 'semanticDescriptor') return session.semanticResultDescriptor();
     if (op === 'finishPlan') { const result = await session.finish(); phase = 'finished'; return result; }
     if (op === 'artifactDescriptor') return session.artifactDescriptor(control.index as number);

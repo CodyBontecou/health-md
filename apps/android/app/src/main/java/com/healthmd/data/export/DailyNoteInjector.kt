@@ -17,6 +17,19 @@ import com.healthmd.core.HealthMdCoreServiceException
 import com.healthmd.core.HealthMdRenderServiceException
 import kotlinx.coroutines.CancellationException
 
+/** Exact native preparation inputs; owns property names without normalizing order or duplicates. */
+internal class ScopedNightPatchInput(
+    val profile: CoreMetricRegistryProfile,
+    val recordJson: String,
+    val calendarTimezone: String,
+    val bases: String,
+    val markdown: String,
+    selectedProperties: List<String>,
+    val injectSections: Boolean,
+) {
+    val selectedProperties: List<String> = java.util.Collections.unmodifiableList(selectedProperties.toList())
+}
+
 enum class InjectionResult {
     UPDATED, CREATED, SKIPPED, FAILED
 }
@@ -107,6 +120,21 @@ class DailyNoteInjector {
         selection: MetricSelectionState?, context: AndroidCaptureContext, includeGranularData: Boolean = false,
         detail: ExportDetailSelection = ExportDetailSelection.uniform(includeGranularData),
     ): String {
+        val input = buildScopedNightPatchInput(data, settings, customization, selection, context,
+            includeGranularData, detail)
+        return prepareScopedNightPatch(input)
+    }
+
+    /** Incumbent preparation consumes the exact same owned tuple observed by the optional shadow. */
+    internal fun prepareScopedNightPatch(input: ScopedNightPatchInput): String =
+        HealthMdCoreService().prepareScopedAndroidNightNote(input.profile, input.recordJson,
+            input.calendarTimezone, input.bases, input.markdown, input.selectedProperties, input.injectSections)
+
+    internal fun buildScopedNightPatchInput(
+        data: HealthData, settings: DailyNoteInjectionSettings, customization: FormatCustomization,
+        selection: MetricSelectionState?, context: AndroidCaptureContext, includeGranularData: Boolean = false,
+        detail: ExportDetailSelection = ExportDetailSelection.uniform(includeGranularData),
+    ): ScopedNightPatchInput {
         require(context.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS)
         val profile = if (customization.compatibilitySchemaProfile == CompatibilitySchemaProfile.ANDROID_ANALYTICAL_V5)
             CoreMetricRegistryProfile.ANDROID_ANALYTICAL_V5 else CoreMetricRegistryProfile.ANDROID_FROZEN_V4
@@ -126,9 +154,8 @@ class DailyNoteInjector {
         val record = JsonExporter().export(selected, rendering, detail = recordDetail)
         val markdown = if(settings.injectMarkdownSections) markdownExporter.export(selected,false,true,rendering,
             detail = detail) else ""
-        val core = HealthMdCoreService()
-        return core.prepareScopedAndroidNightNote(profile,record,context.zoneId.id,
-            ObsidianBasesExporter().export(selected,rendering),markdown,names,settings.injectMarkdownSections)
+        return ScopedNightPatchInput(profile, record, context.zoneId.id,
+            ObsidianBasesExporter().export(selected, rendering), markdown, names, settings.injectMarkdownSections)
     }
 
     fun buildInjectionFragment(

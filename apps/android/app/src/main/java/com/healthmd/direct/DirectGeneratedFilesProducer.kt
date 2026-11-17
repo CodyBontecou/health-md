@@ -1,6 +1,7 @@
 package com.healthmd.direct
 
 import com.healthmd.data.export.CsvExporter
+import com.healthmd.data.export.ScopedNightPatchInput
 import com.healthmd.data.export.DailyNoteInjector
 import com.healthmd.data.export.IndividualEntryExporter
 import com.healthmd.data.export.InjectionResult
@@ -65,6 +66,7 @@ class DirectGeneratedFilesProducer private constructor(
     private val obsidianBasesExporter: ObsidianBasesExporter,
     private val dailyAggregatePlanner: LocalDailyAggregateExportPlanner,
     private val localWriteShadow: DirectLocalWriteShadowConfiguration? = null,
+    private val scopedNightPatchShadow: DirectScopedNightPatchShadowObserver? = null,
 ) {
     @Inject
     constructor(
@@ -100,6 +102,7 @@ class DirectGeneratedFilesProducer private constructor(
         dailyAggregatePlanner: LocalDailyAggregateExportPlanner,
         @Suppress("UNUSED_PARAMETER") testSeam: Unit = Unit,
         localWriteShadow: DirectLocalWriteShadowConfiguration? = null,
+        scopedNightPatchShadow: DirectScopedNightPatchShadowObserver? = null,
     ) : this(
         healthRepository = healthRepository,
         markdownExporter = markdownExporter,
@@ -108,6 +111,7 @@ class DirectGeneratedFilesProducer private constructor(
         obsidianBasesExporter = obsidianBasesExporter,
         dailyAggregatePlanner = dailyAggregatePlanner,
         localWriteShadow = localWriteShadow,
+        scopedNightPatchShadow = scopedNightPatchShadow,
     )
     private val dailyNoteInjector = DailyNoteInjector()
     private val individualEntryExporter = IndividualEntryExporter()
@@ -174,7 +178,7 @@ class DirectGeneratedFilesProducer private constructor(
                     val aggregates = plannedAggregateFiles(data, capturedSettings)
                     observeLocalWrite(data, capturedSettings, aggregates, dates.size == 1)
                     (aggregates +
-                        dailyNote(data, capturedSettings, scopedNoteVersion) +
+                        dailyNote(data, capturedSettings, scopedNoteVersion, dates.size == 1) +
                         individualEntries(data, capturedSettings))
                         .forEach { stage(it, staged, output) }
                 }
@@ -321,7 +325,7 @@ class DirectGeneratedFilesProducer private constructor(
         }
     }
 
-    private suspend fun dailyNote(data: HealthData, settings: ExportSettings, scopedNoteVersion: Int?): List<PlannedContent> {
+    private suspend fun dailyNote(data: HealthData, settings: ExportSettings, scopedNoteVersion: Int?, singleRequestedDay: Boolean): List<PlannedContent> {
         val injection = settings.dailyNoteInjection
         if (!injection.enabled) return emptyList()
         val context = requireNotNull(settings.executionSleepCaptureContext)
@@ -336,12 +340,15 @@ class DirectGeneratedFilesProducer private constructor(
         }
         if (scopedNoteVersion == 1) {
             val profile = if (settings.formatCustomization.compatibilitySchemaProfile == com.healthmd.domain.model.CompatibilitySchemaProfile.ANDROID_ANALYTICAL_V5) "android-analytical-v5" else "android-frozen-v4"
-            val patch = dailyNoteInjector.prepareScopedNightPatch(data, injection, settings.formatCustomization,
+            val input = dailyNoteInjector.buildScopedNightPatchInput(data, injection, settings.formatCustomization,
                 settings.metricSelection, context, detail = settings.exportDetailSelection())
-            return listOf(PlannedContent(injection.resolvedPath(data.date), patch.encodeToByteArray(),
+            val patch = dailyNoteInjector.prepareScopedNightPatch(input)
+            val incumbent = PlannedContent(injection.resolvedPath(data.date), patch.encodeToByteArray(),
                 ArtifactFormat.MARKDOWN, FileWriteMode.MERGE_MARKDOWN_PRESERVING_PREAMBLE,
                 ScopedDailyNotePolicy(1, profile, data.date.toString(), context.zoneId.id,
-                    injection.createIfMissing, injection.injectMarkdownSections)))
+                    injection.createIfMissing, injection.injectMarkdownSections))
+            observeScopedNightPatch(input, incumbent, settings, singleRequestedDay)
+            return listOf(incumbent)
         }
         val (result, content) = dailyNoteInjector.inject(
             existingContent = null,
@@ -356,6 +363,30 @@ class DirectGeneratedFilesProducer private constructor(
             format = ArtifactFormat.MARKDOWN,
             writeMode = FileWriteMode.MERGE_MARKDOWN_PRESERVING_PREAMBLE,
         ))
+    }
+
+    /** Compare one native-owned note tuple, after incumbent preparation and before staging. */
+    private suspend fun observeScopedNightPatch(input: ScopedNightPatchInput, incumbent: PlannedContent,
+        settings: ExportSettings, singleRequestedDay: Boolean) {
+        val observer = scopedNightPatchShadow ?: return
+        val context = settings.executionSleepCaptureContext ?: return
+        val detail = settings.exportDetailSelection()
+        if (!singleRequestedDay || settings.executionEnginePin != null || settings.executionEngineAuthorityIsFrozen ||
+            settings.exportMode != ExportMode.COMPATIBILITY ||
+            settings.formatCustomization.compatibilitySchemaProfile != CompatibilitySchemaProfile.IOS_V4_FROZEN ||
+            context.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || context.exportProfileID != "android-frozen-v4" ||
+            context.zoneId.id != "UTC" || settings.includeGranularData || detail.any || detail.sleepSessionList || detail.analyticalExpansion) return
+        currentCoroutineContext().ensureActive()
+        try {
+            observer.observe(input, DirectScopedNightPatchShadowArtifact(incumbent.relativePath,
+                incumbent.format, incumbent.writeMode, requireNotNull(incumbent.scopedNotePolicy), incumbent.bytes))
+            currentCoroutineContext().ensureActive()
+        } catch (error: Throwable) {
+            if (error.isFatalExportEngineFailure()) throw error
+            // Active observer-only cancellation/failure cannot replace incumbent preparation.
+            currentCoroutineContext().ensureActive()
+        }
+        currentCoroutineContext().ensureActive()
     }
 
     private fun individualEntries(data: HealthData, settings: ExportSettings): List<PlannedContent> {
