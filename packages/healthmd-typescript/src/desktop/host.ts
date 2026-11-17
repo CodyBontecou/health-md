@@ -1,0 +1,59 @@
+import { listDirectDevices, DirectDevicesFailure } from "../operations/direct-devices.js";
+import type { NativePairedSourcesFailure, NativePairedSourcesPort } from "../operations/direct-devices.types.js";
+import { writeDesktopJson, type DesktopOutput } from "./json.js";
+import { runOfflineSchemaCli } from "./schema-host.js";
+
+/** Capabilities are supplied by a qualified native host, never argv/env or a fixture loader. */
+export interface DesktopCapabilities {
+  readonly pairedSources?: NativePairedSourcesPort;
+}
+
+/** The installed executable and the isolated consumer use this same command handler. */
+export async function runDesktopCli(
+  arguments_: readonly string[], output: DesktopOutput, capabilities: DesktopCapabilities = {},
+): Promise<0 | 1 | 2> {
+  const positional = arguments_.filter(argument => argument !== "--json");
+  if (capabilities.pairedSources === undefined || positional[0] !== "direct" || positional[1] !== "devices"
+      || arguments_.filter(argument => argument === "--json").length !== 1) {
+    return runOfflineSchemaCli(arguments_, output);
+  }
+  if (positional.length !== 2) {
+    writeDesktopJson({
+      accepted_arguments: [], command: "healthmd direct devices", error: "invalid_request",
+      error_kind: "unknown_argument", help_command: "healthmd direct devices --help",
+      message: "One argument is not recognized for this command. Review the accepted arguments below.",
+      next_actions: [{ command: "healthmd direct devices --help",
+        description: "Review the accepted syntax, constraints, and examples, then retry with only documented arguments." }],
+      request_sent: false, schema: "healthmd.cli_error", schema_version: 1, status: "failure",
+    }, output);
+    return 2;
+  }
+  try {
+    const document = await listDirectDevices(capabilities.pairedSources);
+    writeDesktopJson(document, output);
+    return 0;
+  } catch (error: unknown) {
+    if (!(error instanceof DirectDevicesFailure)) throw error;
+    writeDesktopJson(nativeFailureDocument(error.code), output);
+    return 1;
+  }
+}
+
+function nativeFailureDocument(code: NativePairedSourcesFailure): unknown {
+  const messages: Readonly<Record<NativePairedSourcesFailure, string>> = {
+    direct_trust_invalid: "The saved direct trust state is invalid. Reset trust explicitly before pairing again.",
+    direct_storage_unavailable: "The native credential or private state store is unavailable.",
+    direct_storage_outcome_unknown: "A native credential mutation may have completed. Inspect pairing state before retrying.",
+  };
+  const next = code === "direct_trust_invalid" ? [
+    { command: "healthmd direct devices", description: "Inspect local trust before destructive recovery." },
+    { command: "healthmd direct reset-trust", description: "Review the explicit reset requirements; this invocation does not remove trust." },
+  ] : [
+    { command: "healthmd direct devices", description: "Recheck the native credential store and current trust state before retrying a mutation." },
+    { command: "healthmd --help", description: "See the platform credential-store recovery guidance." },
+  ];
+  return {
+    command: "healthmd direct devices", error: code, help_command: "healthmd direct devices --help",
+    message: messages[code], next_actions: next, schema: "healthmd.cli_error", schema_version: 1, status: "failure",
+  };
+}

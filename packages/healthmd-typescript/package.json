@@ -8,6 +8,8 @@
   "files": ["dist"],
   "exports": {
     "./domain/registry": { "types": "./dist/domain/registry.d.ts", "default": "./dist/domain/registry.js" },
+    "./desktop/host": { "types": "./dist/desktop/host.d.ts", "default": "./dist/desktop/host.js" },
+    "./operations/direct-devices": { "types": "./dist/operations/direct-devices.d.ts", "default": "./dist/operations/direct-devices.js" },
     "./operations/schema": { "types": "./dist/operations/schema.d.ts", "default": "./dist/operations/schema.js" },
     "./operations/android-frozen-daily-shadow": { "types": "./dist/operations/android-frozen-daily-shadow.d.ts", "default": "./dist/operations/android-frozen-daily-shadow.js" }
   },

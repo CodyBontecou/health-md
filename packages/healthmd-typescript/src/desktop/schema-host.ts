@@ -1,3 +1,4 @@
+import { writeDesktopJson } from "./json.js";
 import { directCatalog } from "../generated/direct-catalog.js";
 import { dataCatalog } from "../generated/data-catalog.js";
 import { SchemaLookupError, toolCatalog } from "../operations/schema.js";
@@ -27,10 +28,10 @@ export function runOfflineSchemaCli(argumentsInput: readonly string[], output: D
   } else {
     try {
       const data = dataFlags.length === 1;
-      writeJson(toolCatalog(data ? dataCatalog : directCatalog, toolArguments[0], data ? "data_read_only" : "local_direct"));
+      writeDesktopJson(toolCatalog(data ? dataCatalog : directCatalog, toolArguments[0], data ? "data_read_only" : "local_direct"), output);
     } catch (error: unknown) {
       if (!(error instanceof SchemaLookupError)) throw error;
-      writeJson({
+      writeDesktopJson({
         command: "healthmd mcp schema",
         error: error.code,
         help_command: "healthmd mcp schema --help",
@@ -40,25 +41,11 @@ export function runOfflineSchemaCli(argumentsInput: readonly string[], output: D
         schema: "healthmd.cli_error",
         schema_version: 1,
         status: "failure",
-      });
+      }, output);
       return 1;
     }
   }
 
   return 0;
 
-  // The frozen catalog has only ASCII object keys and integral schema bounds.
-  // Match serde_json::Value's sorted keys without altering declaration array order.
-  function writeJson(value: unknown): void {
-    output.stdout.write(JSON.stringify(value, (_key, current: unknown) => {
-      if (current !== null && typeof current === "object" && !Array.isArray(current)) {
-        const sorted: Record<string, unknown> = {};
-        for (const key of Object.keys(current).sort()) {
-          Object.defineProperty(sorted, key, { value: (current as Record<string, unknown>)[key], enumerable: true });
-        }
-        return sorted;
-      }
-      return current;
-    }, 2) + "\n");
-  }
 }
