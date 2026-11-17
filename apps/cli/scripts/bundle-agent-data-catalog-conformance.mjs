@@ -11,6 +11,7 @@ const out = resolve(process.argv[2]), caseId = process.argv[3], operation = proc
 const failureCase = process.argv[5] ?? null;
 if (failureCase !== null && (operation !== 'records' || caseId !== 'steps-only' || !['payload-byte-flip', 'indexed-byte-count-plus-one', 'missing-json-pointer'].includes(failureCase))) throw Error('Unknown fixed records failure');
 const corpora = {
+ 'metadata-session-rpc-ids': ['metadata-session-rpc-ids-rust-v1.json', '29e92c9308cc7eca0f113ca7e6063c82e6c1bc1731d095725687e9032ae97c04'],
  'metadata-session': ['metadata-session-rust-v1.json', 'aca91a7ae495bc00eab0ab5a9a93436e16063f8affa588a4a6153c91c7d68b52'],
  'artifacts-all-pages': ['artifacts-all-pages-rust-v1.json', '335587c554ab2ffd9b8bf09c944853f48a551da8a660d9a3e8f70c74dfd642a8'],
  'record-read-all-pages': ['record-read-all-pages-rust-v1.json', '4f3b47792358279e1099a132c6cf817f7859ef70807c5024293f7da4c32b357a'],
@@ -41,7 +42,8 @@ const fixtureRoot = join(repository, 'apps/cli/tests/typescript-host/agent-data/
 const corpusBytes = readFileSync(join(fixtureRoot, corpora[operation][0]));
 const digest = value => createHash('sha256').update(value).digest('hex');
 if (digest(corpusBytes) !== corpora[operation][1]) throw Error('Immutable corpus changed');
-const metadataSession = operation === 'metadata-session';
+const metadataRpcIds = operation === 'metadata-session-rpc-ids';
+const metadataSession = operation === 'metadata-session' || metadataRpcIds;
 const allPages = operation === 'catalog-all-pages';
 const recordsAllPages = operation === 'records-all-pages';
 const recordReadAllPages = operation === 'record-read-all-pages';
@@ -65,8 +67,8 @@ const artifactReads = artifactRead && ['read-full-known', 'known-page-2268'].inc
 const artifactAttempts = artifactReads + (artifactProfile && caseId === 'corrupt-default' ? 1 : 0);
 const recordRead = operation.startsWith('record-read');
 const recordDenied = caseId === 'empty' || caseId === 'steps-only-absent-id';
-const hashExpected = metadataSession ? 4 : recordReadCursor || recordReadAllPages ? 4 : boundaryCursor ? 3 : cursorControls ? 44 : cursorProfile ? 2 : recordRead && !recordDenied && caseId !== 'steps-only-page-2048' ? 1 : 0;
-const hashBytes = metadataSession ? 580 : artifactReadCursor ? 458 : recordReadCursor || recordReadAllPages ? 460 : hashExpected * (artifactsCursor || artifactsAllPages ? 146 : recordsCursor || recordsAllPages ? 304 : cursorProfile ? 144 : 5);
+const hashExpected = metadataRpcIds ? 5 : metadataSession ? 4 : recordReadCursor || recordReadAllPages ? 4 : boundaryCursor ? 3 : cursorControls ? 44 : cursorProfile ? 2 : recordRead && !recordDenied && caseId !== 'steps-only-page-2048' ? 1 : 0;
+const hashBytes = metadataRpcIds ? 726 : metadataSession ? 580 : artifactReadCursor ? 458 : recordReadCursor || recordReadAllPages ? 460 : hashExpected * (artifactsCursor || artifactsAllPages ? 146 : recordsCursor || recordsAllPages ? 304 : cursorProfile ? 144 : 5);
 const [reads, verifiedBytes] = (recordReadCursor || recordReadAllPages || artifactReadCursor) ? [2, 326] : (recordsCursor || recordsAllPages) ? [3, 7113] : (operation === 'catalog' || cursorProfile) ? [0, 0] : artifactProfile ? [artifactReads, artifactReads * 163] : recordRead ? recordDenied ? [0, 0] : [1, 163] : operation === 'records-edges' ? [1, row.setup.mutation.byte_count] : operation === 'records-expansion' ? expansionReads[caseId] ?? [] : [payloadReads, payloadReads * 163];
 const attempts = recordReadCursor || recordReadAllPages || artifactReadCursor ? 2 : recordsCursor || recordsAllPages ? 3 : (operation === 'catalog' || cursorProfile) ? 0 : artifactProfile ? artifactAttempts : recordRead ? reads : operation === 'records-expansion' || operation === 'records-edges' ? reads : caseId === 'empty' ? 0 : 1;
 if (reads === undefined) throw Error('Unknown expansion scenario');
@@ -140,7 +142,7 @@ ${operation === 'record-read-probe' ? `
  const hashBaseline=native.stats();
  const session=await modules["desktop/agent-data-catalog-conformance.js"].${metadataSession ? 'openAgentDataMetadataSessionConformance' : artifactsAllPages ? 'openAgentDataArtifactsAllPagesConformance' : recordReadAllPages ? 'openAgentDataRecordReadAllPagesConformance' : recordsAllPages ? 'openAgentDataAllCommonRecordsAllPagesConformance' : allPages ? 'openAgentDataCatalogAllPagesConformance' : artifactReadCursor ? 'openAgentDataArtifactReadCursorConformance' : artifactsCursor ? 'openAgentDataArtifactsCursorConformance' : recordReadCursor ? 'openAgentDataRecordReadCursorConformance' : recordsCursor ? 'openAgentDataAllCommonRecordsCursorConformance' : cursorProfile ? 'openAgentDataCatalogCursorConformance' : artifactProfile ? artifactRead ? 'openAgentDataArtifactReadConformance' : 'openAgentDataArtifactsConformance' : recordRead ? 'openAgentDataRecordReadConformance' : operation !== 'catalog' ? 'openAgentDataRecordsConformance' : 'openAgentDataCatalogConformance'}(native,${cursorProfile ? 'native.sha256,native.cursorMac,' : recordRead ? 'native.sha256,' : ''}${JSON.stringify(version)});
  let pending=Buffer.alloc(0);
-${normalCursor ? ' let toolCalls=0;' : ''}
+${normalCursor ? ' let toolCalls=0;' : metadataRpcIds ? ' let rpcControlCalls=0;' : ''}
  for await(const chunk of process.stdin){
   pending=Buffer.concat([pending,chunk]);
   let end;
@@ -148,7 +150,12 @@ ${normalCursor ? ' let toolCalls=0;' : ''}
    const frame=pending.subarray(0,end);pending=pending.subarray(end+1);
    if(frame.length>1048576)throw Error("private frame bound");
 ${normalCursor ? '   if(JSON.parse(frame.toString("utf8")).method==="tools/call")toolCalls++;' : ''}
+${metadataRpcIds ? `   const rpcControlMethod=JSON.parse(frame.toString("utf8")).method;
+   if(rpcControlMethod==="tools/call")rpcControlCalls++;
+   const rejectedRpcControl=rpcControlMethod==="tools/call"&&[5,7,8].includes(rpcControlCalls);
+   const rpcControlBefore=rejectedRpcControl?JSON.stringify(native.stats()):null;` : ''}
    const reply=await session.handle(frame);
+${metadataRpcIds ? '   if(rejectedRpcControl&&JSON.stringify(native.stats())!==rpcControlBefore)throw Error("duplicate RPC identifier performed native operation work");' : ''}
    if(reply!==undefined)await new Promise((resolve,reject)=>process.stdout.write(Buffer.concat([reply,Buffer.from("\\n")]),error=>error?reject(error):resolve()));
   }
   if(pending.length>1048576)throw Error("private frame bound");
@@ -156,8 +163,8 @@ ${normalCursor ? '   if(JSON.parse(frame.toString("utf8")).method==="tools/call"
  if(pending.length!==0)throw Error("private framing scope");
  if(session.close)await session.close();
  const stats=native.stats();
-${normalCursor ? `if((toolCalls!==1&&toolCalls!==2)||stats.cursorCreates!==1||stats.cursorSigns!==(toolCalls===2?1:0)||stats.cursorVerifies!==1||stats.cursorCloses!==1||stats.cursorLive!==0||stats.cursorRandomFills!==1||stats.cursorSignedBytes!==(toolCalls===2?"195":"0")||stats.cursorVerifiedBytes!=="195")throw Error("native normal cursor traversal proof failed");` : cursorProfile ? `if(stats.cursorCreates!==1||stats.cursorSigns!==${metadataSession ? 2 : cursorControls || boundaryCursor ? 0 : 1}||stats.cursorVerifies!==${metadataSession ? 2 : cursorControls ? 34 : 1}||stats.cursorCloses!==1||stats.cursorLive!==0||stats.cursorRandomFills!==0||stats.cursorSignedBytes!=="${metadataSession ? 390 : cursorControls || boundaryCursor ? 0 : artifactReadCursor ? 196 : 195}"||stats.cursorVerifiedBytes!=="${metadataSession ? 390 : boundaryCursor ? 6111 : cursorControls ? 6157 : artifactReadCursor ? 196 : 195}")throw Error("native cursor traversal proof failed");` : ''}
- if(stats.grantReads!==1||stats.databaseOpens!==1||stats.snapshotCalls!==${normalCursor ? "(1 + toolCalls)" : metadataSession ? 5 : boundaryCursor ? 4 : cursorControls ? 45 : cursorProfile ? 3 : 2}||stats.metadataLoads!==${normalCursor ? "(1 + toolCalls)" : metadataSession ? 5 : boundaryCursor ? 4 : cursorControls ? 45 : cursorProfile ? 3 : 2})throw Error("native traversal proof failed");
+${normalCursor ? `if((toolCalls!==1&&toolCalls!==2)||stats.cursorCreates!==1||stats.cursorSigns!==(toolCalls===2?1:0)||stats.cursorVerifies!==1||stats.cursorCloses!==1||stats.cursorLive!==0||stats.cursorRandomFills!==1||stats.cursorSignedBytes!==(toolCalls===2?"195":"0")||stats.cursorVerifiedBytes!=="195")throw Error("native normal cursor traversal proof failed");` : cursorProfile ? `if(stats.cursorCreates!==1||stats.cursorSigns!==${metadataRpcIds ? 3 : metadataSession ? 2 : cursorControls || boundaryCursor ? 0 : 1}||stats.cursorVerifies!==${metadataSession ? 2 : cursorControls ? 34 : 1}||stats.cursorCloses!==1||stats.cursorLive!==0||stats.cursorRandomFills!==0||stats.cursorSignedBytes!=="${metadataRpcIds ? 585 : metadataSession ? 390 : cursorControls || boundaryCursor ? 0 : artifactReadCursor ? 196 : 195}"||stats.cursorVerifiedBytes!=="${metadataSession ? 390 : boundaryCursor ? 6111 : cursorControls ? 6157 : artifactReadCursor ? 196 : 195}")throw Error("native cursor traversal proof failed");` : ''}
+ if(stats.grantReads!==1||stats.databaseOpens!==1||stats.snapshotCalls!==${normalCursor ? "(1 + toolCalls)" : metadataRpcIds ? 6 : metadataSession ? 5 : boundaryCursor ? 4 : cursorControls ? 45 : cursorProfile ? 3 : 2}||stats.metadataLoads!==${normalCursor ? "(1 + toolCalls)" : metadataRpcIds ? 6 : metadataSession ? 5 : boundaryCursor ? 4 : cursorControls ? 45 : cursorProfile ? 3 : 2})throw Error("native traversal proof failed");
 ${(operation !== 'catalog' && !cursorProfile) || recordsCursor || recordReadCursor || artifactReadCursor || recordsAllPages || recordReadAllPages ? `if(stats.payloadReadAttempts!==${attempts}||stats.verifiedPayloadReads!==${reads}||stats.verifiedPayloadBytes!==${verifiedBytes})throw Error("native payload traversal proof failed");` : 'if(stats.payloadReadAttempts!==0||stats.verifiedPayloadReads!==0||stats.verifiedPayloadBytes!==0)throw Error("metadata unexpectedly read payload");'}
 if(stats.hashCreates-hashBaseline.hashCreates!==${normalCursor ? "toolCalls" : hashExpected}||stats.hashUpdates-hashBaseline.hashUpdates!==${normalCursor ? "toolCalls" : hashExpected}||stats.hashFinishes-hashBaseline.hashFinishes!==${normalCursor ? "toolCalls" : hashExpected}||stats.hashDiscards-hashBaseline.hashDiscards!==0||stats.hashLive!==0||BigInt(stats.hashUpdatedBytes)-BigInt(hashBaseline.hashUpdatedBytes)!==${normalCursor ? "BigInt(toolCalls)*144n" : hashBytes+"n"})throw Error("native canonical-value hash traversal proof failed");
 })().catch(failure=>{
@@ -193,5 +200,5 @@ const header = '#pragma once\n#include <string_view>\ninline constexpr std::stri
 mkdirSync(join(out, 'include'));
 writeFileSync(join(out, 'include/agent-data-catalog-bundle.h'), header);
 writeFileSync(join(out, 'closed-program.cjs'), bootstrap);
-writeFileSync(join(out, 'bundle-receipt.json'), JSON.stringify({ case_id: caseId, operation, failure_case: failureCase, traversal: { attempts, reads, verifiedBytes, hashExpected: normalCursor ? null : hashExpected, hashBytes: normalCursor ? null : hashBytes, normal_lifecycle: normalCursor ? { query_counts: [1, 2], hash_bytes_per_query: 144, random_fills: 1, verify_bytes: 195, warm_sign_bytes: 195, cold_sign_bytes: 0 } : undefined }, tarball_sha256: sha(readFileSync(tarball)), installed_entry: entry, product_version: version, module_ids: [...modules.keys()], bootstrap_sha256: sha(bootstrap), header_sha256: sha(header), database_sha256: sha(db), grant_sha256: sha(grantJson) }, null, 2) + '\n');
+writeFileSync(join(out, 'bundle-receipt.json'), JSON.stringify({ case_id: caseId, operation, failure_case: failureCase, traversal: { attempts, reads, verifiedBytes, rejected_rpc_native_counter_checks: metadataRpcIds ? [5, 7, 8] : undefined, hashExpected: normalCursor ? null : hashExpected, hashBytes: normalCursor ? null : hashBytes, normal_lifecycle: normalCursor ? { query_counts: [1, 2], hash_bytes_per_query: 144, random_fills: 1, verify_bytes: 195, warm_sign_bytes: 195, cold_sign_bytes: 0 } : undefined }, tarball_sha256: sha(readFileSync(tarball)), installed_entry: entry, product_version: version, module_ids: [...modules.keys()], bootstrap_sha256: sha(bootstrap), header_sha256: sha(header), database_sha256: sha(db), grant_sha256: sha(grantJson) }, null, 2) + '\n');
 console.log('Prepared installed Agent Data closure:', modules.size, 'modules');
