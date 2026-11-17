@@ -1,0 +1,257 @@
+// Synthetic fixed-metadata/memory binding conformance only; never a product host.
+// This does not qualify any real native credential principal, OS store or signed upgrade.
+#if !defined(HEALTHMD_SYNTHETIC_HOST_CONFORMANCE) || HEALTHMD_SYNTHETIC_HOST_CONFORMANCE != 1
+#error "Enable only the explicit synthetic host conformance target."
+#endif
+
+// Synthetic conformance host only. No credential, trust, SDK, socket or destination adapter.
+// The coordinator supplies a generated, immutable proof-assets.h at compile time.
+#include <cstddef>
+#include "proof-assets.h"
+
+#include <node.h>
+#include <node_version.h>
+#include <uv.h>
+#include <v8.h>
+
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#if defined(_WIN32)
+#include <stdlib.h>
+#else
+extern char** environ;
+#endif
+
+#if NODE_MAJOR_VERSION != 26 || NODE_MINOR_VERSION != 13 || NODE_PATCH_VERSION != 0
+#error "This isolated proof requires the pinned Node 26.13.0 headers and runtime."
+#endif
+
+namespace {
+constexpr char kUnavailable[] = "healthmd closed host unavailable\n";
+constexpr char kBindingName[] = "healthmd_metadata_conformance_v1";
+constexpr char kScriptLabel[] = "healthmd-embedded-conformance.cjs";
+struct ProofState {
+  bool node_initialized = false;
+  std::uint64_t native_context_calls = 0;
+};
+
+// No namespace discovery, paths, account or per-invocation configuration enters the binding.
+void Snapshot(const v8::FunctionCallbackInfo<v8::Value>& args) {
+  v8::Isolate* isolate = args.GetIsolate();
+  auto fail = [&] {
+    isolate->ThrowException(v8::Exception::TypeError(
+        v8::String::NewFromUtf8Literal(isolate, "native snapshot unavailable")));
+  };
+  if (args.Length() != 0 || !args.Data()->IsExternal()) {
+    fail();
+    return;
+  }
+  auto* state = static_cast<ProofState*>(args.Data().As<v8::External>()->Value());
+  if (state == nullptr || healthmd_proof::kReplyJson == nullptr ||
+      state->native_context_calls == std::numeric_limits<std::uint64_t>::max()) {
+    fail();
+    return;
+  }
+  // This is the only lazy synthetic context entry. Registration is not a context open.
+  ++state->native_context_calls;
+  v8::Local<v8::String> reply;
+  if (!v8::String::NewFromUtf8(isolate, healthmd_proof::kReplyJson,
+                              v8::NewStringType::kNormal).ToLocal(&reply)) {
+    fail();
+    return;
+  }
+  args.GetReturnValue().Set(reply);
+}
+
+void RegisterMetadata(v8::Local<v8::Object> exports,
+                      v8::Local<v8::Value> /* module */,
+                      v8::Local<v8::Context> context, void* private_data) {
+  v8::Isolate* isolate = v8::Isolate::GetCurrent();
+  v8::Local<v8::Function> snapshot;
+  if (!v8::Function::New(context, Snapshot, v8::External::New(isolate, private_data))
+           .ToLocal(&snapshot) ||
+      !exports->DefineOwnProperty(context,
+          v8::String::NewFromUtf8Literal(isolate, "snapshot"), snapshot,
+          static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontDelete))
+           .FromMaybe(false)) {
+    isolate->ThrowException(v8::Exception::Error(
+        v8::String::NewFromUtf8Literal(isolate, "native binding unavailable")));
+  }
+}
+
+bool IgnoredRuntimeEnvironment(std::string_view name) {
+  return (name.starts_with("NODE_") && name != "NODE_ENV") ||
+         name == "OPENSSL_CONF" || name == "OPENSSL_MODULES" ||
+         name == "OPENSSL_ENGINES";
+}
+
+bool SanitizeRuntimeEnvironment() {
+  // Collect names first: unsetenv/_putenv_s may invalidate the environment array.
+  std::vector<std::string> remove;
+#if defined(_WIN32)
+  char** entries = _environ;
+#else
+  char** entries = environ;
+#endif
+  for (char** entry = entries; entry != nullptr && *entry != nullptr; ++entry) {
+    const std::string_view text(*entry);
+    const auto equals = text.find('=');
+    if (equals == std::string_view::npos) continue;
+    const auto name = text.substr(0, equals);
+#if defined(_WIN32)
+    std::string canonical(name);
+    for (char& character : canonical) {
+      if (character >= 'a' && character <= 'z') character -= ('a' - 'A');
+    }
+    if (IgnoredRuntimeEnvironment(canonical)) remove.emplace_back(name);
+#else
+    if (IgnoredRuntimeEnvironment(name)) remove.emplace_back(name);
+#endif
+  }
+  for (const auto& name : remove) {
+#if defined(_WIN32)
+    if (_putenv_s(name.c_str(), "") != 0) return false;
+#else
+    if (unsetenv(name.c_str()) != 0) return false;
+#endif
+  }
+  return true;
+}
+
+bool ExecutablePath(std::string* path) {
+  std::vector<char> buffer(4096);
+  std::size_t size = buffer.size();
+  int result = uv_exepath(buffer.data(), &size);
+  if (result == UV_ENOBUFS && size > buffer.size() && size <= 1048576) {
+    buffer.resize(size + 1);
+    size = buffer.size();
+    result = uv_exepath(buffer.data(), &size);
+  }
+  if (result != 0 || size == 0) return false;
+  path->assign(buffer.data(), size);
+  return true;
+}
+
+bool WriteProof(const ProofState& state) {
+  // Fixed coordinator-owned path only; refuse to overwrite an existing/symlinked leaf.
+  // The driver removes only its own previous receipt before starting the next child.
+  if (healthmd_proof::kProofFile == nullptr) return false;
+  FILE* output = std::fopen(healthmd_proof::kProofFile, "wx");
+  if (output == nullptr) return false;
+  const int result = std::fprintf(output,
+      "{\"node_initialized\":%s,\"native_context_calls\":%llu}\n",
+      state.node_initialized ? "true" : "false",
+      static_cast<unsigned long long>(state.native_context_calls));
+  const bool okay = result >= 0 && std::fflush(output) == 0;
+  const bool closed = std::fclose(output) == 0;
+  return okay && closed;
+}
+
+struct RuntimeLifetime {
+  std::unique_ptr<node::MultiIsolatePlatform> platform;
+  bool platform_initialized = false;
+  bool v8_initialized = false;
+  ~RuntimeLifetime() {
+    if (v8_initialized) v8::V8::Dispose();
+    if (platform_initialized) v8::V8::DisposePlatform();
+    platform.reset();
+    node::TearDownOncePerProcess();
+  }
+};
+
+int RunNode(const std::vector<std::string>& application_arguments, ProofState* state) {
+  std::string executable;
+  if (!ExecutablePath(&executable) || !SanitizeRuntimeEnvironment()) return 1;
+
+  // Never pass application argv to Node's process option parser. No code/path/flags
+  // from argv or the environment are eligible as Node execution instructions.
+  const std::vector<std::string> runtime_arguments{executable, kScriptLabel};
+  auto initialized = node::InitializeOncePerProcess(runtime_arguments, {
+      node::ProcessInitializationFlags::kDisableNodeOptionsEnv,
+      node::ProcessInitializationFlags::kDisableCLIOptions,
+      node::ProcessInitializationFlags::kNoParseGlobalDebugVariables,
+      node::ProcessInitializationFlags::kNoInitializeV8,
+      node::ProcessInitializationFlags::kNoInitializeNodeV8Platform,
+      node::ProcessInitializationFlags::kNoInitOpenSSL,
+      node::ProcessInitializationFlags::kNoPrintHelpOrVersionOutput,
+  });
+  if (!initialized || !initialized->errors().empty() || initialized->early_return()) {
+    if (initialized) node::TearDownOncePerProcess();
+    return 1;
+  }
+  state->node_initialized = true;
+
+  int exit_code = 1;
+  RuntimeLifetime runtime;
+  runtime.platform = node::MultiIsolatePlatform::Create(4);
+  if (!runtime.platform) return 1;
+  v8::V8::InitializePlatform(runtime.platform.get());
+  runtime.platform_initialized = true;
+  if (!v8::V8::Initialize()) return 1;
+  runtime.v8_initialized = true;
+  {
+    // These are data for process.argv; CreateEnvironment does not parse options.
+    std::vector<std::string> data_arguments{executable, kScriptLabel};
+    data_arguments.insert(data_arguments.end(), application_arguments.begin(), application_arguments.end());
+    const std::vector<std::string> execution_arguments;
+    const auto environment_flags = static_cast<node::EnvironmentFlags::Flags>(
+        node::EnvironmentFlags::kDefaultFlags |
+        node::EnvironmentFlags::kNoNativeAddons |
+        node::EnvironmentFlags::kNoGlobalSearchPaths |
+        node::EnvironmentFlags::kNoCreateInspector |
+        node::EnvironmentFlags::kNoStartDebugSignalHandler);
+    std::vector<std::string> errors;
+    bool explicit_exit = false;
+    int explicit_code = 1;
+    auto setup = node::CommonEnvironmentSetup::Create(runtime.platform.get(), &errors,
+        data_arguments, execution_arguments, environment_flags);
+    if (setup && errors.empty()) {
+      v8::Isolate* isolate = setup->isolate();
+      v8::Locker locker(isolate);
+      v8::Isolate::Scope isolate_scope(isolate);
+      v8::HandleScope handle_scope(isolate);
+      v8::Context::Scope context_scope(setup->context());
+      node::SetProcessExitHandler(setup->env(), [&](node::Environment* env, int code) {
+        explicit_exit = true;
+        explicit_code = code;
+        node::Stop(env);
+      });
+      node::AddLinkedBinding(setup->env(), kBindingName, RegisterMetadata, state);
+      const std::string_view bundle(healthmd_proof::kBundle, healthmd_proof::kBundleSize);
+      if (!node::LoadEnvironment(setup->env(), bundle).IsEmpty()) {
+        exit_code = node::SpinEventLoop(setup->env()).FromMaybe(1);
+      }
+      if (explicit_exit) exit_code = explicit_code;
+      node::Stop(setup->env());
+      // setup is destroyed after V8 scopes and before the platform is disposed.
+    }
+  }
+  return exit_code;
+}
+}  // namespace
+
+int main(int argc, char** argv) {
+  ProofState state;
+  int exit_code = 1;
+  try {
+    std::vector<std::string> application_arguments;
+    for (int index = 1; index < argc; ++index) application_arguments.emplace_back(argv[index]);
+    exit_code = RunNode(application_arguments, &state);
+  } catch (...) {
+    // No native/runtime error payload crosses the diagnostic boundary.
+    exit_code = 1;
+  }
+  if (!WriteProof(state)) {
+    std::fputs(kUnavailable, stderr);
+    return 1;
+  }
+  return exit_code;
+}

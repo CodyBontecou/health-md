@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Explicit local synthetic bootstrap conformance. Never opens credentials or a device."""
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import platform
+import selectors
+import shutil
+import signal
+import subprocess
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[3]
+FIXTURE_SHA = '95b432b1941e7ea2f12f079abdf5afc8ac28fce8ac7814976dbaa46c548db895'
+CATALOG_SHA = '95916b6ec03600cb34e27db81b6facba33f5e4d67fe63ea81ddfc65abdb301dc'
+
+
+def sha(path):
+    value = hashlib.sha256()
+    with Path(path).open('rb') as source:
+        for chunk in iter(lambda: source.read(1048576), b''):
+            value.update(chunk)
+    return value.hexdigest()
+
+
+def run(command, cwd, environment, timeout=30):
+    child = subprocess.Popen(command, cwd=cwd, env=environment, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+    streams = [bytearray(), bytearray()]
+    deadline = time.monotonic() + timeout
+    try:
+        with selectors.DefaultSelector() as selector:
+            selector.register(child.stdout, selectors.EVENT_READ, 0)
+            selector.register(child.stderr, selectors.EVENT_READ, 1)
+            while selector.get_map():
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise RuntimeError('owned conformance process timed out')
+                for key, _ in selector.select(remaining):
+                    chunk = os.read(key.fileobj.fileno(), 65536)
+                    if not chunk:
+                        selector.unregister(key.fileobj)
+                        continue
+                    streams[key.data].extend(chunk)
+                    if len(streams[key.data]) > 16 * 1024 * 1024:
+                        raise RuntimeError('owned conformance output exceeded 16 MiB per stream')
+        child.wait(timeout=max(0.001, deadline - time.monotonic()))
+    except BaseException:
+        try:
+            os.killpg(child.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            child.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(child.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            child.wait()
+        raise
+    finally:
+        child.stdout.close()
+        child.stderr.close()
+    return child.returncode, bytes(streams[0]), bytes(streams[1])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--node-prefix', type=Path, required=True)
+    parser.add_argument('--libuv-prefix', type=Path, required=True)
+    parser.add_argument('--output', type=Path, help='New, task-owned output directory; must not already exist')
+    args = parser.parse_args()
+    if platform.system() != 'Darwin' or platform.machine() != 'arm64':
+        parser.error('This local proof currently qualifies macOS arm64 only; other targets remain unrun.')
+    node_prefix, uv_prefix = args.node_prefix.resolve(), args.libuv_prefix.resolve()
+    node = node_prefix / 'bin/node'
+    runtime, uv_library = node_prefix / 'lib/libnode.147.dylib', uv_prefix / 'lib/libuv.dylib'
+    if not all(p.is_file() for p in [node, runtime, uv_library, node_prefix / 'include/node/node.h', uv_prefix / 'include/uv.h']):
+        parser.error('The explicitly selected Node SDK and libuv headers/libraries must already exist.')
+    environment = {k: v for k, v in os.environ.items()
+                   if not (k.startswith('NODE_') and k != 'NODE_ENV')
+                   and k not in ['OPENSSL_CONF', 'OPENSSL_MODULES', 'OPENSSL_ENGINES']}
+    environment['PATH'] = str(node.parent) + os.pathsep + environment.get('PATH', '')
+    code, stdout, _ = run([str(node), '--version'], ROOT, environment)
+    if code or stdout != b'v26.13.0\n':
+        parser.error('Closed-host conformance pins Node 26.13.0; ordinary Node24 preview qualification is separate.')
+    if args.output:
+        output = args.output.resolve()
+        output.mkdir(parents=True, exist_ok=False)
+    else:
+        parent = ROOT / '.pi/desktop-host-conformance'
+        parent.mkdir(parents=True, exist_ok=True)
+        output = Path(tempfile.mkdtemp(prefix='run-', dir=parent))
+    spec = importlib.util.spec_from_file_location('native_verify', ROOT / 'scripts/native/verify.py')
+    verify = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(verify)
+    common = Path(verify.git(ROOT, 'rev-parse', '--git-common-dir'))
+    if not common.is_absolute():
+        common = ROOT / common
+    fixture_path = ROOT / 'packages/healthmd-typescript/tests/fixtures/desktop-direct-devices-rust-v1.json'
+    assert sha(fixture_path) == FIXTURE_SHA, 'immutable native fixture changed'
+    cases = json.loads(fixture_path.read_text())['cases']
+    sample = next(c for c in cases if c['case_id'] == 'mixed-platforms')
+    rejected = next(c for c in cases if c['case_id'] == 'extra-argument')
+    catalog_path = ROOT / 'packages/healthmd-typescript/tests/fixtures/desktop-direct-catalog-rust-v1.json'
+    assert sha(catalog_path) == CATALOG_SHA, 'immutable native catalog changed'
+    catalog = json.loads(catalog_path.read_text())
+    receipt = {'scope': 'Synthetic native-to-TS bootstrap/closed-code conformance only', 'status': 'running',
+               'source_before': verify.snapshot(ROOT), 'node_version': '26.13.0',
+               'node_binary_sha256': sha(node), 'runtime_sha256': sha(runtime),
+               'fixture_sha256': FIXTURE_SHA, 'catalog_sha256': CATALOG_SHA, 'output': str(output), 'checks': [],
+               'limitations': ['No real credential/store/principal/signing/upgrade qualification',
+                               'Dynamic local SDK dependency is not a redistributable release layout',
+                               'Two names test bootstrap/data arguments only, not MCP serve compatibility',
+                               'Other four release targets, full CLI/help, signal/lifecycle and GA rollback unrun']}
+
+    def save():
+        (output / 'receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
+
+    save()
+    with verify.build_lock(common / 'healthmd-native-verification.lock', 600):
+        try:
+            command = [str(node), str(ROOT / 'apps/cli/scripts/bundle-typescript-host-conformance.mjs'), str(output)]
+            code, stdout, stderr = run(command, ROOT, environment, 120)
+            (output / 'bundle.log').write_bytes(stdout + stderr)
+            receipt['checks'].append({'command': command, 'exit': code, 'kind': 'fixed TypeScript closure'})
+            assert code == 0, 'fixed closure compilation failed'
+            binary = output / 'healthmd'
+            command = ['clang++', '-std=c++20', '-Wall', '-Wextra', '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1',
+                       '-isystem', str(node_prefix / 'include/node'), '-isystem', str(uv_prefix / 'include'),
+                       '-I' + str(output / 'include'), str(ROOT / 'apps/cli/tests/typescript-host/launcher.cc'),
+                       str(runtime), str(uv_library), '-o', str(binary)]
+            code, stdout, stderr = run(command, ROOT, environment, 120)
+            (output / 'compile.log').write_bytes(stdout + stderr)
+            receipt['checks'].append({'command': command, 'exit': code, 'kind': 'synthetic native launcher'})
+            assert code == 0, 'native launcher compilation failed'
+            receipt['binary_sha256'] = sha(binary)
+            receipt['linked_libraries'] = subprocess.check_output(['otool', '-L', str(binary)], text=True)
+            proof = output / 'native-proof.json'
+            canaries = output / 'canaries'
+            canaries.mkdir()
+            marker = canaries / 'executed'
+            payload = 'require("node:fs").writeFileSync(' + json.dumps(str(marker)) + ',"synthetic sentinel");'
+            cjs, esm = canaries / 'sentinel.cjs', canaries / 'sentinel.mjs'
+            cjs.write_text(payload + '\n')
+            esm.write_text('import {writeFileSync} from "node:fs";writeFileSync(' + json.dumps(str(marker)) + ',"synthetic sentinel");\n')
+            code, _, _ = run([str(node), '--require', str(cjs), '--eval', ''], output, environment)
+            assert code == 0 and marker.exists(), 'positive preload canary did not execute'
+            marker.unlink()
+            receipt['positive_control'] = {'ordinary_node_preload_executed': True}
+            poison = [('NODE_OPTIONS', '--require ' + str(cjs)), ('NODE_OPTIONS', '--import ' + esm.as_uri()),
+                      ('NODE_OPTIONS', '--unknown-runtime-option'), ('NODE_OPTIONS', '--inspect=127.0.0.1:0'),
+                      ('NODE_OPTIONS', '--inspect-brk=127.0.0.1:0'), ('NODE_PATH', str(canaries)),
+                      ('NODE_DEBUG', '*'), ('NODE_V8_COVERAGE', str(canaries / 'forbidden-coverage')),
+                      ('NODE_REDIRECT_WARNINGS', str(canaries / 'forbidden-warnings')),
+                      ('OPENSSL_CONF', str(canaries / 'forbidden-openssl.cnf')), ('NODE_ENV', '--require ' + str(cjs))]
+            injected = [['-e', payload], ['--eval=' + payload], ['-p', payload], ['--print=' + payload],
+                        ['-r', str(cjs)], ['--require=' + str(cjs)], ['--import=' + esm.as_uri()],
+                        ['--loader=' + esm.as_uri()], ['--experimental-loader=' + esm.as_uri()],
+                        ['--inspect=127.0.0.1:0'], ['--inspect-brk=127.0.0.1:0'],
+                        ['--node-options=--require ' + str(cjs)], ['--env-file=' + str(cjs)], [str(cjs)], ['--', str(cjs)]]
+            base = dict(environment, HEALTHMD_CLI_DATA_DIR=str(output / 'forbidden-state'))
+
+            def check(name, executable, argv, env, exit_code, calls, expected, expected_stderr=b''):
+                proof.unlink(missing_ok=True)
+                marker.unlink(missing_ok=True)
+                code, stdout, stderr = run([str(executable), *argv], canaries, env, 10)
+                evidence = json.loads(proof.read_text()) if proof.exists() else None
+                passed = (code == exit_code and evidence == {'node_initialized': True, 'native_context_calls': calls}
+                          and not marker.exists() and not (output / 'forbidden-state').exists()
+                          and stdout == expected and stderr == expected_stderr)
+                receipt['checks'].append({'kind': name, 'argv': argv, 'exit': code, 'native_proof': evidence,
+                                          'stdout_sha256': hashlib.sha256(stdout).hexdigest(),
+                                          'stderr_sha256': hashlib.sha256(stderr).hexdigest(), 'passed': passed})
+                save()
+                assert passed, 'closed host boundary check failed: ' + name
+
+            alias = output / 'healthmd-mcp'
+            shutil.copy2(binary, alias)
+            for executable in [binary, alias]:
+                check('metadata baseline', executable, ['--json', 'direct', 'devices'], base, 0, 1, sample['stdout_utf8'].encode())
+                check('native offline catalog regression', executable, ['--json', 'mcp', 'schema'], base, 0, 0, catalog['stdout_utf8'].encode())
+                for key, value in poison:
+                    check('ignored interpreter environment', executable, ['--json', 'direct', 'devices'], dict(base, **{key: value}), 0, 1, sample['stdout_utf8'].encode())
+                for injection in injected:
+                    check('interpreter prefix remains application data', executable,
+                          injection + ['--json', 'direct', 'devices'], base, 2, 0, b'',
+                          b'Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n')
+                    check('interpreter suffix remains application data', executable,
+                          ['--json', 'direct', 'devices'] + injection, base, 2, 0,
+                          rejected['stdout_utf8'].encode(), rejected['stderr_utf8'].encode())
+            assert not (canaries / 'forbidden-coverage').exists() and not (canaries / 'forbidden-warnings').exists()
+            receipt['source_after'] = verify.snapshot(ROOT)
+            assert receipt['source_before'] == receipt['source_after'], 'source changed during conformance'
+            receipt['status'] = 'passed_synthetic_boundary_only'
+        except BaseException:
+            receipt['status'] = 'failed'
+            raise
+        finally:
+            save()
+    print(str(output / 'receipt.json'))
+
+
+if __name__ == '__main__':
+    main()

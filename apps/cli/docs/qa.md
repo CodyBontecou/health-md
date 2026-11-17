@@ -18,6 +18,29 @@ For command/flag, JSON-output, or MCP-catalog changes, review these consumers be
 
 Resolve unfamiliar files with `git ls-files` in the active worktree before guessing source paths.
 
+## Synthetic TypeScript host conformance
+
+The migration's optional desktop bootstrap check embeds the fixed TypeScript host closure in a
+native test executable. From the repository root, with the preview's dependencies installed,
+run it against an existing Node 26.13.0 SDK and libuv SDK on macOS arm64:
+
+```bash
+python3 apps/cli/scripts/qualify-typescript-host.py \
+  --node-prefix /opt/homebrew/Cellar/node/26.13.0 \
+  --libuv-prefix /opt/homebrew/opt/libuv
+```
+
+The script uses the shared native-build queue and writes source fingerprints, commands, library
+hashes and results to a new ignored `.pi/desktop-host-conformance/run-*` directory. It compares
+device-list and offline-catalog bytes with frozen Rust transcripts and tests interpreter arguments
+and preload environment variables under both executable names. The native callback returns only
+fixed synthetic metadata; it never opens credentials, a device, or a network endpoint.
+
+This checks local bootstrap behavior. The dynamic SDK layout, signed credential identity and
+upgrades, other desktop targets, MCP serving, and signal/lifecycle behavior remain separate
+qualification gates. The installed preview still requires its separately qualified native adapter
+before enabling device listing for ordinary use. This optional check adds no portable CI group.
+
 ## Automated gate
 
 The shared smoke harness requires Python 3.11+ and builds only this CLI workspace. Its default
