@@ -1,0 +1,602 @@
+{
+  "schema": "healthmd.desktop_direct_devices_native_oracle",
+  "schema_version": 1,
+  "source_capture_sha256": "855ce9f441802779b02f56840ae7ca1014c7a99fbe4050aeefe68b56d9208aa3",
+  "native_binary_sha256": "0689ad9954079b34c0f50844ab7f408baee038cfb771f3b9439fef1c66f56055",
+  "overlay_freeze_sha256": "e5b683861446cbd3e258a18a96f9689fb684f9d6877ae1507215c070ecb49123",
+  "scope": "Actual CLI parser/projection/output with native identity/trust unchanged; only constructor provider replaced by memory fixture. Native-reply projection contains no credential material.",
+  "first_identity": "Captured actual random initial ID without normalization; exact same-identity reopen observed. identity_created in original capture means file present, mostcases fixture-preseeded; only absent-identity exercises native allocation.",
+  "qualification": "Synthetic native-boundary/installed-host oracle only; no native store, broker/signing/upgrade qualification",
+  "cases": [
+    {
+      "case_id": "no-record",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"devices\": [],\n  \"installation_id\": \"11111111-1111-4111-8111-111111111111\",\n  \"schema\": \"healthmd.direct_devices\",\n  \"schema_version\": 1\n}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "success",
+        "installationId": "11111111-1111-4111-8111-111111111111",
+        "sources": []
+      }
+    },
+    {
+      "case_id": "empty",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"devices\": [],\n  \"installation_id\": \"11111111-1111-4111-8111-111111111111\",\n  \"schema\": \"healthmd.direct_devices\",\n  \"schema_version\": 1\n}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "success",
+        "installationId": "11111111-1111-4111-8111-111111111111",
+        "sources": []
+      }
+    },
+    {
+      "case_id": "mixed-platforms",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"devices\": [\n    {\n      \"installation_id\": \"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"alpha\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": null\n    },\n    {\n      \"installation_id\": \"cccccccc-cccc-4ccc-8ccc-cccccccccccc\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"Bravo\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": \"ios\"\n    },\n    {\n      \"installation_id\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"Zulu\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": \"android\"\n    }\n  ],\n  \"installation_id\": \"11111111-1111-4111-8111-111111111111\",\n  \"schema\": \"healthmd.direct_devices\",\n  \"schema_version\": 1\n}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "success",
+        "installationId": "11111111-1111-4111-8111-111111111111",
+        "sources": [
+          {
+            "installationId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            "displayName": "alpha",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": null
+          },
+          {
+            "installationId": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            "displayName": "Bravo",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": "ios"
+          },
+          {
+            "installationId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "displayName": "Zulu",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": "android"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "case-ties",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"devices\": [\n    {\n      \"installation_id\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"alpha\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": null\n    },\n    {\n      \"installation_id\": \"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"ALPHA\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": \"android\"\n    },\n    {\n      \"installation_id\": \"cccccccc-cccc-4ccc-8ccc-cccccccccccc\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"Alpha\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": \"ios\"\n    }\n  ],\n  \"installation_id\": \"11111111-1111-4111-8111-111111111111\",\n  \"schema\": \"healthmd.direct_devices\",\n  \"schema_version\": 1\n}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "success",
+        "installationId": "11111111-1111-4111-8111-111111111111",
+        "sources": [
+          {
+            "installationId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "displayName": "alpha",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": null
+          },
+          {
+            "installationId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            "displayName": "ALPHA",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": "android"
+          },
+          {
+            "installationId": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            "displayName": "Alpha",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": "ios"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "control-names",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"devices\": [\n    {\n      \"installation_id\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"nonempty\\u0000\\n\\t\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": \"ios\"\n    }\n  ],\n  \"installation_id\": \"11111111-1111-4111-8111-111111111111\",\n  \"schema\": \"healthmd.direct_devices\",\n  \"schema_version\": 1\n}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "success",
+        "installationId": "11111111-1111-4111-8111-111111111111",
+        "sources": [
+          {
+            "installationId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "displayName": "nonempty\u0000\n\t",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": "ios"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "duplicate-clients",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"devices\": [\n    {\n      \"installation_id\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"alpha duplicate\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": \"ios\"\n    },\n    {\n      \"installation_id\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"Zulu duplicate\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": \"ios\"\n    }\n  ],\n  \"installation_id\": \"11111111-1111-4111-8111-111111111111\",\n  \"schema\": \"healthmd.direct_devices\",\n  \"schema_version\": 1\n}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "success",
+        "installationId": "11111111-1111-4111-8111-111111111111",
+        "sources": [
+          {
+            "installationId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "displayName": "alpha duplicate",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": "ios"
+          },
+          {
+            "installationId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "displayName": "Zulu duplicate",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": "ios"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "unicode-order",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"devices\": [\n    {\n      \"installation_id\": \"00000000-0000-4000-8000-000000000009\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"á\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": null\n    },\n    {\n      \"installation_id\": \"00000000-0000-4000-8000-000000000005\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"I\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": null\n    },\n    {\n      \"installation_id\": \"00000000-0000-4000-8000-000000000004\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"İ\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": null\n    },\n    {\n      \"installation_id\": \"00000000-0000-4000-8000-000000000010\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"Á\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": null\n    },\n    {\n      \"installation_id\": \"00000000-0000-4000-8000-000000000006\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"ı\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": null\n    },\n    {\n      \"installation_id\": \"00000000-0000-4000-8000-000000000002\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"ΟΣ\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": null\n    },\n    {\n      \"installation_id\": \"00000000-0000-4000-8000-000000000003\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"οσ\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": null\n    },\n    {\n      \"installation_id\": \"00000000-0000-4000-8000-000000000001\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"Σ\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": null\n    },\n    {\n      \"installation_id\": \"00000000-0000-4000-8000-000000000008\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"𝔄\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": null\n    },\n    {\n      \"installation_id\": \"00000000-0000-4000-8000-000000000007\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"😀\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": null\n    }\n  ],\n  \"installation_id\": \"11111111-1111-4111-8111-111111111111\",\n  \"schema\": \"healthmd.direct_devices\",\n  \"schema_version\": 1\n}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "success",
+        "installationId": "11111111-1111-4111-8111-111111111111",
+        "sources": [
+          {
+            "installationId": "00000000-0000-4000-8000-000000000009",
+            "displayName": "á",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": null
+          },
+          {
+            "installationId": "00000000-0000-4000-8000-000000000005",
+            "displayName": "I",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": null
+          },
+          {
+            "installationId": "00000000-0000-4000-8000-000000000004",
+            "displayName": "İ",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": null
+          },
+          {
+            "installationId": "00000000-0000-4000-8000-000000000010",
+            "displayName": "Á",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": null
+          },
+          {
+            "installationId": "00000000-0000-4000-8000-000000000006",
+            "displayName": "ı",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": null
+          },
+          {
+            "installationId": "00000000-0000-4000-8000-000000000002",
+            "displayName": "ΟΣ",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": null
+          },
+          {
+            "installationId": "00000000-0000-4000-8000-000000000003",
+            "displayName": "οσ",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": null
+          },
+          {
+            "installationId": "00000000-0000-4000-8000-000000000001",
+            "displayName": "Σ",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": null
+          },
+          {
+            "installationId": "00000000-0000-4000-8000-000000000008",
+            "displayName": "𝔄",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": null
+          },
+          {
+            "installationId": "00000000-0000-4000-8000-000000000007",
+            "displayName": "😀",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "date-precision",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"devices\": [\n    {\n      \"installation_id\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\n      \"last_connected_at\": \"2001-01-01T00:00:00Z\",\n      \"name\": \"Synthetic phone\",\n      \"paired_at\": \"2000-12-31T23:59:59Z\",\n      \"platform\": \"ios\"\n    }\n  ],\n  \"installation_id\": \"11111111-1111-4111-8111-111111111111\",\n  \"schema\": \"healthmd.direct_devices\",\n  \"schema_version\": 1\n}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "success",
+        "installationId": "11111111-1111-4111-8111-111111111111",
+        "sources": [
+          {
+            "installationId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "displayName": "Synthetic phone",
+            "pairedAtUtcSeconds": "2000-12-31T23:59:59Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "platform": "ios"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "uuid-case",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"devices\": [\n    {\n      \"installation_id\": \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\n      \"last_connected_at\": \"2001-01-01T00:00:01Z\",\n      \"name\": \"Synthetic phone\",\n      \"paired_at\": \"2001-01-01T00:00:00Z\",\n      \"platform\": \"ios\"\n    }\n  ],\n  \"installation_id\": \"11111111-1111-4111-8111-111111111111\",\n  \"schema\": \"healthmd.direct_devices\",\n  \"schema_version\": 1\n}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "success",
+        "installationId": "11111111-1111-4111-8111-111111111111",
+        "sources": [
+          {
+            "installationId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "displayName": "Synthetic phone",
+            "pairedAtUtcSeconds": "2001-01-01T00:00:00Z",
+            "lastConnectedAtUtcSeconds": "2001-01-01T00:00:01Z",
+            "platform": "ios"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "invalid-owner",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"command\": \"healthmd direct devices\",\n  \"error\": \"direct_trust_invalid\",\n  \"help_command\": \"healthmd direct devices --help\",\n  \"message\": \"The saved direct trust state is invalid. Reset trust explicitly before pairing again.\",\n  \"next_actions\": [\n    {\n      \"command\": \"healthmd direct devices\",\n      \"description\": \"Inspect local trust before destructive recovery.\"\n    },\n    {\n      \"command\": \"healthmd direct reset-trust\",\n      \"description\": \"Review the explicit reset requirements; this invocation does not remove trust.\"\n    }\n  ],\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+      "stderr_utf8": "",
+      "exit": 1,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "failure",
+        "reason": "direct_trust_invalid"
+      }
+    },
+    {
+      "case_id": "corrupt-json",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"command\": \"healthmd direct devices\",\n  \"error\": \"direct_trust_invalid\",\n  \"help_command\": \"healthmd direct devices --help\",\n  \"message\": \"The saved direct trust state is invalid. Reset trust explicitly before pairing again.\",\n  \"next_actions\": [\n    {\n      \"command\": \"healthmd direct devices\",\n      \"description\": \"Inspect local trust before destructive recovery.\"\n    },\n    {\n      \"command\": \"healthmd direct reset-trust\",\n      \"description\": \"Review the explicit reset requirements; this invocation does not remove trust.\"\n    }\n  ],\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+      "stderr_utf8": "",
+      "exit": 1,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "failure",
+        "reason": "direct_trust_invalid"
+      }
+    },
+    {
+      "case_id": "wrong-root-shape",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"command\": \"healthmd direct devices\",\n  \"error\": \"direct_trust_invalid\",\n  \"help_command\": \"healthmd direct devices --help\",\n  \"message\": \"The saved direct trust state is invalid. Reset trust explicitly before pairing again.\",\n  \"next_actions\": [\n    {\n      \"command\": \"healthmd direct devices\",\n      \"description\": \"Inspect local trust before destructive recovery.\"\n    },\n    {\n      \"command\": \"healthmd direct reset-trust\",\n      \"description\": \"Review the explicit reset requirements; this invocation does not remove trust.\"\n    }\n  ],\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+      "stderr_utf8": "",
+      "exit": 1,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "failure",
+        "reason": "direct_trust_invalid"
+      }
+    },
+    {
+      "case_id": "nil-client",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"command\": \"healthmd direct devices\",\n  \"error\": \"direct_trust_invalid\",\n  \"help_command\": \"healthmd direct devices --help\",\n  \"message\": \"The saved direct trust state is invalid. Reset trust explicitly before pairing again.\",\n  \"next_actions\": [\n    {\n      \"command\": \"healthmd direct devices\",\n      \"description\": \"Inspect local trust before destructive recovery.\"\n    },\n    {\n      \"command\": \"healthmd direct reset-trust\",\n      \"description\": \"Review the explicit reset requirements; this invocation does not remove trust.\"\n    }\n  ],\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+      "stderr_utf8": "",
+      "exit": 1,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "failure",
+        "reason": "direct_trust_invalid"
+      }
+    },
+    {
+      "case_id": "empty-name",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"command\": \"healthmd direct devices\",\n  \"error\": \"direct_trust_invalid\",\n  \"help_command\": \"healthmd direct devices --help\",\n  \"message\": \"The saved direct trust state is invalid. Reset trust explicitly before pairing again.\",\n  \"next_actions\": [\n    {\n      \"command\": \"healthmd direct devices\",\n      \"description\": \"Inspect local trust before destructive recovery.\"\n    },\n    {\n      \"command\": \"healthmd direct reset-trust\",\n      \"description\": \"Review the explicit reset requirements; this invocation does not remove trust.\"\n    }\n  ],\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+      "stderr_utf8": "",
+      "exit": 1,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "failure",
+        "reason": "direct_trust_invalid"
+      }
+    },
+    {
+      "case_id": "wrong-secret",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"command\": \"healthmd direct devices\",\n  \"error\": \"direct_trust_invalid\",\n  \"help_command\": \"healthmd direct devices --help\",\n  \"message\": \"The saved direct trust state is invalid. Reset trust explicitly before pairing again.\",\n  \"next_actions\": [\n    {\n      \"command\": \"healthmd direct devices\",\n      \"description\": \"Inspect local trust before destructive recovery.\"\n    },\n    {\n      \"command\": \"healthmd direct reset-trust\",\n      \"description\": \"Review the explicit reset requirements; this invocation does not remove trust.\"\n    }\n  ],\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+      "stderr_utf8": "",
+      "exit": 1,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "failure",
+        "reason": "direct_trust_invalid"
+      }
+    },
+    {
+      "case_id": "cli-platform",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"command\": \"healthmd direct devices\",\n  \"error\": \"direct_trust_invalid\",\n  \"help_command\": \"healthmd direct devices --help\",\n  \"message\": \"The saved direct trust state is invalid. Reset trust explicitly before pairing again.\",\n  \"next_actions\": [\n    {\n      \"command\": \"healthmd direct devices\",\n      \"description\": \"Inspect local trust before destructive recovery.\"\n    },\n    {\n      \"command\": \"healthmd direct reset-trust\",\n      \"description\": \"Review the explicit reset requirements; this invocation does not remove trust.\"\n    }\n  ],\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+      "stderr_utf8": "",
+      "exit": 1,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "failure",
+        "reason": "direct_trust_invalid"
+      }
+    },
+    {
+      "case_id": "unknown-platform",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"command\": \"healthmd direct devices\",\n  \"error\": \"direct_trust_invalid\",\n  \"help_command\": \"healthmd direct devices --help\",\n  \"message\": \"The saved direct trust state is invalid. Reset trust explicitly before pairing again.\",\n  \"next_actions\": [\n    {\n      \"command\": \"healthmd direct devices\",\n      \"description\": \"Inspect local trust before destructive recovery.\"\n    },\n    {\n      \"command\": \"healthmd direct reset-trust\",\n      \"description\": \"Review the explicit reset requirements; this invocation does not remove trust.\"\n    }\n  ],\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+      "stderr_utf8": "",
+      "exit": 1,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "failure",
+        "reason": "direct_trust_invalid"
+      }
+    },
+    {
+      "case_id": "store-unavailable",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"command\": \"healthmd direct devices\",\n  \"error\": \"direct_storage_unavailable\",\n  \"help_command\": \"healthmd direct devices --help\",\n  \"message\": \"The native credential or private state store is unavailable.\",\n  \"next_actions\": [\n    {\n      \"command\": \"healthmd direct devices\",\n      \"description\": \"Recheck the native credential store and current trust state before retrying a mutation.\"\n    },\n    {\n      \"command\": \"healthmd --help\",\n      \"description\": \"See the platform credential-store recovery guidance.\"\n    }\n  ],\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+      "stderr_utf8": "",
+      "exit": 1,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "failure",
+        "reason": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "unknown-outcome",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"command\": \"healthmd direct devices\",\n  \"error\": \"direct_storage_outcome_unknown\",\n  \"help_command\": \"healthmd direct devices --help\",\n  \"message\": \"A native credential mutation may have completed. Inspect pairing state before retrying.\",\n  \"next_actions\": [\n    {\n      \"command\": \"healthmd direct devices\",\n      \"description\": \"Recheck the native credential store and current trust state before retrying a mutation.\"\n    },\n    {\n      \"command\": \"healthmd --help\",\n      \"description\": \"See the platform credential-store recovery guidance.\"\n    }\n  ],\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+      "stderr_utf8": "",
+      "exit": 1,
+      "native_calls": [
+        "fixture.open",
+        "identity.preseeded",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "failure",
+        "reason": "direct_storage_outcome_unknown"
+      }
+    },
+    {
+      "case_id": "absent-identity",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "stdout_utf8": "{\n  \"devices\": [],\n  \"installation_id\": \"356f95a7-348c-419d-bc77-9022c4595b19\",\n  \"schema\": \"healthmd.direct_devices\",\n  \"schema_version\": 1\n}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "native_calls": [
+        "fixture.open",
+        "identity.absent",
+        "credential.get:trust-state-v1"
+      ],
+      "native_reply": {
+        "status": "success",
+        "installationId": "356f95a7-348c-419d-bc77-9022c4595b19",
+        "sources": []
+      }
+    },
+    {
+      "case_id": "extra-argument",
+      "argv": [
+        "--json",
+        "direct",
+        "devices",
+        "surplus"
+      ],
+      "stdout_utf8": "{\n  \"accepted_arguments\": [],\n  \"command\": \"healthmd direct devices\",\n  \"error\": \"invalid_request\",\n  \"error_kind\": \"unknown_argument\",\n  \"help_command\": \"healthmd direct devices --help\",\n  \"message\": \"One argument is not recognized for this command. Review the accepted arguments below.\",\n  \"next_actions\": [\n    {\n      \"command\": \"healthmd direct devices --help\",\n      \"description\": \"Review the accepted syntax, constraints, and examples, then retry with only documented arguments.\"\n    }\n  ],\n  \"request_sent\": false,\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+      "stderr_utf8": "",
+      "exit": 2,
+      "native_calls": []
+    },
+    {
+      "case_id": "unknown-flag",
+      "argv": [
+        "--json",
+        "direct",
+        "devices",
+        "--definitely-unknown"
+      ],
+      "stdout_utf8": "{\n  \"accepted_arguments\": [],\n  \"command\": \"healthmd direct devices\",\n  \"error\": \"invalid_request\",\n  \"error_kind\": \"unknown_argument\",\n  \"help_command\": \"healthmd direct devices --help\",\n  \"message\": \"One argument is not recognized for this command. Review the accepted arguments below.\",\n  \"next_actions\": [\n    {\n      \"command\": \"healthmd direct devices --help\",\n      \"description\": \"Review the accepted syntax, constraints, and examples, then retry with only documented arguments.\"\n    }\n  ],\n  \"request_sent\": false,\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+      "stderr_utf8": "",
+      "exit": 2,
+      "native_calls": []
+    }
+  ]
+}
