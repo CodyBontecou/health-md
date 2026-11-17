@@ -1,0 +1,113 @@
+{
+  "schema": "healthmd.migration.shared_agent_data_session_actual_rust",
+  "schema_version": 1,
+  "case_id": "catalog-artifacts-shared-session-crossoperation-cursor",
+  "inputs_sha256": "140c639d182bc990266b48850502415ec8c1449c67c3d27a48d757aebff25572",
+  "binary_sha256": "eae1009350882de0317e0533d58318016941ac612c9d16f39e068f7d83719cb1",
+  "source_pins_sha256": "a0e73856925bae2a63544fd87e925a318ee5c3797b67bba44eeda729faf412e3",
+  "actual": {
+    "command": [
+      "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-cursors/oracle/bin/healthmd",
+      "--json",
+      "mcp",
+      "serve-data",
+      "--database",
+      "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/fixture/databases/store.sqlite",
+      "--grant",
+      "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/fixture/grants/full.json"
+    ],
+    "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":null}}}}\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_artifacts\",\"arguments\":{\"page\":{\"max_items\":3,\"max_bytes\":262144,\"cursor\":null}}}}\n{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_artifacts\",\"arguments\":{\"page\":{\"max_items\":3,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\"}}}}\n{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\"}}}}\n",
+    "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":null,\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":null},\\\"detail_level\\\":\\\"common\\\",\\\"metric_id\\\":\\\"healthmd.health_data#/activity/steps\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.health_data\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-16\\\",\\\"first_time\\\":null,\\\"last_owner_date\\\":\\\"2026-03-16\\\",\\\"last_time\\\":null},\\\"detail_level\\\":\\\"common\\\",\\\"metric_id\\\":\\\"healthmd.health_data#/records/0/heart/restingHeartRate\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.health_data\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":null,\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":null},\\\"detail_level\\\":\\\"common\\\",\\\"metric_id\\\":\\\"healthmd.health_data#/sleep/asleep_minutes\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.health_data\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":\\\"2026-03-15T12:00:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":\\\"2026-03-15T12:05:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.healthkit_records#metric:heart_rate_avg\\\",\\\"record_count\\\":2,\\\"source_id\\\":\\\"healthmd.healthkit_records\\\",\\\"type\\\":\\\"metric\\\"}],\\\"next_cursor\\\":\\\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\\\",\\\"operation\\\":\\\"catalog\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":4,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"artifact_id\\\":\\\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\\\",\\\"byte_count\\\":163,\\\"capture_status\\\":\\\"complete\\\",\\\"detail_levels\\\":[\\\"common\\\"],\\\"media_type\\\":\\\"application/json\\\",\\\"physical_format\\\":\\\"json\\\",\\\"record_count\\\":1,\\\"schemas\\\":[{\\\"schema\\\":\\\"healthmd.health_data\\\",\\\"schema_version\\\":8}],\\\"type\\\":\\\"artifact\\\"},{\\\"artifact_id\\\":\\\"629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196\\\",\\\"byte_count\\\":392,\\\"capture_status\\\":\\\"complete\\\",\\\"detail_levels\\\":[\\\"lossless\\\"],\\\"media_type\\\":\\\"application/json\\\",\\\"physical_format\\\":\\\"json\\\",\\\"record_count\\\":1,\\\"schemas\\\":[{\\\"schema\\\":\\\"healthmd.raw-changes\\\",\\\"schema_version\\\":1}],\\\"type\\\":\\\"artifact\\\"},{\\\"artifact_id\\\":\\\"8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14\\\",\\\"byte_count\\\":246,\\\"capture_status\\\":\\\"complete\\\",\\\"detail_levels\\\":[\\\"common\\\"],\\\"media_type\\\":\\\"application/json\\\",\\\"physical_format\\\":\\\"json\\\",\\\"record_count\\\":1,\\\"schemas\\\":[{\\\"schema\\\":\\\"healthmd.api_export\\\",\\\"schema_version\\\":2},{\\\"schema\\\":\\\"healthmd.health_data\\\",\\\"schema_version\\\":8}],\\\"type\\\":\\\"artifact\\\"}],\\\"next_cursor\\\":\\\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjgzNWU5ODZhNWEzMzMxOWRiOGIyOTFjYWJmNDA0ZDdkM2U5MzBmNGFiZTFkMGQzYWM5OGIwYWZlNTBkNDYxODUiLCJvZmZzZXQiOjN9.SQzi2jxyUtyen86ObzyplHPTpsT4nAR19jT8_0xl8Wk\\\",\\\"operation\\\":\\\"artifacts\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":3,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n{\"id\":4,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_stale\\\",\\\"message\\\":\\\"The Agent Data cursor no longer matches this data store and query.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":5,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":\\\"2026-03-15T12:05:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":\\\"2026-03-15T12:05:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.healthkit_records#metric:heart_rate_min\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.healthkit_records\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-16\\\",\\\"first_time\\\":\\\"2026-03-16T07:00:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-16\\\",\\\"last_time\\\":\\\"2026-03-16T07:00:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.raw-changes#wire:steps\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.raw-changes\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":null,\\\"first_time\\\":null,\\\"last_owner_date\\\":null,\\\"last_time\\\":null},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.raw-snapshot#wire:heart_rate_samples\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.raw-snapshot\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":\\\"2026-03-15T12:00:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":\\\"2026-03-15T12:00:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.raw-snapshot#wire:steps\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.raw-snapshot\\\",\\\"type\\\":\\\"metric\\\"}],\\\"next_cursor\\\":null,\\\"operation\\\":\\\"catalog\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":4,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n",
+    "stderr_utf8": "",
+    "exit": 0,
+    "responses": [
+      {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {
+              "listChanged": false
+            }
+          },
+          "instructions": "Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.",
+          "protocolVersion": "2025-11-25",
+          "serverInfo": {
+            "name": "healthmd-mcp",
+            "version": "0.1.0-alpha.7"
+          }
+        }
+      },
+      {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"items\":[{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":null,\"last_owner_date\":\"2026-03-15\",\"last_time\":null},\"detail_level\":\"common\",\"metric_id\":\"healthmd.health_data#/activity/steps\",\"record_count\":1,\"source_id\":\"healthmd.health_data\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-16\",\"first_time\":null,\"last_owner_date\":\"2026-03-16\",\"last_time\":null},\"detail_level\":\"common\",\"metric_id\":\"healthmd.health_data#/records/0/heart/restingHeartRate\",\"record_count\":1,\"source_id\":\"healthmd.health_data\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":null,\"last_owner_date\":\"2026-03-15\",\"last_time\":null},\"detail_level\":\"common\",\"metric_id\":\"healthmd.health_data#/sleep/asleep_minutes\",\"record_count\":1,\"source_id\":\"healthmd.health_data\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":\"2026-03-15T12:00:00Z\",\"last_owner_date\":\"2026-03-15\",\"last_time\":\"2026-03-15T12:05:00Z\"},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.healthkit_records#metric:heart_rate_avg\",\"record_count\":2,\"source_id\":\"healthmd.healthkit_records\",\"type\":\"metric\"}],\"next_cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\",\"operation\":\"catalog\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":4,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+              "type": "text"
+            }
+          ],
+          "isError": false
+        }
+      },
+      {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"items\":[{\"artifact_id\":\"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9\",\"byte_count\":163,\"capture_status\":\"complete\",\"detail_levels\":[\"common\"],\"media_type\":\"application/json\",\"physical_format\":\"json\",\"record_count\":1,\"schemas\":[{\"schema\":\"healthmd.health_data\",\"schema_version\":8}],\"type\":\"artifact\"},{\"artifact_id\":\"629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196\",\"byte_count\":392,\"capture_status\":\"complete\",\"detail_levels\":[\"lossless\"],\"media_type\":\"application/json\",\"physical_format\":\"json\",\"record_count\":1,\"schemas\":[{\"schema\":\"healthmd.raw-changes\",\"schema_version\":1}],\"type\":\"artifact\"},{\"artifact_id\":\"8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14\",\"byte_count\":246,\"capture_status\":\"complete\",\"detail_levels\":[\"common\"],\"media_type\":\"application/json\",\"physical_format\":\"json\",\"record_count\":1,\"schemas\":[{\"schema\":\"healthmd.api_export\",\"schema_version\":2},{\"schema\":\"healthmd.health_data\",\"schema_version\":8}],\"type\":\"artifact\"}],\"next_cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjgzNWU5ODZhNWEzMzMxOWRiOGIyOTFjYWJmNDA0ZDdkM2U5MzBmNGFiZTFkMGQzYWM5OGIwYWZlNTBkNDYxODUiLCJvZmZzZXQiOjN9.SQzi2jxyUtyen86ObzyplHPTpsT4nAR19jT8_0xl8Wk\",\"operation\":\"artifacts\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":3,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+              "type": "text"
+            }
+          ],
+          "isError": false
+        }
+      },
+      {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"error\":\"healthmd_agent_cursor_stale\",\"message\":\"The Agent Data cursor no longer matches this data store and query.\"}",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      },
+      {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"items\":[{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":\"2026-03-15T12:05:00Z\",\"last_owner_date\":\"2026-03-15\",\"last_time\":\"2026-03-15T12:05:00Z\"},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.healthkit_records#metric:heart_rate_min\",\"record_count\":1,\"source_id\":\"healthmd.healthkit_records\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-16\",\"first_time\":\"2026-03-16T07:00:00Z\",\"last_owner_date\":\"2026-03-16\",\"last_time\":\"2026-03-16T07:00:00Z\"},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.raw-changes#wire:steps\",\"record_count\":1,\"source_id\":\"healthmd.raw-changes\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":null,\"first_time\":null,\"last_owner_date\":null,\"last_time\":null},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.raw-snapshot#wire:heart_rate_samples\",\"record_count\":1,\"source_id\":\"healthmd.raw-snapshot\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":\"2026-03-15T12:00:00Z\",\"last_owner_date\":\"2026-03-15\",\"last_time\":\"2026-03-15T12:00:00Z\"},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.raw-snapshot#wire:steps\",\"record_count\":1,\"source_id\":\"healthmd.raw-snapshot\",\"type\":\"metric\"}],\"next_cursor\":null,\"operation\":\"catalog\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":4,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+              "type": "text"
+            }
+          ],
+          "isError": false
+        }
+      }
+    ],
+    "inspection": {
+      "one_process_four_sequential_tools_calls": true,
+      "catalog_first_items": 4,
+      "artifacts_first_items": 3,
+      "actual_crossoperation_error": {
+        "error": "healthmd_agent_cursor_stale",
+        "message": "The Agent Data cursor no longer matches this data store and query."
+      },
+      "catalog_continuation_items": 4,
+      "catalog_continuation_next_cursor": null,
+      "catalog_cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ",
+      "artifacts_cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjgzNWU5ODZhNWEzMzMxOWRiOGIyOTFjYWJmNDA0ZDdkM2U5MzBmNGFiZTFkMGQzYWM5OGIwYWZlNTBkNDYxODUiLCJvZmZzZXQiOjN9.SQzi2jxyUtyen86ObzyplHPTpsT4nAR19jT8_0xl8Wk",
+      "catalog_signed_payload_utf8": "{\"version\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "artifacts_signed_payload_utf8": "{\"version\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"835e986a5a33319db8b291cabf404d7d3e930f4abe1d0d3ac98b0afe50d46185\",\"offset\":3}",
+      "earlier_separate_fixture_results_equal_extra_check": true,
+      "source_backend_ownership": "serve_data opens onebackend beforedispatcher; SqliteArtifactStore owns grant/cursor_key/sharedconnection/index. Fixedkeyinjection doesnotitself proveconstructor count orentropy; sourcepins establish configuredownership.",
+      "no_expected_generation_or_normalization": true
+    }
+  }
+}

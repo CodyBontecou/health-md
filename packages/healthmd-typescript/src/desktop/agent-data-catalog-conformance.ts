@@ -2,6 +2,8 @@
  * Named profiles admit separately qualified operations without UI. The cursor
  * profiles admit separately scoped pagination; full product serving remains gated.
  */
+import { openAgentDataMetadataSession } from '../operations/agent-data-metadata-session.js';
+import type { NativeAgentDataMetadataPort } from '../operations/agent-data-metadata-session.types.js';
 import { collectQueryPages } from '../operations/internal/query-pages.js';
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
@@ -179,6 +181,19 @@ export async function openAgentDataArtifactsAllPagesConformance(
     { maxItems: page.maxItems, maxBytes: page.maxBytes, cursor }), true, 'artifacts');
   return { handle: session.handle, close: () => context.close() };
 }
+/** First mixed session: catalog and artifact metadata share one grant and key. */
+export async function openAgentDataMetadataSessionConformance(
+  port: NativeAgentDataMetadataPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort, productVersion: string,
+): Promise<AgentDataCatalogConformanceSession> {
+  const context = await openAgentDataMetadataSession(port, sha256, mac);
+  const session = createSession(productVersion, 'catalog', (page, _query, cursor, operation) => {
+    const owned = { maxItems: page.maxItems, maxBytes: page.maxBytes, cursor };
+    if (operation === 'catalog') return context.catalog(owned);
+    if (operation === 'artifacts') return context.artifacts(owned);
+    throw new AgentDataConformanceScope();
+  }, true, false, true);
+  return { handle: session.handle, close: () => context.close() };
+}
 /** Exact backend-page DTO shared by single-page and aggregate traversal. */
 function queryPagePayload(operation: string, result: AgentDataCatalogPageResult & { readonly nextCursor?: string | null }, cursors: boolean): JsonValue {
   if (result.nextOffset !== null && (!cursors || typeof result.nextCursor !== 'string')) throw new AgentDataConformanceScope();
@@ -187,10 +202,12 @@ function queryPagePayload(operation: string, result: AgentDataCatalogPageResult 
     receipt: object({ index_revision: text(result.indexRevision), policy_enforced: { kind: 'boolean', value: true },
       returned_items: number(result.items.length), source_kind: text('database') }) });
 }
-function createSession(productVersion: string, operation: 'catalog' | 'records' | 'record_read' | 'artifacts' | 'artifact_read',
-  run: (page: AgentDataCatalogPage, query: JsonValue, cursor: string | null) => Promise<AgentDataCatalogPageResult & { readonly nextCursor?: string | null }>,
+type AgentDataOperation = 'catalog' | 'records' | 'record_read' | 'artifacts' | 'artifact_read';
+function createSession(productVersion: string, fixedOperation: AgentDataOperation,
+  run: (page: AgentDataCatalogPage, query: JsonValue, cursor: string | null, operation: AgentDataOperation) => Promise<AgentDataCatalogPageResult & { readonly nextCursor?: string | null }>,
   cursors = false,
   allPages: 'catalog' | 'records' | 'record_read' | 'artifacts' | false = false,
+  metadataRouting = false,
 ): AgentDataCatalogConformanceSession {
   const used = new Set<string>();
   return {
@@ -229,6 +246,11 @@ function createSession(productVersion: string, operation: 'catalog' | 'records' 
       if (method === 'tools/list' || method.startsWith('resources/')) throw new AgentDataConformanceScope();
       if (method !== 'tools/call') return error(id, -32601, 'Method not found');
       const name = string(field(params, 'name')) ?? '';
+      let operation = fixedOperation;
+      if (metadataRouting) {
+        if (name === 'healthmd_data_catalog') operation = 'catalog';
+        else if (name === 'healthmd_data_artifacts') operation = 'artifacts';
+      }
       const tool = { catalog: 'healthmd_data_catalog', records: 'healthmd_data_records', record_read: 'healthmd_data_record_read', artifacts: 'healthmd_data_artifacts', artifact_read: 'healthmd_data_artifact_read' }[operation];
       if (['healthmd_data_catalog', 'healthmd_data_records', 'healthmd_data_record_read', 'healthmd_data_artifacts', 'healthmd_data_artifact_read'].includes(name) && name !== tool) throw new AgentDataConformanceScope();
       if (name !== tool) return error(id, -32602, 'Unknown tool');
@@ -257,7 +279,7 @@ function createSession(productVersion: string, operation: 'catalog' | 'records' 
       try {
         const query: JsonValue = args.kind === 'object' ? { kind: 'object', entries: args.entries.filter(entry => queryKeys.includes(entry.key)) } : object({});
         const fetchPage = async (cursor: string | null): Promise<JsonValue> => {
-          const result = await run({ maxItems, maxBytes, offset: 0n }, query, cursor);
+          const result = await run({ maxItems, maxBytes, offset: 0n }, query, cursor, operation);
           return queryPagePayload(operation, result, cursors);
         };
         const payload = traverse ? await collectQueryPages(requestedCursor, fetchPage) : await fetchPage(requestedCursor);
