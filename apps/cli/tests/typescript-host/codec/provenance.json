@@ -19,7 +19,14 @@
     "qualification": "LocalSDKprototype only; signed distribution and other platforms pending"
   },
   "source_provenance": "Native-only UTF8/model decode; Foundation NSData base64 with canonical re-encode; no ambient JSON DOM/numeric substitution/no raw credential into V8",
-  "limits": "Read-only model parses legacyMac/wake but is not a complete mutation serialization model. Multiple-source Unicode ordering remains separately gated.",
+  "limits": "Read-only model parses legacyMac/wake but is not a complete mutation serialization model. Raw metadata remains in trust-record order; portable explicit unordered-source operation applies pinned Rust1.88/Unicode16 stable UTF8 name ordering. RealOS/privatehelpers/filesystem/principal remain separately gated.",
   "qualified_cli_stdout_fixture_sha256": "2ce5202e2072ed5c8ae1e10ecc34379c7066f06112301fa086b0e998b428a02e",
-  "cli_writer": "Actual main.rs write_json_stdout copied verbatim; 34 success values formatted twice with serde_json::to_writer_pretty +LF+flush; 43 failure bytes reused from immutable native22 captures. Neither TS nor Python generates byte expectations."
+  "cli_writer": "Actual main.rs write_json_stdout copied verbatim; 34 success values formatted twice with serde_json::to_writer_pretty +LF+flush; 43 failure bytes reused from immutable native22 captures. Neither TS nor Python generates byte expectations.",
+  "release_compiler_requalification": {
+    "target": "Rust1.88.0",
+    "origin": "Some raw oracle records were originally built with1.98.0; origin retained unchanged.",
+    "manifest": "fixtures/rust188-requalification-v1.json",
+    "sha256": "9030fe5807ec915623cc73654d98150beb99237ad963c58f1cc921c1f1d4f96b",
+    "result": "1056 complete native records byte-identical underexplicit1.88.0 including77/47/9multi/72aux/526numeric/85date/240ignored;2replays exact; alloldgoldens unchanged"
+  }
 }

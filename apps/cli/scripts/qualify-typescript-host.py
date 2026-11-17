@@ -20,6 +20,8 @@ CATALOG_SHA = '95916b6ec03600cb34e27db81b6facba33f5e4d67fe63ea81ddfc65abdb301dc'
 RAW_CORPUS_SHA = 'ac4d43c30308dc756f54901e48344ab68b8b670e858f8d8f288a2f4927298fe7'
 RAW_CLI_SHA = '2ce5202e2072ed5c8ae1e10ecc34379c7066f06112301fa086b0e998b428a02e'
 RAW_EXTRA_SHA = 'dbfc3cbe556734921c35e65e89aad2035dcc09f1fbacde05dc9bda66ae52a664'
+RAW_MULTI_SHA = '4aaf3710c727889723e08e97cc6c27bf3664c44ecac0f04d52dedd6e437c9046'
+RUST188_SHA = '9030fe5807ec915623cc73654d98150beb99237ad963c58f1cc921c1f1d4f96b'
 
 
 def sha(path):
@@ -124,16 +126,20 @@ def main():
         simd = args.simdjson_prefix.resolve()
         if not (simd / 'include/simdjson.h').is_file() or not (simd / 'lib/libsimdjson_static.a').is_file():
             parser.error('The selected simdjson SDK headers/static library must already exist.')
-        raw_path = codec / 'fixtures/native-raw-trust-rust-v2.json'
-        expected_path = codec / 'fixtures/raw-credential-cli-expected-v1.json'
-        assert (sha(raw_path) == RAW_CORPUS_SHA and sha(expected_path) == RAW_CLI_SHA
+        multi = args.raw_fixture_case.startswith('multi-')
+        raw_path = codec / ('fixtures/native-raw-multi-source-cli-v1.json' if multi else 'fixtures/native-raw-trust-rust-v2.json')
+        expected_path = raw_path if multi else codec / 'fixtures/raw-credential-cli-expected-v1.json'
+        raw_sha, expected_sha = (RAW_MULTI_SHA, RAW_MULTI_SHA) if multi else (RAW_CORPUS_SHA, RAW_CLI_SHA)
+        assert (sha(raw_path) == raw_sha and sha(expected_path) == expected_sha
+                and sha(codec / 'fixtures/native-raw-trust-rust-v2.json') == RAW_CORPUS_SHA
                 and sha(codec / 'fixtures/extra-rust-v1.json') == RAW_EXTRA_SHA), 'immutable raw fixture changed'
+        assert sha(codec / 'fixtures/rust188-requalification-v1.json') == RUST188_SHA, 'release compiler evidence changed'
         raw_case = next((c for c in json.loads(raw_path.read_text())['cases'] if c['case_id'] == args.raw_fixture_case), None)
         sample = next((c for c in json.loads(expected_path.read_text())['cases'] if c['case_id'] == args.raw_fixture_case), None)
         if raw_case is None or sample is None:
             parser.error('Unknown fixed raw credential case.')
         raw = raw_case['raw_input_utf8']
-        assert sample['raw_input_missing'] == (raw is None)
+        assert sample.get('raw_input_missing', raw is None) == (raw is None)
         assert sample['raw_input_sha256'] == (None if raw is None else hashlib.sha256(raw.encode()).hexdigest())
         raw_flags = ['-fobjc-arc', '-fno-fast-math', '-ffp-contract=off', '-I' + str(codec),
                      '-isystem', str(simd / 'include')]
@@ -150,7 +156,7 @@ def main():
                'limitations': ['No real credential/store/principal/signing/upgrade qualification',
                                ('Raw cases test read-only decoding, not full trust mutation/persistence compatibility'
                                 if raw_mode else 'Typed context does not qualify raw JSON/base64/date parsing or trust persistence'),
-                               'Raw fixtures qualify only the recorded read-only cases; multi-source ordering, mutation, helper framing and supervision remain pending',
+                               'Raw fixtures qualify only the recorded read-only cases; mutation, helper framing and supervision remain pending',
                                'Dynamic local SDK dependency is not a redistributable release layout',
                                'Two names test bootstrap/data arguments only, not MCP serve compatibility',
                                'Other four release targets, full CLI/help, signal/lifecycle and GA rollback unrun']}
@@ -189,8 +195,9 @@ def main():
             receipt['checks'].append({'command': [str(reader_binary)], 'exit': code, 'kind': 'injected credential reader regressions'})
             assert code == 0 and not stderr, 'injected credential reader regression failed'
             if raw_mode:
-                receipt['raw_fixture_sha256'] = RAW_CORPUS_SHA
-                receipt['raw_cli_fixture_sha256'] = RAW_CLI_SHA
+                receipt['raw_fixture_sha256'] = raw_sha
+                receipt['raw_cli_fixture_sha256'] = expected_sha
+                receipt['rust188_requalification_sha256'] = RUST188_SHA
                 receipt['simdjson_sdk_sha256'] = {str(p): sha(p) for p in [simd / 'include/simdjson.h', simd / 'lib/libsimdjson_static.a']}
                 codec_sources = [str(codec / f) for f in ['trust-visitor.mm', 'ignored-json.cc', 'rust-number.cc', 'apple-date.cc']]
                 codec_binary = output / 'native-codec-test'
@@ -203,7 +210,7 @@ def main():
                 (output / 'native-codec-compile.log').write_bytes(stdout + stderr)
                 receipt['checks'].append({'command': command, 'exit': code, 'kind': 'native codec compile'})
                 assert code == 0, 'native codec compilation failed'
-                command = [str(codec_binary), str(raw_path), str(codec / 'fixtures/extra-rust-v1.json')]
+                command = [str(codec_binary), str(codec / 'fixtures/native-raw-trust-rust-v2.json'), str(codec / 'fixtures/extra-rust-v1.json')]
                 code, stdout, stderr = run(command, ROOT, environment, 60)
                 (output / 'native-codec-test.log').write_bytes(stdout + stderr)
                 receipt['checks'].append({'command': command, 'exit': code, 'kind': '124 actual Rust native codec cases'})

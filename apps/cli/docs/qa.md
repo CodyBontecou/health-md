@@ -63,9 +63,13 @@ python3 apps/cli/scripts/qualify-typescript-host.py \
 
 This mode first checks 124 frozen Rust model outcomes, then compares the selected packaged-host
 operation's stdout, stderr and exit status with actual Rust CLI byte expectations. Fixture selection
-happens at compile time; credential bytes stay native. Its initial scope is zero or one source.
-Multi-source ordering, credential mutation, helper framing/supervision, identity-file safety and real
-signed-store upgrades remain separate gates. Ordinary CLI entrypoints still use the incumbent.
+happens at compile time; credential bytes stay native. Multi-source cases such as
+`--raw-fixture-case multi-existing-unicode-order` pass redacted metadata in trust-record order to
+the distinct unordered-source port. The portable operation applies pinned Rust 1.88 / Unicode 16
+lowercase keys, UTF-8 ordering and stable ties; it does not use ambient locale or normalization.
+The existing presorted-source port keeps its contract. Credential mutation, helper framing/
+supervision, identity-file safety and real signed-store upgrades remain separate gates. Ordinary
+CLI entrypoints still use the incumbent.
 
 This checks local bootstrap behavior. The dynamic SDK layout, signed credential identity and
 upgrades, other desktop targets, MCP serving, and signal/lifecycle behavior remain separate

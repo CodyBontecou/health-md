@@ -80,10 +80,9 @@ TrustResult loadRawFixtureTrust(const Uuid& owner, std::uint64_t& read_counter) 
     const auto view=bytes.empty()?std::string_view{}:std::string_view(reinterpret_cast<const char*>(bytes.data()),bytes.size());
     auto decoded=healthmd_native_prototype::decodeNativeTrust(view,owner);
     if(const auto* failure=std::get_if<Failure>(&decoded))return *failure;
-    auto result=std::move(std::get<healthmd_native_prototype::DecodedTrust>(decoded).trust);
-    // This first raw host slice has no qualified native Unicode ordering implementation.
-    if(result.clients.size()>1)return Failure::direct_storage_unavailable;
-    return result;
+    // Preserve persisted input order; the explicit unordered-source port applies
+    // the portable, pinned Rust lowercase/stable UTF8 ordering after redaction.
+    return std::move(std::get<healthmd_native_prototype::DecodedTrust>(decoded).trust);
   } catch(...) { return Failure::direct_storage_unavailable; }
 }
 } // namespace healthmd_conformance

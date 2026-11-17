@@ -2,7 +2,9 @@ import type {
   DirectDevicesDocument,
   NativePairedSourcesFailure,
   NativePairedSourcesPort,
+  NativeUnorderedPairedSourcesPort,
 } from './direct-devices.types.js';
+import { stableRust188NameOrder } from '../domain/device-name-order.js';
 
 const messages: Readonly<Record<NativePairedSourcesFailure, string>> = {
   direct_trust_invalid: 'Direct trust state is invalid.',
@@ -100,11 +102,10 @@ function project(reply: unknown): DirectDevicesDocument | NativePairedSourcesFai
   return { schema: 'healthmd.direct_devices', schema_version: 1, installation_id: installationId, devices };
 }
 
-/** One native context owns identity, trust binding, ordering and date formatting. */
-export async function listDirectDevices(port: NativePairedSourcesPort): Promise<DirectDevicesDocument> {
+async function loadProjected(load: () => Promise<unknown>): Promise<DirectDevicesDocument> {
   let reply: unknown;
   try {
-    reply = await port.loadOwnerBoundSources();
+    reply = await load();
   } catch {
     // Native failures are closed reply values; arbitrary callback exceptions carry no authority.
     return unavailable();
@@ -117,4 +118,19 @@ export async function listDirectDevices(port: NativePairedSourcesPort): Promise<
   }
   if (typeof result === 'string') throw new DirectDevicesFailure(result);
   return result;
+}
+
+/** One native context owns identity, trust binding, ordering and date formatting. */
+export async function listDirectDevices(port: NativePairedSourcesPort): Promise<DirectDevicesDocument> {
+  return loadProjected(() => port.loadOwnerBoundSources());
+}
+
+/** Native validation/date authority with portable, pinned Rust display-name ordering. */
+export async function listUnorderedDirectDevices(port: NativeUnorderedPairedSourcesPort): Promise<DirectDevicesDocument> {
+  const document = await loadProjected(() => port.loadOwnerBoundUnorderedSources());
+  try {
+    return { ...document, devices: stableRust188NameOrder(document.devices) };
+  } catch {
+    return unavailable();
+  }
 }

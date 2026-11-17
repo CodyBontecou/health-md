@@ -32,6 +32,16 @@ export interface NativePairedSourcesPort {
   loadOwnerBoundSources(): Promise<NativePairedSourcesReply>;
 }
 
+/** Redacted native metadata before ordering, in the persisted trust record's order. */
+export type NativeUnorderedPairedSourcesReply =
+  | Readonly<{ status: "success"; installationId: string; sources: readonly NativePairedSourceView[] }>
+  | Readonly<{ status: "failure"; reason: NativePairedSourcesFailure }>;
+
+/** Native identity, trust validation and date formatting stay native; ordering is portable. */
+export interface NativeUnorderedPairedSourcesPort {
+  loadOwnerBoundUnorderedSources(): Promise<NativeUnorderedPairedSourcesReply>;
+}
+
 export interface DirectDevicesDocument {
   readonly schema: "healthmd.direct_devices";
   readonly schema_version: 1;

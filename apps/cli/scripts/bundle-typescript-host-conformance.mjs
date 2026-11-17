@@ -37,7 +37,7 @@ visit('desktop/host.js');
 const bootstrap='"use strict";\nif(process.versions.node!=="26.13.0")throw Error("closed runtime unavailable");\nconst modules=Object.create(null);\n'+[...modules.values()].join('')+`
 const native=process._linkedBinding("healthmd_metadata_conformance_v1");
 void modules["desktop/host.js"].runDesktopCli(process.argv.slice(2),{stdout:process.stdout,stderr:process.stderr},
- {pairedSources:{async loadOwnerBoundSources(){return JSON.parse(native.snapshot());}}})
+ ${mode==='raw'?'{unorderedPairedSources:{async loadOwnerBoundUnorderedSources(){return JSON.parse(native.snapshot());}}}':'{pairedSources:{async loadOwnerBoundSources(){return JSON.parse(native.snapshot());}}}'})
  .then(code=>{process.exitCode=code;});
 `;
 writeFileSync(join(build,'closed-program.cjs'),bootstrap);
@@ -50,9 +50,10 @@ const include=join(build,'include');mkdirSync(include,{recursive:true});
 const proof=join(build,'native-proof.json');
 let rawFactory='',rawFixtureSha=null,selectedCase=sample.case_id;
 if(mode==='raw'){
- const rawBytes=readFileSync(join(repository,'apps/cli/tests/typescript-host/codec/fixtures/native-raw-trust-rust-v2.json'));
+ const multi=process.argv[3]?.startsWith('multi-')===true;
+ const rawBytes=readFileSync(join(repository,'apps/cli/tests/typescript-host/codec/fixtures/',multi?'native-raw-multi-source-cli-v1.json':'native-raw-trust-rust-v2.json'));
  rawFixtureSha=createHash('sha256').update(rawBytes).digest('hex');
- if(rawFixtureSha!=='ac4d43c30308dc756f54901e48344ab68b8b670e858f8d8f288a2f4927298fe7')throw Error('Immutable raw native fixture changed');
+ if(rawFixtureSha!==(multi?'4aaf3710c727889723e08e97cc6c27bf3664c44ecac0f04d52dedd6e437c9046':'ac4d43c30308dc756f54901e48344ab68b8b670e858f8d8f288a2f4927298fe7'))throw Error('Immutable raw native fixture changed');
  const rawCase=JSON.parse(rawBytes).cases.find(c=>c.case_id===process.argv[3]);
  if(!rawCase)throw Error('Unknown fixed raw fixture');
  selectedCase=rawCase.case_id;

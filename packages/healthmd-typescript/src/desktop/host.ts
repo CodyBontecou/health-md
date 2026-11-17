@@ -1,11 +1,12 @@
-import { listDirectDevices, DirectDevicesFailure } from "../operations/direct-devices.js";
-import type { NativePairedSourcesFailure, NativePairedSourcesPort } from "../operations/direct-devices.types.js";
+import { listDirectDevices, listUnorderedDirectDevices, DirectDevicesFailure } from "../operations/direct-devices.js";
+import type { NativePairedSourcesFailure, NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../operations/direct-devices.types.js";
 import { writeDesktopJson, type DesktopOutput } from "./json.js";
 import { runOfflineSchemaCli } from "./schema-host.js";
 
 /** Capabilities are supplied by a qualified native host, never argv/env or a fixture loader. */
 export interface DesktopCapabilities {
   readonly pairedSources?: NativePairedSourcesPort;
+  readonly unorderedPairedSources?: NativeUnorderedPairedSourcesPort;
 }
 
 /** The installed executable and the isolated consumer use this same command handler. */
@@ -13,7 +14,8 @@ export async function runDesktopCli(
   arguments_: readonly string[], output: DesktopOutput, capabilities: DesktopCapabilities = {},
 ): Promise<0 | 1 | 2> {
   const positional = arguments_.filter(argument => argument !== "--json");
-  if (capabilities.pairedSources === undefined || positional[0] !== "direct" || positional[1] !== "devices"
+  if ((capabilities.pairedSources === undefined && capabilities.unorderedPairedSources === undefined)
+      || positional[0] !== "direct" || positional[1] !== "devices"
       || arguments_.filter(argument => argument === "--json").length !== 1) {
     return runOfflineSchemaCli(arguments_, output);
   }
@@ -29,7 +31,15 @@ export async function runDesktopCli(
     return 2;
   }
   try {
-    const document = await listDirectDevices(capabilities.pairedSources);
+    let document;
+    if (capabilities.unorderedPairedSources !== undefined) {
+      if (capabilities.pairedSources !== undefined) throw new DirectDevicesFailure("direct_storage_unavailable");
+      document = await listUnorderedDirectDevices(capabilities.unorderedPairedSources);
+    } else if (capabilities.pairedSources !== undefined) {
+      document = await listDirectDevices(capabilities.pairedSources);
+    } else {
+      throw new DirectDevicesFailure("direct_storage_unavailable");
+    }
     writeDesktopJson(document, output);
     return 0;
   } catch (error: unknown) {
