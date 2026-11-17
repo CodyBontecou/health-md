@@ -42,7 +42,20 @@ class NativeTypeScriptDailyShadowPlanner(
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : DailyAggregateTypeScriptCandidatePlanner {
     override suspend fun plan(request: FrozenDailyAggregateExportRequest): ExportArtifactPlan =
+        planWithMode(request, ExportArtifactWriteMode.overwrite)
+
+    /** Explicit APPEND observation only; this plan never writes or merges a destination. */
+    internal suspend fun planAppend(request: FrozenDailyAggregateExportRequest): ExportArtifactPlan =
+        planWithMode(request, ExportArtifactWriteMode.append)
+
+    private suspend fun planWithMode(
+        request: FrozenDailyAggregateExportRequest,
+        writeMode: ExportArtifactWriteMode,
+    ): ExportArtifactPlan =
         runInterruptible(dispatcher) {
+            if (writeMode == ExportArtifactWriteMode.append && request.mode != ExportEngineMode.shadow) {
+                failure(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
+            }
             admit(request)
             var client: TypeScriptDailyShadowHostClient? = null
             var completed = false
@@ -68,7 +81,9 @@ class NativeTypeScriptDailyShadowPlanner(
                 ).map { it.bytes }
                 client = hostFactory.create()
                 val transport = Transport(client)
-                val opened = transport.call("open", "operation" to JsonPrimitive("android_frozen_v4_daily_overwrite_shadow")).obj("interfaceVersion")
+                val operation = if (writeMode == ExportArtifactWriteMode.append) "android_frozen_v4_daily_append_shadow"
+                    else "android_frozen_v4_daily_overwrite_shadow"
+                val opened = transport.call("open", "operation" to JsonPrimitive(operation)).obj("interfaceVersion")
                 exactNumber(opened.getValue("interfaceVersion"), 1)
                 transport.upload("semantic_configuration", 0, configuration).mustBeNull()
                 var lastDescriptor: Descriptor? = null
@@ -97,7 +112,7 @@ class NativeTypeScriptDailyShadowPlanner(
                 if (days.size != 1 || (days.single() as? JsonObject)?.text("owner_date") != request.data.date.toString()) invalid()
                 // The handoff is this session's own verified TS result, never an external fixture/result.
                 authority(registry)
-                val render = renderInput(request, registry, zone, semantic)
+                val render = renderInput(request, registry, zone, semantic, writeMode)
                 transport.upload("render_configuration", 0, render.configuration).mustBeNull()
                 render.batches.forEachIndexed { index, bytes ->
                     val accepted = transport.upload("render_batch", index, bytes).obj("nextBatchIndex", "finalBatchAccepted")
@@ -116,13 +131,13 @@ class NativeTypeScriptDailyShadowPlanner(
                     )
                     val path = request.relativePath(format)
                     val media = mediaType(format)
-                    if (metadata.text("relativePath") != path || metadata.text("mediaType") != media || metadata.text("writeMode") != "overwrite") invalidPlan()
+                    if (metadata.text("relativePath") != path || metadata.text("mediaType") != media || metadata.text("writeMode") != writeMode.name) invalidPlan()
                     val descriptor = Descriptor(decimal(metadata.text("byteCountDecimal"), ARTIFACT_BYTES), digest(metadata.text("sha256")))
                     val content = transport.read(descriptor, index)
                     strictText(content)
                     ExportArtifactPlanItem(
                         artifactId = metadata.text("artifactId"), relativePath = path, mediaType = media,
-                        writeMode = ExportArtifactWriteMode.overwrite, content = content,
+                        writeMode = writeMode, content = content,
                         byteCount = descriptor.count.toULong(), sha256 = descriptor.sha256,
                     )
                 }
@@ -210,7 +225,7 @@ class NativeTypeScriptDailyShadowPlanner(
         }
     }
 
-    private fun renderInput(request: FrozenDailyAggregateExportRequest, registry: CoreMetricRegistrySnapshot, zone: String, semantic: ByteArray): HealthMdRenderInputAdapter.EncodedInput {
+    private fun renderInput(request: FrozenDailyAggregateExportRequest, registry: CoreMetricRegistrySnapshot, zone: String, semantic: ByteArray, writeMode: ExportArtifactWriteMode): HealthMdRenderInputAdapter.EncodedInput {
         val markdown = request.customization.markdownTemplate
         val frontmatter = request.customization.frontmatterConfig
         return HealthMdRenderInputAdapter.encode(
@@ -220,7 +235,7 @@ class NativeTypeScriptDailyShadowPlanner(
                 unitSystem = if (request.customization.unitPreference == UnitPreference.METRIC) "metric" else "imperial",
                 includeMetadata = request.includeMetadata, groupByCategory = request.groupByCategory,
                 includePlatformExtensions = false, includeGranularData = false, detail = request.detail,
-                rawCaptureStatus = "not_requested", writeMode = "overwrite",
+                rawCaptureStatus = "not_requested", writeMode = writeMode.name,
                 useEmoji = markdown.useEmoji, sectionHeaderLevel = markdown.sectionHeaderLevel, bullet = markdown.bulletStyle.symbol,
                 includeSummary = markdown.includeSummary,
                 customTemplate = markdown.customTemplate.takeIf { markdown.style == MarkdownTemplateStyle.CUSTOM },

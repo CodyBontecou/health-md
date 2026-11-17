@@ -194,7 +194,7 @@ const documents = inventories as unknown as readonly {
   sha256: string;
   document: RegistryDocument;
 }[];
-function validateConfig(c: V, semantic: V, s: ExactScalarCodec, operation: 'local_overwrite' | 'api_v1'): Map<string, Set<string>> {
+function validateConfig(c: V, semantic: V, s: ExactScalarCodec, operation: 'local_overwrite' | 'local_append' | 'api_v1'): Map<string, Set<string>> {
   const successor = ['apple_health_data_v11', 'android_sleep_v6'].includes(t(c, 'profile'));
   if (n(c, 'render_input_version') !== (successor ? 2 : 1)) fail('unsupported_render_input_version');
   if (n(c, 'artifact_plan_version') !== (successor ? 2 : 1)) fail('unsupported_artifact_plan_version');
@@ -228,10 +228,10 @@ function validateConfig(c: V, semantic: V, s: ExactScalarCodec, operation: 'loca
   for (const e of fields(get(c, 'custom_frontmatter'))) small(text(e.value), s, true);
   validateTemplates(c, s);
   // These are destination-neutral candidates; neither grants network or persisted engine authority.
-  if (t(c, 'profile') !== profile || t(c, 'write_mode') !== 'overwrite') fail('host_scope_unsupported');
+  if (t(c, 'profile') !== profile || t(c, 'write_mode') !== (operation === 'local_append' ? 'append' : 'overwrite')) fail('host_scope_unsupported');
   const api = get(c, 'api');
   const semanticDays = a(semantic, 'days');
-  if (operation === 'local_overwrite') {
+  if (operation === 'local_overwrite' || operation === 'local_append') {
     if (api.kind !== 'null' || semanticDays.length !== 1) fail('host_scope_unsupported');
   } else {
     if (api.kind === 'null' || !strings(get(c, 'formats')).includes('json')) fail('host_scope_unsupported');
@@ -543,7 +543,7 @@ export async function createAndroidFrozenV4Renderer(configBytes: Uint8Array, own
           exact = new Set<string>(),
           portable = new Set<string>();
         let total = 0;
-        const add = async (fragments: Iterable<string>, resolvePath: () => string, mediaType: string, writeMode: 'overwrite' | 'api_post') => {
+        const add = async (fragments: Iterable<string>, resolvePath: () => string, mediaType: string, writeMode: 'overwrite' | 'append' | 'api_post') => {
           const itemLimit = writeMode === 'api_post' ? limits.total : limits.artifact;
           // Sealed local helpers retain only actual bytes. Reserve at most the remaining total;
           // still finish counting/formatting overflow so domain errors precede host quota errors.
@@ -625,7 +625,7 @@ export async function createAndroidFrozenV4Renderer(configBytes: Uint8Array, own
               await add(renderFragments(config, day, format, deps.scalars), () => path(config, day, format, deps.scalars), {
                 markdown: 'text/markdown; charset=utf-8', obsidian_bases: 'text/markdown; charset=utf-8',
                 json: 'application/json', csv: 'text/csv; charset=utf-8',
-              }[format]!, 'overwrite');
+              }[format]!, deps.operation === 'local_append' ? 'append' : 'overwrite');
             }
           }
           if (deps.operation === 'api_v1') {

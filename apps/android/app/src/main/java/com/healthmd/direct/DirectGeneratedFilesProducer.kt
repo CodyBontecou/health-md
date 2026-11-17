@@ -16,6 +16,13 @@ import com.healthmd.domain.exportengine.LocalDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.LocalDailyAggregatePlanningResult
 import com.healthmd.domain.exportengine.ProductionDailyAggregateNativePlanBuilder
 import com.healthmd.domain.exportengine.ShadowExportDiagnosticSink
+import com.healthmd.domain.exportengine.AndroidExportProfile
+import com.healthmd.domain.exportengine.ExportEngineMode
+import com.healthmd.domain.exportengine.FrozenDailyAggregateExportRequest
+import com.healthmd.domain.exportengine.isFatalExportEngineFailure
+import com.healthmd.domain.model.CompatibilitySchemaProfile
+import com.healthmd.rawexport.ExportMode
+import java.util.Collections
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
@@ -57,6 +64,7 @@ class DirectGeneratedFilesProducer private constructor(
     private val csvExporter: CsvExporter,
     private val obsidianBasesExporter: ObsidianBasesExporter,
     private val dailyAggregatePlanner: LocalDailyAggregateExportPlanner,
+    private val appendShadow: DirectAppendShadowConfiguration? = null,
 ) {
     @Inject
     constructor(
@@ -91,6 +99,7 @@ class DirectGeneratedFilesProducer private constructor(
         obsidianBasesExporter: ObsidianBasesExporter,
         dailyAggregatePlanner: LocalDailyAggregateExportPlanner,
         @Suppress("UNUSED_PARAMETER") testSeam: Unit = Unit,
+        appendShadow: DirectAppendShadowConfiguration? = null,
     ) : this(
         healthRepository = healthRepository,
         markdownExporter = markdownExporter,
@@ -98,6 +107,7 @@ class DirectGeneratedFilesProducer private constructor(
         csvExporter = csvExporter,
         obsidianBasesExporter = obsidianBasesExporter,
         dailyAggregatePlanner = dailyAggregatePlanner,
+        appendShadow = appendShadow,
     )
     private val dailyNoteInjector = DailyNoteInjector()
     private val individualEntryExporter = IndividualEntryExporter()
@@ -161,7 +171,9 @@ class DirectGeneratedFilesProducer private constructor(
                     .filtered(effectiveSelection)
                     .filtered(capturedSettings.metricSelection, captureContext)
                 if (data.hasAnyData) {
-                    (plannedAggregateFiles(data, capturedSettings) +
+                    val aggregates = plannedAggregateFiles(data, capturedSettings)
+                    observeAppend(data, capturedSettings, aggregates, dates.size == 1)
+                    (aggregates +
                         dailyNote(data, capturedSettings, scopedNoteVersion) +
                         individualEntries(data, capturedSettings))
                         .forEach { stage(it, staged, output) }
@@ -181,6 +193,42 @@ class DirectGeneratedFilesProducer private constructor(
                 scopedNotePolicy = item.scopedNotePolicy,
             )
         }
+    }
+
+    /** Observation never chooses stage input, captures health, or assigns transport UUIDs. */
+    private suspend fun observeAppend(
+        data: HealthData,
+        settings: ExportSettings,
+        aggregates: List<PlannedContent>,
+        singleRequestedDay: Boolean,
+    ) {
+        val configuration = appendShadow ?: return
+        val context = settings.executionSleepCaptureContext ?: return
+        val detail = settings.exportDetailSelection()
+        if (!singleRequestedDay || settings.writeMode != WriteMode.APPEND || settings.exportMode != ExportMode.COMPATIBILITY ||
+            settings.executionEnginePin != null || settings.executionEngineAuthorityIsFrozen ||
+            settings.formatCustomization.compatibilitySchemaProfile != CompatibilitySchemaProfile.IOS_V4_FROZEN ||
+            context.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || context.exportProfileID != "android-frozen-v4" ||
+            settings.dailyNoteInjection.enabled || settings.individualTracking.globalEnabled || settings.includeGranularData ||
+            detail.any || detail.sleepSessionList || detail.analyticalExpansion || settings.selectedExportFormats.isEmpty() ||
+            settings.selectedExportFormats.size > 4 || aggregates.size != settings.selectedExportFormats.size ||
+            aggregates.any { it.writeMode != FileWriteMode.APPEND || it.scopedNotePolicy != null }) return
+        currentCoroutineContext().ensureActive()
+        try {
+            val request = FrozenDailyAggregateExportRequest.capture(data, settings, AndroidExportProfile.android_frozen_v4,
+                ExportEngineMode.shadow, configuration.ids.next())
+            val incumbent = Collections.unmodifiableList(aggregates.map { item ->
+                DirectAppendShadowArtifact(item.relativePath, item.format, item.writeMode, item.bytes)
+            })
+            configuration.observer.observe(request, incumbent)
+            currentCoroutineContext().ensureActive()
+        } catch (error: Throwable) {
+            if (error.isFatalExportEngineFailure()) throw error
+            // Active observer faults (including its own CancellationException) are diagnostic.
+            // Actual parent cancellation still wins; no raw exception or content is logged.
+            currentCoroutineContext().ensureActive()
+        }
+        currentCoroutineContext().ensureActive()
     }
 
     private fun stage(
