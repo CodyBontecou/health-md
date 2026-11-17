@@ -260,6 +260,7 @@ function createSession(productVersion: string, fixedOperation: AgentDataOperatio
   maximumFrameBytes = 1048576,
 ): AgentDataCatalogConformanceSession {
   const used = new Set<string>();
+  let uiEnabled = false;
   return {
     async handle(frame) {
       const parsed = await losslessJson.parse(frame, { maximumBytes: maximumFrameBytes, yieldToHost: pause });
@@ -287,9 +288,16 @@ function createSession(productVersion: string, fixedOperation: AgentDataOperatio
         if (protocol === undefined || !protocols.includes(protocol)) return error(id, -32602, 'Unsupported MCP protocol version');
         const extensions = field(field(params, 'capabilities') ?? nil, 'extensions');
         const mimeTypes = field(field(extensions ?? nil, 'io.modelcontextprotocol/ui') ?? nil, 'mimeTypes');
-        if (mimeTypes?.kind === 'array' && mimeTypes.items.some(value => string(value) === 'text/html;profile=mcp-app')) throw new AgentDataConformanceScope();
+        const requestedUi = mimeTypes?.kind === 'array' && mimeTypes.items.some(value => string(value) === 'text/html;profile=mcp-app');
+        if (requestedUi && routing !== 'all') throw new AgentDataConformanceScope();
+        if (routing === 'all') uiEnabled = requestedUi;
+        const capabilities: Record<string, JsonValue> = { tools: object({ listChanged: { kind: 'boolean', value: false } }) };
+        if (requestedUi) {
+          capabilities.resources = object({ subscribe: { kind: 'boolean', value: false }, listChanged: { kind: 'boolean', value: false } });
+          capabilities.extensions = object({ 'io.modelcontextprotocol/ui': object({ mimeTypes: { kind: 'array', items: [text('text/html;profile=mcp-app')] } }) });
+        }
         return success(id, object({ protocolVersion: text(protocol),
-          capabilities: object({ tools: object({ listChanged: { kind: 'boolean', value: false } }) }),
+          capabilities: object(capabilities),
           serverInfo: object({ name: text('healthmd-mcp'), version: text(productVersion) }), instructions: text(instructions) }));
       }
       if (method === 'ping') return success(id, object({}));
@@ -298,7 +306,11 @@ function createSession(productVersion: string, fixedOperation: AgentDataOperatio
         if (routing !== 'all') throw new AgentDataConformanceScope();
         return success(id, await discoveryPayload());
       }
-      if (method.startsWith('resources/')) throw new AgentDataConformanceScope();
+      if (method.startsWith('resources/')) {
+        if (routing !== 'all') throw new AgentDataConformanceScope();
+        if (uiEnabled && method === 'resources/list') return success(id, object({ resources: { kind: 'array', items: [] } }));
+        if (uiEnabled && method === 'resources/read') return error(id, -32601, 'Unknown resource URI');
+      }
       if (method !== 'tools/call') return error(id, -32601, 'Method not found');
       const name = string(field(params, 'name')) ?? '';
       let operation = fixedOperation;

@@ -1,0 +1,1708 @@
+{
+  "schema": "healthmd.migration.agent_data_ui_negotiation_actual_rust",
+  "schema_version": 1,
+  "frozen_inputs_utf8": "{\n  \"schema\": \"healthmd.migration.agent_data_ui_negotiation_inputs\",\n  \"schema_version\": 1,\n  \"requests\": [\n    {\n      \"case_id\": \"resources-list-before-initialize\",\n      \"request\": {\n        \"jsonrpc\": \"2.0\",\n        \"id\": 1,\n        \"method\": \"resources/list\"\n      }\n    },\n    {\n      \"case_id\": \"resource-read-before-initialize\",\n      \"request\": {\n        \"jsonrpc\": \"2.0\",\n        \"id\": 2,\n        \"method\": \"resources/read\",\n        \"params\": {\n          \"uri\": \"ui://healthmd/query-visualization-v1\"\n        }\n      }\n    },\n    {\n      \"case_id\": \"five-tools-before-initialize\",\n      \"request\": {\n        \"jsonrpc\": \"2.0\",\n        \"id\": 3,\n        \"method\": \"tools/list\"\n      }\n    },\n    {\n      \"case_id\": \"initialize-supported-ui\",\n      \"request\": {\n        \"jsonrpc\": \"2.0\",\n        \"id\": 4,\n        \"method\": \"initialize\",\n        \"params\": {\n          \"protocolVersion\": \"2025-11-25\",\n          \"capabilities\": {\n            \"extensions\": {\n              \"io.modelcontextprotocol/ui\": {\n                \"mimeTypes\": [\n                  \"text/html\",\n                  \"text/html;profile=mcp-app\"\n                ]\n              }\n            }\n          }\n        }\n      }\n    },\n    {\n      \"case_id\": \"five-tools-with-ui\",\n      \"request\": {\n        \"jsonrpc\": \"2.0\",\n        \"id\": 5,\n        \"method\": \"tools/list\"\n      }\n    },\n    {\n      \"case_id\": \"resources-list-with-ui\",\n      \"request\": {\n        \"jsonrpc\": \"2.0\",\n        \"id\": 6,\n        \"method\": \"resources/list\"\n      }\n    },\n    {\n      \"case_id\": \"ordinary-resource-read-with-ui\",\n      \"request\": {\n        \"jsonrpc\": \"2.0\",\n        \"id\": 7,\n        \"method\": \"resources/read\",\n        \"params\": {\n          \"uri\": \"ui://healthmd/query-visualization-v1\"\n        }\n      }\n    },\n    {\n      \"case_id\": \"pairing-resource-read-with-ui\",\n      \"request\": {\n        \"jsonrpc\": \"2.0\",\n        \"id\": 8,\n        \"method\": \"resources/read\",\n        \"params\": {\n          \"uri\": \"ui://healthmd/pairing-qr-v1\"\n        }\n      }\n    },\n    {\n      \"case_id\": \"unknown-resource-read-with-ui\",\n      \"request\": {\n        \"jsonrpc\": \"2.0\",\n        \"id\": 9,\n        \"method\": \"resources/read\",\n        \"params\": {\n          \"uri\": \"ui://synthetic/unknown\"\n        }\n      }\n    },\n    {\n      \"case_id\": \"unknown-resources-method-with-ui\",\n      \"request\": {\n        \"jsonrpc\": \"2.0\",\n        \"id\": 10,\n        \"method\": \"resources/subscribe\",\n        \"params\": {\n          \"uri\": \"ui://healthmd/query-visualization-v1\"\n        }\n      }\n    },\n    {\n      \"case_id\": \"invalid-reinitialize-must-not-disable-ui\",\n      \"request\": {\n        \"jsonrpc\": \"2.0\",\n        \"id\": 11,\n        \"method\": \"initialize\",\n        \"params\": {\n          \"protocolVersion\": \"2099-01-01\",\n          \"capabilities\": {}\n        }\n      }\n    },\n    {\n      \"case_id\": \"resources-list-after-invalid-reinitialize\",\n      \"request\": {\n        \"jsonrpc\": \"2.0\",\n        \"id\": 12,\n        \"method\": \"resources/list\"\n      }\n    },\n    {\n      \"case_id\": \"valid-reinitialize-non-ui\",\n      \"request\": {\n        \"jsonrpc\": \"2.0\",\n        \"id\": 13,\n        \"method\": \"initialize\",\n        \"params\": {\n          \"protocolVersion\": \"2025-11-25\",\n          \"capabilities\": {}\n        }\n      }\n    },\n    {\n      \"case_id\": \"five-tools-after-ui-disabled\",\n      \"request\": {\n        \"jsonrpc\": \"2.0\",\n        \"id\": 14,\n        \"method\": \"tools/list\"\n      }\n    },\n    {\n      \"case_id\": \"resources-list-after-ui-disabled\",\n      \"request\": {\n        \"jsonrpc\": \"2.0\",\n        \"id\": 15,\n        \"method\": \"resources/list\"\n      }\n    },\n    {\n      \"case_id\": \"resource-read-after-ui-disabled\",\n      \"request\": {\n        \"jsonrpc\": \"2.0\",\n        \"id\": 16,\n        \"method\": \"resources/read\",\n        \"params\": {\n          \"uri\": \"ui://healthmd/query-visualization-v1\"\n        }\n      }\n    },\n    {\n      \"case_id\": \"unknown-method-after-ui-disabled\",\n      \"request\": {\n        \"jsonrpc\": \"2.0\",\n        \"id\": 17,\n        \"method\": \"synthetic/unknown\"\n      }\n    }\n  ],\n  \"stdin_sha256\": \"8204ca2c36a55c91c659ebe0a5f7bdd3c68e10e8a2b9c2342f81f554af39b4c9\",\n  \"database_sha256\": \"4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f\",\n  \"grant_sha256\": \"93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657\",\n  \"binary_sha256\": \"c203eeb221043b14a74f5ac977ac28c3332568300d9a9cd30cd76ececde21381\"\n}\n",
+  "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"resources/list\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"resources/read\",\"params\":{\"uri\":\"ui://healthmd/query-visualization-v1\"}}\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\"}\n{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"extensions\":{\"io.modelcontextprotocol/ui\":{\"mimeTypes\":[\"text/html\",\"text/html;profile=mcp-app\"]}}}}}\n{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/list\"}\n{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"resources/list\"}\n{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"resources/read\",\"params\":{\"uri\":\"ui://healthmd/query-visualization-v1\"}}\n{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"resources/read\",\"params\":{\"uri\":\"ui://healthmd/pairing-qr-v1\"}}\n{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"resources/read\",\"params\":{\"uri\":\"ui://synthetic/unknown\"}}\n{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"resources/subscribe\",\"params\":{\"uri\":\"ui://healthmd/query-visualization-v1\"}}\n{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2099-01-01\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"resources/list\"}\n{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"id\":14,\"method\":\"tools/list\"}\n{\"jsonrpc\":\"2.0\",\"id\":15,\"method\":\"resources/list\"}\n{\"jsonrpc\":\"2.0\",\"id\":16,\"method\":\"resources/read\",\"params\":{\"uri\":\"ui://healthmd/query-visualization-v1\"}}\n{\"jsonrpc\":\"2.0\",\"id\":17,\"method\":\"synthetic/unknown\"}\n",
+  "actual": {
+    "command": [
+      "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+      "--json",
+      "mcp",
+      "serve-data",
+      "--database",
+      "/Users/codybontecou/dev/health-md/.pi/rn-migration/desktop-agent-data-ui/oracle/store/store.sqlite",
+      "--grant",
+      "/Users/codybontecou/dev/health-md/.pi/rn-migration/desktop-agent-data-ui/oracle/store/full.json"
+    ],
+    "stdout_utf8": "{\"error\":{\"code\":-32601,\"message\":\"Method not found\"},\"id\":1,\"jsonrpc\":\"2.0\"}\n{\"error\":{\"code\":-32601,\"message\":\"Method not found\"},\"id\":2,\"jsonrpc\":\"2.0\"}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{\"tools\":[{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"Discover only the metrics, sources, data layers, and coverage authorized by the configured Agent Data grant.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"all_pages\":{\"type\":\"boolean\"},\"page\":{\"additionalProperties\":false,\"default\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"properties\":{\"cursor\":{\"default\":null,\"type\":[\"string\",\"null\"]},\"max_bytes\":{\"default\":262144,\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"},\"max_items\":{\"default\":250,\"maximum\":1000,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"max_items\",\"max_bytes\"],\"type\":\"object\"}},\"required\":[],\"type\":\"object\"},\"name\":\"healthmd_data_catalog\",\"title\":\"List authorized Health.md data\"},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"Read bounded, paginated common or lossless records from the configured Agent Data store. Health.md filters data but does not interpret it.\",\"inputSchema\":{\"additionalProperties\":false,\"examples\":[{\"all_pages\":true,\"dates\":{\"type\":\"all_available\"},\"detail_level\":\"common\",\"metrics\":{\"metric_ids\":[\"healthmd.health_data#/activity/steps\"],\"type\":\"explicit\"},\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}],\"properties\":{\"all_pages\":{\"type\":\"boolean\"},\"dates\":{\"default\":{\"type\":\"all_available\"},\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"type\":{\"enum\":[\"all_available\"],\"type\":\"string\"}},\"required\":[\"type\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"end_date\":{\"format\":\"date\",\"type\":\"string\"},\"start_date\":{\"format\":\"date\",\"type\":\"string\"},\"type\":{\"enum\":[\"exact\"],\"type\":\"string\"}},\"required\":[\"type\",\"start_date\",\"end_date\"],\"type\":\"object\"}]},\"detail_level\":{\"enum\":[\"common\",\"lossless\"],\"type\":\"string\"},\"metrics\":{\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"type\":{\"enum\":[\"all_available\"],\"type\":\"string\"}},\"required\":[\"type\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"metric_ids\":{\"items\":{\"maxLength\":512,\"minLength\":1,\"type\":\"string\"},\"maxItems\":512,\"minItems\":1,\"type\":\"array\",\"uniqueItems\":true},\"type\":{\"enum\":[\"explicit\"],\"type\":\"string\"}},\"required\":[\"type\",\"metric_ids\"],\"type\":\"object\"}]},\"page\":{\"additionalProperties\":false,\"default\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"properties\":{\"cursor\":{\"default\":null,\"type\":[\"string\",\"null\"]},\"max_bytes\":{\"default\":262144,\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"},\"max_items\":{\"default\":250,\"maximum\":1000,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"max_items\",\"max_bytes\"],\"type\":\"object\"},\"sources\":{\"default\":{\"type\":\"all_available\"},\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"type\":{\"enum\":[\"all_available\"],\"type\":\"string\"}},\"required\":[\"type\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"source_ids\":{\"items\":{\"maxLength\":128,\"minLength\":1,\"type\":\"string\"},\"maxItems\":128,\"minItems\":1,\"type\":\"array\",\"uniqueItems\":true},\"type\":{\"enum\":[\"explicit\"],\"type\":\"string\"}},\"required\":[\"type\",\"source_ids\"],\"type\":\"object\"}]},\"times\":{\"default\":{\"type\":\"all_available\"},\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"type\":{\"enum\":[\"all_available\"],\"type\":\"string\"}},\"required\":[\"type\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"end_exclusive\":{\"format\":\"date-time\",\"type\":\"string\"},\"start_inclusive\":{\"format\":\"date-time\",\"type\":\"string\"},\"type\":{\"enum\":[\"exact\"],\"type\":\"string\"}},\"required\":[\"type\",\"start_inclusive\",\"end_exclusive\"],\"type\":\"object\"}]}},\"required\":[\"metrics\",\"detail_level\"],\"type\":\"object\"},\"name\":\"healthmd_data_records\",\"title\":\"Read authorized Health.md records\"},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"Read one authorized record as bounded base64-encoded JSON chunks when it is too large to inline in a record page.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"all_pages\":{\"type\":\"boolean\"},\"page\":{\"additionalProperties\":false,\"default\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"properties\":{\"cursor\":{\"default\":null,\"type\":[\"string\",\"null\"]},\"max_bytes\":{\"default\":262144,\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"},\"max_items\":{\"default\":250,\"maximum\":1000,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"max_items\",\"max_bytes\"],\"type\":\"object\"},\"record_id\":{\"pattern\":\"^[0-9a-f]{64}$\",\"type\":\"string\"}},\"required\":[\"record_id\"],\"type\":\"object\"},\"name\":\"healthmd_data_record_read\",\"title\":\"Read one authorized Health.md record\"},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"List exact stored artifacts only when the configured Agent Data grant explicitly permits unrestricted bulk download.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"all_pages\":{\"type\":\"boolean\"},\"page\":{\"additionalProperties\":false,\"default\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"properties\":{\"cursor\":{\"default\":null,\"type\":[\"string\",\"null\"]},\"max_bytes\":{\"default\":262144,\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"},\"max_items\":{\"default\":250,\"maximum\":1000,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"max_items\",\"max_bytes\"],\"type\":\"object\"}},\"required\":[],\"type\":\"object\"},\"name\":\"healthmd_data_artifacts\",\"title\":\"List authorized Health.md artifacts\"},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"Read exact stored artifact bytes in bounded base64 chunks. This requires an explicit unrestricted bulk-download grant.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"all_pages\":{\"type\":\"boolean\"},\"artifact_id\":{\"pattern\":\"^[0-9a-f]{64}$\",\"type\":\"string\"},\"page\":{\"additionalProperties\":false,\"default\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"properties\":{\"cursor\":{\"default\":null,\"type\":[\"string\",\"null\"]},\"max_bytes\":{\"default\":262144,\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"},\"max_items\":{\"default\":250,\"maximum\":1000,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"max_items\",\"max_bytes\"],\"type\":\"object\"}},\"required\":[\"artifact_id\"],\"type\":\"object\"},\"name\":\"healthmd_data_artifact_read\",\"title\":\"Read an authorized Health.md artifact\"}]}}\n{\"id\":4,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"extensions\":{\"io.modelcontextprotocol/ui\":{\"mimeTypes\":[\"text/html;profile=mcp-app\"]}},\"resources\":{\"listChanged\":false,\"subscribe\":false},\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":5,\"jsonrpc\":\"2.0\",\"result\":{\"tools\":[{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"Discover only the metrics, sources, data layers, and coverage authorized by the configured Agent Data grant.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"all_pages\":{\"type\":\"boolean\"},\"page\":{\"additionalProperties\":false,\"default\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"properties\":{\"cursor\":{\"default\":null,\"type\":[\"string\",\"null\"]},\"max_bytes\":{\"default\":262144,\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"},\"max_items\":{\"default\":250,\"maximum\":1000,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"max_items\",\"max_bytes\"],\"type\":\"object\"}},\"required\":[],\"type\":\"object\"},\"name\":\"healthmd_data_catalog\",\"title\":\"List authorized Health.md data\"},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"Read bounded, paginated common or lossless records from the configured Agent Data store. Health.md filters data but does not interpret it.\",\"inputSchema\":{\"additionalProperties\":false,\"examples\":[{\"all_pages\":true,\"dates\":{\"type\":\"all_available\"},\"detail_level\":\"common\",\"metrics\":{\"metric_ids\":[\"healthmd.health_data#/activity/steps\"],\"type\":\"explicit\"},\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}],\"properties\":{\"all_pages\":{\"type\":\"boolean\"},\"dates\":{\"default\":{\"type\":\"all_available\"},\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"type\":{\"enum\":[\"all_available\"],\"type\":\"string\"}},\"required\":[\"type\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"end_date\":{\"format\":\"date\",\"type\":\"string\"},\"start_date\":{\"format\":\"date\",\"type\":\"string\"},\"type\":{\"enum\":[\"exact\"],\"type\":\"string\"}},\"required\":[\"type\",\"start_date\",\"end_date\"],\"type\":\"object\"}]},\"detail_level\":{\"enum\":[\"common\",\"lossless\"],\"type\":\"string\"},\"metrics\":{\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"type\":{\"enum\":[\"all_available\"],\"type\":\"string\"}},\"required\":[\"type\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"metric_ids\":{\"items\":{\"maxLength\":512,\"minLength\":1,\"type\":\"string\"},\"maxItems\":512,\"minItems\":1,\"type\":\"array\",\"uniqueItems\":true},\"type\":{\"enum\":[\"explicit\"],\"type\":\"string\"}},\"required\":[\"type\",\"metric_ids\"],\"type\":\"object\"}]},\"page\":{\"additionalProperties\":false,\"default\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"properties\":{\"cursor\":{\"default\":null,\"type\":[\"string\",\"null\"]},\"max_bytes\":{\"default\":262144,\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"},\"max_items\":{\"default\":250,\"maximum\":1000,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"max_items\",\"max_bytes\"],\"type\":\"object\"},\"sources\":{\"default\":{\"type\":\"all_available\"},\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"type\":{\"enum\":[\"all_available\"],\"type\":\"string\"}},\"required\":[\"type\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"source_ids\":{\"items\":{\"maxLength\":128,\"minLength\":1,\"type\":\"string\"},\"maxItems\":128,\"minItems\":1,\"type\":\"array\",\"uniqueItems\":true},\"type\":{\"enum\":[\"explicit\"],\"type\":\"string\"}},\"required\":[\"type\",\"source_ids\"],\"type\":\"object\"}]},\"times\":{\"default\":{\"type\":\"all_available\"},\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"type\":{\"enum\":[\"all_available\"],\"type\":\"string\"}},\"required\":[\"type\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"end_exclusive\":{\"format\":\"date-time\",\"type\":\"string\"},\"start_inclusive\":{\"format\":\"date-time\",\"type\":\"string\"},\"type\":{\"enum\":[\"exact\"],\"type\":\"string\"}},\"required\":[\"type\",\"start_inclusive\",\"end_exclusive\"],\"type\":\"object\"}]}},\"required\":[\"metrics\",\"detail_level\"],\"type\":\"object\"},\"name\":\"healthmd_data_records\",\"title\":\"Read authorized Health.md records\"},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"Read one authorized record as bounded base64-encoded JSON chunks when it is too large to inline in a record page.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"all_pages\":{\"type\":\"boolean\"},\"page\":{\"additionalProperties\":false,\"default\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"properties\":{\"cursor\":{\"default\":null,\"type\":[\"string\",\"null\"]},\"max_bytes\":{\"default\":262144,\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"},\"max_items\":{\"default\":250,\"maximum\":1000,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"max_items\",\"max_bytes\"],\"type\":\"object\"},\"record_id\":{\"pattern\":\"^[0-9a-f]{64}$\",\"type\":\"string\"}},\"required\":[\"record_id\"],\"type\":\"object\"},\"name\":\"healthmd_data_record_read\",\"title\":\"Read one authorized Health.md record\"},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"List exact stored artifacts only when the configured Agent Data grant explicitly permits unrestricted bulk download.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"all_pages\":{\"type\":\"boolean\"},\"page\":{\"additionalProperties\":false,\"default\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"properties\":{\"cursor\":{\"default\":null,\"type\":[\"string\",\"null\"]},\"max_bytes\":{\"default\":262144,\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"},\"max_items\":{\"default\":250,\"maximum\":1000,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"max_items\",\"max_bytes\"],\"type\":\"object\"}},\"required\":[],\"type\":\"object\"},\"name\":\"healthmd_data_artifacts\",\"title\":\"List authorized Health.md artifacts\"},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"Read exact stored artifact bytes in bounded base64 chunks. This requires an explicit unrestricted bulk-download grant.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"all_pages\":{\"type\":\"boolean\"},\"artifact_id\":{\"pattern\":\"^[0-9a-f]{64}$\",\"type\":\"string\"},\"page\":{\"additionalProperties\":false,\"default\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"properties\":{\"cursor\":{\"default\":null,\"type\":[\"string\",\"null\"]},\"max_bytes\":{\"default\":262144,\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"},\"max_items\":{\"default\":250,\"maximum\":1000,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"max_items\",\"max_bytes\"],\"type\":\"object\"}},\"required\":[\"artifact_id\"],\"type\":\"object\"},\"name\":\"healthmd_data_artifact_read\",\"title\":\"Read an authorized Health.md artifact\"}]}}\n{\"id\":6,\"jsonrpc\":\"2.0\",\"result\":{\"resources\":[]}}\n{\"error\":{\"code\":-32601,\"message\":\"Unknown resource URI\"},\"id\":7,\"jsonrpc\":\"2.0\"}\n{\"error\":{\"code\":-32601,\"message\":\"Unknown resource URI\"},\"id\":8,\"jsonrpc\":\"2.0\"}\n{\"error\":{\"code\":-32601,\"message\":\"Unknown resource URI\"},\"id\":9,\"jsonrpc\":\"2.0\"}\n{\"error\":{\"code\":-32601,\"message\":\"Method not found\"},\"id\":10,\"jsonrpc\":\"2.0\"}\n{\"error\":{\"code\":-32602,\"message\":\"Unsupported MCP protocol version\"},\"id\":11,\"jsonrpc\":\"2.0\"}\n{\"id\":12,\"jsonrpc\":\"2.0\",\"result\":{\"resources\":[]}}\n{\"id\":13,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":14,\"jsonrpc\":\"2.0\",\"result\":{\"tools\":[{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"Discover only the metrics, sources, data layers, and coverage authorized by the configured Agent Data grant.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"all_pages\":{\"type\":\"boolean\"},\"page\":{\"additionalProperties\":false,\"default\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"properties\":{\"cursor\":{\"default\":null,\"type\":[\"string\",\"null\"]},\"max_bytes\":{\"default\":262144,\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"},\"max_items\":{\"default\":250,\"maximum\":1000,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"max_items\",\"max_bytes\"],\"type\":\"object\"}},\"required\":[],\"type\":\"object\"},\"name\":\"healthmd_data_catalog\",\"title\":\"List authorized Health.md data\"},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"Read bounded, paginated common or lossless records from the configured Agent Data store. Health.md filters data but does not interpret it.\",\"inputSchema\":{\"additionalProperties\":false,\"examples\":[{\"all_pages\":true,\"dates\":{\"type\":\"all_available\"},\"detail_level\":\"common\",\"metrics\":{\"metric_ids\":[\"healthmd.health_data#/activity/steps\"],\"type\":\"explicit\"},\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}],\"properties\":{\"all_pages\":{\"type\":\"boolean\"},\"dates\":{\"default\":{\"type\":\"all_available\"},\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"type\":{\"enum\":[\"all_available\"],\"type\":\"string\"}},\"required\":[\"type\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"end_date\":{\"format\":\"date\",\"type\":\"string\"},\"start_date\":{\"format\":\"date\",\"type\":\"string\"},\"type\":{\"enum\":[\"exact\"],\"type\":\"string\"}},\"required\":[\"type\",\"start_date\",\"end_date\"],\"type\":\"object\"}]},\"detail_level\":{\"enum\":[\"common\",\"lossless\"],\"type\":\"string\"},\"metrics\":{\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"type\":{\"enum\":[\"all_available\"],\"type\":\"string\"}},\"required\":[\"type\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"metric_ids\":{\"items\":{\"maxLength\":512,\"minLength\":1,\"type\":\"string\"},\"maxItems\":512,\"minItems\":1,\"type\":\"array\",\"uniqueItems\":true},\"type\":{\"enum\":[\"explicit\"],\"type\":\"string\"}},\"required\":[\"type\",\"metric_ids\"],\"type\":\"object\"}]},\"page\":{\"additionalProperties\":false,\"default\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"properties\":{\"cursor\":{\"default\":null,\"type\":[\"string\",\"null\"]},\"max_bytes\":{\"default\":262144,\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"},\"max_items\":{\"default\":250,\"maximum\":1000,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"max_items\",\"max_bytes\"],\"type\":\"object\"},\"sources\":{\"default\":{\"type\":\"all_available\"},\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"type\":{\"enum\":[\"all_available\"],\"type\":\"string\"}},\"required\":[\"type\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"source_ids\":{\"items\":{\"maxLength\":128,\"minLength\":1,\"type\":\"string\"},\"maxItems\":128,\"minItems\":1,\"type\":\"array\",\"uniqueItems\":true},\"type\":{\"enum\":[\"explicit\"],\"type\":\"string\"}},\"required\":[\"type\",\"source_ids\"],\"type\":\"object\"}]},\"times\":{\"default\":{\"type\":\"all_available\"},\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"type\":{\"enum\":[\"all_available\"],\"type\":\"string\"}},\"required\":[\"type\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"end_exclusive\":{\"format\":\"date-time\",\"type\":\"string\"},\"start_inclusive\":{\"format\":\"date-time\",\"type\":\"string\"},\"type\":{\"enum\":[\"exact\"],\"type\":\"string\"}},\"required\":[\"type\",\"start_inclusive\",\"end_exclusive\"],\"type\":\"object\"}]}},\"required\":[\"metrics\",\"detail_level\"],\"type\":\"object\"},\"name\":\"healthmd_data_records\",\"title\":\"Read authorized Health.md records\"},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"Read one authorized record as bounded base64-encoded JSON chunks when it is too large to inline in a record page.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"all_pages\":{\"type\":\"boolean\"},\"page\":{\"additionalProperties\":false,\"default\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"properties\":{\"cursor\":{\"default\":null,\"type\":[\"string\",\"null\"]},\"max_bytes\":{\"default\":262144,\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"},\"max_items\":{\"default\":250,\"maximum\":1000,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"max_items\",\"max_bytes\"],\"type\":\"object\"},\"record_id\":{\"pattern\":\"^[0-9a-f]{64}$\",\"type\":\"string\"}},\"required\":[\"record_id\"],\"type\":\"object\"},\"name\":\"healthmd_data_record_read\",\"title\":\"Read one authorized Health.md record\"},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"List exact stored artifacts only when the configured Agent Data grant explicitly permits unrestricted bulk download.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"all_pages\":{\"type\":\"boolean\"},\"page\":{\"additionalProperties\":false,\"default\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"properties\":{\"cursor\":{\"default\":null,\"type\":[\"string\",\"null\"]},\"max_bytes\":{\"default\":262144,\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"},\"max_items\":{\"default\":250,\"maximum\":1000,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"max_items\",\"max_bytes\"],\"type\":\"object\"}},\"required\":[],\"type\":\"object\"},\"name\":\"healthmd_data_artifacts\",\"title\":\"List authorized Health.md artifacts\"},{\"annotations\":{\"destructiveHint\":false,\"idempotentHint\":true,\"openWorldHint\":false,\"readOnlyHint\":true},\"description\":\"Read exact stored artifact bytes in bounded base64 chunks. This requires an explicit unrestricted bulk-download grant.\",\"inputSchema\":{\"additionalProperties\":false,\"properties\":{\"all_pages\":{\"type\":\"boolean\"},\"artifact_id\":{\"pattern\":\"^[0-9a-f]{64}$\",\"type\":\"string\"},\"page\":{\"additionalProperties\":false,\"default\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"properties\":{\"cursor\":{\"default\":null,\"type\":[\"string\",\"null\"]},\"max_bytes\":{\"default\":262144,\"maximum\":1048576,\"minimum\":1,\"type\":\"integer\"},\"max_items\":{\"default\":250,\"maximum\":1000,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"max_items\",\"max_bytes\"],\"type\":\"object\"}},\"required\":[\"artifact_id\"],\"type\":\"object\"},\"name\":\"healthmd_data_artifact_read\",\"title\":\"Read an authorized Health.md artifact\"}]}}\n{\"error\":{\"code\":-32601,\"message\":\"Method not found\"},\"id\":15,\"jsonrpc\":\"2.0\"}\n{\"error\":{\"code\":-32601,\"message\":\"Method not found\"},\"id\":16,\"jsonrpc\":\"2.0\"}\n{\"error\":{\"code\":-32601,\"message\":\"Method not found\"},\"id\":17,\"jsonrpc\":\"2.0\"}\n",
+    "stderr_utf8": "",
+    "exit": 0,
+    "responses": [
+      {
+        "error": {
+          "code": -32601,
+          "message": "Method not found"
+        },
+        "id": 1,
+        "jsonrpc": "2.0"
+      },
+      {
+        "error": {
+          "code": -32601,
+          "message": "Method not found"
+        },
+        "id": 2,
+        "jsonrpc": "2.0"
+      },
+      {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "tools": [
+            {
+              "annotations": {
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false,
+                "readOnlyHint": true
+              },
+              "description": "Discover only the metrics, sources, data layers, and coverage authorized by the configured Agent Data grant.",
+              "inputSchema": {
+                "additionalProperties": false,
+                "properties": {
+                  "all_pages": {
+                    "type": "boolean"
+                  },
+                  "page": {
+                    "additionalProperties": false,
+                    "default": {
+                      "cursor": null,
+                      "max_bytes": 262144,
+                      "max_items": 250
+                    },
+                    "properties": {
+                      "cursor": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "max_bytes": {
+                        "default": 262144,
+                        "maximum": 1048576,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "max_items": {
+                        "default": 250,
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "max_items",
+                      "max_bytes"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              },
+              "name": "healthmd_data_catalog",
+              "title": "List authorized Health.md data"
+            },
+            {
+              "annotations": {
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false,
+                "readOnlyHint": true
+              },
+              "description": "Read bounded, paginated common or lossless records from the configured Agent Data store. Health.md filters data but does not interpret it.",
+              "inputSchema": {
+                "additionalProperties": false,
+                "examples": [
+                  {
+                    "all_pages": true,
+                    "dates": {
+                      "type": "all_available"
+                    },
+                    "detail_level": "common",
+                    "metrics": {
+                      "metric_ids": [
+                        "healthmd.health_data#/activity/steps"
+                      ],
+                      "type": "explicit"
+                    },
+                    "sources": {
+                      "type": "all_available"
+                    },
+                    "times": {
+                      "type": "all_available"
+                    }
+                  }
+                ],
+                "properties": {
+                  "all_pages": {
+                    "type": "boolean"
+                  },
+                  "dates": {
+                    "default": {
+                      "type": "all_available"
+                    },
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "enum": [
+                              "all_available"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "end_date": {
+                            "format": "date",
+                            "type": "string"
+                          },
+                          "start_date": {
+                            "format": "date",
+                            "type": "string"
+                          },
+                          "type": {
+                            "enum": [
+                              "exact"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "start_date",
+                          "end_date"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "detail_level": {
+                    "enum": [
+                      "common",
+                      "lossless"
+                    ],
+                    "type": "string"
+                  },
+                  "metrics": {
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "enum": [
+                              "all_available"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "metric_ids": {
+                            "items": {
+                              "maxLength": 512,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "maxItems": 512,
+                            "minItems": 1,
+                            "type": "array",
+                            "uniqueItems": true
+                          },
+                          "type": {
+                            "enum": [
+                              "explicit"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "metric_ids"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "page": {
+                    "additionalProperties": false,
+                    "default": {
+                      "cursor": null,
+                      "max_bytes": 262144,
+                      "max_items": 250
+                    },
+                    "properties": {
+                      "cursor": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "max_bytes": {
+                        "default": 262144,
+                        "maximum": 1048576,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "max_items": {
+                        "default": 250,
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "max_items",
+                      "max_bytes"
+                    ],
+                    "type": "object"
+                  },
+                  "sources": {
+                    "default": {
+                      "type": "all_available"
+                    },
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "enum": [
+                              "all_available"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "source_ids": {
+                            "items": {
+                              "maxLength": 128,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "maxItems": 128,
+                            "minItems": 1,
+                            "type": "array",
+                            "uniqueItems": true
+                          },
+                          "type": {
+                            "enum": [
+                              "explicit"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "source_ids"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "times": {
+                    "default": {
+                      "type": "all_available"
+                    },
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "enum": [
+                              "all_available"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "end_exclusive": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "start_inclusive": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "type": {
+                            "enum": [
+                              "exact"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "start_inclusive",
+                          "end_exclusive"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "metrics",
+                  "detail_level"
+                ],
+                "type": "object"
+              },
+              "name": "healthmd_data_records",
+              "title": "Read authorized Health.md records"
+            },
+            {
+              "annotations": {
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false,
+                "readOnlyHint": true
+              },
+              "description": "Read one authorized record as bounded base64-encoded JSON chunks when it is too large to inline in a record page.",
+              "inputSchema": {
+                "additionalProperties": false,
+                "properties": {
+                  "all_pages": {
+                    "type": "boolean"
+                  },
+                  "page": {
+                    "additionalProperties": false,
+                    "default": {
+                      "cursor": null,
+                      "max_bytes": 262144,
+                      "max_items": 250
+                    },
+                    "properties": {
+                      "cursor": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "max_bytes": {
+                        "default": 262144,
+                        "maximum": 1048576,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "max_items": {
+                        "default": 250,
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "max_items",
+                      "max_bytes"
+                    ],
+                    "type": "object"
+                  },
+                  "record_id": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "record_id"
+                ],
+                "type": "object"
+              },
+              "name": "healthmd_data_record_read",
+              "title": "Read one authorized Health.md record"
+            },
+            {
+              "annotations": {
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false,
+                "readOnlyHint": true
+              },
+              "description": "List exact stored artifacts only when the configured Agent Data grant explicitly permits unrestricted bulk download.",
+              "inputSchema": {
+                "additionalProperties": false,
+                "properties": {
+                  "all_pages": {
+                    "type": "boolean"
+                  },
+                  "page": {
+                    "additionalProperties": false,
+                    "default": {
+                      "cursor": null,
+                      "max_bytes": 262144,
+                      "max_items": 250
+                    },
+                    "properties": {
+                      "cursor": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "max_bytes": {
+                        "default": 262144,
+                        "maximum": 1048576,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "max_items": {
+                        "default": 250,
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "max_items",
+                      "max_bytes"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              },
+              "name": "healthmd_data_artifacts",
+              "title": "List authorized Health.md artifacts"
+            },
+            {
+              "annotations": {
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false,
+                "readOnlyHint": true
+              },
+              "description": "Read exact stored artifact bytes in bounded base64 chunks. This requires an explicit unrestricted bulk-download grant.",
+              "inputSchema": {
+                "additionalProperties": false,
+                "properties": {
+                  "all_pages": {
+                    "type": "boolean"
+                  },
+                  "artifact_id": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                  },
+                  "page": {
+                    "additionalProperties": false,
+                    "default": {
+                      "cursor": null,
+                      "max_bytes": 262144,
+                      "max_items": 250
+                    },
+                    "properties": {
+                      "cursor": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "max_bytes": {
+                        "default": 262144,
+                        "maximum": 1048576,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "max_items": {
+                        "default": 250,
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "max_items",
+                      "max_bytes"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "artifact_id"
+                ],
+                "type": "object"
+              },
+              "name": "healthmd_data_artifact_read",
+              "title": "Read an authorized Health.md artifact"
+            }
+          ]
+        }
+      },
+      {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "extensions": {
+              "io.modelcontextprotocol/ui": {
+                "mimeTypes": [
+                  "text/html;profile=mcp-app"
+                ]
+              }
+            },
+            "resources": {
+              "listChanged": false,
+              "subscribe": false
+            },
+            "tools": {
+              "listChanged": false
+            }
+          },
+          "instructions": "Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.",
+          "protocolVersion": "2025-11-25",
+          "serverInfo": {
+            "name": "healthmd-mcp",
+            "version": "0.1.0-alpha.7"
+          }
+        }
+      },
+      {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "tools": [
+            {
+              "annotations": {
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false,
+                "readOnlyHint": true
+              },
+              "description": "Discover only the metrics, sources, data layers, and coverage authorized by the configured Agent Data grant.",
+              "inputSchema": {
+                "additionalProperties": false,
+                "properties": {
+                  "all_pages": {
+                    "type": "boolean"
+                  },
+                  "page": {
+                    "additionalProperties": false,
+                    "default": {
+                      "cursor": null,
+                      "max_bytes": 262144,
+                      "max_items": 250
+                    },
+                    "properties": {
+                      "cursor": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "max_bytes": {
+                        "default": 262144,
+                        "maximum": 1048576,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "max_items": {
+                        "default": 250,
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "max_items",
+                      "max_bytes"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              },
+              "name": "healthmd_data_catalog",
+              "title": "List authorized Health.md data"
+            },
+            {
+              "annotations": {
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false,
+                "readOnlyHint": true
+              },
+              "description": "Read bounded, paginated common or lossless records from the configured Agent Data store. Health.md filters data but does not interpret it.",
+              "inputSchema": {
+                "additionalProperties": false,
+                "examples": [
+                  {
+                    "all_pages": true,
+                    "dates": {
+                      "type": "all_available"
+                    },
+                    "detail_level": "common",
+                    "metrics": {
+                      "metric_ids": [
+                        "healthmd.health_data#/activity/steps"
+                      ],
+                      "type": "explicit"
+                    },
+                    "sources": {
+                      "type": "all_available"
+                    },
+                    "times": {
+                      "type": "all_available"
+                    }
+                  }
+                ],
+                "properties": {
+                  "all_pages": {
+                    "type": "boolean"
+                  },
+                  "dates": {
+                    "default": {
+                      "type": "all_available"
+                    },
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "enum": [
+                              "all_available"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "end_date": {
+                            "format": "date",
+                            "type": "string"
+                          },
+                          "start_date": {
+                            "format": "date",
+                            "type": "string"
+                          },
+                          "type": {
+                            "enum": [
+                              "exact"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "start_date",
+                          "end_date"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "detail_level": {
+                    "enum": [
+                      "common",
+                      "lossless"
+                    ],
+                    "type": "string"
+                  },
+                  "metrics": {
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "enum": [
+                              "all_available"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "metric_ids": {
+                            "items": {
+                              "maxLength": 512,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "maxItems": 512,
+                            "minItems": 1,
+                            "type": "array",
+                            "uniqueItems": true
+                          },
+                          "type": {
+                            "enum": [
+                              "explicit"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "metric_ids"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "page": {
+                    "additionalProperties": false,
+                    "default": {
+                      "cursor": null,
+                      "max_bytes": 262144,
+                      "max_items": 250
+                    },
+                    "properties": {
+                      "cursor": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "max_bytes": {
+                        "default": 262144,
+                        "maximum": 1048576,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "max_items": {
+                        "default": 250,
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "max_items",
+                      "max_bytes"
+                    ],
+                    "type": "object"
+                  },
+                  "sources": {
+                    "default": {
+                      "type": "all_available"
+                    },
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "enum": [
+                              "all_available"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "source_ids": {
+                            "items": {
+                              "maxLength": 128,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "maxItems": 128,
+                            "minItems": 1,
+                            "type": "array",
+                            "uniqueItems": true
+                          },
+                          "type": {
+                            "enum": [
+                              "explicit"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "source_ids"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "times": {
+                    "default": {
+                      "type": "all_available"
+                    },
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "enum": [
+                              "all_available"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "end_exclusive": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "start_inclusive": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "type": {
+                            "enum": [
+                              "exact"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "start_inclusive",
+                          "end_exclusive"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "metrics",
+                  "detail_level"
+                ],
+                "type": "object"
+              },
+              "name": "healthmd_data_records",
+              "title": "Read authorized Health.md records"
+            },
+            {
+              "annotations": {
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false,
+                "readOnlyHint": true
+              },
+              "description": "Read one authorized record as bounded base64-encoded JSON chunks when it is too large to inline in a record page.",
+              "inputSchema": {
+                "additionalProperties": false,
+                "properties": {
+                  "all_pages": {
+                    "type": "boolean"
+                  },
+                  "page": {
+                    "additionalProperties": false,
+                    "default": {
+                      "cursor": null,
+                      "max_bytes": 262144,
+                      "max_items": 250
+                    },
+                    "properties": {
+                      "cursor": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "max_bytes": {
+                        "default": 262144,
+                        "maximum": 1048576,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "max_items": {
+                        "default": 250,
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "max_items",
+                      "max_bytes"
+                    ],
+                    "type": "object"
+                  },
+                  "record_id": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "record_id"
+                ],
+                "type": "object"
+              },
+              "name": "healthmd_data_record_read",
+              "title": "Read one authorized Health.md record"
+            },
+            {
+              "annotations": {
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false,
+                "readOnlyHint": true
+              },
+              "description": "List exact stored artifacts only when the configured Agent Data grant explicitly permits unrestricted bulk download.",
+              "inputSchema": {
+                "additionalProperties": false,
+                "properties": {
+                  "all_pages": {
+                    "type": "boolean"
+                  },
+                  "page": {
+                    "additionalProperties": false,
+                    "default": {
+                      "cursor": null,
+                      "max_bytes": 262144,
+                      "max_items": 250
+                    },
+                    "properties": {
+                      "cursor": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "max_bytes": {
+                        "default": 262144,
+                        "maximum": 1048576,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "max_items": {
+                        "default": 250,
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "max_items",
+                      "max_bytes"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              },
+              "name": "healthmd_data_artifacts",
+              "title": "List authorized Health.md artifacts"
+            },
+            {
+              "annotations": {
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false,
+                "readOnlyHint": true
+              },
+              "description": "Read exact stored artifact bytes in bounded base64 chunks. This requires an explicit unrestricted bulk-download grant.",
+              "inputSchema": {
+                "additionalProperties": false,
+                "properties": {
+                  "all_pages": {
+                    "type": "boolean"
+                  },
+                  "artifact_id": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                  },
+                  "page": {
+                    "additionalProperties": false,
+                    "default": {
+                      "cursor": null,
+                      "max_bytes": 262144,
+                      "max_items": 250
+                    },
+                    "properties": {
+                      "cursor": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "max_bytes": {
+                        "default": 262144,
+                        "maximum": 1048576,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "max_items": {
+                        "default": 250,
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "max_items",
+                      "max_bytes"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "artifact_id"
+                ],
+                "type": "object"
+              },
+              "name": "healthmd_data_artifact_read",
+              "title": "Read an authorized Health.md artifact"
+            }
+          ]
+        }
+      },
+      {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "resources": []
+        }
+      },
+      {
+        "error": {
+          "code": -32601,
+          "message": "Unknown resource URI"
+        },
+        "id": 7,
+        "jsonrpc": "2.0"
+      },
+      {
+        "error": {
+          "code": -32601,
+          "message": "Unknown resource URI"
+        },
+        "id": 8,
+        "jsonrpc": "2.0"
+      },
+      {
+        "error": {
+          "code": -32601,
+          "message": "Unknown resource URI"
+        },
+        "id": 9,
+        "jsonrpc": "2.0"
+      },
+      {
+        "error": {
+          "code": -32601,
+          "message": "Method not found"
+        },
+        "id": 10,
+        "jsonrpc": "2.0"
+      },
+      {
+        "error": {
+          "code": -32602,
+          "message": "Unsupported MCP protocol version"
+        },
+        "id": 11,
+        "jsonrpc": "2.0"
+      },
+      {
+        "id": 12,
+        "jsonrpc": "2.0",
+        "result": {
+          "resources": []
+        }
+      },
+      {
+        "id": 13,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {
+              "listChanged": false
+            }
+          },
+          "instructions": "Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.",
+          "protocolVersion": "2025-11-25",
+          "serverInfo": {
+            "name": "healthmd-mcp",
+            "version": "0.1.0-alpha.7"
+          }
+        }
+      },
+      {
+        "id": 14,
+        "jsonrpc": "2.0",
+        "result": {
+          "tools": [
+            {
+              "annotations": {
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false,
+                "readOnlyHint": true
+              },
+              "description": "Discover only the metrics, sources, data layers, and coverage authorized by the configured Agent Data grant.",
+              "inputSchema": {
+                "additionalProperties": false,
+                "properties": {
+                  "all_pages": {
+                    "type": "boolean"
+                  },
+                  "page": {
+                    "additionalProperties": false,
+                    "default": {
+                      "cursor": null,
+                      "max_bytes": 262144,
+                      "max_items": 250
+                    },
+                    "properties": {
+                      "cursor": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "max_bytes": {
+                        "default": 262144,
+                        "maximum": 1048576,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "max_items": {
+                        "default": 250,
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "max_items",
+                      "max_bytes"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              },
+              "name": "healthmd_data_catalog",
+              "title": "List authorized Health.md data"
+            },
+            {
+              "annotations": {
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false,
+                "readOnlyHint": true
+              },
+              "description": "Read bounded, paginated common or lossless records from the configured Agent Data store. Health.md filters data but does not interpret it.",
+              "inputSchema": {
+                "additionalProperties": false,
+                "examples": [
+                  {
+                    "all_pages": true,
+                    "dates": {
+                      "type": "all_available"
+                    },
+                    "detail_level": "common",
+                    "metrics": {
+                      "metric_ids": [
+                        "healthmd.health_data#/activity/steps"
+                      ],
+                      "type": "explicit"
+                    },
+                    "sources": {
+                      "type": "all_available"
+                    },
+                    "times": {
+                      "type": "all_available"
+                    }
+                  }
+                ],
+                "properties": {
+                  "all_pages": {
+                    "type": "boolean"
+                  },
+                  "dates": {
+                    "default": {
+                      "type": "all_available"
+                    },
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "enum": [
+                              "all_available"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "end_date": {
+                            "format": "date",
+                            "type": "string"
+                          },
+                          "start_date": {
+                            "format": "date",
+                            "type": "string"
+                          },
+                          "type": {
+                            "enum": [
+                              "exact"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "start_date",
+                          "end_date"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "detail_level": {
+                    "enum": [
+                      "common",
+                      "lossless"
+                    ],
+                    "type": "string"
+                  },
+                  "metrics": {
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "enum": [
+                              "all_available"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "metric_ids": {
+                            "items": {
+                              "maxLength": 512,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "maxItems": 512,
+                            "minItems": 1,
+                            "type": "array",
+                            "uniqueItems": true
+                          },
+                          "type": {
+                            "enum": [
+                              "explicit"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "metric_ids"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "page": {
+                    "additionalProperties": false,
+                    "default": {
+                      "cursor": null,
+                      "max_bytes": 262144,
+                      "max_items": 250
+                    },
+                    "properties": {
+                      "cursor": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "max_bytes": {
+                        "default": 262144,
+                        "maximum": 1048576,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "max_items": {
+                        "default": 250,
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "max_items",
+                      "max_bytes"
+                    ],
+                    "type": "object"
+                  },
+                  "sources": {
+                    "default": {
+                      "type": "all_available"
+                    },
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "enum": [
+                              "all_available"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "source_ids": {
+                            "items": {
+                              "maxLength": 128,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "maxItems": 128,
+                            "minItems": 1,
+                            "type": "array",
+                            "uniqueItems": true
+                          },
+                          "type": {
+                            "enum": [
+                              "explicit"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "source_ids"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "times": {
+                    "default": {
+                      "type": "all_available"
+                    },
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "enum": [
+                              "all_available"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "end_exclusive": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "start_inclusive": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "type": {
+                            "enum": [
+                              "exact"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "start_inclusive",
+                          "end_exclusive"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "metrics",
+                  "detail_level"
+                ],
+                "type": "object"
+              },
+              "name": "healthmd_data_records",
+              "title": "Read authorized Health.md records"
+            },
+            {
+              "annotations": {
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false,
+                "readOnlyHint": true
+              },
+              "description": "Read one authorized record as bounded base64-encoded JSON chunks when it is too large to inline in a record page.",
+              "inputSchema": {
+                "additionalProperties": false,
+                "properties": {
+                  "all_pages": {
+                    "type": "boolean"
+                  },
+                  "page": {
+                    "additionalProperties": false,
+                    "default": {
+                      "cursor": null,
+                      "max_bytes": 262144,
+                      "max_items": 250
+                    },
+                    "properties": {
+                      "cursor": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "max_bytes": {
+                        "default": 262144,
+                        "maximum": 1048576,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "max_items": {
+                        "default": 250,
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "max_items",
+                      "max_bytes"
+                    ],
+                    "type": "object"
+                  },
+                  "record_id": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "record_id"
+                ],
+                "type": "object"
+              },
+              "name": "healthmd_data_record_read",
+              "title": "Read one authorized Health.md record"
+            },
+            {
+              "annotations": {
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false,
+                "readOnlyHint": true
+              },
+              "description": "List exact stored artifacts only when the configured Agent Data grant explicitly permits unrestricted bulk download.",
+              "inputSchema": {
+                "additionalProperties": false,
+                "properties": {
+                  "all_pages": {
+                    "type": "boolean"
+                  },
+                  "page": {
+                    "additionalProperties": false,
+                    "default": {
+                      "cursor": null,
+                      "max_bytes": 262144,
+                      "max_items": 250
+                    },
+                    "properties": {
+                      "cursor": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "max_bytes": {
+                        "default": 262144,
+                        "maximum": 1048576,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "max_items": {
+                        "default": 250,
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "max_items",
+                      "max_bytes"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              },
+              "name": "healthmd_data_artifacts",
+              "title": "List authorized Health.md artifacts"
+            },
+            {
+              "annotations": {
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false,
+                "readOnlyHint": true
+              },
+              "description": "Read exact stored artifact bytes in bounded base64 chunks. This requires an explicit unrestricted bulk-download grant.",
+              "inputSchema": {
+                "additionalProperties": false,
+                "properties": {
+                  "all_pages": {
+                    "type": "boolean"
+                  },
+                  "artifact_id": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                  },
+                  "page": {
+                    "additionalProperties": false,
+                    "default": {
+                      "cursor": null,
+                      "max_bytes": 262144,
+                      "max_items": 250
+                    },
+                    "properties": {
+                      "cursor": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "max_bytes": {
+                        "default": 262144,
+                        "maximum": 1048576,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "max_items": {
+                        "default": 250,
+                        "maximum": 1000,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "max_items",
+                      "max_bytes"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "artifact_id"
+                ],
+                "type": "object"
+              },
+              "name": "healthmd_data_artifact_read",
+              "title": "Read an authorized Health.md artifact"
+            }
+          ]
+        }
+      },
+      {
+        "error": {
+          "code": -32601,
+          "message": "Method not found"
+        },
+        "id": 15,
+        "jsonrpc": "2.0"
+      },
+      {
+        "error": {
+          "code": -32601,
+          "message": "Method not found"
+        },
+        "id": 16,
+        "jsonrpc": "2.0"
+      },
+      {
+        "error": {
+          "code": -32601,
+          "message": "Method not found"
+        },
+        "id": 17,
+        "jsonrpc": "2.0"
+      }
+    ]
+  },
+  "repeat_exact": true
+}
