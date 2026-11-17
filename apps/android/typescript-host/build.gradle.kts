@@ -264,3 +264,28 @@ val packageDirectAppendRuntimeFixture = tasks.register("packageDirectAppendRunti
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(packageDirectAppendRuntimeFixture)
 }
+
+// Direct UPDATE remains a separately selected synthetic test-only runtime gate.
+val directUpdateFixture = rootProject.layout.projectDirectory.file(
+    "../../packages/healthmd-typescript/tests/fixtures/android-frozen-direct-update-native-capture-v1.json",
+)
+val directUpdateTestAssets = layout.buildDirectory.dir("generated/direct-update-runtime-test-assets")
+android.sourceSets.getByName("androidTest").assets.srcDir(directUpdateTestAssets)
+val packageDirectUpdateRuntimeFixture = tasks.register("packageDirectUpdateRuntimeFixture") {
+    inputs.file(directUpdateFixture)
+    outputs.dir(directUpdateTestAssets)
+    doLast {
+        val bytes = directUpdateFixture.asFile.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        check(bytes.size == 48613 && digest == "c6cf17252a5e92df301e11c1ccbda251b7c73c321630e08b3a4c9fa44faf9588") {
+            "Immutable direct Direct UPDATE native fixture changed"
+        }
+        val destination = directUpdateTestAssets.get().file("android-frozen-direct-update-native-capture-v1.json").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(bytes)
+    }
+}
+tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
+    dependsOn(packageDirectUpdateRuntimeFixture)
+}

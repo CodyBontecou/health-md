@@ -454,6 +454,48 @@ public final class HealthMdDailyShadowHostRuntimeTest {
         }
     }
 
+    /** Direct UPDATE is a separate synthetic permission gate; no destination is opened or written. */
+    @Test public void packagedHermesDirectUpdateMatchesBothNativeCapturedFourFormatPlans() throws Exception {
+        isolatedContext();
+        Context testContext = InstrumentationRegistry.getInstrumentation().getContext();
+        byte[] fixture;
+        try (InputStream input = testContext.getAssets().open("android-frozen-direct-update-native-capture-v1.json");
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[8192]; int count;
+            while ((count = input.read(chunk)) != -1) {
+                assertTrue("bounded public Direct UPDATE fixture", output.size() + count <= 1048576);
+                output.write(chunk, 0, count);
+            }
+            fixture = output.toByteArray();
+        }
+        assertEquals(48613, fixture.length);
+        assertEquals("c6cf17252a5e92df301e11c1ccbda251b7c73c321630e08b3a4c9fa44faf9588", sha256(fixture));
+        JSONObject corpus = new JSONObject(new String(fixture, StandardCharsets.UTF_8));
+        assertEquals("healthmd.migration_android_frozen_direct_update_native_capture", corpus.getString("schema"));
+        assertEquals(1, corpus.getInt("schema_version"));
+        JSONArray cases = corpus.getJSONArray("cases");
+        assertEquals(2, cases.length());
+        for (int i = 0; i < cases.length(); i++) {
+            JSONObject sample = cases.getJSONObject(i);
+            assertEquals(i == 0 ? "steps-only" : "steps-body-bmi", sample.getString("id"));
+            assertEquals(1, sample.getInt("capture_count"));
+            assertEquals(1, sample.getJSONObject("native_update_corroboration").getInt("capture_calls"));
+            JSONObject configuration = new JSONObject(sample.getString("render_configuration_utf8"));
+            assertEquals("update", configuration.getString("write_mode"));
+            JSONObject plan = new JSONObject(sample.getString("artifact_plan_utf8"));
+            JSONArray items = plan.getJSONArray("items");
+            assertEquals(4, items.length());
+            JSONArray nativeItems = sample.getJSONObject("native_update_corroboration").getJSONArray("items");
+            assertEquals(4, nativeItems.length());
+            for (int j = 0; j < items.length(); j++) {
+                assertEquals(j == 0 ? "markdown_merge" : "overwrite", items.getJSONObject(j).getString("write_mode"));
+                assertEquals(j == 0 ? "MERGE_MARKDOWN" : "OVERWRITE", nativeItems.getJSONObject(j).getString("write_mode"));
+            }
+            assertPlanScenario(sample, "render_configuration_utf8", "render_batches_utf8", "artifact_plan_utf8", 4,
+                    "direct.update", "android_frozen_v4_daily_direct_update_shadow");
+        }
+    }
+
     /** Uses this isolated session's own semantic output and compares every bounded artifact byte. */
     private static void assertApiScenario(JSONObject input, String configurationKey, String batchesKey,
             String planKey, int expectedCount, String inputClass) throws Exception {
@@ -469,8 +511,9 @@ public final class HealthMdDailyShadowHostRuntimeTest {
     private static void assertPlanScenario(JSONObject input, String configurationKey, String batchesKey,
             String planKey, int expectedCount, String inputClass, String operation) throws Exception {
         assertTrue("fixed operation and provenance", (operation.equals("android_frozen_v4_daily_append_shadow")
-                && inputClass.equals("direct.append")) || (operation.equals("android_frozen_v4_api_v1_shadow")
-                && !inputClass.equals("direct.append")));
+                && inputClass.equals("direct.append")) || (operation.equals("android_frozen_v4_daily_direct_update_shadow")
+                && inputClass.equals("direct.update")) || (operation.equals("android_frozen_v4_api_v1_shadow")
+                && !inputClass.equals("direct.append") && !inputClass.equals("direct.update")));
         try (HealthMdDailyShadowHost host = new HealthMdDailyShadowHost(isolatedContext())) {
             execute(host, control("open").put("operation", operation), "");
             upload(host, "semantic_configuration", 0, input.getString("semantic_configuration_utf8"));
