@@ -106,7 +106,7 @@ export async function openAgentDataCatalogAllPagesConformance(
 ): Promise<AgentDataCatalogConformanceSession> {
   const context = await openAgentDataCatalogCursor(port, sha256, mac);
   const session = createSession(productVersion, 'catalog', (page, _query, cursor) =>
-    context.catalog({ maxItems: page.maxItems, maxBytes: page.maxBytes, cursor }), true, true);
+    context.catalog({ maxItems: page.maxItems, maxBytes: page.maxBytes, cursor }), true, 'catalog');
   return { handle: session.handle, close: () => context.close() };
 }
 /** First records cursor scope; complex valid selections remain independently gated. */
@@ -121,6 +121,20 @@ export async function openAgentDataAllCommonRecordsCursorConformance(
     if (scope.metrics !== null || scope.sources !== null || scope.dates !== null || scope.times !== null || scope.levels.length !== 1 || scope.levels[0] !== 'common') throw new AgentDataConformanceScope();
     return context.records({ maxItems: page.maxItems, maxBytes: page.maxBytes, cursor });
   }, true);
+  return { handle: session.handle, close: () => context.close() };
+}
+/** First records aggregate scope: existing all_available/common selection only. */
+export async function openAgentDataAllCommonRecordsAllPagesConformance(
+  port: NativeAgentDataRecordsPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort, productVersion: string,
+): Promise<AgentDataCatalogConformanceSession> {
+  const context = await openAgentDataAllCommonRecordsCursor(port, sha256, mac);
+  const session = createSession(productVersion, 'records', (page, query, cursor) => {
+    let scope;
+    try { scope = copyRecordsQuery(query); }
+    catch { throw new AgentDataCatalogFailure('query_arguments', 'invalid agent data records query', 'query'); }
+    if (scope.metrics !== null || scope.sources !== null || scope.dates !== null || scope.times !== null || scope.levels.length !== 1 || scope.levels[0] !== 'common') throw new AgentDataConformanceScope();
+    return context.records({ maxItems: page.maxItems, maxBytes: page.maxBytes, cursor });
+  }, true, 'records');
   return { handle: session.handle, close: () => context.close() };
 }
 export async function openAgentDataRecordReadCursorConformance(
@@ -158,7 +172,7 @@ function queryPagePayload(operation: string, result: AgentDataCatalogPageResult 
 function createSession(productVersion: string, operation: 'catalog' | 'records' | 'record_read' | 'artifacts' | 'artifact_read',
   run: (page: AgentDataCatalogPage, query: JsonValue, cursor: string | null) => Promise<AgentDataCatalogPageResult & { readonly nextCursor?: string | null }>,
   cursors = false,
-  allPages = false,
+  allPages: 'catalog' | 'records' | false = false,
 ): AgentDataCatalogConformanceSession {
   const used = new Set<string>();
   return {
@@ -206,7 +220,7 @@ function createSession(productVersion: string, operation: 'catalog' | 'records' 
       const all = field(args, 'all_pages');
       if (all !== undefined && all.kind !== 'boolean') return error(id, -32602, 'Invalid tool arguments');
       const traverse = all?.kind === 'boolean' && all.value;
-      if (traverse && (!allPages || operation !== 'catalog')) throw new AgentDataConformanceScope();
+      if (traverse && allPages !== operation) throw new AgentDataConformanceScope();
       let maxItems = 250, maxBytes = 262144;
       let requestedCursor: string | null = null;
       const page = field(args, 'page');
