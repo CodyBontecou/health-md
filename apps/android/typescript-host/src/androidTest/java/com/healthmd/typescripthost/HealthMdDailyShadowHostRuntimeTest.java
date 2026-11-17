@@ -296,12 +296,70 @@ public final class HealthMdDailyShadowHostRuntimeTest {
         }
     }
 
+    /** Separate runtime permission gate: both captured models, details and all five batch controls. */
+    @Test public void packagedHermesMixedApiMatchesAllTwentyNativeProducerCases() throws Exception {
+        isolatedContext();
+        Context context = InstrumentationRegistry.getInstrumentation().getContext();
+        byte[] fixture;
+        try (InputStream input = context.getAssets().open("android-frozen-mixed-api-native-capture-v1.json");
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[8192]; int count;
+            while ((count = input.read(chunk)) != -1) {
+                assertTrue("bounded public mixed fixture", output.size() + count <= 1048576);
+                output.write(chunk, 0, count);
+            }
+            fixture = output.toByteArray();
+        }
+        assertEquals(657297, fixture.length);
+        assertEquals("683b9c82a49a569c2b260b564faa0b656a6d7f102de1fc3d2e73403daa9df53b", sha256(fixture));
+        JSONArray cases = new JSONObject(new String(fixture, StandardCharsets.UTF_8)).getJSONArray("cases");
+        assertEquals(20, cases.length());
+        for (int i = 0; i < cases.length(); i++) {
+            JSONObject sample = cases.getJSONObject(i);
+            assertTrue(sample.getBoolean("native_api_units"));
+            assertEquals(1, sample.getInt("capture_count"));
+            assertEquals(1, sample.getInt("successful_capture_count")); assertEquals(1, sample.getInt("failed_outcome_count"));
+            assertEquals("UTC", sample.getString("calendar_time_zone"));
+            JSONObject semantic = new JSONObject(sample.getString("semantic_result_utf8"));
+            assertEquals(1, semantic.getJSONArray("days").length());
+            JSONObject configuration = new JSONObject(sample.getString("render_configuration_utf8"));
+            JSONObject api = configuration.getJSONObject("api");
+            JSONArray failures = api.getJSONArray("failed_date_details"); assertEquals(1, failures.length());
+            JSONObject failure = failures.getJSONObject(0);
+            assertEquals("no_health_data", failure.getString("reason"));
+            assertEquals(failure.getString("owner_date") + "T00:00:00Z", failure.getString("timestamp"));
+            assertEquals(api.getString("date_range_start"), semantic.getJSONArray("days").getJSONObject(0).getString("owner_date"));
+            assertEquals(api.getString("date_range_end"), failure.getString("owner_date"));
+            assertEquals(java.time.LocalDate.parse(api.getString("date_range_start")).plusDays(1).toString(), failure.getString("owner_date"));
+            if (!failure.isNull("error_details")) {
+                String details = failure.getString("error_details");
+                for (int j = 0; j < details.length(); j++) assertTrue(details.charAt(j) >= 0x20 && details.charAt(j) <= 0x7e);
+            }
+            JSONObject full = sample.getJSONObject("rust_native_units_full_plan");
+            JSONArray all = full.getJSONArray("items");
+            JSONArray nativeApi = sample.getJSONObject("native_api_plan").getJSONArray("items");
+            assertTrue(nativeApi.length() >= 1 && nativeApi.length() <= 2);
+            assertEquals(1 + nativeApi.length(), all.length());
+            assertEquals("overwrite", all.getJSONObject(0).getString("write_mode"));
+            for (int j = 0; j < nativeApi.length(); j++) {
+                JSONObject expected = nativeApi.getJSONObject(j); JSONObject actual = all.getJSONObject(j + 1);
+                assertEquals("api_post", actual.getString("write_mode"));
+                for (String key : new String[] {"artifact_id", "relative_path", "media_type", "write_mode", "byte_count", "sha256", "content_base64"}) {
+                    assertEquals("source-pinned mixed API projection " + key, expected.getString(key), actual.getString(key));
+                }
+            }
+            JSONObject scenario = new JSONObject(sample.toString());
+            scenario.put("mixed_full_plan_utf8", full.toString());
+            assertApiScenario(scenario, "render_configuration_utf8", "render_batches_utf8", "mixed_full_plan_utf8", all.length(), "mixed.adjacent_no_health_data");
+        }
+    }
+
     /** Uses this isolated session's own semantic output and compares every bounded artifact byte. */
     private static void assertApiScenario(JSONObject input, String configurationKey, String batchesKey,
             String planKey, int expectedCount, String inputClass) throws Exception {
         assertTrue("fixed provenance class", inputClass.equals("original.default_false")
                 || inputClass.equals("candidate.native_api_units.v1") || inputClass.equals("derived.combined_five")
-                || inputClass.equals("failure.no_health_data"));
+                || inputClass.equals("failure.no_health_data") || inputClass.equals("mixed.adjacent_no_health_data"));
         try (HealthMdDailyShadowHost host = new HealthMdDailyShadowHost(isolatedContext())) {
             execute(host, control("open").put("operation", "android_frozen_v4_api_v1_shadow"), "");
             upload(host, "semantic_configuration", 0, input.getString("semantic_configuration_utf8"));

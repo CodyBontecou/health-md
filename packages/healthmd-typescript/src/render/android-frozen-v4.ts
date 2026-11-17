@@ -4,7 +4,7 @@ import type { CancellationProbe, Sha256Handle, SpoolHandle } from '../operations
 import { renderPathCollisionKey } from './unicode.js';
 import { shadowDomainPolicy } from '../generated/shadow-domain-policy.js';
 import { inventories } from '../generated/registry.js';
-import { ShapeFailure, decodeBatch, decodeConfig, nil, get, t, a, b, n, text, list, fields, strings, quote, scalarJson, type V } from './android-frozen-v4-model.js';
+import { ShapeFailure, decodeBatch, decodeConfig, nil, get, t, a, b, n, text, list, fields, strings, quote, scalarJson, object, array, str, type V } from './android-frozen-v4-model.js';
 import { renderFragments, renderApiFragments } from './android-frozen-v4-format.js';
 import { RenderFailure, fail, utf8, type Code } from './android-frozen-v4-errors.js';
 export { RenderFailure } from './android-frozen-v4-errors.js';
@@ -29,6 +29,37 @@ export function validatePath(value: string, s: ExactScalarCodec): void {
   if (!value || utf8(value, s).length > 4096 || value.startsWith('/') || value.endsWith('/') || /^[a-zA-Z]:/u.test(value) || /[\\\0{}]/u.test(value) || control.test(value) || value.split('/').some(p => !p || p === '.' || p === '..')) fail('invalid_artifact_path');
 }
 const unique = (values: readonly string[]): boolean => new Set(values).size === values.length;
+interface ApiOutcome {
+  readonly date: string;
+  readonly day: V | null;
+}
+function replace(v: V, changes: Readonly<Record<string, V>>): V {
+  return object(fields(v).map(entry => ({ key: entry.key, value: Object.hasOwn(changes, entry.key) ? changes[entry.key]! : entry.value })));
+}
+function scopedApiConfig(config: V, outcomes: readonly ApiOutcome[]): V {
+  const api = get(config, 'api');
+  const dates = new Set(outcomes.map(outcome => outcome.date));
+  return replace(config, { api: replace(api, {
+    date_range_start: str(outcomes[0]!.date),
+    date_range_end: str(outcomes[outcomes.length - 1]!.date),
+    failed_date_details: array(a(api, 'failed_date_details').filter(failure => dates.has(t(failure, 'owner_date'))))
+  }) });
+}
+async function apiByteCount(config: V, day: V | null, deps: AndroidFrozenV4RenderDependencies): Promise<bigint> {
+  let count = 0n;
+  for (const fragment of renderApiFragments(config, day, deps.scalars)) {
+    let at = 0;
+    while (at < fragment.length) {
+      let end = Math.min(at + 16384, fragment.length);
+      if (end < fragment.length && fragment.charCodeAt(end - 1) >= 0xd800 && fragment.charCodeAt(end - 1) <= 0xdbff) end--;
+      count += BigInt(utf8(fragment.slice(at, end), deps.scalars).length);
+      at = end;
+      // The host can retire the runtime; this is not an additional domain probe.
+      await deps.ports.yieldToHost();
+    }
+  }
+  return count;
+}
 function dateParts(date: string): [number, number, number] {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(date);
   if (!match) fail('invalid_artifact_path');
@@ -208,6 +239,16 @@ function validateConfig(c: V, semantic: V, s: ExactScalarCodec, operation: 'loca
     if (semanticDays.length === 1 && failures.length === 0) {
       if (t(api, 'date_range_start') !== t(semanticDays[0]!, 'owner_date') ||
           t(api, 'date_range_end') !== t(semanticDays[0]!, 'owner_date')) fail('host_scope_unsupported');
+    } else if (semanticDays.length === 1 && (failures.length === 1 || failures.length === 2)) {
+      if (t(c, 'calendar_time_zone') !== 'UTC' || strings(get(c, 'formats')).length !== 1 ||
+          failures.length === 2 && t(failures[0]!, 'owner_date') !== t(failures[1]!, 'owner_date') ||
+          failures.some(failure => {
+            const details = get(failure, 'error_details');
+            return t(failure, 'reason') !== 'no_health_data' ||
+              t(failure, 'timestamp') !== t(failure, 'owner_date') + 'T00:00:00Z' ||
+              details.kind !== 'null' && /[^\u0020-\u007e]/u.test(text(details));
+          })) fail('host_scope_unsupported');
+      // Coverage belongs to finish, after ordinary helper formatting/path validation.
     } else if (semanticDays.length === 0 && failures.length === 1) {
       const failure = failures[0]!, details = get(failure, 'error_details');
       if (t(c, 'calendar_time_zone') !== 'UTC' || n(semantic, 'records_accepted') !== 0 ||
@@ -582,13 +623,47 @@ export async function createAndroidFrozenV4Renderer(configBytes: Uint8Array, own
             }
           }
           if (deps.operation === 'api_v1') {
-            // One indivisible successful or failed owner date. Empty capture has no helper/day
-            // and only the finish entry probe; the incumbent never probes inside API formatting.
-            await add(renderApiFragments(config, days.values().next().value ?? null, deps.scalars), () => {
-              const value = `api/${t(config, 'request_id')}-0000.json`;
-              validatePath(value, deps.scalars);
-              return value;
-            }, 'application/json', 'api_post');
+            const api = get(config, 'api'), failures = a(api, 'failed_date_details');
+            const day = days.values().next().value ?? null;
+            const batches: { config: V; day: V | null }[] = [];
+            if (day !== null && failures.length) {
+              // All ordinary helpers have completed. Only this closed two-outcome shape
+              // can produce output; duplicate, overlap, gap and out-of-range coverage
+              // retain the incumbent's owning error at this point.
+              const successDate = t(day, 'owner_date'), failureDate = t(failures[0]!, 'owner_date');
+              if (failures.length !== 1 || t(api, 'date_range_start') !== successDate ||
+                  t(api, 'date_range_end') !== failureDate ||
+                  validateOwnerDate(failureDate) !== validateOwnerDate(successDate) + 1) fail('invalid_render_config');
+              const outcomes: readonly ApiOutcome[] = [{ date: successDate, day }, { date: failureDate, day: null }];
+              const target = BigInt((get(api, 'max_encoded_bytes') as Extract<V, { kind: 'number' }>).lexeme);
+              let start = 0;
+              while (start < outcomes.length) {
+                let chosenEnd = start;
+                for (let end = start + 1; end <= Math.min(outcomes.length, start + n(api, 'max_days_per_batch')); end++) {
+                  const candidate = outcomes.slice(start, end);
+                  const scoped = scopedApiConfig(config, candidate);
+                  const candidateDay = candidate.find(outcome => outcome.day !== null)?.day ?? null;
+                  const exceeds = await apiByteCount(scoped, candidateDay, deps) > target;
+                  if (exceeds && end > start + 1) break;
+                  chosenEnd = end;
+                  if (exceeds) break;
+                }
+                const chosen = outcomes.slice(start, chosenEnd);
+                batches.push({ config: scopedApiConfig(config, chosen), day: chosen.find(outcome => outcome.day !== null)?.day ?? null });
+                start = chosenEnd;
+              }
+            } else {
+              // Preserve the existing single-date path without speculative formatting.
+              batches.push({ config, day });
+            }
+            for (const [index, batch] of batches.entries()) {
+              // The incumbent never probes cancellation inside API batching/formatting.
+              await add(renderApiFragments(batch.config, batch.day, deps.scalars), () => {
+                const value = `api/${t(config, 'request_id')}-${String(index).padStart(4, '0')}.json`;
+                validatePath(value, deps.scalars);
+                return value;
+              }, 'application/json', 'api_post');
+            }
           }
           terminal = true;
           return {

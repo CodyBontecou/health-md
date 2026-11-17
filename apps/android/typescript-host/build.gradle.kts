@@ -189,3 +189,28 @@ val packageApiFailureRuntimeFixture = tasks.register("packageApiFailureRuntimeFi
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(packageApiFailureRuntimeFixture)
 }
+
+// Mixed API corpus remains a separate, explicitly selected runtime permission gate.
+val mixedApiFixture = rootProject.layout.projectDirectory.file(
+    "../../packages/healthmd-typescript/tests/fixtures/android-frozen-mixed-api-native-capture-v1.json",
+)
+val mixedApiTestAssets = layout.buildDirectory.dir("generated/mixed-api-runtime-test-assets")
+android.sourceSets.getByName("androidTest").assets.srcDir(mixedApiTestAssets)
+val packageMixedApiRuntimeFixture = tasks.register("packageMixedApiRuntimeFixture") {
+    inputs.file(mixedApiFixture)
+    outputs.dir(mixedApiTestAssets)
+    doLast {
+        val bytes = mixedApiFixture.asFile.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        check(bytes.size == 657297 && digest == "683b9c82a49a569c2b260b564faa0b656a6d7f102de1fc3d2e73403daa9df53b") {
+            "Immutable mixed native API fixture changed"
+        }
+        val destination = mixedApiTestAssets.get().file("android-frozen-mixed-api-native-capture-v1.json").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(bytes)
+    }
+}
+tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
+    dependsOn(packageMixedApiRuntimeFixture)
+}

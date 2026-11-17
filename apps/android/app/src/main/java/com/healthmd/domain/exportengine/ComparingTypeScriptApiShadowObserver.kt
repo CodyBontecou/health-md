@@ -57,13 +57,16 @@ class ComparingTypeScriptApiShadowObserver(
             context.exportProfileID == request.profile.publicProfileId &&
             context.zoneId.id == request.calendarTimeZone &&
             !request.settings.includeGranularData && !detail.any && !detail.sleepSessionList &&
-            !detail.analyticalExpansion && request.requestedDates.size == 1
+            !detail.analyticalExpansion
         if (!common) return false
-        if (request.records.size == 1 && request.failedDateDetails.isEmpty() &&
+        if (request.requestedDates.size == 1 && request.records.size == 1 && request.failedDateDetails.isEmpty() &&
             request.records.single().date == request.requestedDates.single()) return true
         val failure = request.failedDateDetails.singleOrNull() ?: return false
-        return request.records.isEmpty() && request.calendarTimeZone == "UTC" &&
-            failure.date == request.requestedDates.single() && failure.reason == ExportFailureReason.NO_HEALTH_DATA &&
-            failure.errorDetails?.all { it.code in 0x20..0x7e } != false
+        if (request.calendarTimeZone != "UTC" || failure.reason != ExportFailureReason.NO_HEALTH_DATA ||
+            failure.errorDetails?.all { it.code in 0x20..0x7e } == false) return false
+        if (request.requestedDates.size == 1) return request.records.isEmpty() && failure.date == request.requestedDates.single()
+        return request.requestedDates.size == 2 && request.records.size == 1 &&
+            request.records.single().date == request.requestedDates.first() && failure.date == request.requestedDates.last() &&
+            failure.date == request.records.single().date.plusDays(1)
     }
 }
