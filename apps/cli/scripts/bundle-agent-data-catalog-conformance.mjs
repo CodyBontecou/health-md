@@ -15,6 +15,9 @@ const corpora = {
  records: ['records-rust-v1.json', '12ad67d6b81df5dc4273058fd6a799bf8f87c92ca087d077fefefe21085f02c8'],
  'records-expansion': ['records-expansion-rust-v1.json', 'ec30587537376dbe4d31c06170c704796feeaf6b287193659acf7b3d1b36ef85'],
  'records-edges': ['records-ndjson-edges-rust-v1.json', '8a552b7743e3a4e3f1b6d5b09496360a2eec717687023bb42a9c7512d8a9527d'],
+ 'record-read-probe': ['record-read-rust-v1.json', '3ba3e414dc8726ec7e2cbd9bdb45082eda318a1cbec440704c3bd1485e758cd8'],
+ 'record-read': ['record-read-rust-v1.json', '3ba3e414dc8726ec7e2cbd9bdb45082eda318a1cbec440704c3bd1485e758cd8'],
+ 'record-read-boundaries': ['record-read-boundaries-rust-v1.json', '906d44e996c30ea0fb5a8201382f314eca43d83fa99589bf38e6e8608d52c788'],
 };
 if (!Object.hasOwn(corpora, operation)) throw Error('Unknown private operation');
 const fixtureRoot = join(repository, 'apps/cli/tests/typescript-host/agent-data/fixtures');
@@ -25,8 +28,11 @@ const row = JSON.parse(corpusBytes).cases.find(c => c.case_id === caseId);
 if (!row) throw Error('Unknown fixed case');
 const payloadReads = caseId === 'empty' || failureCase === 'payload-byte-flip' || failureCase === 'indexed-byte-count-plus-one' ? 0 : 1;
 const expansionReads = { 'all-common-full': [3, 7113], 'all-common-empty': [0, 0], 'snapshot-steps-full': [1, 459], 'snapshot-steps-empty': [0, 0], 'all-lossless-full': [4, 8014], 'all-lossless-empty': [0, 0] };
-const [reads, verifiedBytes] = operation === 'catalog' ? [0, 0] : operation === 'records-edges' ? [1, row.setup.mutation.byte_count] : operation === 'records-expansion' ? expansionReads[caseId] ?? [] : [payloadReads, payloadReads * 163];
-const attempts = operation === 'catalog' ? 0 : operation === 'records-expansion' || operation === 'records-edges' ? reads : caseId === 'empty' ? 0 : 1;
+const recordRead = operation.startsWith('record-read');
+const recordDenied = caseId === 'empty' || caseId === 'steps-only-absent-id';
+const hashExpected = recordRead && !recordDenied && caseId !== 'steps-only-page-2048' ? 1 : 0;
+const [reads, verifiedBytes] = operation === 'catalog' ? [0, 0] : recordRead ? recordDenied ? [0, 0] : [1, 163] : operation === 'records-edges' ? [1, row.setup.mutation.byte_count] : operation === 'records-expansion' ? expansionReads[caseId] ?? [] : [payloadReads, payloadReads * 163];
+const attempts = operation === 'catalog' ? 0 : recordRead ? reads : operation === 'records-expansion' || operation === 'records-edges' ? reads : caseId === 'empty' ? 0 : 1;
 if (reads === undefined) throw Error('Unknown expansion scenario');
 mkdirSync(out, { recursive: false, mode: 0o700 });
 const pkg = join(repository, 'packages/healthmd-typescript');
@@ -74,7 +80,29 @@ const bootstrap = '"use strict";\nif(process.versions.node!=="26.13.0")throw Err
 void (async()=>{
  if(JSON.stringify(process.argv.slice(2))!==JSON.stringify(["--json","mcp","serve-data"]))throw Error("private conformance invocation required");
  const native=globalThis.__healthmdAgentDataNative;
- const session=await modules["desktop/agent-data-catalog-conformance.js"].${operation !== 'catalog' ? 'openAgentDataRecordsConformance' : 'openAgentDataCatalogConformance'}(native,${JSON.stringify(version)});
+${operation === 'record-read-probe' ? `
+ const h=native.sha256;
+ const rejected=fn=>{let failed=false;try{fn();}catch{failed=true;}if(!failed)throw Error("native hash binding admitted invalid input");};
+ rejected(()=>h.update({},new Uint8Array([1])));
+ const first=h.create();
+ rejected(()=>h.update(Object.freeze({}),new Uint8Array([1])));
+ rejected(()=>h.update(first,new Uint16Array([1])));
+ rejected(()=>h.update(first,new Uint8Array(65537)));
+ rejected(()=>h.update(first,new Uint8Array(new SharedArrayBuffer(1))));
+ const detached=new Uint8Array([1]);structuredClone(detached.buffer,{transfer:[detached.buffer]});
+ rejected(()=>h.update(first,detached));
+ const input=new Uint8Array([97,98,99]);h.update(first,input);input.fill(0);
+ if(h.finish(first)!=="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")throw Error("native hash binding vector mismatch");
+ rejected(()=>h.finish(first));rejected(()=>h.discard(first));rejected(()=>h.update(first,new Uint8Array()));
+ const second=h.create();h.update(second,new Uint8Array());h.discard(second);
+ rejected(()=>h.discard(second));rejected(()=>h.update(second,new Uint8Array([1])));
+ const failing=h.create();h.update(failing,new Uint8Array([120]));h.failNextFinish();
+ rejected(()=>h.finish(failing));rejected(()=>h.discard(failing));
+ const probe=native.stats();
+ if(probe.hashCreates!==3||probe.hashUpdates!==3||probe.hashFinishes!==1||probe.hashDiscards!==2||probe.hashLive!==0||probe.hashUpdatedBytes!=="4")throw Error("native hash binding lifecycle mismatch");
+` : ''}
+ const hashBaseline=native.stats();
+ const session=await modules["desktop/agent-data-catalog-conformance.js"].${recordRead ? 'openAgentDataRecordReadConformance' : operation !== 'catalog' ? 'openAgentDataRecordsConformance' : 'openAgentDataCatalogConformance'}(native,${recordRead ? 'native.sha256,' : ''}${JSON.stringify(version)});
  let pending=Buffer.alloc(0);
  for await(const chunk of process.stdin){
   pending=Buffer.concat([pending,chunk]);
@@ -91,6 +119,7 @@ void (async()=>{
  const stats=native.stats();
  if(stats.grantReads!==1||stats.databaseOpens!==1||stats.snapshotCalls!==2||stats.metadataLoads!==2)throw Error("native traversal proof failed");
 ${operation !== 'catalog' ? `if(stats.payloadReadAttempts!==${attempts}||stats.verifiedPayloadReads!==${reads}||stats.verifiedPayloadBytes!==${verifiedBytes})throw Error("native payload traversal proof failed");` : 'if(stats.payloadReadAttempts!==0||stats.verifiedPayloadReads!==0||stats.verifiedPayloadBytes!==0)throw Error("metadata unexpectedly read payload");'}
+if(stats.hashCreates-hashBaseline.hashCreates!==${hashExpected}||stats.hashUpdates-hashBaseline.hashUpdates!==${hashExpected}||stats.hashFinishes-hashBaseline.hashFinishes!==${hashExpected}||stats.hashDiscards-hashBaseline.hashDiscards!==0||stats.hashLive!==0||BigInt(stats.hashUpdatedBytes)-BigInt(hashBaseline.hashUpdatedBytes)!==${hashExpected*5}n)throw Error("native canonical-value hash traversal proof failed");
 })().catch(failure=>{
  const kind=modules["operations/agent-data-catalog.js"].AgentDataCatalogFailure;
  const message=failure instanceof kind && failure.phase==="open" ? "healthmd: "+failure.message : "healthmd: synthetic catalog qualification failed";
@@ -119,5 +148,5 @@ const header = '#pragma once\n#include <string_view>\ninline constexpr std::stri
 mkdirSync(join(out, 'include'));
 writeFileSync(join(out, 'include/agent-data-catalog-bundle.h'), header);
 writeFileSync(join(out, 'closed-program.cjs'), bootstrap);
-writeFileSync(join(out, 'bundle-receipt.json'), JSON.stringify({ case_id: caseId, operation, failure_case: failureCase, traversal: { attempts, reads, verifiedBytes }, tarball_sha256: sha(readFileSync(tarball)), installed_entry: entry, product_version: version, module_ids: [...modules.keys()], bootstrap_sha256: sha(bootstrap), header_sha256: sha(header), database_sha256: sha(db), grant_sha256: sha(grantJson) }, null, 2) + '\n');
+writeFileSync(join(out, 'bundle-receipt.json'), JSON.stringify({ case_id: caseId, operation, failure_case: failureCase, traversal: { attempts, reads, verifiedBytes, hashExpected, hashBytes: hashExpected * 5 }, tarball_sha256: sha(readFileSync(tarball)), installed_entry: entry, product_version: version, module_ids: [...modules.keys()], bootstrap_sha256: sha(bootstrap), header_sha256: sha(header), database_sha256: sha(db), grant_sha256: sha(grantJson) }, null, 2) + '\n');
 console.log('Prepared installed Agent Data closure:', modules.size, 'modules');

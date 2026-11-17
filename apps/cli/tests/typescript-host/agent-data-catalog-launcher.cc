@@ -4,6 +4,7 @@
 #error "Enable only explicit synthetic host conformance."
 #endif
 #include "agent-data-sqlite.h"
+#include "agent-data-value-sha256.h"
 #include "agent-data-catalog-bundle.h"
 #include <node.h>
 #include <node_version.h>
@@ -30,9 +31,18 @@ struct PayloadToken {
  v8::Global<v8::Object> token;
  std::shared_ptr<const AgentDataArtifactCapability> capability;
 };
+struct HashToken {
+ v8::Global<v8::Object> token;
+ ValueSha256Capability capability;
+};
 struct NativeState {
  std::unique_ptr<AgentDataSqliteCatalog> store;
  std::vector<PayloadToken> payload_tokens;
+ NativeValueSha256Session hashes;
+ std::vector<HashToken> hash_tokens;
+#if defined(HEALTHMD_SYNTHETIC_HASH_BINDING_PROBE)
+ bool fail_next_hash_finish=false;
+#endif
  AgentDataSqliteCatalog& get(){
   if(!store)store=std::make_unique<AgentDataSqliteCatalog>(std::string(healthmd_agent_data_database_path),std::string(healthmd_agent_data_grant_path));
   return *store;
@@ -159,6 +169,82 @@ void ReadVerifiedArtifact(const v8::FunctionCallbackInfo<v8::Value>& args){
   args.GetReturnValue().Set(reply);
  }catch(...){Throw(isolate);}
 }
+std::size_t HashIndex(NativeState* state,v8::Isolate* isolate,v8::Local<v8::Value> value){
+ if(value->IsObject())for(std::size_t at=0;at<state->hash_tokens.size();++at)if(state->hash_tokens[at].token.Get(isolate)->StrictEquals(value))return at;
+ return state->hash_tokens.size();
+}
+void HashCreate(const v8::FunctionCallbackInfo<v8::Value>& args){
+ auto* isolate=args.GetIsolate();
+ try{
+  auto* state=State(args);if(!state){Throw(isolate);return;}
+  const auto result=state->hashes.create();
+  if(!std::holds_alternative<ValueSha256Capability>(result)){Throw(isolate);return;}
+  const auto capability=std::get<ValueSha256Capability>(result);
+  struct PendingHash{NativeState* state;ValueSha256Capability cap;bool committed=false;~PendingHash(){if(!committed)state->hashes.discard(cap);}} pending{state,capability};
+  auto token=v8::Object::New(isolate);
+  if(!token->SetIntegrityLevel(isolate->GetCurrentContext(),v8::IntegrityLevel::kFrozen).FromMaybe(false)){Throw(isolate);return;}
+  state->hash_tokens.push_back({v8::Global<v8::Object>(isolate,token),capability});
+  pending.committed=true;args.GetReturnValue().Set(token);
+ }catch(...){Throw(isolate);}
+}
+void HashUpdate(const v8::FunctionCallbackInfo<v8::Value>& args){
+ auto* isolate=args.GetIsolate();
+ try{
+  if(args.Length()!=2||!args.Data()->IsExternal()||!args[1]->IsUint8Array()){Throw(isolate);return;}
+  auto* state=static_cast<NativeState*>(args.Data().As<v8::External>()->Value());
+  const auto at=HashIndex(state,isolate,args[0]);
+  if(at==state->hash_tokens.size()){Throw(isolate);return;}
+  auto view=args[1].As<v8::Uint8Array>();auto buffer=view->Buffer();
+  if(buffer->IsSharedArrayBuffer()||buffer->WasDetached()||view->ByteLength()>65536){Throw(isolate);return;}
+  const auto backing=buffer->GetBackingStore();const auto length=view->ByteLength(),offset=view->ByteOffset();
+  if(offset>backing->ByteLength()||length>backing->ByteLength()-offset){Throw(isolate);return;}
+  std::vector<std::uint8_t> owned(length);
+  if(length)std::memcpy(owned.data(),static_cast<const std::uint8_t*>(backing->Data())+offset,length);
+  if(!state->hashes.update(state->hash_tokens[at].capability,owned)){Throw(isolate);return;}
+  args.GetReturnValue().Set(v8::Undefined(isolate));
+ }catch(...){Throw(isolate);}
+}
+void HashFinish(const v8::FunctionCallbackInfo<v8::Value>& args){
+ auto* isolate=args.GetIsolate();
+ try{
+  if(args.Length()!=1||!args.Data()->IsExternal()){Throw(isolate);return;}
+  auto* state=static_cast<NativeState*>(args.Data().As<v8::External>()->Value());const auto at=HashIndex(state,isolate,args[0]);
+  if(at==state->hash_tokens.size()){Throw(isolate);return;}
+  const auto capability=state->hash_tokens[at].capability;
+  const auto result=
+#if defined(HEALTHMD_SYNTHETIC_HASH_BINDING_PROBE)
+    std::exchange(state->fail_next_hash_finish,false)
+      ? std::variant<std::string,NativeValueSha256Error>(NativeValueSha256Error::unavailable)
+      :
+#endif
+    state->hashes.finish(capability);
+  // A failed finish may still own a live native state. Retire it before its
+  // V8 identity disappears; the portable caller cannot discard a lost token.
+  if(!std::holds_alternative<std::string>(result))state->hashes.discard(capability);
+  state->hash_tokens.erase(state->hash_tokens.begin()+static_cast<std::ptrdiff_t>(at));
+  if(!std::holds_alternative<std::string>(result)){Throw(isolate);return;}
+  v8::Local<v8::String> digest;if(!Text(isolate,std::get<std::string>(result)).ToLocal(&digest)){Throw(isolate);return;}
+  args.GetReturnValue().Set(digest);
+ }catch(...){Throw(isolate);}
+}
+void HashDiscard(const v8::FunctionCallbackInfo<v8::Value>& args){
+ auto* isolate=args.GetIsolate();
+ try{
+  if(args.Length()!=1||!args.Data()->IsExternal()){Throw(isolate);return;}
+  auto* state=static_cast<NativeState*>(args.Data().As<v8::External>()->Value());const auto at=HashIndex(state,isolate,args[0]);
+  if(at==state->hash_tokens.size()){Throw(isolate);return;}
+  const bool okay=state->hashes.discard(state->hash_tokens[at].capability);
+  if(!okay){Throw(isolate);return;}
+  state->hash_tokens.erase(state->hash_tokens.begin()+static_cast<std::ptrdiff_t>(at));
+  args.GetReturnValue().Set(v8::Undefined(isolate));
+ }catch(...){Throw(isolate);}
+}
+#if defined(HEALTHMD_SYNTHETIC_HASH_BINDING_PROBE)
+void HashFailNextFinish(const v8::FunctionCallbackInfo<v8::Value>& args){
+ auto* state=State(args);if(!state){Throw(args.GetIsolate());return;}
+ state->fail_next_hash_finish=true;
+}
+#endif
 void Stats(const v8::FunctionCallbackInfo<v8::Value>& args){
  auto* isolate=args.GetIsolate();
  try{
@@ -168,6 +254,11 @@ void Stats(const v8::FunctionCallbackInfo<v8::Value>& args){
   const char* names[]={"grantReads","databaseOpens","snapshotCalls","metadataLoads","payloadReadAttempts","verifiedPayloadReads","verifiedPayloadBytes"};
   const std::uint64_t values[]={stats.grant_reads,stats.database_opens,stats.snapshot_calls,stats.metadata_loads,stats.payload_read_attempts,stats.verified_payload_reads,stats.verified_payload_bytes};
   for(unsigned i=0;i<7;++i){if(values[i]>9007199254740991ULL||!Put(c,reply,names[i],v8::Number::New(isolate,static_cast<double>(values[i])))){Throw(isolate);return;}}
+  const auto hash=state->hashes.stats();
+  const char* hash_names[]={"hashCreates","hashUpdates","hashFinishes","hashDiscards","hashLive"};
+  const std::uint64_t hash_values[]={hash.creates,hash.updates,hash.finishes,hash.discards,hash.live};
+  for(unsigned i=0;i<5;++i)if(hash_values[i]>9007199254740991ULL||!Put(c,reply,hash_names[i],v8::Number::New(isolate,static_cast<double>(hash_values[i])))){Throw(isolate);return;}
+  if(!PutText(c,reply,"hashUpdatedBytes",std::to_string(hash.updated_bytes))){Throw(isolate);return;}
   args.GetReturnValue().Set(reply);
  }catch(...){Throw(isolate);}
 }
@@ -176,6 +267,15 @@ bool InstallNative(v8::Local<v8::Context> context,NativeState* state){
  const char* names[]={"loadGrant","loadSnapshot","loadRecordsSnapshot","readVerifiedArtifact","stats"};
  const v8::FunctionCallback callbacks[]={LoadGrant,LoadSnapshot,LoadRecordsSnapshot,ReadVerifiedArtifact,Stats};
  for(unsigned i=0;i<5;++i){v8::Local<v8::Function> f;if(!v8::Function::New(context,callbacks[i],v8::External::New(isolate,state)).ToLocal(&f)||!Put(context,object,names[i],f))return false;}
+ auto hash=v8::Object::New(isolate);
+ const char* hash_names[]={"create","update","finish","discard"};
+ const v8::FunctionCallback hash_callbacks[]={HashCreate,HashUpdate,HashFinish,HashDiscard};
+ for(unsigned i=0;i<4;++i){v8::Local<v8::Function> f;if(!v8::Function::New(context,hash_callbacks[i],v8::External::New(isolate,state)).ToLocal(&f)||!Put(context,hash,hash_names[i],f))return false;}
+#if defined(HEALTHMD_SYNTHETIC_HASH_BINDING_PROBE)
+ v8::Local<v8::Function> fail_finish;
+ if(!v8::Function::New(context,HashFailNextFinish,v8::External::New(isolate,state)).ToLocal(&fail_finish)||!Put(context,hash,"failNextFinish",fail_finish))return false;
+#endif
+ if(!hash->SetIntegrityLevel(context,v8::IntegrityLevel::kFrozen).FromMaybe(false)||!Put(context,object,"sha256",hash))return false;
  return object->SetIntegrityLevel(context,v8::IntegrityLevel::kFrozen).FromMaybe(false)&&
   context->Global()->DefineOwnProperty(context,v8::String::NewFromUtf8Literal(isolate,"__healthmdAgentDataNative"),object,static_cast<v8::PropertyAttribute>(v8::ReadOnly|v8::DontDelete)).FromMaybe(false);
 }
@@ -297,7 +397,7 @@ int RunNode(const std::vector<std::string>& application_arguments, NativeState* 
       v8::Context::Scope context_scope(setup->context());
       struct TokenLifetime {
         NativeState* state;
-        ~TokenLifetime(){state->payload_tokens.clear();}
+        ~TokenLifetime(){state->payload_tokens.clear();state->hash_tokens.clear();state->hashes.close();}
       } token_lifetime{state}; // Reset persistent V8 identities before isolate teardown.
       node::SetProcessExitHandler(setup->env(), [&](node::Environment* env, int code) {
         explicit_exit = true;

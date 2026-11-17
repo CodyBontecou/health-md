@@ -10,6 +10,8 @@ import { openAgentDataCatalog, AgentDataCatalogFailure } from '../operations/age
 import type { NativeAgentDataCatalogPort, AgentDataCatalogPage, AgentDataCatalogPageResult } from '../operations/agent-data-catalog.types.js';
 import { openAgentDataRecords } from '../operations/agent-data-records.js';
 import type { NativeAgentDataRecordsPort } from '../operations/agent-data-records.types.js';
+import { openAgentDataRecordRead } from '../operations/agent-data-record-read.js';
+import type { NativeValueSha256Port } from '../operations/agent-data-record-read.types.js';
 const pause = async (): Promise<void> => {};
 const nil: JsonValue = { kind: 'null' };
 const text = (value: string): JsonValue => ({ kind: 'string', value });
@@ -65,7 +67,13 @@ export async function openAgentDataRecordsConformance(
   const context = await openAgentDataRecords(port);
   return createSession(productVersion, 'records', (page, query) => context.records(page, query));
 }
-function createSession(productVersion: string, operation: 'catalog' | 'records',
+export async function openAgentDataRecordReadConformance(
+  port: NativeAgentDataRecordsPort, sha256: NativeValueSha256Port, productVersion: string,
+): Promise<AgentDataCatalogConformanceSession> {
+  const context = await openAgentDataRecordRead(port, sha256);
+  return createSession(productVersion, 'record_read', (page, query) => context.recordRead(page, string(field(query, 'record_id')) ?? ''));
+}
+function createSession(productVersion: string, operation: 'catalog' | 'records' | 'record_read',
   run: (page: AgentDataCatalogPage, query: JsonValue) => Promise<AgentDataCatalogPageResult>,
 ): AgentDataCatalogConformanceSession {
   const used = new Set<string>();
@@ -105,11 +113,11 @@ function createSession(productVersion: string, operation: 'catalog' | 'records',
       if (method === 'tools/list' || method.startsWith('resources/')) throw new AgentDataConformanceScope();
       if (method !== 'tools/call') return error(id, -32601, 'Method not found');
       const name = string(field(params, 'name')) ?? '';
-      const tool = operation === 'catalog' ? 'healthmd_data_catalog' : 'healthmd_data_records';
+      const tool = { catalog: 'healthmd_data_catalog', records: 'healthmd_data_records', record_read: 'healthmd_data_record_read' }[operation];
       if (['healthmd_data_catalog', 'healthmd_data_records', 'healthmd_data_record_read', 'healthmd_data_artifacts', 'healthmd_data_artifact_read'].includes(name) && name !== tool) throw new AgentDataConformanceScope();
       if (name !== tool) return error(id, -32602, 'Unknown tool');
       const args = field(params, 'arguments') ?? object({});
-      const queryKeys = operation === 'records' ? ['metrics', 'sources', 'dates', 'times', 'detail_level'] : [];
+      const queryKeys = operation === 'records' ? ['metrics', 'sources', 'dates', 'times', 'detail_level'] : operation === 'record_read' ? ['record_id'] : [];
       if (!keys(args, ['page', 'all_pages', ...queryKeys])) return error(id, -32602, 'Invalid tool arguments');
       const all = field(args, 'all_pages');
       if (all !== undefined && all.kind !== 'boolean') return error(id, -32602, 'Invalid tool arguments');

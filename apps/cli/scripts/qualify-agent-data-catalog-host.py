@@ -76,6 +76,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--case', choices=['steps-only', 'empty', 'full'], default='steps-only')
     parser.add_argument('--records-failure-case', choices=['payload-byte-flip', 'indexed-byte-count-plus-one', 'missing-json-pointer'])
+    parser.add_argument('--hash-binding-probe', action='store_true')
+    parser.add_argument('--record-read-case', choices=['full', 'steps-only', 'empty'])
+    parser.add_argument('--record-read-boundary-case', choices=['steps-only-page-2056', 'steps-only-page-2048', 'steps-only-absent-id'])
     parser.add_argument('--records-edge-case', choices=['duplicate-wrapper-last-wins', 'record-null', 'missing-record', 'invalid-unselected-utf8', 'invalid-selected-utf8', 'invalid-selected-json', 'locator-zero', 'locator-after-terminal-lf', 'empty-artifact', 'later-line-inclusive-2MiB', 'later-line-plus-one', 'invalid-selected-before-later-oversize'])
     parser.add_argument('--records-expansion-case', choices=['all-common-full', 'all-common-empty', 'snapshot-steps-full', 'snapshot-steps-empty', 'all-lossless-full', 'all-lossless-empty'])
     parser.add_argument('--records-case', choices=['steps-only', 'empty', 'full', 'steps-only-page-532', 'steps-only-page-531', 'steps-only-page-1'])
@@ -86,9 +89,11 @@ def main():
     parser.add_argument('--simdjson-prefix', type=Path, required=True)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    if sum(bool(x) for x in [args.records_edge_case, args.records_expansion_case, args.records_case, args.records_failure_case, args.failure_case]) > 1:
+    if sum(bool(x) for x in [args.record_read_case, args.record_read_boundary_case, args.records_edge_case, args.records_expansion_case, args.records_case, args.records_failure_case, args.failure_case]) > 1:
         parser.error('Choose one records or startup-failure profile.')
-    operation = 'records-edges' if args.records_edge_case else 'records-expansion' if args.records_expansion_case else 'records' if args.records_case or args.records_failure_case else 'catalog'
+    if args.hash_binding_probe and args.record_read_case != 'steps-only':
+        parser.error('--hash-binding-probe requires --record-read-case steps-only')
+    operation = 'record-read-probe' if args.hash_binding_probe else 'record-read' if args.record_read_case else 'record-read-boundaries' if args.record_read_boundary_case else 'records-edges' if args.records_edge_case else 'records-expansion' if args.records_expansion_case else 'records' if args.records_case or args.records_failure_case else 'catalog'
     if (platform.system(), platform.machine()) != ('Darwin', 'arm64'):
         parser.error('Only synthetic macOS arm64 closed rollback-journal scope is qualified here.')
     node = args.node_prefix.resolve() / 'bin/node'
@@ -111,8 +116,8 @@ def main():
         common = ROOT / common
     fixtures = ROOT / 'apps/cli/tests/typescript-host/agent-data/fixtures'
     assert sha(fixtures / 'catalog-rust-v1.json') == '3484a2288609ed7987c48fa7b1db6052c7e481d2e9cf9b117784a53bc6fe64ac'
-    base_case = args.records_edge_case or args.records_expansion_case or args.records_case or ('steps-only' if args.records_failure_case else 'full' if args.failure_case else args.case)
-    row = next(c for c in json.loads((fixtures / 'catalog-rust-v1.json').read_text())['cases'] if c['case_id'] == ('full' if args.records_case or args.records_expansion_case or args.records_edge_case else base_case))
+    base_case = args.record_read_case or args.record_read_boundary_case or args.records_edge_case or args.records_expansion_case or args.records_case or ('steps-only' if args.records_failure_case else 'full' if args.failure_case else args.case)
+    row = next(c for c in json.loads((fixtures / 'catalog-rust-v1.json').read_text())['cases'] if c['case_id'] == ('full' if args.record_read_case or args.record_read_boundary_case or args.records_case or args.records_expansion_case or args.records_edge_case else base_case))
     if args.records_case:
         assert sha(fixtures / 'records-rust-v1.json') == '12ad67d6b81df5dc4273058fd6a799bf8f87c92ca087d077fefefe21085f02c8'
         row = next(c for c in json.loads((fixtures / 'records-rust-v1.json').read_text())['cases'] if c['case_id'] == args.records_case)
@@ -128,8 +133,14 @@ def main():
     if args.records_edge_case:
         assert sha(fixtures / 'records-ndjson-edges-rust-v1.json') == '8a552b7743e3a4e3f1b6d5b09496360a2eec717687023bb42a9c7512d8a9527d'
         row = next(c for c in json.loads((fixtures / 'records-ndjson-edges-rust-v1.json').read_text())['cases'] if c['case_id'] == args.records_edge_case)
+    if args.record_read_case:
+        assert sha(fixtures / 'record-read-rust-v1.json') == '3ba3e414dc8726ec7e2cbd9bdb45082eda318a1cbec440704c3bd1485e758cd8'
+        row = next(c for c in json.loads((fixtures / 'record-read-rust-v1.json').read_text())['cases'] if c['case_id'] == args.record_read_case)
+    if args.record_read_boundary_case:
+        assert sha(fixtures / 'record-read-boundaries-rust-v1.json') == '906d44e996c30ea0fb5a8201382f314eca43d83fa99589bf38e6e8608d52c788'
+        row = next(c for c in json.loads((fixtures / 'record-read-boundaries-rust-v1.json').read_text())['cases'] if c['case_id'] == args.record_read_boundary_case)
     receipt = {'status': 'running', 'scope': 'Installed package + actual native SQLite + single-page MCP stdio; fixed synthetic database only',
-               'operation': operation, 'case': args.records_edge_case or args.records_expansion_case or args.records_failure_case or args.records_case or args.failure_case or args.case, 'source_before': verify.snapshot(ROOT), 'checks': [],
+               'operation': operation, 'case': args.record_read_case or args.record_read_boundary_case or args.records_edge_case or args.records_expansion_case or args.records_failure_case or args.records_case or args.failure_case or args.case, 'source_before': verify.snapshot(ROOT), 'checks': [],
                'libraries': {str(p): sha(p) for p in [node, runtime, uv, simd]},
                'unqualified': ['Other OS/release packaging/signing', 'Full MCP toolset, UI, concurrency/cancellation, cursor crypto and all_pages',
                                'Directory/object backings, WAL/sidecars/concurrent writes, arbitrary path admission',
@@ -197,7 +208,9 @@ def main():
             command = ['clang++', '-std=c++20', '-Wall', '-Wextra', '-Werror', '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1',
                        '-isystem', str(args.node_prefix.resolve() / 'include/node'), '-isystem', str(args.libuv_prefix.resolve() / 'include'),
                        '-I' + str(bundle / 'include'), '-I' + str(host), str(host / 'agent-data-catalog-launcher.cc'),
-                       str(host / 'agent-data-sqlite.cc'), '-isystem', str(args.simdjson_prefix.resolve() / 'include'), str(runtime), str(uv), str(simd), '-lsqlite3', '-o', str(binary)]
+                       str(host / 'agent-data-sqlite.cc'), str(host / 'agent-data-value-sha256.cc'), '-isystem', str(args.simdjson_prefix.resolve() / 'include'), str(runtime), str(uv), str(simd), '-lsqlite3', '-o', str(binary)]
+            if args.hash_binding_probe:
+                command += ['-DHEALTHMD_SYNTHETIC_HASH_BINDING_PROBE=1']
             run(command, 'compile')
             receipt['binary_sha256'] = sha(binary)
             receipt['bundle'] = json.loads((bundle / 'bundle-receipt.json').read_text())

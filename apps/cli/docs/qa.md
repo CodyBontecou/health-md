@@ -188,6 +188,27 @@ before parsing the selected line. It preserves invalid unselected UTF-8, last-wi
 `record:null`, missing-target errors and later-oversized-line error precedence. These fixture
 checks do not qualify arbitrary live stores or remove the remaining lifecycle/release gates.
 
+The first canonical-value chunk profile uses `--record-read-case full`, `steps-only`, or `empty`.
+`--record-read-boundary-case` covers `steps-only-page-2056`, `steps-only-page-2048`, and
+`steps-only-absent-id`. It locates and authorizes the record before using the shared verified
+source reader. A bounded canonical writer first counts/captures the requested byte window;
+only after the source's page/offset checks does a session-owned native CommonCrypto stream hash
+the whole canonical value. The five-byte `12345` value has a different digest from its 163-byte
+source artifact. Chunk bytes use URL-safe unpadded base64, preserving the public `base64` label.
+
+Add `--hash-binding-probe` to `--record-read-case steps-only` for a separate fixed native binding
+probe before the ordinary exact transcript. This checks forged/stale handles, typed-array bounds,
+shared/detached buffers, consuming finish/discard and injected finish-unavailable cleanup. The
+failure switch exists only in the probe build. It models a native failure retaining live state;
+it does not force a real allocator OOM. All unfinished contexts close with the owning host, and
+no key, file, algorithm choice or credential authority is added by this hash port.
+
+This first `record_read` host profile admits complete chunks only. Portable code returns the
+honest next offset for incomplete chunks; native signed cursors and all-pages traversal remain
+required before those requests are admitted by the packaged profile. Native hash counters must
+show exactly five canonical bytes for success, zero hash work after the 2048-byte page rejection,
+and zero payload/hash work for denied or missing records.
+
 ## Automated gate
 
 The shared smoke harness requires Python 3.11+ and builds only this CLI workspace. Its default

@@ -75,3 +75,14 @@ Rust bytes. All rehashing/reference updates happened in explicit isolated setup 
 These are reader controls, not importer or transactional revision proofs. Original successful
 fixtures stay untouched. Provenance and repeat receipts live in ignored
 `.pi/rn-migration/agent-data-records/next-expansion/`.
+
+`record-read-rust-v1.json` freezes the first three actual complete-chunk queries, SHA-256
+`3ba3e414dc8726ec7e2cbd9bdb45082eda318a1cbec440704c3bd1485e758cd8`.
+`record-read-boundaries-rust-v1.json` separately records the 2056/2048-byte page controls and a
+valid absent record ID, SHA-256 `906d44e996c30ea0fb5a8201382f314eca43d83fa99589bf38e6e8608d52c788`.
+Both were captured twice from the retained Rust executable, without changing original inputs.
+`record-read-raw-v1.json` and `record-read-selected-artifact-v1.json` preserve the underlying
+metadata and 163-byte payload independently of expected output. The public chunk hashes the
+canonical five-byte value `12345`, SHA-256
+`5994471abb01112afcc18159f6cc74b4f511b99806da59b3caf5a9c173cacfc5`.
+Provenance and original repeated captures remain in ignored `.pi/rn-migration/agent-data-record-read/`.
