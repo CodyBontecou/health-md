@@ -71,6 +71,20 @@ The existing presorted-source port keeps its contract. Credential mutation, help
 supervision, identity-file safety and real signed-store upgrades remain separate gates. Ordinary
 CLI entrypoints still use the incumbent.
 
+Add `--same-image-get` to the raw-mode command to route the synthetic GET through a child
+of the same executable. Native child admission precedes Node initialization and stdin reads;
+credentials remain native through response decoding and metadata redaction. This also runs the
+frozen Rust helper-codec corpus and native process checks. The packaged checks record child
+reads separately from parent activity and reject foreign helper callers with stdin held open.
+Use `--raw-fixture-case missing --same-image-get` for the missing-record case. To inject a fixed
+native GET failure, use `--raw-fixture-case valid --same-image-get --native-get-failure`; its
+CLI output is compared with the existing Rust store-unavailable transcript.
+
+The helper operation uses one 10-second deadline starting before its serial gate. Timeout or
+cancellation triggers owned-child termination and synchronous reaping; kernel spawn/reap calls
+can exceed that wall-clock duration. This synthetic check does not qualify parent-death
+containment, concurrent independent child reapers, real credential access, or signed upgrades.
+
 This checks local bootstrap behavior. The dynamic SDK layout, signed credential identity and
 upgrades, other desktop targets, MCP serving, and signal/lifecycle behavior remain separate
 qualification gates. The installed preview still requires its separately qualified native adapter

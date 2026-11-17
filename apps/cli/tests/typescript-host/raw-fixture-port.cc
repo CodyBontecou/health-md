@@ -23,7 +23,7 @@ struct MemoryRead {
   SecKeychainItemRef item() { return reinterpret_cast<SecKeychainItemRef>(&item_token); }
 };
 }
-TrustResult loadRawFixtureTrust(const Uuid& owner, std::uint64_t& read_counter) noexcept {
+MacosTrustReadResult readRawFixtureCredential(std::uint64_t& read_counter) noexcept {
   try {
     MemoryRead memory;
     MacosTrustApi api{
@@ -44,6 +44,7 @@ TrustResult loadRawFixtureTrust(const Uuid& owner, std::uint64_t& read_counter) 
         if(scope!=memory.array() || memory.interaction!=0 || service_length!=sizeof(kService)-1 ||
            account_length!=sizeof(kAccount)-1 || std::memcmp(service,kService,sizeof(kService)-1)!=0 ||
            std::memcmp(account,kAccount,sizeof(kAccount)-1)!=0)return static_cast<OSStatus>(errSecParam);
+        if(healthmd_proof::fixedRawGetFails())return static_cast<OSStatus>(errSecAuthFailed);
         // This compile-time function is the only credential-byte source. No path/env/argv or SDK call.
         auto record=healthmd_proof::fixedRawRecord();
         if(!record)return static_cast<OSStatus>(errSecItemNotFound);
@@ -74,6 +75,11 @@ TrustResult loadRawFixtureTrust(const Uuid& owner, std::uint64_t& read_counter) 
     if(memory.invalid_release || memory.allocated || memory.keychain_releases!=1 || memory.array_releases!=1 ||
        memory.item_releases!=(memory.returned_bytes?1u:0u) || memory.frees!=(memory.returned_bytes?1u:0u) || memory.interaction!=1)
       return Failure::direct_storage_unavailable;
+    return raw;
+  } catch(...) { return Failure::direct_storage_unavailable; }
+}
+TrustResult decodeRawFixtureTrust(const MacosTrustReadResult& raw, const Uuid& owner) noexcept {
+  try {
     if(const auto* failure=std::get_if<Failure>(&raw))return *failure;
     if(std::holds_alternative<std::monostate>(raw))return std::monostate{};
     const auto& bytes=std::get<std::vector<std::uint8_t>>(raw);
@@ -84,5 +90,8 @@ TrustResult loadRawFixtureTrust(const Uuid& owner, std::uint64_t& read_counter) 
     // the portable, pinned Rust lowercase/stable UTF8 ordering after redaction.
     return std::move(std::get<healthmd_native_prototype::DecodedTrust>(decoded).trust);
   } catch(...) { return Failure::direct_storage_unavailable; }
+}
+TrustResult loadRawFixtureTrust(const Uuid& owner, std::uint64_t& read_counter) noexcept {
+  return decodeRawFixtureTrust(readRawFixtureCredential(read_counter), owner);
 }
 } // namespace healthmd_conformance

@@ -13,6 +13,12 @@
 #if defined(HEALTHMD_RAW_FIXTURE) && HEALTHMD_RAW_FIXTURE == 1
 #include "raw-fixture-port.h"
 #endif
+#if defined(HEALTHMD_SAME_IMAGE_GET) && HEALTHMD_SAME_IMAGE_GET == 1
+#if !defined(HEALTHMD_RAW_FIXTURE) || HEALTHMD_RAW_FIXTURE != 1
+#error "The synthetic helper requires a compile-time raw fixture."
+#endif
+#include "same-image-get.h"
+#endif
 
 #include <node.h>
 #include <node_version.h>
@@ -47,12 +53,51 @@ struct ProofState {
   bool node_initialized = false;
   std::uint64_t native_context_calls = 0;
   std::uint64_t native_credential_reads = 0;
+#if defined(HEALTHMD_SAME_IMAGE_GET) && HEALTHMD_SAME_IMAGE_GET == 1
+  healthmd_conformance::SameImageGetStats helper_stats;
+#endif
 #if defined(HEALTHMD_RAW_FIXTURE) && HEALTHMD_RAW_FIXTURE == 1
   healthmd_conformance::Uuid fixture_owner{};
 #endif
   std::shared_ptr<healthmd_conformance::MemoryProvider> provider;
   std::unique_ptr<healthmd_conformance::RetainedContext> context;
 };
+
+#if defined(HEALTHMD_SAME_IMAGE_GET) && HEALTHMD_SAME_IMAGE_GET == 1
+healthmd_conformance::HelperGetReply ReadHelperFixture() {
+  using namespace healthmd_conformance;
+  std::uint64_t reads = 0;
+  auto raw = readRawFixtureCredential(reads);
+  // This proof records the actual child callback, never an inferred parent count.
+  FILE* output = std::fopen(healthmd_proof::kHelperProofFile, "wx");
+  if (output == nullptr) return {};
+  const bool written = std::fprintf(output,
+      "{\"node_initialized\":false,\"native_credential_reads\":%llu}\n",
+      static_cast<unsigned long long>(reads)) >= 0 && std::fflush(output) == 0;
+  const bool closed = std::fclose(output) == 0;
+  if (!written || !closed) return {};
+  if (std::holds_alternative<std::monostate>(raw)) return {HelperGetKind::missing, {}};
+  if (auto* bytes = std::get_if<std::vector<std::uint8_t>>(&raw))
+    return {HelperGetKind::value, std::move(*bytes)};
+  return {};
+}
+healthmd_conformance::TrustResult LoadHelperTrust(ProofState& state) {
+  using namespace healthmd_conformance;
+  auto reply = superviseSameImageGet(state.helper_stats);
+  if (reply.kind == HelperGetKind::missing) return std::monostate{};
+  if (reply.kind != HelperGetKind::value) return Failure::direct_storage_unavailable;
+  return decodeRawFixtureTrust(MacosTrustReadResult{std::move(reply.bytes)}, state.fixture_owner);
+}
+#endif
+#if defined(HEALTHMD_RAW_FIXTURE) && HEALTHMD_RAW_FIXTURE == 1
+healthmd_conformance::TrustResult LoadFixtureTrust(ProofState& state) {
+#if defined(HEALTHMD_SAME_IMAGE_GET) && HEALTHMD_SAME_IMAGE_GET == 1
+  return LoadHelperTrust(state);
+#else
+  return healthmd_conformance::loadRawFixtureTrust(state.fixture_owner, state.native_credential_reads);
+#endif
+}
+#endif
 
 v8::MaybeLocal<v8::String> Text(v8::Isolate* isolate, const std::string& value) {
   if (value.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) return {};
@@ -146,13 +191,13 @@ void Snapshot(const v8::FunctionCallbackInfo<v8::Value>& args) {
     } else {
       state->context = std::move(std::get<std::unique_ptr<healthmd_conformance::RetainedContext>>(opened));
 #if defined(HEALTHMD_RAW_FIXTURE) && HEALTHMD_RAW_FIXTURE == 1
-      state->provider->setTrust(healthmd_conformance::loadRawFixtureTrust(state->fixture_owner, state->native_credential_reads));
+      state->provider->setTrust(LoadFixtureTrust(*state));
 #endif
       result = state->context->snapshot();
     }
   } else {
 #if defined(HEALTHMD_RAW_FIXTURE) && HEALTHMD_RAW_FIXTURE == 1
-    state->provider->setTrust(healthmd_conformance::loadRawFixtureTrust(state->fixture_owner, state->native_credential_reads));
+    state->provider->setTrust(LoadFixtureTrust(*state));
 #endif
     result = state->context->snapshot();
   }
@@ -243,12 +288,22 @@ bool WriteProof(const ProofState& state) {
   FILE* output = std::fopen(healthmd_proof::kProofFile, "wx");
   if (output == nullptr) return false;
   const int result = std::fprintf(output,
-      "{\"node_initialized\":%s,\"native_context_calls\":%llu,\"identity_reads\":%llu,\"trust_reads\":%llu,\"native_credential_reads\":%llu}\n",
+      "{\"node_initialized\":%s,\"native_context_calls\":%llu,\"identity_reads\":%llu,\"trust_reads\":%llu,\"native_credential_reads\":%llu"
+#if defined(HEALTHMD_SAME_IMAGE_GET) && HEALTHMD_SAME_IMAGE_GET == 1
+      ",\"helper_spawned\":%llu,\"helper_reaped\":%llu,\"helper_dispatched\":%s,\"helper_exit\":%d"
+#endif
+      "}\n",
       state.node_initialized ? "true" : "false",
       static_cast<unsigned long long>(state.native_context_calls),
       static_cast<unsigned long long>(state.provider ? state.provider->identityReads() : 0),
       static_cast<unsigned long long>(state.provider ? state.provider->trustReads() : 0),
-      static_cast<unsigned long long>(state.native_credential_reads));
+      static_cast<unsigned long long>(state.native_credential_reads)
+#if defined(HEALTHMD_SAME_IMAGE_GET) && HEALTHMD_SAME_IMAGE_GET == 1
+      , static_cast<unsigned long long>(state.helper_stats.spawned),
+      static_cast<unsigned long long>(state.helper_stats.reaped),
+      state.helper_stats.request_dispatched ? "true" : "false", state.helper_stats.child_exit
+#endif
+      );
   const bool okay = result >= 0 && std::fflush(output) == 0;
   const bool closed = std::fclose(output) == 0;
   return okay && closed;
@@ -338,6 +393,11 @@ int RunNode(const std::vector<std::string>& application_arguments, ProofState* s
 }  // namespace
 
 int main(int argc, char** argv) {
+#if defined(HEALTHMD_SAME_IMAGE_GET) && HEALTHMD_SAME_IMAGE_GET == 1
+  // Private admission runs before Node, context creation and normal proof output.
+  if (argc > 1 && std::strcmp(argv[1], healthmd_conformance::kCredentialHelperArgument) == 0)
+    return healthmd_conformance::runHelperGetChild(argc, argv, ReadHelperFixture);
+#endif
   ProofState state;
   int exit_code = 1;
   try {

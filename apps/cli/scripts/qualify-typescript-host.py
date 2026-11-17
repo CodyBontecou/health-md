@@ -21,6 +21,8 @@ RAW_CORPUS_SHA = 'ac4d43c30308dc756f54901e48344ab68b8b670e858f8d8f288a2f4927298f
 RAW_CLI_SHA = '2ce5202e2072ed5c8ae1e10ecc34379c7066f06112301fa086b0e998b428a02e'
 RAW_EXTRA_SHA = 'dbfc3cbe556734921c35e65e89aad2035dcc09f1fbacde05dc9bda66ae52a664'
 RAW_MULTI_SHA = '4aaf3710c727889723e08e97cc6c27bf3664c44ecac0f04d52dedd6e437c9046'
+HELPER_GET_SHA = '942494b1872784e79678bf60e0a53310dd4beacc49ea0408690c133abe59af51'
+HELPER_EXTRA_SHA = '2111e7ed4602bcc05d39fd73dea6ce0d91ac296f4b7a5a3128cae7a43a3cc556'
 RUST188_SHA = '9030fe5807ec915623cc73654d98150beb99237ad963c58f1cc921c1f1d4f96b'
 
 
@@ -32,8 +34,8 @@ def sha(path):
     return value.hexdigest()
 
 
-def run(command, cwd, environment, timeout=30):
-    child = subprocess.Popen(command, cwd=cwd, env=environment, stdin=subprocess.DEVNULL,
+def run(command, cwd, environment, timeout=30, hold_stdin=False):
+    child = subprocess.Popen(command, cwd=cwd, env=environment, stdin=subprocess.PIPE if hold_stdin else subprocess.DEVNULL,
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
     streams = [bytearray(), bytearray()]
     deadline = time.monotonic() + timeout
@@ -69,6 +71,8 @@ def run(command, cwd, environment, timeout=30):
             child.wait()
         raise
     finally:
+        if child.stdin is not None:
+            child.stdin.close()
         child.stdout.close()
         child.stderr.close()
     return child.returncode, bytes(streams[0]), bytes(streams[1])
@@ -82,6 +86,10 @@ def main():
     parser.add_argument('--fixture-case', default='mixed-platforms',
                         help='Immutable successful corpus case compiled into this synthetic executable')
     parser.add_argument('--raw-fixture-case', help='Compile one frozen raw credential case instead of typed metadata')
+    parser.add_argument('--native-get-failure', action='store_true',
+                        help='Compile a fixed injected native GET failure; requires --same-image-get --raw-fixture-case valid')
+    parser.add_argument('--same-image-get', action='store_true',
+                        help='Route the fixed synthetic raw credential GET through an authenticated native child')
     parser.add_argument('--simdjson-prefix', type=Path, help='Existing simdjson 5.0.6 SDK; required for raw fixtures')
     args = parser.parse_args()
     if platform.system() != 'Darwin' or platform.machine() != 'arm64':
@@ -118,6 +126,10 @@ def main():
     if sample is None or sample.get('native_reply', {}).get('status') != 'success':
         parser.error('--fixture-case must name an immutable successful native metadata case')
     raw_mode = args.raw_fixture_case is not None
+    if args.same_image_get and not raw_mode:
+        parser.error('--same-image-get requires one fixed --raw-fixture-case')
+    if args.native_get_failure and not (args.same_image_get and args.raw_fixture_case == 'valid'):
+        parser.error('--native-get-failure requires --same-image-get --raw-fixture-case valid')
     codec = ROOT / 'apps/cli/tests/typescript-host/codec'
     raw_flags = []
     if raw_mode:
@@ -143,6 +155,8 @@ def main():
         assert sample['raw_input_sha256'] == (None if raw is None else hashlib.sha256(raw.encode()).hexdigest())
         raw_flags = ['-fobjc-arc', '-fno-fast-math', '-ffp-contract=off', '-I' + str(codec),
                      '-isystem', str(simd / 'include')]
+    if args.native_get_failure:
+        sample = next(c for c in cases if c['case_id'] == 'store-unavailable')
     rejected = next(c for c in cases if c['case_id'] == 'extra-argument')
     catalog_path = ROOT / 'packages/healthmd-typescript/tests/fixtures/desktop-direct-catalog-rust-v1.json'
     assert sha(catalog_path) == CATALOG_SHA, 'immutable native catalog changed'
@@ -151,12 +165,15 @@ def main():
                'source_before': verify.snapshot(ROOT), 'node_version': '26.13.0',
                'node_binary_sha256': sha(node), 'runtime_sha256': sha(runtime),
                'fixture_sha256': FIXTURE_SHA, 'fixture_case': args.raw_fixture_case if raw_mode else args.fixture_case,
-               'fixture_mode': 'raw' if raw_mode else 'typed',
+               'native_get_failure': args.native_get_failure,
+               'fixture_mode': 'same-image-get' if args.same_image_get else 'raw' if raw_mode else 'typed',
                'catalog_sha256': CATALOG_SHA, 'output': str(output), 'checks': [],
                'limitations': ['No real credential/store/principal/signing/upgrade qualification',
                                ('Raw cases test read-only decoding, not full trust mutation/persistence compatibility'
                                 if raw_mode else 'Typed context does not qualify raw JSON/base64/date parsing or trust persistence'),
-                               'Raw fixtures qualify only the recorded read-only cases; mutation, helper framing and supervision remain pending',
+                               ('Same-image mode qualifies only its recorded synthetic GET cases; mutation and broader supervision faults remain pending'
+                                if args.same_image_get else 'Raw fixtures qualify only the recorded read-only cases; mutation, helper framing and supervision remain pending'),
+                               'The 10s helper operation deadline triggers owned-child kill/reap; kernel spawn/reap may overrun return wallclock',
                                'Dynamic local SDK dependency is not a redistributable release layout',
                                'Two names test bootstrap/data arguments only, not MCP serve compatibility',
                                'Other four release targets, full CLI/help, signal/lifecycle and GA rollback unrun']}
@@ -215,8 +232,34 @@ def main():
                 (output / 'native-codec-test.log').write_bytes(stdout + stderr)
                 receipt['checks'].append({'command': command, 'exit': code, 'kind': '124 actual Rust native codec cases'})
                 assert code == 0 and not stderr, 'native codec regression failed'
+            if args.same_image_get:
+                host_sources = ROOT / 'apps/cli/tests/typescript-host'
+                helper_fixtures = [codec / 'fixtures/helper-get-rust-v1.json', codec / 'fixtures/helper-get-supplemental-rust-v1.json']
+                assert [sha(p) for p in helper_fixtures] == [HELPER_GET_SHA, HELPER_EXTRA_SHA], 'immutable helper GET fixtures changed'
+                helper_sources = [str(host_sources / 'helper-get-codec.cc'), str(codec / 'ignored-json.cc'), str(codec / 'rust-number.cc')]
+                for test, source, arguments in [
+                    ('helper-get-codec-test', 'helper-get-codec-test.cc', [str(p) for p in helper_fixtures]),
+                    ('same-image-get-test', 'same-image-get-test.mm', []),
+                ]:
+                    unit = output / test
+                    command = ['clang++', '-std=c++20', '-Wall', '-Wextra', '-Werror',
+                               '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1', '-I' + str(host_sources),
+                               *raw_flags, *helper_sources, str(host_sources / source)]
+                    if test == 'same-image-get-test':
+                        command.append(str(host_sources / 'same-image-get.mm'))
+                    command += [str(simd / 'lib/libsimdjson_static.a'), '-o', str(unit)]
+                    code, stdout, stderr = run(command, ROOT, environment, 120)
+                    (output / (test + '-compile.log')).write_bytes(stdout + stderr)
+                    receipt['checks'].append({'command': command, 'exit': code, 'kind': test + ' compile'})
+                    assert code == 0, test + ' compilation failed'
+                    command = [str(unit), *arguments]
+                    code, stdout, stderr = run(command, output, environment, 30)
+                    (output / (test + '.log')).write_bytes(stdout + stderr)
+                    receipt['checks'].append({'command': command, 'exit': code, 'kind': test + ' regressions'})
+                    assert code == 0 and not stderr, test + ' regression failed'
+                receipt['helper_get_fixture_sha256'] = [HELPER_GET_SHA, HELPER_EXTRA_SHA]
             command = [str(node), str(ROOT / 'apps/cli/scripts/bundle-typescript-host-conformance.mjs'), str(output),
-                       args.raw_fixture_case if raw_mode else args.fixture_case, 'raw' if raw_mode else 'typed']
+                       args.raw_fixture_case if raw_mode else args.fixture_case, 'raw-failure' if args.native_get_failure else 'raw' if raw_mode else 'typed']
             code, stdout, stderr = run(command, ROOT, environment, 120)
             (output / 'bundle.log').write_bytes(stdout + stderr)
             receipt['checks'].append({'command': command, 'exit': code, 'kind': 'fixed TypeScript closure'})
@@ -234,6 +277,10 @@ def main():
                             str(ROOT / 'apps/cli/tests/typescript-host/macos-trust-reader.mm'), *codec_sources,
                             str(simd / 'lib/libsimdjson_static.a'), '-framework', 'Security',
                             '-framework', 'CoreFoundation', '-framework', 'Foundation']
+            if args.same_image_get:
+                command += ['-DHEALTHMD_SAME_IMAGE_GET=1',
+                            str(ROOT / 'apps/cli/tests/typescript-host/helper-get-codec.cc'),
+                            str(ROOT / 'apps/cli/tests/typescript-host/same-image-get.mm')]
             code, stdout, stderr = run(command, ROOT, environment, 120)
             (output / 'compile.log').write_bytes(stdout + stderr)
             receipt['checks'].append({'command': command, 'exit': code, 'kind': 'synthetic native launcher'})
@@ -241,6 +288,7 @@ def main():
             receipt['binary_sha256'] = sha(binary)
             receipt['linked_libraries'] = subprocess.check_output(['otool', '-L', str(binary)], text=True)
             proof = output / 'native-proof.json'
+            helper_proof = output / 'native-helper-proof.json'
             canaries = output / 'canaries'
             canaries.mkdir()
             marker = canaries / 'executed'
@@ -267,15 +315,23 @@ def main():
 
             def check(name, executable, argv, env, exit_code, calls, expected, expected_stderr=b''):
                 proof.unlink(missing_ok=True)
+                helper_proof.unlink(missing_ok=True)
                 marker.unlink(missing_ok=True)
-                code, stdout, stderr = run([str(executable), *argv], canaries, env, 10)
+                code, stdout, stderr = run([str(executable), *argv], canaries, env, 15 if args.same_image_get else 10)
                 evidence = json.loads(proof.read_text()) if proof.exists() else None
-                passed = (code == exit_code and evidence == {'node_initialized': True, 'native_context_calls': calls,
-                                                             'identity_reads': min(calls, 1), 'trust_reads': calls,
-                                                             'native_credential_reads': calls if raw_mode else 0}
+                expected_proof = {'node_initialized': True, 'native_context_calls': calls,
+                                  'identity_reads': min(calls, 1), 'trust_reads': calls,
+                                  'native_credential_reads': calls if raw_mode and not args.same_image_get else 0}
+                child_evidence = json.loads(helper_proof.read_text()) if helper_proof.exists() else None
+                helper_okay = child_evidence is None
+                if args.same_image_get:
+                    expected_proof.update(helper_spawned=calls, helper_reaped=calls,
+                                          helper_dispatched=bool(calls), helper_exit=0 if calls else -1)
+                    helper_okay = child_evidence == ({'node_initialized': False, 'native_credential_reads': calls} if calls else None)
+                passed = (code == exit_code and evidence == expected_proof and helper_okay
                           and not marker.exists() and not (output / 'forbidden-state').exists()
                           and stdout == expected and stderr == expected_stderr)
-                receipt['checks'].append({'kind': name, 'argv': argv, 'exit': code, 'native_proof': evidence,
+                receipt['checks'].append({'kind': name, 'argv': argv, 'exit': code, 'native_proof': evidence, 'native_helper_proof': child_evidence,
                                           'stdout_sha256': hashlib.sha256(stdout).hexdigest(),
                                           'stderr_sha256': hashlib.sha256(stderr).hexdigest(), 'passed': passed})
                 save()
@@ -284,6 +340,18 @@ def main():
             alias = output / 'healthmd-mcp'
             shutil.copy2(binary, alias)
             for executable in [binary, alias]:
+                if args.same_image_get:
+                    for extra in [[], ['--account=wrong']]:
+                        proof.unlink(missing_ok=True)
+                        helper_proof.unlink(missing_ok=True)
+                        command = [str(executable), '__credential-helper-v1', *extra]
+                        # Stdin remains open: a foreign invocation must fail before reading it.
+                        code, stdout, stderr = run(command, canaries, base, 2, hold_stdin=True)
+                        passed = code == 1 and not stdout and not stderr and not proof.exists() and not helper_proof.exists()
+                        receipt['checks'].append({'kind': 'foreign helper rejected before stdin/context/Node',
+                                                  'command': command, 'exit': code, 'passed': passed})
+                        save()
+                        assert passed, 'foreign helper invocation entered a private boundary'
                 check('metadata baseline', executable, ['--json', 'direct', 'devices'], base, sample['exit'], 1, sample['stdout_utf8'].encode(), sample['stderr_utf8'].encode())
                 check('native offline catalog regression', executable, ['--json', 'mcp', 'schema'], base, 0, 0, catalog['stdout_utf8'].encode())
                 for key, value in poison:

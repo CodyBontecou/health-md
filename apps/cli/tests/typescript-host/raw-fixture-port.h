@@ -7,7 +7,10 @@
 #error "This port is only for the compile-time raw credential fixture mode."
 #endif
 #include "retained-context.h"
+#include "macos-trust-reader.h"
 #include <cstdint>
 namespace healthmd_conformance {
+MacosTrustReadResult readRawFixtureCredential(std::uint64_t& read_counter) noexcept;
+TrustResult decodeRawFixtureTrust(const MacosTrustReadResult& raw, const Uuid& owner) noexcept;
 TrustResult loadRawFixtureTrust(const Uuid& owner, std::uint64_t& read_counter) noexcept;
 }
