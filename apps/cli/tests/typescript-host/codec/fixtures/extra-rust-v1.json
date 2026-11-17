@@ -1,0 +1,586 @@
+{
+  "schema": "healthmd.synthetic_native_trust_extra",
+  "source77_sha256": "ac4d43c30308dc756f54901e48344ab68b8b670e858f8d8f288a2f4927298fe7",
+  "oracle_binary_sha256": "038ffcdbce1eede926f7dd6a5342c10052897ede12f596bb8e9bbcb9c0bfb323",
+  "cases": [
+    {
+      "case_id": "port-0",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":0,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "legacy_mac_present": true,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "port--0",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":-0,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "port-0.0",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":0.0,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "port-0e0",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":0e0,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "port-1e0",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":1e0,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "port-65535",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":65535,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "legacy_mac_present": true,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "port-65536",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":65536,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "port--1",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":-1,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "port-\"1\"",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":\"1\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "port-null",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":null,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "port-1.0",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":1.0,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "port-1e-0",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":1e-0,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "root-ownerInstallationID-missing",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "root-ownerInstallationID-null",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":null,\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "root-trustedClients-missing",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\"}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "root-trustedClients-null",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":null}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "client-installationID-missing",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "client-installationID-null",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":null,\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "client-displayName-missing",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "client-displayName-null",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":null,\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "client-reconnectSecret-missing",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "client-reconnectSecret-null",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":null,\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "client-pairedAt-missing",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "client-pairedAt-null",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":null,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "client-lastConnectedAt-missing",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "client-lastConnectedAt-null",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":null,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "wake-wakeID-missing",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "wake-wakeID-null",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":null,\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "wake-wakeKey-missing",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "wake-wakeKey-null",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":null,\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "wake-enrolledAt-missing",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\"}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "wake-enrolledAt-null",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":null}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "mac-installationID-missing",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":1,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "mac-installationID-null",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":null,\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":1,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "mac-displayName-missing",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"host\":\"synthetic.invalid\",\"port\":1,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "mac-displayName-null",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":null,\"host\":\"synthetic.invalid\",\"port\":1,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "mac-host-missing",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"port\":1,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "mac-host-null",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":null,\"port\":1,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "mac-port-missing",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "mac-port-null",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":null,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "mac-reconnectSecret-missing",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":1,\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "mac-reconnectSecret-null",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":1,\"reconnectSecret\":null,\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "mac-pairedAt-missing",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":1,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\"}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "mac-pairedAt-null",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":1,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":null}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "unknown-depth-1024",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[],\"future\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [],
+        "public_document": {
+          "devices": [],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "unknown-depth-10000",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[],\"future\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [],
+        "public_document": {
+          "devices": [],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "root-optional-null-duplicate",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[],\"trustedMac\":null,\"trustedMac\":null}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    }
+  ]
+}

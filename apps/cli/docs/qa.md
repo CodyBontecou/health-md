@@ -46,8 +46,26 @@ does not test persisted JSON decoding, native date formatting/sorting, or OS cre
 The command also compiles the macOS GET-only credential reader against Security.framework and
 runs its fully injected API tests. These check the deployed service/account, explicit user-default
 keychain scope, interaction restoration, and native resource cleanup without selecting the real
-credential API table. The reader remains disconnected from the host pending native UTF-8/JSON
-decoding, helper framing/supervision and signed credential qualification.
+credential API table. The real credential API table remains disconnected from the host pending
+helper framing/supervision, identity-file safety and signed credential qualification.
+
+The raw-record fixture mode connects that reader's injected memory API to the native decoder,
+retained context, and the same TypeScript command handler. It additionally requires an existing
+simdjson 5.0.6 SDK:
+
+```bash
+python3 apps/cli/scripts/qualify-typescript-host.py \
+  --node-prefix /opt/homebrew/Cellar/node/26.13.0 \
+  --libuv-prefix /opt/homebrew/opt/libuv \
+  --simdjson-prefix /opt/homebrew/Cellar/simdjson/5.0.6 \
+  --raw-fixture-case valid
+```
+
+This mode first checks 124 frozen Rust model outcomes, then compares the selected packaged-host
+operation's stdout, stderr and exit status with actual Rust CLI byte expectations. Fixture selection
+happens at compile time; credential bytes stay native. Its initial scope is zero or one source.
+Multi-source ordering, credential mutation, helper framing/supervision, identity-file safety and real
+signed-store upgrades remain separate gates. Ordinary CLI entrypoints still use the incumbent.
 
 This checks local bootstrap behavior. The dynamic SDK layout, signed credential identity and
 upgrades, other desktop targets, MCP serving, and signal/lifecycle behavior remain separate

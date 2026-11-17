@@ -1,0 +1,1690 @@
+{
+  "schema": "healthmd.native_raw_trust_rust_oracle",
+  "schema_version": 1,
+  "source_kind": "Actual source-matched Rust TrustStore.load with synthetic memory credentials and exact incumbent sort/public projection; no OS stores",
+  "source_provenance_sha256": "13745cefda29d6752dafb545636b494f3a9002704e68672cb8e15d07d6ee07a8",
+  "binary_sha256": "038ffcdbce1eede926f7dd6a5342c10052897ede12f596bb8e9bbcb9c0bfb323",
+  "cases": [
+    {
+      "case_id": "missing",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": null,
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [],
+        "public_document": {
+          "devices": [],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "empty",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [],
+        "public_document": {
+          "devices": [],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "valid",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "unknown-object",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"future\":{\"a\":[1,null,true]}}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "unknown-lone-surrogate",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"future\":\"\\ud800\"}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "unknown-number-overflow",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"future\":1e999}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "unknown-invalid-number",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"future\":01}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "unknown-depth-128",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"future\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "unknown-depth-256",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"future\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "unknown-duplicate",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"future\":1,\"future\":2}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "duplicate-root-ownerInstallationID",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "duplicate-root-trustedClients",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "duplicate-root-trustedMac",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":null,\"trustedMac\":null}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "duplicate-client-installationID",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "duplicate-client-displayName",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "duplicate-client-platform",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "duplicate-client-reconnectSecret",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "duplicate-client-pairedAt",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "duplicate-client-lastConnectedAt",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "duplicate-client-wake",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":null,\"wake\":null}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "duplicate-mac-installationID",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":1,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "duplicate-mac-port",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":1,\"port\":1,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "duplicate-mac-pairedAt",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":1,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "duplicate-wake-wakeID",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "duplicate-wake-wakeKey",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "duplicate-wake-enrolledAt",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0,\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "uuid-simple",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222222242228222222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "uuid-braced",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"{22222222-2222-4222-8222-222222222222}\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "uuid-urn",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"urn:uuid:22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "uuid-uppercase",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"ABCDEFAB-CDEF-0ABC-0DEF-ABCDEFABCDEF\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "abcdefab-cdef-0abc-0def-abcdefabcdef",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "uuid-nil",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"00000000-0000-0000-0000-000000000000\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "uuid-upper-urn",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"URN:UUID:22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "uuid-trailing-space",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222 \",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "uuid-nul",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\\u0000\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "base64-unpadded",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "base64-extra-pad",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc==\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "base64-whitespace",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcH\\nBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "base64-nonzero-tail",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwd=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "base64-empty",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "base64-bytes31",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBw==\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "base64-bytes33",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcH\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "base64-url-alphabet",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"__________________________________________8=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "mac-valid",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":1,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "legacy_mac_present": true,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "mac-nil-empty-short",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"00000000-0000-0000-0000-000000000000\",\"displayName\":\"\",\"host\":\"synthetic.invalid\",\"port\":1,\"reconnectSecret\":\"\",\"pairedAt\":0}}",
+      "result": {
+        "legacy_mac_present": true,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "mac-malformed-port",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":65536,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "mac-malformed-date",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":1,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":\"bad\"}}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "wake-valid",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0}}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": {
+              "enrolled_nanos": 0,
+              "enrolled_seconds": 978307200,
+              "key_byte_count": 32
+            }
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "wake-empty-key-name",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"\",\"wakeKey\":\"\",\"enrolledAt\":0}}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": {
+              "enrolled_nanos": 0,
+              "enrolled_seconds": 978307200,
+              "key_byte_count": 0
+            }
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "wake-bad-base64",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"!\",\"enrolledAt\":0}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "wake-bad-date",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":null}}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "platform-null",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":null,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": null
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "platform-unknown",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"watch\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "platform-cli",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"macos_cli\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "name-controls",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"\\u0000\\n\\t\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "\u0000\n\t",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "name-empty",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "unknown-client-lone-surrogate",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"future\":\"\\ud800\"}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "unknown-client-duplicate-unknown",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"future\":1,\"future\":2}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "unknown-mac-lone-surrogate",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":1,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"future\":\"\\ud800\"}}",
+      "result": {
+        "legacy_mac_present": true,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "unknown-mac-duplicate-unknown",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"trustedMac\":{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Legacy\",\"host\":\"synthetic.invalid\",\"port\":1,\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"future\":1,\"future\":2}}",
+      "result": {
+        "legacy_mac_present": true,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "unknown-wake-lone-surrogate",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0,\"future\":\"\\ud800\"}}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": {
+              "enrolled_nanos": 0,
+              "enrolled_seconds": 978307200,
+              "key_byte_count": 32
+            }
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "unknown-wake-duplicate-unknown",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1,\"wake\":{\"wakeID\":\"synthetic-wake\",\"wakeKey\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"enrolledAt\":0,\"future\":1,\"future\":2}}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": {
+              "enrolled_nanos": 0,
+              "enrolled_seconds": 978307200,
+              "key_byte_count": 32
+            }
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "uuid-owner-urn",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"urn:uuid:11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "uuid-owner-nil",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"00000000-0000-0000-0000-000000000000\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "duplicate-escaped-owner",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}],\"owner\\u0049nstallationID\":\"11111111-1111-4111-8111-111111111111\"}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "known-name-lone-surrogate",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": null,
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"\\ud800\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "date--0",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": {
+        "binary64_bits_hex": "8000000000000000",
+        "lexeme": "-0"
+      },
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":-0,\"lastConnectedAt\":1}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "date-0.0000000005",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": {
+        "binary64_bits_hex": "3e012e0be826d695",
+        "lexeme": "0.0000000005"
+      },
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0.0000000005,\"lastConnectedAt\":1}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 1,
+            "paired_at_seconds": 978307200,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "date--0.0000000005",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": {
+        "binary64_bits_hex": "be012e0be826d695",
+        "lexeme": "-0.0000000005"
+      },
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":-0.0000000005,\"lastConnectedAt\":1}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 999999999,
+            "paired_at_seconds": 978307199,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2000-12-31T23:59:59Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "date-0.9999999995",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": {
+        "binary64_bits_hex": "3fefffffffbb47d0",
+        "lexeme": "0.9999999995"
+      },
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":0.9999999995,\"lastConnectedAt\":1}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307201,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:01Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "date--0.9999999995",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": {
+        "binary64_bits_hex": "bfefffffffbb47d0",
+        "lexeme": "-0.9999999995"
+      },
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":-0.9999999995,\"lastConnectedAt\":1}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 978307199,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2000-12-31T23:59:59Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "date-1.0000000005",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": {
+        "binary64_bits_hex": "3ff0000000225c18",
+        "lexeme": "1.0000000005"
+      },
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":1.0000000005,\"lastConnectedAt\":1}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 1,
+            "paired_at_seconds": 978307201,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2001-01-01T00:00:01Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "date-123456789.123456789123456789",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": {
+        "binary64_bits_hex": "419d6f34547e6b76",
+        "lexeme": "123456789.123456789123456789"
+      },
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":123456789.123456789123456789,\"lastConnectedAt\":1}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 123456806,
+            "paired_at_seconds": 1101763989,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "2004-11-29T21:33:09Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "case_id": "date-9007199254740993",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": {
+        "binary64_bits_hex": "4340000000000000",
+        "lexeme": "9007199254740993"
+      },
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":9007199254740993,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "date-1e20",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": {
+        "binary64_bits_hex": "4415af1d78b58c40",
+        "lexeme": "1e20"
+      },
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":1e20,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "date-1e999",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": {
+        "lexeme": "1e999",
+        "parse_failed": true
+      },
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":1e999,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "date--1e20",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": {
+        "binary64_bits_hex": "c415af1d78b58c40",
+        "lexeme": "-1e20"
+      },
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":-1e20,\"lastConnectedAt\":1}]}",
+      "result": {
+        "error_code": "direct_trust_invalid",
+        "ok": false
+      }
+    },
+    {
+      "case_id": "date--978307200.000000001",
+      "get_calls": 1,
+      "mutation_calls": 0,
+      "numeric": {
+        "binary64_bits_hex": "c1cd27e440000000",
+        "lexeme": "-978307200.000000001"
+      },
+      "raw_input_utf8": "{\"ownerInstallationID\":\"11111111-1111-4111-8111-111111111111\",\"trustedClients\":[{\"installationID\":\"22222222-2222-4222-8222-222222222222\",\"displayName\":\"Synthetic Source\",\"platform\":\"ios\",\"reconnectSecret\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=\",\"pairedAt\":-978307200.000000001,\"lastConnectedAt\":1}]}",
+      "result": {
+        "legacy_mac_present": false,
+        "ok": true,
+        "parsed_clients": [
+          {
+            "last_connected_at_nanos": 0,
+            "last_connected_at_seconds": 978307201,
+            "paired_at_nanos": 0,
+            "paired_at_seconds": 0,
+            "reconnect_byte_count": 32,
+            "wake": null
+          }
+        ],
+        "public_document": {
+          "devices": [
+            {
+              "installation_id": "22222222-2222-4222-8222-222222222222",
+              "last_connected_at": "2001-01-01T00:00:01Z",
+              "name": "Synthetic Source",
+              "paired_at": "1970-01-01T00:00:00Z",
+              "platform": "ios"
+            }
+          ],
+          "installation_id": "11111111-1111-4111-8111-111111111111",
+          "schema": "healthmd.direct_devices",
+          "schema_version": 1
+        }
+      }
+    }
+  ]
+}

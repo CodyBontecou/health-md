@@ -17,6 +17,9 @@ import time
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURE_SHA = '95b432b1941e7ea2f12f079abdf5afc8ac28fce8ac7814976dbaa46c548db895'
 CATALOG_SHA = '95916b6ec03600cb34e27db81b6facba33f5e4d67fe63ea81ddfc65abdb301dc'
+RAW_CORPUS_SHA = 'ac4d43c30308dc756f54901e48344ab68b8b670e858f8d8f288a2f4927298fe7'
+RAW_CLI_SHA = '2ce5202e2072ed5c8ae1e10ecc34379c7066f06112301fa086b0e998b428a02e'
+RAW_EXTRA_SHA = 'dbfc3cbe556734921c35e65e89aad2035dcc09f1fbacde05dc9bda66ae52a664'
 
 
 def sha(path):
@@ -76,6 +79,8 @@ def main():
     parser.add_argument('--output', type=Path, help='New, task-owned output directory; must not already exist')
     parser.add_argument('--fixture-case', default='mixed-platforms',
                         help='Immutable successful corpus case compiled into this synthetic executable')
+    parser.add_argument('--raw-fixture-case', help='Compile one frozen raw credential case instead of typed metadata')
+    parser.add_argument('--simdjson-prefix', type=Path, help='Existing simdjson 5.0.6 SDK; required for raw fixtures')
     args = parser.parse_args()
     if platform.system() != 'Darwin' or platform.machine() != 'arm64':
         parser.error('This local proof currently qualifies macOS arm64 only; other targets remain unrun.')
@@ -110,6 +115,28 @@ def main():
     sample = next((c for c in cases if c['case_id'] == args.fixture_case), None)
     if sample is None or sample.get('native_reply', {}).get('status') != 'success':
         parser.error('--fixture-case must name an immutable successful native metadata case')
+    raw_mode = args.raw_fixture_case is not None
+    codec = ROOT / 'apps/cli/tests/typescript-host/codec'
+    raw_flags = []
+    if raw_mode:
+        if args.fixture_case != 'mixed-platforms' or args.simdjson_prefix is None:
+            parser.error('Raw mode requires --simdjson-prefix and cannot combine a typed fixture selection.')
+        simd = args.simdjson_prefix.resolve()
+        if not (simd / 'include/simdjson.h').is_file() or not (simd / 'lib/libsimdjson_static.a').is_file():
+            parser.error('The selected simdjson SDK headers/static library must already exist.')
+        raw_path = codec / 'fixtures/native-raw-trust-rust-v2.json'
+        expected_path = codec / 'fixtures/raw-credential-cli-expected-v1.json'
+        assert (sha(raw_path) == RAW_CORPUS_SHA and sha(expected_path) == RAW_CLI_SHA
+                and sha(codec / 'fixtures/extra-rust-v1.json') == RAW_EXTRA_SHA), 'immutable raw fixture changed'
+        raw_case = next((c for c in json.loads(raw_path.read_text())['cases'] if c['case_id'] == args.raw_fixture_case), None)
+        sample = next((c for c in json.loads(expected_path.read_text())['cases'] if c['case_id'] == args.raw_fixture_case), None)
+        if raw_case is None or sample is None:
+            parser.error('Unknown fixed raw credential case.')
+        raw = raw_case['raw_input_utf8']
+        assert sample['raw_input_missing'] == (raw is None)
+        assert sample['raw_input_sha256'] == (None if raw is None else hashlib.sha256(raw.encode()).hexdigest())
+        raw_flags = ['-fobjc-arc', '-fno-fast-math', '-ffp-contract=off', '-I' + str(codec),
+                     '-isystem', str(simd / 'include')]
     rejected = next(c for c in cases if c['case_id'] == 'extra-argument')
     catalog_path = ROOT / 'packages/healthmd-typescript/tests/fixtures/desktop-direct-catalog-rust-v1.json'
     assert sha(catalog_path) == CATALOG_SHA, 'immutable native catalog changed'
@@ -117,10 +144,13 @@ def main():
     receipt = {'scope': 'Synthetic native-to-TS bootstrap/closed-code conformance only', 'status': 'running',
                'source_before': verify.snapshot(ROOT), 'node_version': '26.13.0',
                'node_binary_sha256': sha(node), 'runtime_sha256': sha(runtime),
-               'fixture_sha256': FIXTURE_SHA, 'fixture_case': args.fixture_case,
+               'fixture_sha256': FIXTURE_SHA, 'fixture_case': args.raw_fixture_case if raw_mode else args.fixture_case,
+               'fixture_mode': 'raw' if raw_mode else 'typed',
                'catalog_sha256': CATALOG_SHA, 'output': str(output), 'checks': [],
                'limitations': ['No real credential/store/principal/signing/upgrade qualification',
-                               'Typed context does not qualify raw JSON/base64/date parsing, sorting or trustedMac/wake persistence',
+                               ('Raw cases test read-only decoding, not full trust mutation/persistence compatibility'
+                                if raw_mode else 'Typed context does not qualify raw JSON/base64/date parsing or trust persistence'),
+                               'Raw fixtures qualify only the recorded read-only cases; multi-source ordering, mutation, helper framing and supervision remain pending',
                                'Dynamic local SDK dependency is not a redistributable release layout',
                                'Two names test bootstrap/data arguments only, not MCP serve compatibility',
                                'Other four release targets, full CLI/help, signal/lifecycle and GA rollback unrun']}
@@ -158,7 +188,28 @@ def main():
             (output / 'macos-trust-reader-test.log').write_bytes(stdout + stderr)
             receipt['checks'].append({'command': [str(reader_binary)], 'exit': code, 'kind': 'injected credential reader regressions'})
             assert code == 0 and not stderr, 'injected credential reader regression failed'
-            command = [str(node), str(ROOT / 'apps/cli/scripts/bundle-typescript-host-conformance.mjs'), str(output), args.fixture_case]
+            if raw_mode:
+                receipt['raw_fixture_sha256'] = RAW_CORPUS_SHA
+                receipt['raw_cli_fixture_sha256'] = RAW_CLI_SHA
+                receipt['simdjson_sdk_sha256'] = {str(p): sha(p) for p in [simd / 'include/simdjson.h', simd / 'lib/libsimdjson_static.a']}
+                codec_sources = [str(codec / f) for f in ['trust-visitor.mm', 'ignored-json.cc', 'rust-number.cc', 'apple-date.cc']]
+                codec_binary = output / 'native-codec-test'
+                command = ['clang++', '-std=c++20', '-Wall', '-Wextra', '-Werror',
+                           '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1', '-I' + str(ROOT / 'apps/cli/tests/typescript-host'),
+                           *raw_flags, *codec_sources, str(codec / 'trust-visitor-test.mm'),
+                           str(ROOT / 'apps/cli/tests/typescript-host/retained-context.cc'),
+                           str(simd / 'lib/libsimdjson_static.a'), '-framework', 'Foundation', '-o', str(codec_binary)]
+                code, stdout, stderr = run(command, ROOT, environment, 120)
+                (output / 'native-codec-compile.log').write_bytes(stdout + stderr)
+                receipt['checks'].append({'command': command, 'exit': code, 'kind': 'native codec compile'})
+                assert code == 0, 'native codec compilation failed'
+                command = [str(codec_binary), str(raw_path), str(codec / 'fixtures/extra-rust-v1.json')]
+                code, stdout, stderr = run(command, ROOT, environment, 60)
+                (output / 'native-codec-test.log').write_bytes(stdout + stderr)
+                receipt['checks'].append({'command': command, 'exit': code, 'kind': '124 actual Rust native codec cases'})
+                assert code == 0 and not stderr, 'native codec regression failed'
+            command = [str(node), str(ROOT / 'apps/cli/scripts/bundle-typescript-host-conformance.mjs'), str(output),
+                       args.raw_fixture_case if raw_mode else args.fixture_case, 'raw' if raw_mode else 'typed']
             code, stdout, stderr = run(command, ROOT, environment, 120)
             (output / 'bundle.log').write_bytes(stdout + stderr)
             receipt['checks'].append({'command': command, 'exit': code, 'kind': 'fixed TypeScript closure'})
@@ -170,6 +221,12 @@ def main():
                        str(ROOT / 'apps/cli/tests/typescript-host/launcher.cc'),
                        str(ROOT / 'apps/cli/tests/typescript-host/retained-context.cc'),
                        str(runtime), str(uv_library), '-o', str(binary)]
+            if raw_mode:
+                command += ['-DHEALTHMD_RAW_FIXTURE=1', *raw_flags,
+                            str(ROOT / 'apps/cli/tests/typescript-host/raw-fixture-port.cc'),
+                            str(ROOT / 'apps/cli/tests/typescript-host/macos-trust-reader.mm'), *codec_sources,
+                            str(simd / 'lib/libsimdjson_static.a'), '-framework', 'Security',
+                            '-framework', 'CoreFoundation', '-framework', 'Foundation']
             code, stdout, stderr = run(command, ROOT, environment, 120)
             (output / 'compile.log').write_bytes(stdout + stderr)
             receipt['checks'].append({'command': command, 'exit': code, 'kind': 'synthetic native launcher'})
@@ -207,7 +264,8 @@ def main():
                 code, stdout, stderr = run([str(executable), *argv], canaries, env, 10)
                 evidence = json.loads(proof.read_text()) if proof.exists() else None
                 passed = (code == exit_code and evidence == {'node_initialized': True, 'native_context_calls': calls,
-                                                             'identity_reads': min(calls, 1), 'trust_reads': calls}
+                                                             'identity_reads': min(calls, 1), 'trust_reads': calls,
+                                                             'native_credential_reads': calls if raw_mode else 0}
                           and not marker.exists() and not (output / 'forbidden-state').exists()
                           and stdout == expected and stderr == expected_stderr)
                 receipt['checks'].append({'kind': name, 'argv': argv, 'exit': code, 'native_proof': evidence,
@@ -219,10 +277,10 @@ def main():
             alias = output / 'healthmd-mcp'
             shutil.copy2(binary, alias)
             for executable in [binary, alias]:
-                check('metadata baseline', executable, ['--json', 'direct', 'devices'], base, 0, 1, sample['stdout_utf8'].encode())
+                check('metadata baseline', executable, ['--json', 'direct', 'devices'], base, sample['exit'], 1, sample['stdout_utf8'].encode(), sample['stderr_utf8'].encode())
                 check('native offline catalog regression', executable, ['--json', 'mcp', 'schema'], base, 0, 0, catalog['stdout_utf8'].encode())
                 for key, value in poison:
-                    check('ignored interpreter environment', executable, ['--json', 'direct', 'devices'], dict(base, **{key: value}), 0, 1, sample['stdout_utf8'].encode())
+                    check('ignored interpreter environment', executable, ['--json', 'direct', 'devices'], dict(base, **{key: value}), sample['exit'], 1, sample['stdout_utf8'].encode(), sample['stderr_utf8'].encode())
                 for injection in injected:
                     check('interpreter prefix remains application data', executable,
                           injection + ['--json', 'direct', 'devices'], base, 2, 0, b'',

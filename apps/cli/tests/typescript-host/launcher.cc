@@ -4,11 +4,15 @@
 #error "Enable only the explicit synthetic host conformance target."
 #endif
 
-// Synthetic conformance host only. No credential, trust, SDK, socket or destination adapter.
+// Synthetic conformance host only. Credential operations use injected memory tables.
+// No real credential store, socket or destination is opened.
 // The coordinator supplies a generated, immutable proof-assets.h at compile time.
 #include <cstddef>
 #include "retained-context.h"
 #include "proof-assets.h"
+#if defined(HEALTHMD_RAW_FIXTURE) && HEALTHMD_RAW_FIXTURE == 1
+#include "raw-fixture-port.h"
+#endif
 
 #include <node.h>
 #include <node_version.h>
@@ -42,6 +46,10 @@ constexpr char kScriptLabel[] = "healthmd-embedded-conformance.cjs";
 struct ProofState {
   bool node_initialized = false;
   std::uint64_t native_context_calls = 0;
+  std::uint64_t native_credential_reads = 0;
+#if defined(HEALTHMD_RAW_FIXTURE) && HEALTHMD_RAW_FIXTURE == 1
+  healthmd_conformance::Uuid fixture_owner{};
+#endif
   std::shared_ptr<healthmd_conformance::MemoryProvider> provider;
   std::unique_ptr<healthmd_conformance::RetainedContext> context;
 };
@@ -121,8 +129,14 @@ void Snapshot(const v8::FunctionCallbackInfo<v8::Value>& args) {
   // This is the only lazy synthetic context entry. Registration is not a context open.
   ++state->native_context_calls;
   if (!state->provider) {
+#if defined(HEALTHMD_RAW_FIXTURE) && HEALTHMD_RAW_FIXTURE == 1
+    const auto identity = healthmd_proof::fixedIdentity();
+    state->fixture_owner = identity.installation_id;
+    state->provider = std::make_shared<healthmd_conformance::MemoryProvider>(identity, std::monostate{});
+#else
     state->provider = std::make_shared<healthmd_conformance::MemoryProvider>(
         healthmd_proof::fixedIdentity(), healthmd_proof::fixedTrust());
+#endif
   }
   healthmd_conformance::SnapshotResult result;
   if (!state->context) {
@@ -131,9 +145,15 @@ void Snapshot(const v8::FunctionCallbackInfo<v8::Value>& args) {
       result = *failure;
     } else {
       state->context = std::move(std::get<std::unique_ptr<healthmd_conformance::RetainedContext>>(opened));
+#if defined(HEALTHMD_RAW_FIXTURE) && HEALTHMD_RAW_FIXTURE == 1
+      state->provider->setTrust(healthmd_conformance::loadRawFixtureTrust(state->fixture_owner, state->native_credential_reads));
+#endif
       result = state->context->snapshot();
     }
   } else {
+#if defined(HEALTHMD_RAW_FIXTURE) && HEALTHMD_RAW_FIXTURE == 1
+    state->provider->setTrust(healthmd_conformance::loadRawFixtureTrust(state->fixture_owner, state->native_credential_reads));
+#endif
     result = state->context->snapshot();
   }
   v8::Local<v8::String> reply;
@@ -223,11 +243,12 @@ bool WriteProof(const ProofState& state) {
   FILE* output = std::fopen(healthmd_proof::kProofFile, "wx");
   if (output == nullptr) return false;
   const int result = std::fprintf(output,
-      "{\"node_initialized\":%s,\"native_context_calls\":%llu,\"identity_reads\":%llu,\"trust_reads\":%llu}\n",
+      "{\"node_initialized\":%s,\"native_context_calls\":%llu,\"identity_reads\":%llu,\"trust_reads\":%llu,\"native_credential_reads\":%llu}\n",
       state.node_initialized ? "true" : "false",
       static_cast<unsigned long long>(state.native_context_calls),
       static_cast<unsigned long long>(state.provider ? state.provider->identityReads() : 0),
-      static_cast<unsigned long long>(state.provider ? state.provider->trustReads() : 0));
+      static_cast<unsigned long long>(state.provider ? state.provider->trustReads() : 0),
+      static_cast<unsigned long long>(state.native_credential_reads));
   const bool okay = result >= 0 && std::fflush(output) == 0;
   const bool closed = std::fclose(output) == 0;
   return okay && closed;

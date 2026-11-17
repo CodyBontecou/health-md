@@ -1,0 +1,25 @@
+{
+  "scope": "Synthetic GET-only native credential decoder; no mutation/persistence/real-store/upgrade qualification",
+  "baseline": "7aa387fab1e87bd63497908d37317126cbb7d142",
+  "qualified_input_corpus_sha256": {
+    "native-raw-trust-rust-v2.json": "ac4d43c30308dc756f54901e48344ab68b8b670e858f8d8f288a2f4927298fe7",
+    "extra-rust-v1.json": "dbfc3cbe556734921c35e65e89aad2035dcc09f1fbacde05dc9bda66ae52a664"
+  },
+  "algorithm_sources": {
+    "ignored_values": "serde_json1.0.151 src/de.rs1102-1280 andsrc/read.rs598-620,1025-1050; MIT sourceadapted",
+    "numbers": "serde_json1.0.151 defaultnon-float_roundtrip src/de.rs; sourceadaptedMIT binary64algorithm",
+    "dates": "healthmd-protocol encoding.rs7aa387fab checkedAppleReferenceDate +Chrono0.4.45 prolepticGregorian/SecondsFormatSecs",
+    "models": "healthmd-client trust.rs +uuid1.24/base640.22.1; orderedvisitorStrictKnown/SourceMatchedUnknown"
+  },
+  "native_dependency": {
+    "name": "simdjson",
+    "version": "5.0.6",
+    "source_url": "https://github.com/simdjson/simdjson/archive/refs/tags/v5.0.6.tar.gz",
+    "source_sha256": "a2535137f8da93c0a61a6eeb47e96e502e16db89223b64f76b4041d595f797d7",
+    "qualification": "LocalSDKprototype only; signed distribution and other platforms pending"
+  },
+  "source_provenance": "Native-only UTF8/model decode; Foundation NSData base64 with canonical re-encode; no ambient JSON DOM/numeric substitution/no raw credential into V8",
+  "limits": "Read-only model parses legacyMac/wake but is not a complete mutation serialization model. Multiple-source Unicode ordering remains separately gated.",
+  "qualified_cli_stdout_fixture_sha256": "2ce5202e2072ed5c8ae1e10ecc34379c7066f06112301fa086b0e998b428a02e",
+  "cli_writer": "Actual main.rs write_json_stdout copied verbatim; 34 success values formatted twice with serde_json::to_writer_pretty +LF+flush; 43 failure bytes reused from immutable native22 captures. Neither TS nor Python generates byte expectations."
+}
