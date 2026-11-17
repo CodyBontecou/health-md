@@ -12,6 +12,7 @@ import { openAgentDataAllCommonRecordsCursor } from '../operations/agent-data-re
 import { copyRecordsQuery } from '../operations/internal/records.js';
 import { openAgentDataRecords } from '../operations/agent-data-records.js';
 import type { NativeAgentDataRecordsPort } from '../operations/agent-data-records.types.js';
+import { openAgentDataRecordReadCursor } from '../operations/agent-data-record-read-cursor.js';
 import { openAgentDataRecordRead } from '../operations/agent-data-record-read.js';
 import type { NativeValueSha256Port } from '../operations/agent-data-record-read.types.js';
 import { openAgentDataCatalogCursor } from '../operations/agent-data-cursor.js';
@@ -108,6 +109,14 @@ export async function openAgentDataAllCommonRecordsCursorConformance(
     if (scope.metrics !== null || scope.sources !== null || scope.dates !== null || scope.times !== null || scope.levels.length !== 1 || scope.levels[0] !== 'common') throw new AgentDataConformanceScope();
     return context.records({ maxItems: page.maxItems, maxBytes: page.maxBytes, cursor });
   }, true);
+  return { handle: session.handle, close: () => context.close() };
+}
+export async function openAgentDataRecordReadCursorConformance(
+  port: NativeAgentDataRecordsPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort, productVersion: string,
+): Promise<AgentDataCatalogConformanceSession> {
+  const context = await openAgentDataRecordReadCursor(port, sha256, mac);
+  const session = createSession(productVersion, 'record_read', (page, query, cursor) => context.recordRead(
+    { maxItems: page.maxItems, maxBytes: page.maxBytes, cursor }, string(field(query, 'record_id')) ?? ''), true);
   return { handle: session.handle, close: () => context.close() };
 }
 function createSession(productVersion: string, operation: 'catalog' | 'records' | 'record_read' | 'artifacts' | 'artifact_read',

@@ -15,6 +15,7 @@
     "./operations/agent-data-catalog": { "types": "./dist/operations/agent-data-catalog.d.ts", "default": "./dist/operations/agent-data-catalog.js" },
     "./operations/agent-data-records-cursor": { "types": "./dist/operations/agent-data-records-cursor.d.ts", "default": "./dist/operations/agent-data-records-cursor.js" },
     "./operations/agent-data-records": { "types": "./dist/operations/agent-data-records.d.ts", "default": "./dist/operations/agent-data-records.js" },
+    "./operations/agent-data-record-read-cursor": { "types": "./dist/operations/agent-data-record-read-cursor.d.ts", "default": "./dist/operations/agent-data-record-read-cursor.js" },
     "./operations/agent-data-record-read": { "types": "./dist/operations/agent-data-record-read.d.ts", "default": "./dist/operations/agent-data-record-read.js" },
     "./operations/agent-data-artifacts": { "types": "./dist/operations/agent-data-artifacts.d.ts", "default": "./dist/operations/agent-data-artifacts.js" },
     "./desktop/agent-data-catalog-conformance": { "types": "./dist/desktop/agent-data-catalog-conformance.d.ts", "default": "./dist/desktop/agent-data-catalog-conformance.js" },
