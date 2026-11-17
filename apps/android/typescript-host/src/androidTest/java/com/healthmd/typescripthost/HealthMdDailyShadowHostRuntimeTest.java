@@ -417,6 +417,43 @@ public final class HealthMdDailyShadowHostRuntimeTest {
         }
     }
 
+    /** APPEND is a separate synthetic permission gate; no destination is opened or written. */
+    @Test public void packagedHermesAppendMatchesBothNativeCapturedFourFormatPlans() throws Exception {
+        isolatedContext();
+        Context testContext = InstrumentationRegistry.getInstrumentation().getContext();
+        byte[] fixture;
+        try (InputStream input = testContext.getAssets().open("android-frozen-direct-append-native-capture-v1.json");
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[8192]; int count;
+            while ((count = input.read(chunk)) != -1) {
+                assertTrue("bounded public APPEND fixture", output.size() + count <= 1048576);
+                output.write(chunk, 0, count);
+            }
+            fixture = output.toByteArray();
+        }
+        assertEquals(48433, fixture.length);
+        assertEquals("e3876f139b5eee0ae761616225b7fb2704ccc99732a169f914fc1271452af98f", sha256(fixture));
+        JSONObject corpus = new JSONObject(new String(fixture, StandardCharsets.UTF_8));
+        assertEquals("healthmd.migration_android_frozen_direct_append_native_capture", corpus.getString("schema"));
+        assertEquals(1, corpus.getInt("schema_version"));
+        JSONArray cases = corpus.getJSONArray("cases");
+        assertEquals(2, cases.length());
+        for (int i = 0; i < cases.length(); i++) {
+            JSONObject sample = cases.getJSONObject(i);
+            assertEquals(i == 0 ? "steps-only" : "steps-body-bmi", sample.getString("id"));
+            assertEquals(1, sample.getInt("capture_count"));
+            assertEquals(1, sample.getJSONObject("native_append_corroboration").getInt("capture_calls"));
+            JSONObject configuration = new JSONObject(sample.getString("render_configuration_utf8"));
+            assertEquals("append", configuration.getString("write_mode"));
+            JSONObject plan = new JSONObject(sample.getString("artifact_plan_utf8"));
+            JSONArray items = plan.getJSONArray("items");
+            assertEquals(4, items.length());
+            for (int j = 0; j < items.length(); j++) assertEquals("append", items.getJSONObject(j).getString("write_mode"));
+            assertPlanScenario(sample, "render_configuration_utf8", "render_batches_utf8", "artifact_plan_utf8", 4,
+                    "direct.append", "android_frozen_v4_daily_append_shadow");
+        }
+    }
+
     /** Uses this isolated session's own semantic output and compares every bounded artifact byte. */
     private static void assertApiScenario(JSONObject input, String configurationKey, String batchesKey,
             String planKey, int expectedCount, String inputClass) throws Exception {
@@ -424,8 +461,18 @@ public final class HealthMdDailyShadowHostRuntimeTest {
                 || inputClass.equals("candidate.native_api_units.v1") || inputClass.equals("derived.combined_five")
                 || inputClass.equals("failure.no_health_data") || inputClass.equals("mixed.adjacent_no_health_data")
                 || inputClass.equals("two_success.native_api_units.v1"));
+        assertPlanScenario(input, configurationKey, batchesKey, planKey, expectedCount, inputClass,
+                "android_frozen_v4_api_v1_shadow");
+    }
+
+    /** Exact readout is shared; the old API wrapper keeps its original closed provenance allowlist. */
+    private static void assertPlanScenario(JSONObject input, String configurationKey, String batchesKey,
+            String planKey, int expectedCount, String inputClass, String operation) throws Exception {
+        assertTrue("fixed operation and provenance", (operation.equals("android_frozen_v4_daily_append_shadow")
+                && inputClass.equals("direct.append")) || (operation.equals("android_frozen_v4_api_v1_shadow")
+                && !inputClass.equals("direct.append")));
         try (HealthMdDailyShadowHost host = new HealthMdDailyShadowHost(isolatedContext())) {
-            execute(host, control("open").put("operation", "android_frozen_v4_api_v1_shadow"), "");
+            execute(host, control("open").put("operation", operation), "");
             upload(host, "semantic_configuration", 0, input.getString("semantic_configuration_utf8"));
             JSONArray batches = input.getJSONArray("semantic_batches_utf8");
             for (int i = 0; i < batches.length(); i++) upload(host, "semantic_batch", i, batches.getString(i));
