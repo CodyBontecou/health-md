@@ -1,0 +1,42 @@
+{
+  "schema": "healthmd.migration.normal_cursor_input_templates",
+  "schema_version": 1,
+  "initialize_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n",
+  "ack_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n",
+  "first_request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":null}}}}\n",
+  "second_request_template": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/call",
+    "params": {
+      "name": "healthmd_data_catalog",
+      "arguments": {
+        "page": {
+          "max_items": 4,
+          "max_bytes": 262144,
+          "cursor": "<EXACT_OBSERVED_FIRST_CURSOR>"
+        }
+      }
+    }
+  },
+  "cold_request_template": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "tools/call",
+    "params": {
+      "name": "healthmd_data_catalog",
+      "arguments": {
+        "page": {
+          "max_items": 4,
+          "max_bytes": 262144,
+          "cursor": "<EXACT_OBSERVED_FIRST_CURSOR>"
+        }
+      }
+    }
+  },
+  "dependent_rule": "Replace placeholder only with exact ACTUAL Rust returned cursor; persist complete dependent request bytes BEFORE invocation/send. No expected output generated.",
+  "warm_processes": 2,
+  "cold_processes": 2,
+  "readonly_database": "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/fixture/databases/store.sqlite",
+  "full_grant": "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/fixture/grants/full.json"
+}

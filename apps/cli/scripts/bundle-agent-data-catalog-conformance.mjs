@@ -11,6 +11,7 @@ const out = resolve(process.argv[2]), caseId = process.argv[3], operation = proc
 const failureCase = process.argv[5] ?? null;
 if (failureCase !== null && (operation !== 'records' || caseId !== 'steps-only' || !['payload-byte-flip', 'indexed-byte-count-plus-one', 'missing-json-pointer'].includes(failureCase))) throw Error('Unknown fixed records failure');
 const corpora = {
+ 'catalog-cursor-normal': ['catalog-cursor-rust-v1.json', '4af163f264d609beb703c9b432e08e61a7d93cf57f6d537be456ae57ff66996c'],
  'catalog-cursor-controls': ['catalog-cursor-controls-rust-v1.json', 'c443571f9aff6a14d43347da13fd7009f3792e45eca930bd5fc673e70aa62f3a'],
  'catalog-cursor': ['catalog-cursor-rust-v1.json', '4af163f264d609beb703c9b432e08e61a7d93cf57f6d537be456ae57ff66996c'],
  catalog: ['catalog-rust-v1.json', '3484a2288609ed7987c48fa7b1db6052c7e481d2e9cf9b117784a53bc6fe64ac'],
@@ -31,7 +32,8 @@ const corpusBytes = readFileSync(join(fixtureRoot, corpora[operation][0]));
 const digest = value => createHash('sha256').update(value).digest('hex');
 if (digest(corpusBytes) !== corpora[operation][1]) throw Error('Immutable corpus changed');
 const cursorControls = operation === 'catalog-cursor-controls';
-const cursorProfile = operation === 'catalog-cursor' || cursorControls;
+const normalCursor = operation === 'catalog-cursor-normal';
+const cursorProfile = operation === 'catalog-cursor' || cursorControls || normalCursor;
 const corpus = JSON.parse(corpusBytes);
 const row = cursorControls ? (caseId === 'catalog-cursor-controls-44' ? corpus.actual : undefined) : cursorProfile ? (corpus.case_id === caseId ? corpus.actual : undefined) : corpus.cases.find(c => c.case_id === caseId);
 if (!row) throw Error('Unknown fixed case');
@@ -118,12 +120,14 @@ ${operation === 'record-read-probe' ? `
  const hashBaseline=native.stats();
  const session=await modules["desktop/agent-data-catalog-conformance.js"].${cursorProfile ? 'openAgentDataCatalogCursorConformance' : artifactProfile ? artifactRead ? 'openAgentDataArtifactReadConformance' : 'openAgentDataArtifactsConformance' : recordRead ? 'openAgentDataRecordReadConformance' : operation !== 'catalog' ? 'openAgentDataRecordsConformance' : 'openAgentDataCatalogConformance'}(native,${cursorProfile ? 'native.sha256,native.cursorMac,' : recordRead ? 'native.sha256,' : ''}${JSON.stringify(version)});
  let pending=Buffer.alloc(0);
+${normalCursor ? ' let toolCalls=0;' : ''}
  for await(const chunk of process.stdin){
   pending=Buffer.concat([pending,chunk]);
   let end;
   while((end=pending.indexOf(10))!==-1){
    const frame=pending.subarray(0,end);pending=pending.subarray(end+1);
    if(frame.length>1048576)throw Error("private frame bound");
+${normalCursor ? '   if(JSON.parse(frame.toString("utf8")).method==="tools/call")toolCalls++;' : ''}
    const reply=await session.handle(frame);
    if(reply!==undefined)await new Promise((resolve,reject)=>process.stdout.write(Buffer.concat([reply,Buffer.from("\\n")]),error=>error?reject(error):resolve()));
   }
@@ -132,10 +136,10 @@ ${operation === 'record-read-probe' ? `
  if(pending.length!==0)throw Error("private framing scope");
  if(session.close)await session.close();
  const stats=native.stats();
-${cursorProfile ? `if(stats.cursorCreates!==1||stats.cursorSigns!==${cursorControls ? 0 : 1}||stats.cursorVerifies!==${cursorControls ? 34 : 1}||stats.cursorCloses!==1||stats.cursorLive!==0||stats.cursorRandomFills!==0||stats.cursorSignedBytes!=="${cursorControls ? 0 : 195}"||stats.cursorVerifiedBytes!=="${cursorControls ? 6157 : 195}")throw Error("native cursor traversal proof failed");` : ''}
- if(stats.grantReads!==1||stats.databaseOpens!==1||stats.snapshotCalls!==${cursorControls ? 45 : cursorProfile ? 3 : 2}||stats.metadataLoads!==${cursorControls ? 45 : cursorProfile ? 3 : 2})throw Error("native traversal proof failed");
+${normalCursor ? `if((toolCalls!==1&&toolCalls!==2)||stats.cursorCreates!==1||stats.cursorSigns!==(toolCalls===2?1:0)||stats.cursorVerifies!==1||stats.cursorCloses!==1||stats.cursorLive!==0||stats.cursorRandomFills!==1||stats.cursorSignedBytes!==(toolCalls===2?"195":"0")||stats.cursorVerifiedBytes!=="195")throw Error("native normal cursor traversal proof failed");` : cursorProfile ? `if(stats.cursorCreates!==1||stats.cursorSigns!==${cursorControls ? 0 : 1}||stats.cursorVerifies!==${cursorControls ? 34 : 1}||stats.cursorCloses!==1||stats.cursorLive!==0||stats.cursorRandomFills!==0||stats.cursorSignedBytes!=="${cursorControls ? 0 : 195}"||stats.cursorVerifiedBytes!=="${cursorControls ? 6157 : 195}")throw Error("native cursor traversal proof failed");` : ''}
+ if(stats.grantReads!==1||stats.databaseOpens!==1||stats.snapshotCalls!==${normalCursor ? "(1 + toolCalls)" : cursorControls ? 45 : cursorProfile ? 3 : 2}||stats.metadataLoads!==${normalCursor ? "(1 + toolCalls)" : cursorControls ? 45 : cursorProfile ? 3 : 2})throw Error("native traversal proof failed");
 ${operation !== 'catalog' && !cursorProfile ? `if(stats.payloadReadAttempts!==${attempts}||stats.verifiedPayloadReads!==${reads}||stats.verifiedPayloadBytes!==${verifiedBytes})throw Error("native payload traversal proof failed");` : 'if(stats.payloadReadAttempts!==0||stats.verifiedPayloadReads!==0||stats.verifiedPayloadBytes!==0)throw Error("metadata unexpectedly read payload");'}
-if(stats.hashCreates-hashBaseline.hashCreates!==${hashExpected}||stats.hashUpdates-hashBaseline.hashUpdates!==${hashExpected}||stats.hashFinishes-hashBaseline.hashFinishes!==${hashExpected}||stats.hashDiscards-hashBaseline.hashDiscards!==0||stats.hashLive!==0||BigInt(stats.hashUpdatedBytes)-BigInt(hashBaseline.hashUpdatedBytes)!==${hashBytes}n)throw Error("native canonical-value hash traversal proof failed");
+if(stats.hashCreates-hashBaseline.hashCreates!==${normalCursor ? "toolCalls" : hashExpected}||stats.hashUpdates-hashBaseline.hashUpdates!==${normalCursor ? "toolCalls" : hashExpected}||stats.hashFinishes-hashBaseline.hashFinishes!==${normalCursor ? "toolCalls" : hashExpected}||stats.hashDiscards-hashBaseline.hashDiscards!==0||stats.hashLive!==0||BigInt(stats.hashUpdatedBytes)-BigInt(hashBaseline.hashUpdatedBytes)!==${normalCursor ? "BigInt(toolCalls)*144n" : hashBytes+"n"})throw Error("native canonical-value hash traversal proof failed");
 })().catch(failure=>{
  const kind=modules["operations/agent-data-catalog.js"].AgentDataCatalogFailure;
  const message=failure instanceof kind && failure.phase==="open" ? "healthmd: "+failure.message : "healthmd: synthetic catalog qualification failed";
@@ -164,5 +168,5 @@ const header = '#pragma once\n#include <string_view>\ninline constexpr std::stri
 mkdirSync(join(out, 'include'));
 writeFileSync(join(out, 'include/agent-data-catalog-bundle.h'), header);
 writeFileSync(join(out, 'closed-program.cjs'), bootstrap);
-writeFileSync(join(out, 'bundle-receipt.json'), JSON.stringify({ case_id: caseId, operation, failure_case: failureCase, traversal: { attempts, reads, verifiedBytes, hashExpected, hashBytes }, tarball_sha256: sha(readFileSync(tarball)), installed_entry: entry, product_version: version, module_ids: [...modules.keys()], bootstrap_sha256: sha(bootstrap), header_sha256: sha(header), database_sha256: sha(db), grant_sha256: sha(grantJson) }, null, 2) + '\n');
+writeFileSync(join(out, 'bundle-receipt.json'), JSON.stringify({ case_id: caseId, operation, failure_case: failureCase, traversal: { attempts, reads, verifiedBytes, hashExpected: normalCursor ? null : hashExpected, hashBytes: normalCursor ? null : hashBytes, normal_lifecycle: normalCursor ? { query_counts: [1, 2], hash_bytes_per_query: 144, random_fills: 1, verify_bytes: 195, warm_sign_bytes: 195, cold_sign_bytes: 0 } : undefined }, tarball_sha256: sha(readFileSync(tarball)), installed_entry: entry, product_version: version, module_ids: [...modules.keys()], bootstrap_sha256: sha(bootstrap), header_sha256: sha(header), database_sha256: sha(db), grant_sha256: sha(grantJson) }, null, 2) + '\n');
 console.log('Prepared installed Agent Data closure:', modules.size, 'modules');
