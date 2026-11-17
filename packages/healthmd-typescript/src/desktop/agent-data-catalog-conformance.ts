@@ -1,0 +1,130 @@
+/** Private compiled-host qualification profile. Ordinary CLI serving stays incumbent.
+ * This profile admits catalog single-page/no-UI calls; other tools, UI, all_pages
+ * and cursor crypto require their own integration gates before product serving.
+ */
+import { losslessJson } from '../encoding/json.js';
+import { exactScalars } from '../encoding/numbers.js';
+import { encodeUtf8, decodeUtf8 } from '../encoding/utf8.js';
+import type { JsonValue } from '../encoding/types.js';
+import { openAgentDataCatalog, AgentDataCatalogFailure } from '../operations/agent-data-catalog.js';
+import type { NativeAgentDataCatalogPort } from '../operations/agent-data-catalog.types.js';
+const pause = async (): Promise<void> => {};
+const nil: JsonValue = { kind: 'null' };
+const text = (value: string): JsonValue => ({ kind: 'string', value });
+const number = (value: number): JsonValue => ({ kind: 'number', lexeme: String(value) });
+const object = (values: Record<string, JsonValue>): JsonValue => ({
+  kind: 'object', entries: Object.entries(values).map(([key, value]) => ({ key, value })),
+});
+function field(value: JsonValue, name: string): JsonValue | undefined {
+  if (value.kind !== 'object') return undefined;
+  for (let at = value.entries.length - 1; at >= 0; --at) if (value.entries[at]!.key === name) return value.entries[at]!.value;
+  return undefined;
+}
+function keys(value: JsonValue, allowed: readonly string[]): boolean {
+  return value.kind === 'object' && value.entries.every(entry => allowed.includes(entry.key));
+}
+function string(value: JsonValue | undefined): string | undefined { return value?.kind === 'string' ? value.value : undefined; }
+async function bytes(value: JsonValue): Promise<Uint8Array> {
+  const chunks: Uint8Array[] = []; let length = 0;
+  await losslessJson.writeCanonical(value, { async write(chunk) { chunks.push(chunk); length += chunk.length; } }, pause);
+  const result = new Uint8Array(length); let at = 0;
+  for (const chunk of chunks) { result.set(chunk, at); at += chunk.length; }
+  return result;
+}
+async function jsonText(value: JsonValue): Promise<string> {
+  const result = decodeUtf8(await bytes(value));
+  if (result === undefined) throw Error('invalid_native_catalog_json');
+  return result;
+}
+function integer(value: JsonValue | undefined, max: bigint): number | undefined {
+  if (value?.kind !== 'number') return undefined;
+  const parsed = exactScalars.parseSerdeNumber(value.lexeme);
+  if (!parsed || parsed.representation === 'binary64') return undefined;
+  const n = exactScalars.parseU64(parsed.decimal);
+  return n !== undefined && n >= 1n && n <= max ? Number(n) : undefined;
+}
+export class AgentDataConformanceScope extends Error {
+  constructor() { super('agent_data_conformance_scope_not_qualified'); }
+}
+const instructions = 'Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.';
+const protocols = ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'];
+export interface AgentDataCatalogConformanceSession { handle(frame: Uint8Array): Promise<Uint8Array | undefined>; }
+/** Uses the real shared grant/catalog operation; never accepts prefiltered results. */
+export async function openAgentDataCatalogConformance(
+  port: NativeAgentDataCatalogPort, productVersion: string,
+): Promise<AgentDataCatalogConformanceSession> {
+  const context = await openAgentDataCatalog(port); // Eager configured store admission before initialize.
+  const used = new Set<string>();
+  return {
+    async handle(frame) {
+      const parsed = await losslessJson.parse(frame, { maximumBytes: 1048576, yieldToHost: pause });
+      const error = (id: JsonValue, code: number, message: string) => bytes(object({ id, jsonrpc: text('2.0'), error: object({ code: number(code), message: text(message) }) }));
+      const success = (id: JsonValue, result: JsonValue) => bytes(object({ id, jsonrpc: text('2.0'), result }));
+      if (!parsed.ok) return error(nil, -32700, 'Parse error');
+      const request = parsed.value;
+      if (request.kind !== 'object' || string(field(request, 'jsonrpc')) !== '2.0') return error(nil, -32600, 'Invalid request');
+      const id = field(request, 'id'); const method = string(field(request, 'method'));
+      if (method === undefined) return error(id ?? nil, -32600, 'Invalid request');
+      if (id === undefined) return undefined;
+      let validId = id.kind === 'string' && (encodeUtf8(id.value)?.length ?? Infinity) <= 128;
+      if (id.kind === 'number') {
+        const value = exactScalars.parseSerdeNumber(id.lexeme);
+        validId = value !== undefined && value.representation !== 'binary64' && exactScalars.parseI64(value.decimal) !== undefined;
+      }
+      const key = await jsonText(id);
+      if (!validId || (encodeUtf8(key)?.length ?? Infinity) > 128) return error(id, -32600, 'Invalid request');
+      if (used.has(key)) return error(id, -32600, 'Duplicate request identifier');
+      if (used.size >= 16384) return error(id, -32001, 'Session request limit exceeded');
+      used.add(key);
+      const params = field(request, 'params') ?? object({});
+      if (method === 'initialize') {
+        const protocol = string(field(params, 'protocolVersion'));
+        if (protocol === undefined || !protocols.includes(protocol)) return error(id, -32602, 'Unsupported MCP protocol version');
+        const extensions = field(field(params, 'capabilities') ?? nil, 'extensions');
+        const mimeTypes = field(field(extensions ?? nil, 'io.modelcontextprotocol/ui') ?? nil, 'mimeTypes');
+        if (mimeTypes?.kind === 'array' && mimeTypes.items.some(value => string(value) === 'text/html;profile=mcp-app')) throw new AgentDataConformanceScope();
+        return success(id, object({ protocolVersion: text(protocol),
+          capabilities: object({ tools: object({ listChanged: { kind: 'boolean', value: false } }) }),
+          serverInfo: object({ name: text('healthmd-mcp'), version: text(productVersion) }), instructions: text(instructions) }));
+      }
+      if (method === 'ping') return success(id, object({}));
+      if (method === 'tools/list' || method.startsWith('resources/')) throw new AgentDataConformanceScope();
+      if (method !== 'tools/call') return error(id, -32601, 'Method not found');
+      const name = string(field(params, 'name')) ?? '';
+      if (['healthmd_data_records', 'healthmd_data_record_read', 'healthmd_data_artifacts', 'healthmd_data_artifact_read'].includes(name)) throw new AgentDataConformanceScope();
+      if (name !== 'healthmd_data_catalog') return error(id, -32602, 'Unknown tool');
+      const args = field(params, 'arguments') ?? object({});
+      if (!keys(args, ['page', 'all_pages'])) return error(id, -32602, 'Invalid tool arguments');
+      const all = field(args, 'all_pages');
+      if (all !== undefined && all.kind !== 'boolean') return error(id, -32602, 'Invalid tool arguments');
+      if (all?.kind === 'boolean' && all.value) throw new AgentDataConformanceScope();
+      let maxItems = 250, maxBytes = 262144;
+      const page = field(args, 'page');
+      if (page !== undefined) {
+        if (!keys(page, ['max_items', 'max_bytes', 'cursor'])) return error(id, -32602, 'Invalid tool arguments');
+        const items = integer(field(page, 'max_items'), 1000n), size = integer(field(page, 'max_bytes'), 1048576n);
+        if (items === undefined || size === undefined) return error(id, -32602, 'Invalid tool arguments');
+        maxItems = items; maxBytes = size;
+        const cursor = field(page, 'cursor');
+        if (cursor !== undefined && cursor.kind !== 'null') {
+          if (cursor.kind !== 'string' || (encodeUtf8(cursor.value)?.length ?? Infinity) > 8192) return error(id, -32602, 'Invalid tool arguments');
+          throw new AgentDataConformanceScope();
+        }
+      }
+      try {
+        const result = await context.catalog({ maxItems, maxBytes, offset: 0n });
+        if (result.nextOffset !== null) throw new AgentDataConformanceScope();
+        const payload = object({ schema: text('healthmd.agent_query_response'), schema_version: number(1),
+          operation: text('catalog'), items: { kind: 'array', items: result.items }, next_cursor: nil,
+          receipt: object({ index_revision: text(result.indexRevision), policy_enforced: { kind: 'boolean', value: true },
+            returned_items: number(result.items.length), source_kind: text('database') }) });
+        return success(id, object({ content: { kind: 'array', items: [object({ type: text('text'), text: text(await jsonText(payload)) })] }, isError: { kind: 'boolean', value: false } }));
+      } catch (failure) {
+        if (!(failure instanceof AgentDataCatalogFailure)) throw failure;
+        if (failure.code === 'query_arguments') return error(id, -32602, 'Invalid tool arguments');
+        const payload = object({ error: text(failure.code), message: text(failure.message) });
+        return success(id, object({ content: { kind: 'array', items: [object({ type: text('text'), text: text(await jsonText(payload)) })] }, isError: { kind: 'boolean', value: true } }));
+      }
+    },
+  };
+}

@@ -1,0 +1,167 @@
+{
+  "binary_sha256": "c203eeb221043b14a74f5ac977ac28c3332568300d9a9cd30cd76ececde21381",
+  "input_sha256": "a3883815aea16a0855b61827023800e2a84e79ccd5ae64e9a5f440b6ca34ff83",
+  "cases": [
+    {
+      "case_id": "duplicates",
+      "grantJson": "{\"bulk_download\":true,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\",\"lossless\"],\"metrics\":{\"type\":\"all_available\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}",
+      "records": [
+        {
+          "metricIdsJson": "[\"z\",\"z\"]",
+          "sourceId": "healthmd.health_data",
+          "detailLevel": "common",
+          "ownerDate": "2026-03-16",
+          "startTime": null,
+          "endTime": null
+        }
+      ],
+      "db_sha256": "acd114ab11c5ecdb0a327548914dc656a40c09f770220a0d90a7ded6856c0caa",
+      "expected_inner_utf8": "{\"items\":[{\"coverage\":{\"first_owner_date\":\"2026-03-16\",\"first_time\":null,\"last_owner_date\":\"2026-03-16\",\"last_time\":null},\"detail_level\":\"common\",\"metric_id\":\"z\",\"record_count\":2,\"source_id\":\"healthmd.health_data\",\"type\":\"metric\"}],\"next_cursor\":null,\"operation\":\"catalog\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":1,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+      "stdout_sha256": "f60f5d43565e3d5078de65ffa3cf3380dc97a05ad3f34363d33a8b7013e9567c"
+    },
+    {
+      "case_id": "invalid-metric-array",
+      "grantJson": "{\"bulk_download\":true,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\",\"lossless\"],\"metrics\":{\"type\":\"all_available\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}",
+      "records": [
+        {
+          "metricIdsJson": "[\"z\",1]",
+          "sourceId": "healthmd.health_data",
+          "detailLevel": "common",
+          "ownerDate": "2026-03-16",
+          "startTime": null,
+          "endTime": null
+        }
+      ],
+      "db_sha256": "ced145306febd1a22e3bbc95c7545b69ff9232a0901014051dc120430417de90",
+      "expected_inner_utf8": "{\"items\":[],\"next_cursor\":null,\"operation\":\"catalog\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":0,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+      "stdout_sha256": "48a2b351af6a51609d265616050d48462ad3d79095bc9e5ddbdcd6e739ec0a48"
+    },
+    {
+      "case_id": "fallback-detail",
+      "grantJson": "{\"bulk_download\":true,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\",\"lossless\"],\"metrics\":{\"type\":\"all_available\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}",
+      "records": [
+        {
+          "metricIdsJson": "[\"z\"]",
+          "sourceId": "healthmd.health_data",
+          "detailLevel": "surprise",
+          "ownerDate": "2026-03-16",
+          "startTime": null,
+          "endTime": null
+        }
+      ],
+      "db_sha256": "506e1a41fea293aff1c64d8a8a27d2cc0dff5a145f5cd8896df835c965f48aef",
+      "expected_inner_utf8": "{\"items\":[{\"coverage\":{\"first_owner_date\":\"2026-03-16\",\"first_time\":null,\"last_owner_date\":\"2026-03-16\",\"last_time\":null},\"detail_level\":\"common\",\"metric_id\":\"z\",\"record_count\":1,\"source_id\":\"healthmd.health_data\",\"type\":\"metric\"}],\"next_cursor\":null,\"operation\":\"catalog\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":1,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+      "stdout_sha256": "50d812d6270ee1c96bb0a7ebe27cda447f2a4ee026dc9f629a1970c9651833e7"
+    },
+    {
+      "case_id": "unicode-order",
+      "grantJson": "{\"bulk_download\":true,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\",\"lossless\"],\"metrics\":{\"type\":\"all_available\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}",
+      "records": [
+        {
+          "metricIdsJson": "[\"\\udbff\\udfff\",\"\\ue000\",\"a\"]",
+          "sourceId": "healthmd.health_data",
+          "detailLevel": "common",
+          "ownerDate": "2026-03-16",
+          "startTime": null,
+          "endTime": null
+        }
+      ],
+      "db_sha256": "bab1a7bcc7d5f65ce8b7dda5a9604ae98e562eff67eaef53eec6e56a5b1bc3c5",
+      "expected_inner_utf8": "{\"items\":[{\"coverage\":{\"first_owner_date\":\"2026-03-16\",\"first_time\":null,\"last_owner_date\":\"2026-03-16\",\"last_time\":null},\"detail_level\":\"common\",\"metric_id\":\"a\",\"record_count\":1,\"source_id\":\"healthmd.health_data\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-16\",\"first_time\":null,\"last_owner_date\":\"2026-03-16\",\"last_time\":null},\"detail_level\":\"common\",\"metric_id\":\"\ue000\",\"record_count\":1,\"source_id\":\"healthmd.health_data\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-16\",\"first_time\":null,\"last_owner_date\":\"2026-03-16\",\"last_time\":null},\"detail_level\":\"common\",\"metric_id\":\"\udbff\udfff\",\"record_count\":1,\"source_id\":\"healthmd.health_data\",\"type\":\"metric\"}],\"next_cursor\":null,\"operation\":\"catalog\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":3,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+      "stdout_sha256": "23f34c18f9946924bb4b6f621b72eb0f88ac45f682154f50c67d8e77a658a287"
+    },
+    {
+      "case_id": "time-start-only",
+      "grantJson": "{\"bulk_download\":true,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\",\"lossless\"],\"metrics\":{\"type\":\"all_available\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"exact\",\"start_inclusive\":\"2026-03-15T11:00:00Z\",\"end_exclusive\":\"2026-03-15T13:00:00Z\"}}",
+      "records": [
+        {
+          "metricIdsJson": "[\"z\"]",
+          "sourceId": "healthmd.health_data",
+          "detailLevel": "common",
+          "ownerDate": "2026-03-16",
+          "startTime": null,
+          "endTime": "2026-03-15T12:00:00Z"
+        }
+      ],
+      "db_sha256": "125ea370d9d7a262fa476f2189ad108781c552dddd7e8030aaaef985f3435a9e",
+      "expected_inner_utf8": "{\"items\":[{\"coverage\":{\"first_owner_date\":\"2026-03-16\",\"first_time\":null,\"last_owner_date\":\"2026-03-16\",\"last_time\":null},\"detail_level\":\"common\",\"metric_id\":\"z\",\"record_count\":1,\"source_id\":\"healthmd.health_data\",\"type\":\"metric\"}],\"next_cursor\":null,\"operation\":\"catalog\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":1,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+      "stdout_sha256": "50d812d6270ee1c96bb0a7ebe27cda447f2a4ee026dc9f629a1970c9651833e7"
+    },
+    {
+      "case_id": "strict-invalid-record-time",
+      "grantJson": "{\"bulk_download\":true,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\",\"lossless\"],\"metrics\":{\"type\":\"all_available\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"exact\",\"start_inclusive\":\"2026-3-15 11:00:00 UTC\",\"end_exclusive\":\"2026-3-15 13:00:00 UTC\"}}",
+      "records": [
+        {
+          "metricIdsJson": "[\"z\"]",
+          "sourceId": "healthmd.health_data",
+          "detailLevel": "common",
+          "ownerDate": "2026-03-16",
+          "startTime": "2026-3-15 12:00:00 UTC",
+          "endTime": null
+        }
+      ],
+      "db_sha256": "e4c76323d80b6b11a8514fc4b107529f92af590ca2a29b4e981ad5ec53732503",
+      "expected_inner_utf8": "{\"items\":[],\"next_cursor\":null,\"operation\":\"catalog\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":0,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+      "stdout_sha256": "48a2b351af6a51609d265616050d48462ad3d79095bc9e5ddbdcd6e739ec0a48"
+    },
+    {
+      "case_id": "all-attributions",
+      "grantJson": "{\"bulk_download\":true,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\",\"lossless\"],\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[\"z\"]},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}",
+      "records": [
+        {
+          "metricIdsJson": "[\"z\",\"denied\"]",
+          "sourceId": "healthmd.health_data",
+          "detailLevel": "common",
+          "ownerDate": "2026-03-16",
+          "startTime": null,
+          "endTime": null
+        }
+      ],
+      "db_sha256": "f52ebe524ce49dd9984bba3e887f9110b74b1094a4a05b2ae0068fefc9dea788",
+      "expected_inner_utf8": "{\"items\":[],\"next_cursor\":null,\"operation\":\"catalog\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":0,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+      "stdout_sha256": "48a2b351af6a51609d265616050d48462ad3d79095bc9e5ddbdcd6e739ec0a48"
+    },
+    {
+      "case_id": "coverage-fractions",
+      "grantJson": "{\"bulk_download\":true,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\",\"lossless\"],\"metrics\":{\"type\":\"all_available\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}",
+      "records": [
+        {
+          "metricIdsJson": "[\"z\"]",
+          "sourceId": "healthmd.health_data",
+          "detailLevel": "common",
+          "ownerDate": "2026-03-16",
+          "startTime": "2026-03-15T12:00:00.123456789Z",
+          "endTime": null
+        },
+        {
+          "metricIdsJson": "[\"z\"]",
+          "sourceId": "healthmd.health_data",
+          "detailLevel": "common",
+          "ownerDate": "2026-03-16",
+          "startTime": "2026-03-15T12:00:01.123000000Z",
+          "endTime": null
+        }
+      ],
+      "db_sha256": "4e6cb597265897861ad7d0145f843d9af7c15a2001e678f7da1c5601a6e7576d",
+      "expected_inner_utf8": "{\"items\":[{\"coverage\":{\"first_owner_date\":\"2026-03-16\",\"first_time\":\"2026-03-15T12:00:00.123456789Z\",\"last_owner_date\":\"2026-03-16\",\"last_time\":\"2026-03-15T12:00:01.123Z\"},\"detail_level\":\"common\",\"metric_id\":\"z\",\"record_count\":2,\"source_id\":\"healthmd.health_data\",\"type\":\"metric\"}],\"next_cursor\":null,\"operation\":\"catalog\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":1,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+      "stdout_sha256": "36db898bdb6d076835b371005974e98cbc2da301d5c7e369455eefb677552f3f"
+    },
+    {
+      "case_id": "reversed-point",
+      "grantJson": "{\"bulk_download\":true,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\",\"lossless\"],\"metrics\":{\"type\":\"all_available\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"exact\",\"start_inclusive\":\"2026-03-15T12:00:00Z\",\"end_exclusive\":\"2026-03-15T12:00:01Z\"}}",
+      "records": [
+        {
+          "metricIdsJson": "[\"z\"]",
+          "sourceId": "healthmd.health_data",
+          "detailLevel": "common",
+          "ownerDate": "2026-03-16",
+          "startTime": "2026-03-15T12:00:00Z",
+          "endTime": "2026-03-15T11:00:00Z"
+        }
+      ],
+      "db_sha256": "4ec28a86ec16aec0212e2a53944b663f61872489eb2b651bfadcce1b8e842c78",
+      "expected_inner_utf8": "{\"items\":[{\"coverage\":{\"first_owner_date\":\"2026-03-16\",\"first_time\":\"2026-03-15T12:00:00Z\",\"last_owner_date\":\"2026-03-16\",\"last_time\":\"2026-03-15T12:00:00Z\"},\"detail_level\":\"common\",\"metric_id\":\"z\",\"record_count\":1,\"source_id\":\"healthmd.health_data\",\"type\":\"metric\"}],\"next_cursor\":null,\"operation\":\"catalog\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":1,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+      "stdout_sha256": "f7fd2d33862b179a37d3ad82c9c44152ea7e9e665e26facac27c7c922ebb5cfe"
+    }
+  ]
+}

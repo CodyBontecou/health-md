@@ -120,6 +120,31 @@ upgrades, other desktop targets, MCP serving, and signal/lifecycle behavior rema
 qualification gates. The installed preview still requires its separately qualified native adapter
 before enabling device listing for ordinary use. This optional check adds no portable CI group.
 
+The separate Agent Data catalog qualifier builds a closed native executable from an installed
+TypeScript tarball and a fixed synthetic SQLite database/grant. It compares complete MCP stdio
+initialize/catalog transcripts against the unchanged Rust CLI, including empty and full grants.
+The native adapter supplies unfiltered record scope metadata; TypeScript validates the grant,
+filters, aggregates coverage, orders items and serializes the result. Expected catalog output
+never enters the adapter. Run each grant separately under the shared native-build queue:
+
+```bash
+python3 apps/cli/scripts/qualify-agent-data-catalog-host.py \
+  --node-prefix /path/to/node-26.13.0 \
+  --libuv-prefix /path/to/libuv \
+  --simdjson-prefix /path/to/simdjson-5.0.6 \
+  --case steps-only
+# Repeat with --case empty and --case full.
+```
+
+This private conformance executable accepts only its compiled database and grant, with one
+single-page catalog request. It checks unchanged store bytes, metadata and directory contents
+after each run. Native counters must show one retained grant read, one database open and two
+metadata snapshots (startup plus catalog). It neither activates `serve-data` in the installed
+preview nor replaces the incumbent's five tools. Other tools, UI, cursors, `all_pages`, general
+stdio lifecycle, arbitrary paths, WAL/concurrent writers, directory/object backings and release
+packaging remain separate gates. SQLite metadata shares pages with stored artifact data; absence
+of a payload-column query does not prove that SQLite physically read no payload bytes.
+
 ## Automated gate
 
 The shared smoke harness requires Python 3.11+ and builds only this CLI workspace. Its default

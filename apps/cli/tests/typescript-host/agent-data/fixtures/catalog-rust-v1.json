@@ -1,0 +1,89 @@
+{
+  "schema": "healthmd.migration.agent_data_catalog_actual_rust",
+  "schema_version": 1,
+  "baseline": "7c7570f7715ee8d640db544eb9dd2768c0c540f6",
+  "source_manifest_sha256": "44b2eeff080435e02c0007c2c6264cb977bd0a05bd1c3ea8ee3f8a64959c703b",
+  "binary_sha256": "c203eeb221043b14a74f5ac977ac28c3332568300d9a9cd30cd76ececde21381",
+  "raw_unfiltered_snapshot_ref": "raw-unfiltered-snapshot.json",
+  "frozen_inventory_ref": "frozen-inputs.json",
+  "cases": [
+    {
+      "case_id": "steps-only",
+      "grant_utf8": "{\"bulk_download\":false,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\"],\"metrics\":{\"metric_ids\":[\"healthmd.health_data#/activity/steps\"],\"type\":\"explicit\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}",
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{}}}\n",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":null,\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":null},\\\"detail_level\\\":\\\"common\\\",\\\"metric_id\\\":\\\"healthmd.health_data#/activity/steps\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.health_data\\\",\\\"type\\\":\\\"metric\\\"}],\\\"next_cursor\\\":null,\\\"operation\\\":\\\"catalog\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":1,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "receipt": {
+        "case": "steps-only",
+        "exact_repeat": true,
+        "stdout_sha256": "d822f8041261008ba3395adb72508077e1679f1633114d33347247427f750e71",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit": 0,
+        "DB_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "grant_sha256": "3a6ae839b723a048b00d5311769426311cc2be8efa10803c09f2b1651d63a467",
+        "raw_snapshot_sha256": "1dc619e4141790da5ca77738de3898cb940f0d93e5f108817db2521e2ad2fc13",
+        "frozen_inventory_sha256": "3b4fb3d40cc4ae6bc5559bb58dd52ef0e36e86926a05c9bb1eba5d460c1a9e6b",
+        "unrun": [
+          "pagination",
+          "other tools/backings",
+          "arbitrary path/WAL/sidecar authority",
+          "OS credentials/network",
+          "packaged TypeScript consumer"
+        ]
+      }
+    },
+    {
+      "case_id": "empty",
+      "grant_utf8": "{\"bulk_download\":false,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\"],\"metrics\":{\"metric_ids\":[\"healthmd.health_data#/activity/not-present-synthetic\"],\"type\":\"explicit\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}",
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{}}}\n",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[],\\\"next_cursor\\\":null,\\\"operation\\\":\\\"catalog\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":0,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "receipt": {
+        "case": "empty",
+        "exact_repeat": true,
+        "stdout_sha256": "48a2b351af6a51609d265616050d48462ad3d79095bc9e5ddbdcd6e739ec0a48",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit": 0,
+        "DB_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "grant_sha256": "f4d4a923d956abedac5d0488b4da5db33ef4057c58f5f41bad4af5cdc196dd1c",
+        "raw_snapshot_sha256": "1dc619e4141790da5ca77738de3898cb940f0d93e5f108817db2521e2ad2fc13",
+        "frozen_inventory_sha256": "3b4fb3d40cc4ae6bc5559bb58dd52ef0e36e86926a05c9bb1eba5d460c1a9e6b",
+        "unrun": [
+          "pagination",
+          "other tools/backings",
+          "arbitrary path/WAL/sidecar authority",
+          "OS credentials/network",
+          "packaged TypeScript consumer"
+        ]
+      }
+    },
+    {
+      "case_id": "full",
+      "grant_utf8": "{\"bulk_download\":true,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\",\"lossless\"],\"metrics\":{\"type\":\"all_available\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}",
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{}}}\n",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":null,\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":null},\\\"detail_level\\\":\\\"common\\\",\\\"metric_id\\\":\\\"healthmd.health_data#/activity/steps\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.health_data\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-16\\\",\\\"first_time\\\":null,\\\"last_owner_date\\\":\\\"2026-03-16\\\",\\\"last_time\\\":null},\\\"detail_level\\\":\\\"common\\\",\\\"metric_id\\\":\\\"healthmd.health_data#/records/0/heart/restingHeartRate\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.health_data\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":null,\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":null},\\\"detail_level\\\":\\\"common\\\",\\\"metric_id\\\":\\\"healthmd.health_data#/sleep/asleep_minutes\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.health_data\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":\\\"2026-03-15T12:00:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":\\\"2026-03-15T12:05:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.healthkit_records#metric:heart_rate_avg\\\",\\\"record_count\\\":2,\\\"source_id\\\":\\\"healthmd.healthkit_records\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":\\\"2026-03-15T12:05:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":\\\"2026-03-15T12:05:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.healthkit_records#metric:heart_rate_min\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.healthkit_records\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-16\\\",\\\"first_time\\\":\\\"2026-03-16T07:00:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-16\\\",\\\"last_time\\\":\\\"2026-03-16T07:00:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.raw-changes#wire:steps\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.raw-changes\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":null,\\\"first_time\\\":null,\\\"last_owner_date\\\":null,\\\"last_time\\\":null},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.raw-snapshot#wire:heart_rate_samples\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.raw-snapshot\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":\\\"2026-03-15T12:00:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":\\\"2026-03-15T12:00:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.raw-snapshot#wire:steps\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.raw-snapshot\\\",\\\"type\\\":\\\"metric\\\"}],\\\"next_cursor\\\":null,\\\"operation\\\":\\\"catalog\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":8,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "receipt": {
+        "case": "full",
+        "exact_repeat": true,
+        "stdout_sha256": "3756b295af40b067bc8975e222355fd542aba239f507ceb2b0c96bfe725eead8",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exit": 0,
+        "DB_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "raw_snapshot_sha256": "1dc619e4141790da5ca77738de3898cb940f0d93e5f108817db2521e2ad2fc13",
+        "frozen_inventory_sha256": "3b4fb3d40cc4ae6bc5559bb58dd52ef0e36e86926a05c9bb1eba5d460c1a9e6b",
+        "unrun": [
+          "pagination",
+          "other tools/backings",
+          "arbitrary path/WAL/sidecar authority",
+          "OS credentials/network",
+          "packaged TypeScript consumer"
+        ]
+      }
+    }
+  ]
+}

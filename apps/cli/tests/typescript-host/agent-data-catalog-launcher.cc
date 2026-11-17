@@ -1,0 +1,260 @@
+// Synthetic fixed closed-DELETE SQLite catalog host only; never product activation.
+// Does not qualify arbitrary paths, WAL, OS stores, signing or credential identity.
+#if !defined(HEALTHMD_SYNTHETIC_HOST_CONFORMANCE) || HEALTHMD_SYNTHETIC_HOST_CONFORMANCE != 1
+#error "Enable only explicit synthetic host conformance."
+#endif
+#include "agent-data-sqlite.h"
+#include "agent-data-catalog-bundle.h"
+#include <node.h>
+#include <node_version.h>
+#include <uv.h>
+#include <v8.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <limits>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+extern char** environ;
+#if NODE_MAJOR_VERSION != 26 || NODE_MINOR_VERSION != 13 || NODE_PATCH_VERSION != 0
+#error "The isolated conformance host requires pinned Node26.13.0 headers/runtime."
+#endif
+namespace {
+constexpr char kUnavailable[]="healthmd closed host unavailable\n";
+constexpr char kScriptLabel[]="healthmd-agent-data-catalog-conformance.cjs";
+using namespace healthmd_conformance;
+struct NativeState {
+ std::unique_ptr<AgentDataSqliteCatalog> store;
+ AgentDataSqliteCatalog& get(){
+  if(!store)store=std::make_unique<AgentDataSqliteCatalog>(std::string(healthmd_agent_data_database_path),std::string(healthmd_agent_data_grant_path));
+  return *store;
+ }
+};
+v8::MaybeLocal<v8::String> Text(v8::Isolate* isolate,const std::string& value){
+ if(value.size()>static_cast<std::size_t>(std::numeric_limits<int>::max()))return {};
+ return v8::String::NewFromUtf8(isolate,value.data(),v8::NewStringType::kNormal,static_cast<int>(value.size()));
+}
+bool Put(v8::Local<v8::Context> context,v8::Local<v8::Object> object,const char* key,v8::Local<v8::Value> value){
+ v8::Local<v8::String> name;
+ return v8::String::NewFromUtf8(v8::Isolate::GetCurrent(),key).ToLocal(&name)&&object->CreateDataProperty(context,name,value).FromMaybe(false);
+}
+bool PutText(v8::Local<v8::Context> c,v8::Local<v8::Object> o,const char* key,const std::string& value){
+ v8::Local<v8::String> text;return Text(v8::Isolate::GetCurrent(),value).ToLocal(&text)&&Put(c,o,key,text);
+}
+bool PutOptional(v8::Local<v8::Context> c,v8::Local<v8::Object> o,const char* key,const std::optional<std::string>& value){
+ return value?PutText(c,o,key,*value):Put(c,o,key,v8::Null(v8::Isolate::GetCurrent()));
+}
+void Throw(v8::Isolate* isolate){isolate->ThrowException(v8::Exception::TypeError(v8::String::NewFromUtf8Literal(isolate,"native catalog unavailable")));}
+NativeState* State(const v8::FunctionCallbackInfo<v8::Value>& args){
+ if(args.Length()!=0||!args.Data()->IsExternal())return nullptr;
+ return static_cast<NativeState*>(args.Data().As<v8::External>()->Value());
+}
+const char* Reason(AgentDataStoreError error){
+ switch(error){
+  case AgentDataStoreError::database_unavailable:return "database_unavailable";
+  case AgentDataStoreError::grant_unavailable:return "grant_unavailable";
+  case AgentDataStoreError::grant_invalid_json:return "grant_invalid_json";
+  case AgentDataStoreError::grant_too_large:return "grant_too_large";
+  case AgentDataStoreError::database_not_healthmd:return "database_not_healthmd";
+  case AgentDataStoreError::database_newer:return "database_newer";
+  case AgentDataStoreError::index_invalid:return "index_invalid";
+ }
+ return "index_invalid";
+}
+bool Failure(v8::Local<v8::Context> c,v8::Local<v8::Object> o,AgentDataStoreError e){return PutText(c,o,"status","failure")&&PutText(c,o,"reason",Reason(e));}
+void LoadGrant(const v8::FunctionCallbackInfo<v8::Value>& args){
+ auto* isolate=args.GetIsolate();
+ try{
+  auto* state=State(args);if(!state){Throw(isolate);return;}
+  const auto result=state->get().loadGrant();const auto context=isolate->GetCurrentContext();auto reply=v8::Object::New(isolate);bool okay;
+  if(const auto* error=std::get_if<AgentDataStoreError>(&result))okay=Failure(context,reply,*error);
+  else okay=PutText(context,reply,"status","success")&&PutText(context,reply,"grantJson",std::get<std::string>(result));
+  if(!okay){Throw(isolate);return;}args.GetReturnValue().Set(reply);
+ }catch(...){Throw(isolate);}
+}
+void LoadSnapshot(const v8::FunctionCallbackInfo<v8::Value>& args){
+ auto* isolate=args.GetIsolate();
+ try{
+  auto* state=State(args);if(!state){Throw(isolate);return;}
+  const auto result=state->get().loadSnapshot();const auto context=isolate->GetCurrentContext();auto reply=v8::Object::New(isolate);
+  if(const auto* error=std::get_if<AgentDataStoreError>(&result)){
+   if(!Failure(context,reply,*error)){Throw(isolate);return;}
+  }else{
+   const auto& snapshot=std::get<AgentDataCatalogSnapshot>(result);
+   if(snapshot.records.size()>static_cast<std::size_t>(std::numeric_limits<int>::max())||
+      !PutText(context,reply,"status","success")||!PutText(context,reply,"schema","healthmd.native_agent_data_catalog_snapshot")||
+      !Put(context,reply,"schemaVersion",v8::Integer::New(isolate,1))||!PutText(context,reply,"backing","database")||!PutText(context,reply,"indexRevision",snapshot.index_revision)){Throw(isolate);return;}
+   auto rows=v8::Array::New(isolate,static_cast<int>(snapshot.records.size()));
+   for(std::size_t at=0;at<snapshot.records.size();++at){const auto& row=snapshot.records[at];auto item=v8::Object::New(isolate);
+    if(!PutText(context,item,"metricIdsJson",row.metric_ids_json)||!PutText(context,item,"sourceId",row.source_id)||!PutText(context,item,"detailLevel",row.detail_level)||
+       !PutOptional(context,item,"ownerDate",row.owner_date)||!PutOptional(context,item,"startTime",row.start_time)||!PutOptional(context,item,"endTime",row.end_time)||
+       !rows->CreateDataProperty(context,static_cast<std::uint32_t>(at),item).FromMaybe(false)){Throw(isolate);return;}
+   }
+   if(!Put(context,reply,"records",rows)){Throw(isolate);return;}
+  }
+  args.GetReturnValue().Set(reply);
+ }catch(...){Throw(isolate);}
+}
+void Stats(const v8::FunctionCallbackInfo<v8::Value>& args){
+ auto* isolate=args.GetIsolate();
+ try{
+  auto* state=State(args);if(!state){Throw(isolate);return;}
+  const auto stats=state->store?state->store->stats():AgentDataStoreStats{};
+  auto reply=v8::Object::New(isolate);const auto c=isolate->GetCurrentContext();
+  const char* names[]={"grantReads","databaseOpens","snapshotCalls","metadataLoads"};
+  const std::uint64_t values[]={stats.grant_reads,stats.database_opens,stats.snapshot_calls,stats.metadata_loads};
+  for(unsigned i=0;i<4;++i){if(values[i]>9007199254740991ULL||!Put(c,reply,names[i],v8::Number::New(isolate,static_cast<double>(values[i])))){Throw(isolate);return;}}
+  args.GetReturnValue().Set(reply);
+ }catch(...){Throw(isolate);}
+}
+bool InstallNative(v8::Local<v8::Context> context,NativeState* state){
+ auto* isolate=v8::Isolate::GetCurrent();auto object=v8::Object::New(isolate);
+ const char* names[]={"loadGrant","loadSnapshot","stats"};
+ const v8::FunctionCallback callbacks[]={LoadGrant,LoadSnapshot,Stats};
+ for(unsigned i=0;i<3;++i){v8::Local<v8::Function> f;if(!v8::Function::New(context,callbacks[i],v8::External::New(isolate,state)).ToLocal(&f)||!Put(context,object,names[i],f))return false;}
+ return object->SetIntegrityLevel(context,v8::IntegrityLevel::kFrozen).FromMaybe(false)&&
+  context->Global()->DefineOwnProperty(context,v8::String::NewFromUtf8Literal(isolate,"__healthmdAgentDataNative"),object,static_cast<v8::PropertyAttribute>(v8::ReadOnly|v8::DontDelete)).FromMaybe(false);
+}
+bool IgnoredRuntimeEnvironment(std::string_view name) {
+  return (name.starts_with("NODE_") && name != "NODE_ENV") ||
+         name == "OPENSSL_CONF" || name == "OPENSSL_MODULES" ||
+         name == "OPENSSL_ENGINES";
+}
+
+bool SanitizeRuntimeEnvironment() {
+  // Collect names first: unsetenv/_putenv_s may invalidate the environment array.
+  std::vector<std::string> remove;
+#if defined(_WIN32)
+  char** entries = _environ;
+#else
+  char** entries = environ;
+#endif
+  for (char** entry = entries; entry != nullptr && *entry != nullptr; ++entry) {
+    const std::string_view text(*entry);
+    const auto equals = text.find('=');
+    if (equals == std::string_view::npos) continue;
+    const auto name = text.substr(0, equals);
+#if defined(_WIN32)
+    std::string canonical(name);
+    for (char& character : canonical) {
+      if (character >= 'a' && character <= 'z') character -= ('a' - 'A');
+    }
+    if (IgnoredRuntimeEnvironment(canonical)) remove.emplace_back(name);
+#else
+    if (IgnoredRuntimeEnvironment(name)) remove.emplace_back(name);
+#endif
+  }
+  for (const auto& name : remove) {
+#if defined(_WIN32)
+    if (_putenv_s(name.c_str(), "") != 0) return false;
+#else
+    if (unsetenv(name.c_str()) != 0) return false;
+#endif
+  }
+  return true;
+}
+
+bool ExecutablePath(std::string* path) {
+  std::vector<char> buffer(4096);
+  std::size_t size = buffer.size();
+  int result = uv_exepath(buffer.data(), &size);
+  if (result == UV_ENOBUFS && size > buffer.size() && size <= 1048576) {
+    buffer.resize(size + 1);
+    size = buffer.size();
+    result = uv_exepath(buffer.data(), &size);
+  }
+  if (result != 0 || size == 0) return false;
+  path->assign(buffer.data(), size);
+  return true;
+}
+
+struct RuntimeLifetime {
+  std::unique_ptr<node::MultiIsolatePlatform> platform;
+  bool platform_initialized = false;
+  bool v8_initialized = false;
+  ~RuntimeLifetime() {
+    if (v8_initialized) v8::V8::Dispose();
+    if (platform_initialized) v8::V8::DisposePlatform();
+    platform.reset();
+    node::TearDownOncePerProcess();
+  }
+};
+
+int RunNode(const std::vector<std::string>& application_arguments, NativeState* state) {
+  std::string executable;
+  if (!ExecutablePath(&executable) || !SanitizeRuntimeEnvironment()) return 1;
+
+  // Never pass application argv to Node's process option parser. No code/path/flags
+  // from argv or the environment are eligible as Node execution instructions.
+  const std::vector<std::string> runtime_arguments{executable, kScriptLabel};
+  auto initialized = node::InitializeOncePerProcess(runtime_arguments, {
+      node::ProcessInitializationFlags::kDisableNodeOptionsEnv,
+      node::ProcessInitializationFlags::kDisableCLIOptions,
+      node::ProcessInitializationFlags::kNoParseGlobalDebugVariables,
+      node::ProcessInitializationFlags::kNoInitializeV8,
+      node::ProcessInitializationFlags::kNoInitializeNodeV8Platform,
+      node::ProcessInitializationFlags::kNoInitOpenSSL,
+      node::ProcessInitializationFlags::kNoPrintHelpOrVersionOutput,
+  });
+  if (!initialized || !initialized->errors().empty() || initialized->early_return()) {
+    if (initialized) node::TearDownOncePerProcess();
+    return 1;
+  }
+
+  int exit_code = 1;
+  RuntimeLifetime runtime;
+  runtime.platform = node::MultiIsolatePlatform::Create(4);
+  if (!runtime.platform) return 1;
+  v8::V8::InitializePlatform(runtime.platform.get());
+  runtime.platform_initialized = true;
+  if (!v8::V8::Initialize()) return 1;
+  runtime.v8_initialized = true;
+  {
+    // These are data for process.argv; CreateEnvironment does not parse options.
+    std::vector<std::string> data_arguments{executable, kScriptLabel};
+    data_arguments.insert(data_arguments.end(), application_arguments.begin(), application_arguments.end());
+    const std::vector<std::string> execution_arguments;
+    const auto environment_flags = static_cast<node::EnvironmentFlags::Flags>(
+        node::EnvironmentFlags::kDefaultFlags |
+        node::EnvironmentFlags::kNoNativeAddons |
+        node::EnvironmentFlags::kNoGlobalSearchPaths |
+        node::EnvironmentFlags::kNoCreateInspector |
+        node::EnvironmentFlags::kNoStartDebugSignalHandler);
+    std::vector<std::string> errors;
+    bool explicit_exit = false;
+    int explicit_code = 1;
+    auto setup = node::CommonEnvironmentSetup::Create(runtime.platform.get(), &errors,
+        data_arguments, execution_arguments, environment_flags);
+    if (setup && errors.empty()) {
+      v8::Isolate* isolate = setup->isolate();
+      v8::Locker locker(isolate);
+      v8::Isolate::Scope isolate_scope(isolate);
+      v8::HandleScope handle_scope(isolate);
+      v8::Context::Scope context_scope(setup->context());
+      node::SetProcessExitHandler(setup->env(), [&](node::Environment* env, int code) {
+        explicit_exit = true;
+        explicit_code = code;
+        node::Stop(env);
+      });
+      if (!InstallNative(setup->context(), state)) return 1;
+      const std::string_view bundle = healthmd_agent_data_bootstrap;
+      if (!node::LoadEnvironment(setup->env(), bundle).IsEmpty()) {
+        exit_code = node::SpinEventLoop(setup->env()).FromMaybe(1);
+      }
+      if (explicit_exit) exit_code = explicit_code;
+      node::Stop(setup->env());
+      // setup is destroyed after V8 scopes and before the platform is disposed.
+    }
+  }
+  return exit_code;
+}
+} // namespace
+int main(int argc,char** argv){
+ try{
+  NativeState state;std::vector<std::string> arguments;
+  for(int i=1;i<argc;++i)arguments.emplace_back(argv[i]);
+  return RunNode(arguments,&state);
+ }catch(...){std::fputs(kUnavailable,stderr);return 1;}
+}

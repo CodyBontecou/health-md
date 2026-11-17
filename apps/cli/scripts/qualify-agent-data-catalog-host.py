@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Explicit health-free macOS installed-package/SQLite single-page MCP proof."""
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import platform
+import selectors
+import signal
+import subprocess
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def inventory(root):
+    result = {}
+    for path in sorted(root.rglob('*')):
+        stat = path.lstat()
+        result[str(path.relative_to(root))] = {
+            'mode': stat.st_mode, 'dev': stat.st_dev, 'inode': stat.st_ino,
+            'uid': stat.st_uid, 'gid': stat.st_gid, 'mtime_ns': stat.st_mtime_ns,
+            'size': stat.st_size, 'sha256': sha(path) if path.is_file() else None}
+    return result
+
+
+def transcript(binary, requests, environment, cwd):
+    child = subprocess.Popen([str(binary), '--json', 'mcp', 'serve-data'], cwd=cwd, env=environment,
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             start_new_session=True)
+    output = bytearray()
+    deadline = time.monotonic() + 30
+    try:
+        # The incumbent cancels outstanding work on EOF. Wait for each reply first.
+        with selectors.DefaultSelector() as select:
+            select.register(child.stdout, selectors.EVENT_READ)
+            for frame in requests.splitlines(keepends=True):
+                child.stdin.write(frame)
+                child.stdin.flush()
+                if 'id' not in json.loads(frame):
+                    continue
+                start = len(output)
+                while b'\n' not in output[start:]:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0 or not select.select(max(0, remaining)):
+                        raise RuntimeError('catalog response timed out')
+                    chunk = os.read(child.stdout.fileno(), 65536)
+                    if not chunk:
+                        raise RuntimeError('catalog host exited before response')
+                    output.extend(chunk)
+                    if len(output) > 16 * 1024 * 1024:
+                        raise RuntimeError('catalog output exceeded bound')
+        child.stdin.close()
+        child.stdin = None
+        tail, error = child.communicate(timeout=max(.001, deadline - time.monotonic()))
+        return child.returncode, bytes(output) + tail, error
+    except BaseException:
+        os.killpg(child.pid, signal.SIGKILL)
+        child.wait()
+        raise
+    finally:
+        for stream in [child.stdin, child.stdout, child.stderr]:
+            if stream is not None:
+                stream.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--case', choices=['steps-only', 'empty', 'full'], default='steps-only')
+    parser.add_argument('--node-prefix', type=Path, required=True)
+    parser.add_argument('--libuv-prefix', type=Path, required=True)
+    parser.add_argument('--simdjson-prefix', type=Path, required=True)
+    parser.add_argument('--output', type=Path)
+    args = parser.parse_args()
+    if (platform.system(), platform.machine()) != ('Darwin', 'arm64'):
+        parser.error('Only synthetic macOS arm64 closed rollback-journal scope is qualified here.')
+    node = args.node_prefix.resolve() / 'bin/node'
+    runtime = args.node_prefix.resolve() / 'lib/libnode.147.dylib'
+    uv = args.libuv_prefix.resolve() / 'lib/libuv.dylib'
+    simd = args.simdjson_prefix.resolve() / 'lib/libsimdjson_static.a'
+    environment = {k: v for k, v in os.environ.items() if not k.startswith('NODE_') and k not in ['OPENSSL_CONF', 'OPENSSL_MODULES', 'OPENSSL_ENGINES']}
+    environment['PATH'] = str(node.parent) + os.pathsep + environment.get('PATH', '')
+    assert subprocess.check_output([str(node), '--version'], env=environment) == b'v26.13.0\n'
+    parent = ROOT / '.pi/rn-migration/agent-data-catalog/host-gates'
+    parent.mkdir(parents=True, exist_ok=True)
+    output = args.output.resolve() if args.output else Path(tempfile.mkdtemp(prefix='gate-', dir=parent))
+    if args.output:
+        output.mkdir(parents=True, exist_ok=False)
+    spec = importlib.util.spec_from_file_location('native_verify', ROOT / 'scripts/native/verify.py')
+    verify = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(verify)
+    common = Path(verify.git(ROOT, 'rev-parse', '--git-common-dir'))
+    if not common.is_absolute():
+        common = ROOT / common
+    fixtures = ROOT / 'apps/cli/tests/typescript-host/agent-data/fixtures'
+    assert sha(fixtures / 'catalog-rust-v1.json') == '3484a2288609ed7987c48fa7b1db6052c7e481d2e9cf9b117784a53bc6fe64ac'
+    row = next(c for c in json.loads((fixtures / 'catalog-rust-v1.json').read_text())['cases'] if c['case_id'] == args.case)
+    receipt = {'status': 'running', 'scope': 'Installed package + actual native SQLite + single-page MCP stdio; fixed synthetic database only',
+               'case': args.case, 'source_before': verify.snapshot(ROOT), 'checks': [],
+               'libraries': {str(p): sha(p) for p in [node, runtime, uv, simd]},
+               'unqualified': ['Other OS/release packaging/signing', 'Full MCP toolset, UI, concurrency/cancellation, cursor crypto and all_pages',
+                               'Directory/object backings, WAL/sidecars/concurrent writes, arbitrary path admission',
+                               'No real health data, credentials, network or product activation']}
+
+    def save():
+        (output / 'receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
+
+    def run(command, name):
+        result = subprocess.run(command, cwd=ROOT, env=environment, capture_output=True, timeout=120)
+        (output / (name + '.log')).write_bytes(result.stdout + result.stderr)
+        receipt['checks'].append({'command': list(map(str, command)), 'exit': result.returncode, 'log': name + '.log'})
+        save()
+        assert result.returncode == 0, name + ' failed'
+
+    save()
+    try:
+        with verify.build_lock(common / 'healthmd-native-verification.lock', 600):
+            bundle = output / 'bundle'
+            run([str(node), 'apps/cli/scripts/bundle-agent-data-catalog-conformance.mjs', str(bundle), args.case], 'bundle')
+            store_before, fixtures_before = inventory(bundle / 'store'), inventory(fixtures)
+            host = ROOT / 'apps/cli/tests/typescript-host'
+            binary = output / 'healthmd-catalog-conformance'
+            command = ['clang++', '-std=c++20', '-Wall', '-Wextra', '-Werror', '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1',
+                       '-isystem', str(args.node_prefix.resolve() / 'include/node'), '-isystem', str(args.libuv_prefix.resolve() / 'include'),
+                       '-I' + str(bundle / 'include'), '-I' + str(host), str(host / 'agent-data-catalog-launcher.cc'),
+                       str(host / 'agent-data-sqlite.cc'), '-isystem', str(args.simdjson_prefix.resolve() / 'include'), str(runtime), str(uv), str(simd), '-lsqlite3', '-o', str(binary)]
+            run(command, 'compile')
+            receipt['binary_sha256'] = sha(binary)
+            receipt['bundle'] = json.loads((bundle / 'bundle-receipt.json').read_text())
+            for repeat in range(2):
+                code, stdout, stderr = transcript(binary, row['requests_ndjson_utf8'].encode(), environment, output)
+                (output / f'run-{repeat}.stdout').write_bytes(stdout)
+                (output / f'run-{repeat}.stderr').write_bytes(stderr)
+                receipt['checks'].append({'kind': 'actual native SQLite MCP transcript', 'repeat': repeat, 'exit': code,
+                                          'stdout_sha256': hashlib.sha256(stdout).hexdigest(), 'stderr_bytes': len(stderr)})
+                save()
+                assert (code, stdout, stderr) == (row['exit'], row['stdout_utf8'].encode(), row['stderr_utf8'].encode()), 'Rust transcript mismatch'
+                assert inventory(bundle / 'store') == store_before, 'owned synthetic store changed'
+                assert inventory(fixtures) == fixtures_before, 'canonical fixtures changed'
+            receipt['store_inventory_before_after'] = store_before
+            receipt['source_after'] = verify.snapshot(ROOT)
+            assert receipt['source_before'] == receipt['source_after'], 'source changed during gate'
+            receipt['status'] = 'passed'
+    except BaseException:
+        receipt['status'] = 'failed'
+        raise
+    finally:
+        save()
+        print(output / 'receipt.json')
+
+
+if __name__ == '__main__':
+    main()
