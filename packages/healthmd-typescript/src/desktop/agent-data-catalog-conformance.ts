@@ -145,6 +145,15 @@ export async function openAgentDataRecordReadCursorConformance(
     { maxItems: page.maxItems, maxBytes: page.maxBytes, cursor }, string(field(query, 'record_id')) ?? ''), true);
   return { handle: session.handle, close: () => context.close() };
 }
+/** First record-read aggregate: nested canonical chunks, no reassembly. */
+export async function openAgentDataRecordReadAllPagesConformance(
+  port: NativeAgentDataRecordsPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort, productVersion: string,
+): Promise<AgentDataCatalogConformanceSession> {
+  const context = await openAgentDataRecordReadCursor(port, sha256, mac);
+  const session = createSession(productVersion, 'record_read', (page, query, cursor) => context.recordRead(
+    { maxItems: page.maxItems, maxBytes: page.maxBytes, cursor }, string(field(query, 'record_id')) ?? ''), true, 'record_read');
+  return { handle: session.handle, close: () => context.close() };
+}
 export async function openAgentDataArtifactReadCursorConformance(
   port: NativeAgentDataArtifactsPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort, productVersion: string,
 ): Promise<AgentDataCatalogConformanceSession> {
@@ -172,7 +181,7 @@ function queryPagePayload(operation: string, result: AgentDataCatalogPageResult 
 function createSession(productVersion: string, operation: 'catalog' | 'records' | 'record_read' | 'artifacts' | 'artifact_read',
   run: (page: AgentDataCatalogPage, query: JsonValue, cursor: string | null) => Promise<AgentDataCatalogPageResult & { readonly nextCursor?: string | null }>,
   cursors = false,
-  allPages: 'catalog' | 'records' | false = false,
+  allPages: 'catalog' | 'records' | 'record_read' | false = false,
 ): AgentDataCatalogConformanceSession {
   const used = new Set<string>();
   return {
