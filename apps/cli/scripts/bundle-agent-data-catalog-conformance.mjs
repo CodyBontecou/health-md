@@ -6,8 +6,12 @@ import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 const repository = fileURLToPath(new URL('../../../', import.meta.url));
-if (process.argv.length !== 4) throw Error('Usage: bundle-agent-data-catalog-conformance.mjs <new-owned-output> <steps-only|empty|full>');
-const out = resolve(process.argv[2]), caseId = process.argv[3];
+if (process.argv.length < 4 || process.argv.length > 6) throw Error('Usage: bundle-agent-data-catalog-conformance.mjs <new-owned-output> <fixed-case> [catalog|records] [fixed-record-failure]');
+const out = resolve(process.argv[2]), caseId = process.argv[3], operation = process.argv[4] ?? 'catalog';
+const failureCase = process.argv[5] ?? null;
+if (failureCase !== null && (operation !== 'records' || caseId !== 'steps-only' || !['payload-byte-flip', 'indexed-byte-count-plus-one', 'missing-json-pointer'].includes(failureCase))) throw Error('Unknown fixed records failure');
+const payloadReads = caseId === 'empty' || failureCase === 'payload-byte-flip' || failureCase === 'indexed-byte-count-plus-one' ? 0 : 1;
+if (!['catalog', 'records'].includes(operation)) throw Error('Unknown private operation');
 mkdirSync(out, { recursive: false, mode: 0o700 });
 const pkg = join(repository, 'packages/healthmd-typescript');
 const sha = value => createHash('sha256').update(value).digest('hex');
@@ -54,7 +58,7 @@ const bootstrap = '"use strict";\nif(process.versions.node!=="26.13.0")throw Err
 void (async()=>{
  if(JSON.stringify(process.argv.slice(2))!==JSON.stringify(["--json","mcp","serve-data"]))throw Error("private conformance invocation required");
  const native=globalThis.__healthmdAgentDataNative;
- const session=await modules["desktop/agent-data-catalog-conformance.js"].openAgentDataCatalogConformance(native,${JSON.stringify(version)});
+ const session=await modules["desktop/agent-data-catalog-conformance.js"].${operation === 'records' ? 'openAgentDataRecordsConformance' : 'openAgentDataCatalogConformance'}(native,${JSON.stringify(version)});
  let pending=Buffer.alloc(0);
  for await(const chunk of process.stdin){
   pending=Buffer.concat([pending,chunk]);
@@ -70,6 +74,7 @@ void (async()=>{
  if(pending.length!==0)throw Error("private framing scope");
  const stats=native.stats();
  if(stats.grantReads!==1||stats.databaseOpens!==1||stats.snapshotCalls!==2||stats.metadataLoads!==2)throw Error("native traversal proof failed");
+${operation === 'records' ? `if(stats.payloadReadAttempts!==${caseId==='empty'?0:1}||stats.verifiedPayloadReads!==${payloadReads}||stats.verifiedPayloadBytes!==${payloadReads*163})throw Error("native payload traversal proof failed");` : 'if(stats.payloadReadAttempts!==0||stats.verifiedPayloadReads!==0||stats.verifiedPayloadBytes!==0)throw Error("metadata unexpectedly read payload");'}
 })().catch(failure=>{
  const kind=modules["operations/agent-data-catalog.js"].AgentDataCatalogFailure;
  const message=failure instanceof kind && failure.phase==="open" ? "healthmd: "+failure.message : "healthmd: synthetic catalog qualification failed";
@@ -77,8 +82,8 @@ void (async()=>{
 });
 `;
 const fixtureRoot = join(repository, 'apps/cli/tests/typescript-host/agent-data/fixtures');
-const corpusBytes = readFileSync(join(fixtureRoot, 'catalog-rust-v1.json'));
-if (sha(corpusBytes) !== '3484a2288609ed7987c48fa7b1db6052c7e481d2e9cf9b117784a53bc6fe64ac') throw Error('Immutable corpus changed');
+const corpusBytes = readFileSync(join(fixtureRoot, operation === 'records' ? 'records-rust-v1.json' : 'catalog-rust-v1.json'));
+if (sha(corpusBytes) !== (operation === 'records' ? '12ad67d6b81df5dc4273058fd6a799bf8f87c92ca087d077fefefe21085f02c8' : '3484a2288609ed7987c48fa7b1db6052c7e481d2e9cf9b117784a53bc6fe64ac')) throw Error('Immutable corpus changed');
 const row = JSON.parse(corpusBytes).cases.find(c => c.case_id === caseId);
 if (!row) throw Error('Unknown fixed case');
 const db = readFileSync(join(fixtureRoot, 'catalog-store-v1.sqlite'));
@@ -86,7 +91,7 @@ if (sha(db) !== '4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096
 const store = join(out, 'store'); mkdirSync(store, { mode: 0o700 });
 const databasePath = join(store, 'store.sqlite'), grantPath = join(store, 'grant.json');
 writeFileSync(databasePath, db, { flag: 'wx', mode: 0o600 });
-writeFileSync(grantPath, row.grant_utf8, { flag: 'wx', mode: 0o600 });
+writeFileSync(grantPath, (operation === 'records' ? row.grant_json_utf8 : row.grant_utf8), { flag: 'wx', mode: 0o600 });
 function literal(value) {
   const bytes = Buffer.from(value), result = [];
   for (let i = 0; i < bytes.length; i += 128) result.push('"' + [...bytes.subarray(i, i + 128)].map(b => '\\x' + b.toString(16).padStart(2, '0')).join('') + '"');
@@ -96,5 +101,5 @@ const header = '#pragma once\n#include <string_view>\ninline constexpr std::stri
 mkdirSync(join(out, 'include'));
 writeFileSync(join(out, 'include/agent-data-catalog-bundle.h'), header);
 writeFileSync(join(out, 'closed-program.cjs'), bootstrap);
-writeFileSync(join(out, 'bundle-receipt.json'), JSON.stringify({ case_id: caseId, tarball_sha256: sha(readFileSync(tarball)), installed_entry: entry, product_version: version, module_ids: [...modules.keys()], bootstrap_sha256: sha(bootstrap), header_sha256: sha(header), database_sha256: sha(db), grant_sha256: sha(row.grant_utf8) }, null, 2) + '\n');
+writeFileSync(join(out, 'bundle-receipt.json'), JSON.stringify({ case_id: caseId, operation, failure_case: failureCase, tarball_sha256: sha(readFileSync(tarball)), installed_entry: entry, product_version: version, module_ids: [...modules.keys()], bootstrap_sha256: sha(bootstrap), header_sha256: sha(header), database_sha256: sha(db), grant_sha256: sha((operation === 'records' ? row.grant_json_utf8 : row.grant_utf8)) }, null, 2) + '\n');
 console.log('Prepared installed Agent Data closure:', modules.size, 'modules');

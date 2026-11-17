@@ -1,6 +1,8 @@
 // Synthetic closed rollback-store reader; no production path discovery or writes.
 #include "agent-data-sqlite.h"
 #include <sqlite3.h>
+#include <CommonCrypto/CommonDigest.h>
+#include <limits>
 #include <simdjson.h>
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -37,12 +39,13 @@ std::string text(sqlite3_stmt* p,int col){
 }
 std::optional<std::string> nullableText(sqlite3_stmt* p,int col){if(sqlite3_column_type(p,col)==SQLITE_NULL)return std::nullopt;return text(p,col);}
 void integer(sqlite3_stmt* p,int col,bool nullable=false){if(nullable&&sqlite3_column_type(p,col)==SQLITE_NULL)return;type(p,col,SQLITE_INTEGER);}
-int authorize(void*,int action,const char* first,const char* second,const char*,const char*){
+struct Authorization{bool payload=false;};
+int authorize(void* context,int action,const char* first,const char* second,const char*,const char*){
  if(action==SQLITE_SELECT||action==SQLITE_TRANSACTION)return SQLITE_OK;
  if(action==SQLITE_FUNCTION&&second&&(!std::strcmp(second,"sum")||!std::strcmp(second,"coalesce")))return SQLITE_OK;
  if(action==SQLITE_PRAGMA&&first&&!second&&(!std::strcmp(first,"application_id")||!std::strcmp(first,"user_version")||!std::strcmp(first,"journal_mode")))return SQLITE_OK;
  if(action==SQLITE_READ&&first&&second){
-  if(!std::strcmp(first,"artifacts"))return std::strcmp(second,"payload")?SQLITE_OK:SQLITE_DENY;
+  if(!std::strcmp(first,"artifacts"))return std::strcmp(second,"payload")||static_cast<Authorization*>(context)->payload?SQLITE_OK:SQLITE_DENY;
   if(!std::strcmp(first,"store_meta")||!std::strcmp(first,"artifact_schemas")||!std::strcmp(first,"artifact_detail_levels")||!std::strcmp(first,"records")||!std::strcmp(first,"imports"))return SQLITE_OK;
  }
  return SQLITE_DENY;
@@ -54,18 +57,18 @@ void verify(sqlite3* db){
  if(application!=0x484d4441||version==0)throw Error::database_not_healthmd;
  if(version>2)throw Error::database_newer;
 }
-AgentDataCatalogSnapshot metadata(sqlite3* db){
- AgentDataCatalogSnapshot result;
+AgentDataRecordsSnapshot metadata(sqlite3* db){
+ AgentDataRecordsSnapshot result;
  try{Statement s(db,"SELECT value FROM store_meta WHERE key = 'content_revision'");if(!s.row())throw Error::index_invalid;result.index_revision=text(s.p,0);}
  catch(Error){throw Error::store_metadata_invalid;}
- {Statement s(db,"SELECT artifact_id, byte_count, media_type, physical_format, capture_status, record_count FROM artifacts ORDER BY artifact_id");while(s.row()){(void)text(s.p,0);integer(s.p,1);for(int i=2;i<=4;++i)(void)text(s.p,i);integer(s.p,5);}}
+ {Statement s(db,"SELECT artifact_id, byte_count, media_type, physical_format, capture_status, record_count FROM artifacts ORDER BY artifact_id");while(s.row()){const auto id=text(s.p,0);integer(s.p,1);const auto count=sqlite3_column_int64(s.p,1);for(int i=2;i<=4;++i)(void)text(s.p,i);integer(s.p,5);result.artifacts.push_back({id,count<0?0U:static_cast<std::uint64_t>(count),nullptr});}}
  {Statement s(db,"SELECT artifact_id, schema, schema_version FROM artifact_schemas ORDER BY artifact_id, position");while(s.row()){(void)text(s.p,0);(void)text(s.p,1);integer(s.p,2,true);}}
  {Statement s(db,"SELECT artifact_id, detail_level FROM artifact_detail_levels");while(s.row()){(void)text(s.p,0);(void)text(s.p,1);}}
  {Statement s(db,"SELECT record_id, artifact_id, locator_type, locator_value, metric_ids, source_id, source_schema, source_schema_version, detail_level, owner_date, start_time, end_time, capture_status FROM records");
   while(s.row()){
-   for(int i=0;i<=3;++i)(void)text(s.p,i);
-   AgentDataCatalogRow row;row.metric_ids_json=text(s.p,4);row.source_id=text(s.p,5);(void)text(s.p,6);integer(s.p,7,true);row.detail_level=text(s.p,8);
-   row.owner_date=nullableText(s.p,9);row.start_time=nullableText(s.p,10);row.end_time=nullableText(s.p,11);(void)text(s.p,12);result.records.push_back(std::move(row));
+   AgentDataIndexedRecord row;row.record_id=text(s.p,0);row.artifact_id=text(s.p,1);row.locator_type=text(s.p,2);row.locator_value=text(s.p,3);
+   row.metric_ids_json=text(s.p,4);row.source_id=text(s.p,5);row.source_schema=text(s.p,6);integer(s.p,7,true);if(sqlite3_column_type(s.p,7)!=SQLITE_NULL)row.source_schema_version=std::to_string(sqlite3_column_int64(s.p,7));row.detail_level=text(s.p,8);
+   row.owner_date=nullableText(s.p,9);row.start_time=nullableText(s.p,10);row.end_time=nullableText(s.p,11);row.capture_status=text(s.p,12);result.records.push_back(std::move(row));
   }
  }
  {Statement s(db,"SELECT COALESCE(SUM(ignored_count), 0), COALESCE(SUM(invalid_count), 0) FROM imports");if(!s.row())throw Error::index_invalid;for(int i=0;i<2;++i){integer(s.p,i);if(sqlite3_column_int64(s.p,i)<0)throw Error::index_invalid;}}
@@ -75,6 +78,9 @@ AgentDataCatalogSnapshot metadata(sqlite3* db){
 struct AgentDataSqliteCatalog::Impl{
  std::string database_path,grant_path;Fd database;sqlite3* connection=nullptr;std::mutex mutex;AgentDataStoreStats counts;
  std::optional<std::variant<std::string,Error>> retainedGrant;
+ Authorization authorization;
+ std::shared_ptr<const void> owner=std::make_shared<const unsigned char>(0);
+ std::uint64_t generation=0;
  Impl(std::string d,std::string g):database_path(std::move(d)),grant_path(std::move(g)){}
  ~Impl(){if(connection)sqlite3_close(connection);}
  void open(){
@@ -91,7 +97,7 @@ struct AgentDataSqliteCatalog::Impl{
   sqlite3* candidate=nullptr;
   if(sqlite3_open_v2(path.c_str(),&candidate,SQLITE_OPEN_READONLY|SQLITE_OPEN_NOMUTEX,nullptr)!=SQLITE_OK){if(candidate)sqlite3_close(candidate);throw Error::database_unavailable;}
   connection=candidate;
-  if(sqlite3_busy_timeout(connection,5000)!=SQLITE_OK||sqlite3_set_authorizer(connection,authorize,nullptr)!=SQLITE_OK)throw Error::database_unavailable;
+  if(sqlite3_busy_timeout(connection,5000)!=SQLITE_OK||sqlite3_set_authorizer(connection,authorize,&authorization)!=SQLITE_OK)throw Error::database_unavailable;
  }
 };
 AgentDataSqliteCatalog::AgentDataSqliteCatalog(std::string d,std::string g):impl_(std::make_unique<Impl>(std::move(d),std::move(g))){}
@@ -116,9 +122,46 @@ std::variant<AgentDataCatalogSnapshot,Error> AgentDataSqliteCatalog::loadSnapsho
  try{
   std::lock_guard lock(impl_->mutex);++impl_->counts.snapshot_calls;impl_->open();
   exec(impl_->connection,"BEGIN");
-  try{verify(impl_->connection);++impl_->counts.metadata_loads;auto result=metadata(impl_->connection);exec(impl_->connection,"COMMIT");return result;}
+  try{verify(impl_->connection);++impl_->counts.metadata_loads;auto rich=metadata(impl_->connection);AgentDataCatalogSnapshot result;result.index_revision=std::move(rich.index_revision);for(auto& row:rich.records)result.records.push_back(std::move(static_cast<AgentDataCatalogRow&>(row)));exec(impl_->connection,"COMMIT");return result;}
   catch(...){sqlite3_exec(impl_->connection,"ROLLBACK",nullptr,nullptr,nullptr);throw;}
  }catch(Error error){return error;}catch(...){return Error::index_invalid;}
+}
+std::variant<AgentDataRecordsSnapshot,Error> AgentDataSqliteCatalog::loadRecordsSnapshot() noexcept {
+ try{
+  std::lock_guard lock(impl_->mutex);++impl_->counts.snapshot_calls;
+  if(impl_->generation==std::numeric_limits<std::uint64_t>::max())return Error::index_invalid;
+  impl_->open();exec(impl_->connection,"BEGIN");
+  try{
+   verify(impl_->connection);++impl_->counts.metadata_loads;auto result=metadata(impl_->connection);
+   const auto next=impl_->generation+1;
+   for(auto& artifact:result.artifacts)artifact.capability=std::shared_ptr<const AgentDataArtifactCapability>(new AgentDataArtifactCapability(impl_->owner,next,artifact.artifact_id,artifact.byte_count));
+   exec(impl_->connection,"COMMIT");impl_->generation=next;return result;
+  }catch(...){sqlite3_exec(impl_->connection,"ROLLBACK",nullptr,nullptr,nullptr);throw;}
+ }catch(Error error){return error;}catch(...){return Error::index_invalid;}
+}
+std::variant<std::vector<std::uint8_t>,AgentDataPayloadError> AgentDataSqliteCatalog::readVerifiedArtifact(const std::shared_ptr<const AgentDataArtifactCapability>& capability) noexcept {
+ try{
+  std::lock_guard lock(impl_->mutex);
+  // Retained token lifetime prevents address reuse from admitting another store.
+  if(!capability||capability->owner_.get()!=impl_->owner.get()||capability->generation_!=impl_->generation||!impl_->connection)return AgentDataPayloadError::index_invalid;
+  ++impl_->counts.payload_read_attempts;
+  struct PayloadScope{Authorization& auth;explicit PayloadScope(Authorization& a):auth(a){auth.payload=true;}~PayloadScope(){auth.payload=false;}} scope(impl_->authorization);
+  Statement statement(impl_->connection,"SELECT payload, byte_count FROM artifacts WHERE artifact_id = ?1");
+  if(capability->artifact_id_.size()>static_cast<std::size_t>(std::numeric_limits<int>::max())||sqlite3_bind_text(statement.p,1,capability->artifact_id_.data(),static_cast<int>(capability->artifact_id_.size()),SQLITE_TRANSIENT)!=SQLITE_OK||!statement.row())return AgentDataPayloadError::index_invalid;
+  if(sqlite3_column_type(statement.p,0)!=SQLITE_BLOB||sqlite3_column_type(statement.p,1)!=SQLITE_INTEGER)return AgentDataPayloadError::index_invalid;
+  const auto signedCount=sqlite3_column_int64(statement.p,1);const auto storedCount=signedCount<0?0U:static_cast<std::uint64_t>(signedCount);
+  const auto size=sqlite3_column_bytes(statement.p,0);const auto* raw=static_cast<const std::uint8_t*>(sqlite3_column_blob(statement.p,0));
+  if(size<0||(size>0&&!raw))return AgentDataPayloadError::index_invalid;
+  if(storedCount!=capability->byte_count_||static_cast<std::uint64_t>(size)!=capability->byte_count_)return AgentDataPayloadError::store_corrupt;
+  unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+  if(!CC_SHA256(raw,static_cast<CC_LONG>(size),digest))return AgentDataPayloadError::index_invalid;
+  constexpr char hex[]="0123456789abcdef";std::string hash;hash.reserve(CC_SHA256_DIGEST_LENGTH*2);
+  for(unsigned char byte:digest){hash.push_back(hex[byte>>4]);hash.push_back(hex[byte&15]);}
+  if(hash!=capability->artifact_id_)return AgentDataPayloadError::store_corrupt;
+  std::vector<std::uint8_t> bytes;if(size>0)bytes.assign(raw,raw+size);
+  if(impl_->counts.verified_payload_bytes>std::numeric_limits<std::uint64_t>::max()-bytes.size())return AgentDataPayloadError::index_invalid;
+  ++impl_->counts.verified_payload_reads;impl_->counts.verified_payload_bytes+=bytes.size();return bytes;
+ }catch(...){return AgentDataPayloadError::index_invalid;}
 }
 AgentDataStoreStats AgentDataSqliteCatalog::stats() const noexcept {try{std::lock_guard lock(impl_->mutex);return impl_->counts;}catch(...){return {};}}
 }

@@ -74,6 +74,8 @@ def transcript(binary, requests, environment, cwd):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--case', choices=['steps-only', 'empty', 'full'], default='steps-only')
+    parser.add_argument('--records-failure-case', choices=['payload-byte-flip', 'indexed-byte-count-plus-one', 'missing-json-pointer'])
+    parser.add_argument('--records-case', choices=['steps-only', 'empty', 'full', 'steps-only-page-532', 'steps-only-page-531', 'steps-only-page-1'])
     parser.add_argument('--failure-case', choices=['grant-invalid-json', 'grant-invalid-typed', 'database-missing',
                                                   'database-not-healthmd', 'database-newer', 'content-revision-missing'])
     parser.add_argument('--node-prefix', type=Path, required=True)
@@ -81,6 +83,9 @@ def main():
     parser.add_argument('--simdjson-prefix', type=Path, required=True)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
+    if sum(bool(x) for x in [args.records_case, args.records_failure_case, args.failure_case]) > 1:
+        parser.error('Choose one records or startup-failure profile.')
+    operation = 'records' if args.records_case or args.records_failure_case else 'catalog'
     if (platform.system(), platform.machine()) != ('Darwin', 'arm64'):
         parser.error('Only synthetic macOS arm64 closed rollback-journal scope is qualified here.')
     node = args.node_prefix.resolve() / 'bin/node'
@@ -103,13 +108,19 @@ def main():
         common = ROOT / common
     fixtures = ROOT / 'apps/cli/tests/typescript-host/agent-data/fixtures'
     assert sha(fixtures / 'catalog-rust-v1.json') == '3484a2288609ed7987c48fa7b1db6052c7e481d2e9cf9b117784a53bc6fe64ac'
-    base_case = 'full' if args.failure_case else args.case
-    row = next(c for c in json.loads((fixtures / 'catalog-rust-v1.json').read_text())['cases'] if c['case_id'] == base_case)
+    base_case = args.records_case or ('steps-only' if args.records_failure_case else 'full' if args.failure_case else args.case)
+    row = next(c for c in json.loads((fixtures / 'catalog-rust-v1.json').read_text())['cases'] if c['case_id'] == ('full' if args.records_case else base_case))
+    if args.records_case:
+        assert sha(fixtures / 'records-rust-v1.json') == '12ad67d6b81df5dc4273058fd6a799bf8f87c92ca087d077fefefe21085f02c8'
+        row = next(c for c in json.loads((fixtures / 'records-rust-v1.json').read_text())['cases'] if c['case_id'] == args.records_case)
     if args.failure_case:
         assert sha(fixtures / 'open-failures-rust-v1.json') == '5c3513678f850398af28bc3c09b96280dbaaf62cbcae3c3443af46243e6c1015'
         row = next(c for c in json.loads((fixtures / 'open-failures-rust-v1.json').read_text())['cases'] if c['case_id'] == args.failure_case)
+    if args.records_failure_case:
+        assert sha(fixtures / 'records-failures-rust-v1.json') == 'f0231d83e5577f7db967dc81bcc9bf3ac7fb42f2755a3f6cd6358a975f48f3f8'
+        row = next(c for c in json.loads((fixtures / 'records-failures-rust-v1.json').read_text())['cases'] if c['case_id'] == args.records_failure_case)
     receipt = {'status': 'running', 'scope': 'Installed package + actual native SQLite + single-page MCP stdio; fixed synthetic database only',
-               'case': args.failure_case or args.case, 'source_before': verify.snapshot(ROOT), 'checks': [],
+               'operation': operation, 'case': args.records_failure_case or args.records_case or args.failure_case or args.case, 'source_before': verify.snapshot(ROOT), 'checks': [],
                'libraries': {str(p): sha(p) for p in [node, runtime, uv, simd]},
                'unqualified': ['Other OS/release packaging/signing', 'Full MCP toolset, UI, concurrency/cancellation, cursor crypto and all_pages',
                                'Directory/object backings, WAL/sidecars/concurrent writes, arbitrary path admission',
@@ -129,7 +140,7 @@ def main():
     try:
         with verify.build_lock(common / 'healthmd-native-verification.lock', 600):
             bundle = output / 'bundle'
-            run([str(node), 'apps/cli/scripts/bundle-agent-data-catalog-conformance.mjs', str(bundle), base_case], 'bundle')
+            run([str(node), 'apps/cli/scripts/bundle-agent-data-catalog-conformance.mjs', str(bundle), base_case, operation, *([args.records_failure_case] if args.records_failure_case else [])], 'bundle')
             if args.failure_case:
                 setup = row['setup']
                 database, grant = bundle / 'store/store.sqlite', bundle / 'store/grant.json'
@@ -150,7 +161,16 @@ def main():
                 for name, evidence in setup['frozen_read_inventory'].items():
                     assert sha(bundle / 'store' / name) == evidence['sha256'], 'setup differs from frozen Rust input'
                 receipt['frozen_setup'] = setup
+            if args.records_failure_case:
+                setup = row['setup']
+                database, grant = bundle / 'store/store.sqlite', bundle / 'store/grant.json'
+                assert sha(database) == setup['base_database_sha256'] and sha(grant) == setup['base_grant_sha256']
+                database.write_bytes((fixtures / ('records-' + args.records_failure_case + '.sqlite')).read_bytes())
+                for name in ['store.sqlite', 'grant.json']:
+                    assert sha(bundle / 'store' / name) == setup['frozen_read_inventory'][name]['sha256']
+                receipt['frozen_setup'] = setup
             store_before, fixtures_before = inventory(bundle / 'store'), inventory(fixtures)
+            receipt['runtime_input_inventory'] = store_before
             host = ROOT / 'apps/cli/tests/typescript-host'
             binary = output / 'healthmd-catalog-conformance'
             command = ['clang++', '-std=c++20', '-Wall', '-Wextra', '-Werror', '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1',

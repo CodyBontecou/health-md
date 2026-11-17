@@ -1,3 +1,5 @@
+import type { AgentDataDate, AgentDataInstant } from './agent-data-time.types.js';
+
 /* Source-adapted parsing rules from Chrono 0.4.45 format/parse.rs,
  * format/scan.rs and naive/date/mod.rs. Selected MIT license:
  * Copyright (c) 2014, Kang Seonghoon.
@@ -17,7 +19,6 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
-import type { AgentDataDate, AgentDataInstant } from './agent-data-time.types.js';
 
 const MIN_YEAR = -262143, MAX_YEAR = 262142;
 const leap = (year: number): boolean => year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);

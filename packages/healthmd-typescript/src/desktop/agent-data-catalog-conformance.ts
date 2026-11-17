@@ -7,7 +7,9 @@ import { exactScalars } from '../encoding/numbers.js';
 import { encodeUtf8, decodeUtf8 } from '../encoding/utf8.js';
 import type { JsonValue } from '../encoding/types.js';
 import { openAgentDataCatalog, AgentDataCatalogFailure } from '../operations/agent-data-catalog.js';
-import type { NativeAgentDataCatalogPort } from '../operations/agent-data-catalog.types.js';
+import type { NativeAgentDataCatalogPort, AgentDataCatalogPage, AgentDataCatalogPageResult } from '../operations/agent-data-catalog.types.js';
+import { openAgentDataRecords } from '../operations/agent-data-records.js';
+import type { NativeAgentDataRecordsPort } from '../operations/agent-data-records.types.js';
 const pause = async (): Promise<void> => {};
 const nil: JsonValue = { kind: 'null' };
 const text = (value: string): JsonValue => ({ kind: 'string', value });
@@ -54,6 +56,18 @@ export async function openAgentDataCatalogConformance(
   port: NativeAgentDataCatalogPort, productVersion: string,
 ): Promise<AgentDataCatalogConformanceSession> {
   const context = await openAgentDataCatalog(port); // Eager configured store admission before initialize.
+  return createSession(productVersion, 'catalog', (page) => context.catalog(page));
+}
+
+export async function openAgentDataRecordsConformance(
+  port: NativeAgentDataRecordsPort, productVersion: string,
+): Promise<AgentDataCatalogConformanceSession> {
+  const context = await openAgentDataRecords(port);
+  return createSession(productVersion, 'records', (page, query) => context.records(page, query));
+}
+function createSession(productVersion: string, operation: 'catalog' | 'records',
+  run: (page: AgentDataCatalogPage, query: JsonValue) => Promise<AgentDataCatalogPageResult>,
+): AgentDataCatalogConformanceSession {
   const used = new Set<string>();
   return {
     async handle(frame) {
@@ -91,10 +105,12 @@ export async function openAgentDataCatalogConformance(
       if (method === 'tools/list' || method.startsWith('resources/')) throw new AgentDataConformanceScope();
       if (method !== 'tools/call') return error(id, -32601, 'Method not found');
       const name = string(field(params, 'name')) ?? '';
-      if (['healthmd_data_records', 'healthmd_data_record_read', 'healthmd_data_artifacts', 'healthmd_data_artifact_read'].includes(name)) throw new AgentDataConformanceScope();
-      if (name !== 'healthmd_data_catalog') return error(id, -32602, 'Unknown tool');
+      const tool = operation === 'catalog' ? 'healthmd_data_catalog' : 'healthmd_data_records';
+      if (['healthmd_data_catalog', 'healthmd_data_records', 'healthmd_data_record_read', 'healthmd_data_artifacts', 'healthmd_data_artifact_read'].includes(name) && name !== tool) throw new AgentDataConformanceScope();
+      if (name !== tool) return error(id, -32602, 'Unknown tool');
       const args = field(params, 'arguments') ?? object({});
-      if (!keys(args, ['page', 'all_pages'])) return error(id, -32602, 'Invalid tool arguments');
+      const queryKeys = operation === 'records' ? ['metrics', 'sources', 'dates', 'times', 'detail_level'] : [];
+      if (!keys(args, ['page', 'all_pages', ...queryKeys])) return error(id, -32602, 'Invalid tool arguments');
       const all = field(args, 'all_pages');
       if (all !== undefined && all.kind !== 'boolean') return error(id, -32602, 'Invalid tool arguments');
       if (all?.kind === 'boolean' && all.value) throw new AgentDataConformanceScope();
@@ -112,10 +128,11 @@ export async function openAgentDataCatalogConformance(
         }
       }
       try {
-        const result = await context.catalog({ maxItems, maxBytes, offset: 0n });
+        const query: JsonValue = args.kind === 'object' ? { kind: 'object', entries: args.entries.filter(entry => queryKeys.includes(entry.key)) } : object({});
+        const result = await run({ maxItems, maxBytes, offset: 0n }, query);
         if (result.nextOffset !== null) throw new AgentDataConformanceScope();
         const payload = object({ schema: text('healthmd.agent_query_response'), schema_version: number(1),
-          operation: text('catalog'), items: { kind: 'array', items: result.items }, next_cursor: nil,
+          operation: text(operation), items: { kind: 'array', items: result.items }, next_cursor: nil,
           receipt: object({ index_revision: text(result.indexRevision), policy_enforced: { kind: 'boolean', value: true },
             returned_items: number(result.items.length), source_kind: text('database') }) });
         return success(id, object({ content: { kind: 'array', items: [object({ type: text('text'), text: text(await jsonText(payload)) })] }, isError: { kind: 'boolean', value: false } }));

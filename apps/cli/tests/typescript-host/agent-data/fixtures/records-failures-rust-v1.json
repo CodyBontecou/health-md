@@ -1,0 +1,262 @@
+{
+  "schema": "healthmd.migration.agent_data_records_failure_actual_rust",
+  "schema_version": 1,
+  "binary_sha256": "c203eeb221043b14a74f5ac977ac28c3332568300d9a9cd30cd76ececde21381",
+  "requests_sha256": "b5ee81143d36fa1f60d0927c0c06ed925325d597d3628f6766756c82b89f7b85",
+  "source_manifest_sha256": "44b2eeff080435e02c0007c2c6264cb977bd0a05bd1c3ea8ee3f8a64959c703b",
+  "cases": [
+    {
+      "case_id": "payload-byte-flip",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "3a6ae839b723a048b00d5311769426311cc2be8efa10803c09f2b1651d63a467",
+        "sqlite_setup_version": "3.54.0",
+        "setup_explicit_write_before_read": true,
+        "mutation": {
+          "sql": "UPDATE artifacts SET payload=? WHERE artifact_id=?",
+          "artifact_id": "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+          "original_payload_sha256": "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+          "new_payload_sha256": "ace9182dcb4a09e485ab3a91b0046b1a8a8172ac498f357c82eeb5ff2d4e2b61",
+          "byte_length_unchanged": 163,
+          "operation": "XORfirstbyte1"
+        },
+        "frozen_read_inventory": {
+          ".": {
+            "kind": "directory",
+            "mode": 16832,
+            "size": 128,
+            "dev": 16777233,
+            "ino": 390168523,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794906705499515834,
+            "ctime_ns": 1794906705499515834
+          },
+          "grant.json": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 291,
+            "dev": 16777233,
+            "ino": 390168525,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794902122613838650,
+            "ctime_ns": 1794906705497281863,
+            "sha256": "3a6ae839b723a048b00d5311769426311cc2be8efa10803c09f2b1651d63a467"
+          },
+          "store.sqlite": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 90112,
+            "dev": 16777233,
+            "ino": 390168524,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794906705499432834,
+            "ctime_ns": 1794906705499432834,
+            "sha256": "9fb125aad6f1591d2af3922c83924031cd2a5f90f1fe453771a73dfc5783c363"
+          }
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/failure-oracle/payload-byte-flip/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/failure-oracle/payload-byte-flip/fixture/grant.json"
+      ],
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_records\",\"arguments\":{\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[\"healthmd.health_data#/activity/steps\"]},\"detail_level\":\"common\"}}}\n",
+      "stdin_held_until_initialize_and_request_replies": true,
+      "exit": 0,
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_store_corrupt\\\",\\\"message\\\":\\\"The Agent Data store failed its stored-byte integrity verification.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n",
+      "stderr_utf8": "",
+      "reply": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"error\":\"healthmd_agent_store_corrupt\",\"message\":\"The Agent Data store failed its stored-byte integrity verification.\"}",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      },
+      "stdout_sha256": "a74d7d99f55d56f882f14d28a1863037f28fa683b04a0dd55a4f911972e14981",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "inventory_unchanged": true
+    },
+    {
+      "case_id": "indexed-byte-count-plus-one",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "3a6ae839b723a048b00d5311769426311cc2be8efa10803c09f2b1651d63a467",
+        "sqlite_setup_version": "3.54.0",
+        "setup_explicit_write_before_read": true,
+        "mutation": {
+          "sql": "UPDATE artifacts SET byte_count=byte_count+1 WHERE artifact_id=?",
+          "artifact_id": "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+          "previous_byte_count": 163,
+          "next_byte_count": 164,
+          "payload_sha256_unchanged": "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9"
+        },
+        "frozen_read_inventory": {
+          ".": {
+            "kind": "directory",
+            "mode": 16832,
+            "size": 128,
+            "dev": 16777233,
+            "ino": 390168535,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794906705533444240,
+            "ctime_ns": 1794906705533444240
+          },
+          "grant.json": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 291,
+            "dev": 16777233,
+            "ino": 390168537,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794902122613838650,
+            "ctime_ns": 1794906705532843070,
+            "sha256": "3a6ae839b723a048b00d5311769426311cc2be8efa10803c09f2b1651d63a467"
+          },
+          "store.sqlite": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 90112,
+            "dev": 16777233,
+            "ino": 390168536,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794906705533371906,
+            "ctime_ns": 1794906705533371906,
+            "sha256": "fa7554c3a1a16261e6f28adf9f06e3749238e17fbe0cd309431fad96f6c6f5ef"
+          }
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/failure-oracle/indexed-byte-count-plus-one/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/failure-oracle/indexed-byte-count-plus-one/fixture/grant.json"
+      ],
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_records\",\"arguments\":{\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[\"healthmd.health_data#/activity/steps\"]},\"detail_level\":\"common\"}}}\n",
+      "stdin_held_until_initialize_and_request_replies": true,
+      "exit": 0,
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_store_corrupt\\\",\\\"message\\\":\\\"The Agent Data store failed its stored-byte integrity verification.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n",
+      "stderr_utf8": "",
+      "reply": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"error\":\"healthmd_agent_store_corrupt\",\"message\":\"The Agent Data store failed its stored-byte integrity verification.\"}",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      },
+      "stdout_sha256": "a74d7d99f55d56f882f14d28a1863037f28fa683b04a0dd55a4f911972e14981",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "inventory_unchanged": true
+    },
+    {
+      "case_id": "missing-json-pointer",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "3a6ae839b723a048b00d5311769426311cc2be8efa10803c09f2b1651d63a467",
+        "sqlite_setup_version": "3.54.0",
+        "setup_explicit_write_before_read": true,
+        "mutation": {
+          "sql": "UPDATE records SET locator_value=? WHERE artifact_id=?",
+          "artifact_id": "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+          "locator_value": "/missing-synthetic-pointer",
+          "affected_records": 1,
+          "payload_sha256_unchanged": "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9"
+        },
+        "frozen_read_inventory": {
+          ".": {
+            "kind": "directory",
+            "mode": 16832,
+            "size": 128,
+            "dev": 16777233,
+            "ino": 390168547,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794906705553461314,
+            "ctime_ns": 1794906705553461314
+          },
+          "grant.json": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 291,
+            "dev": 16777233,
+            "ino": 390168549,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794902122613838650,
+            "ctime_ns": 1794906705552866894,
+            "sha256": "3a6ae839b723a048b00d5311769426311cc2be8efa10803c09f2b1651d63a467"
+          },
+          "store.sqlite": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 90112,
+            "dev": 16777233,
+            "ino": 390168548,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794906705553408606,
+            "ctime_ns": 1794906705553408606,
+            "sha256": "d6c62902e129b10dda8270a899994323f9ab726f09af71ce278cff134d50b842"
+          }
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/failure-oracle/missing-json-pointer/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/failure-oracle/missing-json-pointer/fixture/grant.json"
+      ],
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_records\",\"arguments\":{\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[\"healthmd.health_data#/activity/steps\"]},\"detail_level\":\"common\"}}}\n",
+      "stdin_held_until_initialize_and_request_replies": true,
+      "exit": 0,
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_source_changed\\\",\\\"message\\\":\\\"The Agent Data store could not complete the bounded read.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n",
+      "stderr_utf8": "",
+      "reply": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"error\":\"healthmd_agent_source_changed\",\"message\":\"The Agent Data store could not complete the bounded read.\"}",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      },
+      "stdout_sha256": "89ae28a0dc50cce79a51434f6f04b7ddd69713cb10d42aa2aceded6fa067b163",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "inventory_unchanged": true
+    }
+  ]
+}

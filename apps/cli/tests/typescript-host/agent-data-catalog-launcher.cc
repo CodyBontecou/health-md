@@ -10,6 +10,7 @@
 #include <uv.h>
 #include <v8.h>
 #include <cstdint>
+#include <cstring>
 #include <cstdio>
 #include <cstdlib>
 #include <limits>
@@ -25,8 +26,13 @@ namespace {
 constexpr char kUnavailable[]="healthmd closed host unavailable\n";
 constexpr char kScriptLabel[]="healthmd-agent-data-catalog-conformance.cjs";
 using namespace healthmd_conformance;
+struct PayloadToken {
+ v8::Global<v8::Object> token;
+ std::shared_ptr<const AgentDataArtifactCapability> capability;
+};
 struct NativeState {
  std::unique_ptr<AgentDataSqliteCatalog> store;
+ std::vector<PayloadToken> payload_tokens;
  AgentDataSqliteCatalog& get(){
   if(!store)store=std::make_unique<AgentDataSqliteCatalog>(std::string(healthmd_agent_data_database_path),std::string(healthmd_agent_data_grant_path));
   return *store;
@@ -99,23 +105,77 @@ void LoadSnapshot(const v8::FunctionCallbackInfo<v8::Value>& args){
   args.GetReturnValue().Set(reply);
  }catch(...){Throw(isolate);}
 }
+void LoadRecordsSnapshot(const v8::FunctionCallbackInfo<v8::Value>& args){
+ auto* isolate=args.GetIsolate();
+ try{
+  auto* state=State(args);if(!state){Throw(isolate);return;}
+  const auto result=state->get().loadRecordsSnapshot();const auto c=isolate->GetCurrentContext();auto reply=v8::Object::New(isolate);
+  if(const auto* error=std::get_if<AgentDataStoreError>(&result)){
+   if(!Failure(c,reply,*error)){Throw(isolate);return;}
+  }else{
+   const auto& snapshot=std::get<AgentDataRecordsSnapshot>(result);
+   if(snapshot.records.size()>static_cast<std::size_t>(std::numeric_limits<int>::max())||snapshot.artifacts.size()>static_cast<std::size_t>(std::numeric_limits<int>::max())||
+      !PutText(c,reply,"status","success")||!PutText(c,reply,"schema","healthmd.native_agent_data_records_snapshot")||
+      !Put(c,reply,"schemaVersion",v8::Integer::New(isolate,1))||!PutText(c,reply,"backing","database")||!PutText(c,reply,"indexRevision",snapshot.index_revision)){Throw(isolate);return;}
+   auto rows=v8::Array::New(isolate,static_cast<int>(snapshot.records.size()));
+   for(std::size_t at=0;at<snapshot.records.size();++at){const auto& row=snapshot.records[at];auto item=v8::Object::New(isolate);
+    if(!PutText(c,item,"metricIdsJson",row.metric_ids_json)||!PutText(c,item,"sourceId",row.source_id)||!PutText(c,item,"detailLevel",row.detail_level)||
+       !PutOptional(c,item,"ownerDate",row.owner_date)||!PutOptional(c,item,"startTime",row.start_time)||!PutOptional(c,item,"endTime",row.end_time)||
+       !PutText(c,item,"recordId",row.record_id)||!PutText(c,item,"artifactId",row.artifact_id)||!PutText(c,item,"locatorType",row.locator_type)||
+       !PutText(c,item,"locatorValue",row.locator_value)||!PutText(c,item,"sourceSchema",row.source_schema)||!PutOptional(c,item,"sourceSchemaVersion",row.source_schema_version)||
+       !PutText(c,item,"captureStatus",row.capture_status)||!rows->CreateDataProperty(c,static_cast<std::uint32_t>(at),item).FromMaybe(false)){Throw(isolate);return;}
+   }
+   auto artifacts=v8::Array::New(isolate,static_cast<int>(snapshot.artifacts.size()));
+   std::vector<PayloadToken> tokens;tokens.reserve(snapshot.artifacts.size());
+   for(std::size_t at=0;at<snapshot.artifacts.size();++at){const auto& artifact=snapshot.artifacts[at];auto item=v8::Object::New(isolate),token=v8::Object::New(isolate);
+    if(!artifact.capability||!token->SetIntegrityLevel(c,v8::IntegrityLevel::kFrozen).FromMaybe(false)||
+       !PutText(c,item,"artifactId",artifact.artifact_id)||!PutText(c,item,"byteCount",std::to_string(artifact.byte_count))||!Put(c,item,"capability",token)||
+       !artifacts->CreateDataProperty(c,static_cast<std::uint32_t>(at),item).FromMaybe(false)){Throw(isolate);return;}
+    tokens.push_back({v8::Global<v8::Object>(isolate,token),artifact.capability});
+   }
+   if(!Put(c,reply,"records",rows)||!Put(c,reply,"artifacts",artifacts)){Throw(isolate);return;}
+   state->payload_tokens=std::move(tokens); // Old JS identities are no longer admitted.
+  }
+  args.GetReturnValue().Set(reply);
+ }catch(...){Throw(isolate);}
+}
+void ReadVerifiedArtifact(const v8::FunctionCallbackInfo<v8::Value>& args){
+ auto* isolate=args.GetIsolate();
+ try{
+  if(args.Length()!=1||!args.Data()->IsExternal()){Throw(isolate);return;}
+  auto* state=static_cast<NativeState*>(args.Data().As<v8::External>()->Value());
+  const auto c=isolate->GetCurrentContext();auto reply=v8::Object::New(isolate);
+  std::shared_ptr<const AgentDataArtifactCapability> capability;
+  if(args[0]->IsObject())for(const auto& entry:state->payload_tokens)if(entry.token.Get(isolate)->StrictEquals(args[0])){capability=entry.capability;break;}
+  const auto result=state->get().readVerifiedArtifact(capability);
+  if(const auto* error=std::get_if<AgentDataPayloadError>(&result)){
+   if(!PutText(c,reply,"status","failure")||!PutText(c,reply,"reason",*error==AgentDataPayloadError::store_corrupt?"store_corrupt":"index_invalid")){Throw(isolate);return;}
+  }else{
+   const auto& bytes=std::get<std::vector<std::uint8_t>>(result);
+   auto buffer=v8::ArrayBuffer::New(isolate,bytes.size());
+   if(!bytes.empty())std::memcpy(buffer->GetBackingStore()->Data(),bytes.data(),bytes.size());
+   if(!PutText(c,reply,"status","success")||!Put(c,reply,"bytes",v8::Uint8Array::New(buffer,0,bytes.size()))){Throw(isolate);return;}
+  }
+  args.GetReturnValue().Set(reply);
+ }catch(...){Throw(isolate);}
+}
 void Stats(const v8::FunctionCallbackInfo<v8::Value>& args){
  auto* isolate=args.GetIsolate();
  try{
   auto* state=State(args);if(!state){Throw(isolate);return;}
   const auto stats=state->store?state->store->stats():AgentDataStoreStats{};
   auto reply=v8::Object::New(isolate);const auto c=isolate->GetCurrentContext();
-  const char* names[]={"grantReads","databaseOpens","snapshotCalls","metadataLoads"};
-  const std::uint64_t values[]={stats.grant_reads,stats.database_opens,stats.snapshot_calls,stats.metadata_loads};
-  for(unsigned i=0;i<4;++i){if(values[i]>9007199254740991ULL||!Put(c,reply,names[i],v8::Number::New(isolate,static_cast<double>(values[i])))){Throw(isolate);return;}}
+  const char* names[]={"grantReads","databaseOpens","snapshotCalls","metadataLoads","payloadReadAttempts","verifiedPayloadReads","verifiedPayloadBytes"};
+  const std::uint64_t values[]={stats.grant_reads,stats.database_opens,stats.snapshot_calls,stats.metadata_loads,stats.payload_read_attempts,stats.verified_payload_reads,stats.verified_payload_bytes};
+  for(unsigned i=0;i<7;++i){if(values[i]>9007199254740991ULL||!Put(c,reply,names[i],v8::Number::New(isolate,static_cast<double>(values[i])))){Throw(isolate);return;}}
   args.GetReturnValue().Set(reply);
  }catch(...){Throw(isolate);}
 }
 bool InstallNative(v8::Local<v8::Context> context,NativeState* state){
  auto* isolate=v8::Isolate::GetCurrent();auto object=v8::Object::New(isolate);
- const char* names[]={"loadGrant","loadSnapshot","stats"};
- const v8::FunctionCallback callbacks[]={LoadGrant,LoadSnapshot,Stats};
- for(unsigned i=0;i<3;++i){v8::Local<v8::Function> f;if(!v8::Function::New(context,callbacks[i],v8::External::New(isolate,state)).ToLocal(&f)||!Put(context,object,names[i],f))return false;}
+ const char* names[]={"loadGrant","loadSnapshot","loadRecordsSnapshot","readVerifiedArtifact","stats"};
+ const v8::FunctionCallback callbacks[]={LoadGrant,LoadSnapshot,LoadRecordsSnapshot,ReadVerifiedArtifact,Stats};
+ for(unsigned i=0;i<5;++i){v8::Local<v8::Function> f;if(!v8::Function::New(context,callbacks[i],v8::External::New(isolate,state)).ToLocal(&f)||!Put(context,object,names[i],f))return false;}
  return object->SetIntegrityLevel(context,v8::IntegrityLevel::kFrozen).FromMaybe(false)&&
   context->Global()->DefineOwnProperty(context,v8::String::NewFromUtf8Literal(isolate,"__healthmdAgentDataNative"),object,static_cast<v8::PropertyAttribute>(v8::ReadOnly|v8::DontDelete)).FromMaybe(false);
 }
@@ -235,6 +295,10 @@ int RunNode(const std::vector<std::string>& application_arguments, NativeState* 
       v8::Isolate::Scope isolate_scope(isolate);
       v8::HandleScope handle_scope(isolate);
       v8::Context::Scope context_scope(setup->context());
+      struct TokenLifetime {
+        NativeState* state;
+        ~TokenLifetime(){state->payload_tokens.clear();}
+      } token_lifetime{state}; // Reset persistent V8 identities before isolate teardown.
       node::SetProcessExitHandler(setup->env(), [&](node::Environment* env, int code) {
         explicit_exit = true;
         explicit_code = code;

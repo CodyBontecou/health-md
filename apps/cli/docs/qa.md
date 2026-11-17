@@ -153,6 +153,27 @@ copied byte-for-byte from the Rust capture; replaying setup SQL with another SQL
 can change its writer-version header. This six-case check does not qualify every startup
 validation order, malformed store or path/race failure.
 
+For the first records profile, use `--records-case steps-only`, `empty`, `full`,
+`steps-only-page-532`, `steps-only-page-531`, or `steps-only-page-1` instead of `--case`.
+The same installed host reads unfiltered record metadata, then admits payload reads only through
+native object capabilities bound to the configured store and snapshot generation. Native code
+checks current/indexed byte counts, blob length and CommonCrypto SHA-256 before returning bytes.
+TypeScript applies the retained grant and query before fetching, then parses the verified JSON,
+applies the source-compatible JSON pointer and emits the exact record/provenance shape.
+
+`--records-failure-case payload-byte-flip`, `indexed-byte-count-plus-one`, and
+`missing-json-pointer` compare the actual Rust error transcripts using separately frozen corrupt
+copies. Native counters must show an attempted read with zero verified bytes for the two integrity
+failures; the pointer failure verifies the original 163 bytes before TS rejects the missing value.
+The empty grant performs zero payload reads. These checks never modify the successful fixture.
+
+This profile covers one complete JSON-pointer record, including the exact 532-byte inline item
+and record-metadata page-too-small errors at 531 and 1 byte. Selected NDJSON records remain a
+private qualification exit. New records snapshots invalidate older capabilities; catalog refresh
+does not. Overlapping query lifetimes, live revision/WAL consistency, NDJSON, other tools, cursors,
+all-pages traversal and product activation require their own gates. The incumbent retains those
+capabilities throughout coexistence.
+
 ## Automated gate
 
 The shared smoke harness requires Python 3.11+ and builds only this CLI workspace. Its default

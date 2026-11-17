@@ -12,6 +12,7 @@
     "./operations/direct-devices": { "types": "./dist/operations/direct-devices.d.ts", "default": "./dist/operations/direct-devices.js" },
     "./operations/schema": { "types": "./dist/operations/schema.d.ts", "default": "./dist/operations/schema.js" },
     "./operations/agent-data-catalog": { "types": "./dist/operations/agent-data-catalog.d.ts", "default": "./dist/operations/agent-data-catalog.js" },
+    "./operations/agent-data-records": { "types": "./dist/operations/agent-data-records.d.ts", "default": "./dist/operations/agent-data-records.js" },
     "./desktop/agent-data-catalog-conformance": { "types": "./dist/desktop/agent-data-catalog-conformance.d.ts", "default": "./dist/desktop/agent-data-catalog-conformance.js" },
     "./operations/android-frozen-daily-shadow": { "types": "./dist/operations/android-frozen-daily-shadow.d.ts", "default": "./dist/operations/android-frozen-daily-shadow.js" }
   },

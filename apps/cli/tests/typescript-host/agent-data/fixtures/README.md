@@ -41,3 +41,22 @@ their hashes are pinned in that corpus. All mutations happened before read quali
 Original successful fixtures remain unchanged. The corpus retains exact setup, argv and
 non-access-time inventory provenance; ignored capture evidence lives in
 `.pi/rn-migration/agent-data-open-failures/`. Never regenerate the expected diagnostics from TS.
+
+The first records capture uses the same successful database/grants. `records-rust-v1.json`
+contains three grant cases plus the 532/531/1-byte page cases, all captured twice from the actual
+Rust executable. Its SHA-256 is
+`12ad67d6b81df5dc4273058fd6a799bf8f87c92ca087d077fefefe21085f02c8`.
+`records-raw-inputs-v1.json` preserves underlying rows/descriptors independently of results;
+`records-selected-artifact-v1.json` is the original 163-byte SQLite payload, whose SHA-256 equals
+its artifact ID `308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9`.
+
+`records-failures-rust-v1.json` freezes three further actual Rust error transcripts, SHA-256
+`f0231d83e5577f7db967dc81bcc9bf3ac7fb42f2755a3f6cd6358a975f48f3f8`.
+The corresponding `records-*.sqlite` fault inputs preserve the original setup bytes and hashes
+recorded there. Payload flip, indexed-count mismatch and missing pointer are distinct cases.
+The original successful store and payload stay immutable. Capture/source/input inventories and
+repeat receipts remain under ignored `.pi/rn-migration/agent-data-records/`.
+
+The separately published TS JSON-pointer corpus contains 37 actual locked-serde_json-1.0.151
+controls. Pointer and Chrono adaptation notices must remain present in emitted/packaged JS;
+placing a notice on an erased TypeScript type-only import can erase it during compilation.
