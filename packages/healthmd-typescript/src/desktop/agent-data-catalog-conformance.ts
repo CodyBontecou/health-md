@@ -1,3 +1,4 @@
+import { openAgentDataSession } from '../operations/agent-data-session.js';
 import { openAgentDataRecordsSession } from '../operations/agent-data-records-session.js';
 import type { NativeAgentDataRecordsSessionPort } from '../operations/agent-data-records-session.types.js';
 /** Private compiled-host qualification profile. Ordinary CLI serving stays incumbent.
@@ -6,7 +7,7 @@ import type { NativeAgentDataRecordsSessionPort } from '../operations/agent-data
  */
 import { openAgentDataMetadataSession } from '../operations/agent-data-metadata-session.js';
 import type { NativeAgentDataMetadataPort } from '../operations/agent-data-metadata-session.types.js';
-import { collectQueryPages } from '../operations/internal/query-pages.js';
+import { collectQueryPages, executeQueryPages } from '../operations/internal/query-pages.js';
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import { encodeUtf8, decodeUtf8 } from '../encoding/utf8.js';
@@ -213,6 +214,24 @@ export async function openAgentDataRecordsSessionConformance(
   return { handle: session.handle, close: () => context.close() };
 }
 
+/** Full five-operation router for the installed native host. */
+export async function openAgentDataSessionConformance(
+  port: NativeAgentDataRecordsSessionPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort, productVersion: string,
+): Promise<AgentDataCatalogConformanceSession> {
+  const context = await openAgentDataSession(port, sha256, mac);
+  const session = createSession(productVersion, 'catalog', (page, query, cursor, operation) => {
+    const request = { maxItems: page.maxItems, maxBytes: page.maxBytes, cursor };
+    switch (operation) {
+      case 'catalog': return context.catalog(request);
+      case 'artifacts': return context.artifacts(request);
+      case 'records': return context.records(request, query);
+      case 'record_read': return context.recordRead(request, string(field(query, 'record_id')) ?? '');
+      case 'artifact_read': return context.artifactRead(request, string(field(query, 'artifact_id')) ?? '');
+    }
+  }, true, 'all', 'all');
+  return { handle: session.handle, close: () => context.close() };
+}
+
 /** Exact backend-page DTO shared by single-page and aggregate traversal. */
 function queryPagePayload(operation: string, result: AgentDataCatalogPageResult & { readonly nextCursor?: string | null }, cursors: boolean): JsonValue {
   if (result.nextOffset !== null && (!cursors || typeof result.nextCursor !== 'string')) throw new AgentDataConformanceScope();
@@ -225,8 +244,8 @@ type AgentDataOperation = 'catalog' | 'records' | 'record_read' | 'artifacts' | 
 function createSession(productVersion: string, fixedOperation: AgentDataOperation,
   run: (page: AgentDataCatalogPage, query: JsonValue, cursor: string | null, operation: AgentDataOperation) => Promise<AgentDataCatalogPageResult & { readonly nextCursor?: string | null }>,
   cursors = false,
-  allPages: 'catalog' | 'records' | 'record_read' | 'artifacts' | false = false,
-  routing: 'metadata' | 'records' | false = false,
+  allPages: 'catalog' | 'records' | 'record_read' | 'artifacts' | 'all' | false = false,
+  routing: 'metadata' | 'records' | 'all' | false = false,
 ): AgentDataCatalogConformanceSession {
   const used = new Set<string>();
   return {
@@ -269,7 +288,9 @@ function createSession(productVersion: string, fixedOperation: AgentDataOperatio
       if (routing) {
         if (name === 'healthmd_data_catalog') operation = 'catalog';
         else if (name === 'healthmd_data_artifacts') operation = 'artifacts';
-        else if (routing === 'records' && name === 'healthmd_data_records') operation = 'records';
+        else if ((routing === 'records' || routing === 'all') && name === 'healthmd_data_records') operation = 'records';
+        else if (routing === 'all' && name === 'healthmd_data_record_read') operation = 'record_read';
+        else if (routing === 'all' && name === 'healthmd_data_artifact_read') operation = 'artifact_read';
       }
       const tool = { catalog: 'healthmd_data_catalog', records: 'healthmd_data_records', record_read: 'healthmd_data_record_read', artifacts: 'healthmd_data_artifacts', artifact_read: 'healthmd_data_artifact_read' }[operation];
       if (['healthmd_data_catalog', 'healthmd_data_records', 'healthmd_data_record_read', 'healthmd_data_artifacts', 'healthmd_data_artifact_read'].includes(name) && name !== tool) throw new AgentDataConformanceScope();
@@ -280,7 +301,7 @@ function createSession(productVersion: string, fixedOperation: AgentDataOperatio
       const all = field(args, 'all_pages');
       if (all !== undefined && all.kind !== 'boolean') return error(id, -32602, 'Invalid tool arguments');
       const traverse = all?.kind === 'boolean' && all.value;
-      if (traverse && allPages !== operation) throw new AgentDataConformanceScope();
+      if (traverse && allPages !== operation && allPages !== 'all') throw new AgentDataConformanceScope();
       let maxItems = 250, maxBytes = 262144;
       let requestedCursor: string | null = null;
       const page = field(args, 'page');
@@ -302,7 +323,8 @@ function createSession(productVersion: string, fixedOperation: AgentDataOperatio
           const result = await run({ maxItems, maxBytes, offset: 0n }, query, cursor, operation);
           return queryPagePayload(operation, result, cursors);
         };
-        const payload = traverse ? await collectQueryPages(requestedCursor, fetchPage) : await fetchPage(requestedCursor);
+        const payload = routing === 'all' ? await executeQueryPages(requestedCursor, fetchPage, traverse)
+          : traverse ? await collectQueryPages(requestedCursor, fetchPage) : await fetchPage(requestedCursor);
         return success(id, object({ content: { kind: 'array', items: [object({ type: text('text'), text: text(await jsonText(payload)) })] }, isError: { kind: 'boolean', value: false } }));
       } catch (failure) {
         if (!(failure instanceof AgentDataCatalogFailure)) throw failure;
