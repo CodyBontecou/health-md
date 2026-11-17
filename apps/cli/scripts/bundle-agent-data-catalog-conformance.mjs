@@ -11,6 +11,7 @@ const out = resolve(process.argv[2]), caseId = process.argv[3], operation = proc
 const failureCase = process.argv[5] ?? null;
 if (failureCase !== null && (operation !== 'records' || caseId !== 'steps-only' || !['payload-byte-flip', 'indexed-byte-count-plus-one', 'missing-json-pointer'].includes(failureCase))) throw Error('Unknown fixed records failure');
 const corpora = {
+ 'eof-active': ['agent-data-eof-active-rust-v1.json', '9ec78d7e595219007773fc642a127c5abcb2c063bf04a2df3a95675599269f97'],
  'active-cancel': ['agent-data-active-cancellation-rust-v1.json', '6dea4ee3312951ce2df150390d9966687be41ae04d02913162a4aec8521209af'],
  'ui-resources': ['ui-negotiation-rust-v1.json', 'dbc7e0f7dd9ef6cb4b843f2da14cde1fdf1b4d4e4e1e5759fd39834eb8fb4aba'],
  'stdio-boundaries': ['stdio-boundaries-rust-v1.json', 'e8fc6922b18a4f532ab53466d3ceecf51f81eb95b5a483d5a8446b934317017d'],
@@ -51,6 +52,7 @@ const corpusBytes = readFileSync(join(fixtureRoot, corpora[operation][0]));
 const digest = value => createHash('sha256').update(value).digest('hex');
 if (digest(corpusBytes) !== corpora[operation][1]) throw Error('Immutable corpus changed');
 const activeCancel = operation === 'active-cancel';
+const eofActive = operation === 'eof-active';
 const stdioBoundaries = operation === 'stdio-boundaries';
 const stdioControls = operation === 'stdio-eof' || stdioBoundaries;
 const uiResources = operation === 'ui-resources';
@@ -72,9 +74,9 @@ const recordReadCursor = operation === 'record-read-cursor';
 const recordsCursor = operation === 'records-cursor';
 const boundaryCursor = operation === 'catalog-cursor-boundaries';
 const normalCursor = operation === 'catalog-cursor-normal';
-const cursorProfile = operation === 'catalog-cursor' || cursorControls || normalCursor || boundaryCursor || recordsCursor || recordReadCursor || artifactsCursor || artifactReadCursor || allPages || recordsAllPages || recordReadAllPages || artifactsAllPages || metadataSession || sharedRecords || sharedReads || fiveTool || pureControlProfile || activeCancel;
+const cursorProfile = operation === 'catalog-cursor' || cursorControls || normalCursor || boundaryCursor || recordsCursor || recordReadCursor || artifactsCursor || artifactReadCursor || allPages || recordsAllPages || recordReadAllPages || artifactsAllPages || metadataSession || sharedRecords || sharedReads || fiveTool || pureControlProfile || activeCancel || eofActive;
 const corpus = JSON.parse(corpusBytes);
-const row = activeCancel ? (caseId === 'cancel-before-store-release' ? corpus.actual : undefined) : stdioControls ? corpus.cases.find(c => (stdioBoundaries ? c.id : c.case_id) === caseId) : uiResources ? (caseId === 'agent-data-ui-resources-lifecycle' ? corpus.actual : undefined) : fiveTool ? (caseId === 'all-five-with-discovery' ? corpus.actual : undefined) : sharedReads ? (caseId === 'record-and-artifact-reads' ? corpus.actual : undefined) : sharedRecords ? (caseId === 'catalog-explicit-records' ? corpus.actual : undefined) : metadataSession ? (corpus.case_id === caseId ? corpus.actual : undefined) : artifactsAllPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordReadAllPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordsAllPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : allPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : artifactReadCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : artifactsCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordReadCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordsCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : boundaryCursor ? (caseId === 'catalog-cursor-boundaries-6' ? corpus.actual : undefined) : cursorControls ? (caseId === 'catalog-cursor-controls-44' ? corpus.actual : undefined) : cursorProfile ? (corpus.case_id === caseId ? corpus.actual : undefined) : corpus.cases.find(c => c.case_id === caseId);
+const row = eofActive ? (caseId === 'eof-after-store-entry' ? corpus.actual : undefined) : activeCancel ? (caseId === 'cancel-before-store-release' ? corpus.actual : undefined) : stdioControls ? corpus.cases.find(c => (stdioBoundaries ? c.id : c.case_id) === caseId) : uiResources ? (caseId === 'agent-data-ui-resources-lifecycle' ? corpus.actual : undefined) : fiveTool ? (caseId === 'all-five-with-discovery' ? corpus.actual : undefined) : sharedReads ? (caseId === 'record-and-artifact-reads' ? corpus.actual : undefined) : sharedRecords ? (caseId === 'catalog-explicit-records' ? corpus.actual : undefined) : metadataSession ? (corpus.case_id === caseId ? corpus.actual : undefined) : artifactsAllPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordReadAllPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordsAllPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : allPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : artifactReadCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : artifactsCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordReadCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordsCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : boundaryCursor ? (caseId === 'catalog-cursor-boundaries-6' ? corpus.actual : undefined) : cursorControls ? (caseId === 'catalog-cursor-controls-44' ? corpus.actual : undefined) : cursorProfile ? (corpus.case_id === caseId ? corpus.actual : undefined) : corpus.cases.find(c => c.case_id === caseId);
 if (!row) throw Error('Unknown fixed case');
 const payloadReads = caseId === 'empty' || failureCase === 'payload-byte-flip' || failureCase === 'indexed-byte-count-plus-one' ? 0 : 1;
 const expansionReads = { 'all-common-full': [3, 7113], 'all-common-empty': [0, 0], 'snapshot-steps-full': [1, 459], 'snapshot-steps-empty': [0, 0], 'all-lossless-full': [4, 8014], 'all-lossless-empty': [0, 0] };
@@ -84,7 +86,7 @@ const artifactReads = artifactRead && ['read-full-known', 'known-page-2268'].inc
 const artifactAttempts = artifactReads + (artifactProfile && caseId === 'corrupt-default' ? 1 : 0);
 const recordRead = operation.startsWith('record-read');
 const recordDenied = caseId === 'empty' || caseId === 'steps-only-absent-id';
-const hashExpected = pureControlProfile ? 0 : fiveTool ? 7 : sharedReads ? 7 : metadataRpcIds ? 5 : metadataSession || sharedRecords ? 4 : recordReadCursor || recordReadAllPages ? 4 : boundaryCursor ? 3 : cursorControls ? 44 : cursorProfile ? 2 : recordRead && !recordDenied && caseId !== 'steps-only-page-2048' ? 1 : 0;
+const hashExpected = eofActive || pureControlProfile ? 0 : fiveTool ? 7 : sharedReads ? 7 : metadataRpcIds ? 5 : metadataSession || sharedRecords ? 4 : recordReadCursor || recordReadAllPages ? 4 : boundaryCursor ? 3 : cursorControls ? 44 : cursorProfile ? 2 : recordRead && !recordDenied && caseId !== 'steps-only-page-2048' ? 1 : 0;
 const hashBytes = fiveTool ? 1290 : sharedReads ? 1147 : sharedRecords ? 1524 : metadataRpcIds ? 726 : metadataSession ? 580 : artifactReadCursor ? 458 : recordReadCursor || recordReadAllPages ? 460 : hashExpected * (artifactsCursor || artifactsAllPages ? 146 : recordsCursor || recordsAllPages ? 304 : cursorProfile ? 144 : 5);
 const [reads, verifiedBytes] = fiveTool ? [6, 7602] : sharedReads ? [4, 652] : sharedRecords ? [2, 6867] : (recordReadCursor || recordReadAllPages || artifactReadCursor) ? [2, 326] : (recordsCursor || recordsAllPages) ? [3, 7113] : (operation === 'catalog' || cursorProfile) ? [0, 0] : artifactProfile ? [artifactReads, artifactReads * 163] : recordRead ? recordDenied ? [0, 0] : [1, 163] : operation === 'records-edges' ? [1, row.setup.mutation.byte_count] : operation === 'records-expansion' ? expansionReads[caseId] ?? [] : [payloadReads, payloadReads * 163];
 const attempts = fiveTool ? 6 : sharedReads ? 4 : sharedRecords ? 2 : recordReadCursor || recordReadAllPages || artifactReadCursor ? 2 : recordsCursor || recordsAllPages ? 3 : (operation === 'catalog' || cursorProfile) ? 0 : artifactProfile ? artifactAttempts : recordRead ? reads : operation === 'records-expansion' || operation === 'records-edges' ? reads : caseId === 'empty' ? 0 : 1;
@@ -222,7 +224,48 @@ void (async()=>{
  process.stderr.write("healthmd: synthetic cancellation qualification failed\\n");process.exitCode=1;
 });
 `;
-const bootstrap = program + (activeCancel ? scheduled : ordinary);
+const eofScheduled = `
+void (async()=>{
+ if(JSON.stringify(process.argv.slice(2))!==JSON.stringify(["--json","mcp","serve-data"]))throw Error("private conformance invocation required");
+ const native=globalThis.__healthmdAgentDataNative;
+ const router=modules["desktop/agent-data-catalog-conformance.js"];
+ const frames=modules["desktop/internal/mcp-frames.js"];
+ const decoder=new TextDecoder("utf-8",{ignoreBOM:true});
+ let replies=0,queryCount=0,closedAfterNativeRetirement=false;
+ const mac=Object.freeze({
+   create:()=>native.cursorMac.create(),sign:(...args)=>native.cursorMac.sign(...args),verify:(...args)=>native.cursorMac.verify(...args),
+   close:handle=>{
+     const gate=native.testSnapshotBarrier.stats();
+     if(gate.retired!==1||gate.live!==0)throw Error("EOF closed native context before gate retirement");
+     native.cursorMac.close(handle);closedAfterNativeRetirement=true;
+   }
+ });
+ const publish=reply=>{
+   replies++;
+   if(replies===2){
+     const gate=native.testSnapshotBarrier.stats(),s=native.stats();
+     if(gate.entered!==1||gate.released!==0||gate.retired!==0||s.cursorLive!==1||s.cursorCloses!==0||
+        s.snapshotCalls!==1||s.metadataLoads!==1||s.hashCreates!==0||s.payloadReadAttempts!==0)throw Error("EOF response frontier failed");
+   }
+   return new Promise((resolve,reject)=>process.stdout.write(Buffer.concat([reply,Buffer.from("\\n")]),error=>error?reject(error):resolve()));
+ };
+ const session=await router.openScheduledAgentDataSessionConformance(native,native.sha256,mac,${JSON.stringify(version)},publish,async()=>{
+   queryCount++;if(queryCount===1)await native.testSnapshotBarrier.wait();
+ });
+ try{
+   await frames.pumpIncumbentAgentDataFrames(process.stdin, async owned=>{
+     const text=frames.trimIncumbentStdioText(decoder.decode(owned));
+     if(text.length!==0)await session.accept(Buffer.from(text,"utf8"));
+   });
+ }finally{await session.close();}
+ const gate=native.testSnapshotBarrier.stats(),s=native.stats();
+ if(queryCount!==1||replies!==2||!closedAfterNativeRetirement||gate.entered!==1||gate.released!==1||gate.retired!==1||gate.live!==0)throw Error("EOF gate retirement failed");
+ if(s.grantReads!==1||s.databaseOpens!==1||s.snapshotCalls!==1||s.metadataLoads!==1||s.payloadReadAttempts!==0||s.verifiedPayloadReads!==0||s.verifiedPayloadBytes!==0)throw Error("EOF late native read");
+ if(s.hashCreates!==0||s.hashUpdates!==0||s.hashFinishes!==0||s.hashDiscards!==0||s.hashLive!==0||s.hashUpdatedBytes!=="0")throw Error("EOF late native hash");
+ if(s.cursorCreates!==1||s.cursorSigns!==0||s.cursorVerifies!==0||s.cursorCloses!==1||s.cursorLive!==0||s.cursorRandomFills!==1||s.cursorSignedBytes!=="0"||s.cursorVerifiedBytes!=="0")throw Error("EOF cursor retirement failed");
+})().catch(()=>{process.stderr.write("healthmd: synthetic EOF cancellation qualification failed\\n");process.exitCode=1;});
+`;
+const bootstrap = program + (eofActive ? eofScheduled : activeCancel ? scheduled : ordinary);
 const db = readFileSync(join(fixtureRoot, 'catalog-store-v1.sqlite'));
 if (sha(db) !== '4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f') throw Error('Immutable database changed');
 const store = join(out, 'store'); mkdirSync(store, { mode: 0o700 });

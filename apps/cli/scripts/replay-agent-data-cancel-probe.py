@@ -5,6 +5,8 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
 FIXTURE=ROOT/'apps/cli/tests/typescript-host/agent-data/fixtures/agent-data-active-cancellation-rust-v1.json'
 CORPUS_SHA='6dea4ee3312951ce2df150390d9966687be41ae04d02913162a4aec8521209af'
+EOF_FIXTURE=FIXTURE.with_name('agent-data-eof-active-rust-v1.json')
+EOF_CORPUS_SHA='9ec78d7e595219007773fc642a127c5abcb2c063bf04a2df3a95675599269f97'
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def inventory(root):
  result={}
@@ -14,17 +16,18 @@ def inventory(root):
  return result
 def save(p,v):p.write_text(json.dumps(v,indent=2)+'\n')
 def main():
- a=argparse.ArgumentParser();a.add_argument('--binary',type=Path,required=True);a.add_argument('--store-root',type=Path,required=True);a.add_argument('--output',type=Path,required=True);args=a.parse_args()
+ a=argparse.ArgumentParser();a.add_argument('--stdin-eof',action='store_true');a.add_argument('--binary',type=Path,required=True);a.add_argument('--store-root',type=Path,required=True);a.add_argument('--output',type=Path,required=True);args=a.parse_args()
  binary=args.binary.resolve();store=args.store_root.resolve();output=args.output.resolve()
  allowed=(ROOT/'.pi/rn-migration').resolve();assert store.is_relative_to(allowed) and binary.is_relative_to(allowed) and output.is_relative_to(allowed)
  assert binary.is_file() and store.is_dir() and not output.exists();output.mkdir(mode=0o700)
- assert sha(FIXTURE)==CORPUS_SHA
- corpus=json.loads(FIXTURE.read_bytes());expected=corpus['actual'];expected_stdout=expected['stdout_utf8'].encode()
- assert expected['stderr_utf8']=='' and expected['exit']==0 and len(corpus['requests'])==4
+ fixture,corpus_sha=(EOF_FIXTURE,EOF_CORPUS_SHA) if args.stdin_eof else (FIXTURE,CORPUS_SHA)
+ assert sha(fixture)==corpus_sha
+ corpus=json.loads(fixture.read_bytes());expected=corpus['actual'];expected_stdout=expected['stdout_utf8'].encode()
+ assert expected['stderr_utf8']=='' and expected['exit']==0 and len(corpus['requests'])==(2 if args.stdin_eof else 4)
  frames=[json.dumps(frame,ensure_ascii=False,separators=(',',':')).encode()+b'\n' for frame in corpus['requests']]
- expected_lines=expected_stdout.splitlines(keepends=True);assert len(expected_lines)==3
+ expected_lines=expected_stdout.splitlines(keepends=True);assert len(expected_lines)==(2 if args.stdin_eof else 3)
  for i,frame in enumerate(frames,1):(output/f'input-{i:02}.ndjson').write_bytes(frame)
- before=inventory(store);binary_sha=sha(binary);save(output/'frozen-inputs.json',{'binary':str(binary),'binary_sha256':binary_sha,'store':before,'corpus_sha256':CORPUS_SHA,'requests':[hashlib.sha256(f).hexdigest() for f in frames]})
+ before=inventory(store);binary_sha=sha(binary);save(output/'frozen-inputs.json',{'binary':str(binary),'binary_sha256':binary_sha,'store':before,'corpus_sha256':corpus_sha,'requests':[hashlib.sha256(f).hexdigest() for f in frames]})
  for repeat in (1,2):
   for fd in (198,199):
    try:fcntl.fcntl(fd,fcntl.F_GETFD)
@@ -56,11 +59,20 @@ def main():
    send(1);await_line(1);send(2)
    while not events:pump()
    assert events==b'E' and len(lines)==1;mark('native_gate_entered_before_SQL')
-   send(3);await_line(2);assert not released and events==b'E';mark('exact_Rust_cancel_reply_before_release')
+   if args.stdin_eof:
+    child.stdin.close();mark('stdin_EOF_after_store_entry')
+   else:send(3)
+   await_line(2);assert not released and events==b'E';mark('exact_Rust_cancel_reply_before_release')
+   if args.stdin_eof:
+    try:child.wait(timeout=.2)
+    except subprocess.TimeoutExpired:mark('process_pending_200ms_before_release')
+    else:raise AssertionError('process exited before release')
+    pump();assert child.poll() is None and events==b'E' and len(lines)==2 and not err
    assert os.write(release_w,b'R')==1;released=True;os.close(release_w);release_w=None;mark('release_sent')
    while events!=b'ED':pump()
    mark('native_gate_handles_retired_NOT_TS_waiter_drain')
-   send(4);await_line(3);child.stdin.close()
+   if not args.stdin_eof:
+    send(4);await_line(3);child.stdin.close()
    while sel.get_map():pump()
    assert child.wait(timeout=2)==0 and not err and not pending and out==expected_stdout and events==b'ED';mark('whole_transcript_exact_exit0')
   except BaseException as e:failure=type(e).__name__;raise
@@ -82,5 +94,5 @@ def main():
    for name,data in (('stdout',out),('stderr',err),('events',events)):(output/f'run-{repeat}.{name}').write_bytes(data)
    save(output/f'run-{repeat}-trace.json',{'events':trace,'release_sent':released,'failure':failure,'exit':child.returncode if child else None})
   assert inventory(store)==before and sha(binary)==binary_sha
- save(output/'receipt.json',{'status':'passed_synthetic_barrier_only','fresh_processes':2,'stdout_sha256':hashlib.sha256(expected_stdout).hexdigest(),'binary_sha256':binary_sha,'store_unchanged':True,'D_scope':'native handles retired only; root scheduler separately drains query waiters','unrun':['SQLite syscall interruption','real stores/credentials/device','other scheduler lifetime/admission profiles']})
+ save(output/'receipt.json',{'status':'passed_synthetic_EOF_barrier_only' if args.stdin_eof else 'passed_synthetic_barrier_only','fresh_processes':2,'stdout_sha256':hashlib.sha256(expected_stdout).hexdigest(),'binary_sha256':binary_sha,'store_unchanged':True,'D_scope':'native handles retired only; root scheduler separately drains query waiters','unrun':['SQLite syscall interruption','real stores/credentials/device','other scheduler lifetime/admission profiles']})
 if __name__=='__main__':main()
