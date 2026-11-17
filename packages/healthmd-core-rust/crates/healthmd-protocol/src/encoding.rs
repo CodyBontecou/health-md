@@ -167,8 +167,11 @@ pub mod apple_reference_date {
         }
         let whole = seconds.trunc() as i64;
         let nanos = ((seconds.fract()) * 1_000_000_000.0).round() as i64;
+        let delta = Duration::try_seconds(whole)
+            .and_then(|value| value.checked_add(&Duration::nanoseconds(nanos)))
+            .ok_or_else(|| D::Error::custom("Apple reference date is out of range"))?;
         epoch()
-            .checked_add_signed(Duration::seconds(whole) + Duration::nanoseconds(nanos))
+            .checked_add_signed(delta)
             .ok_or_else(|| D::Error::custom("Apple reference date is out of range"))
     }
 }
@@ -227,5 +230,30 @@ mod tests {
             date: "2001-01-01T00:00:00Z".parse().unwrap(),
         };
         assert_eq!(serde_json::to_string(&value).unwrap(), r#"{"date":0.0}"#);
+    }
+
+    #[test]
+    fn apple_reference_out_of_range_dates_return_errors() {
+        #[derive(Deserialize)]
+        struct Value {
+            #[serde(with = "apple_reference_date")]
+            _date: DateTime<Utc>,
+        }
+        for number in [
+            "1e20",
+            "-1e20",
+            "1.7976931348623157e308",
+            "-1.7976931348623157e308",
+        ] {
+            let json = format!(r#"{{"_date":{number}}}"#);
+            let error = serde_json::from_str::<Value>(&json)
+                .err()
+                .expect("out-of-range date");
+            assert!(
+                error
+                    .to_string()
+                    .contains("Apple reference date is out of range")
+            );
+        }
     }
 }
