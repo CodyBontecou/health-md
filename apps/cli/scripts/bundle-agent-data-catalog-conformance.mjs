@@ -70,7 +70,11 @@ void (async()=>{
  if(pending.length!==0)throw Error("private framing scope");
  const stats=native.stats();
  if(stats.grantReads!==1||stats.databaseOpens!==1||stats.snapshotCalls!==2||stats.metadataLoads!==2)throw Error("native traversal proof failed");
-})().catch(()=>{process.stderr.write("healthmd: synthetic catalog qualification failed\\n");process.exitCode=1;});
+})().catch(failure=>{
+ const kind=modules["operations/agent-data-catalog.js"].AgentDataCatalogFailure;
+ const message=failure instanceof kind && failure.phase==="open" ? "healthmd: "+failure.message : "healthmd: synthetic catalog qualification failed";
+ process.stderr.write(message+"\\n");process.exitCode=1;
+});
 `;
 const fixtureRoot = join(repository, 'apps/cli/tests/typescript-host/agent-data/fixtures');
 const corpusBytes = readFileSync(join(fixtureRoot, 'catalog-rust-v1.json'));

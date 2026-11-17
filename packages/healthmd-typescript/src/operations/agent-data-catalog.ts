@@ -225,6 +225,8 @@ function aggregate(records: readonly RecordScope[], grant: Grant): JsonValue[] {
 function queryFailure(code: string, message: string): never { return fail(code, message, 'query'); }
 const nativeMessages: Readonly<Record<string, string>> = {
   database_unavailable: 'the Agent Data database could not be opened',
+  database_missing: 'the Agent Data database does not exist; run `healthmd data import`',
+  store_metadata_invalid: 'the Agent Data store metadata is invalid',
   grant_unavailable: 'the Agent Data grant could not be read',
   grant_invalid_json: 'the Agent Data grant is not valid JSON',
   grant_too_large: 'the Agent Data grant must be a bounded non-symlink file',

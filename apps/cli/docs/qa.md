@@ -145,6 +145,14 @@ stdio lifecycle, arbitrary paths, WAL/concurrent writers, directory/object backi
 packaging remain separate gates. SQLite metadata shares pages with stored artifact data; absence
 of a payload-column query does not prove that SQLite physically read no payload bytes.
 
+The same qualifier accepts `--failure-case` for `grant-invalid-json`, `grant-invalid-typed`,
+`database-missing`, `database-not-healthmd`, `database-newer`, and `content-revision-missing`.
+These use separately frozen synthetic inputs and compare exact startup stderr, empty stdout
+and exit 1 while stdin stays open without sending a frame. Corrupted database inputs are
+copied byte-for-byte from the Rust capture; replaying setup SQL with another SQLite version
+can change its writer-version header. This six-case check does not qualify every startup
+validation order, malformed store or path/race failure.
+
 ## Automated gate
 
 The shared smoke harness requires Python 3.11+ and builds only this CLI workspace. Its default

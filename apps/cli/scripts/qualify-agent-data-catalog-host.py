@@ -74,6 +74,8 @@ def transcript(binary, requests, environment, cwd):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--case', choices=['steps-only', 'empty', 'full'], default='steps-only')
+    parser.add_argument('--failure-case', choices=['grant-invalid-json', 'grant-invalid-typed', 'database-missing',
+                                                  'database-not-healthmd', 'database-newer', 'content-revision-missing'])
     parser.add_argument('--node-prefix', type=Path, required=True)
     parser.add_argument('--libuv-prefix', type=Path, required=True)
     parser.add_argument('--simdjson-prefix', type=Path, required=True)
@@ -101,9 +103,13 @@ def main():
         common = ROOT / common
     fixtures = ROOT / 'apps/cli/tests/typescript-host/agent-data/fixtures'
     assert sha(fixtures / 'catalog-rust-v1.json') == '3484a2288609ed7987c48fa7b1db6052c7e481d2e9cf9b117784a53bc6fe64ac'
-    row = next(c for c in json.loads((fixtures / 'catalog-rust-v1.json').read_text())['cases'] if c['case_id'] == args.case)
+    base_case = 'full' if args.failure_case else args.case
+    row = next(c for c in json.loads((fixtures / 'catalog-rust-v1.json').read_text())['cases'] if c['case_id'] == base_case)
+    if args.failure_case:
+        assert sha(fixtures / 'open-failures-rust-v1.json') == '5c3513678f850398af28bc3c09b96280dbaaf62cbcae3c3443af46243e6c1015'
+        row = next(c for c in json.loads((fixtures / 'open-failures-rust-v1.json').read_text())['cases'] if c['case_id'] == args.failure_case)
     receipt = {'status': 'running', 'scope': 'Installed package + actual native SQLite + single-page MCP stdio; fixed synthetic database only',
-               'case': args.case, 'source_before': verify.snapshot(ROOT), 'checks': [],
+               'case': args.failure_case or args.case, 'source_before': verify.snapshot(ROOT), 'checks': [],
                'libraries': {str(p): sha(p) for p in [node, runtime, uv, simd]},
                'unqualified': ['Other OS/release packaging/signing', 'Full MCP toolset, UI, concurrency/cancellation, cursor crypto and all_pages',
                                'Directory/object backings, WAL/sidecars/concurrent writes, arbitrary path admission',
@@ -123,7 +129,27 @@ def main():
     try:
         with verify.build_lock(common / 'healthmd-native-verification.lock', 600):
             bundle = output / 'bundle'
-            run([str(node), 'apps/cli/scripts/bundle-agent-data-catalog-conformance.mjs', str(bundle), args.case], 'bundle')
+            run([str(node), 'apps/cli/scripts/bundle-agent-data-catalog-conformance.mjs', str(bundle), base_case], 'bundle')
+            if args.failure_case:
+                setup = row['setup']
+                database, grant = bundle / 'store/store.sqlite', bundle / 'store/grant.json'
+                assert sha(database) == setup['base_database_sha256']
+                assert sha(grant) == setup['base_grant_sha256']
+                if 'grant_replace_hex' in setup:
+                    grant.write_bytes(bytes.fromhex(setup['grant_replace_hex']))
+                if args.failure_case == 'grant-invalid-typed':
+                    value = json.loads(grant.read_text())
+                    value['bulk_download'] = 'false'
+                    grant.write_text(json.dumps(value, sort_keys=True, separators=(',', ':')))
+                if args.failure_case == 'database-missing':
+                    database.unlink()
+                if 'setup_sql' in setup:
+                    # Preserve the actual oracle input byte-for-byte. Replaying SQL
+                    # with another SQLite build can stamp different header bytes.
+                    database.write_bytes((fixtures / ('open-' + args.failure_case + '.sqlite')).read_bytes())
+                for name, evidence in setup['frozen_read_inventory'].items():
+                    assert sha(bundle / 'store' / name) == evidence['sha256'], 'setup differs from frozen Rust input'
+                receipt['frozen_setup'] = setup
             store_before, fixtures_before = inventory(bundle / 'store'), inventory(fixtures)
             host = ROOT / 'apps/cli/tests/typescript-host'
             binary = output / 'healthmd-catalog-conformance'
@@ -135,7 +161,22 @@ def main():
             receipt['binary_sha256'] = sha(binary)
             receipt['bundle'] = json.loads((bundle / 'bundle-receipt.json').read_text())
             for repeat in range(2):
-                code, stdout, stderr = transcript(binary, row['requests_ndjson_utf8'].encode(), environment, output)
+                if args.failure_case:
+                    child = subprocess.Popen([str(binary), '--json', 'mcp', 'serve-data'], cwd=output,
+                                             env=environment, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                    try:
+                        child.wait(timeout=30)  # Startup must fail without input or EOF.
+                        stdout, stderr = child.communicate()
+                        code = child.returncode
+                    finally:
+                        if child.poll() is None:
+                            child.kill()
+                            child.wait()
+                        for stream in [child.stdin, child.stdout, child.stderr]:
+                            if stream is not None:
+                                stream.close()
+                else:
+                    code, stdout, stderr = transcript(binary, row['requests_ndjson_utf8'].encode(), environment, output)
                 (output / f'run-{repeat}.stdout').write_bytes(stdout)
                 (output / f'run-{repeat}.stderr').write_bytes(stderr)
                 receipt['checks'].append({'kind': 'actual native SQLite MCP transcript', 'repeat': repeat, 'exit': code,

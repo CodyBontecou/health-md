@@ -56,7 +56,8 @@ void verify(sqlite3* db){
 }
 AgentDataCatalogSnapshot metadata(sqlite3* db){
  AgentDataCatalogSnapshot result;
- {Statement s(db,"SELECT value FROM store_meta WHERE key = 'content_revision'");if(!s.row())throw Error::index_invalid;result.index_revision=text(s.p,0);}
+ try{Statement s(db,"SELECT value FROM store_meta WHERE key = 'content_revision'");if(!s.row())throw Error::index_invalid;result.index_revision=text(s.p,0);}
+ catch(Error){throw Error::store_metadata_invalid;}
  {Statement s(db,"SELECT artifact_id, byte_count, media_type, physical_format, capture_status, record_count FROM artifacts ORDER BY artifact_id");while(s.row()){(void)text(s.p,0);integer(s.p,1);for(int i=2;i<=4;++i)(void)text(s.p,i);integer(s.p,5);}}
  {Statement s(db,"SELECT artifact_id, schema, schema_version FROM artifact_schemas ORDER BY artifact_id, position");while(s.row()){(void)text(s.p,0);(void)text(s.p,1);integer(s.p,2,true);}}
  {Statement s(db,"SELECT artifact_id, detail_level FROM artifact_detail_levels");while(s.row()){(void)text(s.p,0);(void)text(s.p,1);}}
@@ -78,7 +79,13 @@ struct AgentDataSqliteCatalog::Impl{
  ~Impl(){if(connection)sqlite3_close(connection);}
  void open(){
   if(connection)return;
-  if(database.fd<0)database.fd=admit(database_path);
+  if(database.fd<0){
+   // Mirrors Rust validated_database_path's initial symlink_metadata failure.
+   // This observation is diagnostic ordering, not general path-race admission.
+   struct stat observed{};
+   if(::lstat(database_path.c_str(),&observed)!=0)throw Error::database_missing;
+   database.fd=admit(database_path);
+  }
   if(database.fd<0)throw Error::database_unavailable;
   ++counts.database_opens;const auto path="/dev/fd/"+std::to_string(database.fd);
   sqlite3* candidate=nullptr;

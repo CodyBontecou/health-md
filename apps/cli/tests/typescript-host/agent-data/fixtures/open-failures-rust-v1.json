@@ -1,0 +1,304 @@
+{
+  "schema": "healthmd.agent_data_startup_failures_rust_oracle",
+  "schema_version": 1,
+  "baseline": "b193193d2",
+  "source_baseline": "7c7570f7715ee8d640db544eb9dd2768c0c540f6",
+  "binary_sha256": "c203eeb221043b14a74f5ac977ac28c3332568300d9a9cd30cd76ececde21381",
+  "cases": [
+    {
+      "case_id": "grant-invalid-json",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "sqlite_setup_version": "3.54.0",
+        "setup_writes_only_before_read": true,
+        "grant_replace_hex": "7b22736368656d61223a",
+        "frozen_read_inventory": {
+          "grant.json": {
+            "sha256": "7e3eb5fc8da3096692ed52e9ff2a99e4f5bcb43640259131f8ab783a7723862a",
+            "bytes": 10,
+            "mode": 33188,
+            "uid": 501,
+            "gid": 20,
+            "inode": 389843270,
+            "dev": 16777233,
+            "mtime_ns": 1794904843956754649,
+            "ctime_ns": 1794904843956754649
+          },
+          "store.sqlite": {
+            "sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+            "bytes": 90112,
+            "mode": 33188,
+            "uid": 501,
+            "gid": 20,
+            "inode": 389843269,
+            "dev": 16777233,
+            "mtime_ns": 1794902123008081682,
+            "ctime_ns": 1794904843956557232
+          }
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-open-failures/grant-invalid-json/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-open-failures/grant-invalid-json/fixture/grant.json"
+      ],
+      "stdin_utf8": "",
+      "stdin_was_held_open_until_child_exit": true,
+      "stdout_utf8": "",
+      "stderr_utf8": "healthmd: the Agent Data grant is not valid JSON\n",
+      "exit": 1,
+      "repeat_exact": true,
+      "fixture_inventory_sha256": "01da4d69e00ed4a97cd2eed2fbc90fd673a232c997bcf41b15352c47d7c17d79"
+    },
+    {
+      "case_id": "grant-invalid-typed",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "sqlite_setup_version": "3.54.0",
+        "setup_writes_only_before_read": true,
+        "grant_mutation": "bulk_download bool replaced with STRING false",
+        "frozen_read_inventory": {
+          "grant.json": {
+            "sha256": "29fcf77b9f49be48818617d6447df544f722c21467a98c747da563697becd63f",
+            "bytes": 255,
+            "mode": 33188,
+            "uid": 501,
+            "gid": 20,
+            "inode": 389843281,
+            "dev": 16777233,
+            "mtime_ns": 1794904843989999095,
+            "ctime_ns": 1794904843989999095
+          },
+          "store.sqlite": {
+            "sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+            "bytes": 90112,
+            "mode": 33188,
+            "uid": 501,
+            "gid": 20,
+            "inode": 389843280,
+            "dev": 16777233,
+            "mtime_ns": 1794902123008081682,
+            "ctime_ns": 1794904843989756677
+          }
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-open-failures/grant-invalid-typed/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-open-failures/grant-invalid-typed/fixture/grant.json"
+      ],
+      "stdin_utf8": "",
+      "stdin_was_held_open_until_child_exit": true,
+      "stdout_utf8": "",
+      "stderr_utf8": "healthmd: the Agent Data grant is invalid\n",
+      "exit": 1,
+      "repeat_exact": true,
+      "fixture_inventory_sha256": "a32b6d37a7ce3c19490fdbda59a5a99a601cb5fbfd94e8a6cc4c6bfa88dcde20"
+    },
+    {
+      "case_id": "database-missing",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "sqlite_setup_version": "3.54.0",
+        "setup_writes_only_before_read": true,
+        "setup": "No DB file copied/created",
+        "frozen_read_inventory": {
+          "grant.json": {
+            "sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+            "bytes": 252,
+            "mode": 33188,
+            "uid": 501,
+            "gid": 20,
+            "inode": 389843291,
+            "dev": 16777233,
+            "mtime_ns": 1794902122613967984,
+            "ctime_ns": 1794904844016208207
+          }
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-open-failures/database-missing/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-open-failures/database-missing/fixture/grant.json"
+      ],
+      "stdin_utf8": "",
+      "stdin_was_held_open_until_child_exit": true,
+      "stdout_utf8": "",
+      "stderr_utf8": "healthmd: the Agent Data database does not exist; run `healthmd data import`\n",
+      "exit": 1,
+      "repeat_exact": true,
+      "fixture_inventory_sha256": "655c70b6d0121fae44534c52cb54b2056100bb31c1aadf82731bf99752ae4cb4"
+    },
+    {
+      "case_id": "database-not-healthmd",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "sqlite_setup_version": "3.54.0",
+        "setup_writes_only_before_read": true,
+        "setup_sql": "PRAGMA application_id=0",
+        "frozen_read_inventory": {
+          "grant.json": {
+            "sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+            "bytes": 252,
+            "mode": 33188,
+            "uid": 501,
+            "gid": 20,
+            "inode": 389843302,
+            "dev": 16777233,
+            "mtime_ns": 1794902122613967984,
+            "ctime_ns": 1794904844041715316
+          },
+          "store.sqlite": {
+            "sha256": "444730d40fa4595f50fdcc4f199500abf50bf4f0caab1886b1ecec0d2bcd11f9",
+            "bytes": 90112,
+            "mode": 33188,
+            "uid": 501,
+            "gid": 20,
+            "inode": 389843301,
+            "dev": 16777233,
+            "mtime_ns": 1794904844043604619,
+            "ctime_ns": 1794904844043604619
+          }
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-open-failures/database-not-healthmd/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-open-failures/database-not-healthmd/fixture/grant.json"
+      ],
+      "stdin_utf8": "",
+      "stdin_was_held_open_until_child_exit": true,
+      "stdout_utf8": "",
+      "stderr_utf8": "healthmd: the file is not an imported Health.md Agent Data database\n",
+      "exit": 1,
+      "repeat_exact": true,
+      "fixture_inventory_sha256": "5621a2d9cbf38e8df2c4ed7cf2f2582b06f88212fc4c5e873db0d4fe069e39b3"
+    },
+    {
+      "case_id": "database-newer",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "sqlite_setup_version": "3.54.0",
+        "setup_writes_only_before_read": true,
+        "setup_sql": "PRAGMA user_version=99",
+        "frozen_read_inventory": {
+          "grant.json": {
+            "sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+            "bytes": 252,
+            "mode": 33188,
+            "uid": 501,
+            "gid": 20,
+            "inode": 389878248,
+            "dev": 16777233,
+            "mtime_ns": 1794902122613967984,
+            "ctime_ns": 1794904854855244821
+          },
+          "store.sqlite": {
+            "sha256": "aa0be007cce83af3ba66167dc28c86e215f8db50aa80a4062a51a90d704dbadd",
+            "bytes": 90112,
+            "mode": 33188,
+            "uid": 501,
+            "gid": 20,
+            "inode": 389878247,
+            "dev": 16777233,
+            "mtime_ns": 1794904854856541704,
+            "ctime_ns": 1794904854856541704
+          }
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-open-failures/database-newer/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-open-failures/database-newer/fixture/grant.json"
+      ],
+      "stdin_utf8": "",
+      "stdin_was_held_open_until_child_exit": true,
+      "stdout_utf8": "",
+      "stderr_utf8": "healthmd: the Agent Data database was created by a newer Health.md version\n",
+      "exit": 1,
+      "repeat_exact": true,
+      "fixture_inventory_sha256": "840e190da4c27107420a282a34c9f4ec46dd64c31bdaf8fc0557a6164b1f73dc"
+    },
+    {
+      "case_id": "content-revision-missing",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "sqlite_setup_version": "3.54.0",
+        "setup_writes_only_before_read": true,
+        "setup_sql": "DELETE FROM store_meta WHERE key='content_revision'",
+        "frozen_read_inventory": {
+          "grant.json": {
+            "sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+            "bytes": 252,
+            "mode": 33188,
+            "uid": 501,
+            "gid": 20,
+            "inode": 389878263,
+            "dev": 16777233,
+            "mtime_ns": 1794902122613967984,
+            "ctime_ns": 1794904854882566357
+          },
+          "store.sqlite": {
+            "sha256": "15cbb5ec15174d0ca62e58097be0dd781452d20cfa50a9c7ae7528164f5213ff",
+            "bytes": 90112,
+            "mode": 33188,
+            "uid": 501,
+            "gid": 20,
+            "inode": 389878262,
+            "dev": 16777233,
+            "mtime_ns": 1794904854883017651,
+            "ctime_ns": 1794904854883017651
+          }
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-open-failures/content-revision-missing/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-open-failures/content-revision-missing/fixture/grant.json"
+      ],
+      "stdin_utf8": "",
+      "stdin_was_held_open_until_child_exit": true,
+      "stdout_utf8": "",
+      "stderr_utf8": "healthmd: the Agent Data store metadata is invalid\n",
+      "exit": 1,
+      "repeat_exact": true,
+      "fixture_inventory_sha256": "5edbca5efcb9a1f364eb7b42c6d534d7d5cc692550749632671f3889f5df2593"
+    }
+  ]
+}

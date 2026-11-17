@@ -32,3 +32,12 @@ source-matched harness for production grant types and Chrono 0.4.45 parsing/form
 
 Qualification is limited to fixed synthetic closed stores. These fixtures do not qualify WAL,
 sidecars, concurrent writers, arbitrary path admission, other backings or real health data.
+
+`open-failures-rust-v1.json` records six startup failures captured twice from the same retained
+Rust executable, with stdin held open and no request bytes. Its SHA-256 is
+`5c3513678f850398af28bc3c09b96280dbaaf62cbcae3c3443af46243e6c1015`.
+The three `open-*.sqlite` inputs preserve the original setup-corrupted databases exactly;
+their hashes are pinned in that corpus. All mutations happened before read qualification.
+Original successful fixtures remain unchanged. The corpus retains exact setup, argv and
+non-access-time inventory provenance; ignored capture evidence lives in
+`.pi/rn-migration/agent-data-open-failures/`. Never regenerate the expected diagnostics from TS.

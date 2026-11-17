@@ -20,7 +20,7 @@ struct AgentDataCatalogSnapshot {
   std::string index_revision;
   std::vector<AgentDataCatalogRow> records;
 };
-enum class AgentDataStoreError { database_unavailable, grant_unavailable, grant_invalid_json,
+enum class AgentDataStoreError { database_unavailable, database_missing, store_metadata_invalid, grant_unavailable, grant_invalid_json,
   grant_too_large, database_not_healthmd, database_newer, index_invalid };
 struct AgentDataStoreStats {
   std::uint64_t grant_reads=0, database_opens=0, snapshot_calls=0, metadata_loads=0;

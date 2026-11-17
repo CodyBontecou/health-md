@@ -40,7 +40,7 @@ export interface AgentDataCatalogContext {
 }
 
 /** Internal native-store admission tags, never public backend error codes. */
-export type NativeAgentDataStoreReason = "database_unavailable" | "grant_unavailable"
+export type NativeAgentDataStoreReason = "database_unavailable" | "database_missing" | "store_metadata_invalid" | "grant_unavailable"
   | "grant_invalid_json" | "grant_too_large" | "database_not_healthmd"
   | "database_newer" | "index_invalid";
 export interface NativeAgentDataStoreFailure {

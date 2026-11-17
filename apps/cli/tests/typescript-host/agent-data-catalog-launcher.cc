@@ -54,6 +54,8 @@ NativeState* State(const v8::FunctionCallbackInfo<v8::Value>& args){
 const char* Reason(AgentDataStoreError error){
  switch(error){
   case AgentDataStoreError::database_unavailable:return "database_unavailable";
+  case AgentDataStoreError::database_missing:return "database_missing";
+  case AgentDataStoreError::store_metadata_invalid:return "store_metadata_invalid";
   case AgentDataStoreError::grant_unavailable:return "grant_unavailable";
   case AgentDataStoreError::grant_invalid_json:return "grant_invalid_json";
   case AgentDataStoreError::grant_too_large:return "grant_too_large";

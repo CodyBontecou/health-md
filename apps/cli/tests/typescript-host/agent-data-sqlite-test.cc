@@ -20,7 +20,7 @@ std::optional<std::string> text(simdjson::dom::element e){if(e.is_null())return 
 }
 int main(int argc,char**argv){
  try{
-  check(argc==4);simdjson::dom::parser parser;simdjson::padded_string raw=simdjson::padded_string::load(argv[1]);simdjson::dom::element expected=parser.parse(raw);
+  check(argc==4||argc==5);simdjson::dom::parser parser;simdjson::padded_string raw=simdjson::padded_string::load(argv[1]);simdjson::dom::element expected=parser.parse(raw);
   std::string revision;for(auto row:expected["tables"]["store_meta"]["rows"].get_array())if(row.at(0).get_string().value()=="content_revision")revision=std::string(row.at(1).get_string().value());
   std::vector<RawRow> wanted;for(auto row:expected["tables"]["records"]["rows"].get_array())wanted.push_back({text(row.at(4)),text(row.at(5)),text(row.at(8)),text(row.at(9)),text(row.at(10)),text(row.at(11))});std::sort(wanted.begin(),wanted.end());check(wanted.size()==8);
   const auto before=fds();
@@ -37,6 +37,22 @@ int main(int argc,char**argv){
    }
    check(fds()==before);std::printf("native SQLite corpus: %s unfiltered8 grantReads1 dbOpens1 snapshots2 metadataLoads2\n",name);
   }
-  std::printf("agent-data-sqlite: %u checks passed\n",checks);return 0;
+  std::printf("agent-data-sqlite: original %u corpus checks passed\n",checks);
+  if(argc==5){
+   const std::string failureRoot=argv[4];
+   for(const auto& entry:std::array<std::pair<const char*,AgentDataStoreError>,2>{{{"database-missing",AgentDataStoreError::database_missing},{"content-revision-missing",AgentDataStoreError::store_metadata_invalid}}}){
+    const auto beforeControl=fds();
+    {
+     const auto path=failureRoot+"/"+entry.first+"/fixture";
+     AgentDataSqliteCatalog store(path+"/store.sqlite",path+"/grant.json");
+     check(std::holds_alternative<std::string>(store.loadGrant()));
+     const auto result=store.loadSnapshot();check(std::holds_alternative<AgentDataStoreError>(result)&&std::get<AgentDataStoreError>(result)==entry.second);
+     const auto stats=store.stats();check(stats.grant_reads==1&&stats.snapshot_calls==1);
+     check(stats.database_opens==(entry.second==AgentDataStoreError::database_missing?0U:1U));
+    }
+    check(fds()==beforeControl);std::printf("native SQLite startup control: %s exact fixed reason, noFDleak\n",entry.first);
+   }
+  }
+  std::printf("agent-data-sqlite: %u total checks passed\n",checks);return 0;
  }catch(...){std::fprintf(stderr,"native SQLite conformance failure\n");return 1;}
 }
