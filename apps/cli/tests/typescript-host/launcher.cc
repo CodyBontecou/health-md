@@ -27,6 +27,15 @@
 #include <thread>
 #endif
 
+#if defined(HEALTHMD_SYNTHETIC_GET_PRE_CANCELED) && HEALTHMD_SYNTHETIC_GET_PRE_CANCELED == 1
+#if !defined(HEALTHMD_SAME_IMAGE_GET) || HEALTHMD_SAME_IMAGE_GET != 1
+#error "The synthetic pre-cancel requires the same-image fixture target."
+#endif
+#if defined(HEALTHMD_SYNTHETIC_GET_TIMEOUT) && HEALTHMD_SYNTHETIC_GET_TIMEOUT == 1
+#error "Synthetic cancellation and timeout fixtures are separate targets."
+#endif
+#endif
+
 #include <node.h>
 #include <node_version.h>
 #include <uv.h>
@@ -100,7 +109,10 @@ healthmd_conformance::HelperGetReply ReadHelperFixture() {
 }
 healthmd_conformance::TrustResult LoadHelperTrust(ProofState& state) {
   using namespace healthmd_conformance;
-#if defined(HEALTHMD_SYNTHETIC_GET_TIMEOUT) && HEALTHMD_SYNTHETIC_GET_TIMEOUT == 1
+#if defined(HEALTHMD_SYNTHETIC_GET_PRE_CANCELED) && HEALTHMD_SYNTHETIC_GET_PRE_CANCELED == 1
+  const std::atomic_bool canceled{true};
+  auto reply = superviseSameImageGet(state.helper_stats, std::chrono::seconds(10), &canceled);
+#elif defined(HEALTHMD_SYNTHETIC_GET_TIMEOUT) && HEALTHMD_SYNTHETIC_GET_TIMEOUT == 1
   auto reply = superviseSameImageGet(state.helper_stats, std::chrono::milliseconds(500));
 #else
   auto reply = superviseSameImageGet(state.helper_stats);

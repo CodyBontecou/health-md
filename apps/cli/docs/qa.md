@@ -86,7 +86,21 @@ and performs no credential read. The check requires termination/reaping and the 
 storage error, with a lower timing bound to reject immediate unrelated failures. A separate
 native probe completes another GET after a timeout to check that the serial gate is reusable.
 The child-framing probe checks EOF handling, invalid trailing JSON and the 1 MiB request limit
-against the immutable Rust corpus.
+against the immutable Rust corpus. Use `--raw-fixture-case valid --same-image-get
+--helper-pre-canceled` for a compile-time pre-canceled native request: the packaged command must
+return the frozen storage error with zero child spawns, dispatches and credential reads. This
+checks native request admission; interactive CLI/MCP signal handling remains separate.
+
+The manual qualifier also runs the existing-identity file-capability prerequisite tests. They
+exercise held descriptors and deterministic path swaps without discovering a user's directory
+or changing file contents, modes, identity IDs or credentials. Identity decoding and packaged
+identity startup are still pending. Final identity symlink/nonregular rejection is a deliberate
+security difference requiring compatibility review before product activation. Successful
+non-UTF-8 directory coverage is reported unrun when the filesystem rejects that fixture.
+The [Rust identity corpus](../tests/typescript-host/codec/fixtures/native-identity-rust-v1.json)
+retains offset, fractional and leap-second behavior, including an accepted year-zero offset
+that serializes to a negative UTC year. Reading an existing identity must preserve its original
+bytes; canonical reserialization is not a safe rewrite of every accepted identity.
 
 The helper operation uses one 10-second deadline starting before its serial gate. Timeout or
 cancellation triggers owned-child termination and synchronous reaping; kernel spawn/reap calls

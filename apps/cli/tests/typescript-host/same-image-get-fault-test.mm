@@ -1,4 +1,4 @@
-// First timeout-only conformance probe. No OS store, Node, network or SDK reader.
+// Pre-cancel and timeout conformance probe. No OS store, Node, network or SDK reader.
 #include "same-image-get.h"
 #if !defined(HEALTHMD_GET_TIMEOUT_STATE_PATH)
 #error "Compile with one fixed absolute path inside a new owned 0700 directory."
@@ -108,6 +108,22 @@ struct OwnedMarker {
   }
   ~OwnedMarker(){(void)remove();}
 };
+void preCanceledBeforeMarker() {
+  Fd parent(openDirectory());
+  check(parent.value>=0,"pre-cancel requires a fresh owned directory");
+  struct stat missing{};
+  check(::fstatat(parent.value,leaf().c_str(),&missing,AT_SYMLINK_NOFOLLOW)<0&&errno==ENOENT,
+        "pre-cancel starts without a marker");
+  std::atomic_bool canceled{true};
+  SameImageGetStats stats;
+  const auto reply=superviseSameImageGet(stats,std::chrono::seconds(10),&canceled);
+  check(reply.kind==HelperGetKind::native_failure&&reply.bytes.empty(),"pre-cancel produces fixed native failure");
+  check(stats.spawned==0&&stats.reaped==0&&!stats.request_dispatched&&stats.child_exit==-1,
+        "pre-cancel has no child or dispatch");
+  check(canceled.load(std::memory_order_acquire),"pre-cancel leaves caller cancellation set");
+  check(::fstatat(parent.value,leaf().c_str(),&missing,AT_SYMLINK_NOFOLLOW)<0&&errno==ENOENT,
+        "pre-cancel never enters marker callback");
+}
 void timeoutThenReusableGate() {
   OwnedMarker marker;
   SameImageGetStats timed_out;
@@ -138,8 +154,9 @@ int main(int argc,char** argv) {
   if(argc>=2&&std::strcmp(argv[1],kCredentialHelperArgument)==0)return runHelperGetChild(argc,argv,fixedBlockingCallback);
   try {
     check(argc==1,"timeout probe has no runtime fixture selectors");
+    preCanceledBeforeMarker();
     timeoutThenReusableGate();
-    std::printf("same-image-get-timeout: %u checks passed; two synthetic GET calls only\n",checks);
+    std::printf("same-image-get-timeout: %u checks passed; one pre-canceled request and two synthetic GET calls only\n",checks);
     return 0;
   }catch(const std::exception& error){
     std::fprintf(stderr,"same-image GET timeout conformance failed: %s\n",error.what());return 1;

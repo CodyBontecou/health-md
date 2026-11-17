@@ -86,6 +86,8 @@ def main():
     parser.add_argument('--fixture-case', default='mixed-platforms',
                         help='Immutable successful corpus case compiled into this synthetic executable')
     parser.add_argument('--raw-fixture-case', help='Compile one frozen raw credential case instead of typed metadata')
+    parser.add_argument('--helper-pre-canceled', action='store_true',
+                        help='Compile a fixed pre-canceled helper request; requires --same-image-get --raw-fixture-case valid')
     parser.add_argument('--helper-timeout', action='store_true',
                         help='Compile a blocking synthetic helper and 500ms parent deadline; requires --same-image-get --raw-fixture-case valid')
     parser.add_argument('--native-get-failure', action='store_true',
@@ -134,6 +136,8 @@ def main():
         parser.error('--native-get-failure requires --same-image-get --raw-fixture-case valid')
     if args.helper_timeout and not (args.same_image_get and args.raw_fixture_case == 'valid' and not args.native_get_failure):
         parser.error('--helper-timeout requires --same-image-get --raw-fixture-case valid and excludes --native-get-failure')
+    if args.helper_pre_canceled and not (args.same_image_get and args.raw_fixture_case == 'valid' and not args.native_get_failure and not args.helper_timeout):
+        parser.error('--helper-pre-canceled requires --same-image-get --raw-fixture-case valid and excludes other faults')
     codec = ROOT / 'apps/cli/tests/typescript-host/codec'
     raw_flags = []
     if raw_mode:
@@ -159,7 +163,7 @@ def main():
         assert sample['raw_input_sha256'] == (None if raw is None else hashlib.sha256(raw.encode()).hexdigest())
         raw_flags = ['-fobjc-arc', '-fno-fast-math', '-ffp-contract=off', '-I' + str(codec),
                      '-isystem', str(simd / 'include')]
-    if args.native_get_failure or args.helper_timeout:
+    if args.native_get_failure or args.helper_timeout or args.helper_pre_canceled:
         sample = next(c for c in cases if c['case_id'] == 'store-unavailable')
     rejected = next(c for c in cases if c['case_id'] == 'extra-argument')
     catalog_path = ROOT / 'packages/healthmd-typescript/tests/fixtures/desktop-direct-catalog-rust-v1.json'
@@ -171,6 +175,7 @@ def main():
                'fixture_sha256': FIXTURE_SHA, 'fixture_case': args.raw_fixture_case if raw_mode else args.fixture_case,
                'native_get_failure': args.native_get_failure,
                'helper_timeout_ms': 500 if args.helper_timeout else None,
+               'helper_pre_canceled': args.helper_pre_canceled,
                'fixture_mode': 'same-image-get' if args.same_image_get else 'raw' if raw_mode else 'typed',
                'catalog_sha256': CATALOG_SHA, 'output': str(output), 'checks': [],
                'limitations': ['No real credential/store/principal/signing/upgrade qualification',
@@ -202,6 +207,26 @@ def main():
             (output / 'retained-context-test.log').write_bytes(stdout + stderr)
             receipt['checks'].append({'command': [str(unit_binary)], 'exit': code, 'kind': 'native context regressions'})
             assert code == 0 and not stderr, 'native context regression failed'
+            identity_binary = output / 'existing-identity-file-test'
+            command = ['clang++', '-std=c++20', '-Wall', '-Wextra', '-Werror',
+                       '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1',
+                       str(ROOT / 'apps/cli/tests/typescript-host/existing-identity-file.cc'),
+                       str(ROOT / 'apps/cli/tests/typescript-host/existing-identity-file-test.cc'),
+                       '-o', str(identity_binary)]
+            code, stdout, stderr = run(command, ROOT, environment, 120)
+            (output / 'existing-identity-file-compile.log').write_bytes(stdout + stderr)
+            receipt['checks'].append({'command': command, 'exit': code, 'kind': 'existing identity capability prerequisite compile'})
+            assert code == 0, 'existing identity capability compilation failed'
+            command = [str(identity_binary)]
+            code, stdout, stderr = run(command, output, environment, 30)
+            (output / 'existing-identity-file-test.log').write_bytes(stdout + stderr)
+            receipt['checks'].append({'command': command, 'exit': code, 'kind': 'existing identity capability prerequisite checks'})
+            assert code == 0 and not stderr, 'existing identity capability prerequisite failed'
+            receipt['identity_capability_prerequisite'] = {
+                'scope': 'Native path/type/held-descriptor checks only; no identity decoding or packaged identity startup',
+                'unrun': ['Positive existing non-UTF8 root: filesystem rejected fixture creation'] if b'UNRUN positive existing nonUTF8 root' in stdout else [],
+                'security_difference': 'Final identity symlink/nonregular rejection tightens incumbent following/blocking; product compatibility review remains pending',
+            }
             reader_binary = output / 'macos-trust-reader-test'
             command = ['clang++', '-std=c++20', '-Wall', '-Wextra', '-Werror',
                        '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1',
@@ -247,7 +272,7 @@ def main():
                     ('same-image-get-test', 'same-image-get-test.mm', []),
                     ('helper-get-child-test', 'helper-get-child-test.mm', []),
                 ]
-                if args.helper_timeout:
+                if args.helper_timeout or args.helper_pre_canceled:
                     targets.append(('same-image-get-fault-test', 'same-image-get-fault-test.mm', []))
                 for test, source, arguments in targets:
                     unit = output / test
@@ -296,6 +321,8 @@ def main():
                             str(ROOT / 'apps/cli/tests/typescript-host/same-image-get.mm')]
             if args.helper_timeout:
                 command += ['-DHEALTHMD_SYNTHETIC_GET_TIMEOUT=1']
+            if args.helper_pre_canceled:
+                command += ['-DHEALTHMD_SYNTHETIC_GET_PRE_CANCELED=1']
             code, stdout, stderr = run(command, ROOT, environment, 120)
             (output / 'compile.log').write_bytes(stdout + stderr)
             receipt['checks'].append({'command': command, 'exit': code, 'kind': 'synthetic native launcher'})
@@ -342,12 +369,13 @@ def main():
                 child_evidence = json.loads(helper_proof.read_text()) if helper_proof.exists() else None
                 helper_okay = child_evidence is None
                 if args.same_image_get:
-                    expected_proof.update(helper_spawned=calls, helper_reaped=calls,
-                                          helper_dispatched=bool(calls), helper_exit=(137 if args.helper_timeout else 0) if calls else -1)
+                    helper_calls = 0 if args.helper_pre_canceled else calls
+                    expected_proof.update(helper_spawned=helper_calls, helper_reaped=helper_calls,
+                                          helper_dispatched=bool(helper_calls), helper_exit=(137 if args.helper_timeout else 0) if helper_calls else -1)
                     expected_child = {'node_initialized': False, 'native_credential_reads': 0 if args.helper_timeout else calls}
                     if args.helper_timeout:
                         expected_child['blocking_fixture'] = True
-                    helper_okay = child_evidence == (expected_child if calls else None)
+                    helper_okay = child_evidence == (expected_child if helper_calls else None)
                 # Reject an immediate unrelated kill/error masquerading as the 500ms timeout.
                 timing_okay = not (args.helper_timeout and calls) or elapsed >= 0.45
                 passed = (code == exit_code and evidence == expected_proof and helper_okay and timing_okay
