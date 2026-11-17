@@ -203,6 +203,7 @@ void LoadArtifactsSnapshot(const v8::FunctionCallbackInfo<v8::Value>& args){
  auto* isolate=args.GetIsolate();
  try{
   auto* state=State(args);if(!state){Throw(isolate);return;}
+  state->index_ready=false;
   const auto result=state->get().loadRecordsSnapshot();const auto c=isolate->GetCurrentContext();auto reply=v8::Object::New(isolate);
   if(const auto* error=std::get_if<AgentDataStoreError>(&result)){
    if(!Failure(c,reply,*error)){Throw(isolate);return;}
@@ -231,6 +232,16 @@ void LoadArtifactsSnapshot(const v8::FunctionCallbackInfo<v8::Value>& args){
    if(!Put(c,reply,"artifacts",artifacts)){Throw(isolate);return;}
    state->payload_tokens=std::move(tokens);
   }
+  state->index_ready=std::holds_alternative<AgentDataRecordsSnapshot>(result);
+#if defined(HEALTHMD_SYNTHETIC_ARTIFACTS_CURSOR_ADMISSION_PROBE)
+  if(state->index_ready||!state->grant_ready||state->get().stats().metadata_loads==0){Throw(isolate);return;}
+  v8::Local<v8::Function> probe;
+  if(!v8::Function::New(c,CursorCreate,v8::External::New(isolate,state)).ToLocal(&probe)){Throw(isolate);return;}
+  v8::TryCatch rejected(isolate);
+  auto outcome=probe->Call(c,v8::Undefined(isolate),0,nullptr);
+  if(!outcome.IsEmpty()||!rejected.HasCaught()||state->cursors.stats().creates!=0){Throw(isolate);return;}
+  rejected.Reset();
+#endif
   args.GetReturnValue().Set(reply);
  }catch(...){Throw(isolate);}
 }
