@@ -75,6 +75,7 @@ def transcript(binary, requests, environment, cwd):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cursor-admission-probe', action='store_true')
+    parser.add_argument('--catalog-cursor-boundaries', action='store_true')
     parser.add_argument('--catalog-cursor-controls', action='store_true')
     parser.add_argument('--catalog-cursor', action='store_true')
     parser.add_argument('--case', choices=['steps-only', 'empty', 'full'], default='steps-only')
@@ -96,14 +97,14 @@ def main():
     parser.add_argument('--simdjson-prefix', type=Path, required=True)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    if sum(bool(x) for x in [args.catalog_cursor_controls, args.catalog_cursor, args.artifact_metadata_case, args.artifact_boundary_case, args.artifacts_case, args.artifacts_bulk_case, args.record_read_case, args.record_read_boundary_case, args.records_edge_case, args.records_expansion_case, args.records_case, args.records_failure_case, args.failure_case]) > 1:
+    if sum(bool(x) for x in [args.catalog_cursor_boundaries, args.catalog_cursor_controls, args.catalog_cursor, args.artifact_metadata_case, args.artifact_boundary_case, args.artifacts_case, args.artifacts_bulk_case, args.record_read_case, args.record_read_boundary_case, args.records_edge_case, args.records_expansion_case, args.records_case, args.records_failure_case, args.failure_case]) > 1:
         parser.error('Choose one records or startup-failure profile.')
     if args.cursor_admission_probe and args.failure_case != 'content-revision-missing':
         parser.error('--cursor-admission-probe requires --failure-case content-revision-missing')
     if args.hash_binding_probe and args.record_read_case != 'steps-only':
         parser.error('--hash-binding-probe requires --record-read-case steps-only')
-    cursor_profile = args.catalog_cursor or args.catalog_cursor_controls
-    operation = 'catalog-cursor-controls' if args.catalog_cursor_controls else 'catalog-cursor' if args.catalog_cursor else 'artifacts-metadata' if args.artifact_metadata_case else 'artifacts-boundaries' if args.artifact_boundary_case else 'artifacts' if args.artifacts_case else 'artifacts-bulk' if args.artifacts_bulk_case else 'record-read-probe' if args.hash_binding_probe else 'record-read' if args.record_read_case else 'record-read-boundaries' if args.record_read_boundary_case else 'records-edges' if args.records_edge_case else 'records-expansion' if args.records_expansion_case else 'records' if args.records_case or args.records_failure_case else 'catalog'
+    cursor_profile = args.catalog_cursor or args.catalog_cursor_controls or args.catalog_cursor_boundaries
+    operation = 'catalog-cursor-boundaries' if args.catalog_cursor_boundaries else 'catalog-cursor-controls' if args.catalog_cursor_controls else 'catalog-cursor' if args.catalog_cursor else 'artifacts-metadata' if args.artifact_metadata_case else 'artifacts-boundaries' if args.artifact_boundary_case else 'artifacts' if args.artifacts_case else 'artifacts-bulk' if args.artifacts_bulk_case else 'record-read-probe' if args.hash_binding_probe else 'record-read' if args.record_read_case else 'record-read-boundaries' if args.record_read_boundary_case else 'records-edges' if args.records_edge_case else 'records-expansion' if args.records_expansion_case else 'records' if args.records_case or args.records_failure_case else 'catalog'
     if (platform.system(), platform.machine()) != ('Darwin', 'arm64'):
         parser.error('Only synthetic macOS arm64 closed rollback-journal scope is qualified here.')
     node = args.node_prefix.resolve() / 'bin/node'
@@ -126,7 +127,7 @@ def main():
         common = ROOT / common
     fixtures = ROOT / 'apps/cli/tests/typescript-host/agent-data/fixtures'
     assert sha(fixtures / 'catalog-rust-v1.json') == '3484a2288609ed7987c48fa7b1db6052c7e481d2e9cf9b117784a53bc6fe64ac'
-    base_case = 'catalog-cursor-controls-44' if args.catalog_cursor_controls else 'full-catalog-two-pages-4' if args.catalog_cursor else args.artifact_metadata_case or args.artifact_boundary_case or args.artifacts_case or args.artifacts_bulk_case or args.record_read_case or args.record_read_boundary_case or args.records_edge_case or args.records_expansion_case or args.records_case or ('steps-only' if args.records_failure_case else 'full' if args.failure_case else args.case)
+    base_case = 'catalog-cursor-boundaries-6' if args.catalog_cursor_boundaries else 'catalog-cursor-controls-44' if args.catalog_cursor_controls else 'full-catalog-two-pages-4' if args.catalog_cursor else args.artifact_metadata_case or args.artifact_boundary_case or args.artifacts_case or args.artifacts_bulk_case or args.record_read_case or args.record_read_boundary_case or args.records_edge_case or args.records_expansion_case or args.records_case or ('steps-only' if args.records_failure_case else 'full' if args.failure_case else args.case)
     row = next(c for c in json.loads((fixtures / 'catalog-rust-v1.json').read_text())['cases'] if c['case_id'] == ('full' if cursor_profile or args.artifact_metadata_case or args.artifact_boundary_case or args.artifacts_case or args.artifacts_bulk_case or args.record_read_case or args.record_read_boundary_case or args.records_case or args.records_expansion_case or args.records_edge_case else base_case))
     if args.records_case:
         assert sha(fixtures / 'records-rust-v1.json') == '12ad67d6b81df5dc4273058fd6a799bf8f87c92ca087d077fefefe21085f02c8'
@@ -170,6 +171,12 @@ def main():
         assert sha(fixtures / 'catalog-cursor-controls-inputs-v1.json') == '2890e4c0fa0942b16deaa968b9e1816afd2f37645a1b0bc01493840f54e78aaf'
         row = dict(json.loads((fixtures / 'catalog-cursor-controls-rust-v1.json').read_text())['actual'])
         inputs = json.loads((fixtures / 'catalog-cursor-controls-inputs-v1.json').read_text())
+        row['requests_ndjson_utf8'] = inputs['initialize_ndjson_utf8'] + ''.join(c['request_ndjson_utf8'] for c in inputs['cases'])
+    if args.catalog_cursor_boundaries:
+        assert sha(fixtures / 'catalog-cursor-boundaries-rust-v1.json') == 'd8a3fa9fde5f711577bc285de195f702197b1bea2488dcf0f1d580574dd4b376'
+        assert sha(fixtures / 'catalog-cursor-boundaries-inputs-v1.json') == 'ea2ac24e9efba15d01d22ee7a43480fa65a3160076f01a1b9b1b0128f2d61c93'
+        row = dict(json.loads((fixtures / 'catalog-cursor-boundaries-rust-v1.json').read_text())['actual'])
+        inputs = json.loads((fixtures / 'catalog-cursor-boundaries-inputs-v1.json').read_text())
         row['requests_ndjson_utf8'] = inputs['initialize_ndjson_utf8'] + ''.join(c['request_ndjson_utf8'] for c in inputs['cases'])
     receipt = {'status': 'running', 'scope': 'Installed package + actual native SQLite + scoped MCP stdio; fixed synthetic database only',
                'operation': operation, 'case': base_case, 'selected_case': args.artifact_metadata_case or args.artifact_boundary_case or args.artifacts_case or args.artifacts_bulk_case or args.record_read_case or args.record_read_boundary_case or args.records_edge_case or args.records_expansion_case or args.records_failure_case or args.records_case or args.failure_case or args.case, 'source_before': verify.snapshot(ROOT), 'checks': [],
