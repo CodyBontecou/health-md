@@ -1,7 +1,8 @@
 /** Private compiled-host qualification profile. Ordinary CLI serving stays incumbent.
  * Named profiles admit separately qualified operations without UI. The cursor
- * profile admits catalog paging only; all_pages and full product serving remain gated.
+ * profiles admit separately scoped pagination; full product serving remains gated.
  */
+import { collectQueryPages } from '../operations/internal/query-pages.js';
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import { encodeUtf8, decodeUtf8 } from '../encoding/utf8.js';
@@ -99,6 +100,15 @@ export async function openAgentDataCatalogCursorConformance(
     context.catalog({ maxItems: page.maxItems, maxBytes: page.maxBytes, cursor }), true);
   return { handle: session.handle, close: () => context.close() };
 }
+/** First aggregate traversal scope: catalog only, one retained cursor context. */
+export async function openAgentDataCatalogAllPagesConformance(
+  port: NativeAgentDataCatalogPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort, productVersion: string,
+): Promise<AgentDataCatalogConformanceSession> {
+  const context = await openAgentDataCatalogCursor(port, sha256, mac);
+  const session = createSession(productVersion, 'catalog', (page, _query, cursor) =>
+    context.catalog({ maxItems: page.maxItems, maxBytes: page.maxBytes, cursor }), true, true);
+  return { handle: session.handle, close: () => context.close() };
+}
 /** First records cursor scope; complex valid selections remain independently gated. */
 export async function openAgentDataAllCommonRecordsCursorConformance(
   port: NativeAgentDataRecordsPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort, productVersion: string,
@@ -137,9 +147,18 @@ export async function openAgentDataArtifactsCursorConformance(
     { maxItems: page.maxItems, maxBytes: page.maxBytes, cursor }), true);
   return { handle: session.handle, close: () => context.close() };
 }
+/** Exact backend-page DTO shared by single-page and aggregate traversal. */
+function queryPagePayload(operation: string, result: AgentDataCatalogPageResult & { readonly nextCursor?: string | null }, cursors: boolean): JsonValue {
+  if (result.nextOffset !== null && (!cursors || typeof result.nextCursor !== 'string')) throw new AgentDataConformanceScope();
+  return object({ schema: text('healthmd.agent_query_response'), schema_version: number(1),
+    operation: text(operation), items: { kind: 'array', items: result.items }, next_cursor: cursors && result.nextCursor != null ? text(result.nextCursor) : nil,
+    receipt: object({ index_revision: text(result.indexRevision), policy_enforced: { kind: 'boolean', value: true },
+      returned_items: number(result.items.length), source_kind: text('database') }) });
+}
 function createSession(productVersion: string, operation: 'catalog' | 'records' | 'record_read' | 'artifacts' | 'artifact_read',
   run: (page: AgentDataCatalogPage, query: JsonValue, cursor: string | null) => Promise<AgentDataCatalogPageResult & { readonly nextCursor?: string | null }>,
   cursors = false,
+  allPages = false,
 ): AgentDataCatalogConformanceSession {
   const used = new Set<string>();
   return {
@@ -186,7 +205,8 @@ function createSession(productVersion: string, operation: 'catalog' | 'records' 
       if (!keys(args, ['page', 'all_pages', ...queryKeys])) return error(id, -32602, 'Invalid tool arguments');
       const all = field(args, 'all_pages');
       if (all !== undefined && all.kind !== 'boolean') return error(id, -32602, 'Invalid tool arguments');
-      if (all?.kind === 'boolean' && all.value) throw new AgentDataConformanceScope();
+      const traverse = all?.kind === 'boolean' && all.value;
+      if (traverse && (!allPages || operation !== 'catalog')) throw new AgentDataConformanceScope();
       let maxItems = 250, maxBytes = 262144;
       let requestedCursor: string | null = null;
       const page = field(args, 'page');
@@ -204,12 +224,11 @@ function createSession(productVersion: string, operation: 'catalog' | 'records' 
       }
       try {
         const query: JsonValue = args.kind === 'object' ? { kind: 'object', entries: args.entries.filter(entry => queryKeys.includes(entry.key)) } : object({});
-        const result = await run({ maxItems, maxBytes, offset: 0n }, query, requestedCursor);
-        if (result.nextOffset !== null && (!cursors || typeof result.nextCursor !== 'string')) throw new AgentDataConformanceScope();
-        const payload = object({ schema: text('healthmd.agent_query_response'), schema_version: number(1),
-          operation: text(operation), items: { kind: 'array', items: result.items }, next_cursor: cursors && result.nextCursor != null ? text(result.nextCursor) : nil,
-          receipt: object({ index_revision: text(result.indexRevision), policy_enforced: { kind: 'boolean', value: true },
-            returned_items: number(result.items.length), source_kind: text('database') }) });
+        const fetchPage = async (cursor: string | null): Promise<JsonValue> => {
+          const result = await run({ maxItems, maxBytes, offset: 0n }, query, cursor);
+          return queryPagePayload(operation, result, cursors);
+        };
+        const payload = traverse ? await collectQueryPages(requestedCursor, fetchPage) : await fetchPage(requestedCursor);
         return success(id, object({ content: { kind: 'array', items: [object({ type: text('text'), text: text(await jsonText(payload)) })] }, isError: { kind: 'boolean', value: false } }));
       } catch (failure) {
         if (!(failure instanceof AgentDataCatalogFailure)) throw failure;
