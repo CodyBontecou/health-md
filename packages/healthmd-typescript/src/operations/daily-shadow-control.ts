@@ -3,9 +3,9 @@ import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
 import { SemanticFailure } from '../domain/android-frozen-sdk.js';
 import { RenderFailure } from '../render/android-frozen-v4.js';
-import { createAndroidFrozenDailyShadowSession, createAndroidFrozenApiShadowSession, createAndroidFrozenDailyAppendShadowSession, ShadowHostFailure } from './android-frozen-daily-shadow.js';
+import { createAndroidFrozenDailyShadowSession, createAndroidFrozenApiShadowSession, createAndroidFrozenDailyAppendShadowSession, createAndroidFrozenDailyDirectUpdateShadowSession, ShadowHostFailure } from './android-frozen-daily-shadow.js';
 import { DAILY_SHADOW_CHUNK_BYTES, DAILY_SHADOW_LIMITS, type AndroidDailyShadowPorts,
-  type AndroidFrozenApiShadowSession, type AndroidFrozenAppendShadowSession, type Sha256Handle } from './android-frozen-daily-shadow.types.js';
+  type AndroidFrozenApiShadowSession, type AndroidFrozenAppendShadowSession, type AndroidFrozenDirectUpdateShadowSession, type Sha256Handle } from './android-frozen-daily-shadow.types.js';
 
 export interface DailyShadowControl {
   execute(controlJSON: string, chunkBase64: string): Promise<string>;
@@ -99,7 +99,7 @@ interface Upload { readonly id: string; readonly kind: InputKind; readonly bytes
 
 /** Closed framing only; domain, native storage and I/O authority stay in their existing owners. */
 export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyShadowControl {
-  let session: AndroidFrozenApiShadowSession | AndroidFrozenAppendShadowSession | undefined;
+  let session: AndroidFrozenApiShadowSession | AndroidFrozenAppendShadowSession | AndroidFrozenDirectUpdateShadowSession | undefined;
   let phase: 'new' | 'open' | 'semantic' | 'render' | 'finished' = 'new';
   let semanticCompleted = false, semanticNext = 0, renderNext = 0;
   let upload: Upload | undefined;
@@ -165,6 +165,7 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
     if (op === 'open') {
       const create = control.operation === 'android_frozen_v4_daily_overwrite_shadow' ? createAndroidFrozenDailyShadowSession
         : control.operation === 'android_frozen_v4_daily_append_shadow' ? createAndroidFrozenDailyAppendShadowSession
+        : control.operation === 'android_frozen_v4_daily_direct_update_shadow' ? createAndroidFrozenDailyDirectUpdateShadowSession
         : control.operation === 'android_frozen_v4_api_v1_shadow' ? createAndroidFrozenApiShadowSession : undefined;
       if (phase !== 'new' || !create) fail('host_sequence_invalid');
       session = create(ports); if (cancelled) session.cancel(); phase = 'open';

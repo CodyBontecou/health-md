@@ -25,7 +25,7 @@ class DirectAppendShadowCutTest {
     private fun settings() = source.settings().copy(writeMode = WriteMode.APPEND)
     private class Counters { var fetch = 0; var native = 0; var ids = 0; var observed = 0; var data: HealthData? = null }
 
-    private fun producer(c: Counters, configuration: DirectAppendShadowConfiguration?,
+    private fun producer(c: Counters, configuration: DirectLocalWriteShadowConfiguration?,
         sample: TypeScriptDailyShadowCapturedCase = source): DirectGeneratedFilesProducer {
         val repository = mockk<HealthRepository>()
         coEvery { repository.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
@@ -34,9 +34,9 @@ class DirectAppendShadowCutTest {
         return DirectGeneratedFilesProducer(repository, MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(),
             dailyAggregatePlanner = LocalDailyAggregateExportPlanner { data, _ ->
                 c.native++; c.data = data; LocalDailyAggregatePlanningResult.Legacy
-            }, appendShadow = configuration)
+            }, localWriteShadow = configuration)
     }
-    private fun config(c: Counters, observer: DirectAppendShadowObserver) = DirectAppendShadowConfiguration(
+    private fun config(c: Counters, observer: DirectLocalWriteShadowObserver) = DirectLocalWriteShadowConfiguration(
         DailyAggregateExportIdSource { c.ids++; DailyAggregateExportIds("direct-shadow-request", "direct-shadow-session") }, observer)
     private suspend fun staged(producer: DirectGeneratedFilesProducer, settings: ExportSettings = settings(),
         block: (List<ProducedGeneratedFile>) -> Unit) {
@@ -61,10 +61,10 @@ class DirectAppendShadowCutTest {
         assertEquals(1, disabled.fetch); assertEquals(1, disabled.native); assertEquals(0, disabled.ids)
         val enabled = Counters()
         var recordedRequest: FrozenDailyAggregateExportRequest? = null
-        var recordedIncumbent: List<DirectAppendShadowArtifact>? = null
+        var recordedIncumbent: List<DirectLocalWriteShadowArtifact>? = null
         var originalBytes = emptyList<ByteArray>(); var bytesAfterMutation = emptyList<ByteArray>()
         var immutableList = false; var immutableFormats = false
-        val observer = config(enabled, DirectAppendShadowObserver { request, incumbent ->
+        val observer = config(enabled, DirectLocalWriteShadowObserver { request, incumbent ->
             enabled.observed++; recordedRequest = request; recordedIncumbent = incumbent
             originalBytes = incumbent.map { it.bytes }
             incumbent.forEach { it.bytes.fill(0) }
@@ -92,12 +92,12 @@ class DirectAppendShadowCutTest {
 
     @Test fun observerAndIdFaultsIncludingActiveFakeCancellationCannotChangeIncumbent() = runTest {
         for (failure in listOf(IllegalStateException("synthetic"), CancellationException("observer-only"))) {
-            val c = Counters(); val configuration = config(c, DirectAppendShadowObserver { _, _ -> c.observed++; throw failure })
+            val c = Counters(); val configuration = config(c, DirectLocalWriteShadowObserver { _, _ -> c.observed++; throw failure })
             staged(producer(c, configuration), block = ::exactIncumbent)
             assertEquals(1, c.fetch); assertEquals(1, c.native); assertEquals(1, c.ids); assertEquals(1, c.observed)
         }
-        val c = Counters(); val configuration = DirectAppendShadowConfiguration(DailyAggregateExportIdSource { c.ids++; error("synthetic id fault") },
-            DirectAppendShadowObserver { _, _ -> c.observed++ })
+        val c = Counters(); val configuration = DirectLocalWriteShadowConfiguration(DailyAggregateExportIdSource { c.ids++; error("synthetic id fault") },
+            DirectLocalWriteShadowObserver { _, _ -> c.observed++ })
         staged(producer(c, configuration), block = ::exactIncumbent)
         assertEquals(1, c.ids); assertEquals(0, c.observed); assertEquals(1, c.fetch); assertEquals(1, c.native)
     }
@@ -105,18 +105,18 @@ class DirectAppendShadowCutTest {
     @Test fun frozenAuthorityAndNonAppendScopesNeverAllocateShadowIds() = runTest {
         for (settings in listOf(settings().copy(executionEngineAuthorityIsFrozen = true), settings().copy(writeMode = WriteMode.OVERWRITE),
             settings().copy(executionEnginePin = testPin(ExportEngineMode.shadow).copy(ianaTimeZone = "UTC")))) {
-            val c = Counters(); val configuration = config(c, DirectAppendShadowObserver { _, _ -> c.observed++ })
+            val c = Counters(); val configuration = config(c, DirectLocalWriteShadowObserver { _, _ -> c.observed++ })
             staged(producer(c, configuration), settings) { assertEquals(4, it.size) }
             assertEquals(0, c.ids); assertEquals(0, c.observed); assertEquals(1, c.fetch); assertEquals(1, c.native)
         }
     }
 
     @Test fun realParentCancellationAndVmFatalStillPropagateBeforeNativeStage() = runTest {
-        val parent = Job(); val c = Counters(); val configuration = config(c, DirectAppendShadowObserver { _, _ -> parent.cancel() })
+        val parent = Job(); val c = Counters(); val configuration = config(c, DirectLocalWriteShadowObserver { _, _ -> parent.cancel() })
         try { withContext(parent) { staged(producer(c, configuration)) { fail("cancelled callback staged") } }; fail("parent cancellation hidden") }
         catch (_: CancellationException) { assertTrue(parent.isCancelled) }
         val fatal = object : VirtualMachineError("synthetic fatal") { }; val f = Counters()
-        try { staged(producer(f, config(f, DirectAppendShadowObserver { _, _ -> throw fatal }))) { fail("fatal callback staged") }; fail("fatal swallowed") }
+        try { staged(producer(f, config(f, DirectLocalWriteShadowObserver { _, _ -> throw fatal }))) { fail("fatal callback staged") }; fail("fatal swallowed") }
         catch (error: VirtualMachineError) { assertSame(fatal, error) }
     }
     @Test fun realAppendPlannerFromNativeCutMatchesBothExactRustPlansAndLeavesProtocolStageNative() = runBlocking {
@@ -132,15 +132,15 @@ class DirectAppendShadowCutTest {
             val c = Counters(); var registryReads = 0
             var recordedRequest: FrozenDailyAggregateExportRequest? = null
             var registryRequest: FrozenDailyAggregateExportRequest? = null
-            var nativeArtifacts: List<DirectAppendShadowArtifact>? = null
+            var nativeArtifacts: List<DirectLocalWriteShadowArtifact>? = null
             var candidatePlan: ExportArtifactPlan? = null
             var candidateFailure: Throwable? = null
             val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
             val planner = NativeTypeScriptDailyShadowPlanner(TypeScriptDailyShadowRegistryProvider {
                 registryReads++; registryRequest = it; registry
             }, TypeScriptDailyShadowHostFactory { TypeScriptDailyShadowProcessHost().also(hosts::add) })
-            val configuration = DirectAppendShadowConfiguration(DailyAggregateExportIdSource { c.ids++; sample.ids() },
-                DirectAppendShadowObserver { request, incumbent ->
+            val configuration = DirectLocalWriteShadowConfiguration(DailyAggregateExportIdSource { c.ids++; sample.ids() },
+                DirectLocalWriteShadowObserver { request, incumbent ->
                     c.observed++; recordedRequest = request; nativeArtifacts = incumbent
                     try { candidatePlan = planner.planAppend(request) }
                     catch (error: Throwable) { candidateFailure = error; throw error }

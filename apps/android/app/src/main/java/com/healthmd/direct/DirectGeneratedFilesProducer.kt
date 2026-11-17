@@ -64,7 +64,7 @@ class DirectGeneratedFilesProducer private constructor(
     private val csvExporter: CsvExporter,
     private val obsidianBasesExporter: ObsidianBasesExporter,
     private val dailyAggregatePlanner: LocalDailyAggregateExportPlanner,
-    private val appendShadow: DirectAppendShadowConfiguration? = null,
+    private val localWriteShadow: DirectLocalWriteShadowConfiguration? = null,
 ) {
     @Inject
     constructor(
@@ -99,7 +99,7 @@ class DirectGeneratedFilesProducer private constructor(
         obsidianBasesExporter: ObsidianBasesExporter,
         dailyAggregatePlanner: LocalDailyAggregateExportPlanner,
         @Suppress("UNUSED_PARAMETER") testSeam: Unit = Unit,
-        appendShadow: DirectAppendShadowConfiguration? = null,
+        localWriteShadow: DirectLocalWriteShadowConfiguration? = null,
     ) : this(
         healthRepository = healthRepository,
         markdownExporter = markdownExporter,
@@ -107,7 +107,7 @@ class DirectGeneratedFilesProducer private constructor(
         csvExporter = csvExporter,
         obsidianBasesExporter = obsidianBasesExporter,
         dailyAggregatePlanner = dailyAggregatePlanner,
-        appendShadow = appendShadow,
+        localWriteShadow = localWriteShadow,
     )
     private val dailyNoteInjector = DailyNoteInjector()
     private val individualEntryExporter = IndividualEntryExporter()
@@ -172,7 +172,7 @@ class DirectGeneratedFilesProducer private constructor(
                     .filtered(capturedSettings.metricSelection, captureContext)
                 if (data.hasAnyData) {
                     val aggregates = plannedAggregateFiles(data, capturedSettings)
-                    observeAppend(data, capturedSettings, aggregates, dates.size == 1)
+                    observeLocalWrite(data, capturedSettings, aggregates, dates.size == 1)
                     (aggregates +
                         dailyNote(data, capturedSettings, scopedNoteVersion) +
                         individualEntries(data, capturedSettings))
@@ -196,29 +196,29 @@ class DirectGeneratedFilesProducer private constructor(
     }
 
     /** Observation never chooses stage input, captures health, or assigns transport UUIDs. */
-    private suspend fun observeAppend(
+    private suspend fun observeLocalWrite(
         data: HealthData,
         settings: ExportSettings,
         aggregates: List<PlannedContent>,
         singleRequestedDay: Boolean,
     ) {
-        val configuration = appendShadow ?: return
+        val configuration = localWriteShadow ?: return
         val context = settings.executionSleepCaptureContext ?: return
         val detail = settings.exportDetailSelection()
-        if (!singleRequestedDay || settings.writeMode != WriteMode.APPEND || settings.exportMode != ExportMode.COMPATIBILITY ||
+        if (!singleRequestedDay || settings.writeMode != configuration.localWriteMode.settingsWriteMode || settings.exportMode != ExportMode.COMPATIBILITY ||
             settings.executionEnginePin != null || settings.executionEngineAuthorityIsFrozen ||
             settings.formatCustomization.compatibilitySchemaProfile != CompatibilitySchemaProfile.IOS_V4_FROZEN ||
             context.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || context.exportProfileID != "android-frozen-v4" ||
             settings.dailyNoteInjection.enabled || settings.individualTracking.globalEnabled || settings.includeGranularData ||
             detail.any || detail.sleepSessionList || detail.analyticalExpansion || settings.selectedExportFormats.isEmpty() ||
             settings.selectedExportFormats.size > 4 || aggregates.size != settings.selectedExportFormats.size ||
-            aggregates.any { it.writeMode != FileWriteMode.APPEND || it.scopedNotePolicy != null }) return
+            aggregates.any { it.writeMode != configuration.localWriteMode.protocolMode(it.format) || it.scopedNotePolicy != null }) return
         currentCoroutineContext().ensureActive()
         try {
             val request = FrozenDailyAggregateExportRequest.capture(data, settings, AndroidExportProfile.android_frozen_v4,
                 ExportEngineMode.shadow, configuration.ids.next())
             val incumbent = Collections.unmodifiableList(aggregates.map { item ->
-                DirectAppendShadowArtifact(item.relativePath, item.format, item.writeMode, item.bytes)
+                DirectLocalWriteShadowArtifact(item.relativePath, item.format, item.writeMode, item.bytes)
             })
             configuration.observer.observe(request, incumbent)
             currentCoroutineContext().ensureActive()

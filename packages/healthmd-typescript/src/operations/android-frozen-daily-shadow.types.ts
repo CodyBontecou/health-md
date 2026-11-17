@@ -75,7 +75,7 @@ export interface ArtifactPlanHeader {
   readonly totalByteCountDecimal: string;
 }
 
-export type ShadowArtifactWriteMode = "overwrite" | "append" | "api_post";
+export type ShadowArtifactWriteMode = "overwrite" | "append" | "markdown_merge" | "api_post";
 
 export interface ArtifactDescriptor<Mode extends ShadowArtifactWriteMode = "overwrite"> extends ByteDescriptor {
   readonly artifactId: string;
@@ -110,3 +110,6 @@ export type AndroidFrozenApiShadowSession = AndroidFrozenDailyShadowSession<"ove
 
 /** @internal Append-only candidate; no destination or persisted engine authority. */
 export type AndroidFrozenAppendShadowSession = AndroidFrozenDailyShadowSession<"append">;
+
+/** @internal Direct UPDATE only; ordinary local/API/append session modes are unchanged. */
+export type AndroidFrozenDirectUpdateShadowSession = AndroidFrozenDailyShadowSession<"markdown_merge" | "overwrite">;

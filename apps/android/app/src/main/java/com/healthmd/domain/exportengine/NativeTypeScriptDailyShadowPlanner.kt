@@ -42,18 +42,35 @@ class NativeTypeScriptDailyShadowPlanner(
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : DailyAggregateTypeScriptCandidatePlanner {
     override suspend fun plan(request: FrozenDailyAggregateExportRequest): ExportArtifactPlan =
-        planWithMode(request, ExportArtifactWriteMode.overwrite)
+        planOperation(request, ShadowOperation.OVERWRITE)
 
     /** Explicit APPEND observation only; this plan never writes or merges a destination. */
     internal suspend fun planAppend(request: FrozenDailyAggregateExportRequest): ExportArtifactPlan =
-        planWithMode(request, ExportArtifactWriteMode.append)
+        planOperation(request, ShadowOperation.APPEND)
 
-    private suspend fun planWithMode(
+    /** Direct protocol UPDATE only; folder/cloud Bases policies are independent. */
+    internal suspend fun planDirectUpdate(request: FrozenDailyAggregateExportRequest): ExportArtifactPlan =
+        planOperation(request, ShadowOperation.DIRECT_UPDATE)
+
+    private enum class ShadowOperation(val controllerName: String, val configurationWriteMode: String) {
+        OVERWRITE("android_frozen_v4_daily_overwrite_shadow", "overwrite"),
+        APPEND("android_frozen_v4_daily_append_shadow", "append"),
+        DIRECT_UPDATE("android_frozen_v4_daily_direct_update_shadow", "update");
+
+        fun artifactMode(format: ExportFormat): ExportArtifactWriteMode = when (this) {
+            OVERWRITE -> ExportArtifactWriteMode.overwrite
+            APPEND -> ExportArtifactWriteMode.append
+            DIRECT_UPDATE -> if (format == ExportFormat.MARKDOWN) ExportArtifactWriteMode.markdown_merge
+                else ExportArtifactWriteMode.overwrite
+        }
+    }
+
+    private suspend fun planOperation(
         request: FrozenDailyAggregateExportRequest,
-        writeMode: ExportArtifactWriteMode,
+        operation: ShadowOperation,
     ): ExportArtifactPlan =
         runInterruptible(dispatcher) {
-            if (writeMode == ExportArtifactWriteMode.append && request.mode != ExportEngineMode.shadow) {
+            if (operation != ShadowOperation.OVERWRITE && request.mode != ExportEngineMode.shadow) {
                 failure(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
             }
             admit(request)
@@ -81,9 +98,7 @@ class NativeTypeScriptDailyShadowPlanner(
                 ).map { it.bytes }
                 client = hostFactory.create()
                 val transport = Transport(client)
-                val operation = if (writeMode == ExportArtifactWriteMode.append) "android_frozen_v4_daily_append_shadow"
-                    else "android_frozen_v4_daily_overwrite_shadow"
-                val opened = transport.call("open", "operation" to JsonPrimitive(operation)).obj("interfaceVersion")
+                val opened = transport.call("open", "operation" to JsonPrimitive(operation.controllerName)).obj("interfaceVersion")
                 exactNumber(opened.getValue("interfaceVersion"), 1)
                 transport.upload("semantic_configuration", 0, configuration).mustBeNull()
                 var lastDescriptor: Descriptor? = null
@@ -112,7 +127,7 @@ class NativeTypeScriptDailyShadowPlanner(
                 if (days.size != 1 || (days.single() as? JsonObject)?.text("owner_date") != request.data.date.toString()) invalid()
                 // The handoff is this session's own verified TS result, never an external fixture/result.
                 authority(registry)
-                val render = renderInput(request, registry, zone, semantic, writeMode)
+                val render = renderInput(request, registry, zone, semantic, operation.configurationWriteMode)
                 transport.upload("render_configuration", 0, render.configuration).mustBeNull()
                 render.batches.forEachIndexed { index, bytes ->
                     val accepted = transport.upload("render_batch", index, bytes).obj("nextBatchIndex", "finalBatchAccepted")
@@ -131,6 +146,7 @@ class NativeTypeScriptDailyShadowPlanner(
                     )
                     val path = request.relativePath(format)
                     val media = mediaType(format)
+                    val writeMode = operation.artifactMode(format)
                     if (metadata.text("relativePath") != path || metadata.text("mediaType") != media || metadata.text("writeMode") != writeMode.name) invalidPlan()
                     val descriptor = Descriptor(decimal(metadata.text("byteCountDecimal"), ARTIFACT_BYTES), digest(metadata.text("sha256")))
                     val content = transport.read(descriptor, index)
@@ -225,7 +241,7 @@ class NativeTypeScriptDailyShadowPlanner(
         }
     }
 
-    private fun renderInput(request: FrozenDailyAggregateExportRequest, registry: CoreMetricRegistrySnapshot, zone: String, semantic: ByteArray, writeMode: ExportArtifactWriteMode): HealthMdRenderInputAdapter.EncodedInput {
+    private fun renderInput(request: FrozenDailyAggregateExportRequest, registry: CoreMetricRegistrySnapshot, zone: String, semantic: ByteArray, configurationWriteMode: String): HealthMdRenderInputAdapter.EncodedInput {
         val markdown = request.customization.markdownTemplate
         val frontmatter = request.customization.frontmatterConfig
         return HealthMdRenderInputAdapter.encode(
@@ -235,7 +251,7 @@ class NativeTypeScriptDailyShadowPlanner(
                 unitSystem = if (request.customization.unitPreference == UnitPreference.METRIC) "metric" else "imperial",
                 includeMetadata = request.includeMetadata, groupByCategory = request.groupByCategory,
                 includePlatformExtensions = false, includeGranularData = false, detail = request.detail,
-                rawCaptureStatus = "not_requested", writeMode = writeMode.name,
+                rawCaptureStatus = "not_requested", writeMode = configurationWriteMode,
                 useEmoji = markdown.useEmoji, sectionHeaderLevel = markdown.sectionHeaderLevel, bullet = markdown.bulletStyle.symbol,
                 includeSummary = markdown.includeSummary,
                 customTemplate = markdown.customTemplate.takeIf { markdown.style == MarkdownTemplateStyle.CUSTOM },

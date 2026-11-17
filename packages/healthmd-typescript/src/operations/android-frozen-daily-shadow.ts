@@ -7,7 +7,7 @@ import { createAndroidFrozenV4Renderer, RenderFailure } from '../render/android-
 import type { AndroidFrozenV4Renderer, ShadowFinishedPlan } from '../render/android-frozen-v4.types.js';
 import {
   DAILY_SHADOW_CHUNK_BYTES, DAILY_SHADOW_LIMITS,
-  type AndroidDailyShadowPorts, type AndroidFrozenDailyShadowSession, type AndroidFrozenApiShadowSession, type AndroidFrozenAppendShadowSession, type ShadowArtifactWriteMode,
+  type AndroidDailyShadowPorts, type AndroidFrozenDailyShadowSession, type AndroidFrozenApiShadowSession, type AndroidFrozenAppendShadowSession, type AndroidFrozenDirectUpdateShadowSession, type ShadowArtifactWriteMode,
   type ByteDescriptor, type Sha256Handle, type ShadowHostErrorCode, type SpoolHandle,
 } from './android-frozen-daily-shadow.types.js';
 
@@ -61,10 +61,16 @@ export function createAndroidFrozenDailyAppendShadowSession(nativePorts: Android
   return createShadowSession(nativePorts, 'local_append');
 }
 
+/** @internal Direct UPDATE candidate, used only by the closed controller. */
+export function createAndroidFrozenDailyDirectUpdateShadowSession(nativePorts: AndroidDailyShadowPorts): AndroidFrozenDirectUpdateShadowSession {
+  return createShadowSession(nativePorts, 'local_direct_update');
+}
+
 function createShadowSession(nativePorts: AndroidDailyShadowPorts, operation: 'local_overwrite'): AndroidFrozenDailyShadowSession;
+function createShadowSession(nativePorts: AndroidDailyShadowPorts, operation: 'local_direct_update'): AndroidFrozenDirectUpdateShadowSession;
 function createShadowSession(nativePorts: AndroidDailyShadowPorts, operation: 'local_append'): AndroidFrozenAppendShadowSession;
 function createShadowSession(nativePorts: AndroidDailyShadowPorts, operation: 'api_v1'): AndroidFrozenApiShadowSession;
-function createShadowSession(nativePorts: AndroidDailyShadowPorts, operation: 'local_overwrite' | 'local_append' | 'api_v1'): AndroidFrozenDailyShadowSession<ShadowArtifactWriteMode> {
+function createShadowSession(nativePorts: AndroidDailyShadowPorts, operation: 'local_overwrite' | 'local_append' | 'local_direct_update' | 'api_v1'): AndroidFrozenDailyShadowSession<ShadowArtifactWriteMode> {
   // Callback failures must never impersonate retryable domain or host admission errors.
   async function callback<T>(action: () => Promise<T>): Promise<T> {
     try { return await action(); } catch { throw new PortFailure(); }
