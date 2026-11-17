@@ -288,8 +288,14 @@ impl GeneratedDestination {
         mode: healthmd_protocol::v2::FileWriteMode,
     ) -> Result<GeneratedStage, ClientError> {
         self.ensure_identity()?;
+        #[cfg(all(test, unix))]
+        migration_stage_root_race::after_identity_check();
         let relative = validate_generated_relative_path(relative_path)?;
         let root = Dir::open_ambient_dir(&self.root, ambient_authority()).map_err(storage_error)?;
+        #[cfg(unix)]
+        self.validate_open_root_identity(&root)?;
+        #[cfg(all(test, unix))]
+        migration_stage_root_race::after_open_root();
         let (parent, name) = open_safe_parent(root, &relative)?;
         let before_sha256 = digest_cap_file(&parent, &name)?;
         build_stage(
@@ -323,8 +329,14 @@ impl GeneratedDestination {
         mode: healthmd_protocol::v2::FileWriteMode,
     ) -> Result<GeneratedStage, ClientError> {
         self.ensure_identity()?;
+        #[cfg(all(test, unix))]
+        migration_stage_root_race::after_identity_check();
         let relative = validate_generated_relative_path(relative_path)?;
         let root = Dir::open_ambient_dir(&self.root, ambient_authority()).map_err(storage_error)?;
+        #[cfg(unix)]
+        self.validate_open_root_identity(&root)?;
+        #[cfg(all(test, unix))]
+        migration_stage_root_race::after_open_root();
         let (parent, name) = open_safe_parent(root, &relative)?;
         let before_sha256 = digest_cap_file(&parent, &name)?;
         build_stage(
@@ -4092,5 +4104,227 @@ mod migration_root_write_race {
     #[test]
     fn migration_install_postopen_symlink_keeps_original_capability_and_replays() {
         exercise(true, Point::OpenRoot);
+    }
+}
+
+#[cfg(all(test, unix))]
+mod migration_stage_root_race {
+    use super::*;
+    use std::{cell::RefCell, sync::mpsc, time::Duration};
+
+    const ORIGINAL: &[u8] = b"synthetic bound stage input";
+    const OTHER: &[u8] = b"synthetic unbound stage input";
+    const SOURCE: &[u8] = b"synthetic incoming artifact with a bounded longer payload";
+    #[derive(Clone, Copy, PartialEq)]
+    enum Point {
+        Identity,
+        OpenRoot,
+    }
+    type Barrier = (Point, mpsc::Sender<()>, mpsc::Receiver<()>);
+    thread_local! {
+        static BARRIER: RefCell<Option<Barrier>> = const { RefCell::new(None) };
+    }
+    fn pause(point: Point) {
+        BARRIER.with(|slot| {
+            if slot.borrow().as_ref().is_some_and(|value| value.0 == point) {
+                let (_, reached, resume) = slot.borrow_mut().take().unwrap();
+                reached.send(()).expect("synthetic stage barrier receiver");
+                resume
+                    .recv_timeout(Duration::from_secs(5))
+                    .expect("synthetic stage barrier timeout");
+            }
+        });
+    }
+    pub(super) fn after_identity_check() {
+        pause(Point::Identity);
+    }
+    pub(super) fn after_open_root() {
+        pause(Point::OpenRoot);
+    }
+    fn expected(base: &[u8], android: bool) -> Vec<u8> {
+        [base, if android { b"\n" } else { b"\n\n" }, SOURCE].concat()
+    }
+    struct Fixture {
+        temporary: tempfile::TempDir,
+        root: PathBuf,
+        retired: PathBuf,
+        replacement: PathBuf,
+        source: PathBuf,
+        stage: PathBuf,
+    }
+    impl Fixture {
+        fn new() -> Self {
+            let mut builder = tempfile::Builder::new();
+            builder.prefix("stage-root-capability-");
+            let temporary = match std::env::var_os("HMD_STAGE_RACE_TMP_ROOT") {
+                Some(parent) => builder.tempdir_in(parent),
+                None => builder.tempdir(),
+            }
+            .unwrap();
+            let root = temporary.path().join("root");
+            let replacement = temporary.path().join("replacement");
+            fs::create_dir(&root).unwrap();
+            fs::create_dir(&replacement).unwrap();
+            fs::write(root.join("artifact.bin"), ORIGINAL).unwrap();
+            fs::write(replacement.join("artifact.bin"), OTHER).unwrap();
+            let source = temporary.path().join("source.bin");
+            fs::write(&source, SOURCE).unwrap();
+            Self {
+                retired: temporary.path().join("retired"),
+                stage: temporary.path().join("private-stage.bin"),
+                temporary,
+                root,
+                replacement,
+                source,
+            }
+        }
+        fn verify_baselines(&self, android: bool) {
+            let probe = self.temporary.path().join("baseline-private-stage.bin");
+            for (root, base) in [
+                (self.root.as_path(), ORIGINAL),
+                (self.replacement.as_path(), OTHER),
+            ] {
+                let destination = GeneratedDestination::open(root).unwrap();
+                let descriptor = if android {
+                    destination.prepare_android_stage(
+                        "artifact.bin",
+                        &self.source,
+                        &probe,
+                        healthmd_protocol::v2::FileWriteMode::Append,
+                    )
+                } else {
+                    destination.prepare_stage(
+                        "artifact.bin",
+                        &self.source,
+                        &probe,
+                        healthmd_protocol::v2::FileWriteMode::Append,
+                    )
+                }
+                .expect("Synthetic append fixture must satisfy existing admission limits");
+                let bytes = expected(base, android);
+                assert!(fs::read(&probe).unwrap() == bytes);
+                assert!(descriptor.before_sha256.as_deref() == Some(sha256_hex(base).as_str()));
+                assert!(descriptor.after_sha256 == sha256_hex(&bytes));
+                fs::remove_file(&probe).unwrap();
+            }
+        }
+        fn rebind(&self, symlink: bool) {
+            fs::rename(&self.root, &self.retired).unwrap();
+            if symlink {
+                std::os::unix::fs::symlink(&self.replacement, &self.root).unwrap();
+            } else {
+                fs::rename(&self.replacement, &self.root).unwrap();
+            }
+        }
+        fn verify(
+            &self,
+            result: Result<GeneratedStage, ClientError>,
+            point: Point,
+            android: bool,
+            symlink: bool,
+        ) {
+            let staged = fs::read(&self.stage).ok();
+            let rejected = matches!(&result, Err(ClientError::InvalidTransfer(message)) if message == "destination identity changed");
+            let bound = expected(ORIGINAL, android);
+            let outcome = if staged.as_deref() == Some(expected(OTHER, android).as_slice()) {
+                "replacement_staged"
+            } else if result.is_ok() && staged.as_deref() == Some(bound.as_slice()) {
+                "original_capability_staged"
+            } else if rejected && staged.is_none() {
+                "identity_rejected"
+            } else {
+                "unexpected_outcome"
+            };
+            eprintln!(
+                "synthetic_stage_root android={android} symlink={symlink} after_open={} outcome={outcome}",
+                point == Point::OpenRoot
+            );
+            assert!(fs::read(self.retired.join("artifact.bin")).unwrap() == ORIGINAL);
+            assert!(fs::read(self.root.join("artifact.bin")).unwrap() == OTHER);
+            assert!(fs::read(&self.source).unwrap() == SOURCE);
+            if point == Point::Identity {
+                assert!(
+                    rejected && staged.is_none(),
+                    "preopen rebinding read an unbound root into a private stage"
+                );
+            } else {
+                let descriptor =
+                    result.expect("held original capability must prepare successfully");
+                assert!(
+                    staged.as_deref() == Some(bound.as_slice()),
+                    "postopen preparation did not read held original capability"
+                );
+                assert!(descriptor.before_sha256.as_deref() == Some(sha256_hex(ORIGINAL).as_str()));
+                assert!(descriptor.after_sha256 == sha256_hex(&bound));
+            }
+        }
+    }
+    fn exercise(android: bool, symlink: bool, point: Point) {
+        let fixture = Fixture::new();
+        fixture.verify_baselines(android);
+        let destination = GeneratedDestination::open(&fixture.root).unwrap();
+        let source = fixture.source.clone();
+        let stage = fixture.stage.clone();
+        let (reached_tx, reached_rx) = mpsc::channel();
+        let (resume_tx, resume_rx) = mpsc::channel();
+        let result = std::thread::scope(|scope| {
+            let worker = scope.spawn(move || {
+                BARRIER.with(|slot| *slot.borrow_mut() = Some((point, reached_tx, resume_rx)));
+                if android {
+                    destination.prepare_android_stage(
+                        "artifact.bin",
+                        &source,
+                        &stage,
+                        healthmd_protocol::v2::FileWriteMode::Append,
+                    )
+                } else {
+                    destination.prepare_stage(
+                        "artifact.bin",
+                        &source,
+                        &stage,
+                        healthmd_protocol::v2::FileWriteMode::Append,
+                    )
+                }
+            });
+            reached_rx
+                .recv_timeout(Duration::from_secs(5))
+                .expect("production preparation did not reach selected barrier");
+            fixture.rebind(symlink);
+            resume_tx.send(()).unwrap();
+            worker.join().expect("synthetic stage worker failed")
+        });
+        fixture.verify(result, point, android, symlink);
+    }
+    #[test]
+    fn standard_preopen_regular_rejects_unbound_stage_input() {
+        exercise(false, false, Point::Identity);
+    }
+    #[test]
+    fn standard_preopen_symlink_rejects_unbound_stage_input() {
+        exercise(false, true, Point::Identity);
+    }
+    #[test]
+    fn android_preopen_regular_rejects_unbound_stage_input() {
+        exercise(true, false, Point::Identity);
+    }
+    #[test]
+    fn android_preopen_symlink_rejects_unbound_stage_input() {
+        exercise(true, true, Point::Identity);
+    }
+    #[test]
+    fn standard_postopen_regular_reads_held_original() {
+        exercise(false, false, Point::OpenRoot);
+    }
+    #[test]
+    fn standard_postopen_symlink_reads_held_original() {
+        exercise(false, true, Point::OpenRoot);
+    }
+    #[test]
+    fn android_postopen_regular_reads_held_original() {
+        exercise(true, false, Point::OpenRoot);
+    }
+    #[test]
+    fn android_postopen_symlink_reads_held_original() {
+        exercise(true, true, Point::OpenRoot);
     }
 }
