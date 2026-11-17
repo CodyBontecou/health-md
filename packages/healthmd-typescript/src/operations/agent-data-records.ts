@@ -29,8 +29,15 @@ interface IndexedRecord {
 interface Artifact { count: bigint; capability: unknown; }
 interface RecordsSnapshot { revision: string; records: IndexedRecord[]; artifacts: Map<string, Artifact>; }
 function line(value: string): bigint {
-  if (!/^\+?[0-9]+$/.test(value)) return 0n;
-  const n = BigInt(value); return n <= 18446744073709551615n ? n : 0n;
+  let at = value[0] === '+' ? 1 : 0, n = 0n;
+  if (at === value.length) return 0n;
+  for (; at < value.length; at++) {
+    const digit = value.charCodeAt(at) - 48;
+    if (digit < 0 || digit > 9) return 0n;
+    n = n * 10n + BigInt(digit);
+    if (n > 18446744073709551615n) return 0n;
+  }
+  return n;
 }
 async function load(port: NativeAgentDataRecordsPort, phase: 'open' | 'query'): Promise<RecordsSnapshot> {
   let raw: unknown;
@@ -145,6 +152,28 @@ async function payload(port: NativeAgentDataRecordsPort, artifact: Artifact): Pr
     return owned;
   } catch (error) { if (error instanceof AgentDataCatalogFailure) throw error; return fail('healthmd_agent_index_invalid'); }
 }
+async function ndjsonValue(bytes: Uint8Array, target: bigint): Promise<JsonValue> {
+  let start = 0, lineNumber = 0n, selected: Uint8Array | undefined;
+  const inspect = (end: number): void => {
+    ++lineNumber;
+    if (end - start > 2097152) fail('healthmd_agent_store_corrupt', 'The Agent Data store failed its stored-byte integrity verification.');
+    if (lineNumber === target) {
+      let trimmed = end;
+      if (bytes[trimmed - 1] === 10) { --trimmed; if (trimmed > start && bytes[trimmed - 1] === 13) --trimmed; }
+      selected = bytes.subarray(start, trimmed);
+    }
+    start = end;
+  };
+  // Match split_inclusive(LF): ALL line sizes are checked before decoding the
+  // selected line; unselected bytes need not be UTF8 or JSON. Final LF adds no line.
+  for (let at = 0; at < bytes.length; at++) if (bytes[at] === 10) inspect(at + 1);
+  if (start < bytes.length) inspect(bytes.length);
+  if (selected === undefined) return fail('healthmd_agent_source_changed');
+  const parsed = await losslessJson.parse(selected, { maximumBytes: selected.length, yieldToHost: pause });
+  if (!parsed.ok) return fail('healthmd_agent_source_changed');
+  const value = lookupJsonPointer(parsed.value, '/record');
+  return value === undefined ? fail('healthmd_agent_source_changed') : value;
+}
 export async function openAgentDataRecords(port: NativeAgentDataRecordsPort): Promise<AgentDataRecordsContext> {
   const grant = await openAgentDataGrant(port);
   await load(port, 'open');
@@ -163,16 +192,21 @@ export async function openAgentDataRecords(port: NativeAgentDataRecordsPort): Pr
       for (let at = Number(p.offset); at < selected.length && items.length < p.maxItems; at++) {
         const r = selected[at]!, a = current.artifacts.get(r.artifactId);
         if (!a) return fail('healthmd_agent_index_invalid');
-        if (!r.pointer) throw new AgentDataRecordsScope();
-        let document = cache.get(r.artifactId);
-        if (document === undefined) {
-          const bytes = await payload(port, a);
-          const result = await losslessJson.parse(bytes, { maximumBytes: bytes.length, yieldToHost: pause });
-          if (!result.ok) return fail('healthmd_agent_source_changed');
-          document = result.value; cache.set(r.artifactId, document);
+        let value: JsonValue;
+        if (r.pointer) {
+          let document = cache.get(r.artifactId);
+          if (document === undefined) {
+            const bytes = await payload(port, a);
+            const result = await losslessJson.parse(bytes, { maximumBytes: bytes.length, yieldToHost: pause });
+            if (!result.ok) return fail('healthmd_agent_source_changed');
+            document = result.value; cache.set(r.artifactId, document);
+          }
+          const found = lookupJsonPointer(document, r.locator);
+          if (found === undefined) return fail('healthmd_agent_source_changed');
+          value = found;
+        } else {
+          value = await ndjsonValue(await payload(port, a), BigInt(r.locator));
         }
-        const value = lookupJsonPointer(document, r.locator);
-        if (value === undefined) return fail('healthmd_agent_source_changed');
         let output = item(r, value), size = await length(output);
         if (size > p.maxBytes) {
           if (output.kind !== 'object') return fail('healthmd_agent_query_failed');

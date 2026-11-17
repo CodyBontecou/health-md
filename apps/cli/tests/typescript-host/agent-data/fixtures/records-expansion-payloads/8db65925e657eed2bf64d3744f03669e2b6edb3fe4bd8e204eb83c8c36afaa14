@@ -1,0 +1,1 @@
+{"failed_date_details":[],"records":[{"date":"2026-03-16","heart":{"restingHeartRate":58},"raw_capture_status":"complete","schema":"healthmd.health_data","schema_version":8,"type":"health-data"}],"schema":"healthmd.api_export","schema_version":2}

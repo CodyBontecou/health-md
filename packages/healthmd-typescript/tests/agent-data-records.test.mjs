@@ -128,7 +128,7 @@ test('malformed native shapes/accessors fail without calling getters or payload 
   await assert.rejects(openAgentDataRecords(p), e => e.code === 'open');
 });
 
-test('record payload cache is query-owned, NDJSON stays an explicit private scope', async () => {
+test('record JSON cache is query-owned, wrong NDJSON wrapper fails after verified native read', async () => {
   const p = port(), selected = p.snapshot.records.find(r => r.artifactId === selectedId);
   p.snapshot.records = [selected, { ...selected, recordId: 'other-record' }];
   const c = await openAgentDataRecords(p); const result = await c.records(page, await ast(queryValue));
@@ -137,8 +137,11 @@ test('record payload cache is query-owned, NDJSON stays an explicit private scop
   const emptyItemLength = (await canonical(result.items[0])).length;
   assert.equal(emptyItemLength, 532);
   const n = port(cases.full.grant_json_utf8); const nc = await openAgentDataRecords(n);
-  await assert.rejects(nc.records(page, await ast({ metrics: { type: 'explicit', metric_ids: ['healthmd.raw-snapshot#wire:steps'] }, detail_level: 'lossless' })), AgentDataRecordsScope);
-  assert.equal(n.calls.payload, 0);
+  const wrong = new Uint8Array(original);
+  n.snapshot.artifacts.forEach(a => { a.byteCount = String(wrong.length); });
+  n.readVerifiedArtifact = async () => { n.calls.payload++; return { status: 'success', bytes: wrong }; };
+  await assert.rejects(nc.records(page, await ast({ metrics: { type: 'explicit', metric_ids: ['healthmd.raw-snapshot#wire:steps'] }, detail_level: 'lossless' })), e => e.code === 'healthmd_agent_source_changed');
+  assert.equal(n.calls.payload, 1);
 });
 
 test('signed SQLite schema versions retain their precise width and negative-to-null policy', async () => {

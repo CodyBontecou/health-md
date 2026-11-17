@@ -1,0 +1,3497 @@
+{
+  "schema": "healthmd.migration.agent_data_ndjson_edges_actual_rust",
+  "schema_version": 1,
+  "binary_sha256": "c203eeb221043b14a74f5ac977ac28c3332568300d9a9cd30cd76ececde21381",
+  "requests_sha256": "8fa9aa7a340f15187f248108face66344a9289f74e992f0c67f4ad73207bcef0",
+  "source_manifest_sha256": "44b2eeff080435e02c0007c2c6264cb977bd0a05bd1c3ea8ee3f8a64959c703b",
+  "cases": [
+    {
+      "case_id": "duplicate-wrapper-last-wins",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "sqlite_setup_version": "3.54.0",
+        "setup_explicit_write_before_read": true,
+        "mutation": {
+          "recipe": {
+            "base": "original459Bfourlines",
+            "base_sha256": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+            "changed_small_line_hex": {
+              "2": "7b226b696e64223a227265636f7264222c227265636f7264223a7b227769726554797065223a227374657073222c2276616c7565223a317d2c227265636f7264223a7b227769726554797065223a227374657073222c2276616c7565223a327d7d0a"
+            },
+            "empty_artifact": false,
+            "target_locator": "2"
+          },
+          "original_artifact_id": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+          "artifact_id": "cc9270b8e35a3b39c262290107c692bd2b3e5a3848119f9f4aeceb1cbf0e4dbe",
+          "byte_count": 460,
+          "all_reference_updates": {
+            "artifact_schemas.artifact_id": 1,
+            "artifact_detail_levels.artifact_id": 1,
+            "records.artifact_id": 2,
+            "artifact_sources.artifact_id": 1,
+            "supersessions.superseded_artifact_id": 0,
+            "supersessions.superseding_artifact_id": 0,
+            "ingested_partitions.revision_id": 0
+          },
+          "record_ids_and_other_source_fields_preserved": true,
+          "foreign_key_check": [],
+          "raw_metadata": {
+            "records": [
+              [
+                "1ac8ba2297cbe352f3f7a85271198f6e4e400a7a1e9f481ec13c7bbd89746c5e",
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                "json_pointer",
+                "/records/0/heart/restingHeartRate",
+                "[\"healthmd.health_data#/records/0/heart/restingHeartRate\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-16",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "33e4cfeb3bac0f644817d85b8471352d4d87462f7671735945b5f9dc219c55d1",
+                "cc9270b8e35a3b39c262290107c692bd2b3e5a3848119f9f4aeceb1cbf0e4dbe",
+                "ndjson_line",
+                "3",
+                "[\"healthmd.raw-snapshot#wire:heart_rate_samples\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                null,
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "3e98c865098570c3cf82f46fd69acb29227419f13520d8dc0a7f7e7fef47cba5",
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                "json_pointer",
+                "/events/0",
+                "[\"healthmd.raw-changes#wire:steps\"]",
+                "healthmd.raw-changes",
+                "healthmd.raw-changes",
+                1,
+                "lossless",
+                "2026-03-16",
+                "2026-03-16T07:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "40277dc7a3e82356085f9985dbb8aecbc690ab2162e00ad86e36c0b45f8a93e8",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/0",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                "2026-03-15T12:00:01+00:00",
+                "complete"
+              ],
+              [
+                "5471c35bb6db2f13cf0e09b59cbf49655a0cc039b36f8fab543a9a11fb3e808c",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/1",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\",\"healthmd.healthkit_records#metric:heart_rate_min\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:05:00+00:00",
+                "2026-03-15T12:05:30+00:00",
+                "complete"
+              ],
+              [
+                "63d6b1d389f69b49af427ffe48b3a593419048dce08358706afd0a98505e5e6a",
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                "json_pointer",
+                "/activity/steps",
+                "[\"healthmd.health_data#/activity/steps\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c",
+                "cc9270b8e35a3b39c262290107c692bd2b3e5a3848119f9f4aeceb1cbf0e4dbe",
+                "ndjson_line",
+                "2",
+                "[\"healthmd.raw-snapshot#wire:steps\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "7fb4369817da007ab7f64038667bc46d6948065cb282407c658053e2d3a30448",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/sleep/asleep_minutes",
+                "[\"healthmd.health_data#/sleep/asleep_minutes\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ]
+            ],
+            "artifacts": [
+              [
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                163,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                392,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                246,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "cc9270b8e35a3b39c262290107c692bd2b3e5a3848119f9f4aeceb1cbf0e4dbe",
+                460,
+                "application/x-ndjson",
+                "ndjson",
+                "complete",
+                2
+              ],
+              [
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                6704,
+                "application/json",
+                "json",
+                "complete",
+                3
+              ]
+            ],
+            "store_meta": [
+              [
+                "content_revision",
+                "dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f"
+              ],
+              [
+                "store_id",
+                "537378694ad8488689e82ec566583fff"
+              ]
+            ]
+          },
+          "reader_fault_control_not_production_import": true
+        },
+        "frozen_read_inventory": {
+          ".": {
+            "kind": "directory",
+            "mode": 16832,
+            "size": 128,
+            "dev": 16777233,
+            "ino": 390312324,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907521871795678,
+            "ctime_ns": 1794907521871795678
+          },
+          "grant.json": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 252,
+            "dev": 16777233,
+            "ino": 390312326,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794902122613967984,
+            "ctime_ns": 1794907521868572450,
+            "sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657"
+          },
+          "store.sqlite": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 90112,
+            "dev": 16777233,
+            "ino": 390312325,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907521871716011,
+            "ctime_ns": 1794907521871716011,
+            "sha256": "864599c8594bc693306173ebd40169b438f64687637f3e0660f9fe5ba335259b"
+          }
+        },
+        "compressed_database": {
+          "file": "store.sqlite.gz",
+          "gzip_sha256": "5fdb00914727017c9587246fc27db6f0a8bde637a90f5047925889dca70ad550",
+          "decompressed_sha256": "864599c8594bc693306173ebd40169b438f64687637f3e0660f9fe5ba335259b",
+          "decompressed_bytes": 90112
+        },
+        "compressed_payload": {
+          "file": "payload.bin.gz",
+          "gzip_sha256": "94232b4494ae9538def079cd3b54554fa6da3610a9fb0123eaa6c5edf118e332",
+          "decompressed_sha256": "cc9270b8e35a3b39c262290107c692bd2b3e5a3848119f9f4aeceb1cbf0e4dbe",
+          "decompressed_bytes": 460
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/duplicate-wrapper-last-wins/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/duplicate-wrapper-last-wins/fixture/grant.json"
+      ],
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_records\",\"arguments\":{\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[\"healthmd.raw-snapshot#wire:steps\"]},\"detail_level\":\"lossless\"}}}\n",
+      "stdin_held_until_initialize_and_request_replies": true,
+      "exit": 0,
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"artifact\\\":{\\\"artifact_id\\\":\\\"cc9270b8e35a3b39c262290107c692bd2b3e5a3848119f9f4aeceb1cbf0e4dbe\\\",\\\"schema\\\":\\\"healthmd.raw-snapshot\\\",\\\"schema_version\\\":1},\\\"capture_status\\\":\\\"complete\\\",\\\"detail_level\\\":\\\"lossless\\\",\\\"end_time\\\":null,\\\"inline\\\":true,\\\"locator\\\":{\\\"line\\\":2,\\\"type\\\":\\\"ndjson_line\\\"},\\\"metric_ids\\\":[\\\"healthmd.raw-snapshot#wire:steps\\\"],\\\"owner_date\\\":\\\"2026-03-15\\\",\\\"record_id\\\":\\\"654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c\\\",\\\"source_id\\\":\\\"healthmd.raw-snapshot\\\",\\\"start_time\\\":\\\"2026-03-15T12:00:00Z\\\",\\\"type\\\":\\\"record\\\",\\\"value\\\":{\\\"value\\\":2,\\\"wireType\\\":\\\"steps\\\"}}],\\\"next_cursor\\\":null,\\\"operation\\\":\\\"records\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":1,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n",
+      "stderr_utf8": "",
+      "reply": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"items\":[{\"artifact\":{\"artifact_id\":\"cc9270b8e35a3b39c262290107c692bd2b3e5a3848119f9f4aeceb1cbf0e4dbe\",\"schema\":\"healthmd.raw-snapshot\",\"schema_version\":1},\"capture_status\":\"complete\",\"detail_level\":\"lossless\",\"end_time\":null,\"inline\":true,\"locator\":{\"line\":2,\"type\":\"ndjson_line\"},\"metric_ids\":[\"healthmd.raw-snapshot#wire:steps\"],\"owner_date\":\"2026-03-15\",\"record_id\":\"654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c\",\"source_id\":\"healthmd.raw-snapshot\",\"start_time\":\"2026-03-15T12:00:00Z\",\"type\":\"record\",\"value\":{\"value\":2,\"wireType\":\"steps\"}}],\"next_cursor\":null,\"operation\":\"records\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":1,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+              "type": "text"
+            }
+          ],
+          "isError": false
+        }
+      },
+      "stdout_sha256": "5fe0f0ddc635647edcc44349f108d5f686bd7ce1bfb4ac2ee525959833a5d58d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "inventory_unchanged": true
+    },
+    {
+      "case_id": "record-null",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "sqlite_setup_version": "3.54.0",
+        "setup_explicit_write_before_read": true,
+        "mutation": {
+          "recipe": {
+            "base": "original459Bfourlines",
+            "base_sha256": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+            "changed_small_line_hex": {
+              "2": "7b226b696e64223a227265636f7264222c227265636f7264223a6e756c6c7d0a"
+            },
+            "empty_artifact": false,
+            "target_locator": "2"
+          },
+          "original_artifact_id": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+          "artifact_id": "9d073b95555e9e5b40d03bcb0f2b44f8e4f92161eedef7ec748a241fe247bb1b",
+          "byte_count": 394,
+          "all_reference_updates": {
+            "artifact_schemas.artifact_id": 1,
+            "artifact_detail_levels.artifact_id": 1,
+            "records.artifact_id": 2,
+            "artifact_sources.artifact_id": 1,
+            "supersessions.superseded_artifact_id": 0,
+            "supersessions.superseding_artifact_id": 0,
+            "ingested_partitions.revision_id": 0
+          },
+          "record_ids_and_other_source_fields_preserved": true,
+          "foreign_key_check": [],
+          "raw_metadata": {
+            "records": [
+              [
+                "1ac8ba2297cbe352f3f7a85271198f6e4e400a7a1e9f481ec13c7bbd89746c5e",
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                "json_pointer",
+                "/records/0/heart/restingHeartRate",
+                "[\"healthmd.health_data#/records/0/heart/restingHeartRate\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-16",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "33e4cfeb3bac0f644817d85b8471352d4d87462f7671735945b5f9dc219c55d1",
+                "9d073b95555e9e5b40d03bcb0f2b44f8e4f92161eedef7ec748a241fe247bb1b",
+                "ndjson_line",
+                "3",
+                "[\"healthmd.raw-snapshot#wire:heart_rate_samples\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                null,
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "3e98c865098570c3cf82f46fd69acb29227419f13520d8dc0a7f7e7fef47cba5",
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                "json_pointer",
+                "/events/0",
+                "[\"healthmd.raw-changes#wire:steps\"]",
+                "healthmd.raw-changes",
+                "healthmd.raw-changes",
+                1,
+                "lossless",
+                "2026-03-16",
+                "2026-03-16T07:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "40277dc7a3e82356085f9985dbb8aecbc690ab2162e00ad86e36c0b45f8a93e8",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/0",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                "2026-03-15T12:00:01+00:00",
+                "complete"
+              ],
+              [
+                "5471c35bb6db2f13cf0e09b59cbf49655a0cc039b36f8fab543a9a11fb3e808c",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/1",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\",\"healthmd.healthkit_records#metric:heart_rate_min\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:05:00+00:00",
+                "2026-03-15T12:05:30+00:00",
+                "complete"
+              ],
+              [
+                "63d6b1d389f69b49af427ffe48b3a593419048dce08358706afd0a98505e5e6a",
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                "json_pointer",
+                "/activity/steps",
+                "[\"healthmd.health_data#/activity/steps\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c",
+                "9d073b95555e9e5b40d03bcb0f2b44f8e4f92161eedef7ec748a241fe247bb1b",
+                "ndjson_line",
+                "2",
+                "[\"healthmd.raw-snapshot#wire:steps\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "7fb4369817da007ab7f64038667bc46d6948065cb282407c658053e2d3a30448",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/sleep/asleep_minutes",
+                "[\"healthmd.health_data#/sleep/asleep_minutes\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ]
+            ],
+            "artifacts": [
+              [
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                163,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                392,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                246,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "9d073b95555e9e5b40d03bcb0f2b44f8e4f92161eedef7ec748a241fe247bb1b",
+                394,
+                "application/x-ndjson",
+                "ndjson",
+                "complete",
+                2
+              ],
+              [
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                6704,
+                "application/json",
+                "json",
+                "complete",
+                3
+              ]
+            ],
+            "store_meta": [
+              [
+                "content_revision",
+                "dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f"
+              ],
+              [
+                "store_id",
+                "537378694ad8488689e82ec566583fff"
+              ]
+            ]
+          },
+          "reader_fault_control_not_production_import": true
+        },
+        "frozen_read_inventory": {
+          ".": {
+            "kind": "directory",
+            "mode": 16832,
+            "size": 128,
+            "dev": 16777233,
+            "ino": 390312340,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907521912686130,
+            "ctime_ns": 1794907521912686130
+          },
+          "grant.json": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 252,
+            "dev": 16777233,
+            "ino": 390312342,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794902122613967984,
+            "ctime_ns": 1794907521911026621,
+            "sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657"
+          },
+          "store.sqlite": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 90112,
+            "dev": 16777233,
+            "ino": 390312341,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907521912555421,
+            "ctime_ns": 1794907521912555421,
+            "sha256": "b0ab9b46932ca4c3d6cf6521365b8c3536ef31202ee1a92e226d2b4841edb382"
+          }
+        },
+        "compressed_database": {
+          "file": "store.sqlite.gz",
+          "gzip_sha256": "aec3e420145f7c25cfcf312d159492e9b2e5be36e77e0af9bc2334f69a6ca6f3",
+          "decompressed_sha256": "b0ab9b46932ca4c3d6cf6521365b8c3536ef31202ee1a92e226d2b4841edb382",
+          "decompressed_bytes": 90112
+        },
+        "compressed_payload": {
+          "file": "payload.bin.gz",
+          "gzip_sha256": "eaeb22c7dbab1c687b24525b46292db3be33c5a4e3a0553bfdfc12b001442fac",
+          "decompressed_sha256": "9d073b95555e9e5b40d03bcb0f2b44f8e4f92161eedef7ec748a241fe247bb1b",
+          "decompressed_bytes": 394
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/record-null/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/record-null/fixture/grant.json"
+      ],
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_records\",\"arguments\":{\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[\"healthmd.raw-snapshot#wire:steps\"]},\"detail_level\":\"lossless\"}}}\n",
+      "stdin_held_until_initialize_and_request_replies": true,
+      "exit": 0,
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"artifact\\\":{\\\"artifact_id\\\":\\\"9d073b95555e9e5b40d03bcb0f2b44f8e4f92161eedef7ec748a241fe247bb1b\\\",\\\"schema\\\":\\\"healthmd.raw-snapshot\\\",\\\"schema_version\\\":1},\\\"capture_status\\\":\\\"complete\\\",\\\"detail_level\\\":\\\"lossless\\\",\\\"end_time\\\":null,\\\"inline\\\":true,\\\"locator\\\":{\\\"line\\\":2,\\\"type\\\":\\\"ndjson_line\\\"},\\\"metric_ids\\\":[\\\"healthmd.raw-snapshot#wire:steps\\\"],\\\"owner_date\\\":\\\"2026-03-15\\\",\\\"record_id\\\":\\\"654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c\\\",\\\"source_id\\\":\\\"healthmd.raw-snapshot\\\",\\\"start_time\\\":\\\"2026-03-15T12:00:00Z\\\",\\\"type\\\":\\\"record\\\",\\\"value\\\":null}],\\\"next_cursor\\\":null,\\\"operation\\\":\\\"records\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":1,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n",
+      "stderr_utf8": "",
+      "reply": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"items\":[{\"artifact\":{\"artifact_id\":\"9d073b95555e9e5b40d03bcb0f2b44f8e4f92161eedef7ec748a241fe247bb1b\",\"schema\":\"healthmd.raw-snapshot\",\"schema_version\":1},\"capture_status\":\"complete\",\"detail_level\":\"lossless\",\"end_time\":null,\"inline\":true,\"locator\":{\"line\":2,\"type\":\"ndjson_line\"},\"metric_ids\":[\"healthmd.raw-snapshot#wire:steps\"],\"owner_date\":\"2026-03-15\",\"record_id\":\"654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c\",\"source_id\":\"healthmd.raw-snapshot\",\"start_time\":\"2026-03-15T12:00:00Z\",\"type\":\"record\",\"value\":null}],\"next_cursor\":null,\"operation\":\"records\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":1,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+              "type": "text"
+            }
+          ],
+          "isError": false
+        }
+      },
+      "stdout_sha256": "3159d697f97298c85e33d8265e664ade5e5251d88e34921c0f592131d1a31633",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "inventory_unchanged": true
+    },
+    {
+      "case_id": "missing-record",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "sqlite_setup_version": "3.54.0",
+        "setup_explicit_write_before_read": true,
+        "mutation": {
+          "recipe": {
+            "base": "original459Bfourlines",
+            "base_sha256": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+            "changed_small_line_hex": {
+              "2": "7b226b696e64223a227265636f7264227d0a"
+            },
+            "empty_artifact": false,
+            "target_locator": "2"
+          },
+          "original_artifact_id": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+          "artifact_id": "a837ecb5e1545e40f6718f78fecdc32f0080e9f99462990772053bc0d2dba41a",
+          "byte_count": 380,
+          "all_reference_updates": {
+            "artifact_schemas.artifact_id": 1,
+            "artifact_detail_levels.artifact_id": 1,
+            "records.artifact_id": 2,
+            "artifact_sources.artifact_id": 1,
+            "supersessions.superseded_artifact_id": 0,
+            "supersessions.superseding_artifact_id": 0,
+            "ingested_partitions.revision_id": 0
+          },
+          "record_ids_and_other_source_fields_preserved": true,
+          "foreign_key_check": [],
+          "raw_metadata": {
+            "records": [
+              [
+                "1ac8ba2297cbe352f3f7a85271198f6e4e400a7a1e9f481ec13c7bbd89746c5e",
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                "json_pointer",
+                "/records/0/heart/restingHeartRate",
+                "[\"healthmd.health_data#/records/0/heart/restingHeartRate\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-16",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "33e4cfeb3bac0f644817d85b8471352d4d87462f7671735945b5f9dc219c55d1",
+                "a837ecb5e1545e40f6718f78fecdc32f0080e9f99462990772053bc0d2dba41a",
+                "ndjson_line",
+                "3",
+                "[\"healthmd.raw-snapshot#wire:heart_rate_samples\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                null,
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "3e98c865098570c3cf82f46fd69acb29227419f13520d8dc0a7f7e7fef47cba5",
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                "json_pointer",
+                "/events/0",
+                "[\"healthmd.raw-changes#wire:steps\"]",
+                "healthmd.raw-changes",
+                "healthmd.raw-changes",
+                1,
+                "lossless",
+                "2026-03-16",
+                "2026-03-16T07:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "40277dc7a3e82356085f9985dbb8aecbc690ab2162e00ad86e36c0b45f8a93e8",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/0",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                "2026-03-15T12:00:01+00:00",
+                "complete"
+              ],
+              [
+                "5471c35bb6db2f13cf0e09b59cbf49655a0cc039b36f8fab543a9a11fb3e808c",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/1",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\",\"healthmd.healthkit_records#metric:heart_rate_min\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:05:00+00:00",
+                "2026-03-15T12:05:30+00:00",
+                "complete"
+              ],
+              [
+                "63d6b1d389f69b49af427ffe48b3a593419048dce08358706afd0a98505e5e6a",
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                "json_pointer",
+                "/activity/steps",
+                "[\"healthmd.health_data#/activity/steps\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c",
+                "a837ecb5e1545e40f6718f78fecdc32f0080e9f99462990772053bc0d2dba41a",
+                "ndjson_line",
+                "2",
+                "[\"healthmd.raw-snapshot#wire:steps\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "7fb4369817da007ab7f64038667bc46d6948065cb282407c658053e2d3a30448",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/sleep/asleep_minutes",
+                "[\"healthmd.health_data#/sleep/asleep_minutes\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ]
+            ],
+            "artifacts": [
+              [
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                163,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                392,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                246,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "a837ecb5e1545e40f6718f78fecdc32f0080e9f99462990772053bc0d2dba41a",
+                380,
+                "application/x-ndjson",
+                "ndjson",
+                "complete",
+                2
+              ],
+              [
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                6704,
+                "application/json",
+                "json",
+                "complete",
+                3
+              ]
+            ],
+            "store_meta": [
+              [
+                "content_revision",
+                "dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f"
+              ],
+              [
+                "store_id",
+                "537378694ad8488689e82ec566583fff"
+              ]
+            ]
+          },
+          "reader_fault_control_not_production_import": true
+        },
+        "frozen_read_inventory": {
+          ".": {
+            "kind": "directory",
+            "mode": 16832,
+            "size": 128,
+            "dev": 16777233,
+            "ino": 390312354,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907521938421159,
+            "ctime_ns": 1794907521938421159
+          },
+          "grant.json": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 252,
+            "dev": 16777233,
+            "ino": 390312356,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794902122613967984,
+            "ctime_ns": 1794907521937071985,
+            "sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657"
+          },
+          "store.sqlite": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 90112,
+            "dev": 16777233,
+            "ino": 390312355,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907521938337784,
+            "ctime_ns": 1794907521938337784,
+            "sha256": "cf34c0a0419ba65198a4085dbae18e41931f01dc4b8cf91b44900b3bc7fafa7b"
+          }
+        },
+        "compressed_database": {
+          "file": "store.sqlite.gz",
+          "gzip_sha256": "fcf83b5b76d285b532d1f02b8e85190fd3d18a63c9847c1357568bf0a6489668",
+          "decompressed_sha256": "cf34c0a0419ba65198a4085dbae18e41931f01dc4b8cf91b44900b3bc7fafa7b",
+          "decompressed_bytes": 90112
+        },
+        "compressed_payload": {
+          "file": "payload.bin.gz",
+          "gzip_sha256": "5e2294c5deaa58a6a54475d453df55d8bcbb26c0b731d5f0150330d3cc79dd78",
+          "decompressed_sha256": "a837ecb5e1545e40f6718f78fecdc32f0080e9f99462990772053bc0d2dba41a",
+          "decompressed_bytes": 380
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/missing-record/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/missing-record/fixture/grant.json"
+      ],
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_records\",\"arguments\":{\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[\"healthmd.raw-snapshot#wire:steps\"]},\"detail_level\":\"lossless\"}}}\n",
+      "stdin_held_until_initialize_and_request_replies": true,
+      "exit": 0,
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_source_changed\\\",\\\"message\\\":\\\"The Agent Data store could not complete the bounded read.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n",
+      "stderr_utf8": "",
+      "reply": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"error\":\"healthmd_agent_source_changed\",\"message\":\"The Agent Data store could not complete the bounded read.\"}",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      },
+      "stdout_sha256": "89ae28a0dc50cce79a51434f6f04b7ddd69713cb10d42aa2aceded6fa067b163",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "inventory_unchanged": true
+    },
+    {
+      "case_id": "invalid-unselected-utf8",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "sqlite_setup_version": "3.54.0",
+        "setup_explicit_write_before_read": true,
+        "mutation": {
+          "recipe": {
+            "base": "original459Bfourlines",
+            "base_sha256": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+            "changed_small_line_hex": {
+              "1": "ff0a"
+            },
+            "empty_artifact": false,
+            "target_locator": "2"
+          },
+          "original_artifact_id": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+          "artifact_id": "18ab25b77af76985b89c98934076f59ddc55085b9e374c16d7631226eaf22f4a",
+          "byte_count": 365,
+          "all_reference_updates": {
+            "artifact_schemas.artifact_id": 1,
+            "artifact_detail_levels.artifact_id": 1,
+            "records.artifact_id": 2,
+            "artifact_sources.artifact_id": 1,
+            "supersessions.superseded_artifact_id": 0,
+            "supersessions.superseding_artifact_id": 0,
+            "ingested_partitions.revision_id": 0
+          },
+          "record_ids_and_other_source_fields_preserved": true,
+          "foreign_key_check": [],
+          "raw_metadata": {
+            "records": [
+              [
+                "1ac8ba2297cbe352f3f7a85271198f6e4e400a7a1e9f481ec13c7bbd89746c5e",
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                "json_pointer",
+                "/records/0/heart/restingHeartRate",
+                "[\"healthmd.health_data#/records/0/heart/restingHeartRate\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-16",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "33e4cfeb3bac0f644817d85b8471352d4d87462f7671735945b5f9dc219c55d1",
+                "18ab25b77af76985b89c98934076f59ddc55085b9e374c16d7631226eaf22f4a",
+                "ndjson_line",
+                "3",
+                "[\"healthmd.raw-snapshot#wire:heart_rate_samples\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                null,
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "3e98c865098570c3cf82f46fd69acb29227419f13520d8dc0a7f7e7fef47cba5",
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                "json_pointer",
+                "/events/0",
+                "[\"healthmd.raw-changes#wire:steps\"]",
+                "healthmd.raw-changes",
+                "healthmd.raw-changes",
+                1,
+                "lossless",
+                "2026-03-16",
+                "2026-03-16T07:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "40277dc7a3e82356085f9985dbb8aecbc690ab2162e00ad86e36c0b45f8a93e8",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/0",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                "2026-03-15T12:00:01+00:00",
+                "complete"
+              ],
+              [
+                "5471c35bb6db2f13cf0e09b59cbf49655a0cc039b36f8fab543a9a11fb3e808c",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/1",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\",\"healthmd.healthkit_records#metric:heart_rate_min\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:05:00+00:00",
+                "2026-03-15T12:05:30+00:00",
+                "complete"
+              ],
+              [
+                "63d6b1d389f69b49af427ffe48b3a593419048dce08358706afd0a98505e5e6a",
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                "json_pointer",
+                "/activity/steps",
+                "[\"healthmd.health_data#/activity/steps\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c",
+                "18ab25b77af76985b89c98934076f59ddc55085b9e374c16d7631226eaf22f4a",
+                "ndjson_line",
+                "2",
+                "[\"healthmd.raw-snapshot#wire:steps\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "7fb4369817da007ab7f64038667bc46d6948065cb282407c658053e2d3a30448",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/sleep/asleep_minutes",
+                "[\"healthmd.health_data#/sleep/asleep_minutes\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ]
+            ],
+            "artifacts": [
+              [
+                "18ab25b77af76985b89c98934076f59ddc55085b9e374c16d7631226eaf22f4a",
+                365,
+                "application/x-ndjson",
+                "ndjson",
+                "complete",
+                2
+              ],
+              [
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                163,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                392,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                246,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                6704,
+                "application/json",
+                "json",
+                "complete",
+                3
+              ]
+            ],
+            "store_meta": [
+              [
+                "content_revision",
+                "dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f"
+              ],
+              [
+                "store_id",
+                "537378694ad8488689e82ec566583fff"
+              ]
+            ]
+          },
+          "reader_fault_control_not_production_import": true
+        },
+        "frozen_read_inventory": {
+          ".": {
+            "kind": "directory",
+            "mode": 16832,
+            "size": 128,
+            "dev": 16777233,
+            "ino": 390312368,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907521961945008,
+            "ctime_ns": 1794907521961945008
+          },
+          "grant.json": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 252,
+            "dev": 16777233,
+            "ino": 390312370,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794902122613967984,
+            "ctime_ns": 1794907521960817502,
+            "sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657"
+          },
+          "store.sqlite": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 90112,
+            "dev": 16777233,
+            "ino": 390312369,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907521961873508,
+            "ctime_ns": 1794907521961873508,
+            "sha256": "7c67b8f8d34042774f7413e7c8432435491bd550a72c78633b6c45bdb074567c"
+          }
+        },
+        "compressed_database": {
+          "file": "store.sqlite.gz",
+          "gzip_sha256": "bad2ff0e9fd72545d747fe79733e63526057f0bb03516e31ab49e04bb4db9e73",
+          "decompressed_sha256": "7c67b8f8d34042774f7413e7c8432435491bd550a72c78633b6c45bdb074567c",
+          "decompressed_bytes": 90112
+        },
+        "compressed_payload": {
+          "file": "payload.bin.gz",
+          "gzip_sha256": "3270cbbe297e06c8493e25eb81d8252b5808230e4426ba8f47d1de7a6db5ebfb",
+          "decompressed_sha256": "18ab25b77af76985b89c98934076f59ddc55085b9e374c16d7631226eaf22f4a",
+          "decompressed_bytes": 365
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/invalid-unselected-utf8/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/invalid-unselected-utf8/fixture/grant.json"
+      ],
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_records\",\"arguments\":{\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[\"healthmd.raw-snapshot#wire:steps\"]},\"detail_level\":\"lossless\"}}}\n",
+      "stdin_held_until_initialize_and_request_replies": true,
+      "exit": 0,
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"artifact\\\":{\\\"artifact_id\\\":\\\"18ab25b77af76985b89c98934076f59ddc55085b9e374c16d7631226eaf22f4a\\\",\\\"schema\\\":\\\"healthmd.raw-snapshot\\\",\\\"schema_version\\\":1},\\\"capture_status\\\":\\\"complete\\\",\\\"detail_level\\\":\\\"lossless\\\",\\\"end_time\\\":null,\\\"inline\\\":true,\\\"locator\\\":{\\\"line\\\":2,\\\"type\\\":\\\"ndjson_line\\\"},\\\"metric_ids\\\":[\\\"healthmd.raw-snapshot#wire:steps\\\"],\\\"owner_date\\\":\\\"2026-03-15\\\",\\\"record_id\\\":\\\"654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c\\\",\\\"source_id\\\":\\\"healthmd.raw-snapshot\\\",\\\"start_time\\\":\\\"2026-03-15T12:00:00Z\\\",\\\"type\\\":\\\"record\\\",\\\"value\\\":{\\\"start_date\\\":\\\"2026-03-15T12:00:00Z\\\",\\\"value\\\":9000,\\\"wireType\\\":\\\"steps\\\"}}],\\\"next_cursor\\\":null,\\\"operation\\\":\\\"records\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":1,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n",
+      "stderr_utf8": "",
+      "reply": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"items\":[{\"artifact\":{\"artifact_id\":\"18ab25b77af76985b89c98934076f59ddc55085b9e374c16d7631226eaf22f4a\",\"schema\":\"healthmd.raw-snapshot\",\"schema_version\":1},\"capture_status\":\"complete\",\"detail_level\":\"lossless\",\"end_time\":null,\"inline\":true,\"locator\":{\"line\":2,\"type\":\"ndjson_line\"},\"metric_ids\":[\"healthmd.raw-snapshot#wire:steps\"],\"owner_date\":\"2026-03-15\",\"record_id\":\"654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c\",\"source_id\":\"healthmd.raw-snapshot\",\"start_time\":\"2026-03-15T12:00:00Z\",\"type\":\"record\",\"value\":{\"start_date\":\"2026-03-15T12:00:00Z\",\"value\":9000,\"wireType\":\"steps\"}}],\"next_cursor\":null,\"operation\":\"records\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":1,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+              "type": "text"
+            }
+          ],
+          "isError": false
+        }
+      },
+      "stdout_sha256": "ddc8509e57eb09129e05ef1580b23b8c4b32d0369de432c0c6145af29e4a2869",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "inventory_unchanged": true
+    },
+    {
+      "case_id": "invalid-selected-utf8",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "sqlite_setup_version": "3.54.0",
+        "setup_explicit_write_before_read": true,
+        "mutation": {
+          "recipe": {
+            "base": "original459Bfourlines",
+            "base_sha256": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+            "changed_small_line_hex": {
+              "2": "7b226b696e64223a227265636f7264222c227265636f7264223a22ff227d0a"
+            },
+            "empty_artifact": false,
+            "target_locator": "2"
+          },
+          "original_artifact_id": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+          "artifact_id": "9cec98f278084db8d4137048fed1a1f381872217b9d4c317239693180f8b6e6d",
+          "byte_count": 393,
+          "all_reference_updates": {
+            "artifact_schemas.artifact_id": 1,
+            "artifact_detail_levels.artifact_id": 1,
+            "records.artifact_id": 2,
+            "artifact_sources.artifact_id": 1,
+            "supersessions.superseded_artifact_id": 0,
+            "supersessions.superseding_artifact_id": 0,
+            "ingested_partitions.revision_id": 0
+          },
+          "record_ids_and_other_source_fields_preserved": true,
+          "foreign_key_check": [],
+          "raw_metadata": {
+            "records": [
+              [
+                "1ac8ba2297cbe352f3f7a85271198f6e4e400a7a1e9f481ec13c7bbd89746c5e",
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                "json_pointer",
+                "/records/0/heart/restingHeartRate",
+                "[\"healthmd.health_data#/records/0/heart/restingHeartRate\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-16",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "33e4cfeb3bac0f644817d85b8471352d4d87462f7671735945b5f9dc219c55d1",
+                "9cec98f278084db8d4137048fed1a1f381872217b9d4c317239693180f8b6e6d",
+                "ndjson_line",
+                "3",
+                "[\"healthmd.raw-snapshot#wire:heart_rate_samples\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                null,
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "3e98c865098570c3cf82f46fd69acb29227419f13520d8dc0a7f7e7fef47cba5",
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                "json_pointer",
+                "/events/0",
+                "[\"healthmd.raw-changes#wire:steps\"]",
+                "healthmd.raw-changes",
+                "healthmd.raw-changes",
+                1,
+                "lossless",
+                "2026-03-16",
+                "2026-03-16T07:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "40277dc7a3e82356085f9985dbb8aecbc690ab2162e00ad86e36c0b45f8a93e8",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/0",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                "2026-03-15T12:00:01+00:00",
+                "complete"
+              ],
+              [
+                "5471c35bb6db2f13cf0e09b59cbf49655a0cc039b36f8fab543a9a11fb3e808c",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/1",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\",\"healthmd.healthkit_records#metric:heart_rate_min\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:05:00+00:00",
+                "2026-03-15T12:05:30+00:00",
+                "complete"
+              ],
+              [
+                "63d6b1d389f69b49af427ffe48b3a593419048dce08358706afd0a98505e5e6a",
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                "json_pointer",
+                "/activity/steps",
+                "[\"healthmd.health_data#/activity/steps\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c",
+                "9cec98f278084db8d4137048fed1a1f381872217b9d4c317239693180f8b6e6d",
+                "ndjson_line",
+                "2",
+                "[\"healthmd.raw-snapshot#wire:steps\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "7fb4369817da007ab7f64038667bc46d6948065cb282407c658053e2d3a30448",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/sleep/asleep_minutes",
+                "[\"healthmd.health_data#/sleep/asleep_minutes\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ]
+            ],
+            "artifacts": [
+              [
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                163,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                392,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                246,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "9cec98f278084db8d4137048fed1a1f381872217b9d4c317239693180f8b6e6d",
+                393,
+                "application/x-ndjson",
+                "ndjson",
+                "complete",
+                2
+              ],
+              [
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                6704,
+                "application/json",
+                "json",
+                "complete",
+                3
+              ]
+            ],
+            "store_meta": [
+              [
+                "content_revision",
+                "dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f"
+              ],
+              [
+                "store_id",
+                "537378694ad8488689e82ec566583fff"
+              ]
+            ]
+          },
+          "reader_fault_control_not_production_import": true
+        },
+        "frozen_read_inventory": {
+          ".": {
+            "kind": "directory",
+            "mode": 16832,
+            "size": 128,
+            "dev": 16777233,
+            "ino": 390312382,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907521986136987,
+            "ctime_ns": 1794907521986136987
+          },
+          "grant.json": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 252,
+            "dev": 16777233,
+            "ino": 390312384,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794902122613967984,
+            "ctime_ns": 1794907521984904604,
+            "sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657"
+          },
+          "store.sqlite": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 90112,
+            "dev": 16777233,
+            "ino": 390312383,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907521986048694,
+            "ctime_ns": 1794907521986048694,
+            "sha256": "9ad0bbf7057a764bf2014421e10c49e2914f8386436546a10ddc12bc18bfefce"
+          }
+        },
+        "compressed_database": {
+          "file": "store.sqlite.gz",
+          "gzip_sha256": "3dfc317d78e315c1aeb114301551bc1a6053b0d80c1dff165d1425b4c2b5e31e",
+          "decompressed_sha256": "9ad0bbf7057a764bf2014421e10c49e2914f8386436546a10ddc12bc18bfefce",
+          "decompressed_bytes": 90112
+        },
+        "compressed_payload": {
+          "file": "payload.bin.gz",
+          "gzip_sha256": "62cd2f662aa8db8f8ea788c944d008dc20d4a4108d01f736a92cc8aa5d57b46b",
+          "decompressed_sha256": "9cec98f278084db8d4137048fed1a1f381872217b9d4c317239693180f8b6e6d",
+          "decompressed_bytes": 393
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/invalid-selected-utf8/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/invalid-selected-utf8/fixture/grant.json"
+      ],
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_records\",\"arguments\":{\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[\"healthmd.raw-snapshot#wire:steps\"]},\"detail_level\":\"lossless\"}}}\n",
+      "stdin_held_until_initialize_and_request_replies": true,
+      "exit": 0,
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_source_changed\\\",\\\"message\\\":\\\"The Agent Data store could not complete the bounded read.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n",
+      "stderr_utf8": "",
+      "reply": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"error\":\"healthmd_agent_source_changed\",\"message\":\"The Agent Data store could not complete the bounded read.\"}",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      },
+      "stdout_sha256": "89ae28a0dc50cce79a51434f6f04b7ddd69713cb10d42aa2aceded6fa067b163",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "inventory_unchanged": true
+    },
+    {
+      "case_id": "invalid-selected-json",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "sqlite_setup_version": "3.54.0",
+        "setup_explicit_write_before_read": true,
+        "mutation": {
+          "recipe": {
+            "base": "original459Bfourlines",
+            "base_sha256": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+            "changed_small_line_hex": {
+              "2": "7b226b696e64223a227265636f7264222c227265636f7264223a5d7d0a"
+            },
+            "empty_artifact": false,
+            "target_locator": "2"
+          },
+          "original_artifact_id": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+          "artifact_id": "fcbb6c7ce551c2f9d58ea9fd068b6d3bbca9ba28e3cc1784e4682ab45337442e",
+          "byte_count": 391,
+          "all_reference_updates": {
+            "artifact_schemas.artifact_id": 1,
+            "artifact_detail_levels.artifact_id": 1,
+            "records.artifact_id": 2,
+            "artifact_sources.artifact_id": 1,
+            "supersessions.superseded_artifact_id": 0,
+            "supersessions.superseding_artifact_id": 0,
+            "ingested_partitions.revision_id": 0
+          },
+          "record_ids_and_other_source_fields_preserved": true,
+          "foreign_key_check": [],
+          "raw_metadata": {
+            "records": [
+              [
+                "1ac8ba2297cbe352f3f7a85271198f6e4e400a7a1e9f481ec13c7bbd89746c5e",
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                "json_pointer",
+                "/records/0/heart/restingHeartRate",
+                "[\"healthmd.health_data#/records/0/heart/restingHeartRate\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-16",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "33e4cfeb3bac0f644817d85b8471352d4d87462f7671735945b5f9dc219c55d1",
+                "fcbb6c7ce551c2f9d58ea9fd068b6d3bbca9ba28e3cc1784e4682ab45337442e",
+                "ndjson_line",
+                "3",
+                "[\"healthmd.raw-snapshot#wire:heart_rate_samples\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                null,
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "3e98c865098570c3cf82f46fd69acb29227419f13520d8dc0a7f7e7fef47cba5",
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                "json_pointer",
+                "/events/0",
+                "[\"healthmd.raw-changes#wire:steps\"]",
+                "healthmd.raw-changes",
+                "healthmd.raw-changes",
+                1,
+                "lossless",
+                "2026-03-16",
+                "2026-03-16T07:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "40277dc7a3e82356085f9985dbb8aecbc690ab2162e00ad86e36c0b45f8a93e8",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/0",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                "2026-03-15T12:00:01+00:00",
+                "complete"
+              ],
+              [
+                "5471c35bb6db2f13cf0e09b59cbf49655a0cc039b36f8fab543a9a11fb3e808c",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/1",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\",\"healthmd.healthkit_records#metric:heart_rate_min\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:05:00+00:00",
+                "2026-03-15T12:05:30+00:00",
+                "complete"
+              ],
+              [
+                "63d6b1d389f69b49af427ffe48b3a593419048dce08358706afd0a98505e5e6a",
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                "json_pointer",
+                "/activity/steps",
+                "[\"healthmd.health_data#/activity/steps\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c",
+                "fcbb6c7ce551c2f9d58ea9fd068b6d3bbca9ba28e3cc1784e4682ab45337442e",
+                "ndjson_line",
+                "2",
+                "[\"healthmd.raw-snapshot#wire:steps\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "7fb4369817da007ab7f64038667bc46d6948065cb282407c658053e2d3a30448",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/sleep/asleep_minutes",
+                "[\"healthmd.health_data#/sleep/asleep_minutes\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ]
+            ],
+            "artifacts": [
+              [
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                163,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                392,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                246,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                6704,
+                "application/json",
+                "json",
+                "complete",
+                3
+              ],
+              [
+                "fcbb6c7ce551c2f9d58ea9fd068b6d3bbca9ba28e3cc1784e4682ab45337442e",
+                391,
+                "application/x-ndjson",
+                "ndjson",
+                "complete",
+                2
+              ]
+            ],
+            "store_meta": [
+              [
+                "content_revision",
+                "dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f"
+              ],
+              [
+                "store_id",
+                "537378694ad8488689e82ec566583fff"
+              ]
+            ]
+          },
+          "reader_fault_control_not_production_import": true
+        },
+        "frozen_read_inventory": {
+          ".": {
+            "kind": "directory",
+            "mode": 16832,
+            "size": 128,
+            "dev": 16777233,
+            "ino": 390312396,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907522011787972,
+            "ctime_ns": 1794907522011787972
+          },
+          "grant.json": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 252,
+            "dev": 16777233,
+            "ino": 390312398,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794902122613967984,
+            "ctime_ns": 1794907522010163713,
+            "sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657"
+          },
+          "store.sqlite": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 90112,
+            "dev": 16777233,
+            "ino": 390312397,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907522011706805,
+            "ctime_ns": 1794907522011706805,
+            "sha256": "1308bc81128627d9d7bb73127bd0c2433c1ccb78aceac0dd57058f34969dc8aa"
+          }
+        },
+        "compressed_database": {
+          "file": "store.sqlite.gz",
+          "gzip_sha256": "3626d739395d7dc53288825c201fde4e1badf9502e2052db5a4e0c1441cfe81f",
+          "decompressed_sha256": "1308bc81128627d9d7bb73127bd0c2433c1ccb78aceac0dd57058f34969dc8aa",
+          "decompressed_bytes": 90112
+        },
+        "compressed_payload": {
+          "file": "payload.bin.gz",
+          "gzip_sha256": "110f204ef917798d63200e4d20b790cf95271da5b82cd2d1f4032764c85e0c74",
+          "decompressed_sha256": "fcbb6c7ce551c2f9d58ea9fd068b6d3bbca9ba28e3cc1784e4682ab45337442e",
+          "decompressed_bytes": 391
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/invalid-selected-json/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/invalid-selected-json/fixture/grant.json"
+      ],
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_records\",\"arguments\":{\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[\"healthmd.raw-snapshot#wire:steps\"]},\"detail_level\":\"lossless\"}}}\n",
+      "stdin_held_until_initialize_and_request_replies": true,
+      "exit": 0,
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_source_changed\\\",\\\"message\\\":\\\"The Agent Data store could not complete the bounded read.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n",
+      "stderr_utf8": "",
+      "reply": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"error\":\"healthmd_agent_source_changed\",\"message\":\"The Agent Data store could not complete the bounded read.\"}",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      },
+      "stdout_sha256": "89ae28a0dc50cce79a51434f6f04b7ddd69713cb10d42aa2aceded6fa067b163",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "inventory_unchanged": true
+    },
+    {
+      "case_id": "locator-zero",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "sqlite_setup_version": "3.54.0",
+        "setup_explicit_write_before_read": true,
+        "mutation": {
+          "recipe": {
+            "base": "original459Bfourlines",
+            "base_sha256": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+            "changed_small_line_hex": {},
+            "empty_artifact": false,
+            "target_locator": "0"
+          },
+          "original_artifact_id": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+          "artifact_id": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+          "byte_count": 459,
+          "all_reference_updates": {
+            "artifact_schemas.artifact_id": 1,
+            "artifact_detail_levels.artifact_id": 1,
+            "records.artifact_id": 2,
+            "artifact_sources.artifact_id": 1,
+            "supersessions.superseded_artifact_id": 0,
+            "supersessions.superseding_artifact_id": 0,
+            "ingested_partitions.revision_id": 0
+          },
+          "record_ids_and_other_source_fields_preserved": true,
+          "foreign_key_check": [],
+          "raw_metadata": {
+            "records": [
+              [
+                "1ac8ba2297cbe352f3f7a85271198f6e4e400a7a1e9f481ec13c7bbd89746c5e",
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                "json_pointer",
+                "/records/0/heart/restingHeartRate",
+                "[\"healthmd.health_data#/records/0/heart/restingHeartRate\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-16",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "33e4cfeb3bac0f644817d85b8471352d4d87462f7671735945b5f9dc219c55d1",
+                "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+                "ndjson_line",
+                "3",
+                "[\"healthmd.raw-snapshot#wire:heart_rate_samples\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                null,
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "3e98c865098570c3cf82f46fd69acb29227419f13520d8dc0a7f7e7fef47cba5",
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                "json_pointer",
+                "/events/0",
+                "[\"healthmd.raw-changes#wire:steps\"]",
+                "healthmd.raw-changes",
+                "healthmd.raw-changes",
+                1,
+                "lossless",
+                "2026-03-16",
+                "2026-03-16T07:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "40277dc7a3e82356085f9985dbb8aecbc690ab2162e00ad86e36c0b45f8a93e8",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/0",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                "2026-03-15T12:00:01+00:00",
+                "complete"
+              ],
+              [
+                "5471c35bb6db2f13cf0e09b59cbf49655a0cc039b36f8fab543a9a11fb3e808c",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/1",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\",\"healthmd.healthkit_records#metric:heart_rate_min\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:05:00+00:00",
+                "2026-03-15T12:05:30+00:00",
+                "complete"
+              ],
+              [
+                "63d6b1d389f69b49af427ffe48b3a593419048dce08358706afd0a98505e5e6a",
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                "json_pointer",
+                "/activity/steps",
+                "[\"healthmd.health_data#/activity/steps\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c",
+                "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+                "ndjson_line",
+                "0",
+                "[\"healthmd.raw-snapshot#wire:steps\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "7fb4369817da007ab7f64038667bc46d6948065cb282407c658053e2d3a30448",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/sleep/asleep_minutes",
+                "[\"healthmd.health_data#/sleep/asleep_minutes\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ]
+            ],
+            "artifacts": [
+              [
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                163,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                392,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                246,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+                459,
+                "application/x-ndjson",
+                "ndjson",
+                "complete",
+                2
+              ],
+              [
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                6704,
+                "application/json",
+                "json",
+                "complete",
+                3
+              ]
+            ],
+            "store_meta": [
+              [
+                "content_revision",
+                "dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f"
+              ],
+              [
+                "store_id",
+                "537378694ad8488689e82ec566583fff"
+              ]
+            ]
+          },
+          "reader_fault_control_not_production_import": true
+        },
+        "frozen_read_inventory": {
+          ".": {
+            "kind": "directory",
+            "mode": 16832,
+            "size": 128,
+            "dev": 16777233,
+            "ino": 390312410,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907522037791170,
+            "ctime_ns": 1794907522037791170
+          },
+          "grant.json": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 252,
+            "dev": 16777233,
+            "ino": 390312412,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794902122613967984,
+            "ctime_ns": 1794907522036711455,
+            "sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657"
+          },
+          "store.sqlite": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 90112,
+            "dev": 16777233,
+            "ino": 390312411,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907522037731794,
+            "ctime_ns": 1794907522037731794,
+            "sha256": "a0bb347250c87818efa4ef7db706dcc35e2f490c20ffc9dcba2d28b1f0610949"
+          }
+        },
+        "compressed_database": {
+          "file": "store.sqlite.gz",
+          "gzip_sha256": "b63b807d6f977f6b54427a8245a34ffcb7ba1ecef721b388429fc6455d788b43",
+          "decompressed_sha256": "a0bb347250c87818efa4ef7db706dcc35e2f490c20ffc9dcba2d28b1f0610949",
+          "decompressed_bytes": 90112
+        },
+        "compressed_payload": {
+          "file": "payload.bin.gz",
+          "gzip_sha256": "23f21caf44d7e330547dd8176c79e85b381b37274e00b30d429767ed7b0d2672",
+          "decompressed_sha256": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+          "decompressed_bytes": 459
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/locator-zero/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/locator-zero/fixture/grant.json"
+      ],
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_records\",\"arguments\":{\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[\"healthmd.raw-snapshot#wire:steps\"]},\"detail_level\":\"lossless\"}}}\n",
+      "stdin_held_until_initialize_and_request_replies": true,
+      "exit": 0,
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_source_changed\\\",\\\"message\\\":\\\"The Agent Data store could not complete the bounded read.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n",
+      "stderr_utf8": "",
+      "reply": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"error\":\"healthmd_agent_source_changed\",\"message\":\"The Agent Data store could not complete the bounded read.\"}",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      },
+      "stdout_sha256": "89ae28a0dc50cce79a51434f6f04b7ddd69713cb10d42aa2aceded6fa067b163",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "inventory_unchanged": true
+    },
+    {
+      "case_id": "locator-after-terminal-lf",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "sqlite_setup_version": "3.54.0",
+        "setup_explicit_write_before_read": true,
+        "mutation": {
+          "recipe": {
+            "base": "original459Bfourlines",
+            "base_sha256": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+            "changed_small_line_hex": {},
+            "empty_artifact": false,
+            "target_locator": "5"
+          },
+          "original_artifact_id": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+          "artifact_id": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+          "byte_count": 459,
+          "all_reference_updates": {
+            "artifact_schemas.artifact_id": 1,
+            "artifact_detail_levels.artifact_id": 1,
+            "records.artifact_id": 2,
+            "artifact_sources.artifact_id": 1,
+            "supersessions.superseded_artifact_id": 0,
+            "supersessions.superseding_artifact_id": 0,
+            "ingested_partitions.revision_id": 0
+          },
+          "record_ids_and_other_source_fields_preserved": true,
+          "foreign_key_check": [],
+          "raw_metadata": {
+            "records": [
+              [
+                "1ac8ba2297cbe352f3f7a85271198f6e4e400a7a1e9f481ec13c7bbd89746c5e",
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                "json_pointer",
+                "/records/0/heart/restingHeartRate",
+                "[\"healthmd.health_data#/records/0/heart/restingHeartRate\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-16",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "33e4cfeb3bac0f644817d85b8471352d4d87462f7671735945b5f9dc219c55d1",
+                "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+                "ndjson_line",
+                "3",
+                "[\"healthmd.raw-snapshot#wire:heart_rate_samples\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                null,
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "3e98c865098570c3cf82f46fd69acb29227419f13520d8dc0a7f7e7fef47cba5",
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                "json_pointer",
+                "/events/0",
+                "[\"healthmd.raw-changes#wire:steps\"]",
+                "healthmd.raw-changes",
+                "healthmd.raw-changes",
+                1,
+                "lossless",
+                "2026-03-16",
+                "2026-03-16T07:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "40277dc7a3e82356085f9985dbb8aecbc690ab2162e00ad86e36c0b45f8a93e8",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/0",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                "2026-03-15T12:00:01+00:00",
+                "complete"
+              ],
+              [
+                "5471c35bb6db2f13cf0e09b59cbf49655a0cc039b36f8fab543a9a11fb3e808c",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/1",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\",\"healthmd.healthkit_records#metric:heart_rate_min\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:05:00+00:00",
+                "2026-03-15T12:05:30+00:00",
+                "complete"
+              ],
+              [
+                "63d6b1d389f69b49af427ffe48b3a593419048dce08358706afd0a98505e5e6a",
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                "json_pointer",
+                "/activity/steps",
+                "[\"healthmd.health_data#/activity/steps\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c",
+                "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+                "ndjson_line",
+                "5",
+                "[\"healthmd.raw-snapshot#wire:steps\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "7fb4369817da007ab7f64038667bc46d6948065cb282407c658053e2d3a30448",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/sleep/asleep_minutes",
+                "[\"healthmd.health_data#/sleep/asleep_minutes\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ]
+            ],
+            "artifacts": [
+              [
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                163,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                392,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                246,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+                459,
+                "application/x-ndjson",
+                "ndjson",
+                "complete",
+                2
+              ],
+              [
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                6704,
+                "application/json",
+                "json",
+                "complete",
+                3
+              ]
+            ],
+            "store_meta": [
+              [
+                "content_revision",
+                "dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f"
+              ],
+              [
+                "store_id",
+                "537378694ad8488689e82ec566583fff"
+              ]
+            ]
+          },
+          "reader_fault_control_not_production_import": true
+        },
+        "frozen_read_inventory": {
+          ".": {
+            "kind": "directory",
+            "mode": 16832,
+            "size": 128,
+            "dev": 16777233,
+            "ino": 390312433,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907522062500776,
+            "ctime_ns": 1794907522062500776
+          },
+          "grant.json": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 252,
+            "dev": 16777233,
+            "ino": 390312435,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794902122613967984,
+            "ctime_ns": 1794907522061476395,
+            "sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657"
+          },
+          "store.sqlite": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 90112,
+            "dev": 16777233,
+            "ino": 390312434,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907522062446567,
+            "ctime_ns": 1794907522062446567,
+            "sha256": "863797126f9ad5c0bb8abedb7cd3d4e57173c3a96ceb1db6f63c92adb024952c"
+          }
+        },
+        "compressed_database": {
+          "file": "store.sqlite.gz",
+          "gzip_sha256": "d45d36f0cd9f101a701ba8c7d8996ee8161f2f62f2a8b5098d27386e3e7c24e3",
+          "decompressed_sha256": "863797126f9ad5c0bb8abedb7cd3d4e57173c3a96ceb1db6f63c92adb024952c",
+          "decompressed_bytes": 90112
+        },
+        "compressed_payload": {
+          "file": "payload.bin.gz",
+          "gzip_sha256": "23f21caf44d7e330547dd8176c79e85b381b37274e00b30d429767ed7b0d2672",
+          "decompressed_sha256": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+          "decompressed_bytes": 459
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/locator-after-terminal-lf/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/locator-after-terminal-lf/fixture/grant.json"
+      ],
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_records\",\"arguments\":{\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[\"healthmd.raw-snapshot#wire:steps\"]},\"detail_level\":\"lossless\"}}}\n",
+      "stdin_held_until_initialize_and_request_replies": true,
+      "exit": 0,
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_source_changed\\\",\\\"message\\\":\\\"The Agent Data store could not complete the bounded read.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n",
+      "stderr_utf8": "",
+      "reply": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"error\":\"healthmd_agent_source_changed\",\"message\":\"The Agent Data store could not complete the bounded read.\"}",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      },
+      "stdout_sha256": "89ae28a0dc50cce79a51434f6f04b7ddd69713cb10d42aa2aceded6fa067b163",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "inventory_unchanged": true
+    },
+    {
+      "case_id": "empty-artifact",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "sqlite_setup_version": "3.54.0",
+        "setup_explicit_write_before_read": true,
+        "mutation": {
+          "recipe": {
+            "base": "original459Bfourlines",
+            "base_sha256": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+            "changed_small_line_hex": {},
+            "empty_artifact": true,
+            "target_locator": "2"
+          },
+          "original_artifact_id": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+          "artifact_id": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "byte_count": 0,
+          "all_reference_updates": {
+            "artifact_schemas.artifact_id": 1,
+            "artifact_detail_levels.artifact_id": 1,
+            "records.artifact_id": 2,
+            "artifact_sources.artifact_id": 1,
+            "supersessions.superseded_artifact_id": 0,
+            "supersessions.superseding_artifact_id": 0,
+            "ingested_partitions.revision_id": 0
+          },
+          "record_ids_and_other_source_fields_preserved": true,
+          "foreign_key_check": [],
+          "raw_metadata": {
+            "records": [
+              [
+                "1ac8ba2297cbe352f3f7a85271198f6e4e400a7a1e9f481ec13c7bbd89746c5e",
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                "json_pointer",
+                "/records/0/heart/restingHeartRate",
+                "[\"healthmd.health_data#/records/0/heart/restingHeartRate\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-16",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "33e4cfeb3bac0f644817d85b8471352d4d87462f7671735945b5f9dc219c55d1",
+                "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "ndjson_line",
+                "3",
+                "[\"healthmd.raw-snapshot#wire:heart_rate_samples\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                null,
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "3e98c865098570c3cf82f46fd69acb29227419f13520d8dc0a7f7e7fef47cba5",
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                "json_pointer",
+                "/events/0",
+                "[\"healthmd.raw-changes#wire:steps\"]",
+                "healthmd.raw-changes",
+                "healthmd.raw-changes",
+                1,
+                "lossless",
+                "2026-03-16",
+                "2026-03-16T07:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "40277dc7a3e82356085f9985dbb8aecbc690ab2162e00ad86e36c0b45f8a93e8",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/0",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                "2026-03-15T12:00:01+00:00",
+                "complete"
+              ],
+              [
+                "5471c35bb6db2f13cf0e09b59cbf49655a0cc039b36f8fab543a9a11fb3e808c",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/1",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\",\"healthmd.healthkit_records#metric:heart_rate_min\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:05:00+00:00",
+                "2026-03-15T12:05:30+00:00",
+                "complete"
+              ],
+              [
+                "63d6b1d389f69b49af427ffe48b3a593419048dce08358706afd0a98505e5e6a",
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                "json_pointer",
+                "/activity/steps",
+                "[\"healthmd.health_data#/activity/steps\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c",
+                "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "ndjson_line",
+                "2",
+                "[\"healthmd.raw-snapshot#wire:steps\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "7fb4369817da007ab7f64038667bc46d6948065cb282407c658053e2d3a30448",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/sleep/asleep_minutes",
+                "[\"healthmd.health_data#/sleep/asleep_minutes\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ]
+            ],
+            "artifacts": [
+              [
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                163,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                392,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                246,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                6704,
+                "application/json",
+                "json",
+                "complete",
+                3
+              ],
+              [
+                "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                0,
+                "application/x-ndjson",
+                "ndjson",
+                "complete",
+                2
+              ]
+            ],
+            "store_meta": [
+              [
+                "content_revision",
+                "dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f"
+              ],
+              [
+                "store_id",
+                "537378694ad8488689e82ec566583fff"
+              ]
+            ]
+          },
+          "reader_fault_control_not_production_import": true
+        },
+        "frozen_read_inventory": {
+          ".": {
+            "kind": "directory",
+            "mode": 16832,
+            "size": 128,
+            "dev": 16777233,
+            "ino": 390312447,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907522087040547,
+            "ctime_ns": 1794907522087040547
+          },
+          "grant.json": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 252,
+            "dev": 16777233,
+            "ino": 390312449,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794902122613967984,
+            "ctime_ns": 1794907522085937333,
+            "sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657"
+          },
+          "store.sqlite": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 90112,
+            "dev": 16777233,
+            "ino": 390312448,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907522086963589,
+            "ctime_ns": 1794907522086963589,
+            "sha256": "9a1e3ca293a568c854db6f34826ce2620a698cefdf1581f75a3f19e795396382"
+          }
+        },
+        "compressed_database": {
+          "file": "store.sqlite.gz",
+          "gzip_sha256": "27831023b615b4166f858587f4384f439c4dce181b69be851d900817de31a8d8",
+          "decompressed_sha256": "9a1e3ca293a568c854db6f34826ce2620a698cefdf1581f75a3f19e795396382",
+          "decompressed_bytes": 90112
+        },
+        "compressed_payload": {
+          "file": "payload.bin.gz",
+          "gzip_sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+          "decompressed_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "decompressed_bytes": 0
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/empty-artifact/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/empty-artifact/fixture/grant.json"
+      ],
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_records\",\"arguments\":{\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[\"healthmd.raw-snapshot#wire:steps\"]},\"detail_level\":\"lossless\"}}}\n",
+      "stdin_held_until_initialize_and_request_replies": true,
+      "exit": 0,
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_source_changed\\\",\\\"message\\\":\\\"The Agent Data store could not complete the bounded read.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n",
+      "stderr_utf8": "",
+      "reply": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"error\":\"healthmd_agent_source_changed\",\"message\":\"The Agent Data store could not complete the bounded read.\"}",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      },
+      "stdout_sha256": "89ae28a0dc50cce79a51434f6f04b7ddd69713cb10d42aa2aceded6fa067b163",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "inventory_unchanged": true
+    },
+    {
+      "case_id": "later-line-inclusive-2MiB",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "sqlite_setup_version": "3.54.0",
+        "setup_explicit_write_before_read": true,
+        "mutation": {
+          "recipe": {
+            "base": "original459Bfourlines",
+            "base_sha256": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+            "appended_ascii_a_count": 2097151,
+            "appended_final_lf": true,
+            "changed_small_line_hex": {},
+            "empty_artifact": false,
+            "target_locator": "2"
+          },
+          "original_artifact_id": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+          "artifact_id": "f067ce3c4a0aa2d27f6ab420c15d482b36aa24aaf0dea9569ecb954a8e157020",
+          "byte_count": 2097611,
+          "all_reference_updates": {
+            "artifact_schemas.artifact_id": 1,
+            "artifact_detail_levels.artifact_id": 1,
+            "records.artifact_id": 2,
+            "artifact_sources.artifact_id": 1,
+            "supersessions.superseded_artifact_id": 0,
+            "supersessions.superseding_artifact_id": 0,
+            "ingested_partitions.revision_id": 0
+          },
+          "record_ids_and_other_source_fields_preserved": true,
+          "foreign_key_check": [],
+          "raw_metadata": {
+            "records": [
+              [
+                "1ac8ba2297cbe352f3f7a85271198f6e4e400a7a1e9f481ec13c7bbd89746c5e",
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                "json_pointer",
+                "/records/0/heart/restingHeartRate",
+                "[\"healthmd.health_data#/records/0/heart/restingHeartRate\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-16",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "33e4cfeb3bac0f644817d85b8471352d4d87462f7671735945b5f9dc219c55d1",
+                "f067ce3c4a0aa2d27f6ab420c15d482b36aa24aaf0dea9569ecb954a8e157020",
+                "ndjson_line",
+                "3",
+                "[\"healthmd.raw-snapshot#wire:heart_rate_samples\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                null,
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "3e98c865098570c3cf82f46fd69acb29227419f13520d8dc0a7f7e7fef47cba5",
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                "json_pointer",
+                "/events/0",
+                "[\"healthmd.raw-changes#wire:steps\"]",
+                "healthmd.raw-changes",
+                "healthmd.raw-changes",
+                1,
+                "lossless",
+                "2026-03-16",
+                "2026-03-16T07:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "40277dc7a3e82356085f9985dbb8aecbc690ab2162e00ad86e36c0b45f8a93e8",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/0",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                "2026-03-15T12:00:01+00:00",
+                "complete"
+              ],
+              [
+                "5471c35bb6db2f13cf0e09b59cbf49655a0cc039b36f8fab543a9a11fb3e808c",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/1",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\",\"healthmd.healthkit_records#metric:heart_rate_min\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:05:00+00:00",
+                "2026-03-15T12:05:30+00:00",
+                "complete"
+              ],
+              [
+                "63d6b1d389f69b49af427ffe48b3a593419048dce08358706afd0a98505e5e6a",
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                "json_pointer",
+                "/activity/steps",
+                "[\"healthmd.health_data#/activity/steps\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c",
+                "f067ce3c4a0aa2d27f6ab420c15d482b36aa24aaf0dea9569ecb954a8e157020",
+                "ndjson_line",
+                "2",
+                "[\"healthmd.raw-snapshot#wire:steps\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "7fb4369817da007ab7f64038667bc46d6948065cb282407c658053e2d3a30448",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/sleep/asleep_minutes",
+                "[\"healthmd.health_data#/sleep/asleep_minutes\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ]
+            ],
+            "artifacts": [
+              [
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                163,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                392,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                246,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                6704,
+                "application/json",
+                "json",
+                "complete",
+                3
+              ],
+              [
+                "f067ce3c4a0aa2d27f6ab420c15d482b36aa24aaf0dea9569ecb954a8e157020",
+                2097611,
+                "application/x-ndjson",
+                "ndjson",
+                "complete",
+                2
+              ]
+            ],
+            "store_meta": [
+              [
+                "content_revision",
+                "dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f"
+              ],
+              [
+                "store_id",
+                "537378694ad8488689e82ec566583fff"
+              ]
+            ]
+          },
+          "reader_fault_control_not_production_import": true
+        },
+        "frozen_read_inventory": {
+          ".": {
+            "kind": "directory",
+            "mode": 16832,
+            "size": 128,
+            "dev": 16777233,
+            "ino": 390312461,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907522121507045,
+            "ctime_ns": 1794907522121507045
+          },
+          "grant.json": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 252,
+            "dev": 16777233,
+            "ino": 390312463,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794902122613967984,
+            "ctime_ns": 1794907522111555653,
+            "sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657"
+          },
+          "store.sqlite": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 2187264,
+            "dev": 16777233,
+            "ino": 390312462,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907522121146168,
+            "ctime_ns": 1794907522121146168,
+            "sha256": "24d2b8927b51f173bb5f3f89985a039d61b76defd59617064fef424b3b5b35a4"
+          }
+        },
+        "compressed_database": {
+          "file": "store.sqlite.gz",
+          "gzip_sha256": "d6278a67881cdd057a1819d60aaa1d4d45ed147e8cd476b7eb22060a8a893b66",
+          "decompressed_sha256": "24d2b8927b51f173bb5f3f89985a039d61b76defd59617064fef424b3b5b35a4",
+          "decompressed_bytes": 2187264
+        },
+        "compressed_payload": {
+          "file": "payload.bin.gz",
+          "gzip_sha256": "fc2ec2298f341c0b71404a67d50d6a580f80f5b4b69f8a36db6bf7f982bd3423",
+          "decompressed_sha256": "f067ce3c4a0aa2d27f6ab420c15d482b36aa24aaf0dea9569ecb954a8e157020",
+          "decompressed_bytes": 2097611
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/later-line-inclusive-2MiB/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/later-line-inclusive-2MiB/fixture/grant.json"
+      ],
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_records\",\"arguments\":{\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[\"healthmd.raw-snapshot#wire:steps\"]},\"detail_level\":\"lossless\"}}}\n",
+      "stdin_held_until_initialize_and_request_replies": true,
+      "exit": 0,
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"artifact\\\":{\\\"artifact_id\\\":\\\"f067ce3c4a0aa2d27f6ab420c15d482b36aa24aaf0dea9569ecb954a8e157020\\\",\\\"schema\\\":\\\"healthmd.raw-snapshot\\\",\\\"schema_version\\\":1},\\\"capture_status\\\":\\\"complete\\\",\\\"detail_level\\\":\\\"lossless\\\",\\\"end_time\\\":null,\\\"inline\\\":true,\\\"locator\\\":{\\\"line\\\":2,\\\"type\\\":\\\"ndjson_line\\\"},\\\"metric_ids\\\":[\\\"healthmd.raw-snapshot#wire:steps\\\"],\\\"owner_date\\\":\\\"2026-03-15\\\",\\\"record_id\\\":\\\"654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c\\\",\\\"source_id\\\":\\\"healthmd.raw-snapshot\\\",\\\"start_time\\\":\\\"2026-03-15T12:00:00Z\\\",\\\"type\\\":\\\"record\\\",\\\"value\\\":{\\\"start_date\\\":\\\"2026-03-15T12:00:00Z\\\",\\\"value\\\":9000,\\\"wireType\\\":\\\"steps\\\"}}],\\\"next_cursor\\\":null,\\\"operation\\\":\\\"records\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":1,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n",
+      "stderr_utf8": "",
+      "reply": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"items\":[{\"artifact\":{\"artifact_id\":\"f067ce3c4a0aa2d27f6ab420c15d482b36aa24aaf0dea9569ecb954a8e157020\",\"schema\":\"healthmd.raw-snapshot\",\"schema_version\":1},\"capture_status\":\"complete\",\"detail_level\":\"lossless\",\"end_time\":null,\"inline\":true,\"locator\":{\"line\":2,\"type\":\"ndjson_line\"},\"metric_ids\":[\"healthmd.raw-snapshot#wire:steps\"],\"owner_date\":\"2026-03-15\",\"record_id\":\"654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c\",\"source_id\":\"healthmd.raw-snapshot\",\"start_time\":\"2026-03-15T12:00:00Z\",\"type\":\"record\",\"value\":{\"start_date\":\"2026-03-15T12:00:00Z\",\"value\":9000,\"wireType\":\"steps\"}}],\"next_cursor\":null,\"operation\":\"records\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":1,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+              "type": "text"
+            }
+          ],
+          "isError": false
+        }
+      },
+      "stdout_sha256": "e914059c5dd288cbd1716a093552d42b88563179714f2e92c241204e13c0d890",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "inventory_unchanged": true
+    },
+    {
+      "case_id": "later-line-plus-one",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "sqlite_setup_version": "3.54.0",
+        "setup_explicit_write_before_read": true,
+        "mutation": {
+          "recipe": {
+            "base": "original459Bfourlines",
+            "base_sha256": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+            "appended_ascii_a_count": 2097152,
+            "appended_final_lf": true,
+            "changed_small_line_hex": {},
+            "empty_artifact": false,
+            "target_locator": "2"
+          },
+          "original_artifact_id": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+          "artifact_id": "a53eefcd2a739bf89e4afdc6300c56da6a0c67478557f4d0ddf4776620e82349",
+          "byte_count": 2097612,
+          "all_reference_updates": {
+            "artifact_schemas.artifact_id": 1,
+            "artifact_detail_levels.artifact_id": 1,
+            "records.artifact_id": 2,
+            "artifact_sources.artifact_id": 1,
+            "supersessions.superseded_artifact_id": 0,
+            "supersessions.superseding_artifact_id": 0,
+            "ingested_partitions.revision_id": 0
+          },
+          "record_ids_and_other_source_fields_preserved": true,
+          "foreign_key_check": [],
+          "raw_metadata": {
+            "records": [
+              [
+                "1ac8ba2297cbe352f3f7a85271198f6e4e400a7a1e9f481ec13c7bbd89746c5e",
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                "json_pointer",
+                "/records/0/heart/restingHeartRate",
+                "[\"healthmd.health_data#/records/0/heart/restingHeartRate\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-16",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "33e4cfeb3bac0f644817d85b8471352d4d87462f7671735945b5f9dc219c55d1",
+                "a53eefcd2a739bf89e4afdc6300c56da6a0c67478557f4d0ddf4776620e82349",
+                "ndjson_line",
+                "3",
+                "[\"healthmd.raw-snapshot#wire:heart_rate_samples\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                null,
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "3e98c865098570c3cf82f46fd69acb29227419f13520d8dc0a7f7e7fef47cba5",
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                "json_pointer",
+                "/events/0",
+                "[\"healthmd.raw-changes#wire:steps\"]",
+                "healthmd.raw-changes",
+                "healthmd.raw-changes",
+                1,
+                "lossless",
+                "2026-03-16",
+                "2026-03-16T07:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "40277dc7a3e82356085f9985dbb8aecbc690ab2162e00ad86e36c0b45f8a93e8",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/0",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                "2026-03-15T12:00:01+00:00",
+                "complete"
+              ],
+              [
+                "5471c35bb6db2f13cf0e09b59cbf49655a0cc039b36f8fab543a9a11fb3e808c",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/1",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\",\"healthmd.healthkit_records#metric:heart_rate_min\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:05:00+00:00",
+                "2026-03-15T12:05:30+00:00",
+                "complete"
+              ],
+              [
+                "63d6b1d389f69b49af427ffe48b3a593419048dce08358706afd0a98505e5e6a",
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                "json_pointer",
+                "/activity/steps",
+                "[\"healthmd.health_data#/activity/steps\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c",
+                "a53eefcd2a739bf89e4afdc6300c56da6a0c67478557f4d0ddf4776620e82349",
+                "ndjson_line",
+                "2",
+                "[\"healthmd.raw-snapshot#wire:steps\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "7fb4369817da007ab7f64038667bc46d6948065cb282407c658053e2d3a30448",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/sleep/asleep_minutes",
+                "[\"healthmd.health_data#/sleep/asleep_minutes\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ]
+            ],
+            "artifacts": [
+              [
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                163,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                392,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                246,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "a53eefcd2a739bf89e4afdc6300c56da6a0c67478557f4d0ddf4776620e82349",
+                2097612,
+                "application/x-ndjson",
+                "ndjson",
+                "complete",
+                2
+              ],
+              [
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                6704,
+                "application/json",
+                "json",
+                "complete",
+                3
+              ]
+            ],
+            "store_meta": [
+              [
+                "content_revision",
+                "dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f"
+              ],
+              [
+                "store_id",
+                "537378694ad8488689e82ec566583fff"
+              ]
+            ]
+          },
+          "reader_fault_control_not_production_import": true
+        },
+        "frozen_read_inventory": {
+          ".": {
+            "kind": "directory",
+            "mode": 16832,
+            "size": 128,
+            "dev": 16777233,
+            "ino": 390312475,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907522294026494,
+            "ctime_ns": 1794907522294026494
+          },
+          "grant.json": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 252,
+            "dev": 16777233,
+            "ino": 390312477,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794902122613967984,
+            "ctime_ns": 1794907522286620200,
+            "sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657"
+          },
+          "store.sqlite": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 2187264,
+            "dev": 16777233,
+            "ino": 390312476,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907522293739742,
+            "ctime_ns": 1794907522293739742,
+            "sha256": "ff7cc16d3d1ad1d28bfa9b623c2a9f051764b9f2d443a8371dd8589620da7338"
+          }
+        },
+        "compressed_database": {
+          "file": "store.sqlite.gz",
+          "gzip_sha256": "60defaddbdb3d5b8935104d1044486a7400ad5ce5b71ce4a9651da2d60ad4caa",
+          "decompressed_sha256": "ff7cc16d3d1ad1d28bfa9b623c2a9f051764b9f2d443a8371dd8589620da7338",
+          "decompressed_bytes": 2187264
+        },
+        "compressed_payload": {
+          "file": "payload.bin.gz",
+          "gzip_sha256": "ede262acfa39e8ef23ff8fd28daec4f59b3699b7bb92f355e83ed8d5ee879230",
+          "decompressed_sha256": "a53eefcd2a739bf89e4afdc6300c56da6a0c67478557f4d0ddf4776620e82349",
+          "decompressed_bytes": 2097612
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/later-line-plus-one/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/later-line-plus-one/fixture/grant.json"
+      ],
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_records\",\"arguments\":{\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[\"healthmd.raw-snapshot#wire:steps\"]},\"detail_level\":\"lossless\"}}}\n",
+      "stdin_held_until_initialize_and_request_replies": true,
+      "exit": 0,
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_store_corrupt\\\",\\\"message\\\":\\\"The Agent Data store failed its stored-byte integrity verification.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n",
+      "stderr_utf8": "",
+      "reply": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"error\":\"healthmd_agent_store_corrupt\",\"message\":\"The Agent Data store failed its stored-byte integrity verification.\"}",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      },
+      "stdout_sha256": "a74d7d99f55d56f882f14d28a1863037f28fa683b04a0dd55a4f911972e14981",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "inventory_unchanged": true
+    },
+    {
+      "case_id": "invalid-selected-before-later-oversize",
+      "setup": {
+        "base_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+        "base_grant_sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+        "sqlite_setup_version": "3.54.0",
+        "setup_explicit_write_before_read": true,
+        "mutation": {
+          "recipe": {
+            "base": "original459Bfourlines",
+            "base_sha256": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+            "appended_ascii_a_count": 2097152,
+            "appended_final_lf": true,
+            "changed_small_line_hex": {
+              "2": "7b226b696e64223a227265636f7264222c227265636f7264223a5d7d0a"
+            },
+            "empty_artifact": false,
+            "target_locator": "2"
+          },
+          "original_artifact_id": "c824a477d3bec7bcb1b0d6e3bf4ebec11f6262a26bf2237797188471ec8f4ddb",
+          "artifact_id": "a36311d04256c877cf91acd47220b892698a5b1218ee724190cdfc9d52aa3fa3",
+          "byte_count": 2097544,
+          "all_reference_updates": {
+            "artifact_schemas.artifact_id": 1,
+            "artifact_detail_levels.artifact_id": 1,
+            "records.artifact_id": 2,
+            "artifact_sources.artifact_id": 1,
+            "supersessions.superseded_artifact_id": 0,
+            "supersessions.superseding_artifact_id": 0,
+            "ingested_partitions.revision_id": 0
+          },
+          "record_ids_and_other_source_fields_preserved": true,
+          "foreign_key_check": [],
+          "raw_metadata": {
+            "records": [
+              [
+                "1ac8ba2297cbe352f3f7a85271198f6e4e400a7a1e9f481ec13c7bbd89746c5e",
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                "json_pointer",
+                "/records/0/heart/restingHeartRate",
+                "[\"healthmd.health_data#/records/0/heart/restingHeartRate\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-16",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "33e4cfeb3bac0f644817d85b8471352d4d87462f7671735945b5f9dc219c55d1",
+                "a36311d04256c877cf91acd47220b892698a5b1218ee724190cdfc9d52aa3fa3",
+                "ndjson_line",
+                "3",
+                "[\"healthmd.raw-snapshot#wire:heart_rate_samples\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                null,
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "3e98c865098570c3cf82f46fd69acb29227419f13520d8dc0a7f7e7fef47cba5",
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                "json_pointer",
+                "/events/0",
+                "[\"healthmd.raw-changes#wire:steps\"]",
+                "healthmd.raw-changes",
+                "healthmd.raw-changes",
+                1,
+                "lossless",
+                "2026-03-16",
+                "2026-03-16T07:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "40277dc7a3e82356085f9985dbb8aecbc690ab2162e00ad86e36c0b45f8a93e8",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/0",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                "2026-03-15T12:00:01+00:00",
+                "complete"
+              ],
+              [
+                "5471c35bb6db2f13cf0e09b59cbf49655a0cc039b36f8fab543a9a11fb3e808c",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/healthkit_record_archive/records/1",
+                "[\"healthmd.healthkit_records#metric:heart_rate_avg\",\"healthmd.healthkit_records#metric:heart_rate_min\"]",
+                "healthmd.healthkit_records",
+                "healthmd.healthkit_records",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:05:00+00:00",
+                "2026-03-15T12:05:30+00:00",
+                "complete"
+              ],
+              [
+                "63d6b1d389f69b49af427ffe48b3a593419048dce08358706afd0a98505e5e6a",
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                "json_pointer",
+                "/activity/steps",
+                "[\"healthmd.health_data#/activity/steps\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ],
+              [
+                "654f58f95de423b6704811e91304f94dbfcb824c9814df637c66972f6afbcb4c",
+                "a36311d04256c877cf91acd47220b892698a5b1218ee724190cdfc9d52aa3fa3",
+                "ndjson_line",
+                "2",
+                "[\"healthmd.raw-snapshot#wire:steps\"]",
+                "healthmd.raw-snapshot",
+                "healthmd.raw-snapshot",
+                1,
+                "lossless",
+                "2026-03-15",
+                "2026-03-15T12:00:00+00:00",
+                null,
+                "complete"
+              ],
+              [
+                "7fb4369817da007ab7f64038667bc46d6948065cb282407c658053e2d3a30448",
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                "json_pointer",
+                "/sleep/asleep_minutes",
+                "[\"healthmd.health_data#/sleep/asleep_minutes\"]",
+                "healthmd.health_data",
+                "healthmd.health_data",
+                8,
+                "common",
+                "2026-03-15",
+                null,
+                null,
+                "complete"
+              ]
+            ],
+            "artifacts": [
+              [
+                "308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9",
+                163,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "629bd290973be9d6e85fb028178359605f15ee8aeb9aef6eea1f2e62eaca4196",
+                392,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "8db65925e657eed2bf64d3744f03669e2b6edb3fe4bd8e204eb83c8c36afaa14",
+                246,
+                "application/json",
+                "json",
+                "complete",
+                1
+              ],
+              [
+                "a36311d04256c877cf91acd47220b892698a5b1218ee724190cdfc9d52aa3fa3",
+                2097544,
+                "application/x-ndjson",
+                "ndjson",
+                "complete",
+                2
+              ],
+              [
+                "dbe7e7aa8c5b3a3f4909f4cbfc4640c5d0e2f3757a44ab4487877badf4b64879",
+                6704,
+                "application/json",
+                "json",
+                "complete",
+                3
+              ]
+            ],
+            "store_meta": [
+              [
+                "content_revision",
+                "dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f"
+              ],
+              [
+                "store_id",
+                "537378694ad8488689e82ec566583fff"
+              ]
+            ]
+          },
+          "reader_fault_control_not_production_import": true
+        },
+        "frozen_read_inventory": {
+          ".": {
+            "kind": "directory",
+            "mode": 16832,
+            "size": 128,
+            "dev": 16777233,
+            "ino": 390312491,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907522458727646,
+            "ctime_ns": 1794907522458727646
+          },
+          "grant.json": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 252,
+            "dev": 16777233,
+            "ino": 390312493,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794902122613967984,
+            "ctime_ns": 1794907522451212893,
+            "sha256": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657"
+          },
+          "store.sqlite": {
+            "kind": "file",
+            "mode": 33188,
+            "size": 2187264,
+            "dev": 16777233,
+            "ino": 390312492,
+            "uid": 501,
+            "gid": 20,
+            "mtime_ns": 1794907522458432644,
+            "ctime_ns": 1794907522458432644,
+            "sha256": "9949cba1fe0cfa59cc3acc4b963fd57e0d0612a2ccb4e1d02abb54504a0c81c2"
+          }
+        },
+        "compressed_database": {
+          "file": "store.sqlite.gz",
+          "gzip_sha256": "1285a184f8bb972565d26640db5069aeedc92299f570087a81a81586bc9e7a80",
+          "decompressed_sha256": "9949cba1fe0cfa59cc3acc4b963fd57e0d0612a2ccb4e1d02abb54504a0c81c2",
+          "decompressed_bytes": 2187264
+        },
+        "compressed_payload": {
+          "file": "payload.bin.gz",
+          "gzip_sha256": "b5b1f59bb7205ebc63400135e0c8e2d3668331c5547ef9e9f8818f5a4259be3d",
+          "decompressed_sha256": "a36311d04256c877cf91acd47220b892698a5b1218ee724190cdfc9d52aa3fa3",
+          "decompressed_bytes": 2097544
+        }
+      },
+      "argv": [
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/bin/healthmd",
+        "--json",
+        "mcp",
+        "serve-data",
+        "--database",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/invalid-selected-before-later-oversize/fixture/store.sqlite",
+        "--grant",
+        "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-records/next-expansion/edge-oracle/invalid-selected-before-later-oversize/fixture/grant.json"
+      ],
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_records\",\"arguments\":{\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[\"healthmd.raw-snapshot#wire:steps\"]},\"detail_level\":\"lossless\"}}}\n",
+      "stdin_held_until_initialize_and_request_replies": true,
+      "exit": 0,
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_store_corrupt\\\",\\\"message\\\":\\\"The Agent Data store failed its stored-byte integrity verification.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n",
+      "stderr_utf8": "",
+      "reply": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"error\":\"healthmd_agent_store_corrupt\",\"message\":\"The Agent Data store failed its stored-byte integrity verification.\"}",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      },
+      "stdout_sha256": "a74d7d99f55d56f882f14d28a1863037f28fa683b04a0dd55a4f911972e14981",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "inventory_unchanged": true
+    }
+  ]
+}

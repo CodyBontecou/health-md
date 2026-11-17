@@ -60,3 +60,18 @@ repeat receipts remain under ignored `.pi/rn-migration/agent-data-records/`.
 The separately published TS JSON-pointer corpus contains 37 actual locked-serde_json-1.0.151
 controls. Pointer and Chrono adaptation notices must remain present in emitted/packaged JS;
 placing a notice on an erased TypeScript type-only import can erase it during compilation.
+
+`records-expansion-rust-v1.json` adds six actual multi-record/NDJSON queries, each captured twice,
+SHA-256 `ec30587537376dbe4d31c06170c704796feeaf6b287193659acf7b3d1b36ef85`.
+`records-expansion-raw-v1.json` and the five `records-expansion-payloads/` files retain the original
+underlying metadata and bytes frozen before results. Payload filenames are their SHA-256 IDs.
+
+`records-ndjson-edges-rust-v1.json` contains twelve actual Rust boundary/error controls,
+SHA-256 `8a552b7743e3a4e3f1b6d5b09496360a2eec717687023bb42a9c7512d8a9527d`.
+The corresponding `records-ndjson-edges/<case>/` gzip inputs preserve each original setup database
+and full payload byte for byte. The corpus pins compressed/decompressed hashes and lengths.
+Compression keeps repeated synthetic padding small; expected public responses remain original
+Rust bytes. All rehashing/reference updates happened in explicit isolated setup before capture.
+These are reader controls, not importer or transactional revision proofs. Original successful
+fixtures stay untouched. Provenance and repeat receipts live in ignored
+`.pi/rn-migration/agent-data-records/next-expansion/`.

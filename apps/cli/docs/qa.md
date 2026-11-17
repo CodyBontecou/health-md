@@ -168,11 +168,25 @@ failures; the pointer failure verifies the original 163 bytes before TS rejects 
 The empty grant performs zero payload reads. These checks never modify the successful fixture.
 
 This profile covers one complete JSON-pointer record, including the exact 532-byte inline item
-and record-metadata page-too-small errors at 531 and 1 byte. Selected NDJSON records remain a
-private qualification exit. New records snapshots invalidate older capabilities; catalog refresh
-does not. Overlapping query lifetimes, live revision/WAL consistency, NDJSON, other tools, cursors,
+and record-metadata page-too-small errors at 531 and 1 byte. New records snapshots invalidate
+older capabilities; catalog refresh
+does not. Overlapping query lifetimes, live revision/WAL consistency, other source profiles, tools, cursors,
 all-pages traversal and product activation require their own gates. The incumbent retains those
 capabilities throughout coexistence.
+
+The NDJSON/multi-record extension uses `--records-expansion-case`: `all-common-full`,
+`all-common-empty`, `snapshot-steps-full`, `snapshot-steps-empty`, `all-lossless-full`, or
+`all-lossless-empty`. These compare three JSON records, one NDJSON record, five mixed lossless
+records and the empty-grant controls. JSON documents stay cached per query; each selected NDJSON
+record repeats native whole-artifact verification, matching the incumbent read/error frontier.
+
+`--records-edge-case` selects the twelve frozen NDJSON controls in
+`records-ndjson-edges-rust-v1.json`. The host decompresses the exact original input database,
+checks its byte count and hash, and runs the actual request without replaying setup SQL. NDJSON
+scanning checks every raw byte line, including unselected lines and LF, against the 2 MiB bound
+before parsing the selected line. It preserves invalid unselected UTF-8, last-wins wrapper keys,
+`record:null`, missing-target errors and later-oversized-line error precedence. These fixture
+checks do not qualify arbitrary live stores or remove the remaining lifecycle/release gates.
 
 ## Automated gate
 
