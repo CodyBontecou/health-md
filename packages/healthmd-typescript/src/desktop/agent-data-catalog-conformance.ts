@@ -1,3 +1,4 @@
+import { dataCatalog } from '../generated/data-catalog.js';
 import { openAgentDataSession } from '../operations/agent-data-session.js';
 import { openAgentDataRecordsSession } from '../operations/agent-data-records-session.js';
 import type { NativeAgentDataRecordsSessionPort } from '../operations/agent-data-records-session.types.js';
@@ -241,6 +242,14 @@ function queryPagePayload(operation: string, result: AgentDataCatalogPageResult 
       returned_items: number(result.items.length), source_kind: text('database') }) });
 }
 type AgentDataOperation = 'catalog' | 'records' | 'record_read' | 'artifacts' | 'artifact_read';
+/** Generated declarations are trusted source, converted through the existing lossless codec. */
+async function discoveryPayload(): Promise<JsonValue> {
+  const bytes = encodeUtf8(JSON.stringify(dataCatalog));
+  if (bytes === undefined) throw new AgentDataConformanceScope();
+  const parsed = await losslessJson.parse(bytes, { maximumBytes: bytes.length, yieldToHost: pause });
+  if (!parsed.ok || parsed.value.kind !== 'array' || parsed.value.items.length !== dataCatalog.length) throw new AgentDataConformanceScope();
+  return object({ tools: parsed.value });
+}
 function createSession(productVersion: string, fixedOperation: AgentDataOperation,
   run: (page: AgentDataCatalogPage, query: JsonValue, cursor: string | null, operation: AgentDataOperation) => Promise<AgentDataCatalogPageResult & { readonly nextCursor?: string | null }>,
   cursors = false,
@@ -281,7 +290,12 @@ function createSession(productVersion: string, fixedOperation: AgentDataOperatio
           serverInfo: object({ name: text('healthmd-mcp'), version: text(productVersion) }), instructions: text(instructions) }));
       }
       if (method === 'ping') return success(id, object({}));
-      if (method === 'tools/list' || method.startsWith('resources/')) throw new AgentDataConformanceScope();
+      if (method === 'tools/list') {
+        // The incumbent ignores params for tools/list, including non-object values.
+        if (routing !== 'all') throw new AgentDataConformanceScope();
+        return success(id, await discoveryPayload());
+      }
+      if (method.startsWith('resources/')) throw new AgentDataConformanceScope();
       if (method !== 'tools/call') return error(id, -32601, 'Method not found');
       const name = string(field(params, 'name')) ?? '';
       let operation = fixedOperation;
