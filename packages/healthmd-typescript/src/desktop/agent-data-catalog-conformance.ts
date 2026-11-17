@@ -8,6 +8,8 @@ import { encodeUtf8, decodeUtf8 } from '../encoding/utf8.js';
 import type { JsonValue } from '../encoding/types.js';
 import { openAgentDataCatalog, AgentDataCatalogFailure } from '../operations/agent-data-catalog.js';
 import type { NativeAgentDataCatalogPort, AgentDataCatalogPage, AgentDataCatalogPageResult } from '../operations/agent-data-catalog.types.js';
+import { openAgentDataAllCommonRecordsCursor } from '../operations/agent-data-records-cursor.js';
+import { copyRecordsQuery } from '../operations/internal/records.js';
 import { openAgentDataRecords } from '../operations/agent-data-records.js';
 import type { NativeAgentDataRecordsPort } from '../operations/agent-data-records.types.js';
 import { openAgentDataRecordRead } from '../operations/agent-data-record-read.js';
@@ -92,6 +94,20 @@ export async function openAgentDataCatalogCursorConformance(
   const context = await openAgentDataCatalogCursor(port, sha256, mac);
   const session = createSession(productVersion, 'catalog', (page, _query, cursor) =>
     context.catalog({ maxItems: page.maxItems, maxBytes: page.maxBytes, cursor }), true);
+  return { handle: session.handle, close: () => context.close() };
+}
+/** First records cursor scope; complex valid selections remain independently gated. */
+export async function openAgentDataAllCommonRecordsCursorConformance(
+  port: NativeAgentDataRecordsPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort, productVersion: string,
+): Promise<AgentDataCatalogConformanceSession> {
+  const context = await openAgentDataAllCommonRecordsCursor(port, sha256, mac);
+  const session = createSession(productVersion, 'records', (page, query, cursor) => {
+    let scope;
+    try { scope = copyRecordsQuery(query); }
+    catch { throw new AgentDataCatalogFailure('query_arguments', 'invalid agent data records query', 'query'); }
+    if (scope.metrics !== null || scope.sources !== null || scope.dates !== null || scope.times !== null || scope.levels.length !== 1 || scope.levels[0] !== 'common') throw new AgentDataConformanceScope();
+    return context.records({ maxItems: page.maxItems, maxBytes: page.maxBytes, cursor });
+  }, true);
   return { handle: session.handle, close: () => context.close() };
 }
 function createSession(productVersion: string, operation: 'catalog' | 'records' | 'record_read' | 'artifacts' | 'artifact_read',

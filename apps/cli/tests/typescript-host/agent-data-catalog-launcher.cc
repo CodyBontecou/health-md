@@ -39,7 +39,7 @@ struct HashToken {
 struct CursorToken { v8::Global<v8::Object> token; CursorMacCapability capability; };
 struct NativeState {
  std::unique_ptr<AgentDataSqliteCatalog> store;
- bool grant_ready=false, catalog_ready=false;
+ bool grant_ready=false, index_ready=false;
  std::vector<PayloadToken> payload_tokens;
  NativeValueSha256Session hashes;
  NativeCursorMacSession cursors;
@@ -48,7 +48,7 @@ struct NativeState {
 #if defined(HEALTHMD_SYNTHETIC_HASH_BINDING_PROBE)
  bool fail_next_hash_finish=false;
 #endif
- bool cursorReady() const noexcept { return grant_ready&&catalog_ready; }
+ bool cursorReady() const noexcept { return grant_ready&&index_ready; }
  AgentDataSqliteCatalog& get(){
   if(!store)store=std::make_unique<AgentDataSqliteCatalog>(std::string(healthmd_agent_data_database_path),std::string(healthmd_agent_data_grant_path));
   return *store;
@@ -104,7 +104,7 @@ void LoadSnapshot(const v8::FunctionCallbackInfo<v8::Value>& args){
  auto* isolate=args.GetIsolate();
  try{
   auto* state=State(args);if(!state){Throw(isolate);return;}
-  state->catalog_ready=false;
+  state->index_ready=false;
   const auto result=state->get().loadSnapshot();const auto context=isolate->GetCurrentContext();auto reply=v8::Object::New(isolate);
   if(const auto* error=std::get_if<AgentDataStoreError>(&result)){
    if(!Failure(context,reply,*error)){Throw(isolate);return;}
@@ -121,9 +121,9 @@ void LoadSnapshot(const v8::FunctionCallbackInfo<v8::Value>& args){
    }
    if(!Put(context,reply,"records",rows)){Throw(isolate);return;}
   }
-  state->catalog_ready=std::holds_alternative<AgentDataCatalogSnapshot>(result);
+  state->index_ready=std::holds_alternative<AgentDataCatalogSnapshot>(result);
 #if defined(HEALTHMD_SYNTHETIC_CURSOR_ADMISSION_PROBE)
-  if(state->catalog_ready||!state->grant_ready||state->get().stats().metadata_loads==0){Throw(isolate);return;}
+  if(state->index_ready||!state->grant_ready||state->get().stats().metadata_loads==0){Throw(isolate);return;}
   v8::Local<v8::Function> probe;
   if(!v8::Function::New(context,CursorCreate,v8::External::New(isolate,state)).ToLocal(&probe)){Throw(isolate);return;}
   v8::TryCatch rejected(isolate);
@@ -138,6 +138,7 @@ void LoadRecordsSnapshot(const v8::FunctionCallbackInfo<v8::Value>& args){
  auto* isolate=args.GetIsolate();
  try{
   auto* state=State(args);if(!state){Throw(isolate);return;}
+  state->index_ready=false;
   const auto result=state->get().loadRecordsSnapshot();const auto c=isolate->GetCurrentContext();auto reply=v8::Object::New(isolate);
   if(const auto* error=std::get_if<AgentDataStoreError>(&result)){
    if(!Failure(c,reply,*error)){Throw(isolate);return;}
@@ -165,6 +166,16 @@ void LoadRecordsSnapshot(const v8::FunctionCallbackInfo<v8::Value>& args){
    if(!Put(c,reply,"records",rows)||!Put(c,reply,"artifacts",artifacts)){Throw(isolate);return;}
    state->payload_tokens=std::move(tokens); // Old JS identities are no longer admitted.
   }
+  state->index_ready=std::holds_alternative<AgentDataRecordsSnapshot>(result);
+#if defined(HEALTHMD_SYNTHETIC_RECORDS_CURSOR_ADMISSION_PROBE)
+  if(state->index_ready||!state->grant_ready||state->get().stats().metadata_loads==0){Throw(isolate);return;}
+  v8::Local<v8::Function> probe;
+  if(!v8::Function::New(c,CursorCreate,v8::External::New(isolate,state)).ToLocal(&probe)){Throw(isolate);return;}
+  v8::TryCatch rejected(isolate);
+  auto outcome=probe->Call(c,v8::Undefined(isolate),0,nullptr);
+  if(!outcome.IsEmpty()||!rejected.HasCaught()||state->cursors.stats().creates!=0){Throw(isolate);return;}
+  rejected.Reset();
+#endif
   args.GetReturnValue().Set(reply);
  }catch(...){Throw(isolate);}
 }

@@ -8,9 +8,9 @@ import {
   AgentDataCatalogFailure, openAgentDataGrant, nativeObject, nativeArray, scalar, nullableScalar,
   snapshot, allowed, selection, identifiers, interval, fields, text, nativeFailure, indexFailure,
 } from './agent-data.js';
-import type { Scope, RecordScope } from './agent-data.js';
+import type { Grant, Scope, RecordScope } from './agent-data.js';
 import type { NativeAgentDataRecordsPort, AgentDataRecordsContext } from '../agent-data-records.types.js';
-import type { AgentDataCatalogPage } from '../agent-data-catalog.types.js';
+import type { AgentDataCatalogPage, AgentDataCatalogPageResult } from '../agent-data-catalog.types.js';
 
 const pause = async (): Promise<void> => {};
 const nil: JsonValue = { kind: 'null' };
@@ -194,6 +194,28 @@ async function readRecordValue(port: NativeAgentDataRecordsPort, current: Record
   }
   return value;
 }
+/** Projection uses the exact already-admitted snapshot and its native capabilities. */
+export async function recordsFromSnapshot(port: NativeAgentDataRecordsPort, grant: Grant, current: RecordsSnapshot, p: AgentDataCatalogPage, q: Scope): Promise<AgentDataCatalogPageResult> {
+  const selected = current.records.filter(r => allowed(grant, r.scope) && matches(q, r.scope));
+  if (p.offset > BigInt(selected.length)) return fail('healthmd_agent_cursor_invalid', 'The Agent Data cursor is invalid.');
+  const cache = new Map<string, JsonValue>(), items: JsonValue[] = []; let total = 0;
+  for (let at = Number(p.offset); at < selected.length && items.length < p.maxItems; at++) {
+    const r = selected[at]!;
+    const value = await readRecordValue(port, current, r, cache);
+    let output = item(r, value), size = await length(output);
+    if (size > p.maxBytes) {
+      if (output.kind !== 'object') return fail('healthmd_agent_query_failed');
+      output = { kind: 'object', entries: [...output.entries.filter(e => e.key !== 'value' && e.key !== 'inline'), { key: 'inline', value: { kind: 'boolean', value: false } }, { key: 'read_with', value: str('healthmd_data_record_read') }] };
+      size = await length(output);
+    }
+    if (size > p.maxBytes) return fail('healthmd_agent_page_too_small', 'The requested Agent Data page is too small for record metadata.');
+    if (items.length && total + size > p.maxBytes) break;
+    total += size; items.push(output);
+  }
+  const next = p.offset + BigInt(items.length);
+  return { indexRevision: current.revision, items, nextOffset: next < BigInt(selected.length) ? next : null };
+}
+export function copyRecordsQuery(value: JsonValue): Scope { return query(clone(value)); }
 export async function openAgentDataRecords(port: NativeAgentDataRecordsPort): Promise<AgentDataRecordsContext> {
   const grant = await openAgentDataGrant(port);
   await load(port, 'open');
@@ -203,27 +225,10 @@ export async function openAgentDataRecords(port: NativeAgentDataRecordsPort): Pr
       try {
         const raw = nativeObject(page, ['maxItems', 'maxBytes', 'offset']);
         if (typeof raw.maxItems !== 'number' || !Number.isInteger(raw.maxItems) || raw.maxItems < 1 || raw.maxItems > 1000 || typeof raw.maxBytes !== 'number' || !Number.isInteger(raw.maxBytes) || raw.maxBytes < 1 || raw.maxBytes > 1048576 || typeof raw.offset !== 'bigint' || raw.offset < 0n || raw.offset > 18446744073709551615n) throw Error('shape');
-        p = { maxItems: raw.maxItems, maxBytes: raw.maxBytes, offset: raw.offset }; q = query(clone(queryJson));
+        p = { maxItems: raw.maxItems, maxBytes: raw.maxBytes, offset: raw.offset }; q = copyRecordsQuery(queryJson);
       } catch { return fail('query_arguments', 'invalid agent data records query'); }
       const current = await load(port, 'query');
-      const selected = current.records.filter(r => allowed(grant, r.scope) && matches(q, r.scope));
-      if (p.offset > BigInt(selected.length)) return fail('healthmd_agent_cursor_invalid', 'The Agent Data cursor is invalid.');
-      const cache = new Map<string, JsonValue>(), items: JsonValue[] = []; let total = 0;
-      for (let at = Number(p.offset); at < selected.length && items.length < p.maxItems; at++) {
-        const r = selected[at]!;
-        const value = await readRecordValue(port, current, r, cache);
-        let output = item(r, value), size = await length(output);
-        if (size > p.maxBytes) {
-          if (output.kind !== 'object') return fail('healthmd_agent_query_failed');
-          output = { kind: 'object', entries: [...output.entries.filter(e => e.key !== 'value' && e.key !== 'inline'), { key: 'inline', value: { kind: 'boolean', value: false } }, { key: 'read_with', value: str('healthmd_data_record_read') }] };
-          size = await length(output);
-        }
-        if (size > p.maxBytes) return fail('healthmd_agent_page_too_small', 'The requested Agent Data page is too small for record metadata.');
-        if (items.length && total + size > p.maxBytes) break;
-        total += size; items.push(output);
-      }
-      const next = p.offset + BigInt(items.length);
-      return { indexRevision: current.revision, items, nextOffset: next < BigInt(selected.length) ? next : null };
+      return recordsFromSnapshot(port, grant, current, p, q);
     },
   };
 }
