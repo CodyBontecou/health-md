@@ -12,6 +12,11 @@ import com.healthmd.data.export.ObsidianBasesExporter
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.AndroidExportProfile
 import com.healthmd.domain.exportengine.DailyAggregateExportIds
+import com.healthmd.domain.exportengine.DailyAggregateExportIdSource
+import com.healthmd.domain.exportengine.DailyAggregateTypeScriptShadowObserver
+import com.healthmd.domain.exportengine.ExportArtifactPlanItem
+import com.healthmd.domain.exportengine.artifactIdHex
+import com.healthmd.domain.exportengine.sha256Hex as shadowArtifactSha256Hex
 import com.healthmd.domain.exportengine.FrozenDailyAggregateExportRequest
 import com.healthmd.domain.exportengine.portableArtifactPathKey
 import com.healthmd.domain.exportengine.validateRelativePath
@@ -30,6 +35,7 @@ import com.healthmd.domain.exportengine.ExportEnginePinPlanner
 import com.healthmd.domain.exportengine.ProductionDailyAggregateNativePlanBuilder
 import com.healthmd.domain.exportengine.ShadowExportDiagnosticSink
 import com.healthmd.domain.exportengine.isFatalExportEngineFailure
+import com.healthmd.domain.model.CompatibilitySchemaProfile
 import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportPreviewDay
@@ -49,6 +55,8 @@ import com.healthmd.domain.model.WriteMode as SettingsWriteMode
 import com.healthmd.domain.repository.DurableScheduledFolderOperationStart
 import com.healthmd.domain.repository.ExportRepository
 import com.healthmd.domain.repository.SettingsRepository
+import com.healthmd.rawexport.ExportMode
+import com.healthmd.rawexport.allowsInteractiveRouteConsent
 import java.nio.charset.StandardCharsets
 import java.time.LocalDate
 import java.time.ZoneId
@@ -80,6 +88,11 @@ class ExportRepositoryImpl(
             ),
             diagnosticSink = diagnosticSink,
         ),
+    /** Evidence only; absent by default and never selects a destination write plan. */
+    private val legacyForegroundShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
+    private val legacyForegroundShadowIds: DailyAggregateExportIdSource = DailyAggregateExportIdSource {
+        DailyAggregateExportIds(UUID.randomUUID().toString(), UUID.randomUUID().toString())
+    },
 ) : ExportRepository {
 
     private val dailyNoteInjector = DailyNoteInjector()
@@ -803,6 +816,8 @@ class ExportRepositoryImpl(
                 settingsRepository.getExportFolderUri() != folderUri) return false
         }
 
+        observeLegacyForegroundJson(data, settings, aggregateFiles)
+
         val aggregateSuccess = aggregateFiles.all { planned ->
             fileExportManager.writeFile(
                 folderUriString = folderUri,
@@ -832,6 +847,57 @@ class ExportRepositoryImpl(
         }
 
         return aggregateSuccess && sideEffectSuccess
+    }
+
+    /** Observe the already-rendered native JSON once. No capture, exporter or writer capability. */
+    private suspend fun observeLegacyForegroundJson(
+        data: HealthData,
+        settings: ExportSettings,
+        files: List<PlannedAggregateFile>,
+    ) {
+        val observer = legacyForegroundShadowObserver ?: return
+        // The app installs this context only for manual exports from its export screen.
+        if (!coroutineContext.allowsInteractiveRouteConsent()) return
+        coroutineContext.ensureActive()
+        try {
+            val context = settings.executionSleepCaptureContext ?: return
+            val detail = settings.exportDetailSelection()
+            if (settings.exportMode != ExportMode.COMPATIBILITY ||
+                settings.exportTarget != ExportTarget.DEVICE_FOLDER ||
+                settings.writeMode != SettingsWriteMode.OVERWRITE ||
+                settings.formatCustomization.compatibilitySchemaProfile != CompatibilitySchemaProfile.IOS_V4_FROZEN ||
+                !settings.executionSleepCaptureAuthorityIsFrozen ||
+                context.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
+                context.exportProfileID != AndroidExportProfile.android_frozen_v4.publicProfileId ||
+                context.zoneId.id != "UTC" || settings.executionEnginePin != null || settings.executionEngineAuthorityIsFrozen ||
+                settings.includeGranularData || detail.any || detail.sleepSessionList || detail.analyticalExpansion ||
+                settings.dailyNoteInjection.enabled || settings.individualTracking.globalEnabled ||
+                settings.selectedExportFormats != setOf(ExportFormat.JSON) || files.size != 1 ||
+                files.single().format != ExportFormat.JSON) return
+            val request = FrozenDailyAggregateExportRequest.capture(data, settings, AndroidExportProfile.android_frozen_v4,
+                ExportEngineMode.shadow, legacyForegroundShadowIds.next())
+            val file = files.single()
+            if (file.relativePath != request.relativePath(ExportFormat.JSON)) return
+            val content = file.content.encodeToByteArray()
+            val digest = shadowArtifactSha256Hex(content)
+            val mediaType = "application/json"
+            val item = ExportArtifactPlanItem(
+                artifactId = artifactIdHex(request.ids.requestId, request.ids.sessionId, request.profile,
+                    file.relativePath, mediaType, ExportArtifactWriteMode.overwrite, digest),
+                relativePath = file.relativePath, mediaType = mediaType,
+                writeMode = ExportArtifactWriteMode.overwrite, content = content, sha256 = digest,
+            )
+            val native = ExportArtifactPlan(schema = ExportArtifactPlan.SCHEMA, artifactPlanVersion = ExportArtifactPlan.VERSION,
+                requestId = request.ids.requestId, sessionId = request.ids.sessionId, profile = request.profile,
+                items = listOf(item))
+            observer.observe(request, native)
+        } catch (error: Throwable) {
+            if (error.isFatalExportEngineFailure()) throw error
+            // Observer/preparation faults are diagnostic while the actual parent remains active.
+            // Neither exception text nor input/output content is logged or selected for writing.
+            coroutineContext.ensureActive()
+        }
+        coroutineContext.ensureActive()
     }
 
     private fun previewLegacy(

@@ -9,6 +9,7 @@ import com.healthmd.domain.exportengine.*
 import com.healthmd.domain.model.*
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
+import com.healthmd.rawexport.withInteractiveRouteConsent
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -178,5 +179,156 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             assertEquals(baseline.getValue(key), candidate.getValue(key))
         }
     }
+    @Test fun defaultLegacyObserverUsesAlreadyRenderedJsonWithoutChangingProviderEffect(): Unit = runBlocking {
+        legacyCase("none")
+        legacyCase("actual")
+        legacyCase("noninteractive")
+    }
+
+    @Test fun legacyCandidateAndObserverFaultsStillWriteTheIncumbentExactlyOnce(): Unit = runBlocking {
+        for (mode in listOf("candidate_failure", "raw_failure", "raw_cancel", "id_failure")) legacyCase(mode)
+    }
+
+    @Test fun legacyActualParentCancellationAndFatalPropagateBeforeAnyWrite(): Unit = runBlocking {
+        val parent = kotlinx.coroutines.Job()
+        try {
+            kotlinx.coroutines.withContext(parent) { legacyCase("parent_cancel", writeExpected = false, cancelParent = { parent.cancel() }) }
+            fail("Actual parent cancellation was swallowed")
+        } catch (_: kotlinx.coroutines.CancellationException) { assertTrue(parent.isCancelled) }
+        val fatal = object : VirtualMachineError("fixed synthetic fatal") { }
+        try {
+            legacyCase("fatal", writeExpected = false, fatal = fatal)
+            fail("Fatal observer failure was swallowed")
+        } catch (error: VirtualMachineError) { assertSame(fatal, error) }
+    }
+
+    private suspend fun legacyCase(
+        mode: String,
+        writeExpected: Boolean = true,
+        cancelParent: () -> Unit = {},
+        fatal: VirtualMachineError? = null,
+    ) {
+        assumeTrue("Explicit synthetic foreground characterization only",
+            System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_LOCAL") == "1")
+        assertEquals(ExportEngineMode.legacy,
+            ProfileScopedLocalExportEnginePolicyResolver().resolve(AndroidExportProfile.android_frozen_v4).mode)
+        val root = TypeScriptDailyShadowTestSupport.root()
+        val sample = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-only" }
+        val expected = sample.plan().getValue("items").jsonArray.map { it.jsonObject }
+            .single { it.text("media_type") == "application/json" }
+        val expectedBytes = Base64.getDecoder().decode(expected.text("content_base64"))
+        val settings = sample.settings().copy(exportTarget = ExportTarget.DEVICE_FOLDER,
+            exportFormats = setOf(ExportFormat.JSON), writeMode = WriteMode.OVERWRITE,
+            dataTypes = sample.settings().dataTypes.copy(workouts = false),
+            includeGranularData = false,
+            individualTracking = sample.settings().individualTracking.copy(globalEnabled = false),
+            dailyNoteInjection = sample.settings().dailyNoteInjection.copy(enabled = false))
+        val controller = ForegroundOwnedDocumentsProvider.create()
+        val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+        var captures = 0
+        var callbacks = 0
+        var identities = 0
+        var observedPlan: ExportArtifactPlan? = null
+        var observedMode: ExportEngineMode? = null
+        var beforeObserver: ByteArray? = null
+        var writesAtObservation: List<String>? = null
+        val jsonExporter = io.mockk.spyk(JsonExporter())
+        try {
+            val provider = controller.get()
+            val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            val health = mockk<HealthRepository>()
+            every { health.isBeforeFirstUnlock() } returns false
+            coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+                captures++
+                assertEquals(listOf(sample.data().date), arg<List<java.time.LocalDate>>(0))
+                assertEquals("UTC", arg<ZoneId>(3).id); assertFalse(arg<Boolean>(2))
+                assertFalse(arg<ExportDetailSelection>(6).any)
+                listOf(sample.data())
+            }
+            val preferences = mockk<SettingsRepository>()
+            coEvery { preferences.getExportFolderUri() } returns ForegroundOwnedDocumentsProvider.TREE_URI
+            val comparator = ComparingTypeScriptDailyShadowObserver(
+                candidate = DailyAggregateTypeScriptCandidatePlanner { request ->
+                    if (mode == "candidate_failure") throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.HOST_UNAVAILABLE)
+                    val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
+                    require(library != null && Files.isRegularFile(Path.of(library))) { "Pinned native core required" }
+                    System.setProperty("uniffi.component.healthmd_core_uniffi.libraryOverride", library)
+                    val core = HealthMdCoreService()
+                    NativeTypeScriptDailyShadowPlanner(
+                        TypeScriptDailyShadowRegistryProvider { core.getMetricRegistry(CoreMetricRegistryProfile.ANDROID_FROZEN_V4) },
+                        TypeScriptDailyShadowHostFactory { TypeScriptDailyShadowProcessHost(root).also(hosts::add) },
+                    ).plan(request)
+                }, evidenceSink = TypeScriptDailyShadowEvidenceSink { evidence += it },
+            )
+            val observer = if (mode == "none") null else DailyAggregateTypeScriptShadowObserver { request, native ->
+                callbacks++
+                observedMode = request.mode
+                observedPlan = native
+                beforeObserver = provider.targetBytes()
+                writesAtObservation = provider.outputModes.toList()
+                when (mode) {
+                    "raw_failure" -> throw IllegalStateException("fixed synthetic observer failure")
+                    "raw_cancel" -> throw kotlinx.coroutines.CancellationException("fixed observer-only cancellation")
+                    "parent_cancel" -> cancelParent()
+                    "fatal" -> throw requireNotNull(fatal)
+                    else -> comparator.observe(request, native)
+                }
+            }
+            val repository = ExportRepositoryImpl(FileExportManager(ApplicationProvider.getApplicationContext()),
+                MarkdownExporter(), jsonExporter, CsvExporter(), ObsidianBasesExporter(), preferences,
+                // Deliberately omit dailyAggregatePlanner: exercise the actual default legacy resolver/planner.
+                legacyForegroundShadowObserver = observer,
+                legacyForegroundShadowIds = DailyAggregateExportIdSource {
+                    identities++
+                    if (mode == "id_failure") error("fixed synthetic evidence identity failure")
+                    sample.ids()
+                })
+            val orchestrator = ExportOrchestrator(health, repository)
+            val dates = listOf(sample.data().date)
+            val result = if (mode == "noninteractive") orchestrator.exportDates(dates, settings)
+                else withInteractiveRouteConsent { orchestrator.exportDates(dates, settings) }
+            if (writeExpected) {
+                assertTrue(result.isFullSuccess); assertEquals(1, result.successCount)
+                assertArrayEquals(expectedBytes, provider.targetBytes())
+                assertEquals(expected.text("sha256"), sha256Hex(provider.targetBytes()))
+                assertEquals(listOf("wt"), provider.outputModes)
+                assertEquals(listOf(provider.targetDocumentId()), provider.outputDocumentIds)
+                assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, provider.sentinelBytes())
+                assertEquals(1, captures)
+                assertEquals(if (mode in setOf("none", "noninteractive")) 0 else 1, identities)
+                assertEquals(if (mode in setOf("none", "noninteractive", "id_failure")) 0 else 1, callbacks)
+                if (mode == "actual") {
+                    assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+                    val host = hosts.single()
+                    assertEquals(1, host.closeCalls); assertEquals(0, host.cancelCalls)
+                    assertFalse(host.isProcessAlive); assertEquals(0L, host.diagnosticBytes)
+                } else if (mode == "candidate_failure") {
+                    assertEquals(TypeScriptDailyShadowFailureReason.HOST_UNAVAILABLE,
+                        (evidence.single() as TypeScriptDailyShadowEvidence.Failed).reason)
+                    assertTrue(hosts.isEmpty())
+                } else { assertTrue(evidence.isEmpty()); assertTrue(hosts.isEmpty()) }
+            }
+        } finally {
+            try {
+                if (mode !in setOf("none", "noninteractive", "id_failure")) {
+                    assertEquals(ExportEngineMode.shadow, observedMode)
+                    val item = requireNotNull(observedPlan).items.single()
+                    assertArrayEquals(expectedBytes, item.content)
+                    assertEquals(expected.text("artifact_id"), item.artifactId)
+                    assertArrayEquals(ForegroundOwnedDocumentsProvider.OLD_TARGET, beforeObserver)
+                    assertEquals(emptyList<String>(), writesAtObservation)
+                }
+                if (!writeExpected) {
+                    assertArrayEquals(ForegroundOwnedDocumentsProvider.OLD_TARGET, controller.get().targetBytes())
+                    assertTrue(controller.get().outputModes.isEmpty())
+                }
+                io.mockk.verify(exactly = 1) { jsonExporter.export(any(), any(), any(), any(), any()) }
+            } finally {
+                for (host in hosts) if (host.isProcessAlive) host.close()
+                controller.shutdown()
+            }
+        }
+    }
+
     private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
 }
