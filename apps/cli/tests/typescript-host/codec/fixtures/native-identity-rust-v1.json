@@ -1,0 +1,1328 @@
+{
+  "schema": "healthmd.native_identity_codec_rust_oracle",
+  "schema_version": 1,
+  "source": "Actual pinned Rust1.88 load_identity/validate/ClientIdentity/protocoltime/SwiftUuid; first4 immutable parent plus separately input-frozen compatibility inventory",
+  "binary_sha256": "e62f0e6907b5ff0b9e41bb35fd0723be03d79050de424ffa371d6b578c28eb97",
+  "source_provenance_sha256": "c18185a61e2cd9460572e96ed5cd5a57096f12a5e53c6fac161186ae5b774a0c",
+  "first4_fixture_sha256": "dbde7c9f125916dae31140842c4d71c74b0303c549c86421d22a0fd803513fa6",
+  "edges_input_freeze_sha256": "94fe9528600df7db6a33fa88f34da89d8c15fa1e64d24641379506e44589da2b",
+  "parent_capture_sha256": "1e3bb9880265ebf8004b39a16a0c9d3d9fa6ab07241aa544e767ebf3f42932d3",
+  "projection": "Lossless case_id/raw_input_hex/result projection; environment-specific inode/UID/mtime evidence remains in the immutable parent capture. No expected semantic values or byte strings changed.",
+  "cases": [
+    {
+      "case_id": "canonical-valid",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.000000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "wrong-version",
+      "raw_input_hex": "7b2276657273696f6e223a302c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "nil-uuid",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2230303030303030302d303030302d303030302d303030302d303030303030303030303030222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "malformed-date",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a226e6f742d612d64617465227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "missing-version",
+      "raw_input_hex": "7b22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "duplicate-version",
+      "raw_input_hex": "7b2276657273696f6e223a312c2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "missing-installationID",
+      "raw_input_hex": "7b2276657273696f6e223a312c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "duplicate-installationID",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "missing-createdAt",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "duplicate-createdAt",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "duplicate-escaped-createdAt",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a222c22637265617465645c753030343174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "unknown-ordinary",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a222c22667574757265223a7b226e6573746564223a5b747275652c6e756c6c2c315d7d7d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.000000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "unknown-duplicate",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a222c22667574757265223a312c22667574757265223a327d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.000000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "unknown-lone-surrogate",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a222c22667574757265223a225c7564383030227d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.000000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "unknown-number-overflow",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a222c22667574757265223a31653939397d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.000000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "unknown-invalid-number",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a222c22667574757265223a30317d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "unknown-deep256",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a222c22667574757265223a5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b305d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d7d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.000000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "unknown-raw-invalid-utf8",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a222c22667574757265223a22ff227d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.000000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "known-raw-invalid-utf8",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22ff227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "unknown-key-invalid-utf8",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a222c22ff223a307d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "version-65535",
+      "raw_input_hex": "7b2276657273696f6e223a36353533352c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "version-65536",
+      "raw_input_hex": "7b2276657273696f6e223a36353533362c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "version-negative",
+      "raw_input_hex": "7b2276657273696f6e223a2d312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "version-float",
+      "raw_input_hex": "7b2276657273696f6e223a312e302c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "version-string",
+      "raw_input_hex": "7b2276657273696f6e223a2231222c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "version-null",
+      "raw_input_hex": "7b2276657273696f6e223a6e756c6c2c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "version-bool",
+      "raw_input_hex": "7b2276657273696f6e223a747275652c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "version-exponent",
+      "raw_input_hex": "7b2276657273696f6e223a3165302c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "uuid-lowercase",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2261626364656661622d636465662d346162632d386465662d616263646566616263646566222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.000000000Z",
+        "installation_uuid": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+        "installation_uuid_bytes": [
+          171,
+          205,
+          239,
+          171,
+          205,
+          239,
+          74,
+          188,
+          141,
+          239,
+          171,
+          205,
+          239,
+          171,
+          205,
+          239
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "uuid-uppercase",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2241424344454641422d434445462d344142432d384445462d414243444546414243444546222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.000000000Z",
+        "installation_uuid": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+        "installation_uuid_bytes": [
+          171,
+          205,
+          239,
+          171,
+          205,
+          239,
+          74,
+          188,
+          141,
+          239,
+          171,
+          205,
+          239,
+          171,
+          205,
+          239
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "uuid-simple",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a226162636465666162636465663461626338646566616263646566616263646566222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.000000000Z",
+        "installation_uuid": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+        "installation_uuid_bytes": [
+          171,
+          205,
+          239,
+          171,
+          205,
+          239,
+          74,
+          188,
+          141,
+          239,
+          171,
+          205,
+          239,
+          171,
+          205,
+          239
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "uuid-braced",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a227b61626364656661622d636465662d346162632d386465662d6162636465666162636465667d222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.000000000Z",
+        "installation_uuid": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+        "installation_uuid_bytes": [
+          171,
+          205,
+          239,
+          171,
+          205,
+          239,
+          74,
+          188,
+          141,
+          239,
+          171,
+          205,
+          239,
+          171,
+          205,
+          239
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "uuid-urn",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2275726e3a757569643a61626364656661622d636465662d346162632d386465662d616263646566616263646566222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.000000000Z",
+        "installation_uuid": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+        "installation_uuid_bytes": [
+          171,
+          205,
+          239,
+          171,
+          205,
+          239,
+          74,
+          188,
+          141,
+          239,
+          171,
+          205,
+          239,
+          171,
+          205,
+          239
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "uuid-uppercase-urn",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2255524e3a555549443a61626364656661622d636465662d346162632d386465662d616263646566616263646566222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "uuid-non-v4",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231323334353637382d313233342d303233342d303233342d313233343536373839616263222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.000000000Z",
+        "installation_uuid": "12345678-1234-0234-0234-123456789abc",
+        "installation_uuid_bytes": [
+          18,
+          52,
+          86,
+          120,
+          18,
+          52,
+          2,
+          52,
+          2,
+          52,
+          18,
+          52,
+          86,
+          120,
+          154,
+          188
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"12345678-1234-0234-0234-123456789ABC\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "uuid-space",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2261626364656661622d636465662d346162632d386465662d61626364656661626364656620222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "uuid-invalid",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a226e6f742d612d75756964222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "uuid-numeric",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a312c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "uuid-null",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a6e756c6c2c22637265617465644174223a22323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "date-offset",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431323a31313a31322b30323a3030227d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.000000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "date-negative-offset",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31322d30353a3330227d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784907672,
+        "created_utc_with_nanos": "2026-07-24T15:41:12.000000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2026-07-24T15:41:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "date-fraction1",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31322e315a227d",
+      "result": {
+        "created_nanos": 100000000,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.100000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "date-fraction3",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31322e3132335a227d",
+      "result": {
+        "created_nanos": 123000000,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.123000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "date-fraction6",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31322e3132333435365a227d",
+      "result": {
+        "created_nanos": 123456000,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.123456000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "date-fraction9",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31322e3132333435363738395a227d",
+      "result": {
+        "created_nanos": 123456789,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.123456789Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "date-fraction10",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31322e313233343536373839395a227d",
+      "result": {
+        "created_nanos": 123456789,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.123456789Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "date-leap-second",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323031362d31322d33315432333a35393a36305a227d",
+      "result": {
+        "created_nanos": 1000000000,
+        "created_unix_seconds": 1483228799,
+        "created_utc_with_nanos": "2016-12-31T23:59:60.000000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2016-12-31T23:59:60Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "date-leap-fraction",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323031362d31322d33315432333a35393a36302e3132333435363738395a227d",
+      "result": {
+        "created_nanos": 1123456789,
+        "created_unix_seconds": 1483228799,
+        "created_utc_with_nanos": "2016-12-31T23:59:60.123456789Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2016-12-31T23:59:60Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "date-year-zero",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22303030302d30312d30315430303a30303a30305a227d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": -62167219200,
+        "created_utc_with_nanos": "0000-01-01T00:00:00.000000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"0000-01-01T00:00:00Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "date-negative-year",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a222d303030312d30312d30315430303a30303a30305a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "date-expanded-year",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a222b31303030302d30312d30315430303a30303a30305a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "date-year9999",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22393939392d31322d33315432333a35393a35395a227d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 253402300799,
+        "created_utc_with_nanos": "9999-12-31T23:59:59.000000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"9999-12-31T23:59:59Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "date-offset-to-negative-year",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22303030302d30312d30315430303a30303a30302b30313a3030227d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": -62167222800,
+        "created_utc_with_nanos": "-0001-12-31T23:00:00.000000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"-0001-12-31T23:00:00Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "date-hour24",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345432343a30303a30305a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "date-offset24",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345430303a30303a30302b32343a3030227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "date-missing-zone",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a3132227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "date-lowercase",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32347431303a31313a31327a227d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.000000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "date-space-separator",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32342031303a31313a31325a227d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.000000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "date-leading-space",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a2220323032362d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "date-trailing-space",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a31325a20227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "date-unicode-minus",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30372d32345431303a31313a3132e2889230353a3030227d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784905872,
+        "created_utc_with_nanos": "2026-07-24T15:11:12.000000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2026-07-24T15:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "date-invalid-civil",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22323032362d30322d33305431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "date-nonascii-year",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a22efbc92efbc90efbc92efbc962d30372d32345431303a31313a31325a227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "date-numeric",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a307d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "date-null",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a6e756c6c7d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "date-bool",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a747275657d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "known-lone-surrogate",
+      "raw_input_hex": "7b2276657273696f6e223a312c22696e7374616c6c6174696f6e4944223a2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22637265617465644174223a225c7564383030227d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "struct-sequence",
+      "raw_input_hex": "5b312c2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22323032362d30372d32345431303a31313a31325a225d",
+      "result": {
+        "created_nanos": 0,
+        "created_unix_seconds": 1784887872,
+        "created_utc_with_nanos": "2026-07-24T10:11:12.000000000Z",
+        "installation_uuid": "11111111-1111-4111-8111-111111111111",
+        "installation_uuid_bytes": [
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          65,
+          17,
+          129,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17,
+          17
+        ],
+        "ok": true,
+        "private_validate_ok": true,
+        "serde_writer_utf8": "{\"version\":1,\"installationID\":\"11111111-1111-4111-8111-111111111111\",\"createdAt\":\"2026-07-24T10:11:12Z\"}",
+        "version": 1
+      }
+    },
+    {
+      "case_id": "struct-sequence-extra",
+      "raw_input_hex": "5b312c2231313131313131312d313131312d343131312d383131312d313131313131313131313131222c22323032362d30372d32345431303a31313a31325a222c6e756c6c5d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "struct-sequence-short",
+      "raw_input_hex": "5b312c2231313131313131312d313131312d343131312d383131312d313131313131313131313131225d",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "root-null",
+      "raw_input_hex": "6e756c6c",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    },
+    {
+      "case_id": "root-string",
+      "raw_input_hex": "226964656e7469747922",
+      "result": {
+        "error_variant": "InvalidIdentity",
+        "ok": false,
+        "public_error_code": "direct_storage_unavailable"
+      }
+    }
+  ]
+}
