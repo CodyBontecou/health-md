@@ -1,0 +1,192 @@
+package com.healthmd.data.storage
+
+import android.content.pm.ProviderInfo
+import android.content.Context
+import android.content.ContentResolver
+import androidx.test.core.app.ApplicationProvider
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.net.Uri
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
+import android.provider.DocumentsProvider
+import java.io.File
+import java.io.FileNotFoundException
+import java.nio.file.Files
+import org.robolectric.Robolectric
+import org.robolectric.android.controller.ContentProviderController
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowContentResolver
+
+/** Test-only closed authority. No arbitrary URI, file path, SDK, user store or creation API. */
+class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
+    private val directory = Files.createTempDirectory("healthmd-foreground-owned-documents-").toFile()
+    private val target = File(directory, "target.bin")
+    private val sentinel = File(directory, "sentinel.bin")
+    private var seeded = false
+    val events = mutableListOf<String>()
+    val outputModes = mutableListOf<String>()
+    val outputDocumentIds = mutableListOf<String>()
+
+    override fun onCreate(): Boolean = true
+
+    fun seed() {
+        check(!seeded)
+        target.writeBytes(OLD_TARGET)
+        sentinel.writeBytes(SENTINEL)
+        seeded = true
+    }
+
+    fun targetBytes(): ByteArray = target.readBytes()
+    fun sentinelBytes(): ByteArray = sentinel.readBytes()
+    fun targetDocumentId(): String = TARGET_ID
+
+    override fun queryRoots(projection: Array<out String>?): Cursor {
+        val columns = projection ?: arrayOf(DocumentsContract.Root.COLUMN_ROOT_ID,
+            DocumentsContract.Root.COLUMN_DOCUMENT_ID, DocumentsContract.Root.COLUMN_TITLE,
+            DocumentsContract.Root.COLUMN_FLAGS)
+        return MatrixCursor(columns).apply { addRow(columns.map<String, Any?> { column -> when (column) {
+            DocumentsContract.Root.COLUMN_ROOT_ID -> ROOT_ID
+            DocumentsContract.Root.COLUMN_DOCUMENT_ID -> ROOT_ID
+            DocumentsContract.Root.COLUMN_TITLE -> "Synthetic foreground tree"
+            DocumentsContract.Root.COLUMN_FLAGS -> 0
+            else -> null
+        } }.toTypedArray()) }
+    }
+
+    override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor {
+        requireKnown(documentId)
+        events += "query-document:$documentId"
+        return documents(listOf(documentId), projection)
+    }
+
+    override fun queryChildDocuments(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?): Cursor {
+        val ids = when (parentDocumentId) {
+            ROOT_ID -> listOf(HEALTH_ID, SENTINEL_ID)
+            HEALTH_ID -> listOf(TARGET_ID)
+            else -> throw FileNotFoundException("Synthetic folder unavailable")
+        }
+        events += "query-children:$parentDocumentId"
+        return documents(ids, projection)
+    }
+
+    override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean = when (parentDocumentId) {
+        ROOT_ID -> documentId in setOf(HEALTH_ID, TARGET_ID, SENTINEL_ID)
+        HEALTH_ID -> documentId == TARGET_ID
+        else -> false
+    }
+
+    override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor {
+        check(seeded)
+        val file = when (documentId) {
+            TARGET_ID -> target
+            SENTINEL_ID -> sentinel
+            else -> throw FileNotFoundException("Synthetic document unavailable")
+        }
+        val flags = when {
+            mode == "r" -> ParcelFileDescriptor.MODE_READ_ONLY
+            mode == "wt" && documentId == TARGET_ID -> {
+                outputModes += mode
+                outputDocumentIds += documentId
+                ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_TRUNCATE
+            }
+            else -> throw FileNotFoundException("Synthetic document mode unavailable")
+        }
+        events += "open:$documentId:$mode"
+        return ParcelFileDescriptor.open(file, flags)
+    }
+
+    override fun createDocument(parentDocumentId: String, mimeType: String, displayName: String): String =
+        throw FileNotFoundException("Synthetic creation is outside this scope")
+
+    override fun deleteDocument(documentId: String) {
+        throw FileNotFoundException("Synthetic deletion is outside this scope")
+    }
+
+    override fun shutdown() {
+        check(directory.deleteRecursively()) { "Synthetic provider cleanup failed" }
+        super.shutdown()
+    }
+
+    private fun requireKnown(id: String) {
+        if (id !in setOf(ROOT_ID, HEALTH_ID, TARGET_ID, SENTINEL_ID)) {
+            throw FileNotFoundException("Synthetic document unavailable")
+        }
+    }
+
+    private fun documents(ids: List<String>, projection: Array<out String>?): Cursor {
+        val columns = projection ?: arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_FLAGS, DocumentsContract.Document.COLUMN_SIZE)
+        return MatrixCursor(columns).apply {
+            for (id in ids) addRow(columns.map<String, Any?> { column -> when (column) {
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID -> id
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME -> when (id) {
+                    ROOT_ID -> "Synthetic root"
+                    HEALTH_ID -> "health"
+                    TARGET_ID -> "2026-03-15.json"
+                    else -> "unrelated.txt"
+                }
+                DocumentsContract.Document.COLUMN_MIME_TYPE -> when (id) {
+                    ROOT_ID, HEALTH_ID -> DocumentsContract.Document.MIME_TYPE_DIR
+                    TARGET_ID -> "application/json"
+                    else -> "text/plain"
+                }
+                DocumentsContract.Document.COLUMN_FLAGS -> if (id == TARGET_ID) DocumentsContract.Document.FLAG_SUPPORTS_WRITE else 0
+                DocumentsContract.Document.COLUMN_SIZE -> when (id) {
+                    TARGET_ID -> target.length()
+                    SENTINEL_ID -> sentinel.length()
+                    else -> 0L
+                }
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED -> 0L
+                else -> null
+            } }.toTypedArray())
+        }
+    }
+
+    companion object {
+        const val AUTHORITY = "com.healthmd.migration.foreground.documents"
+        const val ROOT_ID = "owned-root"
+        const val HEALTH_ID = "owned-health-directory"
+        const val TARGET_ID = "owned-target-json"
+        const val SENTINEL_ID = "owned-unrelated-document"
+        const val TREE_URI = "content://$AUTHORITY/tree/$ROOT_ID"
+        val OLD_TARGET: ByteArray get() = ("old-synthetic-body-".repeat(256) + "\n").encodeToByteArray()
+        val SENTINEL: ByteArray get() = "unrelated synthetic document must stay unchanged\n".encodeToByteArray()
+
+        fun create(): ContentProviderController<ForegroundOwnedDocumentsProvider> =
+            Robolectric.buildContentProvider(ForegroundOwnedDocumentsProvider::class.java).create(ProviderInfo().apply {
+                val app = ApplicationProvider.getApplicationContext<Context>()
+                packageName = app.packageName
+                applicationInfo = app.applicationInfo
+                authority = AUTHORITY
+                name = ForegroundOwnedDocumentsProvider::class.java.name
+                exported = true
+                grantUriPermissions = true
+                readPermission = "android.permission.MANAGE_DOCUMENTS"
+                writePermission = "android.permission.MANAGE_DOCUMENTS"
+            }).also { it.get().seed() }
+    }
+}
+
+/** Model Android's Binder query-argument translation for the owned provider in JVM tests. */
+@Implements(ContentResolver::class)
+class ForegroundDocumentsResolverShadow : ShadowContentResolver() {
+    @Implementation
+    override fun query(
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?,
+    ): Cursor? {
+        if (uri.authority != ForegroundOwnedDocumentsProvider.AUTHORITY) {
+            return super.query(uri, projection, selection, selectionArgs, sortOrder)
+        }
+        check(selection == null && selectionArgs == null && sortOrder == null)
+        return super.query(uri, projection, Bundle.EMPTY, null)
+    }
+}
