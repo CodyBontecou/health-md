@@ -170,6 +170,15 @@ export async function openAgentDataArtifactsCursorConformance(
     { maxItems: page.maxItems, maxBytes: page.maxBytes, cursor }), true);
   return { handle: session.handle, close: () => context.close() };
 }
+/** First artifact-list aggregate: metadata only, one retained context. */
+export async function openAgentDataArtifactsAllPagesConformance(
+  port: NativeAgentDataArtifactsPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort, productVersion: string,
+): Promise<AgentDataCatalogConformanceSession> {
+  const context = await openAgentDataArtifactsCursor(port, sha256, mac);
+  const session = createSession(productVersion, 'artifacts', (page, _query, cursor) => context.artifacts(
+    { maxItems: page.maxItems, maxBytes: page.maxBytes, cursor }), true, 'artifacts');
+  return { handle: session.handle, close: () => context.close() };
+}
 /** Exact backend-page DTO shared by single-page and aggregate traversal. */
 function queryPagePayload(operation: string, result: AgentDataCatalogPageResult & { readonly nextCursor?: string | null }, cursors: boolean): JsonValue {
   if (result.nextOffset !== null && (!cursors || typeof result.nextCursor !== 'string')) throw new AgentDataConformanceScope();
@@ -181,7 +190,7 @@ function queryPagePayload(operation: string, result: AgentDataCatalogPageResult 
 function createSession(productVersion: string, operation: 'catalog' | 'records' | 'record_read' | 'artifacts' | 'artifact_read',
   run: (page: AgentDataCatalogPage, query: JsonValue, cursor: string | null) => Promise<AgentDataCatalogPageResult & { readonly nextCursor?: string | null }>,
   cursors = false,
-  allPages: 'catalog' | 'records' | 'record_read' | false = false,
+  allPages: 'catalog' | 'records' | 'record_read' | 'artifacts' | false = false,
 ): AgentDataCatalogConformanceSession {
   const used = new Set<string>();
   return {

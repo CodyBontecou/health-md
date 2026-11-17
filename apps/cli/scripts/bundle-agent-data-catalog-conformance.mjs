@@ -11,6 +11,7 @@ const out = resolve(process.argv[2]), caseId = process.argv[3], operation = proc
 const failureCase = process.argv[5] ?? null;
 if (failureCase !== null && (operation !== 'records' || caseId !== 'steps-only' || !['payload-byte-flip', 'indexed-byte-count-plus-one', 'missing-json-pointer'].includes(failureCase))) throw Error('Unknown fixed records failure');
 const corpora = {
+ 'artifacts-all-pages': ['artifacts-all-pages-rust-v1.json', '335587c554ab2ffd9b8bf09c944853f48a551da8a660d9a3e8f70c74dfd642a8'],
  'record-read-all-pages': ['record-read-all-pages-rust-v1.json', '4f3b47792358279e1099a132c6cf817f7859ef70807c5024293f7da4c32b357a'],
  'records-all-pages': ['records-all-pages-rust-v1.json', '2ead6a6a0a63d0ebf46ba4022fc6b53c1d33a2a344e83825bb23a6502918d2e2'],
  'catalog-all-pages': ['catalog-all-pages-rust-v1.json', '03715f5990789df3eafbaef1f4766ab624e0c028009e2f8511d5da94c43352a0'],
@@ -42,6 +43,7 @@ if (digest(corpusBytes) !== corpora[operation][1]) throw Error('Immutable corpus
 const allPages = operation === 'catalog-all-pages';
 const recordsAllPages = operation === 'records-all-pages';
 const recordReadAllPages = operation === 'record-read-all-pages';
+const artifactsAllPages = operation === 'artifacts-all-pages';
 const cursorControls = operation === 'catalog-cursor-controls';
 const artifactsCursor = operation === 'artifacts-cursor';
 const artifactReadCursor = operation === 'artifact-read-cursor';
@@ -49,9 +51,9 @@ const recordReadCursor = operation === 'record-read-cursor';
 const recordsCursor = operation === 'records-cursor';
 const boundaryCursor = operation === 'catalog-cursor-boundaries';
 const normalCursor = operation === 'catalog-cursor-normal';
-const cursorProfile = operation === 'catalog-cursor' || cursorControls || normalCursor || boundaryCursor || recordsCursor || recordReadCursor || artifactsCursor || artifactReadCursor || allPages || recordsAllPages || recordReadAllPages;
+const cursorProfile = operation === 'catalog-cursor' || cursorControls || normalCursor || boundaryCursor || recordsCursor || recordReadCursor || artifactsCursor || artifactReadCursor || allPages || recordsAllPages || recordReadAllPages || artifactsAllPages;
 const corpus = JSON.parse(corpusBytes);
-const row = recordReadAllPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordsAllPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : allPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : artifactReadCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : artifactsCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordReadCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordsCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : boundaryCursor ? (caseId === 'catalog-cursor-boundaries-6' ? corpus.actual : undefined) : cursorControls ? (caseId === 'catalog-cursor-controls-44' ? corpus.actual : undefined) : cursorProfile ? (corpus.case_id === caseId ? corpus.actual : undefined) : corpus.cases.find(c => c.case_id === caseId);
+const row = artifactsAllPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordReadAllPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordsAllPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : allPages ? (corpus.case_id === caseId ? corpus.actual : undefined) : artifactReadCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : artifactsCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordReadCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : recordsCursor ? (corpus.case_id === caseId ? corpus.actual : undefined) : boundaryCursor ? (caseId === 'catalog-cursor-boundaries-6' ? corpus.actual : undefined) : cursorControls ? (caseId === 'catalog-cursor-controls-44' ? corpus.actual : undefined) : cursorProfile ? (corpus.case_id === caseId ? corpus.actual : undefined) : corpus.cases.find(c => c.case_id === caseId);
 if (!row) throw Error('Unknown fixed case');
 const payloadReads = caseId === 'empty' || failureCase === 'payload-byte-flip' || failureCase === 'indexed-byte-count-plus-one' ? 0 : 1;
 const expansionReads = { 'all-common-full': [3, 7113], 'all-common-empty': [0, 0], 'snapshot-steps-full': [1, 459], 'snapshot-steps-empty': [0, 0], 'all-lossless-full': [4, 8014], 'all-lossless-empty': [0, 0] };
@@ -62,7 +64,7 @@ const artifactAttempts = artifactReads + (artifactProfile && caseId === 'corrupt
 const recordRead = operation.startsWith('record-read');
 const recordDenied = caseId === 'empty' || caseId === 'steps-only-absent-id';
 const hashExpected = recordReadCursor || recordReadAllPages ? 4 : boundaryCursor ? 3 : cursorControls ? 44 : cursorProfile ? 2 : recordRead && !recordDenied && caseId !== 'steps-only-page-2048' ? 1 : 0;
-const hashBytes = artifactReadCursor ? 458 : recordReadCursor || recordReadAllPages ? 460 : hashExpected * (artifactsCursor ? 146 : recordsCursor || recordsAllPages ? 304 : cursorProfile ? 144 : 5);
+const hashBytes = artifactReadCursor ? 458 : recordReadCursor || recordReadAllPages ? 460 : hashExpected * (artifactsCursor || artifactsAllPages ? 146 : recordsCursor || recordsAllPages ? 304 : cursorProfile ? 144 : 5);
 const [reads, verifiedBytes] = (recordReadCursor || recordReadAllPages || artifactReadCursor) ? [2, 326] : (recordsCursor || recordsAllPages) ? [3, 7113] : (operation === 'catalog' || cursorProfile) ? [0, 0] : artifactProfile ? [artifactReads, artifactReads * 163] : recordRead ? recordDenied ? [0, 0] : [1, 163] : operation === 'records-edges' ? [1, row.setup.mutation.byte_count] : operation === 'records-expansion' ? expansionReads[caseId] ?? [] : [payloadReads, payloadReads * 163];
 const attempts = recordReadCursor || recordReadAllPages || artifactReadCursor ? 2 : recordsCursor || recordsAllPages ? 3 : (operation === 'catalog' || cursorProfile) ? 0 : artifactProfile ? artifactAttempts : recordRead ? reads : operation === 'records-expansion' || operation === 'records-edges' ? reads : caseId === 'empty' ? 0 : 1;
 if (reads === undefined) throw Error('Unknown expansion scenario');
@@ -134,7 +136,7 @@ ${operation === 'record-read-probe' ? `
  if(probe.hashCreates!==3||probe.hashUpdates!==3||probe.hashFinishes!==1||probe.hashDiscards!==2||probe.hashLive!==0||probe.hashUpdatedBytes!=="4")throw Error("native hash binding lifecycle mismatch");
 ` : ''}
  const hashBaseline=native.stats();
- const session=await modules["desktop/agent-data-catalog-conformance.js"].${recordReadAllPages ? 'openAgentDataRecordReadAllPagesConformance' : recordsAllPages ? 'openAgentDataAllCommonRecordsAllPagesConformance' : allPages ? 'openAgentDataCatalogAllPagesConformance' : artifactReadCursor ? 'openAgentDataArtifactReadCursorConformance' : artifactsCursor ? 'openAgentDataArtifactsCursorConformance' : recordReadCursor ? 'openAgentDataRecordReadCursorConformance' : recordsCursor ? 'openAgentDataAllCommonRecordsCursorConformance' : cursorProfile ? 'openAgentDataCatalogCursorConformance' : artifactProfile ? artifactRead ? 'openAgentDataArtifactReadConformance' : 'openAgentDataArtifactsConformance' : recordRead ? 'openAgentDataRecordReadConformance' : operation !== 'catalog' ? 'openAgentDataRecordsConformance' : 'openAgentDataCatalogConformance'}(native,${cursorProfile ? 'native.sha256,native.cursorMac,' : recordRead ? 'native.sha256,' : ''}${JSON.stringify(version)});
+ const session=await modules["desktop/agent-data-catalog-conformance.js"].${artifactsAllPages ? 'openAgentDataArtifactsAllPagesConformance' : recordReadAllPages ? 'openAgentDataRecordReadAllPagesConformance' : recordsAllPages ? 'openAgentDataAllCommonRecordsAllPagesConformance' : allPages ? 'openAgentDataCatalogAllPagesConformance' : artifactReadCursor ? 'openAgentDataArtifactReadCursorConformance' : artifactsCursor ? 'openAgentDataArtifactsCursorConformance' : recordReadCursor ? 'openAgentDataRecordReadCursorConformance' : recordsCursor ? 'openAgentDataAllCommonRecordsCursorConformance' : cursorProfile ? 'openAgentDataCatalogCursorConformance' : artifactProfile ? artifactRead ? 'openAgentDataArtifactReadConformance' : 'openAgentDataArtifactsConformance' : recordRead ? 'openAgentDataRecordReadConformance' : operation !== 'catalog' ? 'openAgentDataRecordsConformance' : 'openAgentDataCatalogConformance'}(native,${cursorProfile ? 'native.sha256,native.cursorMac,' : recordRead ? 'native.sha256,' : ''}${JSON.stringify(version)});
  let pending=Buffer.alloc(0);
 ${normalCursor ? ' let toolCalls=0;' : ''}
  for await(const chunk of process.stdin){
