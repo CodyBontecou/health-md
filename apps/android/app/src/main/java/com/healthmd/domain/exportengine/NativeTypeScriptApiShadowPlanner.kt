@@ -29,13 +29,20 @@ internal fun admitsTypeScriptApiFailureOnly(reason: ExportFailureReason, details
         else -> false
     }
 
+/** Closed two-success source profile; common capture/profile authority is checked by each caller. */
+internal fun admitsTypeScriptApiTwoSuccessfulDays(request: FrozenAPIExportRequest): Boolean =
+    request.mode == ExportEngineMode.shadow && request.suppliedPin == null && request.calendarTimeZone == "UTC" &&
+        request.requestedDates.size == 2 && request.records.size == 2 && request.failedDateDetails.isEmpty() &&
+        request.records.map { it.date } == request.requestedDates &&
+        request.requestedDates.last() == request.requestedDates.first().plusDays(1)
+
 /** Explicit destination-neutral API candidate; never sends requests or changes an engine pin. */
 class NativeTypeScriptApiShadowPlanner(
     private val registryProvider: TypeScriptApiShadowRegistryProvider,
     private val hostFactory: TypeScriptDailyShadowHostFactory,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : APITypeScriptCandidatePlanner {
-    private enum class Outcome { SUCCESSFUL_DAY, FAILURE_ONLY_DAY, MIXED_ADJACENT_DAYS }
+    private enum class Outcome { SUCCESSFUL_DAY, FAILURE_ONLY_DAY, MIXED_ADJACENT_DAYS, TWO_SUCCESSFUL_ADJACENT_DAYS }
     override suspend fun plan(request: FrozenAPIExportRequest): ExportArtifactPlan =
         runInterruptible(dispatcher) {
             val outcome = admit(request)
@@ -90,7 +97,9 @@ class NativeTypeScriptApiShadowPlanner(
                 exactNumber(semanticRoot.getValue("profile_revision"), 1)
                 exactNumber(semanticRoot.getValue("next_batch_index"), batches.size)
                 val days = semanticRoot["days"] as? JsonArray ?: invalid()
-                if (outcome != Outcome.FAILURE_ONLY_DAY) {
+                if (outcome == Outcome.TWO_SUCCESSFUL_ADJACENT_DAYS) {
+                    if (days.map { (it as? JsonObject)?.text("owner_date") } != request.records.map { it.date.toString() }) invalid()
+                } else if (outcome != Outcome.FAILURE_ONLY_DAY) {
                     if (days.size != 1 || (days.single() as? JsonObject)?.text("owner_date") != request.records.single().date.toString()) invalid()
                 } else {
                     if (batches.size != 1 || days.isNotEmpty()) invalid()
@@ -113,13 +122,17 @@ class NativeTypeScriptApiShadowPlanner(
                 if (header.text("schema") != ExportArtifactPlan.SCHEMA || header.text("requestId") != request.ids.requestId ||
                     header.text("sessionId") != request.ids.sessionId || header.text("profile") != request.profile.name) invalidPlan()
                 exactNumber(header.getValue("artifactPlanVersion"), 1)
-                val firstApiIndex = if (outcome == Outcome.FAILURE_ONLY_DAY) 0 else 1
+                val firstApiIndex = when (outcome) {
+                    Outcome.FAILURE_ONLY_DAY -> 0
+                    Outcome.TWO_SUCCESSFUL_ADJACENT_DAYS -> 2
+                    else -> 1
+                }
                 val artifactCountValue = header.getValue("artifactCount")
-                val artifactCount = if (outcome == Outcome.MIXED_ADJACENT_DAYS) {
+                val artifactCount = if (outcome == Outcome.MIXED_ADJACENT_DAYS || outcome == Outcome.TWO_SUCCESSFUL_ADJACENT_DAYS) {
                     val count = (artifactCountValue as? JsonPrimitive)?.takeUnless { it.isString }?.content ?: invalid()
-                    if (count != "2" && count != "3") invalid()
+                    if (count != (firstApiIndex + 1).toString() && count != (firstApiIndex + 2).toString()) invalid()
                     // Either limiting control necessarily separates these two outcomes.
-                    if ((request.maxDaysPerBatch == 1 || request.maxEncodedBytes == 1uL) && count != "3") invalid()
+                    if ((request.maxDaysPerBatch == 1 || request.maxEncodedBytes == 1uL) && count != (firstApiIndex + 2).toString()) invalid()
                     count.toInt()
                 } else {
                     exactNumber(artifactCountValue, firstApiIndex + 1)
@@ -131,7 +144,7 @@ class NativeTypeScriptApiShadowPlanner(
                         "artifactId", "relativePath", "mediaType", "writeMode", "byteCountDecimal", "sha256",
                     )
                     val isApi = index >= firstApiIndex
-                    val path = if (isApi) apiArtifactPath(request.ids.requestId, index - firstApiIndex) else "health/${request.records.single().date}.json"
+                    val path = if (isApi) apiArtifactPath(request.ids.requestId, index - firstApiIndex) else "health/${request.records[index].date}.json"
                     val mode = if (isApi) ExportArtifactWriteMode.api_post else ExportArtifactWriteMode.overwrite
                     if (metadata.text("relativePath") != path || metadata.text("mediaType") != "application/json" || metadata.text("writeMode") != mode.name) invalidPlan()
                     val maximum = if (isApi) TOTAL_ARTIFACT_BYTES else ARTIFACT_BYTES
@@ -219,6 +232,7 @@ class NativeTypeScriptApiShadowPlanner(
                 request.settings.includeGranularData || detail.any || detail.sleepSessionList || detail.analyticalExpansion) failure(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
             if (request.requestedDates.size == 1 && request.records.size == 1 && request.failedDateDetails.isEmpty() &&
                 request.records.single().date == request.requestedDates.single()) return Outcome.SUCCESSFUL_DAY
+            if (admitsTypeScriptApiTwoSuccessfulDays(request)) return Outcome.TWO_SUCCESSFUL_ADJACENT_DAYS
             val failedDay = request.failedDateDetails.singleOrNull()
             if (request.requestedDates.size == 1 && request.records.isEmpty() && failedDay != null && request.calendarTimeZone == "UTC" &&
                 failedDay.date == request.requestedDates.single() &&

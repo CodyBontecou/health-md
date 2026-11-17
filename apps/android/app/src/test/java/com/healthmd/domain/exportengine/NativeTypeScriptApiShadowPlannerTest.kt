@@ -51,7 +51,8 @@ class NativeTypeScriptApiShadowPlannerTest {
             // The characterized UTC NO_HEALTH_DATA outcome is now supported; other reasons remain closed.
             listOf(FailedDateDetail(original.requestedDates.single(), ExportFailureReason.UNKNOWN)),
             original.settings, original.mode, original.ids, original.calendarTimeZone, original.exportedAt)
-        val secondDay = original.records.single().copy(date = original.records.single().date.plusDays(1))
+        // Adjacent two-success days are now admitted; non-adjacent scope remains closed.
+        val secondDay = original.records.single().copy(date = original.records.single().date.plusDays(2))
         val multiDay = FrozenAPIExportRequest.capture(original.requestedDates + secondDay.date,
             original.records + secondDay, emptyList(), original.settings, original.mode, original.ids,
             original.calendarTimeZone, original.exportedAt)

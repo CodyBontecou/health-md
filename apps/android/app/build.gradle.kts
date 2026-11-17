@@ -226,6 +226,7 @@ tasks.withType<Test>().configureEach {
         typescriptPackage.file("tests/helpers/shadow-ports.mjs"),
         typescriptPackage.file("tests/fixtures/registry-oracle-v1.json"),
         typescriptPackage.file("tests/fixtures/android-frozen-native-capture-v1.json"),
+        typescriptPackage.file("tests/fixtures/android-frozen-two-success-api-native-capture-v1.json"),
         typescriptPackage.file(".node-version"),
     ).withPropertyName("healthmdShadowIntegrationInputs")
     inputs.property("healthmdShadowNodeVersion", providers.exec {

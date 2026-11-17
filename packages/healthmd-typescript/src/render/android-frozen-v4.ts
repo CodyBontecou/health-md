@@ -5,7 +5,7 @@ import { renderPathCollisionKey } from './unicode.js';
 import { shadowDomainPolicy } from '../generated/shadow-domain-policy.js';
 import { inventories } from '../generated/registry.js';
 import { ShapeFailure, decodeBatch, decodeConfig, nil, get, t, a, b, n, text, list, fields, strings, quote, scalarJson, object, array, str, type V } from './android-frozen-v4-model.js';
-import { renderFragments, renderApiFragments } from './android-frozen-v4-format.js';
+import { renderFragments, renderApiDaysFragments } from './android-frozen-v4-format.js';
 import { RenderFailure, fail, utf8, type Code } from './android-frozen-v4-errors.js';
 export { RenderFailure } from './android-frozen-v4-errors.js';
 const control = /[\u0000-\u001f\u007f-\u009f]/u;
@@ -45,9 +45,9 @@ function scopedApiConfig(config: V, outcomes: readonly ApiOutcome[]): V {
     failed_date_details: array(a(api, 'failed_date_details').filter(failure => dates.has(t(failure, 'owner_date'))))
   }) });
 }
-async function apiByteCount(config: V, day: V | null, deps: AndroidFrozenV4RenderDependencies): Promise<bigint> {
+async function apiByteCount(config: V, days: readonly V[], deps: AndroidFrozenV4RenderDependencies): Promise<bigint> {
   let count = 0n;
-  for (const fragment of renderApiFragments(config, day, deps.scalars)) {
+  for (const fragment of renderApiDaysFragments(config, days, deps.scalars)) {
     let at = 0;
     while (at < fragment.length) {
       let end = Math.min(at + 16384, fragment.length);
@@ -239,6 +239,9 @@ function validateConfig(c: V, semantic: V, s: ExactScalarCodec, operation: 'loca
     if (semanticDays.length === 1 && failures.length === 0) {
       if (t(api, 'date_range_start') !== t(semanticDays[0]!, 'owner_date') ||
           t(api, 'date_range_end') !== t(semanticDays[0]!, 'owner_date')) fail('host_scope_unsupported');
+    } else if (semanticDays.length === 2 && failures.length === 0) {
+      if (t(c, 'calendar_time_zone') !== 'UTC' || strings(get(c, 'formats')).length !== 1) fail('host_scope_unsupported');
+      // Complete date coverage belongs to finish, after both ordinary helper artifacts.
     } else if (semanticDays.length === 1 && (failures.length === 1 || failures.length === 2)) {
       if (t(c, 'calendar_time_zone') !== 'UTC' || strings(get(c, 'formats')).length !== 1 ||
           failures.length === 2 && t(failures[0]!, 'owner_date') !== t(failures[1]!, 'owner_date') ||
@@ -627,17 +630,26 @@ export async function createAndroidFrozenV4Renderer(configBytes: Uint8Array, own
           }
           if (deps.operation === 'api_v1') {
             const api = get(config, 'api'), failures = a(api, 'failed_date_details');
-            const day = days.values().next().value ?? null;
-            const batches: { config: V; day: V | null }[] = [];
-            if (day !== null && failures.length) {
-              // All ordinary helpers have completed. Only this closed two-outcome shape
-              // can produce output; duplicate, overlap, gap and out-of-range coverage
-              // retain the incumbent's owning error at this point.
-              const successDate = t(day, 'owner_date'), failureDate = t(failures[0]!, 'owner_date');
-              if (failures.length !== 1 || t(api, 'date_range_start') !== successDate ||
-                  t(api, 'date_range_end') !== failureDate ||
-                  validateOwnerDate(failureDate) !== validateOwnerDate(successDate) + 1) fail('invalid_render_config');
-              const outcomes: readonly ApiOutcome[] = [{ date: successDate, day }, { date: failureDate, day: null }];
+            const successfulDays = [...days.values()].sort((left, right) => deps.scalars.compareStrings(t(left, 'owner_date'), t(right, 'owner_date')));
+            const day = successfulDays[0] ?? null;
+            const batches: { config: V; days: readonly V[] }[] = [];
+            if (successfulDays.length === 2 || day !== null && failures.length) {
+              // Helpers have completed. Coverage validation and greedy batching retain
+              // their existing source frontier; there are no new cancellation probes.
+              let outcomes: readonly ApiOutcome[];
+              if (successfulDays.length === 2) {
+                const firstDate = t(successfulDays[0]!, 'owner_date'), lastDate = t(successfulDays[1]!, 'owner_date');
+                if (failures.length !== 0 || t(api, 'date_range_start') !== firstDate ||
+                    t(api, 'date_range_end') !== lastDate ||
+                    validateOwnerDate(lastDate) !== validateOwnerDate(firstDate) + 1) fail('invalid_render_config');
+                outcomes = successfulDays.map(value => ({ date: t(value, 'owner_date'), day: value }));
+              } else {
+                const successDate = t(day!, 'owner_date'), failureDate = t(failures[0]!, 'owner_date');
+                if (failures.length !== 1 || t(api, 'date_range_start') !== successDate ||
+                    t(api, 'date_range_end') !== failureDate ||
+                    validateOwnerDate(failureDate) !== validateOwnerDate(successDate) + 1) fail('invalid_render_config');
+                outcomes = [{ date: successDate, day }, { date: failureDate, day: null }];
+              }
               const target = BigInt((get(api, 'max_encoded_bytes') as Extract<V, { kind: 'number' }>).lexeme);
               let start = 0;
               while (start < outcomes.length) {
@@ -645,23 +657,23 @@ export async function createAndroidFrozenV4Renderer(configBytes: Uint8Array, own
                 for (let end = start + 1; end <= Math.min(outcomes.length, start + n(api, 'max_days_per_batch')); end++) {
                   const candidate = outcomes.slice(start, end);
                   const scoped = scopedApiConfig(config, candidate);
-                  const candidateDay = candidate.find(outcome => outcome.day !== null)?.day ?? null;
-                  const exceeds = await apiByteCount(scoped, candidateDay, deps) > target;
+                  const candidateDays = candidate.flatMap(outcome => outcome.day === null ? [] : [outcome.day]);
+                  const exceeds = await apiByteCount(scoped, candidateDays, deps) > target;
                   if (exceeds && end > start + 1) break;
                   chosenEnd = end;
                   if (exceeds) break;
                 }
                 const chosen = outcomes.slice(start, chosenEnd);
-                batches.push({ config: scopedApiConfig(config, chosen), day: chosen.find(outcome => outcome.day !== null)?.day ?? null });
+                batches.push({ config: scopedApiConfig(config, chosen), days: chosen.flatMap(outcome => outcome.day === null ? [] : [outcome.day]) });
                 start = chosenEnd;
               }
             } else {
-              // Preserve the existing single-date path without speculative formatting.
-              batches.push({ config, day });
+              // Preserve existing single-date/failure-only paths without speculative formatting.
+              batches.push({ config, days: day === null ? [] : [day] });
             }
             for (const [index, batch] of batches.entries()) {
               // The incumbent never probes cancellation inside API batching/formatting.
-              await add(renderApiFragments(batch.config, batch.day, deps.scalars), () => {
+              await add(renderApiDaysFragments(batch.config, batch.days, deps.scalars), () => {
                 const value = `api/${t(config, 'request_id')}-${String(index).padStart(4, '0')}.json`;
                 validatePath(value, deps.scalars);
                 return value;

@@ -1,0 +1,204 @@
+{
+  "scope": "Two synthetic successes in frozen-v4 API finish, exact failure and retry frontier",
+  "binary_sha256": "999ff75bb114aeaf96884ae96f03041d7990b60ae44a3cd51dfd7b6e7fcc114c",
+  "cases": [
+    {
+      "case_id": "default-probe-1",
+      "capture_id": "steps-only-two-success-default",
+      "original_request_sha256": "2d0c5957c2e30a34c36c9d19506a09890fada5f02b228ca571c6366fc8ba2b7c",
+      "request_sha256": "7e54c60078d3f8607305fb69d0b3780b781f76cebb880b6e0cc4c7cef50e2c72",
+      "cancel_after_probe": 1,
+      "date_range_gap": false,
+      "stdout_sha256": "fae68275bb494b43c3eb15dcd77835a5ba917731d0cf5eb8f6e230abe18be707",
+      "finish_results": [
+        {
+          "ok": false,
+          "error": {
+            "code": "render_cancelled",
+            "message": "render operation was cancelled"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "render_session_terminal",
+            "message": "render session is terminal"
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "default-probe-2",
+      "capture_id": "steps-only-two-success-default",
+      "original_request_sha256": "2d0c5957c2e30a34c36c9d19506a09890fada5f02b228ca571c6366fc8ba2b7c",
+      "request_sha256": "fd17d2b123f80f3bc4fb003deb67b4dd4f1af2d55ad35ab21f899625a2621a95",
+      "cancel_after_probe": 2,
+      "date_range_gap": false,
+      "stdout_sha256": "fae68275bb494b43c3eb15dcd77835a5ba917731d0cf5eb8f6e230abe18be707",
+      "finish_results": [
+        {
+          "ok": false,
+          "error": {
+            "code": "render_cancelled",
+            "message": "render operation was cancelled"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "render_session_terminal",
+            "message": "render session is terminal"
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "default-probe-3",
+      "capture_id": "steps-only-two-success-default",
+      "original_request_sha256": "2d0c5957c2e30a34c36c9d19506a09890fada5f02b228ca571c6366fc8ba2b7c",
+      "request_sha256": "98c4d703dab668f0c2f7b924905aa325b4dee9317eeb21682b187a4544c60222",
+      "cancel_after_probe": 3,
+      "date_range_gap": false,
+      "stdout_sha256": "fae68275bb494b43c3eb15dcd77835a5ba917731d0cf5eb8f6e230abe18be707",
+      "finish_results": [
+        {
+          "ok": false,
+          "error": {
+            "code": "render_cancelled",
+            "message": "render operation was cancelled"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "render_session_terminal",
+            "message": "render session is terminal"
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "default-probe-4",
+      "capture_id": "steps-only-two-success-default",
+      "original_request_sha256": "2d0c5957c2e30a34c36c9d19506a09890fada5f02b228ca571c6366fc8ba2b7c",
+      "request_sha256": "2d06e13f1ffcea03000fb2e6268c6f17f2669b3e4846e8469c4ab06f09e03b5b",
+      "cancel_after_probe": 4,
+      "date_range_gap": false,
+      "stdout_sha256": "949a74499f606e6422fa130d74d80b3237044c25d48f47127a6429cfb9bf2337",
+      "finish_results": [
+        {
+          "ok": true,
+          "byte_count": 3315,
+          "sha256": "e26d6d6b2f13ebdc08b73513d0ef95458406427aeaa74d492b7b0697bb14fb64",
+          "plan_sha256": "e26d6d6b2f13ebdc08b73513d0ef95458406427aeaa74d492b7b0697bb14fb64"
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "render_session_terminal",
+            "message": "render session is terminal"
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "target-1-probe-3",
+      "capture_id": "steps-only-two-success-target-1",
+      "original_request_sha256": "b8783a0599e49012d8831c5b90646314a976d0664ab24253b51413a491391bce",
+      "request_sha256": "9eebe4ac0d021e4c2dcbfb07afe5325873ab39fb16465b0a889dde0b97b25450",
+      "cancel_after_probe": 3,
+      "date_range_gap": false,
+      "stdout_sha256": "fae68275bb494b43c3eb15dcd77835a5ba917731d0cf5eb8f6e230abe18be707",
+      "finish_results": [
+        {
+          "ok": false,
+          "error": {
+            "code": "render_cancelled",
+            "message": "render operation was cancelled"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "render_session_terminal",
+            "message": "render session is terminal"
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "target-1-probe-4",
+      "capture_id": "steps-only-two-success-target-1",
+      "original_request_sha256": "b8783a0599e49012d8831c5b90646314a976d0664ab24253b51413a491391bce",
+      "request_sha256": "af46759b66ce508f77e004ec96b3ad5484647de1e8cc4486d0179dd6b557280f",
+      "cancel_after_probe": 4,
+      "date_range_gap": false,
+      "stdout_sha256": "5a9dcc0ffa419fb07ee39dd02e8aca72ed716213b8241b11e645693315b2f645",
+      "finish_results": [
+        {
+          "ok": true,
+          "byte_count": 4163,
+          "sha256": "433512663a015af6dd1ce79cd1a3f944f5d280d65d62b68abfaeb4607137085e",
+          "plan_sha256": "433512663a015af6dd1ce79cd1a3f944f5d280d65d62b68abfaeb4607137085e"
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "render_session_terminal",
+            "message": "render session is terminal"
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "default-gap-probe-none",
+      "capture_id": "steps-only-two-success-default",
+      "original_request_sha256": "2d0c5957c2e30a34c36c9d19506a09890fada5f02b228ca571c6366fc8ba2b7c",
+      "request_sha256": "809ac9a0d404b08650b921a7262bfe4b689da649e685c748435bea8d55a1dbf8",
+      "cancel_after_probe": null,
+      "date_range_gap": true,
+      "stdout_sha256": "0735db129a15bebfe69cb4d8c2bceb31c97e69452f2c072abec3b05935b6cce8",
+      "finish_results": [
+        {
+          "ok": false,
+          "error": {
+            "code": "invalid_render_config",
+            "message": "render configuration is invalid"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "invalid_render_config",
+            "message": "render configuration is invalid"
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "default-gap-probe-3",
+      "capture_id": "steps-only-two-success-default",
+      "original_request_sha256": "2d0c5957c2e30a34c36c9d19506a09890fada5f02b228ca571c6366fc8ba2b7c",
+      "request_sha256": "8ada012b09edffab755c51ea197b5e81ae4ef81ff0860034a7ce1829529b3e6e",
+      "cancel_after_probe": 3,
+      "date_range_gap": true,
+      "stdout_sha256": "fae68275bb494b43c3eb15dcd77835a5ba917731d0cf5eb8f6e230abe18be707",
+      "finish_results": [
+        {
+          "ok": false,
+          "error": {
+            "code": "render_cancelled",
+            "message": "render operation was cancelled"
+          }
+        },
+        {
+          "ok": false,
+          "error": {
+            "code": "render_session_terminal",
+            "message": "render session is terminal"
+          }
+        }
+      ]
+    }
+  ]
+}

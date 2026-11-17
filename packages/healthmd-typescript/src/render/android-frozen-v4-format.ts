@@ -341,8 +341,13 @@ function* indented(input: Iterable<string>, spaces: number, first: boolean): Gen
   for (const fragment of input) yield fragment.replace(/\n/g, '\n' + indentation);
 }
 
-/** One-day frozen API-v1 bytes only. Admission, batching, destinations and credentials are external. */
+/** Retained one-day entry point; the shared envelope writer preserves its exact bytes. */
 export function* renderApiFragments(c: V, day: V | null, s: ExactScalarCodec): Generator<string> {
+  yield* renderApiDaysFragments(c, day === null ? [] : [day], s);
+}
+
+/** Frozen API-v1 bytes; admission, batching, destinations and credentials are external. */
+export function* renderApiDaysFragments(c: V, days: readonly V[], s: ExactScalarCodec): Generator<string> {
   const api = get(c, 'api');
   yield '{\n';
   for (const [key, value] of [
@@ -355,12 +360,15 @@ export function* renderApiFragments(c: V, day: V | null, s: ExactScalarCodec): G
     { key: 'start', value: str(t(api, 'date_range_start')) },
     { key: 'end', value: str(t(api, 'date_range_end')) },
   ], s), 4, false);
-  if (day === null) {
+  if (days.length === 0) {
     // Failure-only has no semantic/native record and no invented local JSON helper.
     yield ',\n    "record_count": 0,\n    "records": [],\n    "failed_date_details": ';
   } else {
-    yield ',\n    "record_count": 1,\n    "records": [\n';
-    yield* indented(apiRecord(c, day, s), 8, true);
+    yield ',\n    "record_count": ' + String(days.length) + ',\n    "records": [\n';
+    for (const [index, day] of days.entries()) {
+      if (index) yield ',\n';
+      yield* indented(apiRecord(c, day, s), 8, true);
+    }
     yield '\n    ],\n    "failed_date_details": ';
   }
   const failures = a(api, 'failed_date_details');

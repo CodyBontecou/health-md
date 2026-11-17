@@ -140,11 +140,25 @@ export async function assertCapturedControlCase(createDailyShadowControl, item, 
     assert.equal(await upload(control, 'semantic_configuration', item.semantic_configuration_utf8, 0, 7), null);
     for (const [ordinal, batch] of item.semantic_batches_utf8.entries()) {
       const receipt = await upload(control, 'semantic_batch', batch, ordinal, 113);
-      assert.equal(receipt.state, 'completed');
+      const finalBatch = ordinal === item.semantic_batches_utf8.length - 1;
+      assert.equal(JSON.parse(batch).final_batch, finalBatch, 'immutable batch explicitly declares intermediate/final frontier');
+      assert.equal(receipt.state, finalBatch ? 'completed' : 'processing');
       assert.equal(receipt.nextBatchIndex, ordinal + 1);
       const descriptor = await success(control, command('semanticDescriptor'));
       assert.deepEqual(descriptor, receipt.result);
-      assert.deepEqual(await readAll(control, 'readSemanticResult', descriptor, {}, 71), Buffer.from(item.semantic_result_utf8));
+      const semanticBytes = await readAll(control, 'readSemanticResult', descriptor, {}, 71);
+      if (finalBatch) assert.deepEqual(semanticBytes, Buffer.from(item.semantic_result_utf8));
+      else {
+        const progress = JSON.parse(semanticBytes);
+        const configuration = JSON.parse(item.semantic_configuration_utf8);
+        assert.equal(progress.schema, 'healthmd.semantic_result');
+        assert.equal(progress.session_id, configuration.session_id);
+        assert.equal(progress.state, 'processing');
+        assert.equal(progress.next_batch_index, ordinal + 1);
+        // Incumbent SemanticSession::process_batch returns empty projections until final reduction.
+        assert.deepEqual(progress.days, []);
+        assert.deepEqual(progress.retained_extensions, []);
+      }
     }
     assert.equal(await upload(control, 'render_configuration', item.render_configuration_utf8, 0, 19), null);
     for (const [ordinal, batch] of item.render_batches_utf8.entries()) {

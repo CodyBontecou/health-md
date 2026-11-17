@@ -214,3 +214,28 @@ val packageMixedApiRuntimeFixture = tasks.register("packageMixedApiRuntimeFixtur
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(packageMixedApiRuntimeFixture)
 }
+
+// Two successful days remain a separate explicitly selected synthetic runtime permission gate.
+val twoSuccessApiFixture = rootProject.layout.projectDirectory.file(
+    "../../packages/healthmd-typescript/tests/fixtures/android-frozen-two-success-api-native-capture-v1.json",
+)
+val twoSuccessApiTestAssets = layout.buildDirectory.dir("generated/two-success-api-runtime-test-assets")
+android.sourceSets.getByName("androidTest").assets.srcDir(twoSuccessApiTestAssets)
+val packageTwoSuccessApiRuntimeFixture = tasks.register("packageTwoSuccessApiRuntimeFixture") {
+    inputs.file(twoSuccessApiFixture)
+    outputs.dir(twoSuccessApiTestAssets)
+    doLast {
+        val bytes = twoSuccessApiFixture.asFile.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        check(bytes.size == 430604 && digest == "fbdabbfb52d74bcbd37f21851c7b989a65398f1c15a92b4aca54ad2cda8275d6") {
+            "Immutable two-success native API fixture changed"
+        }
+        val destination = twoSuccessApiTestAssets.get().file("android-frozen-two-success-api-native-capture-v1.json").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(bytes)
+    }
+}
+tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
+    dependsOn(packageTwoSuccessApiRuntimeFixture)
+}
