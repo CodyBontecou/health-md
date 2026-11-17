@@ -1,0 +1,275 @@
+{
+  "schema": "healthmd.migration.cursor_controls_inputs",
+  "schema_version": 1,
+  "key_fixture_hex": "0707070707070707070707070707070707070707070707070707070707070707",
+  "signing": "Node standardcrypto HMAC-SHA256 creates only request INPUT; expected outputs must come from retained actual Rust binary.",
+  "observed_input_payload_source_sha256": "2d23d3158e3f6f99986d9307b5b25f44b08ca2742c4293f89c16fd090d9b0c8f",
+  "initialize_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n",
+  "cases": [
+    {
+      "case_id": "canonical-control",
+      "payload_utf8": "{\"version\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\"}}}}\n"
+    },
+    {
+      "case_id": "duplicate-known",
+      "payload_utf8": "{\"version\":1,\"version\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.MjoDS5RDnJEHF4nQJyzx1sIi8KLnHgi0cZX30QOPso8",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.MjoDS5RDnJEHF4nQJyzx1sIi8KLnHgi0cZX30QOPso8\"}}}}\n"
+    },
+    {
+      "case_id": "duplicate-escaped-alias",
+      "payload_utf8": "{\"version\":1,\"vers\\u0069on\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJ2ZXJzXHUwMDY5b24iOjEsImluZGV4X3JldmlzaW9uIjoiZGQwY2M2YWRiNWUxMWUwNDJjOTkzYTcwM2IxZjEzODRlNTY1ODc5NDM3M2ZhMjJjYTcyNzJhNWUyMzgxMWEwZiIsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsIm9mZnNldCI6NH0.qvL9I1c3Bb-4CokFr4hG3-McnbGk7Vm-D33erwuIbjw",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJ2ZXJzXHUwMDY5b24iOjEsImluZGV4X3JldmlzaW9uIjoiZGQwY2M2YWRiNWUxMWUwNDJjOTkzYTcwM2IxZjEzODRlNTY1ODc5NDM3M2ZhMjJjYTcyNzJhNWUyMzgxMWEwZiIsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsIm9mZnNldCI6NH0.qvL9I1c3Bb-4CokFr4hG3-McnbGk7Vm-D33erwuIbjw\"}}}}\n"
+    },
+    {
+      "case_id": "unknown-field",
+      "payload_utf8": "{\"unknown\":0,\"version\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "cursor": "eyJ1bmtub3duIjowLCJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.N_8Qd-5YNsSbrD5YTDRNpjQlSIJIqNnnR_C9WcUo-tI",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ1bmtub3duIjowLCJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.N_8Qd-5YNsSbrD5YTDRNpjQlSIJIqNnnR_C9WcUo-tI\"}}}}\n"
+    },
+    {
+      "case_id": "missing-version",
+      "payload_utf8": "{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "cursor": "eyJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.q9LS4geW5Zk1ezpjWSycNsLXJoJufUxqcQg92pUPCm8",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.q9LS4geW5Zk1ezpjWSycNsLXJoJufUxqcQg92pUPCm8\"}}}}\n"
+    },
+    {
+      "case_id": "object-reordered",
+      "payload_utf8": "{\"offset\":4,\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"version\":1}",
+      "cursor": "eyJvZmZzZXQiOjQsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsImluZGV4X3JldmlzaW9uIjoiZGQwY2M2YWRiNWUxMWUwNDJjOTkzYTcwM2IxZjEzODRlNTY1ODc5NDM3M2ZhMjJjYTcyNzJhNWUyMzgxMWEwZiIsInZlcnNpb24iOjF9.xUkuls7UPIHV8arWqFYKMVlizL7bFOS38hUesP58gN4",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJvZmZzZXQiOjQsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsImluZGV4X3JldmlzaW9uIjoiZGQwY2M2YWRiNWUxMWUwNDJjOTkzYTcwM2IxZjEzODRlNTY1ODc5NDM3M2ZhMjJjYTcyNzJhNWUyMzgxMWEwZiIsInZlcnNpb24iOjF9.xUkuls7UPIHV8arWqFYKMVlizL7bFOS38hUesP58gN4\"}}}}\n"
+    },
+    {
+      "case_id": "four-sequence",
+      "payload_utf8": "[1,\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",4]",
+      "cursor": "WzEsImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Iiw0XQ.5PuGDyh4XiOt95RAPLXTTi77Kaz7v5SRpS9wHQFMO4E",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"WzEsImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Iiw0XQ.5PuGDyh4XiOt95RAPLXTTi77Kaz7v5SRpS9wHQFMO4E\"}}}}\n"
+    },
+    {
+      "case_id": "short-sequence",
+      "payload_utf8": "[1,\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\"]",
+      "cursor": "WzEsImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Il0.kdt6__VjNwYFQZhDYLUxJ8ZBZqbUjZaG6L5FOe_5_gM",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"WzEsImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Il0.kdt6__VjNwYFQZhDYLUxJ8ZBZqbUjZaG6L5FOe_5_gM\"}}}}\n"
+    },
+    {
+      "case_id": "long-sequence",
+      "payload_utf8": "[1,\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",4,5]",
+      "cursor": "WzEsImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Iiw0LDVd.eUKCjMZVlCPI61w6i-m4sSSgPNGnv16kFi2m7bQgWvM",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"WzEsImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Iiw0LDVd.eUKCjMZVlCPI61w6i-m4sSSgPNGnv16kFi2m7bQgWvM\"}}}}\n"
+    },
+    {
+      "case_id": "version-float",
+      "payload_utf8": "{\"version\":1.0,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "cursor": "eyJ2ZXJzaW9uIjoxLjAsImluZGV4X3JldmlzaW9uIjoiZGQwY2M2YWRiNWUxMWUwNDJjOTkzYTcwM2IxZjEzODRlNTY1ODc5NDM3M2ZhMjJjYTcyNzJhNWUyMzgxMWEwZiIsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsIm9mZnNldCI6NH0.tAOEqXm_Iq8zMN4xeVv1hsRJ-25NWcqWAgXQO5zVdPo",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLjAsImluZGV4X3JldmlzaW9uIjoiZGQwY2M2YWRiNWUxMWUwNDJjOTkzYTcwM2IxZjEzODRlNTY1ODc5NDM3M2ZhMjJjYTcyNzJhNWUyMzgxMWEwZiIsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsIm9mZnNldCI6NH0.tAOEqXm_Iq8zMN4xeVv1hsRJ-25NWcqWAgXQO5zVdPo\"}}}}\n"
+    },
+    {
+      "case_id": "version-exponent",
+      "payload_utf8": "{\"version\":1e0,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "cursor": "eyJ2ZXJzaW9uIjoxZTAsImluZGV4X3JldmlzaW9uIjoiZGQwY2M2YWRiNWUxMWUwNDJjOTkzYTcwM2IxZjEzODRlNTY1ODc5NDM3M2ZhMjJjYTcyNzJhNWUyMzgxMWEwZiIsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsIm9mZnNldCI6NH0.1MseEgDUFABJ8sikv_WJ5vpqFbiGOoVkvMDgC63XvNw",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxZTAsImluZGV4X3JldmlzaW9uIjoiZGQwY2M2YWRiNWUxMWUwNDJjOTkzYTcwM2IxZjEzODRlNTY1ODc5NDM3M2ZhMjJjYTcyNzJhNWUyMzgxMWEwZiIsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsIm9mZnNldCI6NH0.1MseEgDUFABJ8sikv_WJ5vpqFbiGOoVkvMDgC63XvNw\"}}}}\n"
+    },
+    {
+      "case_id": "version-negative-zero",
+      "payload_utf8": "{\"version\":-0,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "cursor": "eyJ2ZXJzaW9uIjotMCwiaW5kZXhfcmV2aXNpb24iOiJkZDBjYzZhZGI1ZTExZTA0MmM5OTNhNzAzYjFmMTM4NGU1NjU4Nzk0MzczZmEyMmNhNzI3MmE1ZTIzODExYTBmIiwicXVlcnlfZmluZ2VycHJpbnQiOiIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Iiwib2Zmc2V0Ijo0fQ.yY4fnBy88EHNXpW3057tFoAe75PKr7ogQWLKNhXmk00",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjotMCwiaW5kZXhfcmV2aXNpb24iOiJkZDBjYzZhZGI1ZTExZTA0MmM5OTNhNzAzYjFmMTM4NGU1NjU4Nzk0MzczZmEyMmNhNzI3MmE1ZTIzODExYTBmIiwicXVlcnlfZmluZ2VycHJpbnQiOiIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Iiwib2Zmc2V0Ijo0fQ.yY4fnBy88EHNXpW3057tFoAe75PKr7ogQWLKNhXmk00\"}}}}\n"
+    },
+    {
+      "case_id": "version-negative",
+      "payload_utf8": "{\"version\":-1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "cursor": "eyJ2ZXJzaW9uIjotMSwiaW5kZXhfcmV2aXNpb24iOiJkZDBjYzZhZGI1ZTExZTA0MmM5OTNhNzAzYjFmMTM4NGU1NjU4Nzk0MzczZmEyMmNhNzI3MmE1ZTIzODExYTBmIiwicXVlcnlfZmluZ2VycHJpbnQiOiIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Iiwib2Zmc2V0Ijo0fQ.VAxqrNWnR5sU-t3ghFTkj8hR4JTPc1qyUlSlNh3de8I",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":14,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjotMSwiaW5kZXhfcmV2aXNpb24iOiJkZDBjYzZhZGI1ZTExZTA0MmM5OTNhNzAzYjFmMTM4NGU1NjU4Nzk0MzczZmEyMmNhNzI3MmE1ZTIzODExYTBmIiwicXVlcnlfZmluZ2VycHJpbnQiOiIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Iiwib2Zmc2V0Ijo0fQ.VAxqrNWnR5sU-t3ghFTkj8hR4JTPc1qyUlSlNh3de8I\"}}}}\n"
+    },
+    {
+      "case_id": "version-overflow",
+      "payload_utf8": "{\"version\":65536,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "cursor": "eyJ2ZXJzaW9uIjo2NTUzNiwiaW5kZXhfcmV2aXNpb24iOiJkZDBjYzZhZGI1ZTExZTA0MmM5OTNhNzAzYjFmMTM4NGU1NjU4Nzk0MzczZmEyMmNhNzI3MmE1ZTIzODExYTBmIiwicXVlcnlfZmluZ2VycHJpbnQiOiIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Iiwib2Zmc2V0Ijo0fQ.XkB8azAJ4MWC2-Pzxevvcz21v2gII-8U6gpxqNO_cfw",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":15,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjo2NTUzNiwiaW5kZXhfcmV2aXNpb24iOiJkZDBjYzZhZGI1ZTExZTA0MmM5OTNhNzAzYjFmMTM4NGU1NjU4Nzk0MzczZmEyMmNhNzI3MmE1ZTIzODExYTBmIiwicXVlcnlfZmluZ2VycHJpbnQiOiIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Iiwib2Zmc2V0Ijo0fQ.XkB8azAJ4MWC2-Pzxevvcz21v2gII-8U6gpxqNO_cfw\"}}}}\n"
+    },
+    {
+      "case_id": "version-u64max",
+      "payload_utf8": "{\"version\":18446744073709551615,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "cursor": "eyJ2ZXJzaW9uIjoxODQ0Njc0NDA3MzcwOTU1MTYxNSwiaW5kZXhfcmV2aXNpb24iOiJkZDBjYzZhZGI1ZTExZTA0MmM5OTNhNzAzYjFmMTM4NGU1NjU4Nzk0MzczZmEyMmNhNzI3MmE1ZTIzODExYTBmIiwicXVlcnlfZmluZ2VycHJpbnQiOiIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Iiwib2Zmc2V0Ijo0fQ.ArpRIzwYx1AULJ2UkoWgJqqNdYcjYB46-9jlwD2S2i8",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":16,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxODQ0Njc0NDA3MzcwOTU1MTYxNSwiaW5kZXhfcmV2aXNpb24iOiJkZDBjYzZhZGI1ZTExZTA0MmM5OTNhNzAzYjFmMTM4NGU1NjU4Nzk0MzczZmEyMmNhNzI3MmE1ZTIzODExYTBmIiwicXVlcnlfZmluZ2VycHJpbnQiOiIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Iiwib2Zmc2V0Ijo0fQ.ArpRIzwYx1AULJ2UkoWgJqqNdYcjYB46-9jlwD2S2i8\"}}}}\n"
+    },
+    {
+      "case_id": "version-null",
+      "payload_utf8": "{\"version\":null,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "cursor": "eyJ2ZXJzaW9uIjpudWxsLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.CDIrUimiMeC7ijvbVuPXvgPKtyhQ3vVa-j3RtYNFqRY",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":17,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjpudWxsLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.CDIrUimiMeC7ijvbVuPXvgPKtyhQ3vVa-j3RtYNFqRY\"}}}}\n"
+    },
+    {
+      "case_id": "version-string",
+      "payload_utf8": "{\"version\":\"1\",\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "cursor": "eyJ2ZXJzaW9uIjoiMSIsImluZGV4X3JldmlzaW9uIjoiZGQwY2M2YWRiNWUxMWUwNDJjOTkzYTcwM2IxZjEzODRlNTY1ODc5NDM3M2ZhMjJjYTcyNzJhNWUyMzgxMWEwZiIsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsIm9mZnNldCI6NH0.LAmOTxtjvYKNxn88dF2qUtV6GgAvGdtNBtShRAksEKc",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":18,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoiMSIsImluZGV4X3JldmlzaW9uIjoiZGQwY2M2YWRiNWUxMWUwNDJjOTkzYTcwM2IxZjEzODRlNTY1ODc5NDM3M2ZhMjJjYTcyNzJhNWUyMzgxMWEwZiIsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsIm9mZnNldCI6NH0.LAmOTxtjvYKNxn88dF2qUtV6GgAvGdtNBtShRAksEKc\"}}}}\n"
+    },
+    {
+      "case_id": "offset-float",
+      "payload_utf8": "{\"version\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4.0}",
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjQuMH0.8VwzB2xx7HcFZG5oYW8yu2GsdlQFNGCTE4C4ZlvmcX8",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":19,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjQuMH0.8VwzB2xx7HcFZG5oYW8yu2GsdlQFNGCTE4C4ZlvmcX8\"}}}}\n"
+    },
+    {
+      "case_id": "offset-exponent",
+      "payload_utf8": "{\"version\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4e0}",
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjRlMH0.2MNO53xb7dwHK6mspTekhxQI05mCPQTskQYHTzf4Ul0",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":20,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjRlMH0.2MNO53xb7dwHK6mspTekhxQI05mCPQTskQYHTzf4Ul0\"}}}}\n"
+    },
+    {
+      "case_id": "offset-negative-zero",
+      "payload_utf8": "{\"version\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":-0}",
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOi0wfQ.ys-U9p2ZYUZWr-mm-28-fQkVpVTcLVUg6hmyYbIuYA8",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":21,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOi0wfQ.ys-U9p2ZYUZWr-mm-28-fQkVpVTcLVUg6hmyYbIuYA8\"}}}}\n"
+    },
+    {
+      "case_id": "offset-negative",
+      "payload_utf8": "{\"version\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":-1}",
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOi0xfQ.NVE-TRO1ZpVxYf4cYtmyu0HfZ2644_W5gTmt4rl_Wvc",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":22,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOi0xfQ.NVE-TRO1ZpVxYf4cYtmyu0HfZ2644_W5gTmt4rl_Wvc\"}}}}\n"
+    },
+    {
+      "case_id": "offset-overflow",
+      "payload_utf8": "{\"version\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":18446744073709551616}",
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjE4NDQ2NzQ0MDczNzA5NTUxNjE2fQ.nlKqfJ2AUarKwuzub7fgJuSYVKWRKeuscPUqPtU4p_Q",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":23,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjE4NDQ2NzQ0MDczNzA5NTUxNjE2fQ.nlKqfJ2AUarKwuzub7fgJuSYVKWRKeuscPUqPtU4p_Q\"}}}}\n"
+    },
+    {
+      "case_id": "offset-u64max",
+      "payload_utf8": "{\"version\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":18446744073709551615}",
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjE4NDQ2NzQ0MDczNzA5NTUxNjE1fQ.LSNEPPpzKRhusPEBrRVjpArISBgkiDUmXM4odRMCByE",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":24,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjE4NDQ2NzQ0MDczNzA5NTUxNjE1fQ.LSNEPPpzKRhusPEBrRVjpArISBgkiDUmXM4odRMCByE\"}}}}\n"
+    },
+    {
+      "case_id": "offset-end",
+      "payload_utf8": "{\"version\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":8}",
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjh9.ZMQqtb7YY7g9kPvOFgHhugiUTCZDgamteTbzSydOjec",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":25,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjh9.ZMQqtb7YY7g9kPvOFgHhugiUTCZDgamteTbzSydOjec\"}}}}\n"
+    },
+    {
+      "case_id": "offset-out-of-range",
+      "payload_utf8": "{\"version\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":9}",
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjl9.9TMUoDo-6dQLqjIH9pYgGUG5ZWtU0tT47So01xHIOyI",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":26,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjl9.9TMUoDo-6dQLqjIH9pYgGUG5ZWtU0tT47So01xHIOyI\"}}}}\n"
+    },
+    {
+      "case_id": "version-stale",
+      "payload_utf8": "{\"version\":2,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "cursor": "eyJ2ZXJzaW9uIjoyLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.B2z3IcnrfjLppwy-EvZjUGV9Hiv5NODNm6cFYnEA_Wk",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":27,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoyLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.B2z3IcnrfjLppwy-EvZjUGV9Hiv5NODNm6cFYnEA_Wk\"}}}}\n"
+    },
+    {
+      "case_id": "revision-stale",
+      "payload_utf8": "{\"version\":1,\"index_revision\":\"not-a-digest\\u0000\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6Im5vdC1hLWRpZ2VzdFx1MDAwMCIsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsIm9mZnNldCI6NH0.iaSTobfENkOB-wViRP-KZE_-ly673S1hwpxf7wbRlOg",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":28,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6Im5vdC1hLWRpZ2VzdFx1MDAwMCIsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsIm9mZnNldCI6NH0.iaSTobfENkOB-wViRP-KZE_-ly673S1hwpxf7wbRlOg\"}}}}\n"
+    },
+    {
+      "case_id": "fingerprint-stale",
+      "payload_utf8": "{\"version\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"other\",\"offset\":4}",
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6Im90aGVyIiwib2Zmc2V0Ijo0fQ.jra2HKXQbWs2sm9vMzE1y__GsKC2d777YzexHz5CPdQ",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":29,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6Im90aGVyIiwib2Zmc2V0Ijo0fQ.jra2HKXQbWs2sm9vMzE1y__GsKC2d777YzexHz5CPdQ\"}}}}\n"
+    },
+    {
+      "case_id": "bounds-fingerprint-stale",
+      "payload_utf8": "{\"version\":1,\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ",
+      "max_items": 5,
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":30,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":5,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\"}}}}\n"
+    },
+    {
+      "case_id": "escaped-control-string",
+      "payload_utf8": "{\"version\":1,\"index_revision\":\"\\u0000\\n\\t\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6Ilx1MDAwMFxuXHQiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.pV6wWk38etbu78y8EYGHqpxO7Fmj6k_W71qotErTqtY",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":31,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6Ilx1MDAwMFxuXHQiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.pV6wWk38etbu78y8EYGHqpxO7Fmj6k_W71qotErTqtY\"}}}}\n"
+    },
+    {
+      "case_id": "invalid-surrogate",
+      "payload_utf8": "{\"version\":1,\"index_revision\":\"\\ud800\",\"query_fingerprint\":\"2172dd9c5e66774df6bb667acd091c96e4bd32763955429f820cbfa46d74fa84\",\"offset\":4}",
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6Ilx1ZDgwMCIsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsIm9mZnNldCI6NH0.4usdsK4j07rznPVwqSJ_Wi-afAlXg2s4mmJjs-MkKxk",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":32,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6Ilx1ZDgwMCIsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsIm9mZnNldCI6NH0.4usdsK4j07rznPVwqSJ_Wi-afAlXg2s4mmJjs-MkKxk\"}}}}\n"
+    },
+    {
+      "case_id": "invalid-utf8",
+      "payload_utf8": null,
+      "cursor": "_yJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.D5wQKvabZ0MLUObc5SnnBTXkSS0ugJ1obxQNE9DC9j4",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":33,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"_yJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.D5wQKvabZ0MLUObc5SnnBTXkSS0ugJ1obxQNE9DC9j4\"}}}}\n"
+    },
+    {
+      "case_id": "missing-dot",
+      "payload_utf8": null,
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":34,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\"}}}}\n"
+    },
+    {
+      "case_id": "extra-dot",
+      "payload_utf8": null,
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ.",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":35,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ.\"}}}}\n"
+    },
+    {
+      "case_id": "empty-payload",
+      "payload_utf8": null,
+      "cursor": ".gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":36,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\".gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\"}}}}\n"
+    },
+    {
+      "case_id": "empty-signature",
+      "payload_utf8": null,
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":37,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.\"}}}}\n"
+    },
+    {
+      "case_id": "signature-padding",
+      "payload_utf8": null,
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ=",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":38,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ=\"}}}}\n"
+    },
+    {
+      "case_id": "signature-trailing-bits",
+      "payload_utf8": null,
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VR",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":39,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VR\"}}}}\n"
+    },
+    {
+      "case_id": "signature-short",
+      "payload_utf8": null,
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":40,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}}}}\n"
+    },
+    {
+      "case_id": "signature-long",
+      "payload_utf8": null,
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":41,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}}}}\n"
+    },
+    {
+      "case_id": "signature-tamper",
+      "payload_utf8": null,
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VA",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":42,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VA\"}}}}\n"
+    },
+    {
+      "case_id": "payload-padding",
+      "payload_utf8": null,
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9=.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":43,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9=.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\"}}}}\n"
+    },
+    {
+      "case_id": "standard-alphabet",
+      "payload_utf8": null,
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg+Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":44,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg+Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\"}}}}\n"
+    },
+    {
+      "case_id": "base64-whitespace",
+      "payload_utf8": null,
+      "cursor": "eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\n",
+      "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":45,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\\n\"}}}}\n"
+    }
+  ]
+}

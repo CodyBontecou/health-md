@@ -1,0 +1,772 @@
+{
+  "schema": "healthmd.migration.cursor_controls_actual_rust",
+  "schema_version": 1,
+  "inputs_sha256": "2890e4c0fa0942b16deaa968b9e1816afd2f37645a1b0bc01493840f54e78aaf",
+  "binary_sha256": "eae1009350882de0317e0533d58318016941ac612c9d16f39e068f7d83719cb1",
+  "source_pins_sha256": "a0e73856925bae2a63544fd87e925a318ee5c3797b67bba44eeda729faf412e3",
+  "actual": {
+    "command": [
+      "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-cursors/oracle/bin/healthmd",
+      "--json",
+      "mcp",
+      "serve-data",
+      "--database",
+      "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/fixture/databases/store.sqlite",
+      "--grant",
+      "/Users/codybontecou/dev/health-md/.pi/rn-migration/agent-data-catalog/oracle/fixture/grants/full.json"
+    ],
+    "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":\\\"2026-03-15T12:05:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":\\\"2026-03-15T12:05:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.healthkit_records#metric:heart_rate_min\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.healthkit_records\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-16\\\",\\\"first_time\\\":\\\"2026-03-16T07:00:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-16\\\",\\\"last_time\\\":\\\"2026-03-16T07:00:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.raw-changes#wire:steps\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.raw-changes\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":null,\\\"first_time\\\":null,\\\"last_owner_date\\\":null,\\\"last_time\\\":null},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.raw-snapshot#wire:heart_rate_samples\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.raw-snapshot\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":\\\"2026-03-15T12:00:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":\\\"2026-03-15T12:00:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.raw-snapshot#wire:steps\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.raw-snapshot\\\",\\\"type\\\":\\\"metric\\\"}],\\\"next_cursor\\\":null,\\\"operation\\\":\\\"catalog\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":4,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":4,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":5,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":6,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":7,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":\\\"2026-03-15T12:05:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":\\\"2026-03-15T12:05:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.healthkit_records#metric:heart_rate_min\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.healthkit_records\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-16\\\",\\\"first_time\\\":\\\"2026-03-16T07:00:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-16\\\",\\\"last_time\\\":\\\"2026-03-16T07:00:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.raw-changes#wire:steps\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.raw-changes\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":null,\\\"first_time\\\":null,\\\"last_owner_date\\\":null,\\\"last_time\\\":null},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.raw-snapshot#wire:heart_rate_samples\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.raw-snapshot\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":\\\"2026-03-15T12:00:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":\\\"2026-03-15T12:00:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.raw-snapshot#wire:steps\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.raw-snapshot\\\",\\\"type\\\":\\\"metric\\\"}],\\\"next_cursor\\\":null,\\\"operation\\\":\\\"catalog\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":4,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n{\"id\":8,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":\\\"2026-03-15T12:05:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":\\\"2026-03-15T12:05:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.healthkit_records#metric:heart_rate_min\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.healthkit_records\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-16\\\",\\\"first_time\\\":\\\"2026-03-16T07:00:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-16\\\",\\\"last_time\\\":\\\"2026-03-16T07:00:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.raw-changes#wire:steps\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.raw-changes\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":null,\\\"first_time\\\":null,\\\"last_owner_date\\\":null,\\\"last_time\\\":null},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.raw-snapshot#wire:heart_rate_samples\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.raw-snapshot\\\",\\\"type\\\":\\\"metric\\\"},{\\\"coverage\\\":{\\\"first_owner_date\\\":\\\"2026-03-15\\\",\\\"first_time\\\":\\\"2026-03-15T12:00:00Z\\\",\\\"last_owner_date\\\":\\\"2026-03-15\\\",\\\"last_time\\\":\\\"2026-03-15T12:00:00Z\\\"},\\\"detail_level\\\":\\\"lossless\\\",\\\"metric_id\\\":\\\"healthmd.raw-snapshot#wire:steps\\\",\\\"record_count\\\":1,\\\"source_id\\\":\\\"healthmd.raw-snapshot\\\",\\\"type\\\":\\\"metric\\\"}],\\\"next_cursor\\\":null,\\\"operation\\\":\\\"catalog\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":4,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n{\"id\":9,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":10,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":11,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":12,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":13,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":14,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":15,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":16,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":17,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":18,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":19,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":20,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":21,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":22,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":23,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":24,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":25,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[],\\\"next_cursor\\\":null,\\\"operation\\\":\\\"catalog\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":0,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n{\"id\":26,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":27,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_stale\\\",\\\"message\\\":\\\"The Agent Data cursor no longer matches this data store and query.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":28,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_stale\\\",\\\"message\\\":\\\"The Agent Data cursor no longer matches this data store and query.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":29,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_stale\\\",\\\"message\\\":\\\"The Agent Data cursor no longer matches this data store and query.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":30,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_stale\\\",\\\"message\\\":\\\"The Agent Data cursor no longer matches this data store and query.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":31,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_stale\\\",\\\"message\\\":\\\"The Agent Data cursor no longer matches this data store and query.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":32,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":33,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":34,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":35,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":36,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":37,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":38,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":39,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":40,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":41,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":42,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":43,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":44,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n{\"id\":45,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_cursor_invalid\\\",\\\"message\\\":\\\"The Agent Data cursor is invalid.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n",
+    "stderr_utf8": "",
+    "exit": 0,
+    "cases": [
+      {
+        "case_id": "canonical-control",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\"}}}}\n",
+        "response": {
+          "id": 2,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"items\":[{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":\"2026-03-15T12:05:00Z\",\"last_owner_date\":\"2026-03-15\",\"last_time\":\"2026-03-15T12:05:00Z\"},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.healthkit_records#metric:heart_rate_min\",\"record_count\":1,\"source_id\":\"healthmd.healthkit_records\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-16\",\"first_time\":\"2026-03-16T07:00:00Z\",\"last_owner_date\":\"2026-03-16\",\"last_time\":\"2026-03-16T07:00:00Z\"},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.raw-changes#wire:steps\",\"record_count\":1,\"source_id\":\"healthmd.raw-changes\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":null,\"first_time\":null,\"last_owner_date\":null,\"last_time\":null},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.raw-snapshot#wire:heart_rate_samples\",\"record_count\":1,\"source_id\":\"healthmd.raw-snapshot\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":\"2026-03-15T12:00:00Z\",\"last_owner_date\":\"2026-03-15\",\"last_time\":\"2026-03-15T12:00:00Z\"},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.raw-snapshot#wire:steps\",\"record_count\":1,\"source_id\":\"healthmd.raw-snapshot\",\"type\":\"metric\"}],\"next_cursor\":null,\"operation\":\"catalog\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":4,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+                "type": "text"
+              }
+            ],
+            "isError": false
+          }
+        }
+      },
+      {
+        "case_id": "duplicate-known",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.MjoDS5RDnJEHF4nQJyzx1sIi8KLnHgi0cZX30QOPso8\"}}}}\n",
+        "response": {
+          "id": 3,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "duplicate-escaped-alias",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJ2ZXJzXHUwMDY5b24iOjEsImluZGV4X3JldmlzaW9uIjoiZGQwY2M2YWRiNWUxMWUwNDJjOTkzYTcwM2IxZjEzODRlNTY1ODc5NDM3M2ZhMjJjYTcyNzJhNWUyMzgxMWEwZiIsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsIm9mZnNldCI6NH0.qvL9I1c3Bb-4CokFr4hG3-McnbGk7Vm-D33erwuIbjw\"}}}}\n",
+        "response": {
+          "id": 4,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "unknown-field",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ1bmtub3duIjowLCJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.N_8Qd-5YNsSbrD5YTDRNpjQlSIJIqNnnR_C9WcUo-tI\"}}}}\n",
+        "response": {
+          "id": 5,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "missing-version",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.q9LS4geW5Zk1ezpjWSycNsLXJoJufUxqcQg92pUPCm8\"}}}}\n",
+        "response": {
+          "id": 6,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "object-reordered",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJvZmZzZXQiOjQsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsImluZGV4X3JldmlzaW9uIjoiZGQwY2M2YWRiNWUxMWUwNDJjOTkzYTcwM2IxZjEzODRlNTY1ODc5NDM3M2ZhMjJjYTcyNzJhNWUyMzgxMWEwZiIsInZlcnNpb24iOjF9.xUkuls7UPIHV8arWqFYKMVlizL7bFOS38hUesP58gN4\"}}}}\n",
+        "response": {
+          "id": 7,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"items\":[{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":\"2026-03-15T12:05:00Z\",\"last_owner_date\":\"2026-03-15\",\"last_time\":\"2026-03-15T12:05:00Z\"},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.healthkit_records#metric:heart_rate_min\",\"record_count\":1,\"source_id\":\"healthmd.healthkit_records\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-16\",\"first_time\":\"2026-03-16T07:00:00Z\",\"last_owner_date\":\"2026-03-16\",\"last_time\":\"2026-03-16T07:00:00Z\"},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.raw-changes#wire:steps\",\"record_count\":1,\"source_id\":\"healthmd.raw-changes\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":null,\"first_time\":null,\"last_owner_date\":null,\"last_time\":null},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.raw-snapshot#wire:heart_rate_samples\",\"record_count\":1,\"source_id\":\"healthmd.raw-snapshot\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":\"2026-03-15T12:00:00Z\",\"last_owner_date\":\"2026-03-15\",\"last_time\":\"2026-03-15T12:00:00Z\"},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.raw-snapshot#wire:steps\",\"record_count\":1,\"source_id\":\"healthmd.raw-snapshot\",\"type\":\"metric\"}],\"next_cursor\":null,\"operation\":\"catalog\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":4,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+                "type": "text"
+              }
+            ],
+            "isError": false
+          }
+        }
+      },
+      {
+        "case_id": "four-sequence",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"WzEsImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Iiw0XQ.5PuGDyh4XiOt95RAPLXTTi77Kaz7v5SRpS9wHQFMO4E\"}}}}\n",
+        "response": {
+          "id": 8,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"items\":[{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":\"2026-03-15T12:05:00Z\",\"last_owner_date\":\"2026-03-15\",\"last_time\":\"2026-03-15T12:05:00Z\"},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.healthkit_records#metric:heart_rate_min\",\"record_count\":1,\"source_id\":\"healthmd.healthkit_records\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-16\",\"first_time\":\"2026-03-16T07:00:00Z\",\"last_owner_date\":\"2026-03-16\",\"last_time\":\"2026-03-16T07:00:00Z\"},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.raw-changes#wire:steps\",\"record_count\":1,\"source_id\":\"healthmd.raw-changes\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":null,\"first_time\":null,\"last_owner_date\":null,\"last_time\":null},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.raw-snapshot#wire:heart_rate_samples\",\"record_count\":1,\"source_id\":\"healthmd.raw-snapshot\",\"type\":\"metric\"},{\"coverage\":{\"first_owner_date\":\"2026-03-15\",\"first_time\":\"2026-03-15T12:00:00Z\",\"last_owner_date\":\"2026-03-15\",\"last_time\":\"2026-03-15T12:00:00Z\"},\"detail_level\":\"lossless\",\"metric_id\":\"healthmd.raw-snapshot#wire:steps\",\"record_count\":1,\"source_id\":\"healthmd.raw-snapshot\",\"type\":\"metric\"}],\"next_cursor\":null,\"operation\":\"catalog\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":4,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+                "type": "text"
+              }
+            ],
+            "isError": false
+          }
+        }
+      },
+      {
+        "case_id": "short-sequence",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"WzEsImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Il0.kdt6__VjNwYFQZhDYLUxJ8ZBZqbUjZaG6L5FOe_5_gM\"}}}}\n",
+        "response": {
+          "id": 9,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "long-sequence",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"WzEsImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Iiw0LDVd.eUKCjMZVlCPI61w6i-m4sSSgPNGnv16kFi2m7bQgWvM\"}}}}\n",
+        "response": {
+          "id": 10,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "version-float",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLjAsImluZGV4X3JldmlzaW9uIjoiZGQwY2M2YWRiNWUxMWUwNDJjOTkzYTcwM2IxZjEzODRlNTY1ODc5NDM3M2ZhMjJjYTcyNzJhNWUyMzgxMWEwZiIsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsIm9mZnNldCI6NH0.tAOEqXm_Iq8zMN4xeVv1hsRJ-25NWcqWAgXQO5zVdPo\"}}}}\n",
+        "response": {
+          "id": 11,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "version-exponent",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxZTAsImluZGV4X3JldmlzaW9uIjoiZGQwY2M2YWRiNWUxMWUwNDJjOTkzYTcwM2IxZjEzODRlNTY1ODc5NDM3M2ZhMjJjYTcyNzJhNWUyMzgxMWEwZiIsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsIm9mZnNldCI6NH0.1MseEgDUFABJ8sikv_WJ5vpqFbiGOoVkvMDgC63XvNw\"}}}}\n",
+        "response": {
+          "id": 12,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "version-negative-zero",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjotMCwiaW5kZXhfcmV2aXNpb24iOiJkZDBjYzZhZGI1ZTExZTA0MmM5OTNhNzAzYjFmMTM4NGU1NjU4Nzk0MzczZmEyMmNhNzI3MmE1ZTIzODExYTBmIiwicXVlcnlfZmluZ2VycHJpbnQiOiIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Iiwib2Zmc2V0Ijo0fQ.yY4fnBy88EHNXpW3057tFoAe75PKr7ogQWLKNhXmk00\"}}}}\n",
+        "response": {
+          "id": 13,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "version-negative",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":14,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjotMSwiaW5kZXhfcmV2aXNpb24iOiJkZDBjYzZhZGI1ZTExZTA0MmM5OTNhNzAzYjFmMTM4NGU1NjU4Nzk0MzczZmEyMmNhNzI3MmE1ZTIzODExYTBmIiwicXVlcnlfZmluZ2VycHJpbnQiOiIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Iiwib2Zmc2V0Ijo0fQ.VAxqrNWnR5sU-t3ghFTkj8hR4JTPc1qyUlSlNh3de8I\"}}}}\n",
+        "response": {
+          "id": 14,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "version-overflow",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":15,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjo2NTUzNiwiaW5kZXhfcmV2aXNpb24iOiJkZDBjYzZhZGI1ZTExZTA0MmM5OTNhNzAzYjFmMTM4NGU1NjU4Nzk0MzczZmEyMmNhNzI3MmE1ZTIzODExYTBmIiwicXVlcnlfZmluZ2VycHJpbnQiOiIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Iiwib2Zmc2V0Ijo0fQ.XkB8azAJ4MWC2-Pzxevvcz21v2gII-8U6gpxqNO_cfw\"}}}}\n",
+        "response": {
+          "id": 15,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "version-u64max",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":16,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxODQ0Njc0NDA3MzcwOTU1MTYxNSwiaW5kZXhfcmV2aXNpb24iOiJkZDBjYzZhZGI1ZTExZTA0MmM5OTNhNzAzYjFmMTM4NGU1NjU4Nzk0MzczZmEyMmNhNzI3MmE1ZTIzODExYTBmIiwicXVlcnlfZmluZ2VycHJpbnQiOiIyMTcyZGQ5YzVlNjY3NzRkZjZiYjY2N2FjZDA5MWM5NmU0YmQzMjc2Mzk1NTQyOWY4MjBjYmZhNDZkNzRmYTg0Iiwib2Zmc2V0Ijo0fQ.ArpRIzwYx1AULJ2UkoWgJqqNdYcjYB46-9jlwD2S2i8\"}}}}\n",
+        "response": {
+          "id": 16,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "version-null",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":17,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjpudWxsLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.CDIrUimiMeC7ijvbVuPXvgPKtyhQ3vVa-j3RtYNFqRY\"}}}}\n",
+        "response": {
+          "id": 17,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "version-string",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":18,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoiMSIsImluZGV4X3JldmlzaW9uIjoiZGQwY2M2YWRiNWUxMWUwNDJjOTkzYTcwM2IxZjEzODRlNTY1ODc5NDM3M2ZhMjJjYTcyNzJhNWUyMzgxMWEwZiIsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsIm9mZnNldCI6NH0.LAmOTxtjvYKNxn88dF2qUtV6GgAvGdtNBtShRAksEKc\"}}}}\n",
+        "response": {
+          "id": 18,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "offset-float",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":19,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjQuMH0.8VwzB2xx7HcFZG5oYW8yu2GsdlQFNGCTE4C4ZlvmcX8\"}}}}\n",
+        "response": {
+          "id": 19,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "offset-exponent",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":20,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjRlMH0.2MNO53xb7dwHK6mspTekhxQI05mCPQTskQYHTzf4Ul0\"}}}}\n",
+        "response": {
+          "id": 20,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "offset-negative-zero",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":21,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOi0wfQ.ys-U9p2ZYUZWr-mm-28-fQkVpVTcLVUg6hmyYbIuYA8\"}}}}\n",
+        "response": {
+          "id": 21,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "offset-negative",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":22,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOi0xfQ.NVE-TRO1ZpVxYf4cYtmyu0HfZ2644_W5gTmt4rl_Wvc\"}}}}\n",
+        "response": {
+          "id": 22,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "offset-overflow",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":23,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjE4NDQ2NzQ0MDczNzA5NTUxNjE2fQ.nlKqfJ2AUarKwuzub7fgJuSYVKWRKeuscPUqPtU4p_Q\"}}}}\n",
+        "response": {
+          "id": 23,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "offset-u64max",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":24,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjE4NDQ2NzQ0MDczNzA5NTUxNjE1fQ.LSNEPPpzKRhusPEBrRVjpArISBgkiDUmXM4odRMCByE\"}}}}\n",
+        "response": {
+          "id": 24,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "offset-end",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":25,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjh9.ZMQqtb7YY7g9kPvOFgHhugiUTCZDgamteTbzSydOjec\"}}}}\n",
+        "response": {
+          "id": 25,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"items\":[],\"next_cursor\":null,\"operation\":\"catalog\",\"receipt\":{\"index_revision\":\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\",\"policy_enforced\":true,\"returned_items\":0,\"source_kind\":\"database\"},\"schema\":\"healthmd.agent_query_response\",\"schema_version\":1}",
+                "type": "text"
+              }
+            ],
+            "isError": false
+          }
+        }
+      },
+      {
+        "case_id": "offset-out-of-range",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":26,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjl9.9TMUoDo-6dQLqjIH9pYgGUG5ZWtU0tT47So01xHIOyI\"}}}}\n",
+        "response": {
+          "id": 26,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "version-stale",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":27,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoyLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.B2z3IcnrfjLppwy-EvZjUGV9Hiv5NODNm6cFYnEA_Wk\"}}}}\n",
+        "response": {
+          "id": 27,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_stale\",\"message\":\"The Agent Data cursor no longer matches this data store and query.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "revision-stale",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":28,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6Im5vdC1hLWRpZ2VzdFx1MDAwMCIsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsIm9mZnNldCI6NH0.iaSTobfENkOB-wViRP-KZE_-ly673S1hwpxf7wbRlOg\"}}}}\n",
+        "response": {
+          "id": 28,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_stale\",\"message\":\"The Agent Data cursor no longer matches this data store and query.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "fingerprint-stale",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":29,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6Im90aGVyIiwib2Zmc2V0Ijo0fQ.jra2HKXQbWs2sm9vMzE1y__GsKC2d777YzexHz5CPdQ\"}}}}\n",
+        "response": {
+          "id": 29,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_stale\",\"message\":\"The Agent Data cursor no longer matches this data store and query.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "bounds-fingerprint-stale",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":30,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":5,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\"}}}}\n",
+        "response": {
+          "id": 30,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_stale\",\"message\":\"The Agent Data cursor no longer matches this data store and query.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "escaped-control-string",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":31,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6Ilx1MDAwMFxuXHQiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.pV6wWk38etbu78y8EYGHqpxO7Fmj6k_W71qotErTqtY\"}}}}\n",
+        "response": {
+          "id": 31,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_stale\",\"message\":\"The Agent Data cursor no longer matches this data store and query.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "invalid-surrogate",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":32,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6Ilx1ZDgwMCIsInF1ZXJ5X2ZpbmdlcnByaW50IjoiMjE3MmRkOWM1ZTY2Nzc0ZGY2YmI2NjdhY2QwOTFjOTZlNGJkMzI3NjM5NTU0MjlmODIwY2JmYTQ2ZDc0ZmE4NCIsIm9mZnNldCI6NH0.4usdsK4j07rznPVwqSJ_Wi-afAlXg2s4mmJjs-MkKxk\"}}}}\n",
+        "response": {
+          "id": 32,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "invalid-utf8",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":33,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"_yJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.D5wQKvabZ0MLUObc5SnnBTXkSS0ugJ1obxQNE9DC9j4\"}}}}\n",
+        "response": {
+          "id": 33,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "missing-dot",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":34,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\"}}}}\n",
+        "response": {
+          "id": 34,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "extra-dot",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":35,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ.\"}}}}\n",
+        "response": {
+          "id": 35,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "empty-payload",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":36,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\".gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\"}}}}\n",
+        "response": {
+          "id": 36,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "empty-signature",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":37,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.\"}}}}\n",
+        "response": {
+          "id": 37,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "signature-padding",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":38,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ=\"}}}}\n",
+        "response": {
+          "id": 38,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "signature-trailing-bits",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":39,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VR\"}}}}\n",
+        "response": {
+          "id": 39,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "signature-short",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":40,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}}}}\n",
+        "response": {
+          "id": 40,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "signature-long",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":41,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}}}}\n",
+        "response": {
+          "id": 41,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "signature-tamper",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":42,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VA\"}}}}\n",
+        "response": {
+          "id": 42,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "payload-padding",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":43,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9=.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\"}}}}\n",
+        "response": {
+          "id": 43,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "standard-alphabet",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":44,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg+Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\"}}}}\n",
+        "response": {
+          "id": 44,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      },
+      {
+        "case_id": "base64-whitespace",
+        "request_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":45,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_catalog\",\"arguments\":{\"page\":{\"max_items\":4,\"max_bytes\":262144,\"cursor\":\"eyJ2ZXJzaW9uIjoxLCJpbmRleF9yZXZpc2lvbiI6ImRkMGNjNmFkYjVlMTFlMDQyYzk5M2E3MDNiMWYxMzg0ZTU2NTg3OTQzNzNmYTIyY2E3MjcyYTVlMjM4MTFhMGYiLCJxdWVyeV9maW5nZXJwcmludCI6IjIxNzJkZDljNWU2Njc3NGRmNmJiNjY3YWNkMDkxYzk2ZTRiZDMyNzYzOTU1NDI5ZjgyMGNiZmE0NmQ3NGZhODQiLCJvZmZzZXQiOjR9.gwCayMWDg-Ag64yFXn0UVvKSNOj1NB4DrDJsJRYz2VQ\\n\"}}}}\n",
+        "response": {
+          "id": 45,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "{\"error\":\"healthmd_agent_cursor_invalid\",\"message\":\"The Agent Data cursor is invalid.\"}",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        }
+      }
+    ]
+  }
+}
