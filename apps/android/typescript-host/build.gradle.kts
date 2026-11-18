@@ -339,3 +339,26 @@ val packageWeightEntryRuntimeFixture = tasks.register("packageWeightEntryRuntime
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(packageWeightEntryRuntimeFixture)
 }
+
+// Coarse sleep is a separate synthetic library-only runtime opt-in; never an application capture.
+val coarseSleepFixture = typescriptPackage.file("tests/fixtures/android-frozen-coarse-sleep-native-capture-v1.json")
+val coarseSleepTestAssets = layout.buildDirectory.dir("generated/coarse-sleep-runtime-test-assets")
+android.sourceSets.getByName("androidTest").assets.srcDir(coarseSleepTestAssets)
+val packageCoarseSleepRuntimeFixture = tasks.register("packageCoarseSleepRuntimeFixture") {
+    inputs.file(coarseSleepFixture)
+    outputs.dir(coarseSleepTestAssets)
+    doLast {
+        val bytes = coarseSleepFixture.asFile.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        check(bytes.size == 14352 && digest == "036dd01c92b36bdf6370e1ab6b02ae5a73fe3444d75872314901bac984baced4") {
+            "Immutable native coarse sleep planner upload fixture changed"
+        }
+        val destination = coarseSleepTestAssets.get().file("android-frozen-coarse-sleep-native-capture-v1.json").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(bytes)
+    }
+}
+tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
+    dependsOn(packageCoarseSleepRuntimeFixture)
+}
