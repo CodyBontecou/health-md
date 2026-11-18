@@ -1,5 +1,17 @@
 package com.healthmd.data.storage
 
+import com.healthmd.core.HealthMdCoreService
+import com.healthmd.data.scheduler.ScheduledProfileSnapshotFactory
+import com.healthmd.domain.exportengine.*
+import com.healthmd.domain.model.*
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardOpenOption
+import java.util.UUID
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.*
+import org.junit.Assume.assumeTrue
+
 import com.google.common.truth.Truth.assertThat
 import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.ExportOrchestrator
@@ -103,6 +115,209 @@ class ScheduledFolderExportDurabilityTest {
         directory.listFiles()!!.single { it.extension == "json" }.writeText("{not-json")
         assertThat(store.load(journal.operationId)).isEqualTo(ScheduledFolderJournalLoad.Corrupt)
         directory.deleteRecursively()
+    }
+
+    @Test
+    fun restoredHistoricalDetailPlanResumesOnlyUnacknowledgedBytesWithoutCaptureOrRender() = runTest {
+        val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
+        assumeTrue("Explicit source-attested native host library required", !library.isNullOrBlank())
+        require(File(checkNotNull(library)).isFile)
+        System.setProperty("uniffi.component.healthmd_core_uniffi.libraryOverride", library)
+        val root = TypeScriptDailyShadowTestSupport.root()
+        val fixture = root.resolve("packages/healthmd-typescript/tests/fixtures/android-frozen-mixed-policy-native-capture-v1.json")
+        val raw = Files.readAllBytes(fixture)
+        assertThat(raw.size).isEqualTo(176015)
+        assertThat(sha256Hex(raw)).isEqualTo("d8adcd2693ce8b3acf6100840665ed69460ec933f02afbbe598dde413d7ab507")
+        val sample = Json.parseToJsonElement(raw.decodeToString()).jsonObject.getValue("cases").jsonArray
+            .single { it.jsonObject.getValue("id").jsonPrimitive.content == "heart-summary-json-csv" }.jsonObject
+        val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
+        // Execution capture authority is intentionally transient in settings_utf8. Reconstruct
+        // ONLY the actual source-owned caller clock, as the existing combined mixed-policy test.
+        val semanticConfig = Json.parseToJsonElement(sample.text("semantic_configuration_utf8")).jsonObject
+        assertThat(semanticConfig.text("calendar_time_zone")).isEqualTo("Europe/Berlin")
+        val context = AndroidCaptureContext(ZoneId.of(semanticConfig.text("calendar_time_zone")),
+            SleepDayAttribution.NIGHT_BEGINS, AndroidExportProfile.android_frozen_v4.publicProfileId)
+        val settings = Json.decodeFromString(ExportSettings.serializer(), sample.text("settings_utf8"))
+            .copy(scheduledExportTarget = ExportTarget.DEVICE_FOLDER,
+                executionSleepCaptureContext = context, executionSleepCaptureAuthorityIsFrozen = true)
+        assertThat(context.zoneId.id).isEqualTo("Europe/Berlin")
+        assertThat(context.sleepDayAttribution).isEqualTo(SleepDayAttribution.NIGHT_BEGINS)
+        assertThat(settings.selectedExportFormats).containsExactly(ExportFormat.JSON, ExportFormat.CSV)
+        val ids = DailyAggregateExportIds(
+            Json.parseToJsonElement(sample.text("render_configuration_utf8")).jsonObject.text("request_id"),
+            Json.parseToJsonElement(sample.text("semantic_configuration_utf8")).jsonObject.text("session_id"),
+        )
+        val expectedPlan = Json.parseToJsonElement(sample.text("artifact_plan_utf8")).jsonObject
+        val service = HealthMdCoreService()
+        val profile = AndroidExportProfile.android_frozen_v4
+        val pin = ExportEnginePin.create(ExportEngineMode.shadow, profile, context.zoneId.id,
+            service.checkReadiness(), service.getMetricRegistry(profile.coreProfile)).copy(
+            registrySha256 = ExportEnginePin.HISTORICAL_REGISTRY_SHA256,
+            renderProfileRevision = 1u,
+        )
+        // Genuine historic registry pins REQUIRE render revision1; never retag this job to revision2.
+        val snapshotJson = AndroidExportSettingsSnapshotCodec.encodeCanonical(
+            AndroidExportSettingsSnapshot.capture(settings, pin, context.zoneId, context))
+        val decoded = AndroidExportSettingsSnapshotCodec.decode(snapshotJson)
+        assertThat(AndroidExportSettingsSnapshotCodec.encodeCanonical(decoded)).isEqualTo(snapshotJson)
+        val snapshots = ScheduledProfileSnapshotFactory(ExportEnginePinPlanner(), mockk<SettingsRepository>())
+        val storedProfile = ExportProfile(id = "synthetic-historical-detail-recovery",
+            name = "Synthetic historical detail", settingsSnapshotJson = snapshotJson,
+            target = ExportTarget.DEVICE_FOLDER, createdAtEpochMillis = 0L, updatedAtEpochMillis = 0L)
+        fun restore(): ExportSettings = requireNotNull(snapshots.restoreForRun(
+            storedProfile, current = ExportSettings(includeGranularData = false), lookbackDays = 1)).also {
+            assertThat(it.executionEnginePin).isEqualTo(pin)
+            assertThat(it.executionSleepCaptureContext).isEqualTo(context)
+            assertThat(it.exportDetailSelection()).isEqualTo(settings.exportDetailSelection())
+        }
+        val restored = restore()
+        val output = root.resolve(".pi/rn-migration/M2/next-v4-detail/durable-route/capture/run-${UUID.randomUUID()}")
+        Files.createDirectories(output)
+        Files.write(output.resolve("settings-snapshot.json"), snapshotJson.encodeToByteArray(), StandardOpenOption.CREATE_NEW)
+        Files.write(output.resolve("source-fixture.json"), raw, StandardOpenOption.CREATE_NEW)
+        val directory = output.resolve("native-journals").toFile()
+        // Production file journal/locking, existing JVM directory-sync seam (not Android fsync proof).
+        val store = ScheduledFolderExportJournalStore(directory)
+        val timeline = mutableListOf<String>()
+        val expectedItems = expectedPlan.getValue("items").jsonArray.map { it.jsonObject }
+        assertThat(expectedItems).hasSize(2)
+        val jsonPath = expectedItems[0].text("relative_path")
+        val csvPath = expectedItems[1].text("relative_path")
+        val destination = InMemoryDurableDestination(failFirstWriteFor = csvPath, events = timeline)
+        val settingsRepository = mockk<SettingsRepository>().also {
+            coEvery { it.getExportFolderUri() } returns FOLDER_URI
+        }
+        var captures = 0
+        val health = mockk<HealthRepository>().also { repository ->
+            every { repository.isBeforeFirstUnlock() } returns false
+            coEvery { repository.resolveCaptureContext(any(), any()) } returns context
+            coEvery { repository.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
+                assertThat(firstArg<List<java.time.LocalDate>>()).containsExactly(data.date)
+                captures++
+                listOf(data)
+            }
+        }
+        var nativeRenders = 0
+        var rustRenders = 0
+        var registryReads = 0
+        var hostCreates = 0
+        var chosenNative: ExportArtifactPlan? = null
+        var observedPlanningFailure: Throwable? = null
+        val candidate = NativeTypeScriptDailyShadowPlanner(
+            TypeScriptDailyShadowRegistryProvider { registryReads++; error("Historic pin must skip TS registry") },
+            TypeScriptDailyShadowHostFactory { hostCreates++; error("Historic pin must skip TS host") },
+        )
+        val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+        val diagnostics = mutableListOf<ShadowExportDiagnostic>()
+        val incumbentNative = TypeScriptDailyShadowTestSupport.nativePlanner()
+        val incumbentRust = HealthMdRustDailyAggregatePlanner(coreService = service, zoneIdProvider = { error("No ambient clock fallback") })
+        val planner = AndroidDailyAggregateExportPlanner(
+            nativePlanner = DailyAggregateNativePlanBuilder { request ->
+                nativeRenders++
+                try {
+                    assertThat(request.data).isEqualTo(data)
+                    assertThat(request.suppliedPin).isEqualTo(pin)
+                    incumbentNative.plan(request).also {
+                        TypeScriptDailyShadowTestSupport.assertPlan(expectedPlan, it, artifactCount = 2)
+                        chosenNative = it
+                    }
+                } catch (failure: Throwable) {
+                    observedPlanningFailure = failure
+                    throw failure
+                }
+            },
+            rustPlanner = DailyAggregateRustPlanner { request ->
+                rustRenders++
+                try {
+                    incumbentRust.plan(request).also {
+                        assertThat(it.pin).isEqualTo(pin)
+                        TypeScriptDailyShadowTestSupport.assertPlan(expectedPlan, it.plan, artifactCount = 2)
+                    }
+                } catch (failure: Throwable) {
+                    observedPlanningFailure = failure
+                    throw failure
+                }
+            },
+            idSource = DailyAggregateExportIdSource { ids },
+            diagnosticSink = ShadowExportDiagnosticSink(diagnostics::add),
+            typeScriptShadowObserver = ComparingTypeScriptDailyShadowObserver(candidate,
+                TypeScriptDailyShadowEvidenceSink(evidence::add)),
+        )
+        var readyBeforeBind = false
+        destination.onBind = {
+            readyBeforeBind = runBlocking {
+                val journal = (store.load(OPERATION_ID) as ScheduledFolderJournalLoad.Found).journal
+                assertHistoricalDetailJournal(journal, checkNotNull(chosenNative), snapshotJson, pin)
+                journal.phase == ScheduledFolderJournalPhase.READY
+            }
+        }
+        val firstRepository = repository(destination.manager, settingsRepository, store, planner)
+        val first = ExportOrchestrator(health, firstRepository).exportDatesDurably(
+            listOf(data.date), restored, OPERATION_ID, snapshotJson)
+        observedPlanningFailure?.let { throw it }
+        assertThat(first.isFailure).isTrue()
+        assertThat(first.usesDurableFolderJournal).isTrue()
+        assertThat(first.failedDateDetails.single().reason).isEqualTo(ExportFailureReason.FILE_WRITE_ERROR)
+        assertThat(first.freshCaptureRetryDates).isEmpty()
+        assertThat(first.retryFolderOperationIds).containsExactly(data.date, OPERATION_ID)
+        assertThat(readyBeforeBind).isTrue()
+        assertThat(captures).isEqualTo(1)
+        assertThat(nativeRenders).isEqualTo(1)
+        assertThat(rustRenders).isEqualTo(1)
+        assertThat(evidence).hasSize(1)
+        assertThat(evidence.single()).isInstanceOf(TypeScriptDailyShadowEvidence.Skipped::class.java)
+        assertThat(diagnostics).hasSize(1)
+        assertThat((diagnostics.single() as ShadowComparisonDiagnostic).comparison.matches).isTrue()
+        assertThat(registryReads).isEqualTo(0)
+        assertThat(hostCreates).isEqualTo(0)
+        val partial = (store.load(OPERATION_ID) as ScheduledFolderJournalLoad.Found).journal
+        assertHistoricalDetailJournal(partial, checkNotNull(chosenNative), snapshotJson, pin)
+        assertThat(partial.days.single().artifacts.map { it.state }).containsExactly(
+            ScheduledFolderArtifactState.ACKNOWLEDGED, ScheduledFolderArtifactState.STAGING_BOUND).inOrder()
+        copyHistoricalDetailJournal(directory, output.resolve("after-failure"))
+        assertThat(destination.successfulWriteCount(jsonPath)).isEqualTo(1)
+        assertThat(destination.successfulWriteCount(csvPath)).isEqualTo(0)
+        assertThat(destination.content(jsonPath)).isEqualTo(Base64.getDecoder().decode(expectedItems[0].text("content_base64")))
+
+        destination.failFirstWriteFor = null
+        val beforeResumeEvents = timeline.size
+        val resumedStore = ScheduledFolderExportJournalStore(directory)
+        val resumedRepository = repository(destination.manager, settingsRepository, resumedStore,
+            LocalDailyAggregateExportPlanner { _, _ -> error("READY replay must not render") })
+        val unavailableHealth = mockk<HealthRepository>()
+        every { unavailableHealth.isBeforeFirstUnlock() } answers { error("READY replay must not read lock state") }
+        coEvery { unavailableHealth.resolveCaptureContext(any(), any()) } answers { error("READY replay must not resolve new capture authority") }
+        coEvery { unavailableHealth.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
+            error("READY replay must not capture")
+        }
+        val resumed = ExportOrchestrator(unavailableHealth, resumedRepository).exportDatesDurably(
+            listOf(data.date), restore(), OPERATION_ID, snapshotJson)
+        assertThat(resumed.isFullSuccess).isTrue()
+        assertThat(resumed.usesDurableFolderJournal).isTrue()
+        assertThat(resumed.retryFolderOperationIds).isEmpty()
+        assertThat(resumed.artifactCount).isEqualTo(2)
+        val completed = (resumedStore.load(OPERATION_ID) as ScheduledFolderJournalLoad.Found).journal
+        assertHistoricalDetailJournal(completed, checkNotNull(chosenNative), snapshotJson, pin)
+        assertThat(completed.days.single().artifacts.all { it.state == ScheduledFolderArtifactState.ACKNOWLEDGED }).isTrue()
+        assertThat(timeline.drop(beforeResumeEvents).filter { it.startsWith("write:") }).hasSize(1)
+        assertThat(timeline.drop(beforeResumeEvents).none { it.startsWith("write:") && it.contains(".json.healthmd-") }).isTrue()
+        assertThat(destination.successfulWriteCount(jsonPath)).isEqualTo(1)
+        assertThat(destination.successfulWriteCount(csvPath)).isEqualTo(1)
+        expectedItems.forEach { expected ->
+            assertThat(destination.content(expected.text("relative_path")))
+                .isEqualTo(Base64.getDecoder().decode(expected.text("content_base64")))
+        }
+        assertThat(captures).isEqualTo(1)
+        assertThat(nativeRenders).isEqualTo(1)
+        assertThat(rustRenders).isEqualTo(1)
+        assertThat(evidence).hasSize(1)
+        assertThat(registryReads).isEqualTo(0)
+        assertThat(hostCreates).isEqualTo(0)
+        verify(exactly = 0) { unavailableHealth.isBeforeFirstUnlock() }
+        coVerify(exactly = 0) { unavailableHealth.resolveCaptureContext(any(), any()) }
+        coVerify(exactly = 0) { unavailableHealth.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) }
+        copyHistoricalDetailJournal(directory, output.resolve("after-resume"))
+        // All journal files intentionally retained; coordinator owns later task-only cleanup.
     }
 
     @Test
@@ -621,6 +836,39 @@ class ScheduledFolderExportDurabilityTest {
         } finally { root.deleteRecursively() }
     }
 
+    private fun assertHistoricalDetailJournal(journal: ScheduledFolderExportJournal, plan: ExportArtifactPlan,
+        snapshot: String, pin: ExportEnginePin) {
+        assertThat(journal.schema).isEqualTo(ScheduledFolderExportJournal.SCHEMA)
+        assertThat(journal.version).isEqualTo(ScheduledFolderExportJournal.VERSION)
+        assertThat(journal.operationId).isEqualTo(OPERATION_ID)
+        assertThat(journal.folderUri).isEqualTo(FOLDER_URI)
+        assertThat(journal.phase).isEqualTo(ScheduledFolderJournalPhase.READY)
+        assertThat(journal.captureFailures).isEmpty()
+        assertThat(journal.enginePinJson).isEqualTo(ExportEnginePinCodec.encodeCanonical(pin))
+        assertThat(journal.settingsSnapshotSha256).isEqualTo(sha256Hex(snapshot.encodeToByteArray()))
+        assertThat(journal.ownerDates).containsExactly("2026-10-24")
+        assertThat(journal.planSha256).isEqualTo(scheduledFolderImmutablePlanSha256(journal))
+        val artifacts = journal.days.single().artifacts
+        assertThat(artifacts).hasSize(plan.items.size)
+        artifacts.zip(plan.items).forEach { (stored, actual) ->
+            assertThat(stored.artifactId).isEqualTo(actual.artifactId)
+            assertThat(stored.relativePath).isEqualTo(actual.relativePath)
+            assertThat(stored.mediaType).isEqualTo(actual.mediaType)
+            assertThat(stored.writeMode).isEqualTo(actual.writeMode.name)
+            assertThat(stored.byteCount.toULong()).isEqualTo(actual.byteCount)
+            assertThat(stored.sha256).isEqualTo(actual.sha256)
+            assertThat(Base64.getDecoder().decode(stored.contentBase64)).isEqualTo(actual.content)
+        }
+    }
+
+    private fun copyHistoricalDetailJournal(directory: File, target: Path) {
+        Files.createDirectories(target)
+        directory.listFiles()?.filter { it.isFile }?.forEach {
+            Files.copy(it.toPath(), target.resolve(it.name))
+        }
+    }
+    private fun JsonObject.text(key: String) = getValue(key).jsonPrimitive.content
+
     private fun repository(
         manager: FileExportManager,
         settingsRepository: SettingsRepository,
@@ -792,6 +1040,9 @@ class ScheduledFolderExportDurabilityTest {
                 FileExportManager.DurableBoundFile(document.id)
             }
         }
+
+        // Read-only synthetic destination witness for the source-backed historical recovery case.
+        fun content(path: String): ByteArray? = documents[path]?.content?.copyOf()
 
         private fun matchesConfiguredPath(actual: String, configured: String): Boolean =
             actual == configured ||
