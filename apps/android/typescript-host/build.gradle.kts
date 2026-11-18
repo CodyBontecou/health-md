@@ -431,3 +431,26 @@ val packageStepDetailRuntimeFixture = tasks.register("packageStepDetailRuntimeFi
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(packageStepDetailRuntimeFixture)
 }
+
+// Frozen-v4 grouped detail stays in the synthetic test APK; never packaged as a production asset.
+val groupedDetailFixture = typescriptPackage.file("tests/fixtures/android-frozen-grouped-detail-native-capture-v1.json")
+val groupedDetailTestAssets = layout.buildDirectory.dir("generated/grouped-detail-runtime-test-assets")
+android.sourceSets.getByName("androidTest").assets.srcDir(groupedDetailTestAssets)
+val packageGroupedDetailRuntimeFixture = tasks.register("packageGroupedDetailRuntimeFixture") {
+    inputs.file(groupedDetailFixture)
+    outputs.dir(groupedDetailTestAssets)
+    doLast {
+        val bytes = groupedDetailFixture.asFile.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        check(bytes.size == 376645 && digest == "a7af6e5fd367776f99ae7d3e3b579babbc7c3fb60d9c97a1cb9c7ffe34f7966a") {
+            "Immutable native frozen-v4 grouped detail fixture changed"
+        }
+        val destination = groupedDetailTestAssets.get().file("android-frozen-grouped-detail-native-capture-v1.json").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(bytes)
+    }
+}
+tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
+    dependsOn(packageGroupedDetailRuntimeFixture)
+}
