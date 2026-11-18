@@ -310,21 +310,44 @@ class TypeScriptDailyShadowIntegrationTest {
 
     @Test
     fun frozenV4LegacyStepSampleMatchesNativeJsonAndLeavesOtherWriteModesUnadmitted() = runTest {
+        assertFrozenDetailCases(
+            "android-frozen-step-detail-native-capture-v1.json",
+            "8184ed6e9b5a4dafa9bfbbc0f5ff2acf23ddc4b90b10230d1e158b2bd94ecce1",
+            listOf("steps-summary-control", "steps-granular"),
+            artifactCount = 1,
+        )
+    }
+
+    @Test
+    fun frozenV4GroupedDetailMatchesNativeSummaryAndAllFourGranularArtifacts() = runTest {
+        assertFrozenDetailCases(
+            "android-frozen-grouped-detail-native-capture-v1.json",
+            "a7af6e5fd367776f99ae7d3e3b579babbc7c3fb60d9c97a1cb9c7ffe34f7966a",
+            listOf("full-day-summary-control", "full-day-granular"),
+            artifactCount = 4,
+        )
+    }
+
+    private suspend fun assertFrozenDetailCases(
+        fixture: String,
+        fixtureSha256: String,
+        caseIds: List<String>,
+        artifactCount: Int,
+    ) {
         val root = TypeScriptDailyShadowTestSupport.root()
-        val path = root.resolve("packages/healthmd-typescript/tests/fixtures/android-frozen-step-detail-native-capture-v1.json")
-        val bytes = Files.readAllBytes(path)
-        assertEquals("8184ed6e9b5a4dafa9bfbbc0f5ff2acf23ddc4b90b10230d1e158b2bd94ecce1", sha256Hex(bytes))
+        val bytes = Files.readAllBytes(root.resolve("packages/healthmd-typescript/tests/fixtures").resolve(fixture))
+        assertEquals(fixtureSha256, sha256Hex(bytes))
         val corpus = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject
         val cases = (corpus.getValue("cases") as JsonArray).map { TypeScriptDailyShadowCapturedCase(it.jsonObject) }
-        assertEquals(listOf("steps-summary-control", "steps-granular"), cases.map { it.id })
+        assertEquals(caseIds, cases.map { it.id })
         val registry = TypeScriptDailyShadowProcessHost(root).use { TypeScriptDailyShadowTestSupport.registry(it, root) }
-        for (case in cases) {
+        for ((index, case) in cases.withIndex()) {
             val request = case.request()
-            val granular = case.id == "steps-granular"
+            val granular = index == 1
             assertEquals(granular, request.includeGranularData)
             assertEquals(granular, request.detail.activity)
             val incumbent = TypeScriptDailyShadowTestSupport.nativePlanner().plan(request)
-            TypeScriptDailyShadowTestSupport.assertPlan(case.plan(), incumbent, artifactCount = 1)
+            TypeScriptDailyShadowTestSupport.assertPlan(case.plan(), incumbent, artifactCount)
             val hostClients = mutableListOf<TypeScriptDailyShadowProcessHost>()
             var registryReads = 0
             val candidate = NativeTypeScriptDailyShadowPlanner(

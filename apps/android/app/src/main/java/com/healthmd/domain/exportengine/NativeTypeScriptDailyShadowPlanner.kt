@@ -309,20 +309,27 @@ class NativeTypeScriptDailyShadowPlanner(
         private fun invalid(): Nothing = failure(TypeScriptDailyShadowFailureReason.INVALID_RESPONSE)
         private fun invalidPlan(): Nothing = failure(TypeScriptDailyShadowFailureReason.INVALID_PLAN)
         internal fun admitsLocalOverwriteDetail(request: FrozenDailyAggregateExportRequest): Boolean =
-            isSummaryOnly(request) || admitsLegacyJsonStepDetail(request)
+            isSummaryOnly(request) || admitsLegacyLocalDetail(request)
 
         private fun isSummaryOnly(request: FrozenDailyAggregateExportRequest): Boolean =
             !request.includeGranularData && !request.detail.any &&
                 !request.detail.sleepSessionList && !request.detail.analyticalExpansion
 
-        /** Closed to plain historical step samples and the versioned JSON presentation adapter. */
-        private fun admitsLegacyJsonStepDetail(request: FrozenDailyAggregateExportRequest): Boolean {
+        private val groupedDetailFormats = listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
+
+        /** Historical uniform detail rendered from native presentation for these local formats. */
+        private fun admitsLegacyLocalDetail(request: FrozenDailyAggregateExportRequest): Boolean {
             if (!request.includeGranularData || !request.detail.isUniformDetailed ||
                 request.detail.sleepSessionList || request.detail.analyticalExpansion ||
-                request.formats != listOf(ExportFormat.JSON) || request.captureContext?.zoneId?.id != "UTC" ||
-                !request.metricSelection.isEnabled("steps")) return false
+                request.captureContext?.zoneId?.id != "UTC") return false
 
             val data = request.data
+            if (request.formats == groupedDetailFormats) {
+                return data.sleep.stages.isNotEmpty() || data.heart.samples.isNotEmpty() ||
+                    data.heart.hrvSamples.isNotEmpty() || data.vitals.bloodOxygenSamples.isNotEmpty() ||
+                    data.vitals.bloodGlucoseSamples.isNotEmpty() || data.vitals.respiratoryRateSamples.isNotEmpty()
+            }
+            if (request.formats != listOf(ExportFormat.JSON) || !request.metricSelection.isEnabled("steps")) return false
             val steps = data.activity.steps ?: return false
             val sample = data.activity.stepSamples.singleOrNull() ?: return false
             if (steps < 0 || sample.value < 0 || sample.value != sample.value.toInt().toDouble() ||

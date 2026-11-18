@@ -124,3 +124,16 @@ test('historical Android JSON keeps the exact native summary and legacy step sam
     await assertCapturedControlCase(hostFactory().createControl, item);
   }
 });
+
+test('historical Android grouped detail preserves all four native artifact formats', async () => {
+  const raw = readFileSync(new URL('./fixtures/android-frozen-grouped-detail-native-capture-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(raw).digest('hex'), 'a7af6e5fd367776f99ae7d3e3b579babbc7c3fb60d9c97a1cb9c7ffe34f7966a');
+  const { cases } = JSON.parse(raw);
+  assert.deepEqual(cases.map(item => item.id), ['full-day-summary-control', 'full-day-granular']);
+  for (const item of cases) {
+    assert.equal(item.all_incumbent_artifact_bytes_match, true);
+    const plan = JSON.parse(item.artifact_plan_utf8);
+    assert.deepEqual(plan.items.map(artifact => artifact.relative_path.split('.').at(-1)), ['md', 'md', 'json', 'csv']);
+    await assertCapturedControlCase(hostFactory().createControl, item);
+  }
+});
