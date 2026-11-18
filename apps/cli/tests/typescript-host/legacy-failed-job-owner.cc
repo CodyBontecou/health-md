@@ -242,6 +242,41 @@ std::optional<LegacyFailedJobView> decode(const std::string& raw) {
   if (!seen.all() || result.job_id == result.session_id) return std::nullopt;
   return result;
 }
+#if defined(HEALTHMD_SYNTHETIC_LEGACY_FAILED_RESUME_ROUTER)
+std::optional<LegacyFailedJobResumeRefusal> decodeRefusal(
+    const std::string& raw) {
+  simdjson::dom::parser parser;
+  simdjson::dom::element doc;
+  if (parser.parse(raw).get(doc) || !doc.is_object()) return std::nullopt;
+  constexpr const char* keys[] = {"version", "outcome", "jobId", "state"};
+  std::bitset<4> seen;
+  LegacyFailedJobResumeRefusal result;
+  for (auto field : doc.get_object()) {
+    std::size_t at = 0;
+    for (; at < 4; ++at)
+      if (field.key == keys[at]) break;
+    if (at == 4 || seen.test(at)) return std::nullopt;
+    seen.set(at);
+    if (at == 0) {
+      std::uint64_t version = 0;
+      if (field.value.get_uint64().get(version) || version != 1)
+        return std::nullopt;
+      continue;
+    }
+    std::string_view text;
+    if (field.value.get_string().get(text) || text.size() > 40)
+      return std::nullopt;
+    if (at == 1 && text != "job_not_resumable") return std::nullopt;
+    if (at == 3 && text != "failed") return std::nullopt;
+    if (at == 2) {
+      result.job_id = std::string(text);
+      if (!uuid(result.job_id)) return std::nullopt;
+    }
+  }
+  if (!seen.all()) return std::nullopt;
+  return result;
+}
+#endif
 }  // namespace
 struct LegacyFailedJobOwner::Impl {
   Fd root, native;
@@ -290,7 +325,28 @@ LegacyFailedJobStats LegacyFailedJobOwner::stats() const noexcept {
   return impl_ ? impl_->stats : LegacyFailedJobStats{};
 }
 std::optional<LegacyFailedJobView> LegacyFailedJobOwner::load() noexcept {
+  auto reply = invoke(false);
+  if (!reply) return std::nullopt;
+  auto* view = std::get_if<LegacyFailedJobView>(&*reply);
+  if (!view) return std::nullopt;
+  return std::move(*view);
+}
+#if defined(HEALTHMD_SYNTHETIC_LEGACY_FAILED_RESUME_ROUTER)
+std::optional<LegacyFailedJobResumeRefusal>
+LegacyFailedJobOwner::refuseResume() noexcept {
+  auto reply = invoke(true);
+  if (!reply) return std::nullopt;
+  auto* view = std::get_if<LegacyFailedJobResumeRefusal>(&*reply);
+  if (!view) return std::nullopt;
+  return std::move(*view);
+}
+#endif
+std::optional<LegacyFailedJobOwner::Reply> LegacyFailedJobOwner::invoke(
+    bool resume) noexcept {
   try {
+#if !defined(HEALTHMD_SYNTHETIC_LEGACY_FAILED_RESUME_ROUTER)
+    if (resume) return std::nullopt;
+#endif
     if (!impl_ || impl_->consumed) return std::nullopt;
     impl_->consumed = true;
     ++impl_->stats.dispatches;
@@ -328,7 +384,10 @@ std::optional<LegacyFailedJobView> LegacyFailedJobOwner::load() noexcept {
             0)
       return std::nullopt;
     char arg0[] = "legacy-failed-job-status-bridge";
-    char* argv[] = {arg0, nullptr};
+    // Only this internal enum chooses the extra literal; no JS argv/root/job
+    // selector.
+    char resumeArgument[] = "resume";
+    char* argv[] = {arg0, resume ? resumeArgument : nullptr, nullptr};
     char lang[] = "LANG=C", path[] = "PATH=/usr/bin:/bin";
     char* env[] = {lang, path, nullptr};
     Child child(impl_->stats);
@@ -361,7 +420,16 @@ std::optional<LegacyFailedJobView> LegacyFailedJobOwner::load() noexcept {
         !stderrBytes.empty() ||
         !executable(impl_->native.value, &impl_->executableIdentity, deadline))
       return std::nullopt;
-    return decode(stdoutBytes);
+#if defined(HEALTHMD_SYNTHETIC_LEGACY_FAILED_RESUME_ROUTER)
+    if (resume) {
+      auto view = decodeRefusal(stdoutBytes);
+      if (!view) return std::nullopt;
+      return Reply(std::move(*view));
+    }
+#endif
+    auto view = decode(stdoutBytes);
+    if (!view) return std::nullopt;
+    return Reply(std::move(*view));
   } catch (...) {
     return std::nullopt;
   }

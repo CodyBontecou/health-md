@@ -32,6 +32,41 @@ struct LegacyFailedJobBinding::Impl {
   std::unique_ptr<LegacyFailedJobOwner> owner;
   Impl(v8::Isolate* i, std::unique_ptr<LegacyFailedJobOwner> o)
       : isolate(i), owner(std::move(o)) {}
+#if defined(HEALTHMD_SYNTHETIC_LEGACY_FAILED_RESUME_ROUTER)
+  static void RefuseResume(const v8::FunctionCallbackInfo<v8::Value>& a) {
+    auto* i = a.GetIsolate();
+    if (a.Length() != 0 || !a.Data()->IsExternal()) {
+      fail(i);
+      return;
+    }
+    auto* self = static_cast<Impl*>(a.Data().As<v8::External>()->Value());
+    if (!self || self->isolate != i || !self->owner) {
+      fail(i);
+      return;
+    }
+    try {
+      auto view = self->owner->refuseResume();
+      if (!view) {
+        fail(i);
+        return;
+      }
+      auto c = i->GetCurrentContext();
+      auto result = v8::Object::New(i);
+      if (!field(c, result, "version", v8::Integer::New(i, 1)) ||
+          !stringField(c, result, "outcome", "job_not_resumable") ||
+          !stringField(c, result, "jobId", view->job_id) ||
+          !stringField(c, result, "state", "failed") ||
+          !result->SetIntegrityLevel(c, v8::IntegrityLevel::kFrozen)
+               .FromMaybe(false)) {
+        fail(i);
+        return;
+      }
+      a.GetReturnValue().Set(result);
+    } catch (...) {
+      fail(i);
+    }
+  }
+#endif
   static void Load(const v8::FunctionCallbackInfo<v8::Value>& a) {
     auto* i = a.GetIsolate();
     if (a.Length() != 0 || !a.Data()->IsExternal()) {
@@ -96,6 +131,12 @@ std::unique_ptr<LegacyFailedJobBinding> LegacyFailedJobBinding::install(
                          v8::External::New(i, binding->impl_.get()))
            .ToLocal(&callback) ||
       !field(c, object, "loadFailedV1JobStatus", callback) ||
+#if defined(HEALTHMD_SYNTHETIC_LEGACY_FAILED_RESUME_ROUTER)
+      !v8::Function::New(c, Impl::RefuseResume,
+                         v8::External::New(i, binding->impl_.get()))
+           .ToLocal(&callback) ||
+      !field(c, object, "refuseFailedV1JobResume", callback) ||
+#endif
       !object->SetIntegrityLevel(c, v8::IntegrityLevel::kFrozen)
            .FromMaybe(false) ||
       !field(c, c->Global(), "__healthmdLegacyFailedJobStatus", object))

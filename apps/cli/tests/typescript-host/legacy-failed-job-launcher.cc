@@ -183,11 +183,20 @@ int RunNode(const std::vector<std::string>& application_arguments,
 int main(int argc, char** argv) {
   ProofState state;
   int exitCode = 1;
+  bool resumeInvocation = false;
   try {
-    if (argc == 5 && std::strcmp(argv[1], "--json") == 0 &&
+    const bool statusInvocation =
+        argc == 5 && std::strcmp(argv[1], "--json") == 0 &&
         std::strcmp(argv[2], "status") == 0 &&
         std::strcmp(argv[3], "--job") == 0 &&
-        std::strcmp(argv[4], "22222222-2222-4222-8222-222222222222") == 0) {
+        std::strcmp(argv[4], "22222222-2222-4222-8222-222222222222") == 0;
+#if defined(HEALTHMD_SYNTHETIC_LEGACY_FAILED_RESUME_ROUTER)
+    resumeInvocation =
+        argc == 4 && std::strcmp(argv[1], "--json") == 0 &&
+        std::strcmp(argv[2], "resume") == 0 &&
+        std::strcmp(argv[3], "22222222-2222-4222-8222-222222222222") == 0;
+#endif
+    if (statusInvocation || resumeInvocation) {
       std::vector<std::string> arguments;
       for (int at = 1; at < argc; ++at) arguments.emplace_back(argv[at]);
       exitCode = RunNode(arguments, &state);
@@ -199,7 +208,11 @@ int main(int argc, char** argv) {
   const auto stats = state.binding
                          ? state.binding->stats()
                          : healthmd_conformance::LegacyFailedJobStats{};
-  FILE* proof = std::fopen(healthmd_legacy_failed_status_host_proof, "wx");
+  std::string proofPath = healthmd_legacy_failed_status_host_proof;
+#if defined(HEALTHMD_SYNTHETIC_LEGACY_FAILED_RESUME_ROUTER)
+  proofPath += resumeInvocation ? ".resume" : ".status";
+#endif
+  FILE* proof = std::fopen(proofPath.c_str(), "wx");
   if (!proof) return 1;
   const bool written =
       std::fprintf(proof,

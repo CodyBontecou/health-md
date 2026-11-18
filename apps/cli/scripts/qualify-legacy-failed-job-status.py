@@ -3,8 +3,6 @@
 from pathlib import Path
 import argparse, hashlib, importlib.util, json, os, platform, re, shutil, signal, stat, subprocess, time
 ROOT = Path(__file__).resolve().parents[3]
-B = None
-PRIVATE = None
 FIXTURES = ROOT / 'packages/healthmd-typescript/tests/fixtures'
 h = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
 ID = '22222222-2222-4222-8222-222222222222'
@@ -20,9 +18,14 @@ def metadata(p):
     assert stat.S_ISREG(s.st_mode) and (not stat.S_ISLNK(s.st_mode))
     return {'sha256': h(p), 'bytes': s.st_size, 'mode': stat.S_IMODE(s.st_mode), 'mtime_ns': s.st_mtime_ns}
 
-def main():
-    global B, PRIVATE
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(*, resume_refusal: bool = False):
+    description = __doc__
+    if resume_refusal:
+        description = (
+            'Explicit isolated local ABI prototype. Manual explicit failed-resume/router '
+            'qualification; no CI/defaultdispatch/product signing claim.'
+        )
+    parser = argparse.ArgumentParser(description=description)
     for option in ['output', 'node-prefix', 'libuv-prefix', 'simdjson-prefix']:
         parser.add_argument('--' + option, type=Path, required=True)
     parser.add_argument(
@@ -33,7 +36,6 @@ def main():
     args = parser.parse_args()
     assert (platform.system(), platform.machine()) == ('Darwin', 'arm64') and int(platform.mac_ver()[0].split('.')[0]) >= 26
     B = args.output.resolve()
-    PRIVATE = B
     assert B.is_relative_to(ROOT / '.pi/rn-migration') and B != ROOT / '.pi/rn-migration' and (not B.exists())
     B.mkdir(parents=True, mode=0o700)
     P = B / 'proof'
@@ -78,14 +80,17 @@ def main():
     host = ROOT / 'apps/cli/tests/typescript-host'
     native = B / 'native-source'
     native.mkdir()
-    for name in [
+    native_files = [
         'legacy-failed-job-owner.h',
         'legacy-failed-job-owner.cc',
         'legacy-failed-job-owner-test.cc',
         'legacy-failed-job-binding.h',
         'legacy-failed-job-binding.cc',
-        'legacy-failed-job-launcher.cc'
-    ]:
+        'legacy-failed-job-launcher.cc',
+    ]
+    if resume_refusal:
+        native_files.append('legacy-failed-job-resume-owner-test.cc')
+    for name in native_files:
         shutil.copy2(host / name, native / name)
     example = rust / 'apps/cli/crates/healthmd-cli/examples/legacy-failed-job-status-bridge.rs'
     example.parent.mkdir(exist_ok=True)
@@ -135,6 +140,11 @@ def main():
     assert all((h(path) == digest for (path, digest) in inputs.items()))
     expected = json.loads((FIXTURES / 'legacy-v1-failed-status-rust-v1.json').read_bytes())['case']
     expected_stdout = expected['stdout_utf8'].encode()
+    if resume_refusal:
+        refusal_fixture = FIXTURES / 'legacy-v1-failed-resume-rust-v1.json'
+        assert h(refusal_fixture) == '9a23818c4aabf40d8bc73464b980ec33a13e20d29807b0743c1eb5e34562a723'
+        refusal_expected = json.loads(refusal_fixture.read_bytes())['case']
+        refusal_stdout = refusal_expected['stdout_utf8'].encode()
     (B / 'legacy-failed-job-test-fixture.h').write_text('#pragma once\ninline constexpr char healthmd_legacy_failed_job_record[]=' + json.dumps((FIXTURES / 'legacy-v1-failed-job-record-v1.json').read_text()) + ';\n')
     nodeprefix = args.node_prefix.resolve()
     node = nodeprefix / 'bin/node'
@@ -173,13 +183,15 @@ def main():
             env.pop(name, None)
     env.update(
         PATH=str(node.parent) + ':' + env['PATH'],
-        CARGO_TARGET_DIR=str(B / 'rust-target'),
+        CARGO_TARGET_DIR=str(ROOT / 'apps/cli/target'),
         CARGO_BUILD_JOBS='2',
         CARGO_PROFILE_DEV_DEBUG='0',
         RUSTFLAGS='--cfg healthmd_legacy_job_cli_oracle',
         HEALTHMD_OLD_JOB_CLI_ROOT=str(state),
         HEALTHMD_OLD_JOB_CLI_PROOF=str(proof)
     )
+    if resume_refusal:
+        env['RUSTFLAGS'] += ' --cfg healthmd_legacy_failed_resume_router'
     if args.replay_observed_clock:
         env['RUSTFLAGS'] += ' --cfg healthmd_legacy_job_status_replay_clock'
         env['HEALTHMD_LEGACY_JOB_OBSERVED_CLOCK'] = clock_input['observed_clock_utf8']
@@ -203,10 +215,15 @@ def main():
             'Concurrent admission/cancellation/OSsurfaces'
         ]
     }
+    if resume_refusal:
+        receipt.update(
+            private_router_scope='Fixed legacy-v1 status and actual failed resume refusal ONLY',
+            refusal_fixture_sha256=h(refusal_fixture),
+        )
     save(P / 'receipt.json', receipt)
 
     # Every child is owned, bounded, and recorded before its result is admitted.
-    def run(command, directory, label, timeout=120):
+    def run(command, directory, label, timeout=120, expected_exit=0):
         command = list(map(str, command))
         started = time.monotonic()
         child = subprocess.Popen(
@@ -244,44 +261,89 @@ def main():
         }
         receipt['checks'].append(row)
         save(P / 'receipt.json', receipt)
-        assert child.returncode == 0 and (not timed), 'Retained failure ' + label
+        assert child.returncode == expected_exit and (not timed), 'Retained failure ' + label
         return (out, err, child.pid)
+
+    def directory_metadata():
+        directories = [state, *[path for path in state.rglob('*') if path.is_dir()]]
+        return {
+            str(path.relative_to(state)): {
+                'mode': stat.S_IMODE(path.stat().st_mode),
+                'mtime_ns': path.stat().st_mtime_ns,
+                'ctime_ns': path.stat().st_ctime_ns,
+            }
+            for path in directories
+        }
 
     def fresh(label):
         assert not state.exists()
         state.mkdir(mode=0o700)
+        if resume_refusal:
+            for name in ['jobs', 'corpus-sessions', 'response-spools', 'jobs-v2', 'artifact-spools-v2', 'response-spools-v2']:
+                (state / name).mkdir(mode=0o700)
         job = state / 'jobs' / ID
         job.mkdir(parents=True, mode=0o700)
+        paths = ['identity.json', f'jobs/{ID}/record.json']
+        if resume_refusal:
+            (job / '.lock').write_bytes(b'')
+            (job / '.lock').chmod(0o600)
+            paths.append(f'jobs/{ID}/.lock')
         (state / 'jobs').chmod(0o700)
         shutil.copy2(FIXTURES / 'legacy-v1-native-identity-v1.json', state / 'identity.json')
         (state / 'identity.json').chmod(0o600)
         shutil.copy2(FIXTURES / 'legacy-v1-failed-job-record-v1.json', job / 'record.json')
         (job / 'record.json').chmod(0o600)
-        before = {name: metadata(state / name) for name in ['identity.json', 'jobs/' + ID + '/record.json']}
+        if resume_refusal:
+            save(P / (label + '-directories-before.json'), directory_metadata())
+        before = {name: metadata(state / name) for name in paths}
         save(P / (label + '-before.json'), before)
+        if resume_refusal:
+            save(P / (label + '-tree-before.json'), {
+                str(path.relative_to(state)): metadata(path)
+                for path in state.rglob('*') if path.is_file()
+            })
         return before
 
-    def finish(label, before, pid):
+    def finish(label, before, pid, operation='status'):
+        if resume_refusal:
+            save(P / (label + '-directories-after.json'), directory_metadata())
         after = {name: metadata(state / name) for name in before}
         assert after == before, 'Original bytes/mode/mtime changed'
         save(P / (label + '-after.json'), after)
+        if resume_refusal:
+            after_tree = {
+                str(path.relative_to(state)): metadata(path)
+                for path in state.rglob('*') if path.is_file()
+            }
+            save(P / (label + '-tree-after.json'), after_tree)
+            assert set(after_tree) == set(before), 'No new cancellation/execution/artifact/job files'
+            assert not (state / 'jobs' / ID / 'cancellation-requested').exists()
         credential = [json.loads(x) for x in (proof / (str(pid) + '.jsonl')).read_bytes().splitlines()]
         reads = [json.loads(x) for x in (proof / ('bridge-' + str(pid) + '.jsonl')).read_bytes().splitlines()]
         assert credential == [{'phase': 'open'}, {'phase': 'drop', 'credential_calls': 0}]
-        assert reads == [{'phase': 'job_record_entered'}, {'phase': 'job_record_returned'}]
+        phases = ['job_record_entered', 'job_record_returned'] if operation == 'status' else ['resume_raw_entered', 'resume_raw_returned']
+        assert reads == [{'phase': phases[0]}, {'phase': phases[1]}]
         if args.replay_observed_clock:
             clock_proof = json.loads((proof / ('clock-' + str(pid) + '.json')).read_bytes())
             assert clock_proof['selected_original_native_now'] == clock_input['observed_clock_utf8']
-        receipt['contexts'].append({
-                'label': label,
-                'actual_bridge_pid': pid,
-                'native_job_record_calls': 1,
-                'native_credential_calls': 0,
-                'source_bytes_mode_mtime_preserved': True,
-                'credential_proof_sha256': h(proof / (str(pid) + '.jsonl')),
-                'read_proof_sha256': h(proof / ('bridge-' + str(pid) + '.jsonl'))
-            })
-        save(P / 'receipt.json', receipt)
+        context = {
+            'label': label,
+            'actual_bridge_pid': pid,
+            'native_job_record_calls': int(operation == 'status'),
+            'native_credential_calls': 0,
+            'source_bytes_mode_mtime_preserved': True,
+            'credential_proof_sha256': h(proof / (str(pid) + '.jsonl')),
+            'read_proof_sha256': h(proof / ('bridge-' + str(pid) + '.jsonl')),
+        }
+        if resume_refusal:
+            context.update(
+                native_resume_raw_calls=int(operation == 'resume'),
+                semantic_job_identity_artifact_mutations=0,
+                directory_permission_admission=(
+                    'Incumbent chmod0700 mayupdatectime; loggedseparately, notclaimedabsent'
+                ),
+            )
+        receipt['contexts'].append(context)
         state.rename(P / (label + '-retained-state'))
     spec = importlib.util.spec_from_file_location('verify', ROOT / 'scripts/native/verify.py')
     verify = importlib.util.module_from_spec(spec)
@@ -304,11 +366,11 @@ def main():
                 run([node, package / 'scripts' / generator, '--check'], package, 'check-' + generator)
             run([node, compiler, '-p', package / 'tsconfig.json'], package, 'portable-build')
             env['HEALTHMD_FAILED_STATUS_TEST_DIST'] = str(package / 'dist')
-            run(
-                [node, '--test', package / 'tests/legacy-failed-job-status.test.mjs'],
-                package,
-                'portable-tests'
-            )
+            tests = [package / 'tests/legacy-failed-job-status.test.mjs']
+            if resume_refusal:
+                env['HEALTHMD_FAILED_RESUME_TEST_DIST'] = str(package / 'dist')
+                tests.append(package / 'tests/legacy-failed-job-resume.test.mjs')
+            run([node, '--test', *tests], package, 'portable-tests')
             run(
                 [
                     'rustup',
@@ -332,7 +394,7 @@ def main():
                 600
             )
             bridge = P / 'legacy-failed-job-status-bridge'
-            shutil.copy2(B / 'rust-target/debug/examples/legacy-failed-job-status-bridge', bridge)
+            shutil.copy2(ROOT / 'apps/cli/target/debug/examples/legacy-failed-job-status-bridge', bridge)
             bridge.chmod(0o700)
             receipt['bridge_sha256'] = h(bridge)
             save(P / 'receipt.json', receipt)
@@ -355,6 +417,13 @@ def main():
             }
             assert view['version'] == 1 and view['state'] == 'failed' and all((isinstance(view[k], str) for k in ['committedBytes', 'committedPartitions', 'processedDays']))
             finish('bridge-alone', before, pid)
+            if resume_refusal:
+                before = fresh('bridge-refusal')
+                out, err, pid = run([bridge, 'resume'], P, 'bridge-refusal', 30)
+                assert not err
+                refusal_view = json.loads(out)
+                assert refusal_view == {'version': 1, 'outcome': 'job_not_resumable', 'jobId': ID, 'state': 'failed'}
+                finish('bridge-refusal', before, pid, operation='resume')
 
             def config(directory, installed):
                 include = directory / 'include'
@@ -365,7 +434,7 @@ def main():
                 installed.chmod(0o700)
                 (include / 'legacy-failed-job-config.h').write_text('#pragma once\ninline constexpr char healthmd_legacy_failed_status_package_root[]=' + json.dumps(str(installed)) + ';\ninline constexpr char healthmd_legacy_failed_status_bridge_sha256[]=' + json.dumps(h(bridge)) + ';\n')
                 shutil.copy2(
-                    PRIVATE / 'legacy-failed-job-test-fixture.h',
+                    B / 'legacy-failed-job-test-fixture.h',
                     include / 'legacy-failed-job-test-fixture.h'
                 )
                 return include
@@ -376,6 +445,7 @@ def main():
                 '-Wextra',
                 '-Werror',
                 '-DHEALTHMD_SYNTHETIC_LEGACY_FAILED_STATUS=1',
+                *(['-DHEALTHMD_SYNTHETIC_LEGACY_FAILED_RESUME_ROUTER=1'] if resume_refusal else []),
                 '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1',
                 '-I' + str(native),
                 '-isystem',
@@ -410,6 +480,31 @@ def main():
             )
             assert match
             finish('native-owner', before, int(match[1]))
+            if resume_refusal:
+                refusal_binary = owner / 'resume-owner-proof'
+                run([
+                    *common, '-I' + str(include), native / 'legacy-failed-job-owner.cc',
+                    native / 'legacy-failed-job-resume-owner-test.cc', lib, '-o', refusal_binary,
+                ], ROOT, 'resume-owner-build')
+                before = fresh('native-resume-owner')
+                out, err, _ = run([refusal_binary], ROOT, 'native-resume-owner', 30)
+                assert not err
+                refusal_match = re.fullmatch(
+                    rb'legacy failed resume owner: 9 checks passed; child_pid=([0-9]+); actual Rust resume_raw refusal\n', out,
+                )
+                assert refusal_match
+                finish('native-resume-owner', before, int(refusal_match[1]), operation='resume')
+            def installed_host_proof(directory, operation):
+                name = 'host-proof.json'
+                if resume_refusal:
+                    name += '.' + operation
+                path = directory / name
+                stats = json.loads(path.read_bytes())
+                assert stats['node_initialized'] is True
+                assert stats['dispatches'] == stats['spawned'] == stats['reaped'] == 1
+                assert stats['child_exit'] == 0
+                return path, stats['child_pid']
+
             for trial in [1, 2]:
                 directory = P / ('installed-' + str(trial))
                 (out, err, _) = run(
@@ -418,7 +513,8 @@ def main():
                         ROOT / 'apps/cli/scripts/bundle-legacy-failed-job-status.mjs',
                         package,
                         directory,
-                        compiler
+                        compiler,
+                        *(['--resume-refusal'] if resume_refusal else [])
                     ],
                     ROOT,
                     'bundle-' + str(trial)
@@ -454,16 +550,25 @@ def main():
                 before = fresh('installed-' + str(trial))
                 (out, err, _) = run([binary, '--json', 'status', '--job', ID], ROOT, 'installed-' + str(trial), 30)
                 assert out == expected_stdout and (not err), 'Actual installed stdout differs from immutable RustCLI'
-                stats = json.loads((directory / 'host-proof.json').read_bytes())
-                assert stats['node_initialized'] is True and stats['dispatches'] == stats['spawned'] == stats['reaped'] == 1 and (stats['child_exit'] == 0)
-                finish('installed-' + str(trial), before, stats['child_pid'])
+                status_proof, child_pid = installed_host_proof(directory, 'status')
+                finish('installed-' + str(trial), before, child_pid)
                 receipt['contexts'][-1].update(
                     host_binary_sha256=h(binary),
-                    host_proof_sha256=h(directory / 'host-proof.json'),
+                    host_proof_sha256=h(status_proof),
                     bundle_receipt_sha256=h(directory / 'bundle-receipt.json'),
                     whole_stdout_exact=True
                 )
                 save(P / 'receipt.json', receipt)
+                if resume_refusal:
+                    before = fresh('installed-refusal-' + str(trial))
+                    out, err, _ = run(
+                        [binary, '--json', 'resume', ID], ROOT, 'installed-refusal-' + str(trial), 30, expected_exit=1,
+                    )
+                    assert out == refusal_stdout and not err, 'Actual installed refusal differs from immutable RustCLI'
+                    refusal_proof, child_pid = installed_host_proof(directory, 'resume')
+                    finish('installed-refusal-' + str(trial), before, child_pid, operation='resume')
+                    receipt['contexts'][-1].update(host_proof_sha256=h(refusal_proof), whole_stdout_exact=True, public_exit=1)
+                    save(P / 'receipt.json', receipt)
             assert snapshot(rust) == pinned['rust-source']
             current = snapshot(B / 'package-source')
             assert all((current[name] == digest for (name, digest) in pinned['package-source'].items()))
@@ -475,10 +580,17 @@ def main():
                 status='passed_local_ABI_prototype_ONLY',
                 source_and_input_pins_unchanged=True,
                 portable_generated_outputs='Owned dist only; source files unchanged',
-                native_job_reads=4,
                 native_credential_calls=0,
-                installed_exact_replays=2
             )
+            if resume_refusal:
+                receipt.update(
+                    native_job_record_calls=4,
+                    native_resume_raw_calls=4,
+                    installed_status_exact_replays=2,
+                    installed_refusal_exact_replays=2,
+                )
+            else:
+                receipt.update(native_job_reads=4, installed_exact_replays=2)
             save(P / 'receipt.json', receipt)
     except BaseException as error:
         receipt.update(status='failed_retained', failure=str(error))

@@ -1,0 +1,20 @@
+{
+  "schema": "healthmd.private_failed_v1_job_resume_actual_rust/v1",
+  "source_public_corpus_sha256": "b75134a0cc6cea114eb0e2eaa821ee80b6319fca2e6a16fe601e40d8642cce78",
+  "source_binary_sha256": "d163e8abf1806ee67a529d9b38490b015c2bf4813a6fba52f67bca08c0b3385e",
+  "case": {
+    "case_id": "live-resume",
+    "argv": [
+      "--json",
+      "resume",
+      "22222222-2222-4222-8222-222222222222"
+    ],
+    "stdout_utf8": "{\n  \"command\": \"healthmd resume\",\n  \"error\": \"direct_job_not_resumable\",\n  \"help_command\": \"healthmd resume --help\",\n  \"message\": \"The durable direct job cannot resume from its current state.\",\n  \"next_actions\": [\n    {\n      \"command_template\": \"healthmd status --job <JOB_UUID>\",\n      \"description\": \"Verify the exact durable job ID and current state.\"\n    },\n    {\n      \"command\": \"healthmd resume --help\",\n      \"description\": \"Review accepted arguments and examples.\"\n    }\n  ],\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+    "stderr_utf8": "",
+    "exit": 1,
+    "stdout_sha256": "eb2d43ea876154994ec506c58241b1bbab9973b99ed441341f99f714144d835a",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source_record_sha256": "d1349b64fe504cd00b0cc9385a5411f11c31f42f4786fc275532462290e9b8a8",
+    "actual_native_credential_calls": 0
+  }
+}

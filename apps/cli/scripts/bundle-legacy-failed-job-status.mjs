@@ -8,8 +8,9 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 const repository = fileURLToPath(new URL('../../../', import.meta.url));
 const own = resolve(repository, '.pi/rn-migration');
-const [packageArg, outputArg, compilerArg] = process.argv.slice(2);
-if (!packageArg || !outputArg || !compilerArg || process.argv.length !== 5) throw Error('Private qualifier arguments required');
+const [packageArg, outputArg, compilerArg, profile] = process.argv.slice(2);
+const resumeRouter = profile === "--resume-refusal";
+if (!packageArg || !outputArg || !compilerArg || (profile !== undefined && !resumeRouter) || process.argv.length !== (resumeRouter ? 6 : 5)) throw Error('Private qualifier arguments required');
 const pkg = resolve(packageArg), output = resolve(outputArg), compiler = resolve(compilerArg);
 if (![pkg, output].every(path => path.startsWith(own + sep))) throw Error('Only task-owned paths');
 const sha = value => createHash('sha256').update(value).digest('hex');
@@ -88,7 +89,29 @@ function visit(id) {
   modules.set(id, `modules[${JSON.stringify(id)}]=(()=>{const exports=Object.create(null);function require(name){switch(name){${dependencies}default:throw Error("closed module unavailable");}}\n${source}\nreturn Object.freeze(exports);})();\n`);
 }
 visit('desktop/legacy-failed-job-status.js');
-const bootstrap = '"use strict";\nconst modules=Object.create(null);\n' + [...modules.values()].join('') + `
+if (resumeRouter) visit('desktop/legacy-failed-job-resume.js');
+const routerBootstrap = resumeRouter ? `
+void(async()=>{
+ if(process.versions.node!=="26.13.0")throw Error("private runtime required");
+ const args=JSON.stringify(process.argv.slice(2));
+ const native=globalThis.__healthmdLegacyFailedJobStatus;
+ let result;
+ if(args===JSON.stringify(["--json","status","--job","22222222-2222-4222-8222-222222222222"])){
+   result=await modules["desktop/legacy-failed-job-status.js"].readFailedV1JobStatus(Object.freeze({
+     loadFailedV1JobStatus:()=>native.loadFailedV1JobStatus(),
+   }));
+   if(result.exitCode!==0)throw Error("private status output");
+ }else if(args===JSON.stringify(["--json","resume","22222222-2222-4222-8222-222222222222"])){
+   result=await modules["desktop/legacy-failed-job-resume.js"].refuseFailedV1JobResume(Object.freeze({
+     refuseFailedV1JobResume:()=>native.refuseFailedV1JobResume(),
+   }));
+   if(result.exitCode!==1)throw Error("private refusal output");
+ }else throw Error("private invocation required");
+ if(result.stderr!=="")throw Error("private stderr output");
+ process.stdout.write(result.stdout);process.exitCode=result.exitCode;
+})().catch(()=>{process.stderr.write("healthmd: private failed job status unavailable\\n");process.exitCode=1;});
+` : null;
+const statusBootstrap = '"use strict";\nconst modules=Object.create(null);\n' + [...modules.values()].join('') + `
 void(async()=>{
  if(process.versions.node!=="26.13.0"||JSON.stringify(process.argv.slice(2))!==JSON.stringify(["--json","status","--job","22222222-2222-4222-8222-222222222222"]))throw Error("private invocation required");
  const result=await modules["desktop/legacy-failed-job-status.js"].readFailedV1JobStatus(globalThis.__healthmdLegacyFailedJobStatus);
@@ -96,6 +119,7 @@ void(async()=>{
  process.stdout.write(result.stdout);
 })().catch(()=>{process.stderr.write("healthmd: private failed job status unavailable\\n");process.exitCode=1;});
 `;
+const bootstrap=resumeRouter?('"use strict";\nconst modules=Object.create(null);\n'+[...modules.values()].join('')+routerBootstrap):statusBootstrap;
 function cppString(value) {
   const bytes = Buffer.from(value), lines = [];
   for (let at = 0; at < bytes.length; at += 128)
@@ -109,6 +133,7 @@ writeFileSync(join(output, 'installed-bootstrap.cjs'), bootstrap);
 writeFileSync(join(includes, 'legacy-failed-job-bundle.h'), '#pragma once\ninline constexpr char healthmd_legacy_failed_status_bootstrap[]=\n'+cppString(bootstrap)+';\ninline constexpr char healthmd_legacy_failed_status_host_proof[]=\n'+cppString(join(output,'host-proof.json'))+';\n');
 writeFileSync(join(output, 'bundle-receipt.json'), JSON.stringify({
   scope: 'Local installed Node26.13 ABI prototype only; not production signing',
+  privateResumeRouter: resumeRouter,
   tarball,
   tarballSha256: sha(readFileSync(tarball)),
   installedOperation,
