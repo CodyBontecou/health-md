@@ -537,3 +537,26 @@ val packageForegroundPairRuntimeFixture = tasks.register("packageForegroundPairR
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(packageForegroundPairRuntimeFixture)
 }
+
+// Exact historical provider sleep planner frames are only copied to the isolated test APK.
+val providerSleepFixture = typescriptPackage.file("tests/fixtures/android-frozen-provider-sleep-host-frames-v1.json")
+val providerSleepTestAssets = layout.buildDirectory.dir("generated/provider-sleep-runtime-test-assets")
+android.sourceSets.getByName("androidTest").assets.srcDir(providerSleepTestAssets)
+val packageProviderSleepRuntimeFixture = tasks.register("packageProviderSleepRuntimeFixture") {
+    inputs.file(providerSleepFixture)
+    outputs.dir(providerSleepTestAssets)
+    doLast {
+        val bytes = providerSleepFixture.asFile.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        check(bytes.size == 19329 && digest == "e06ebe4508bdbaf4d4d30bcee5a6d207b12dd7a56cb22b681673056771da0e76") {
+            "Immutable historical provider sleep planner frames changed"
+        }
+        val target = providerSleepTestAssets.get().file("android-frozen-provider-sleep-host-frames-v1.json").asFile
+        target.parentFile.mkdirs()
+        target.writeBytes(bytes)
+    }
+}
+tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
+    dependsOn(packageProviderSleepRuntimeFixture)
+}

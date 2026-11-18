@@ -216,6 +216,30 @@ public final class HealthMdDailyShadowHostRuntimeTest {
         }
     }
 
+    @Test public void packagedHermesMatchesHistoricalProviderSleepWithSessionBounds() throws Exception {
+        isolatedContext();
+        Context tests = InstrumentationRegistry.getInstrumentation().getContext();
+        byte[] fixture;
+        try (InputStream input = tests.getAssets().open("android-frozen-provider-sleep-host-frames-v1.json");
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[4096];
+            for (int count; (count = input.read(chunk)) != -1;) {
+                assertTrue("bounded historical sleep corpus", output.size() + count <= 65536);
+                output.write(chunk, 0, count);
+            }
+            fixture = output.toByteArray();
+        }
+        assertEquals(19329, fixture.length);
+        assertEquals("e06ebe4508bdbaf4d4d30bcee5a6d207b12dd7a56cb22b681673056771da0e76", sha256(fixture));
+        JSONObject capture = new JSONObject(new String(fixture, StandardCharsets.UTF_8));
+        assertEquals("healthmd.migration_android_historical_provider_sleep_host_frames", capture.getString("schema"));
+        assertEquals(1, capture.getInt("schema_version"));
+        assertEquals("health_connect", capture.getString("provider"));
+        assertEquals("2026-03-15", capture.getString("owner_date"));
+        assertPlanScenario(capture, "render_configuration_utf8", "render_batches_utf8", "artifact_plan_utf8",
+                4, "local.historical.provider.sleep", "android_frozen_v4_daily_overwrite_shadow");
+    }
+
     /** New API scope: authorize this method's ten synthetic scenarios separately from local4. */
     @Test public void packagedHermesApiLaneMatchesFrozenNativeCandidateFixtures() throws Exception {
         isolatedContext();
@@ -1092,7 +1116,8 @@ public final class HealthMdDailyShadowHostRuntimeTest {
     private static void assertPlanScenario(JSONObject input, String configurationKey, String batchesKey,
             String planKey, int expectedCount, String inputClass, String operation) throws Exception {
         assertTrue("fixed operation and provenance", (operation.equals("android_frozen_v4_daily_overwrite_shadow")
-                && (inputClass.equals("local.untimed.context") || inputClass.equals("local.foreground.two-day.steps")))
+                && (inputClass.equals("local.untimed.context") || inputClass.equals("local.foreground.two-day.steps")
+                    || inputClass.equals("local.historical.provider.sleep")))
                 || (operation.equals("android_frozen_v4_daily_overwrite_shadow")
                 && inputClass.equals("local.step.detail")) || (operation.equals("android_frozen_v4_daily_overwrite_shadow")
                 && inputClass.equals("local.grouped.detail")) || (operation.equals("android_frozen_v4_daily_overwrite_shadow")

@@ -514,6 +514,167 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         assertEquals(oraclePlanJson(native), oraclePlanJson(rust))
     }
 
+    @Test fun historicalProviderSleepUsesPackagedNodeAndRetainsExactOutcomes(): Unit = runBlocking {
+        assumeTrue("Explicit historical provider-sleep candidate diagnostic only",
+            System.getenv("HEALTHMD_COMPARE_HISTORICAL_PROVIDER_SLEEP") == "1")
+        val root = qualifiedFourFormatRoot()
+        val run = requireNotNull(System.getenv("HEALTHMD_HISTORICAL_PROVIDER_SLEEP_COMPARE_RUN"))
+        require(run.matches(Regex("[a-z0-9][a-z0-9-]{0,31}"))) { "Invalid synthetic comparison run ID" }
+        val parent = root.resolve(".pi/rn-migration/M2/foreground-provider-sleep-portable-next/stage/raw-runs")
+        Files.createDirectories(parent)
+        val output = Files.createDirectory(parent.resolve(run))
+        val frozen = Files.readAllBytes(root.resolve(
+            "packages/healthmd-typescript/tests/fixtures/android-frozen-provider-sleep-native-capture-v1.json"))
+        assertEquals(5211, frozen.size)
+        assertEquals("637ea5a3abf20a57275374bde0cb8306a82ac9a3d540a1ff4915bef9973a4917", sha256Hex(frozen))
+        val fixture = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(frozen)).jsonObject
+        val input = fixture.getValue("inputs").jsonObject
+        val expected = Json.parseToJsonElement(fixture.text("artifact_plan_utf8")).jsonObject
+        val data = Json.decodeFromString(HealthData.serializer(), input.text("capture_utf8"))
+        val context = AndroidCaptureContext(ZoneId.of(input.text("calendar_time_zone")),
+            SleepDayAttribution.valueOf(input.text("sleep_day_attribution")))
+        val settings = Json.decodeFromString(ExportSettings.serializer(), input.text("settings_utf8")).copy(
+            executionSleepCaptureContext = context,
+            executionSleepCaptureAuthorityIsFrozen = true,
+        )
+        val request = FrozenDailyAggregateExportRequest.capture(
+            data, settings, AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow,
+            DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id")),
+        )
+        val projected = request.forFreshForegroundShadow()
+        assertSame(data, projected.data)
+        assertEquals("UTC", context.zoneId.id)
+        assertEquals(SleepDayAttribution.NIGHT_BEGINS, context.sleepDayAttribution)
+        assertNull(request.captureContext?.exportProfileID)
+        assertEquals(context.copy(exportProfileID = "android-frozen-v4"), projected.captureContext)
+        assertFalse(settings.shouldFetchGranularData())
+        assertEquals(data.sleep.totalDuration, data.sleep.inBedTime)
+        assertTrue(data.sleep.stages.isEmpty())
+        val session = data.sleep.sessions.single()
+        val start = requireNotNull(data.sleep.sessionStart)
+        val end = requireNotNull(data.sleep.sessionEnd)
+        assertEquals(start, session.startTime)
+        assertEquals(end, session.endTime)
+        assertEquals(input.text("source_start"), start.toInstant(ZoneOffset.UTC).toString())
+        assertEquals(input.text("source_end"), end.toInstant(ZoneOffset.UTC).toString())
+        writeCapture(output.resolve("calendar-facts.json"), buildJsonObject {
+            put("owner_date", data.date.toString())
+            put("zone", context.zoneId.id)
+            put("attribution", context.sleepDayAttribution.name)
+            put("session_start_utc", start.toInstant(ZoneOffset.UTC).toString())
+            put("session_end_utc", end.toInstant(ZoneOffset.UTC).toString())
+            put("in_bed_milliseconds", data.sleep.inBedTime.inWholeMilliseconds)
+            put("retained_session_count", data.sleep.sessions.size)
+            put("stage_detail_count", data.sleep.stages.size)
+        }.toString())
+
+        val core = HealthMdCoreService()
+        val native = TypeScriptDailyShadowTestSupport.nativePlanner().plan(request)
+        writeCapture(output.resolve("kotlin-plan.json"), oraclePlanJson(native).toString())
+        val rust = HealthMdRustDailyAggregatePlanner(coreService = core).plan(request).plan
+        writeCapture(output.resolve("rust-plan.json"), oraclePlanJson(rust).toString())
+        TypeScriptDailyShadowTestSupport.assertPlan(expected, native)
+        TypeScriptDailyShadowTestSupport.assertPlan(expected, rust)
+        assertTrue(ExportArtifactPlanComparator().compare(native, rust).matches)
+
+        val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+        val attempts = mutableListOf<JsonObject>()
+        val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+        var registryReads = 0
+        var candidatePlan: ExportArtifactPlan? = null
+        val candidate = NativeTypeScriptDailyShadowPlanner(
+            TypeScriptDailyShadowRegistryProvider { received ->
+                assertSame(projected, received)
+                registryReads++
+                core.getMetricRegistry(received.profile.coreProfile, received.profile.contractVersions.registry)
+            },
+            TypeScriptDailyShadowHostFactory {
+                val host = TypeScriptDailyShadowProcessHost(root).also(hosts::add)
+                object : TypeScriptDailyShadowHostClient by host {
+                    override fun execute(controlJSON: String, chunkBase64: String): String {
+                        attempts += buildJsonObject {
+                            put("control_utf8", controlJSON)
+                            put("chunk_base64", chunkBase64)
+                        }
+                        return host.execute(controlJSON, chunkBase64)
+                    }
+                }
+            },
+        )
+        val observer = ComparingTypeScriptDailyShadowObserver(
+            candidate = { received -> candidate.plan(received).also { candidatePlan = it } },
+            evidenceSink = TypeScriptDailyShadowEvidenceSink { evidence += it },
+        )
+        try {
+            observer.observe(projected, native)
+            writeCapture(output.resolve("transport-attempts.json"), JsonArray(attempts).toString())
+            candidatePlan?.let { writeCapture(output.resolve("candidate-plan.json"), oraclePlanJson(it).toString()) }
+            val host = hosts.singleOrNull()
+            writeCapture(output.resolve("candidate-evidence.json"), buildJsonObject {
+                put("registry_reads", registryReads)
+                put("hosts_opened", hosts.size)
+                host?.let {
+                    put("close_calls", it.closeCalls)
+                    put("cancel_calls", it.cancelCalls)
+                    put("diagnostic_bytes", it.diagnosticBytes)
+                    it.lastFailure?.let { (stage, code) ->
+                        put("host_stage", stage)
+                        put("host_code", code)
+                    }
+                }
+                put("evidence", JsonArray(evidence.map { result ->
+                    buildJsonObject {
+                        when (result) {
+                            is TypeScriptDailyShadowEvidence.Compared -> {
+                                put("status", "compared")
+                                put("matches", result.comparison.matches)
+                                put("dimensions", JsonArray(result.comparison.dimensions.map { JsonPrimitive(it.name) }))
+                            }
+                            is TypeScriptDailyShadowEvidence.Failed -> {
+                                put("status", "failed")
+                                put("reason", result.reason.name)
+                            }
+                            is TypeScriptDailyShadowEvidence.Skipped -> {
+                                put("status", "skipped")
+                                put("reason", result.reason.name)
+                            }
+                        }
+                    }
+                }))
+            }.toString())
+            if (host != null) {
+                val semantic = ByteArrayOutputStream()
+                for ((offset, bytes) in host.semanticReads) {
+                    assertEquals(semantic.size(), offset)
+                    semantic.write(bytes)
+                }
+                writeCapture(output.resolve("accepted-frames.json"), buildJsonObject {
+                    put("uploads", JsonArray(host.uploads.map { (kind, bytes) ->
+                        buildJsonObject {
+                            put("kind", kind)
+                            put("input_utf8", TypeScriptDailyShadowTestSupport.strictUtf8(bytes))
+                        }
+                    }))
+                    put("semantic_result_utf8", TypeScriptDailyShadowTestSupport.strictUtf8(semantic.toByteArray()))
+                }.toString())
+            }
+
+            val comparison = evidence.singleOrNull() as? TypeScriptDailyShadowEvidence.Compared
+            assertTrue("Historical provider sleep parity pending. See retained synthetic outcomes.",
+                comparison?.comparison?.matches == true)
+            TypeScriptDailyShadowTestSupport.assertPlan(expected, requireNotNull(candidatePlan))
+            assertEquals(1, registryReads)
+            assertEquals(listOf("semantic_configuration", "semantic_batch", "render_configuration", "render_batch"),
+                hosts.single().uploads.map { it.first })
+            assertEquals(1, hosts.single().closeCalls)
+            assertEquals(0, hosts.single().cancelCalls)
+            assertEquals(0L, hosts.single().diagnosticBytes)
+            assertFalse(hosts.single().isProcessAlive)
+        } finally {
+            for (host in hosts) if (host.isProcessAlive) host.close()
+        }
+    }
+
     private fun qualifiedFourFormatRoot(): Path {
         assumeTrue("Explicit synthetic four-format writer characterization only",
             System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_FOUR_FORMAT") == "1")
