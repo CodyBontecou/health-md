@@ -81,3 +81,12 @@ test('coarse Android SDK sleep summaries produce exact semantic bytes and four o
   assert.equal(JSON.parse(item.artifact_plan_utf8).items.length, 4);
   await assertCapturedControlCase(hostFactory().createControl, item);
 });
+
+test('Android SDK workout summaries produce exact semantic bytes and four ordered artifacts', async () => {
+  const raw = readFileSync(new URL('./fixtures/android-frozen-workout-summary-native-capture-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(raw).digest('hex'), '5ab63924947bb21c35616f97c68b70273a84552f572b2bfe5697997057b82ba2');
+  const item = JSON.parse(raw);
+  assert.equal(item.capture_count, 1);
+  assert.equal(JSON.parse(item.artifact_plan_utf8).items.length, 4);
+  await assertCapturedControlCase(hostFactory().createControl, item);
+});

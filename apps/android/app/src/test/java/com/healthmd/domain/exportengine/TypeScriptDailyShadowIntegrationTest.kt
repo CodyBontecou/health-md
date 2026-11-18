@@ -206,10 +206,21 @@ class TypeScriptDailyShadowIntegrationTest {
 
     @Test
     fun nativeCoarseSleepUsesOwnSemanticBytesAndMatchesAllFourArtifacts() = runTest {
+        assertSdkSummaryFixture("android-frozen-coarse-sleep-native-capture-v1.json", 14352,
+            "036dd01c92b36bdf6370e1ab6b02ae5a73fe3444d75872314901bac984baced4")
+    }
+
+    @Test
+    fun nativeWorkoutSummaryUsesOwnSemanticBytesAndMatchesAllFourArtifacts() = runTest {
+        assertSdkSummaryFixture("android-frozen-workout-summary-native-capture-v1.json", 16280,
+            "5ab63924947bb21c35616f97c68b70273a84552f572b2bfe5697997057b82ba2")
+    }
+
+    private suspend fun assertSdkSummaryFixture(name: String, bytes: Int, digest: String) {
         val root = TypeScriptDailyShadowTestSupport.root()
-        val raw = Files.readAllBytes(root.resolve("packages/healthmd-typescript/tests/fixtures/android-frozen-coarse-sleep-native-capture-v1.json"))
-        assertEquals(14352, raw.size)
-        assertEquals("036dd01c92b36bdf6370e1ab6b02ae5a73fe3444d75872314901bac984baced4", sha256Hex(raw))
+        val raw = Files.readAllBytes(root.resolve("packages/healthmd-typescript/tests/fixtures/" + name))
+        assertEquals(bytes, raw.size)
+        assertEquals(digest, sha256Hex(raw))
         val case = TypeScriptDailyShadowCapturedCase(
             Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(raw)).jsonObject)
         val request = case.request()
