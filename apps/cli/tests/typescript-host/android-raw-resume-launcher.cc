@@ -40,7 +40,16 @@ extern char** environ;
 
 namespace {
 using Clock = std::chrono::steady_clock;
+#if defined(HEALTHMD_SYNTHETIC_INTERRUPTED_RESUME_ROUTER)
+#if HEALTHMD_SYNTHETIC_INTERRUPTED_RESUME_ROUTER != 1
+#error "Private interrupted router requires an enabled selector"
+#endif
+constexpr char kOracle[] = "healthmd-android-raw-interrupted-resume-owner";
+constexpr char kJob[] = "01234567-89ab-4cde-8012-3456789abcee";
+#else
 constexpr char kOracle[] = "healthmd-android-raw-resume-oracle";
+constexpr char kJob[] = "01234567-89ab-4cde-8012-3456789abcdf";
+#endif
 constexpr char kUnavailable[] = "healthmd: private Android raw resume unavailable\n";
 constexpr char kScriptLabel[] = "healthmd-private-android-raw-resume.cjs";
 constexpr char kArtifactSha256[] =
@@ -48,7 +57,7 @@ constexpr char kArtifactSha256[] =
 constexpr std::size_t kArtifactBytes = 1242;
 constexpr off_t kMaxExecutableBytes = 256 * 1024 * 1024;
 constexpr std::array kArguments{
-    "--json", "resume", "01234567-89ab-4cde-8012-3456789abcdf", "--timeout",
+    "--json", "resume", kJob, "--timeout",
     "5", "--wake-timeout", "0", "--format", "json"};
 static_assert(sizeof(healthmd_android_raw_resume_oracle_sha256) == 65);
 static_assert(healthmd_android_raw_resume_package_root[0] == '/');
@@ -130,6 +139,12 @@ struct Proof {
   pid_t child_pid = -1;
   std::array<char, kArtifactBytes> artifact{};
   std::size_t staged_bytes = 0;
+#if defined(HEALTHMD_SYNTHETIC_INTERRUPTED_RESUME_ROUTER)
+  unsigned pause_reads = 0;
+  unsigned resume_calls = 0;
+  std::size_t pause_frame_bytes = 0;
+  bool abandoned = false;
+#endif
 };
 
 class Child {
@@ -207,6 +222,9 @@ bool ReadOutput(Fd& reader, char* output, std::size_t limit, std::size_t& size) 
   return true;
 }
 
+#if defined(HEALTHMD_SYNTHETIC_INTERRUPTED_RESUME_ROUTER)
+#include "android-raw-interrupted-resume-host.inc"
+#else
 bool CaptureOracle(Proof& proof) {
   const auto deadline = Clock::now() + std::chrono::seconds(15);
   struct sigaction signal_policy{};
@@ -327,6 +345,8 @@ bool InstallPort(v8::Local<v8::Context> context, Proof& proof) {
              port, static_cast<v8::PropertyAttribute>(v8::ReadOnly | v8::DontDelete)).FromMaybe(false);
 }
 
+#endif
+
 bool Accepted(v8::Local<v8::Context> context) {
   auto* isolate = v8::Isolate::GetCurrent();
   v8::Local<v8::Value> descriptor;
@@ -366,6 +386,9 @@ struct RuntimeLifetime {
 };
 
 int RunNode(Proof& proof) {
+#if defined(HEALTHMD_SYNTHETIC_INTERRUPTED_RESUME_ROUTER)
+  InterruptedOracle interrupted(proof);
+#endif
   std::vector<char> executable(4096);
   std::size_t size = executable.size();
   if (uv_exepath(executable.data(), &size) != 0 || !SanitizeRuntimeEnvironment()) return 1;
@@ -410,7 +433,11 @@ int RunNode(Proof& proof) {
     explicit_exit = true;
     node::Stop(env);
   });
+#if defined(HEALTHMD_SYNTHETIC_INTERRUPTED_RESUME_ROUTER)
+  if (!InstallPort(context, interrupted)) return 1;
+#else
   if (!InstallPort(context, proof)) return 1;
+#endif
 
   proof.node_initialized = true;
   int exit = 1;
@@ -463,10 +490,19 @@ bool WriteProof(const Proof& proof, bool release_authorized) {
       output,
       "{\"node_initialized\":%s,\"typescript_accepted\":%s,\"dispatches\":%u,"
       "\"spawned\":%u,\"reaped\":%u,\"child_exit\":%d,\"child_pid\":%d,"
-      "\"node_exit\":%d,\"staged_bytes\":%zu,\"release_authorized\":%s}\n",
+      "\"node_exit\":%d,\"staged_bytes\":%zu,\"release_authorized\":%s"
+#if defined(HEALTHMD_SYNTHETIC_INTERRUPTED_RESUME_ROUTER)
+      ",\"pause_reads\":%u,\"resume_calls\":%u,\"pause_frame_bytes\":%zu,\"abandoned\":%s"
+#endif
+      "}\n",
       proof.node_initialized ? "true" : "false", proof.typescript_accepted ? "true" : "false",
       proof.dispatches, proof.spawned, proof.reaped, proof.child_exit, proof.child_pid,
-      proof.node_exit, proof.staged_bytes, release_authorized ? "true" : "false") >= 0 &&
+      proof.node_exit, proof.staged_bytes, release_authorized ? "true" : "false"
+#if defined(HEALTHMD_SYNTHETIC_INTERRUPTED_RESUME_ROUTER)
+      , proof.pause_reads, proof.resume_calls, proof.pause_frame_bytes,
+      proof.abandoned ? "true" : "false"
+#endif
+      ) >= 0 &&
       std::fflush(output) == 0 && ::fsync(fd) == 0;
   const bool closed = std::fclose(output) == 0;
   return written && closed;
@@ -500,7 +536,14 @@ int main(int argc, char** argv) {
       if (!quiet.Restore() || !out_flushed || !err_flushed) return Unavailable();
     }
     const bool release = proof.node_exit == 0 && proof.typescript_accepted &&
-                         !proof.denied && proof.dispatches == 1 && proof.spawned == 1 &&
+                         !proof.denied && proof.spawned == 1 &&
+#if defined(HEALTHMD_SYNTHETIC_INTERRUPTED_RESUME_ROUTER)
+                         proof.dispatches == 2 && proof.pause_reads == 1 &&
+                         proof.resume_calls == 1 && proof.pause_frame_bytes == kPauseFrameBytes &&
+                         !proof.abandoned &&
+#else
+                         proof.dispatches == 1 &&
+#endif
                          proof.reaped == 1 && proof.child_exit == 0 &&
                          proof.staged_bytes == kArtifactBytes;
     if (!WriteProof(proof, release) || !release) return Unavailable();
