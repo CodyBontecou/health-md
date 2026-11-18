@@ -15,6 +15,7 @@ import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.ExportArtifactWriteMode
 import com.healthmd.domain.exportengine.LocalDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.LocalDailyAggregatePlanningResult
+import com.healthmd.domain.exportengine.NativeTypeScriptDailyShadowPlanner
 import com.healthmd.domain.exportengine.ProductionDailyAggregateNativePlanBuilder
 import com.healthmd.domain.exportengine.ShadowExportDiagnosticSink
 import com.healthmd.domain.exportengine.NativeWeightEntryShadow
@@ -226,12 +227,19 @@ class DirectGeneratedFilesProducer private constructor(
         val configuration = localWriteShadow ?: return
         val context = settings.executionSleepCaptureContext ?: return
         val detail = settings.exportDetailSelection()
+        val summaryOnly = !settings.includeGranularData && !detail.any &&
+            !detail.sleepSessionList && !detail.analyticalExpansion
+        val supportedDetail = summaryOnly || configuration.localWriteMode == DirectLocalShadowWriteMode.APPEND &&
+            NativeTypeScriptDailyShadowPlanner.admitsLegacyStepSampleDetail(
+                data, settings.selectedExportFormats, detail, settings.includeGranularData, context.zoneId.id,
+                settings.metricSelection.isEnabled("steps"),
+            )
         if (!singleRequestedDay || settings.writeMode != configuration.localWriteMode.settingsWriteMode || settings.exportMode != ExportMode.COMPATIBILITY ||
             settings.executionEnginePin != null || settings.executionEngineAuthorityIsFrozen ||
             settings.formatCustomization.compatibilitySchemaProfile != CompatibilitySchemaProfile.IOS_V4_FROZEN ||
             context.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || context.exportProfileID != "android-frozen-v4" ||
-            settings.dailyNoteInjection.enabled || settings.individualTracking.globalEnabled || settings.includeGranularData ||
-            detail.any || detail.sleepSessionList || detail.analyticalExpansion || settings.selectedExportFormats.isEmpty() ||
+            settings.dailyNoteInjection.enabled || settings.individualTracking.globalEnabled || !supportedDetail ||
+            settings.selectedExportFormats.isEmpty() ||
             settings.selectedExportFormats.size > 4 || aggregates.size != settings.selectedExportFormats.size ||
             aggregates.any { it.writeMode != configuration.localWriteMode.protocolMode(it.format) || it.scopedNotePolicy != null }) return
         currentCoroutineContext().ensureActive()

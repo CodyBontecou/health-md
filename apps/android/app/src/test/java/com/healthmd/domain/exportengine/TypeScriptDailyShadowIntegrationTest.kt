@@ -433,7 +433,8 @@ class TypeScriptDailyShadowIntegrationTest {
         assertFalse(host.isProcessAlive)
         assertEquals(0L, host.diagnosticBytes)
 
-        if (request.detail.any) {
+        if (request.detail.any && !(request.formats == listOf(ExportFormat.JSON) &&
+                case.id == "steps-granular")) {
             val failure = runCatching { candidate.planAppend(request) }.exceptionOrNull() as TypeScriptDailyShadowException
             assertEquals(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED, failure.reason)
             assertEquals(1, registryReads)

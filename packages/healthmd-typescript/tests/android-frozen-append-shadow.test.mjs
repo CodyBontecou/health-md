@@ -50,6 +50,29 @@ test('append framed control computes own semantics and exact two-by-four Rust pl
 test('append restricted static bundle computes own semantics and exact two-by-four Rust plans', async () => {
   for (const item of fixture.cases) await assertCapturedControlCase(restrictedControlFactory(), item, operation);
 });
+test('single detailed step APPEND preserves the incumbent JSON and uses its own Rust plan identity', async () => {
+  const raw = readFileSync(new URL('./fixtures/android-frozen-step-detail-append-capture-v1.json', import.meta.url));
+  const source = readFileSync(new URL('./fixtures/android-frozen-step-detail-native-capture-v1.json', import.meta.url));
+  const digest = input => createHash('sha256').update(input).digest('hex');
+  assert.equal(digest(raw), 'c5ea61a2b2a0e36c68f560e99fa4ada871bdcd48f5c2847129ad026271b11812');
+  const detailed = JSON.parse(raw);
+  assert.equal(digest(source), detailed.source_sha256);
+  assert.equal(detailed.cases.length, 1);
+  const item = detailed.cases[0], donor = JSON.parse(source).cases.find(row => row.id === item.id);
+  assert.equal(item.render_configuration_utf8, donor.render_configuration_utf8.replace('"write_mode":"overwrite"',
+    '"write_mode":"append"'));
+  for (const key of ['capture_utf8', 'semantic_configuration_utf8', 'semantic_batches_utf8',
+    'semantic_result_utf8', 'render_batches_utf8']) assert.deepEqual(item[key], donor[key]);
+  const [expected] = JSON.parse(item.artifact_plan_utf8).items;
+  const [previous] = JSON.parse(donor.artifact_plan_utf8).items;
+  assert.equal(expected.write_mode, 'append');
+  assert.notEqual(expected.artifact_id, previous.artifact_id);
+  for (const key of ['relative_path', 'media_type', 'byte_count', 'sha256', 'content_base64']) {
+    assert.equal(expected[key], previous[key]);
+  }
+  await assertCapturedControlCase(createDailyShadowControl, item, operation);
+  await assertCapturedControlCase(restrictedControlFactory(), item, operation);
+});
 test('closed append mode admission rejects mismatched local modes and leaves accepted semantic frontier retryable', async () => {
   const item = fixture.cases[0];
   for (const [selectedOperation, invalidMode, acceptedMode] of [

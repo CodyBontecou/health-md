@@ -323,17 +323,31 @@ class NativeTypeScriptDailyShadowPlanner(
             if (request.detail.analyticalExpansion) return false
             val zone = request.captureContext?.zoneId?.id
             if (zone == "Europe/Berlin") return admitsBerlinSleepDetail(request)
+            val data = request.data
+            if (request.formats != groupedDetailFormats) return admitsLegacyStepSampleDetail(
+                data, request.formats, request.detail, request.includeGranularData, zone,
+                request.metricSelection.isEnabled("steps"),
+            )
             if (zone != "UTC" || !request.includeGranularData || !request.detail.isUniformDetailed ||
                 request.detail.sleepSessionList) return false
+            return data.workouts.isNotEmpty() || data.sleep.stages.isNotEmpty() ||
+                data.heart.samples.isNotEmpty() ||
+                data.heart.hrvSamples.isNotEmpty() || data.vitals.bloodOxygenSamples.isNotEmpty() ||
+                data.vitals.bloodGlucoseSamples.isNotEmpty() || data.vitals.respiratoryRateSamples.isNotEmpty()
+        }
 
-            val data = request.data
-            if (request.formats == groupedDetailFormats) {
-                return data.workouts.isNotEmpty() || data.sleep.stages.isNotEmpty() ||
-                    data.heart.samples.isNotEmpty() ||
-                    data.heart.hrvSamples.isNotEmpty() || data.vitals.bloodOxygenSamples.isNotEmpty() ||
-                    data.vitals.bloodGlucoseSamples.isNotEmpty() || data.vitals.respiratoryRateSamples.isNotEmpty()
-            }
-            if (request.formats != listOf(ExportFormat.JSON) || !request.metricSelection.isEnabled("steps")) return false
+        /** One plain step sample in the historical UTC JSON presentation. */
+        internal fun admitsLegacyStepSampleDetail(
+            data: HealthData,
+            formats: Collection<ExportFormat>,
+            detail: ExportDetailSelection,
+            includeGranularData: Boolean,
+            timeZone: String?,
+            includesSteps: Boolean,
+        ): Boolean {
+            if (timeZone != "UTC" || !includeGranularData || !detail.isUniformDetailed ||
+                detail.sleepSessionList || detail.analyticalExpansion ||
+                formats.singleOrNull() != ExportFormat.JSON || !includesSteps) return false
             val steps = data.activity.steps ?: return false
             val sample = data.activity.stepSamples.singleOrNull() ?: return false
             if (steps < 0 || sample.value < 0 || sample.value != sample.value.toInt().toDouble() ||
@@ -357,8 +371,14 @@ class NativeTypeScriptDailyShadowPlanner(
 
         private fun admit(request: FrozenDailyAggregateExportRequest, operation: ShadowOperation) {
             val context = request.captureContext
-            val supportedDetail = if (operation == ShadowOperation.OVERWRITE) admitsLocalOverwriteDetail(request)
-                else isSummaryOnly(request)
+            val supportedDetail = when (operation) {
+                ShadowOperation.OVERWRITE -> admitsLocalOverwriteDetail(request)
+                ShadowOperation.APPEND -> isSummaryOnly(request) || admitsLegacyStepSampleDetail(
+                    request.data, request.formats, request.detail, request.includeGranularData, context?.zoneId?.id,
+                    request.metricSelection.isEnabled("steps"),
+                )
+                else -> isSummaryOnly(request)
+            }
             if (request.profile != AndroidExportProfile.android_frozen_v4 || request.suppliedPin != null || context == null ||
                 context.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || context.exportProfileID != request.profile.publicProfileId ||
                 !supportedDetail ||
