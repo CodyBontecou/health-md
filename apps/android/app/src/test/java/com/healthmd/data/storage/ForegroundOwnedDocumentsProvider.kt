@@ -36,12 +36,19 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
 
     override fun onCreate(): Boolean = true
 
-    fun seed(fourFormats: Boolean = false) {
+    fun seed(fourFormats: Boolean = false, secondDay: Boolean = false) {
         check(!seeded)
+        require(!secondDay || fourFormats)
         if (fourFormats) {
             outputs[MARKDOWN_ID] = Output("2026-03-15.md", "text/markdown", File(directory, "markdown.bin"))
             outputs[BASES_ID] = Output("2026-03-15-bases.md", "text/markdown", File(directory, "bases.bin"))
             outputs[CSV_ID] = Output("2026-03-15.csv", "text/csv", File(directory, "csv.bin"))
+        }
+        if (secondDay) {
+            outputs["owned-next-markdown"] = Output("2026-03-16.md", "text/markdown", File(directory, "next-markdown.bin"))
+            outputs["owned-next-bases"] = Output("2026-03-16-bases.md", "text/markdown", File(directory, "next-bases.bin"))
+            outputs["owned-next-json"] = Output("2026-03-16.json", "application/json", File(directory, "next-json.bin"))
+            outputs["owned-next-csv"] = Output("2026-03-16.csv", "text/csv", File(directory, "next-csv.bin"))
         }
         outputs.values.forEach { it.file.writeBytes(OLD_TARGET) }
         sentinel.writeBytes(SENTINEL)
@@ -175,7 +182,10 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         val OLD_TARGET: ByteArray get() = ("old-synthetic-body-".repeat(256) + "\n").encodeToByteArray()
         val SENTINEL: ByteArray get() = "unrelated synthetic document must stay unchanged\n".encodeToByteArray()
 
-        fun create(fourFormats: Boolean = false): ContentProviderController<ForegroundOwnedDocumentsProvider> =
+        fun create(
+            fourFormats: Boolean = false,
+            secondDay: Boolean = false,
+        ): ContentProviderController<ForegroundOwnedDocumentsProvider> =
             Robolectric.buildContentProvider(ForegroundOwnedDocumentsProvider::class.java).create(ProviderInfo().apply {
                 val app = ApplicationProvider.getApplicationContext<Context>()
                 packageName = app.packageName
@@ -186,7 +196,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                 grantUriPermissions = true
                 readPermission = "android.permission.MANAGE_DOCUMENTS"
                 writePermission = "android.permission.MANAGE_DOCUMENTS"
-            }).also { it.get().seed(fourFormats) }
+            }).also { it.get().seed(fourFormats, secondDay) }
     }
 }
 

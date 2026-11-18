@@ -219,6 +219,105 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         assertEquals(incumbent, observed)
     }
 
+    @Test fun captureSecondForegroundDayThroughNativeAndRustOracle(): Unit = runBlocking {
+        assumeTrue("Explicit second-day native fixture acquisition only",
+            System.getenv("HEALTHMD_CAPTURE_FOREGROUND_SECOND_DAY") == "1")
+        val root = qualifiedFourFormatRoot()
+        val runId = requireNotNull(System.getenv("HEALTHMD_FOREGROUND_SECOND_DAY_RUN"))
+        require(runId.matches(Regex("[a-z0-9][a-z0-9-]{0,31}"))) { "Invalid synthetic run ID" }
+        val runs = root.resolve(".pi/rn-migration/M2/foreground-two-success-next/stage/native-runs")
+        Files.createDirectories(runs)
+        val output = Files.createDirectory(runs.resolve(runId))
+        val sample = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-only" }
+        val context = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val settings = sample.settings().copy(executionSleepCaptureContext = context)
+        val data = secondSuccessfulForegroundCapture()
+        val request = FrozenDailyAggregateExportRequest.capture(data, settings,
+            AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow,
+            DailyAggregateExportIds("migration-foreground-2026-03-16-request", "migration-foreground-2026-03-16-session"))
+        val inputs = buildJsonObject {
+            put("capture_utf8", Json.encodeToString(HealthData.serializer(), data))
+            put("settings_utf8", Json.encodeToString(ExportSettings.serializer(), settings))
+            put("calendar_time_zone", context.zoneId.id)
+            put("sleep_day_attribution", context.sleepDayAttribution.name)
+        }
+        writeCapture(output.resolve("inputs.json"), inputs.toString())
+        val kotlin = TypeScriptDailyShadowTestSupport.nativePlanner().plan(request)
+        writeCapture(output.resolve("kotlin-plan.json"), oraclePlanJson(kotlin).toString())
+        val rust = HealthMdRustDailyAggregatePlanner().plan(request).plan
+        writeCapture(output.resolve("rust-plan.json"), oraclePlanJson(rust).toString())
+
+        assertTrue(ExportArtifactPlanComparator().compare(kotlin, rust).matches)
+        assertEquals(oraclePlanJson(kotlin), oraclePlanJson(rust))
+        assertEquals(request.formats.map(request::relativePath), kotlin.items.map { it.relativePath })
+        assertEquals(4, kotlin.items.size)
+    }
+
+    @Test fun twoSuccessfulForegroundDaysPreserveAllEightNativeOverwrites(): Unit = runBlocking {
+        assumeTrue("Explicit verified second-day fixture only",
+            System.getenv("HEALTHMD_VERIFY_FOREGROUND_SECOND_DAY") == "1")
+        val root = qualifiedFourFormatRoot()
+        val first = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-only" }
+        val second = readSecondForegroundDay(root)
+        assertEquals(first.data().date.plusDays(1), second.data.date)
+        assertEquals(first.settings(), second.settings)
+        val core = HealthMdCoreService()
+        val incumbent = fourFormatWriterCase(root, core, first, FourFormatWriterMode.INCUMBENT, following = second)
+        val offered = fourFormatWriterCase(root, core, first, FourFormatWriterMode.FOREGROUND, following = second)
+        assertEquals(incumbent, offered)
+    }
+
+    private data class SecondForegroundDay(
+        val data: HealthData,
+        val settings: ExportSettings,
+        val ids: DailyAggregateExportIds,
+        val plan: JsonObject,
+    )
+
+    private fun secondSuccessfulForegroundCapture() =
+        HealthData(LocalDate.of(2026, 3, 16), activity = ActivityData(steps = 2345))
+
+    private fun readSecondForegroundDay(root: Path): SecondForegroundDay {
+        val bytes = Files.readAllBytes(root.resolve(
+            "packages/healthmd-typescript/tests/fixtures/android-frozen-local-second-day-native-capture-v1.json"))
+        assertEquals("cab724f7751572970810b613ab47ab76fe33cbb6b4cefbef8c1125ca5ce6640e", sha256Hex(bytes))
+        val source = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject
+        assertEquals("healthmd.migration_android_local_second_day", source.text("schema"))
+        val inputs = source.getValue("inputs").jsonObject
+        assertEquals("UTC", inputs.text("calendar_time_zone"))
+        assertEquals("NIGHT_BEGINS", inputs.text("sleep_day_attribution"))
+        val data = Json.decodeFromString(HealthData.serializer(), inputs.text("capture_utf8"))
+        assertEquals(secondSuccessfulForegroundCapture(), data)
+        val settings = Json.decodeFromString(ExportSettings.serializer(), inputs.text("settings_utf8")).copy(
+            executionSleepCaptureContext = AndroidCaptureContext(
+                ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS, AndroidExportProfile.android_frozen_v4.publicProfileId),
+            executionSleepCaptureAuthorityIsFrozen = true,
+        )
+        val plan = source.getValue("plan").jsonObject
+        return SecondForegroundDay(data, settings,
+            DailyAggregateExportIds(plan.text("request_id"), plan.text("session_id")), plan)
+    }
+
+    private fun oraclePlanJson(plan: ExportArtifactPlan): JsonObject = buildJsonObject {
+        put("schema", plan.schema)
+        put("artifact_plan_version", plan.artifactPlanVersion.toLong())
+        put("request_id", plan.requestId)
+        put("session_id", plan.sessionId)
+        put("profile", plan.profile.name)
+        put("total_byte_count", plan.totalByteCount.toLong())
+        put("items", JsonArray(plan.items.map { item ->
+            buildJsonObject {
+                put("artifact_id", item.artifactId)
+                put("relative_path", item.relativePath)
+                put("media_type", item.mediaType)
+                put("write_mode", item.writeMode.name)
+                put("byte_count", item.byteCount.toLong())
+                put("sha256", item.sha256)
+                put("content_base64", Base64.getEncoder().encodeToString(item.content))
+            }
+        }))
+    }
+
     private fun qualifiedFourFormatRoot(): Path {
         assumeTrue("Explicit synthetic four-format writer characterization only",
             System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_FOUR_FORMAT") == "1")
@@ -251,14 +350,22 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         sample: TypeScriptDailyShadowCapturedCase,
         mode: FourFormatWriterMode,
         emptyFollowingDay: LocalDate? = null,
+        following: SecondForegroundDay? = null,
     ): List<String> {
+        require(emptyFollowingDay == null || following == null)
         val data = sample.data()
-        val dates = listOfNotNull(data.date, emptyFollowingDay)
+        val dates = if (following != null) ExportOrchestrator.dateRange(data.date, following.data.date)
+            else listOfNotNull(data.date, emptyFollowingDay)
         val expected = sample.plan()
-        val items = expected.getValue("items").jsonArray.map { it.jsonObject }
+        val expectedPlans = listOfNotNull(expected, following?.plan)
+        val items = expectedPlans.flatMap { plan -> plan.getValue("items").jsonArray.map { it.jsonObject } }
         val paths = items.map { it.text("relative_path") }
-        assertEquals(listOf("health/2026-03-15.md", "health/2026-03-15-bases.md",
-            "health/2026-03-15.json", "health/2026-03-15.csv"), paths)
+        val successfulDates = listOfNotNull(data.date, following?.data?.date)
+        assertEquals(successfulDates.flatMap { day ->
+            listOf("health/$day.md", "health/$day-bases.md", "health/$day.json", "health/$day.csv")
+        }, paths)
+        val ids = listOfNotNull(sample.ids(), following?.ids).iterator()
+        assertEquals(items.size, items.map { it.text("artifact_id") }.toSet().size)
         // This steps-only journey cannot enter exercise-route consent.
         val capturedSettings = sample.settings()
         val settings = capturedSettings.copy(
@@ -273,13 +380,13 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         assertFalse(settings.executionEngineAuthorityIsFrozen)
         assertNull(settings.executionEnginePin)
 
-        val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true)
+        val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true, secondDay = following != null)
         val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
         try {
             val provider = controller.get()
             val beforeIds = provider.outputIdsByPath()
             assertEquals(paths.toSet(), beforeIds.keys)
-            assertEquals(4, beforeIds.values.toSet().size)
+            assertEquals(paths.size, beforeIds.values.toSet().size)
             val beforeBytes = provider.outputBytesByPath()
             for (item in items) {
                 val seed = beforeBytes.getValue(item.text("relative_path"))
@@ -306,7 +413,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                 assertFalse(arg<Boolean>(2))
                 assertEquals("UTC", arg<ZoneId>(3).id)
                 assertFalse(arg<ExportDetailSelection>(6).any)
-                listOfNotNull(data, emptyFollowingDay?.let { HealthData(it) })
+                listOfNotNull(data, emptyFollowingDay?.let { HealthData(it) }, following?.data)
             }
             val preferences = mockk<SettingsRepository>()
             coEvery { preferences.getExportFolderUri() } returns ForegroundOwnedDocumentsProvider.TREE_URI
@@ -341,7 +448,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                     rustCaptures += request.captureContext
                     rustBuilder.plan(request).also { rustPlans += it.plan }
                 },
-                idSource = DailyAggregateExportIdSource { sample.ids() },
+                idSource = DailyAggregateExportIdSource { ids.next() },
                 typeScriptShadowObserver = observer,
             )
             val repository = ExportRepositoryImpl(FileExportManager(ApplicationProvider.getApplicationContext()),
@@ -350,7 +457,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                     planner.plan(day, operationSettings).also { selection ->
                         val planned = selection as LocalDailyAggregatePlanningResult.Planned
                         assertEquals(ExportEngineMode.shadow, planned.mode)
-                        assertSame(nativePlans.single(), planned.plan)
+                        assertSame(nativePlans.last(), planned.plan)
                     }
                 })
             val orchestrator = ExportOrchestrator(health, repository)
@@ -363,7 +470,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
 
             assertEquals(emptyFollowingDay == null, result.isFullSuccess)
             assertEquals(emptyFollowingDay != null, result.isPartialSuccess)
-            assertEquals(1, result.successCount)
+            assertEquals(successfulDates.size, result.successCount)
             assertEquals(dates.size, result.totalCount)
             assertEquals(ExportTarget.DEVICE_FOLDER, result.target)
             assertEquals(listOfNotNull(emptyFollowingDay?.let { FailedDateDetail(it, ExportFailureReason.NO_HEALTH_DATA) }),
@@ -374,22 +481,27 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             assertEquals(1, captures)
             coVerify(exactly = 1) { health.resolveCaptureContext(any(), any()) }
             coVerify(exactly = 0) { health.fetchHealthData(any()) }
-            coVerify(exactly = 1) { preferences.getExportFolderUri() }
+            coVerify(exactly = successfulDates.size) { preferences.getExportFolderUri() }
             val orderedOutputIds = paths.map { beforeIds.getValue(it) }
             assertEquals(dates.mapIndexed { index, date ->
                 FourFormatWriterProgress(index + 1, dates.size, date.toString(),
-                    if (index == 0) emptyList() else orderedOutputIds)
+                    orderedOutputIds.take(index * 4))
             }, progress)
-            assertEquals(freshCapture, nativeCaptures.single())
-            assertEquals(freshCapture, rustCaptures.single())
-            TypeScriptDailyShadowTestSupport.assertPlan(expected, nativePlans.single())
-            TypeScriptDailyShadowTestSupport.assertPlan(expected, rustPlans.single())
-            assertTrue(ExportArtifactPlanComparator().compare(nativePlans.single(), rustPlans.single()).matches)
+            assertEquals(List(successfulDates.size) { freshCapture }, nativeCaptures)
+            assertEquals(List(successfulDates.size) { freshCapture }, rustCaptures)
+            assertFalse(ids.hasNext())
+            assertEquals(expectedPlans.size, nativePlans.size)
+            assertEquals(expectedPlans.size, rustPlans.size)
+            for (index in expectedPlans.indices) {
+                TypeScriptDailyShadowTestSupport.assertPlan(expectedPlans[index], nativePlans[index])
+                TypeScriptDailyShadowTestSupport.assertPlan(expectedPlans[index], rustPlans[index])
+                assertTrue(ExportArtifactPlanComparator().compare(nativePlans[index], rustPlans[index]).matches)
+            }
 
             val afterBytes = provider.outputBytesByPath()
             assertEquals(beforeIds, provider.outputIdsByPath())
             assertEquals(orderedOutputIds, provider.outputDocumentIds)
-            assertEquals(List(4) { "wt" }, provider.outputModes)
+            assertEquals(List(paths.size) { "wt" }, provider.outputModes)
             for (item in items) {
                 val actual = afterBytes.getValue(item.text("relative_path"))
                 assertArrayEquals(Base64.getDecoder().decode(item.text("content_base64")), actual)
@@ -397,7 +509,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                 assertEquals(item.text("sha256"), sha256Hex(actual))
             }
             assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, provider.sentinelBytes())
-            if (mode == FourFormatWriterMode.FOREGROUND && emptyFollowingDay == null) {
+            if (mode == FourFormatWriterMode.FOREGROUND && dates.size == 1) {
                 assertEquals(1, candidateCreations)
                 val request = candidateRequests.single()
                 assertEquals(data, request.data)
