@@ -1,15 +1,26 @@
 package com.healthmd.data.storage
 
 import android.app.Application
+import android.content.Context
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.request.ReadRecordsRequest
+import androidx.health.connect.client.response.ReadRecordsResponse
 import androidx.test.core.app.ApplicationProvider
 import com.healthmd.core.CoreMetricRegistryProfile
 import com.healthmd.core.CoreMetricRegistrySnapshot
 import com.healthmd.core.HealthMdCoreService
+import com.healthmd.data.health.HealthConnectDataProvider
+import com.healthmd.data.health.HealthConnectManager
+import com.healthmd.data.health.HealthProviderRegistry
+import com.healthmd.data.health.HealthRepositoryImpl
 import com.healthmd.data.export.*
 import com.healthmd.domain.exportengine.*
 import com.healthmd.domain.model.*
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
+import com.healthmd.domain.repository.forCaptureOperation
 import com.healthmd.rawexport.withInteractiveRouteConsent
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -21,6 +32,7 @@ import java.nio.file.Path
 import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.Base64
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.*
@@ -405,6 +417,101 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                 put("content_base64", Base64.getEncoder().encodeToString(item.content))
             }
         }))
+    }
+
+    @Test fun captureHistoricalProviderSleepSummaryThroughNativeAndRustOracle(): Unit = runBlocking {
+        assumeTrue("Explicit historical sleep provider fixture acquisition only",
+            System.getenv("HEALTHMD_CAPTURE_HISTORICAL_PROVIDER_SLEEP") == "1")
+        val root = qualifiedFourFormatRoot()
+        val run = requireNotNull(System.getenv("HEALTHMD_HISTORICAL_PROVIDER_SLEEP_RUN"))
+        require(run.matches(Regex("[a-z0-9][a-z0-9-]{0,31}"))) { "Invalid synthetic run ID" }
+        val parent = root.resolve(".pi/rn-migration/M2/foreground-coarse-sleep-next/stage/raw-runs")
+        Files.createDirectories(parent)
+        val output = Files.createDirectory(parent.resolve(run))
+
+        val bytes = Files.readAllBytes(root.resolve(
+            "packages/healthmd-typescript/tests/fixtures/android-frozen-coarse-sleep-native-capture-v1.json"))
+        assertEquals(14352, bytes.size)
+        assertEquals("036dd01c92b36bdf6370e1ab6b02ae5a73fe3444d75872314901bac984baced4", sha256Hex(bytes))
+        val coarse = TypeScriptDailyShadowCapturedCase(
+            Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject)
+        val archive = coarse.data()
+        val day = archive.date
+        val zone = ZoneId.of("UTC")
+        val start = day.atTime(22, 0).toInstant(ZoneOffset.UTC)
+        val deepEnd = start.plusSeconds(5400)
+        val remEnd = deepEnd.plusSeconds(7200)
+        val end = remEnd.plusSeconds(14400)
+        val record = SleepSessionRecord(
+            startTime = start,
+            startZoneOffset = ZoneOffset.UTC,
+            endTime = end,
+            endZoneOffset = ZoneOffset.UTC,
+            metadata = Metadata.manualEntry(clientRecordId = "synthetic-v4-sleep-summary"),
+            stages = listOf(
+                SleepSessionRecord.Stage(start, deepEnd, SleepSessionRecord.STAGE_TYPE_DEEP),
+                SleepSessionRecord.Stage(deepEnd, remEnd, SleepSessionRecord.STAGE_TYPE_REM),
+                SleepSessionRecord.Stage(remEnd, end, SleepSessionRecord.STAGE_TYPE_LIGHT),
+            ),
+        )
+        val client = mockk<HealthConnectClient>()
+        coEvery { client.readRecords(any<ReadRecordsRequest<SleepSessionRecord>>()) } returns
+            ReadRecordsResponse(listOf(record), null)
+        val manager = HealthConnectManager(mockk<Context>(relaxed = true), client)
+        val preferences = mockk<SettingsRepository>()
+        coEvery { preferences.getSelectedHealthProviderId() } returns "health_connect"
+        coEvery { preferences.getSleepDayAttribution() } returns SleepDayAttribution.NIGHT_BEGINS
+        val repository = HealthRepositoryImpl(HealthProviderRegistry(HealthConnectDataProvider(manager)), preferences)
+        val context = repository.resolveCaptureContext(zone)
+        assertEquals(AndroidCaptureContext(zone, SleepDayAttribution.NIGHT_BEGINS), context)
+        val settings = coarse.settings().copy(
+            dataTypes = DataTypeSelection().deselectAll().copy(sleep = true),
+            executionSleepCaptureContext = context,
+        )
+        val selection = settings.effectiveDataTypeSelection()
+        val data = repository.forCaptureOperation(settings).fetchHealthDataRange(
+            dates = listOf(day),
+            dataTypes = selection,
+            includeGranularData = settings.shouldFetchGranularData(),
+            zoneId = context.zoneId,
+            sleepDayAttributionOverride = context.explicitSleepDayAttributionOverride,
+            detail = settings.captureDetailSelection(),
+        ).single().filtered(selection).filtered(settings.metricSelection, context)
+        coVerify(exactly = 1) { client.readRecords(any<ReadRecordsRequest<SleepSessionRecord>>()) }
+
+        val sleep = data.sleep
+        assertEquals(archive.sleep.totalDuration, sleep.totalDuration)
+        assertEquals(archive.sleep.deepSleep, sleep.deepSleep)
+        assertEquals(archive.sleep.remSleep, sleep.remSleep)
+        assertEquals(archive.sleep.lightSleep, sleep.lightSleep)
+        assertEquals(sleep.totalDuration, sleep.inBedTime)
+        assertEquals(day.atTime(22, 0), sleep.sessionStart)
+        assertEquals(day.plusDays(1).atTime(5, 30), sleep.sessionEnd)
+        assertTrue(sleep.stages.isEmpty())
+        assertEquals(1, sleep.sessions.size)
+        assertFalse(archive == data)
+        val request = FrozenDailyAggregateExportRequest.capture(
+            data, settings, AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow,
+            DailyAggregateExportIds("migration-historical-provider-sleep-request", "migration-historical-provider-sleep-session"),
+        )
+        val input = buildJsonObject {
+            put("capture_utf8", Json.encodeToString(HealthData.serializer(), data))
+            put("settings_utf8", Json.encodeToString(ExportSettings.serializer(), settings))
+            put("calendar_time_zone", context.zoneId.id)
+            put("sleep_day_attribution", context.sleepDayAttribution.name)
+            put("source_start", start.toString())
+            put("source_end", end.toString())
+        }
+        writeCapture(output.resolve("inputs.json"), input.toString())
+        val native = TypeScriptDailyShadowTestSupport.nativePlanner().plan(request)
+        writeCapture(output.resolve("kotlin-plan.json"), oraclePlanJson(native).toString())
+        val rust = HealthMdRustDailyAggregatePlanner().plan(request).plan
+        writeCapture(output.resolve("rust-plan.json"), oraclePlanJson(rust).toString())
+
+        assertEquals(4, native.items.size)
+        assertEquals(request.formats.map(request::relativePath), native.items.map { it.relativePath })
+        assertTrue(ExportArtifactPlanComparator().compare(native, rust).matches)
+        assertEquals(oraclePlanJson(native), oraclePlanJson(rust))
     }
 
     private fun qualifiedFourFormatRoot(): Path {
