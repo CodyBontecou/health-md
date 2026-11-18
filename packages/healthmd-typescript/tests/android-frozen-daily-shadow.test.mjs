@@ -10,6 +10,9 @@ const fixture = JSON.parse(bytes);
 const weekBytes = readFileSync(new URL('./fixtures/android-frozen-iso-week-native-capture-v1.json', import.meta.url));
 assert.equal(createHash('sha256').update(weekBytes).digest('hex'), '41b3a3263a0bf2a747cd35d4c3011a9159cb940b3138b293cf9d8d836831c67d');
 const weekFixture = JSON.parse(weekBytes);
+const metadataBytes = readFileSync(new URL('./fixtures/android-frozen-metadata-disabled-native-capture-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(metadataBytes).digest('hex'), 'c0a003b5bb43b252d22b308966e89d19944dad146ebc6a884693f47b96cc54f7');
+const metadataFixture = JSON.parse(metadataBytes);
 const input = text => Buffer.from(text);
 async function semantic(session, item) {
   await session.acceptSemanticConfiguration(input(item.semantic_configuration_utf8));
@@ -30,7 +33,7 @@ async function readAll(read, descriptor) {
 }
 
 test('combined TS-owned semantics -> four exact ordered artifacts from unchanged Kotlin captures', async () => {
-  for (const item of [...fixture.cases, ...weekFixture.cases]) {
+  for (const item of [...fixture.cases, ...weekFixture.cases, ...metadataFixture.cases]) {
     const host = createShadowTestPorts();
     const session = createAndroidFrozenDailyShadowSession(host.ports);
     try {
@@ -65,6 +68,33 @@ test('combined TS-owned semantics -> four exact ordered artifacts from unchanged
     await assert.rejects(session.semanticResultDescriptor(), { code: 'host_disposed' });
     await host.dispose();
   }
+});
+
+test('disabled metadata removes only Markdown frontmatter from the frozen four-format capture', () => {
+  const original = fixture.cases.find(item => item.id === 'steps-only');
+  assert.equal(metadataFixture.source_sha256, createHash('sha256').update(bytes).digest('hex'));
+  assert.equal(metadataFixture.registry_sha256, fixture.registry_sha256);
+  assert.deepEqual(metadataFixture.cases.map(item => item.id), ['steps-metadata-disabled']);
+  const [withoutMetadata] = metadataFixture.cases;
+  for (const key of ['capture_utf8', 'semantic_configuration_utf8', 'semantic_batches_utf8', 'semantic_result_utf8', 'render_batches_utf8']) {
+    assert.deepEqual(withoutMetadata[key], original[key]);
+  }
+  assert.deepEqual(JSON.parse(withoutMetadata.settings_utf8), {
+    ...JSON.parse(original.settings_utf8), includeMetadata: false,
+  });
+  assert.equal(withoutMetadata.render_configuration_utf8,
+    original.render_configuration_utf8.replace('"include_metadata":true', '"include_metadata":false'));
+  const [markdown, ...unchanged] = JSON.parse(original.artifact_plan_utf8).items;
+  const [newMarkdown, ...remaining] = JSON.parse(withoutMetadata.artifact_plan_utf8).items;
+  assert.deepEqual(remaining, unchanged);
+  assert.equal(newMarkdown.relative_path, markdown.relative_path);
+  assert.equal(newMarkdown.media_type, markdown.media_type);
+  assert.equal(newMarkdown.write_mode, markdown.write_mode);
+  assert.notEqual(newMarkdown.artifact_id, markdown.artifact_id);
+  const body = Buffer.from(markdown.content_base64, 'base64').toString('utf8');
+  const frontmatter = /^---\n[\s\S]*?\n---\n\n/.exec(body);
+  assert.ok(frontmatter, 'The donor Markdown must have frontmatter');
+  assert.equal(Buffer.from(newMarkdown.content_base64, 'base64').toString('utf8'), body.slice(frontmatter[0].length));
 });
 
 test('ISO week setting keeps all frozen artifact bodies and changes ordered output paths and identities', () => {

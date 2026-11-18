@@ -46,6 +46,17 @@ class PlannerHermesBoundaryTest {
         )
     }
 
+    @Test fun nativePlannerOmitsMarkdownMetadataWithFrozenCapture() = runBlocking {
+        verifyFrozenCapture(
+            fixtureName = "android-frozen-metadata-disabled-native-capture-v1.json",
+            fixtureSize = 9124,
+            fixtureSha = "c0a003b5bb43b252d22b308966e89d19944dad146ebc6a884693f47b96cc54f7",
+            fixtureCase = "steps-metadata-disabled",
+            folderStructure = "",
+            includeMetadata = false,
+        )
+    }
+
     @Test fun qualifiedBuildObservesOnlyTheFrozenForegroundDay() = runBlocking {
         val context = isolatedContext()
         val corpus = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
@@ -121,7 +132,7 @@ class PlannerHermesBoundaryTest {
         )
 
     private suspend fun verifyFrozenCapture(fixtureName: String, fixtureSize: Int, fixtureSha: String,
-        fixtureCase: String, folderStructure: String) {
+        fixtureCase: String, folderStructure: String, includeMetadata: Boolean = true) {
         val context = isolatedContext()
         val corpus = readCorpus(context, fixtureName, fixtureSize, fixtureSha)
         val sample = corpus.getValue("cases").jsonArray.single {
@@ -136,6 +147,7 @@ class PlannerHermesBoundaryTest {
         assertEquals("UTC", semanticConfig.text("calendar_time_zone"))
         val settings = frozenSettings(sample)
         assertEquals(folderStructure, settings.folderStructure)
+        assertEquals(includeMetadata, settings.includeMetadata)
         val ids = DailyAggregateExportIds(
             Json.parseToJsonElement(sample.text("render_configuration_utf8")).jsonObject.text("request_id"),
             semanticConfig.text("session_id"),
