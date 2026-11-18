@@ -71,4 +71,7 @@ async function execute(request) {
   }
 }
 return Object.freeze({execute});`);
+  const planEntry = readFileSync(join(packageRoot, 'scripts/apple-v8-steps-plan-host-entry.js'), 'utf8');
+  writeBundle('apple-v8-steps-json-plan-host.js', 'HealthMdAppleV8StepsJsonPlanHost',
+    ['operations/apple-v8-steps-json-plan.js'], '\nreturn ' + planEntry);
 } finally { rmSync(scratch, { recursive: true, force: true }); }

@@ -5,6 +5,8 @@ for (const [source, destination] of [
   ['../tests/fixtures/registry-oracle-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/registry-oracle-v1.json'],
   ['../dist/apple-v8-daily-json-host.js', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-daily-json-host.js'],
   ['../tests/fixtures/apple-v8-daily-json-shadow-oracle-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-daily-json-shadow-oracle-v1.json'],
+  ['../dist/apple-v8-steps-json-plan-host.js', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-steps-json-plan-host.js'],
+  ['../tests/fixtures/apple-v8-steps-json-plan-oracle-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-steps-json-plan-oracle-v1.json'],
 ]) {
   const bytes = readFileSync(new URL(source, import.meta.url));
   const target = new URL(destination, packageRoot);
