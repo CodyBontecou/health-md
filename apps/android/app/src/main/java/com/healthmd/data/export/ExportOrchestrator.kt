@@ -2,6 +2,8 @@ package com.healthmd.data.export
 
 import com.healthmd.data.health.isLikelyHealthConnectRateLimit
 import com.healthmd.domain.model.*
+import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
+import com.healthmd.domain.exportengine.AndroidExportProfile
 import com.healthmd.domain.exportengine.QualifiedForegroundTypeScriptShadow
 import com.healthmd.domain.repository.DurableScheduledFolderOperationStart
 import com.healthmd.domain.repository.ExportRepository
@@ -149,6 +151,10 @@ class ExportOrchestrator(
             }
         }
 
+        val foregroundShadow = totalDays in 1..2 && durableFolderOperationId == null &&
+            operationSettings.exportTarget == ExportTarget.DEVICE_FOLDER &&
+            coroutineContext.allowsInteractiveRouteConsent() && QualifiedForegroundTypeScriptShadow.isQualifiedBuild()
+
         for (chunk in dates.chunked(chunkSize(settings))) {
             try {
                 coroutineContext.ensureActive()
@@ -233,6 +239,10 @@ class ExportOrchestrator(
                 continue
             }
 
+            val observeForegroundDays = foregroundShadow && (totalDays == 1 ||
+                (totalDays == 2 && effectiveSelection.activity &&
+                    admitsForegroundStepPair(chunk, healthDataByDate, operationSettings, captureContext)))
+
             for ((index, date) in chunk.withIndex()) {
                 try {
                     coroutineContext.ensureActive()
@@ -253,9 +263,7 @@ class ExportOrchestrator(
                 }
 
                 val success = if (durableFolderOperationId == null) {
-                    if (totalDays == 1 && operationSettings.exportTarget == ExportTarget.DEVICE_FOLDER &&
-                        coroutineContext.allowsInteractiveRouteConsent() &&
-                        QualifiedForegroundTypeScriptShadow.isQualifiedBuild()) {
+                    if (observeForegroundDays) {
                         QualifiedForegroundTypeScriptShadow.withOwnerDay(date) {
                             exportRepository.exportHealthData(filteredData, operationSettings)
                         }
@@ -287,6 +295,42 @@ class ExportOrchestrator(
                 failedDateDetails = failedDateDetails,
             ),
         )
+    }
+
+    private fun admitsForegroundStepPair(
+        dates: List<LocalDate>,
+        capturedByDate: Map<LocalDate, HealthData>,
+        settings: ExportSettings,
+        context: AndroidCaptureContext,
+    ): Boolean {
+        if (dates.size != 2 || dates[1].toEpochDay() - dates[0].toEpochDay() != 1L) return false
+        if (context.zoneId.id != "UTC" || context.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
+            (context.exportProfileID != null && context.exportProfileID != AndroidExportProfile.android_frozen_v4.publicProfileId)) {
+            return false
+        }
+        if (settings.executionEnginePin != null || settings.executionEngineAuthorityIsFrozen ||
+            settings.executionProviderCaptureAuthority != null || settings.executionProviderCaptureAuthorityIsFrozen ||
+            !AndroidDailyAggregateExportPlanner.supportsNonLegacy(settings)) {
+            return false
+        }
+        if (settings.selectedExportFormats != setOf(
+                ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV) ||
+            !settings.includeMetadata || !settings.groupByCategory || settings.formatCustomization != FormatCustomization() ||
+            settings.subfolder != "health" || settings.folderOrganization != FolderOrganization.FLAT ||
+            settings.folderStructure.isNotEmpty() || settings.filenameFormat != ExportSettings.DEFAULT_FILENAME_FORMAT ||
+            settings.includeGranularData || settings.captureDetailSelection() != ExportDetailSelection() ||
+            settings.metricSelection.effectiveNativeDetailMetricIds.isNotEmpty() ||
+            !settings.metricSelection.isEnabled("steps")) {
+            return false
+        }
+        // Require the existing range response to contain pure steps on both dates. Activity and
+        // steps are selected, so native filtering preserves that shape. Keep filtering in the
+        // native day loop and let the per-day observer validate the frozen request again.
+        return dates.all { date ->
+            val captured = capturedByDate[date] ?: return@all false
+            val steps = captured.activity.steps ?: return@all false
+            steps >= 0 && captured == HealthData(date, activity = ActivityData(steps = steps))
+        }
     }
 
     suspend fun previewDates(

@@ -263,8 +263,10 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         assertEquals(first.settings(), second.settings)
         val core = HealthMdCoreService()
         val incumbent = fourFormatWriterCase(root, core, first, FourFormatWriterMode.INCUMBENT, following = second)
-        val offered = fourFormatWriterCase(root, core, first, FourFormatWriterMode.FOREGROUND, following = second)
-        assertEquals(incumbent, offered)
+        val observed = fourFormatWriterCase(root, core, first, FourFormatWriterMode.FOREGROUND, following = second)
+        val unmarked = fourFormatWriterCase(root, core, first, FourFormatWriterMode.UNMARKED, following = second)
+        assertEquals(incumbent, observed)
+        assertEquals(incumbent, unmarked)
     }
 
     private data class SecondForegroundDay(
@@ -340,6 +342,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
 
     private data class ForegroundWriteCheckpoint(
         val outputModes: List<String>,
+        val outputDocumentIds: List<String>,
         val outputBytes: Map<String, ByteArray>,
         val sentinelBytes: ByteArray,
     )
@@ -432,8 +435,10 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                 candidate = {
                     candidateCreations++
                     DailyAggregateTypeScriptCandidatePlanner { request ->
-                        checkpoints += ForegroundWriteCheckpoint(provider.outputModes.toList(),
-                            provider.outputBytesByPath(), provider.sentinelBytes())
+                        checkpoints += ForegroundWriteCheckpoint(
+                            provider.outputModes.toList(), provider.outputDocumentIds.toList(),
+                            provider.outputBytesByPath(), provider.sentinelBytes(),
+                        )
                         candidateRequests += request
                         candidate.plan(request).also { candidatePlans += it }
                     }
@@ -509,29 +514,47 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                 assertEquals(item.text("sha256"), sha256Hex(actual))
             }
             assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, provider.sentinelBytes())
-            if (mode == FourFormatWriterMode.FOREGROUND && dates.size == 1) {
-                assertEquals(1, candidateCreations)
-                val request = candidateRequests.single()
-                assertEquals(data, request.data)
-                assertEquals(sample.ids(), request.ids)
-                assertEquals(settings.includeMetadata, request.includeMetadata)
-                assertEquals(freshCapture.copy(exportProfileID = "android-frozen-v4"), request.captureContext)
-                assertEquals(paths, request.formats.map(request::relativePath))
-                val beforeWrite = checkpoints.single()
-                assertTrue(beforeWrite.outputModes.isEmpty())
-                assertEquals(beforeBytes.keys, beforeWrite.outputBytes.keys)
-                for (path in paths) {
-                    assertArrayEquals(beforeBytes.getValue(path), beforeWrite.outputBytes.getValue(path))
+            if (mode == FourFormatWriterMode.FOREGROUND && emptyFollowingDay == null) {
+                val expectedData = listOfNotNull(data, following?.data)
+                val expectedIds = listOfNotNull(sample.ids(), following?.ids)
+                assertEquals(expectedData.size, candidateCreations)
+                assertEquals(expectedData.size, registryCalls)
+                assertEquals(expectedData.size, candidatePlans.size)
+                assertEquals(expectedData.size, checkpoints.size)
+                assertEquals(expectedData.size, evidence.size)
+                assertEquals(expectedData.size, hosts.size)
+                assertEquals(expectedData, candidateRequests.map { it.data })
+                assertEquals(expectedIds, candidateRequests.map { it.ids })
+                for (index in expectedData.indices) {
+                    val request = candidateRequests[index]
+                    val ownerPaths = paths.drop(index * 4).take(4)
+                    assertEquals(settings.includeMetadata, request.includeMetadata)
+                    assertEquals(freshCapture.copy(exportProfileID = "android-frozen-v4"), request.captureContext)
+                    assertEquals(ownerPaths, request.formats.map(request::relativePath))
+
+                    val beforeWrite = checkpoints[index]
+                    val previousWrites = orderedOutputIds.take(index * 4)
+                    assertEquals(previousWrites, beforeWrite.outputDocumentIds)
+                    assertEquals(List(previousWrites.size) { "wt" }, beforeWrite.outputModes)
+                    assertEquals(beforeBytes.keys, beforeWrite.outputBytes.keys)
+                    for ((itemIndex, item) in items.withIndex()) {
+                        val path = item.text("relative_path")
+                        val expectedBytes = if (itemIndex < previousWrites.size) {
+                            Base64.getDecoder().decode(item.text("content_base64"))
+                        } else {
+                            beforeBytes.getValue(path)
+                        }
+                        assertArrayEquals(expectedBytes, beforeWrite.outputBytes.getValue(path))
+                    }
+                    assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, beforeWrite.sentinelBytes)
+                    TypeScriptDailyShadowTestSupport.assertPlan(expectedPlans[index], candidatePlans[index])
+                    assertTrue((evidence[index] as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+                    val host = hosts[index]
+                    assertEquals(1, host.closeCalls)
+                    assertEquals(0, host.cancelCalls)
+                    assertFalse(host.isProcessAlive)
+                    assertEquals(0L, host.diagnosticBytes)
                 }
-                assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, beforeWrite.sentinelBytes)
-                TypeScriptDailyShadowTestSupport.assertPlan(expected, candidatePlans.single())
-                assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
-                assertEquals(1, registryCalls)
-                val host = hosts.single()
-                assertEquals(1, host.closeCalls)
-                assertEquals(0, host.cancelCalls)
-                assertFalse(host.isProcessAlive)
-                assertEquals(0L, host.diagnosticBytes)
             } else {
                 assertEquals(0, candidateCreations)
                 assertTrue(candidateRequests.isEmpty())
