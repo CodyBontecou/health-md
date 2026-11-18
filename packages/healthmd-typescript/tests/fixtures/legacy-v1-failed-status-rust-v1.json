@@ -1,0 +1,21 @@
+{
+  "schema": "healthmd.private_failed_v1_job_status_actual_rust/v1",
+  "source_public_corpus_sha256": "b75134a0cc6cea114eb0e2eaa821ee80b6319fca2e6a16fe601e40d8642cce78",
+  "source_binary_sha256": "d163e8abf1806ee67a529d9b38490b015c2bf4813a6fba52f67bca08c0b3385e",
+  "case": {
+    "case_id": "live-status",
+    "argv": [
+      "--json",
+      "status",
+      "--job",
+      "22222222-2222-4222-8222-222222222222"
+    ],
+    "stdout_utf8": "{\n  \"committed_bytes\": 0,\n  \"committed_partitions\": 0,\n  \"created_at\": \"2026-11-18T01:17:32.000Z\",\n  \"expires_at\": \"2026-11-25T01:17:32.000Z\",\n  \"job_id\": \"22222222-2222-4222-8222-222222222222\",\n  \"message\": \"Direct export failed.\",\n  \"processed_days\": 0,\n  \"resumable\": false,\n  \"session_id\": \"55555555-5555-4555-8555-555555555555\",\n  \"status\": \"failed\",\n  \"updated_at\": \"2026-11-18T01:17:32.000Z\"\n}\n",
+    "stderr_utf8": "",
+    "exit": 0,
+    "stdout_sha256": "44b4d1f69b585aabdbc4bf89dfebe0c7c085557dd0c6e00ad75d0f50fb19f778",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source_record_sha256": "d1349b64fe504cd00b0cc9385a5411f11c31f42f4786fc275532462290e9b8a8",
+    "actual_native_credential_calls": 0
+  }
+}

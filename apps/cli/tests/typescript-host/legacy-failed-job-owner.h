@@ -1,0 +1,38 @@
+#pragma once
+#if !defined(HEALTHMD_SYNTHETIC_LEGACY_FAILED_STATUS) || \
+    HEALTHMD_SYNTHETIC_LEGACY_FAILED_STATUS != 1
+#error \
+    "Private synthetic legacy status only; no product dispatch or credentials."
+#endif
+#include <memory>
+#include <optional>
+#include <string>
+namespace healthmd_conformance {
+struct LegacyFailedJobView {
+  std::string job_id, session_id, created_at, updated_at, expires_at;
+  std::string committed_bytes, committed_partitions, processed_days;
+  std::optional<std::string> total_days;
+};
+struct LegacyFailedJobStats {
+  unsigned dispatches = 0, spawned = 0, reaped = 0;
+  int child_exit = -1;
+  int child_pid = -1;
+};
+class LegacyFailedJobOwner final {
+ public:
+  static std::unique_ptr<LegacyFailedJobOwner> open() noexcept;
+  ~LegacyFailedJobOwner();
+  LegacyFailedJobOwner(const LegacyFailedJobOwner&) = delete;
+  LegacyFailedJobOwner& operator=(const LegacyFailedJobOwner&) = delete;
+  // Exactly one zero-argument native bridge invocation. No paths/argv/provider
+  // selectors come from JavaScript. Native proof checks one actual Rust
+  // jobread.
+  std::optional<LegacyFailedJobView> load() noexcept;
+  LegacyFailedJobStats stats() const noexcept;
+
+ private:
+  struct Impl;
+  std::unique_ptr<Impl> impl_;
+  explicit LegacyFailedJobOwner(std::unique_ptr<Impl>);
+};
+}  // namespace healthmd_conformance

@@ -1,0 +1,489 @@
+#!/usr/bin/env python3
+"""Explicit isolated local ABI prototype. Manual explicit qualification; no CI/defaultdispatch/product signing claim."""
+from pathlib import Path
+import argparse, hashlib, importlib.util, json, os, platform, re, shutil, signal, stat, subprocess, time
+ROOT = Path(__file__).resolve().parents[3]
+B = None
+PRIVATE = None
+FIXTURES = ROOT / 'packages/healthmd-typescript/tests/fixtures'
+h = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+ID = '22222222-2222-4222-8222-222222222222'
+
+def save(p, v):
+    p.write_text(json.dumps(v, indent=2) + '\n')
+
+def snapshot(base):
+    return {str(p.relative_to(base)): h(p) for p in base.rglob('*') if p.is_file()}
+
+def metadata(p):
+    s = p.lstat()
+    assert stat.S_ISREG(s.st_mode) and (not stat.S_ISLNK(s.st_mode))
+    return {'sha256': h(p), 'bytes': s.st_size, 'mode': stat.S_IMODE(s.st_mode), 'mtime_ns': s.st_mtime_ns}
+
+def main():
+    global B, PRIVATE
+    parser = argparse.ArgumentParser(description=__doc__)
+    for option in ['output', 'node-prefix', 'libuv-prefix', 'simdjson-prefix']:
+        parser.add_argument('--' + option, type=Path, required=True)
+    parser.add_argument(
+        '--replay-observed-clock',
+        action='store_true',
+        help='Explicit historical replay of attested original native clock; normal native OS clock is default'
+    )
+    args = parser.parse_args()
+    assert (platform.system(), platform.machine()) == ('Darwin', 'arm64') and int(platform.mac_ver()[0].split('.')[0]) >= 26
+    B = args.output.resolve()
+    PRIVATE = B
+    assert B.is_relative_to(ROOT / '.pi/rn-migration') and B != ROOT / '.pi/rn-migration' and (not B.exists())
+    B.mkdir(parents=True, mode=0o700)
+    P = B / 'proof'
+    P.mkdir(mode=0o700)
+    # Copy current combined sources; never modify the primary checkout.
+    prefixes = [
+        'apps/cli/Cargo.toml',
+        'apps/cli/Cargo.lock',
+        'apps/cli/rust-toolchain.toml',
+        'apps/cli/crates',
+        'packages/healthmd-core-rust',
+        'packages/contracts',
+        'packages/healthmd-typescript'
+    ]
+    names = subprocess.check_output(
+        [
+            'git',
+            'ls-files',
+            '--cached',
+            '--others',
+            '--exclude-standard',
+            '-z',
+            '--',
+            *prefixes
+        ],
+        cwd=ROOT
+    ).split(b'\x00')
+    basefiles = sorted(set((os.fsdecode(name) for name in names if name)))
+    rust = B / 'rust-source'
+    package_root = B / 'package-source'
+    rust.mkdir()
+    package_root.mkdir()
+    for name in basefiles:
+        source = ROOT / name
+        if not source.is_file():
+            continue
+        assert not source.is_symlink()
+        for destination in [rust, package_root]:
+            target = destination / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+    host = ROOT / 'apps/cli/tests/typescript-host'
+    native = B / 'native-source'
+    native.mkdir()
+    for name in [
+        'legacy-failed-job-owner.h',
+        'legacy-failed-job-owner.cc',
+        'legacy-failed-job-owner-test.cc',
+        'legacy-failed-job-binding.h',
+        'legacy-failed-job-binding.cc',
+        'legacy-failed-job-launcher.cc'
+    ]:
+        shutil.copy2(host / name, native / name)
+    example = rust / 'apps/cli/crates/healthmd-cli/examples/legacy-failed-job-status-bridge.rs'
+    example.parent.mkdir(exist_ok=True)
+    shutil.copy2(host / 'legacy-failed-job-rust-owner/bridge.rs', example)
+    shutil.copy2(
+        host / 'legacy-failed-job-rust-owner/credentials.rs',
+        rust / 'apps/cli/crates/healthmd-cli/src/legacy_job_cli_oracle.rs'
+    )
+    manifest = rust / 'apps/cli/crates/healthmd-cli/Cargo.toml'
+    original_manifest = manifest.read_text()
+    normal = original_manifest.split('[dev-dependencies]')[0]
+    if 'secrecy.workspace = true' not in normal:
+        assert original_manifest.count('async-trait.workspace = true') == 1
+        manifest.write_text(original_manifest.replace(
+                'async-trait.workspace = true',
+                'async-trait.workspace = true\n# Isolated native fixture dependency already locked as CLI devdep.\nsecrecy.workspace = true',
+                1
+            ))
+    clock_fixture = FIXTURES / 'legacy-v1-native-clock-v1.json'
+    assert h(clock_fixture) == '1dfc005d6ddb1cc39881df03196784891c9ca4196089bc65226eea3118b8a18c'
+    clock_input = json.loads(clock_fixture.read_bytes())
+    clock_event = clock_input['original_event_utf8'].encode()
+    assert hashlib.sha256(clock_event).hexdigest() == clock_input['original_event_sha256']
+    assert json.loads(clock_event)['native_now'] == clock_input['observed_clock_utf8']
+    job = rust / 'apps/cli/crates/healthmd-client/src/job.rs'
+    job_original_sha256 = h(job)
+    # Optional replay affects only the isolated native JobStore clock provider.
+    if args.replay_observed_clock:
+        text = job.read_text()
+        needle = 'if record.expires_at <= Utc::now() {'
+        assert text.count(needle) == 1
+        replacement = '# [cfg(healthmd_legacy_job_status_replay_clock)]\n        let admission_now = legacy_job_status_replay_now();\n        #[cfg(not(healthmd_legacy_job_status_replay_clock))]\n        let admission_now = Utc::now();\n        if record.expires_at <= admission_now {'
+        replacement = replacement.replace('# [cfg', '#[cfg')
+        text = text.replace(needle, replacement) + (host / 'legacy-failed-job-rust-owner/observed-clock-provider.rs.txt').read_text()
+        job.write_text(text)
+    package = package_root / 'packages/healthmd-typescript'
+    pinned = {'rust-source': snapshot(rust), 'package-source': snapshot(package_root)}
+    for (name, values) in pinned.items():
+        save(B / (name + '-pins.json'), values)
+    native_before = snapshot(native)
+    save(P / 'native-source-before.json', native_before)
+    inputs = {
+        FIXTURES / 'legacy-v1-failed-job-record-v1.json': 'd1349b64fe504cd00b0cc9385a5411f11c31f42f4786fc275532462290e9b8a8',
+        FIXTURES / 'legacy-v1-failed-status-rust-v1.json': 'f6c8b01b590b7d9d613ad4a4437bdfbc8c2f05262800d28ad7a079b00cc4801d',
+        FIXTURES / 'legacy-v1-native-identity-v1.json': 'e3da72a60ef3ea6b286a1ba1a0d99f88cf08018c45064cef38e306f58e5f13d5'
+    }
+    assert all((h(path) == digest for (path, digest) in inputs.items()))
+    expected = json.loads((FIXTURES / 'legacy-v1-failed-status-rust-v1.json').read_bytes())['case']
+    expected_stdout = expected['stdout_utf8'].encode()
+    (B / 'legacy-failed-job-test-fixture.h').write_text('#pragma once\ninline constexpr char healthmd_legacy_failed_job_record[]=' + json.dumps((FIXTURES / 'legacy-v1-failed-job-record-v1.json').read_text()) + ';\n')
+    nodeprefix = args.node_prefix.resolve()
+    node = nodeprefix / 'bin/node'
+    runtime = nodeprefix / 'lib/libnode.147.dylib'
+    uv = args.libuv_prefix.resolve()
+    simd = args.simdjson_prefix.resolve()
+    compiler = ROOT / 'packages/healthmd-typescript/node_modules/typescript/bin/tsc'
+    assert h(simd / 'include/simdjson.h') == '822f0ed7cae6612289a5d31529ff02c3c3dc8d866f8d91d199530e1842a1be9d' and h(simd / 'lib/libsimdjson_static.a') == '3e7f433d486a8845d5f77974627ebcc90ce21b85c66874f0eaf400aaa1b4cea0'
+    sdk = {str(p): h(p) for p in [
+            node,
+            runtime,
+            uv / 'lib/libuv.dylib',
+            simd / 'include/simdjson.h',
+            simd / 'lib/libsimdjson_static.a',
+            compiler
+        ]}
+    authority = B / 'authority/desktop-old-job-recovery/public-cli'
+    state = authority / 'state/current'
+    proof = authority / 'proof'
+    proof.mkdir(parents=True, mode=0o700)
+    state.parent.mkdir(mode=0o700)
+    env = dict(os.environ)
+    for name in list(env):
+        if name.startswith('NODE_') and name != 'NODE_ENV' or name in {
+            'OPENSSL_CONF',
+            'OPENSSL_MODULES',
+            'OPENSSL_ENGINES',
+            'RUSTC_WRAPPER',
+            'RUSTC_WORKSPACE_WRAPPER',
+            'RUSTC',
+            'RUSTDOC',
+            'RUSTFLAGS',
+            'CARGO_ENCODED_RUSTFLAGS',
+            'HEALTHMD_CLI_DATA_DIR'
+        }:
+            env.pop(name, None)
+    env.update(
+        PATH=str(node.parent) + ':' + env['PATH'],
+        CARGO_TARGET_DIR=str(B / 'rust-target'),
+        CARGO_BUILD_JOBS='2',
+        CARGO_PROFILE_DEV_DEBUG='0',
+        RUSTFLAGS='--cfg healthmd_legacy_job_cli_oracle',
+        HEALTHMD_OLD_JOB_CLI_ROOT=str(state),
+        HEALTHMD_OLD_JOB_CLI_PROOF=str(proof)
+    )
+    if args.replay_observed_clock:
+        env['RUSTFLAGS'] += ' --cfg healthmd_legacy_job_status_replay_clock'
+        env['HEALTHMD_LEGACY_JOB_OBSERVED_CLOCK'] = clock_input['observed_clock_utf8']
+    receipt = {
+        'status': 'waiting_queue',
+        'scope': 'Local installed Node26.13/macOS26 ABI prototype ONLY; not production signing/sharedquota/sameimage executable safety',
+        'source_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
+        'package_source_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
+        'libraries_and_compiler': sdk,
+        'input_pins': {str(p): v for (p, v) in inputs.items()},
+        'clock_mode': 'replay_original_observed_native' if args.replay_observed_clock else 'normal_OS_native',
+        'clock_input_sha256': h(clock_fixture),
+        'original_job_source_sha256': job_original_sha256,
+        'isolated_job_source_sha256': h(job),
+        'checks': [],
+        'contexts': [],
+        'unrun': [
+            'Production executable replacement/signing/principal safety',
+            'Real identity/credential upgrades/sharedquota/mobileenginepins',
+            'Successful resume/expiry/cleanup exposed through TS',
+            'Concurrent admission/cancellation/OSsurfaces'
+        ]
+    }
+    save(P / 'receipt.json', receipt)
+
+    # Every child is owned, bounded, and recorded before its result is admitted.
+    def run(command, directory, label, timeout=120):
+        command = list(map(str, command))
+        started = time.monotonic()
+        child = subprocess.Popen(
+            command,
+            cwd=directory,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            start_new_session=True
+        )
+        timed = False
+        try:
+            (out, err) = child.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            timed = True
+            try:
+                os.killpg(child.pid, signal.SIGTERM)
+                (out, err) = child.communicate(timeout=3)
+            except subprocess.TimeoutExpired:
+                os.killpg(child.pid, signal.SIGKILL)
+                (out, err) = child.communicate(timeout=5)
+        (P / (label + '.stdout')).write_bytes(out)
+        (P / (label + '.stderr')).write_bytes(err)
+        row = {
+            'label': label,
+            'command': command,
+            'cwd': str(directory),
+            'pid': child.pid,
+            'exit': child.returncode,
+            'timed_out': timed,
+            'seconds': time.monotonic() - started,
+            'stdout_sha256': h(P / (label + '.stdout')),
+            'stderr_sha256': h(P / (label + '.stderr'))
+        }
+        receipt['checks'].append(row)
+        save(P / 'receipt.json', receipt)
+        assert child.returncode == 0 and (not timed), 'Retained failure ' + label
+        return (out, err, child.pid)
+
+    def fresh(label):
+        assert not state.exists()
+        state.mkdir(mode=0o700)
+        job = state / 'jobs' / ID
+        job.mkdir(parents=True, mode=0o700)
+        (state / 'jobs').chmod(0o700)
+        shutil.copy2(FIXTURES / 'legacy-v1-native-identity-v1.json', state / 'identity.json')
+        (state / 'identity.json').chmod(0o600)
+        shutil.copy2(FIXTURES / 'legacy-v1-failed-job-record-v1.json', job / 'record.json')
+        (job / 'record.json').chmod(0o600)
+        before = {name: metadata(state / name) for name in ['identity.json', 'jobs/' + ID + '/record.json']}
+        save(P / (label + '-before.json'), before)
+        return before
+
+    def finish(label, before, pid):
+        after = {name: metadata(state / name) for name in before}
+        assert after == before, 'Original bytes/mode/mtime changed'
+        save(P / (label + '-after.json'), after)
+        credential = [json.loads(x) for x in (proof / (str(pid) + '.jsonl')).read_bytes().splitlines()]
+        reads = [json.loads(x) for x in (proof / ('bridge-' + str(pid) + '.jsonl')).read_bytes().splitlines()]
+        assert credential == [{'phase': 'open'}, {'phase': 'drop', 'credential_calls': 0}]
+        assert reads == [{'phase': 'job_record_entered'}, {'phase': 'job_record_returned'}]
+        if args.replay_observed_clock:
+            clock_proof = json.loads((proof / ('clock-' + str(pid) + '.json')).read_bytes())
+            assert clock_proof['selected_original_native_now'] == clock_input['observed_clock_utf8']
+        receipt['contexts'].append({
+                'label': label,
+                'actual_bridge_pid': pid,
+                'native_job_record_calls': 1,
+                'native_credential_calls': 0,
+                'source_bytes_mode_mtime_preserved': True,
+                'credential_proof_sha256': h(proof / (str(pid) + '.jsonl')),
+                'read_proof_sha256': h(proof / ('bridge-' + str(pid) + '.jsonl'))
+            })
+        save(P / 'receipt.json', receipt)
+        state.rename(P / (label + '-retained-state'))
+    spec = importlib.util.spec_from_file_location('verify', ROOT / 'scripts/native/verify.py')
+    verify = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(verify)
+    common_source = verify.snapshot(ROOT)
+    receipt['combined_primary_source'] = common_source
+    save(P / 'receipt.json', receipt)
+    print('Waiting private status combined native queue', flush=True)
+    try:
+        with verify.build_lock(ROOT / '.git/healthmd-native-verification.lock', 900):
+            assert verify.snapshot(ROOT) == common_source, 'Primary source changed while queued'
+            print('Acquired private status combined queue', flush=True)
+            receipt['status'] = 'running'
+            save(P / 'receipt.json', receipt)
+            (out, err, _) = run([node, '--version'], ROOT, 'node-version')
+            assert out == b'v26.13.0\n' and (not err)
+            run(['rustup', 'run', '1.88.0', 'rustc', '--version', '--verbose'], ROOT, 'rust-version')
+            run(['clang++', '--version'], ROOT, 'clang-version')
+            for generator in ['generate.mjs', 'generate-device-order.mjs']:
+                run([node, package / 'scripts' / generator, '--check'], package, 'check-' + generator)
+            run([node, compiler, '-p', package / 'tsconfig.json'], package, 'portable-build')
+            env['HEALTHMD_FAILED_STATUS_TEST_DIST'] = str(package / 'dist')
+            run(
+                [node, '--test', package / 'tests/legacy-failed-job-status.test.mjs'],
+                package,
+                'portable-tests'
+            )
+            run(
+                [
+                    'rustup',
+                    'run',
+                    '1.88.0',
+                    'cargo',
+                    'build',
+                    '--manifest-path',
+                    rust / 'apps/cli/Cargo.toml',
+                    '--locked',
+                    '--offline',
+                    '-p',
+                    'healthmd-cli',
+                    '--example',
+                    'legacy-failed-job-status-bridge',
+                    '--jobs',
+                    '2'
+                ],
+                rust / 'apps/cli',
+                'bridge-build',
+                600
+            )
+            bridge = P / 'legacy-failed-job-status-bridge'
+            shutil.copy2(B / 'rust-target/debug/examples/legacy-failed-job-status-bridge', bridge)
+            bridge.chmod(0o700)
+            receipt['bridge_sha256'] = h(bridge)
+            save(P / 'receipt.json', receipt)
+            before = fresh('bridge-alone')
+            (out, err, pid) = run([bridge], P, 'bridge-alone', 30)
+            assert not err
+            view = json.loads(out)
+            assert set(view) == {
+                'version',
+                'state',
+                'jobId',
+                'sessionId',
+                'createdAt',
+                'updatedAt',
+                'expiresAt',
+                'committedBytes',
+                'committedPartitions',
+                'processedDays',
+                'totalDays'
+            }
+            assert view['version'] == 1 and view['state'] == 'failed' and all((isinstance(view[k], str) for k in ['committedBytes', 'committedPartitions', 'processedDays']))
+            finish('bridge-alone', before, pid)
+
+            def config(directory, installed):
+                include = directory / 'include'
+                include.mkdir(exist_ok=True)
+                (installed / 'native').mkdir(mode=0o700)
+                shutil.copy2(bridge, installed / 'native/legacy-failed-job-status-bridge')
+                (installed / 'native/legacy-failed-job-status-bridge').chmod(0o700)
+                installed.chmod(0o700)
+                (include / 'legacy-failed-job-config.h').write_text('#pragma once\ninline constexpr char healthmd_legacy_failed_status_package_root[]=' + json.dumps(str(installed)) + ';\ninline constexpr char healthmd_legacy_failed_status_bridge_sha256[]=' + json.dumps(h(bridge)) + ';\n')
+                shutil.copy2(
+                    PRIVATE / 'legacy-failed-job-test-fixture.h',
+                    include / 'legacy-failed-job-test-fixture.h'
+                )
+                return include
+            common = [
+                'clang++',
+                '-std=c++20',
+                '-Wall',
+                '-Wextra',
+                '-Werror',
+                '-DHEALTHMD_SYNTHETIC_LEGACY_FAILED_STATUS=1',
+                '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1',
+                '-I' + str(native),
+                '-isystem',
+                simd / 'include'
+            ]
+            lib = simd / 'lib/libsimdjson_static.a'
+            owner = P / 'native-owner'
+            owner.mkdir(mode=0o700)
+            installed = owner / 'installed'
+            installed.mkdir(mode=0o700)
+            include = config(owner, installed)
+            binary = owner / 'owner-proof'
+            run(
+                [
+                    *common,
+                    '-I' + str(include),
+                    native / 'legacy-failed-job-owner.cc',
+                    native / 'legacy-failed-job-owner-test.cc',
+                    lib,
+                    '-o',
+                    binary
+                ],
+                ROOT,
+                'owner-build'
+            )
+            before = fresh('native-owner')
+            (out, err, _) = run([binary], ROOT, 'native-owner', 30)
+            assert not err
+            match = re.fullmatch(
+                b'legacy failed job owner: 13 checks passed; child_pid=([0-9]+); one actual Rust owner read\\n',
+                out
+            )
+            assert match
+            finish('native-owner', before, int(match[1]))
+            for trial in [1, 2]:
+                directory = P / ('installed-' + str(trial))
+                (out, err, _) = run(
+                    [
+                        node,
+                        ROOT / 'apps/cli/scripts/bundle-legacy-failed-job-status.mjs',
+                        package,
+                        directory,
+                        compiler
+                    ],
+                    ROOT,
+                    'bundle-' + str(trial)
+                )
+                run(
+                    [node, '--check', directory / 'installed-bootstrap.cjs'],
+                    ROOT,
+                    'bundle-syntax-' + str(trial)
+                )
+                installed = directory / 'installation/installed'
+                include = config(directory, installed)
+                binary = directory / 'healthmd-private-status'
+                run(
+                    [
+                        *common,
+                        '-I' + str(include),
+                        '-isystem',
+                        nodeprefix / 'include/node',
+                        '-isystem',
+                        uv / 'include',
+                        native / 'legacy-failed-job-launcher.cc',
+                        native / 'legacy-failed-job-owner.cc',
+                        native / 'legacy-failed-job-binding.cc',
+                        runtime,
+                        uv / 'lib/libuv.dylib',
+                        lib,
+                        '-o',
+                        binary
+                    ],
+                    ROOT,
+                    'host-build-' + str(trial)
+                )
+                before = fresh('installed-' + str(trial))
+                (out, err, _) = run([binary, '--json', 'status', '--job', ID], ROOT, 'installed-' + str(trial), 30)
+                assert out == expected_stdout and (not err), 'Actual installed stdout differs from immutable RustCLI'
+                stats = json.loads((directory / 'host-proof.json').read_bytes())
+                assert stats['node_initialized'] is True and stats['dispatches'] == stats['spawned'] == stats['reaped'] == 1 and (stats['child_exit'] == 0)
+                finish('installed-' + str(trial), before, stats['child_pid'])
+                receipt['contexts'][-1].update(
+                    host_binary_sha256=h(binary),
+                    host_proof_sha256=h(directory / 'host-proof.json'),
+                    bundle_receipt_sha256=h(directory / 'bundle-receipt.json'),
+                    whole_stdout_exact=True
+                )
+                save(P / 'receipt.json', receipt)
+            assert snapshot(rust) == pinned['rust-source']
+            current = snapshot(B / 'package-source')
+            assert all((current[name] == digest for (name, digest) in pinned['package-source'].items()))
+            assert snapshot(native) == native_before
+            assert all((h(path) == digest for (path, digest) in inputs.items()))
+            assert all((h(Path(path)) == digest for (path, digest) in sdk.items()))
+            assert verify.snapshot(ROOT) == common_source, 'Combined primary source changed during gate'
+            receipt.update(
+                status='passed_local_ABI_prototype_ONLY',
+                source_and_input_pins_unchanged=True,
+                portable_generated_outputs='Owned dist only; source files unchanged',
+                native_job_reads=4,
+                native_credential_calls=0,
+                installed_exact_replays=2
+            )
+            save(P / 'receipt.json', receipt)
+    except BaseException as error:
+        receipt.update(status='failed_retained', failure=str(error))
+        save(P / 'receipt.json', receipt)
+        raise
+    print('Private status shared queue RELEASED; ' + str(P / 'receipt.json'), flush=True)
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,18 @@
+
+// Source-copy diagnostic only: the original OS clock path still runs, then an
+// explicitly attested originally observed native instant is selected for replay.
+#[cfg(healthmd_legacy_job_status_replay_clock)]
+fn legacy_job_status_replay_now() -> DateTime<Utc> {
+    let actual = Utc::now();
+    let selected = DateTime::parse_from_rfc3339(env!("HEALTHMD_LEGACY_JOB_OBSERVED_CLOCK"))
+        .expect("synthetic observed clock unavailable").with_timezone(&Utc);
+    let path = std::path::Path::new(env!("HEALTHMD_OLD_JOB_CLI_PROOF"))
+        .join(format!("clock-{}.json", std::process::id()));
+    let mut options = fs::OpenOptions::new(); options.write(true).create_new(true);
+    #[cfg(unix)] { use std::os::unix::fs::OpenOptionsExt as _; options.mode(0o600); }
+    let mut proof = options.open(path).expect("synthetic clock proof unavailable");
+    serde_json::to_writer(&mut proof, &serde_json::json!({"actual_native_now":actual.to_rfc3339(),
+        "selected_original_native_now":selected.to_rfc3339()})).expect("synthetic clock proof unavailable");
+    proof.write_all(b"\n").expect("synthetic clock proof unavailable");
+    proof.sync_all().expect("synthetic clock proof unavailable"); selected
+}

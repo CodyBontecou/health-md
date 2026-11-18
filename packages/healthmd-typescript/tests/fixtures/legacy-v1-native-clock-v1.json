@@ -1,0 +1,10 @@
+{
+  "schema": "healthmd.native_legacy_job_original_clock/v1",
+  "observed_clock_utf8": "2026-11-18T01:17:32.267449+00:00",
+  "original_event_utf8": "{\"native_now\":\"2026-11-18T01:17:32.267449+00:00\",\"original_created_at\":\"2026-10-23T12:00:00Z\",\"phase\":\"native_input\",\"provided_created_at\":\"2026-11-18T01:17:32.267449+00:00\"}\n",
+  "original_event_sha256": "04ff9d474989287586b1d840b3b272a00372826177ad7d881ff84174ca3b7727",
+  "original_capture_sha256": "1f8ebfaf8be8b9c66a5a66b2a3f1cbf98b827e1f9e928d348a3b080613602fa0",
+  "original_owning_binary_sha256": "ca160cff4b43a36142f32b1880283abc4d976b573f94c910a4fd9f0ead034d5b",
+  "original_live_record_sha256": "d1349b64fe504cd00b0cc9385a5411f11c31f42f4786fc275532462290e9b8a8",
+  "scope": "Explicit historical native clock replay input only; NEVER alter record/expiry/publicexpectations/defaultclock"
+}
