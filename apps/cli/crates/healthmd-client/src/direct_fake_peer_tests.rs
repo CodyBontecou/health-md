@@ -1,4 +1,8 @@
-use std::{collections::HashMap, sync::Mutex, time::Duration};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 use async_trait::async_trait;
 use base64::Engine as _;
@@ -23,36 +27,41 @@ use crate::{
     credentials::CredentialStore,
     packet::PacketConnection,
     secure_channel::{SecureChannel, SecurePayload},
+    v2_receiver::raw_snapshot_fixture,
 };
 
+#[derive(Clone, Default)]
+struct MemoryCredentials(Arc<Mutex<MemoryCredentialState>>);
+
 #[derive(Default)]
-struct MemoryCredentials(Mutex<HashMap<String, String>>);
+struct MemoryCredentialState {
+    values: HashMap<String, String>,
+    reads: usize,
+    writes: usize,
+    deletes: usize,
+}
 
 #[async_trait]
 impl CredentialStore for MemoryCredentials {
     async fn get(&self, account: &str) -> Result<Option<SecretString>, ClientError> {
-        Ok(self
-            .0
-            .lock()
-            .expect("memory credential lock")
-            .get(account)
-            .cloned()
-            .map(SecretString::from))
+        let mut state = self.0.lock().expect("memory credential lock");
+        state.reads += 1;
+        Ok(state.values.get(account).cloned().map(SecretString::from))
     }
 
     async fn set(&self, account: &str, value: SecretString) -> Result<(), ClientError> {
-        self.0
-            .lock()
-            .expect("memory credential lock")
+        let mut state = self.0.lock().expect("memory credential lock");
+        state.writes += 1;
+        state
+            .values
             .insert(account.into(), value.expose_secret().to_owned());
         Ok(())
     }
 
     async fn delete(&self, account: &str) -> Result<(), ClientError> {
-        self.0
-            .lock()
-            .expect("memory credential lock")
-            .remove(account);
+        let mut state = self.0.lock().expect("memory credential lock");
+        state.deletes += 1;
+        state.values.remove(account);
         Ok(())
     }
 }
@@ -64,6 +73,13 @@ struct FakeMobileTrust {
 }
 
 fn test_client(temporary: &TempDir) -> DirectClient<MemoryCredentials> {
+    test_client_with_credentials(temporary, MemoryCredentials::default())
+}
+
+fn test_client_with_credentials(
+    temporary: &TempDir,
+    credentials: MemoryCredentials,
+) -> DirectClient<MemoryCredentials> {
     let layout = StorageLayout {
         root: temporary.path().join("state"),
     };
@@ -74,12 +90,35 @@ fn test_client(temporary: &TempDir) -> DirectClient<MemoryCredentials> {
         identity,
         layout,
         display_name: "Hermetic test CLI".into(),
-        trust_store: TrustStore::new(MemoryCredentials::default()),
+        trust_store: TrustStore::new(credentials),
     }
 }
 
 async fn connect_fake_mobile(
     port: u16,
+    protocol_version: i32,
+    display_name: &str,
+    pairing_code: Option<&str>,
+    saved: Option<&FakeMobileTrust>,
+) -> (SecureChannel, FakeMobileTrust) {
+    let mut last_error = None;
+    let mut stream = None;
+    for _ in 0..500 {
+        match TcpStream::connect(("127.0.0.1", port)).await {
+            Ok(connected) => {
+                stream = Some(connected);
+                break;
+            }
+            Err(error) => last_error = Some(error),
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    let stream = stream.unwrap_or_else(|| panic!("fake peer could not connect: {last_error:?}"));
+    authenticate_fake_mobile(stream, protocol_version, display_name, pairing_code, saved).await
+}
+
+async fn authenticate_fake_mobile(
+    stream: TcpStream,
     protocol_version: i32,
     display_name: &str,
     pairing_code: Option<&str>,
@@ -106,19 +145,6 @@ async fn connect_fake_mobile(
         )
         .to_vec()
     });
-    let mut last_error = None;
-    let mut stream = None;
-    for _ in 0..500 {
-        match TcpStream::connect(("127.0.0.1", port)).await {
-            Ok(connected) => {
-                stream = Some(connected);
-                break;
-            }
-            Err(error) => last_error = Some(error),
-        }
-        tokio::time::sleep(Duration::from_millis(10)).await;
-    }
-    let stream = stream.unwrap_or_else(|| panic!("fake peer could not connect: {last_error:?}"));
     let mut packet = PacketConnection::new(stream);
     packet
         .send(&SyncPacket::PairingRequest(Unlabeled::from(
@@ -1273,6 +1299,292 @@ fn rebound_history_acceptance_fixture(
     let accepted: healthmd_protocol::models::ExportAccepted =
         serde_json::from_value(accepted).unwrap();
     (request, accepted)
+}
+
+#[tokio::test]
+async fn synthetic_resume_listener_rejects_port_mismatch_and_reuse() {
+    let listener = TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))
+        .await
+        .unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let different_port = if port == 1 { 2 } else { 1 };
+    SYNTHETIC_RESUME_LISTENER
+        .scope(std::cell::RefCell::new(Some(listener)), async {
+            assert!(matches!(
+                bind_listener(different_port).await,
+                Err(ClientError::Connection(message))
+                    if message == "synthetic resume listener address mismatch"
+            ));
+            assert!(matches!(
+                bind_listener(port).await,
+                Err(ClientError::Connection(message))
+                    if message == "synthetic resume listener already consumed"
+            ));
+        })
+        .await;
+}
+
+async fn reconcile_retained_android_acknowledgement(
+    client: &DirectClient<MemoryCredentials>,
+    trust: &FakeMobileTrust,
+    request: &v2::ExportRequest,
+    confirm: bool,
+) -> Result<AndroidExportResult, ClientError> {
+    let listener = TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))
+        .await
+        .unwrap();
+    let address = listener.local_addr().unwrap();
+    // Connect while this test still owns the bound listener. The peer never retries or dials
+    // after the native owner takes the listener.
+    let stream = TcpStream::connect(address).await.unwrap();
+    let resume = SYNTHETIC_RESUME_LISTENER.scope(
+        std::cell::RefCell::new(Some(listener)),
+        client.resume_android(
+            request.job_id,
+            Some(trust.installation_id.0),
+            address.port(),
+            Duration::from_secs(5),
+        ),
+    );
+    let peer = async {
+        let (mut channel, reconnect) =
+            authenticate_fake_mobile(stream, 2, &trust.display_name, None, Some(trust)).await;
+        assert_eq!(
+            channel.peer_installation_id,
+            client.identity.installation_id.0
+        );
+        channel
+            .send(&DirectMessage::Hello(Unlabeled::from(mobile_capabilities(
+                &reconnect,
+                PeerPlatform::Android,
+                vec![2],
+                None,
+            ))))
+            .await
+            .unwrap();
+        let hello = receive_cli_hello(&mut channel).await;
+        assert_eq!(hello.installation_id, client.identity.installation_id);
+        channel
+            .send_v2(&v2::Envelope::new(v2::Message::SourceHello(
+                android_source_hello(&reconnect),
+            )))
+            .await
+            .unwrap();
+        let v2::Message::ExportRequest(received) = channel.receive_v2().await.unwrap().message
+        else {
+            panic!("expected the original Android export request");
+        };
+        assert_eq!(&received, request);
+        assert_eq!(
+            v2::request_fingerprint(&received).unwrap(),
+            v2::request_fingerprint(request).unwrap()
+        );
+        if confirm {
+            channel
+                .send_v2(&v2::Envelope::new(v2::Message::CompletionConfirmed(
+                    v2::JobPayload {
+                        job_id: request.job_id,
+                    },
+                )))
+                .await
+                .unwrap();
+            // No transfer or regenerated final acknowledgement may follow confirmation.
+            assert!(matches!(
+                channel.receive_v2_payload().await,
+                Err(ClientError::Connection(_))
+            ));
+        }
+    };
+    let (result, ()) = tokio::time::timeout(Duration::from_secs(10), async {
+        tokio::join!(resume, peer)
+    })
+    .await
+    .expect("bounded synthetic Android resume");
+    if let Ok(result) = &result {
+        assert_eq!(result.port, address.port());
+    }
+    result
+}
+
+fn assert_unchanged_android_resume_artifact(
+    path: &std::path::Path,
+    expected: &[u8],
+    before: &fs::Metadata,
+) {
+    assert_eq!(fs::read(path).unwrap(), expected);
+    let after = fs::symlink_metadata(path).unwrap();
+    assert!(after.is_file());
+    assert_eq!(after.len(), before.len());
+    assert_eq!(after.modified().unwrap(), before.modified().unwrap());
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt as _;
+
+        assert_eq!(after.dev(), before.dev());
+        assert_eq!(after.ino(), before.ino());
+        assert_eq!(after.mode(), before.mode());
+    }
+}
+
+#[tokio::test]
+#[allow(clippy::too_many_lines)]
+async fn android_raw_resume_reconciles_retained_final_acknowledgement() {
+    let temporary = TempDir::new().unwrap();
+    let credentials = MemoryCredentials::default();
+    let client = test_client_with_credentials(&temporary, credentials.clone());
+    let now = Utc::now().with_nanosecond(0).unwrap();
+    let trust = FakeMobileTrust {
+        installation_id: SwiftUuid(Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcde)),
+        display_name: "Synthetic Android source".into(),
+        reconnect_secret: vec![0xa7; 32],
+    };
+    let mut state = TrustState::empty(client.identity.installation_id);
+    state
+        .save_client(TrustedClient {
+            installation_id: trust.installation_id,
+            display_name: trust.display_name.clone(),
+            platform: Some(PeerPlatform::Android),
+            reconnect_secret: trust.reconnect_secret.clone(),
+            paired_at: now,
+            last_connected_at: now,
+            wake: None,
+        })
+        .unwrap();
+    client.trust_store.save(&state).await.unwrap();
+
+    let job_id = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcdf);
+    let fixture = raw_snapshot_fixture(
+        now,
+        trust.installation_id.0,
+        client.identity.installation_id.0,
+        job_id,
+    );
+    assert_eq!(fixture.manifest.byte_count, 1242);
+    assert_eq!(
+        fixture.manifest.sha256,
+        "549c33f82103a799e92bfdaeac6f25970633994fcc3f3a2cf19b1ff3b2a275e8"
+    );
+    let jobs = V2JobStore::new(client.layout.clone()).unwrap();
+    jobs.save(&V2JobRecord::new(fixture.request.clone(), None))
+        .unwrap();
+    let spool = client
+        .layout
+        .v2_artifact_spools_dir()
+        .join(job_id.to_string());
+    let artifact_path = client
+        .layout
+        .v2_response_spools_dir()
+        .join(job_id.to_string())
+        .join("android-raw-snapshot.json");
+    let sibling = client
+        .layout
+        .v2_artifact_spools_dir()
+        .join("unrelated-synthetic");
+    {
+        let mut receiver = V2ArtifactReceiver::new(client.layout.clone(), jobs);
+        receiver
+            .prepare(
+                fixture.request.clone(),
+                fixture.accepted.clone(),
+                fixture.session.clone(),
+            )
+            .unwrap();
+        receiver.store_manifest(fixture.manifest.clone()).unwrap();
+        assert_eq!(
+            receiver
+                .disposition(v2::TransferOpen {
+                    session: fixture.session.clone(),
+                    partition: fixture.partition,
+                })
+                .unwrap()
+                .disposition,
+            v2::TransferDispositionKind::Needed
+        );
+        receiver.receive_binary_frame(&fixture.frame).unwrap();
+        receiver.commit_partition(&fixture.complete).unwrap();
+        let acknowledgement = receiver.finalize(&fixture.finalize).unwrap();
+        assert!(acknowledgement.accepted);
+        assert_eq!(
+            acknowledgement.response_byte_count,
+            Some(fixture.manifest.byte_count)
+        );
+        assert_eq!(
+            acknowledgement.response_sha256.as_ref(),
+            Some(&fixture.manifest.sha256)
+        );
+    }
+    fs::create_dir(&sibling).unwrap();
+    fs::write(
+        sibling.join("sentinel"),
+        b"preserve unrelated synthetic spool",
+    )
+    .unwrap();
+    let awaiting = client.v2_job_record(job_id).unwrap();
+    assert_eq!(awaiting.state, JobState::AwaitingPeerAcknowledgement);
+    assert_eq!(awaiting.request, fixture.request);
+    assert_eq!(
+        awaiting.peer_binding.as_ref(),
+        Some(&fixture.accepted.peer_binding)
+    );
+    assert_eq!(awaiting.session_id, Some(fixture.session.session_id));
+    assert_eq!(awaiting.committed_partitions, 1);
+    assert_eq!(awaiting.committed_bytes, fixture.manifest.byte_count);
+    let descriptor = awaiting.response_artifact.as_ref().unwrap();
+    assert_eq!(descriptor.path, artifact_path.to_str().unwrap());
+    assert_eq!(descriptor.byte_count, fixture.manifest.byte_count);
+    assert_eq!(descriptor.sha256, fixture.manifest.sha256);
+    assert_eq!(
+        descriptor.product_id,
+        v2::ProductId::AndroidProviderNativeSnapshotV1
+    );
+    assert_eq!(descriptor.status, "success");
+    let metadata = fs::symlink_metadata(&artifact_path).unwrap();
+    assert_unchanged_android_resume_artifact(&artifact_path, &fixture.snapshot, &metadata);
+    let spool_contents = fs::read_dir(&spool).unwrap().count();
+    assert!(spool_contents > 0);
+
+    assert!(matches!(
+        reconcile_retained_android_acknowledgement(&client, &trust, &fixture.request, false).await,
+        Err(ClientError::ExportPaused(paused_job)) if paused_job == job_id
+    ));
+    assert_eq!(client.v2_job_record(job_id).unwrap(), awaiting);
+    assert_eq!(fs::read_dir(&spool).unwrap().count(), spool_contents);
+    assert_unchanged_android_resume_artifact(&artifact_path, &fixture.snapshot, &metadata);
+
+    let result =
+        reconcile_retained_android_acknowledgement(&client, &trust, &fixture.request, true)
+            .await
+            .unwrap();
+    assert_eq!(result.receipt.path, artifact_path);
+    assert_eq!(result.receipt.byte_count, descriptor.byte_count);
+    assert_eq!(result.receipt.sha256, descriptor.sha256);
+    assert_eq!(result.receipt.product_id, descriptor.product_id);
+    assert_eq!(result.receipt.status, descriptor.status);
+    assert_unchanged_android_resume_artifact(&artifact_path, &fixture.snapshot, &metadata);
+    assert!(!spool.try_exists().unwrap());
+    assert_eq!(
+        fs::read(sibling.join("sentinel")).unwrap(),
+        b"preserve unrelated synthetic spool"
+    );
+
+    let mut expected = awaiting.clone();
+    let completed = client.v2_job_record(job_id).unwrap();
+    assert!(completed.updated_at >= awaiting.updated_at);
+    expected.state = JobState::Completed;
+    expected.updated_at = completed.updated_at;
+    expected.message = Some("Android confirmed direct export completion.".into());
+    assert_eq!(completed, expected);
+    let credential_state = credentials.0.lock().expect("memory credential lock");
+    // Each reconnect selects the peer, authenticates it, then checks its recorded platform.
+    // Setup and each successful handshake save memory-only trust.
+    assert_eq!(
+        (
+            credential_state.reads,
+            credential_state.writes,
+            credential_state.deletes
+        ),
+        (6, 3, 0)
+    );
 }
 
 #[tokio::test]

@@ -2660,7 +2660,28 @@ async fn acquire_trust_lease_until(
     .map_err(|_| ClientError::CredentialStore("the direct trust lease failed".into()))?
 }
 
+#[cfg(test)]
+tokio::task_local! {
+    static SYNTHETIC_RESUME_LISTENER: std::cell::RefCell<Option<TcpListener>>;
+}
+
 async fn bind_listener(port: u16) -> Result<TcpListener, ClientError> {
+    #[cfg(test)]
+    if let Ok(listener) = SYNTHETIC_RESUME_LISTENER.try_with(|slot| {
+        let listener = slot.borrow_mut().take().ok_or_else(|| {
+            ClientError::Connection("synthetic resume listener already consumed".into())
+        })?;
+        let address = listener.local_addr().map_err(connection_error)?;
+        if address != std::net::SocketAddr::from(([127, 0, 0, 1], port)) || port == 0 {
+            return Err(ClientError::Connection(
+                "synthetic resume listener address mismatch".into(),
+            ));
+        }
+        Ok(listener)
+    }) {
+        return listener;
+    }
+
     TcpListener::bind(("0.0.0.0", port))
         .await
         .map_err(connection_error)

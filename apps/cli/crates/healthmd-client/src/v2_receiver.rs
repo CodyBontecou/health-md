@@ -2466,6 +2466,9 @@ fn storage_error(error: io::Error) -> ClientError {
 }
 
 #[cfg(test)]
+pub(crate) use tests::raw_snapshot_fixture;
+
+#[cfg(test)]
 mod tests {
     use chrono::{Duration, Timelike as _};
     use healthmd_protocol::{
@@ -2650,18 +2653,25 @@ mod tests {
         }
     }
 
-    #[test]
+    pub(crate) struct RawSnapshotFixture {
+        pub(crate) request: v2::ExportRequest,
+        pub(crate) accepted: v2::ExportAccepted,
+        pub(crate) session: TransferSession,
+        pub(crate) manifest: ArtifactManifest,
+        pub(crate) partition: v2::TransferPartition,
+        pub(crate) frame: Vec<u8>,
+        pub(crate) complete: TransferPartitionComplete,
+        pub(crate) finalize: TransferFinalize,
+        pub(crate) snapshot: Vec<u8>,
+    }
+
     #[allow(clippy::too_many_lines)]
-    fn android_raw_snapshot_transfer_is_durable_and_validated() {
-        let temporary = TempDir::new().unwrap();
-        let layout = StorageLayout {
-            root: temporary.path().join("data"),
-        };
-        let jobs = V2JobStore::new(layout.clone()).unwrap();
-        let now = Utc::now().with_nanosecond(0).unwrap();
-        let source_id = Uuid::new_v4();
-        let destination_id = Uuid::new_v4();
-        let job_id = Uuid::new_v4();
+    pub(crate) fn raw_snapshot_fixture(
+        now: chrono::DateTime<Utc>,
+        source_id: Uuid,
+        destination_id: Uuid,
+        job_id: Uuid,
+    ) -> RawSnapshotFixture {
         let snapshot_id = "0123456789abcdef0123456789abcdef";
         let header = json!({
             "schema": "healthmd.raw-snapshot",
@@ -2736,7 +2746,6 @@ mod tests {
             },
             destination: None,
         };
-        jobs.save(&V2JobRecord::new(request.clone(), None)).unwrap();
         let fingerprint = v2::request_fingerprint(&request).unwrap();
         let binding = PeerBinding {
             source_installation_id: source_id,
@@ -2796,6 +2805,67 @@ mod tests {
             previous_sha256: None,
         };
 
+        let frame = encode_binary_chunk(&TransferChunk {
+            transfer_id: SwiftUuid(transfer_id),
+            sequence: 1,
+            data: snapshot.clone(),
+            sha256: artifact_sha.clone(),
+        })
+        .unwrap();
+        let complete = TransferPartitionComplete {
+            session_id: session.session_id,
+            job_id,
+            partition_index: 0,
+            transfer_id,
+            partition_sha256: artifact_sha.clone(),
+        };
+        let finalize = TransferFinalize {
+            session_id: session.session_id,
+            job_id,
+            request_fingerprint: fingerprint,
+            total_partitions: 1,
+            total_bytes: u64::try_from(snapshot.len()).unwrap(),
+            final_partition_sha256: Some(artifact_sha),
+        };
+        RawSnapshotFixture {
+            request,
+            accepted,
+            session,
+            manifest,
+            partition,
+            frame,
+            complete,
+            finalize,
+            snapshot,
+        }
+    }
+
+    #[test]
+    fn android_raw_snapshot_transfer_is_durable_and_validated() {
+        let temporary = TempDir::new().unwrap();
+        let layout = StorageLayout {
+            root: temporary.path().join("data"),
+        };
+        let jobs = V2JobStore::new(layout.clone()).unwrap();
+        let job_id = Uuid::new_v4();
+        let RawSnapshotFixture {
+            request,
+            accepted,
+            session,
+            manifest,
+            partition,
+            frame,
+            complete,
+            finalize,
+            snapshot,
+        } = raw_snapshot_fixture(
+            Utc::now().with_nanosecond(0).unwrap(),
+            Uuid::new_v4(),
+            Uuid::new_v4(),
+            job_id,
+        );
+        jobs.save(&V2JobRecord::new(request.clone(), None)).unwrap();
+
         let mut receiver = V2ArtifactReceiver::new(layout.clone(), jobs.clone());
         receiver
             .prepare(request.clone(), accepted.clone(), session.clone())
@@ -2812,21 +2882,7 @@ mod tests {
                 .disposition,
             TransferDispositionKind::Needed
         );
-        let frame = encode_binary_chunk(&TransferChunk {
-            transfer_id: SwiftUuid(transfer_id),
-            sequence: 1,
-            data: snapshot.clone(),
-            sha256: artifact_sha.clone(),
-        })
-        .unwrap();
         receiver.receive_binary_frame(&frame).unwrap();
-        let complete = TransferPartitionComplete {
-            session_id: session.session_id,
-            job_id,
-            partition_index: 0,
-            transfer_id,
-            partition_sha256: artifact_sha.clone(),
-        };
         receiver.commit_partition(&complete).unwrap();
 
         fs::write(partition_path(&layout, job_id, 0).unwrap(), b"corrupt").unwrap();
@@ -2847,14 +2903,6 @@ mod tests {
         resumed.commit_partition(&complete).unwrap();
         receiver = resumed;
 
-        let finalize = TransferFinalize {
-            session_id: session.session_id,
-            job_id,
-            request_fingerprint: fingerprint,
-            total_partitions: 1,
-            total_bytes: u64::try_from(snapshot.len()).unwrap(),
-            final_partition_sha256: Some(artifact_sha),
-        };
         let acknowledgement = receiver.finalize(&finalize).unwrap();
         assert!(acknowledgement.accepted);
         assert!(receiver.finalize(&finalize).unwrap().accepted);
