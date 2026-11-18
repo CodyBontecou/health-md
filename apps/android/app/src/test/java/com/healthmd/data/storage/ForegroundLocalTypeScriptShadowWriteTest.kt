@@ -675,6 +675,40 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         }
     }
 
+    @Test fun qualifiedForegroundProviderSleepKeepsExactNativeOwnerWrites(): Unit = runBlocking {
+        val root = qualifiedFourFormatRoot()
+        val fixtures = root.resolve("packages/healthmd-typescript/tests/fixtures")
+        val nativeBytes = Files.readAllBytes(fixtures.resolve("android-frozen-provider-sleep-native-capture-v1.json"))
+        val transportBytes = Files.readAllBytes(fixtures.resolve("android-frozen-provider-sleep-host-frames-v1.json"))
+        assertEquals("637ea5a3abf20a57275374bde0cb8306a82ac9a3d540a1ff4915bef9973a4917", sha256Hex(nativeBytes))
+        assertEquals("e06ebe4508bdbaf4d4d30bcee5a6d207b12dd7a56cb22b681673056771da0e76", sha256Hex(transportBytes))
+        val fixture = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(nativeBytes)).jsonObject
+        val transport = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(transportBytes)).jsonObject
+        assertEquals(fixture.text("artifact_plan_utf8"), transport.text("artifact_plan_utf8"))
+        val inputs = fixture.getValue("inputs").jsonObject
+        assertEquals("UTC", inputs.text("calendar_time_zone"))
+        assertEquals("NIGHT_BEGINS", inputs.text("sleep_day_attribution"))
+        val rows = buildJsonObject {
+            put("id", "historical-provider-sleep")
+            put("capture_utf8", inputs.text("capture_utf8"))
+            put("settings_utf8", inputs.text("settings_utf8"))
+            put("render_configuration_utf8", transport.text("render_configuration_utf8"))
+            put("artifact_plan_utf8", fixture.text("artifact_plan_utf8"))
+        }
+        val sample = TypeScriptDailyShadowCapturedCase(rows)
+        assertEquals(transport.text("owner_date"), sample.data().date.toString())
+        val data = sample.data()
+        val session = data.sleep.sessions.single()
+        val annotated = data.copy(sleep = data.sleep.copy(sessions = listOf(session.copy(notes = "synthetic refusal"))))
+        val refused = TypeScriptDailyShadowCapturedCase(JsonObject(rows + (
+            "capture_utf8" to JsonPrimitive(Json.encodeToString(HealthData.serializer(), annotated)))))
+        val core = HealthMdCoreService()
+        val incumbent = fourFormatWriterCase(root, core, sample, FourFormatWriterMode.INCUMBENT)
+        assertEquals(incumbent, fourFormatWriterCase(root, core, sample, FourFormatWriterMode.FOREGROUND))
+        assertEquals(incumbent, fourFormatWriterCase(root, core, sample, FourFormatWriterMode.UNMARKED))
+        assertEquals(incumbent, fourFormatWriterCase(root, core, refused, FourFormatWriterMode.REFUSED))
+    }
+
     private fun qualifiedFourFormatRoot(): Path {
         assumeTrue("Explicit synthetic four-format writer characterization only",
             System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_FOUR_FORMAT") == "1")
@@ -686,7 +720,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         return TypeScriptDailyShadowTestSupport.root()
     }
 
-    private enum class FourFormatWriterMode { INCUMBENT, FOREGROUND, UNMARKED }
+    private enum class FourFormatWriterMode { INCUMBENT, FOREGROUND, UNMARKED, REFUSED }
 
     private data class FourFormatWriterProgress(
         val current: Int,
@@ -725,7 +759,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         }, paths)
         val ids = listOfNotNull(sample.ids(), following?.ids).iterator()
         assertEquals(items.size, items.map { it.text("artifact_id") }.toSet().size)
-        // This steps-only journey cannot enter exercise-route consent.
+        // These fixture journeys do not request exercise-route consent.
         val capturedSettings = sample.settings()
         val settings = capturedSettings.copy(
             dataTypes = capturedSettings.dataTypes.copy(workouts = false),
