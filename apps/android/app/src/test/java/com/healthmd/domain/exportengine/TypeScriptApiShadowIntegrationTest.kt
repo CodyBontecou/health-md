@@ -1,7 +1,12 @@
 package com.healthmd.domain.exportengine
 
+import com.healthmd.data.export.APIExportEnvelopeBuilder
+import com.healthmd.data.export.JsonExporter
+import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.SleepDayAttribution
 import java.nio.file.Files
 import java.time.Instant
+import java.time.ZoneId
 import java.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -41,6 +46,100 @@ class TypeScriptApiShadowIntegrationTest {
             val copy = plan.items.single().content; copy.fill(0)
             ApiShadowFixture.assertPlan(fixture.variant.getValue("native_api_plan").jsonObject, plan)
         }
+    }
+
+    @Test fun berlinSleepSummaryAndDetailMatchActualNativeApiAndFrozenOwnInputs() = runTest {
+        val registry = TypeScriptDailyShadowProcessHost().use { TypeScriptDailyShadowTestSupport.registry(it) }
+        val incumbent = ProductionAPIExportNativePlanBuilder(APIExportEnvelopeBuilder(JsonExporter()))
+        val cases = berlinCases()
+        assertEquals(listOf("berlin-sleep-summary", "berlin-sleep-detail"), cases.map { it.getValue("id").jsonPrimitive.content })
+        for (fixture in cases) {
+            val request = berlinRequest(fixture)
+            val expected = fixture.getValue("native_api_plan").jsonObject
+            val native = incumbent.plan(request)
+            ApiShadowFixture.assertPlan(expected, native)
+            lateinit var client: TypeScriptDailyShadowProcessHost
+            var reads = 0
+            val planner = NativeTypeScriptApiShadowPlanner(
+                TypeScriptApiShadowRegistryProvider { assertSame(request, it); reads++; registry },
+                TypeScriptDailyShadowHostFactory { TypeScriptDailyShadowProcessHost().also { client = it } },
+            )
+            val evidence = mutableListOf<TypeScriptApiShadowEvidence>()
+            val observer = ComparingTypeScriptApiShadowObserver(APITypeScriptCandidatePlanner {
+                assertSame(request, it)
+                planner.plan(it).also { candidate -> ApiShadowFixture.assertPlan(expected, candidate) }
+            }, TypeScriptApiShadowEvidenceSink(evidence::add))
+            observer.observe(request, native)
+            assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
+            assertEquals(1, reads)
+            val uploads = listOf("semantic_configuration" to fixture.getValue("semantic_configuration_utf8")) +
+                fixture.getValue("semantic_batches_utf8").jsonArray.map { "semantic_batch" to it } +
+                listOf("render_configuration" to fixture.getValue("render_configuration_utf8")) +
+                fixture.getValue("render_batches_utf8").jsonArray.map { "render_batch" to it }
+            assertEquals(uploads.size, client.uploads.size)
+            uploads.zip(client.uploads).forEach { (input, actual) ->
+                assertEquals(input.first, actual.first)
+                assertArrayEquals(input.second.jsonPrimitive.content.encodeToByteArray(), actual.second)
+            }
+            val semantic = fixture.getValue("semantic_result_utf8").jsonPrimitive.content.encodeToByteArray()
+            val read = ByteArray(semantic.size)
+            client.semanticReads.forEach { (offset, bytes) -> bytes.copyInto(read, offset) }
+            assertArrayEquals(semantic, read)
+            assertEquals(1, client.closeCalls); assertEquals(0, client.cancelCalls); assertFalse(client.isProcessAlive)
+            assertEquals(0L, client.diagnosticBytes)
+        }
+    }
+
+    @Test fun berlinDetailsStillRejectGlobalGranularAndNonshadowAuthorityBeforeRegistryOrHost() = runTest {
+        val fixture = berlinCases().last()
+        val global = berlinRequest(fixture, globalDetail = true)
+        val rust = berlinRequest(fixture, mode = ExportEngineMode.rust)
+        val incumbent = ProductionAPIExportNativePlanBuilder(APIExportEnvelopeBuilder(JsonExporter()))
+        for (request in listOf(global, rust)) {
+            val evidence = mutableListOf<TypeScriptApiShadowEvidence>()
+            var candidates = 0
+            ComparingTypeScriptApiShadowObserver(APITypeScriptCandidatePlanner { candidates++; error("must skip") },
+                TypeScriptApiShadowEvidenceSink(evidence::add)).observe(request, incumbent.plan(request))
+            assertEquals(0, candidates)
+            assertTrue(evidence.single() is TypeScriptApiShadowEvidence.Skipped)
+            var reads = 0
+            var creates = 0
+            try {
+                NativeTypeScriptApiShadowPlanner(TypeScriptApiShadowRegistryProvider { reads++; error("must skip") },
+                    TypeScriptDailyShadowHostFactory { creates++; error("must skip") }).plan(request)
+                fail("unqualified authority entered the candidate")
+            } catch (error: TypeScriptDailyShadowException) {
+                assertEquals(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED, error.reason)
+            }
+            assertEquals(0, reads)
+            assertEquals(0, creates)
+        }
+    }
+
+    private fun berlinCases(): List<JsonObject> {
+        val bytes = Files.readAllBytes(TypeScriptDailyShadowTestSupport.root().resolve(
+            "packages/healthmd-typescript/tests/fixtures/android-frozen-berlin-api-native-capture-v1.json"))
+        assertEquals(58663, bytes.size)
+        assertEquals("f65f4e8f65b3b30d3c71174730102c4e42504de527fde04d5a6847611579c4a0", sha256Hex(bytes))
+        return Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject
+            .getValue("cases").jsonArray.map { it.jsonObject }
+    }
+
+    private fun berlinRequest(fixture: JsonObject, mode: ExportEngineMode = ExportEngineMode.shadow,
+        globalDetail: Boolean = false): FrozenAPIExportRequest {
+        val capture = TypeScriptDailyShadowCapturedCase(fixture)
+        val data = capture.data()
+        val config = Json.parseToJsonElement(fixture.getValue("render_configuration_utf8").jsonPrimitive.content).jsonObject
+        val api = config.getValue("api").jsonObject
+        val zone = ZoneId.of(config.getValue("calendar_time_zone").jsonPrimitive.content)
+        val context = AndroidCaptureContext(zone, SleepDayAttribution.NIGHT_BEGINS, AndroidExportProfile.android_frozen_v4.publicProfileId)
+        val settings = capture.settings().copy(includeGranularData = globalDetail,
+            executionSleepCaptureContext = context, executionSleepCaptureAuthorityIsFrozen = true)
+        return FrozenAPIExportRequest.capture(listOf(data.date), listOf(data), emptyList(), settings, mode,
+            APIExportIds(config.getValue("request_id").jsonPrimitive.content, config.getValue("session_id").jsonPrimitive.content),
+            zone.id, Instant.parse(api.getValue("exported_at").jsonPrimitive.content),
+            maxDaysPerBatch = api.getValue("max_days_per_batch").jsonPrimitive.int,
+            maxEncodedBytes = api.getValue("max_encoded_bytes").jsonPrimitive.content.toULong())
     }
 }
 

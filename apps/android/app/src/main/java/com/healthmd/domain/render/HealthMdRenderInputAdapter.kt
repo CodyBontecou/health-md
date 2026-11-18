@@ -1,6 +1,7 @@
 package com.healthmd.domain.render
 
 import com.healthmd.core.CoreMetricRegistrySnapshot
+import com.healthmd.data.export.APIExportEnvelopeBuilder
 import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.JsonExporter
 import com.healthmd.data.export.MarkdownExporter
@@ -104,6 +105,8 @@ object HealthMdRenderInputAdapter {
         val api: ApiOptions? = null,
         /** Candidate-only native API dictionary projection; incumbents retain false forever. */
         val nativeApiUnits: Boolean = false,
+        /** Candidate-only projection for historical API records with qualified source clocks. */
+        val nativeApiTimestamps: Boolean = false,
     )
 
     data class EncodedInput(
@@ -128,12 +131,15 @@ object HealthMdRenderInputAdapter {
         dailyNotesByOwnerDate: Map<String, JsonObject> = emptyMap(),
         captureContext: AndroidCaptureContext? = null,
     ): EncodedInput {
+        if (options.nativeApiTimestamps && !options.nativeApiUnits) {
+            throw AdapterException("native API timestamp projection is unsupported")
+        }
         if (options.nativeApiUnits && (registry.profileId != "android_frozen_v4" ||
                 options.api?.envelopeVersion != 1 || options.api?.source != "android" ||
                 presentationByOwnerDate.isEmpty())) {
             throw AdapterException("native API unit projection is unsupported")
         }
-        runCatching { ZoneId.of(calendarTimeZone) }
+        val calendarZone = runCatching { ZoneId.of(calendarTimeZone) }
             .getOrElse { throw AdapterException("calendar timezone is invalid") }
         val root = runCatching { json.parseToJsonElement(semanticResult.decodeToString()).jsonObject }
             .getOrElse { throw AdapterException("semantic result is invalid") }
@@ -217,6 +223,7 @@ object HealthMdRenderInputAdapter {
                 individualEntriesByOwnerDate[ownerDate].orEmpty(),
                 dailyNotesByOwnerDate[ownerDate],
                 nativeWakeDateContext,
+                calendarZone.takeIf { effectiveOptions.nativeApiTimestamps },
                 root["selected_output_keys"]?.jsonArray?.map { it.jsonPrimitive.content },
             )
         }
@@ -370,6 +377,7 @@ object HealthMdRenderInputAdapter {
         individualEntries: List<JsonObject>,
         dailyNote: JsonObject?,
         nativeWakeDateContext: AndroidCaptureContext?,
+        nativeApiCalendarZone: ZoneId?,
         frozenSelectedOutputKeys: List<String>?,
     ): JsonObject {
         val ownerDate = day.getValue("owner_date").jsonPrimitive.content
@@ -525,6 +533,7 @@ object HealthMdRenderInputAdapter {
                     options,
                     selectedOutputKeys,
                     nativeWakeDateContext,
+                    nativeApiCalendarZone,
                     canonicalSummaryUnits,
                     metrics,
                 ),
@@ -918,6 +927,7 @@ object HealthMdRenderInputAdapter {
         options: Options,
         semanticOutputKeys: List<String>,
         nativeWakeDateContext: AndroidCaptureContext?,
+        nativeApiCalendarZone: ZoneId?,
         canonicalSummaryUnits: Map<String, String>,
         metrics: List<JsonObject>,
     ): JsonObject {
@@ -993,6 +1003,8 @@ object HealthMdRenderInputAdapter {
                         put("summary", JsonObject(summary))
                     }
                 })
+            } else if (nativeApiCalendarZone != null) {
+                APIExportEnvelopeBuilder.canonicalizeRecordTimestamps(payload, nativeApiCalendarZone)
             } else payload
             orderedJson(prepared)
         } else {

@@ -12,6 +12,10 @@ const operation = 'android_frozen_v4_api_v1_shadow';
 const fixtureBytes = readFileSync(new URL('./fixtures/android-frozen-api-native-capture-v1.json', import.meta.url));
 assert.equal(createHash('sha256').update(fixtureBytes).digest('hex'), '421c6615663835913c19bd7c057bdfd96877632e787c563c92bf3b560de2657e');
 const fixture = JSON.parse(fixtureBytes);
+const berlinBytes = readFileSync(new URL('./fixtures/android-frozen-berlin-api-native-capture-v1.json', import.meta.url));
+assert.equal(berlinBytes.length, 58663);
+assert.equal(createHash('sha256').update(berlinBytes).digest('hex'), 'f65f4e8f65b3b30d3c71174730102c4e42504de527fde04d5a6847611579c4a0');
+const berlinCases = JSON.parse(berlinBytes).cases;
 function item(capture, variant, original = false) {
   return {
     capture_count: capture.capture_count,
@@ -61,6 +65,16 @@ test('closed API operation consumes its own semantics and reproduces both immuta
   }
 });
 
+test('historical Berlin API records preserve incumbent UTC sleep timestamps in summary and detail', async () => {
+  assert.deepEqual(berlinCases.map(c => c.id), ['berlin-sleep-summary', 'berlin-sleep-detail']);
+  for (const capture of berlinCases) {
+    const plan = JSON.parse(capture.artifact_plan_utf8);
+    assert.equal(plan.items.length, 2);
+    assert.deepEqual(plan.items[1], capture.native_api_plan.items[0]);
+    await assertCapturedControlCase(createDailyShadowControl, capture, operation);
+  }
+});
+
 test('static packaged API operation retains complete two/five-artifact plans without ambient host authority', async () => {
   const ambient = ['process', 'require', 'module', 'Buffer', 'Date', 'Intl', 'TextEncoder', 'TextDecoder',
     'crypto', 'fetch', 'XMLHttpRequest', 'WebSocket', 'setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask'];
@@ -76,6 +90,9 @@ test('static packaged API operation retains complete two/five-artifact plans wit
     assert.equal(derived.first_four_items_exact_unchanged, true);
     // The derived API configuration reuses the original single capture without recapturing data.
     await assertCapturedControlCase(create, { ...derived, capture_count: 1 }, operation);
+  }
+  for (const capture of berlinCases) {
+    await assertCapturedControlCase(create, capture, operation);
   }
 });
 

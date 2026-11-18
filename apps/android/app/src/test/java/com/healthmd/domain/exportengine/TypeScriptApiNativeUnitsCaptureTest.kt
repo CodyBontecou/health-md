@@ -2,6 +2,9 @@ package com.healthmd.domain.exportengine
 
 import com.healthmd.data.export.APIExportEnvelopeBuilder
 import com.healthmd.data.export.JsonExporter
+import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.UnitPreference
 import com.healthmd.domain.render.HealthMdRenderInputAdapter
 import com.healthmd.domain.semantic.HealthMdSemanticInputAdapter
@@ -9,10 +12,13 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardOpenOption
 import java.time.Instant
+import java.time.ZoneId
 import java.util.Base64
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -239,6 +245,117 @@ class TypeScriptApiNativeUnitsCaptureTest {
             }.toString().encodeToByteArray()
             if (writeCapture) Files.write(output.resolve("${case.id}-api-producer.json"), receipt)
         }
+    }
+
+    @Test
+    fun captureHistoricalBerlinSleepDetailForApiAgainstNativeAndRust() = runTest {
+        assumeTrue("Explicit synthetic Berlin detail API capture",
+            System.getenv("HEALTHMD_CHARACTERIZE_BERLIN_DETAIL_API") == "1")
+        val root = TypeScriptDailyShadowTestSupport.root()
+        val seedPath = root.resolve("packages/healthmd-typescript/tests/fixtures/android-frozen-mixed-policy-native-capture-v1.json")
+        val seed = Files.readAllBytes(seedPath)
+        assertEquals("d8adcd2693ce8b3acf6100840665ed69460ec933f02afbbe598dde413d7ab507", sha256Hex(seed))
+        val captured = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(seed)).jsonObject
+            .getValue("cases").jsonArray.map { TypeScriptDailyShadowCapturedCase(it.jsonObject) }
+            .single { it.id == "sleep-detailed-all-formats" }
+        val data = captured.data()
+        val authority = Json.parseToJsonElement(captured.text("semantic_configuration_utf8")).jsonObject
+        val zone = authority.text("calendar_time_zone")
+        assertEquals("Europe/Berlin", zone)
+        val context = AndroidCaptureContext(ZoneId.of(zone), SleepDayAttribution.NIGHT_BEGINS,
+            AndroidExportProfile.android_frozen_v4.publicProfileId)
+        val utcExportedAt = Instant.parse("2026-10-25T08:00:00Z")
+        val registry = TypeScriptDailyShadowProcessHost(root).use { TypeScriptDailyShadowTestSupport.registry(it, root) }
+        val oraclePath = root.resolve(".pi/rn-migration/M2/api-native-capture/oracle/migration_daily_shadow_oracle")
+        verifyOracleProvenance(root, oraclePath)
+        val output = root.resolve(".pi/rn-migration/M2/api-berlin-detail/capture")
+        Files.createDirectories(output)
+        val nativeBuilder = ProductionAPIExportNativePlanBuilder(APIExportEnvelopeBuilder(JsonExporter()))
+        val failures = mutableListOf<Throwable>()
+
+        for (detailed in listOf(false, true)) {
+            val id = if (detailed) "berlin-sleep-detail" else "berlin-sleep-summary"
+            val source = captured.settings()
+            val settings = source.copy(
+                formatCustomization = source.formatCustomization.forFrozenApiV4(),
+                detailOverrides = if (detailed) source.detailOverrides else emptyMap(),
+                executionSleepCaptureContext = context,
+                executionSleepCaptureAuthorityIsFrozen = true,
+            )
+            assertEquals(detailed, settings.exportDetailSelection().sleepSessionList)
+            assertEquals("", settings.apiEndpointUrl)
+            val request = FrozenAPIExportRequest.capture(requestedDates = listOf(data.date),
+                records = listOf(data), failedDateDetails = emptyList(), settings = settings,
+                mode = ExportEngineMode.shadow, ids = APIExportIds("migration-$id-request", "migration-$id-session"),
+                calendarTimeZone = context.zoneId.id, exportedAt = utcExportedAt, maxDaysPerBatch = 1)
+            assertSame(data, request.records.single())
+            val customization = request.settings.formatCustomization.forFrozenApiV4()
+            val configuration = HealthMdSemanticInputAdapter.sessionConfiguration(
+                sessionId = request.ids.sessionId, profile = HealthMdSemanticInputAdapter.Profile.FROZEN_V4,
+                selection = request.settings.metricSelection, registry = registry,
+                calendarTimeZone = zone, retainPlatformExtensions = false, captureContext = context,
+            )
+            val batches = HealthMdSemanticInputAdapter.boundedBatches(
+                sessionId = request.ids.sessionId, profile = HealthMdSemanticInputAdapter.Profile.FROZEN_V4,
+                healthData = request.records, registry = registry, converter = customization.unitConverter,
+                calendarTimeZone = zone, timeFormat = customization.timeFormat, includeLegacyAndroidAliases = false,
+                captureContext = context,
+            ).map { it.bytes }
+            val semanticSteps = listOf(step("semantic_open", configuration)) + batches.map { step("semantic_batch", it) }
+            val semanticResults = oracle(oraclePath, buildJsonObject { put("steps", JsonArray(semanticSteps)) })
+                .getValue("results").jsonArray.map { it.jsonObject }
+            val semantic = resultBytes(semanticResults.last())
+            val render = HealthMdRenderInputAdapter.encode(
+                semanticResult = semantic, registry = registry, calendarTimeZone = zone,
+                options = HealthMdRenderInputAdapter.Options(
+                    requestId = request.ids.requestId, renderProfileRevision = 2u, formats = listOf("json"),
+                    includeMetadata = settings.includeMetadata, groupByCategory = settings.groupByCategory,
+                    includeGranularData = settings.includeGranularData, detail = settings.exportDetailSelection(),
+                    nativeApiUnits = true,
+                    nativeApiTimestamps = true,
+                    api = HealthMdRenderInputAdapter.ApiOptions(
+                        envelopeVersion = request.envelopeVersion, exportedAt = request.exportedAt.toString(),
+                        source = "android", dateRangeStart = request.dateRangeStart.toString(),
+                        dateRangeEnd = request.dateRangeEnd.toString(), maxDaysPerBatch = request.maxDaysPerBatch,
+                        maxEncodedBytes = request.maxEncodedBytes,
+                    ),
+                ),
+                presentationByOwnerDate = mapOf(data.date.toString() to data),
+                presentationCustomization = customization, captureContext = context,
+            )
+            val steps = semanticSteps + step("render_open", render.configuration) +
+                render.batches.map { step("render_batch", it) } + buildJsonObject { put("op", "render_finish") }
+            val oracleRequest = buildJsonObject { put("steps", JsonArray(steps)) }
+            val rust = oracle(oraclePath, oracleRequest)
+            val native = nativeBuilder.plan(request)
+            val result = buildJsonObject {
+                put("id", id)
+                put("capture_count", 1)
+                put("capture_utf8", captured.text("capture_utf8"))
+                put("settings_utf8", Json.encodeToString(ExportSettings.serializer(), settings))
+                put("semantic_configuration_utf8", TypeScriptDailyShadowTestSupport.strictUtf8(configuration))
+                put("semantic_batches_utf8", JsonArray(batches.map { JsonPrimitive(TypeScriptDailyShadowTestSupport.strictUtf8(it)) }))
+                put("semantic_result_utf8", TypeScriptDailyShadowTestSupport.strictUtf8(semantic))
+                put("render_configuration_utf8", TypeScriptDailyShadowTestSupport.strictUtf8(render.configuration))
+                put("render_batches_utf8", JsonArray(render.batches.map { JsonPrimitive(TypeScriptDailyShadowTestSupport.strictUtf8(it)) }))
+                put("oracle_request", oracleRequest)
+                put("rust_response", rust)
+                put("native_api_plan", nativePlan(native))
+            }
+            Files.write(output.resolve("$id.json"), result.toString().encodeToByteArray(), StandardOpenOption.CREATE_NEW)
+            val results = rust.getValue("results").jsonArray.map { it.jsonObject }
+            assertTrue("Actual public Rust API oracle rejected the captured native input",
+                results.all { it.getValue("ok").jsonPrimitive.boolean })
+            assertArrayEquals(semantic, resultBytes(results[batches.size]))
+            val full = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(resultBytes(results.last()))).jsonObject
+            val api = full.getValue("items").jsonArray.map { it.jsonObject }.single { it.text("write_mode") == "api_post" }
+            try {
+                compareApiOnly(full, api, native)
+            } catch (failure: AssertionError) {
+                failures.add(AssertionError("Frozen API parity failed for $id", failure))
+            }
+        }
+        org.junit.runners.model.MultipleFailureException.assertEmpty(failures)
     }
 
     private fun assertInputEquals(expected: HealthMdRenderInputAdapter.EncodedInput, actual: HealthMdRenderInputAdapter.EncodedInput) {

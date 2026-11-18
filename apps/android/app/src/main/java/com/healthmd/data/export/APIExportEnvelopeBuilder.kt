@@ -270,29 +270,32 @@ class APIExportEnvelopeBuilder @Inject constructor(
         }
     }
 
-    private fun canonicalizeTimestamps(element: JsonElement, key: String, calendarZone: ZoneId): JsonElement =
-        when (element) {
-            is JsonObject -> JsonObject(element.mapValues { (childKey, value) ->
-                canonicalizeTimestamps(value, childKey, calendarZone)
-            })
-            is JsonArray -> JsonArray(element.map { canonicalizeTimestamps(it, key, calendarZone) })
-            is JsonPrimitive -> if (element.isString && key.isMachineTimestampKey()) {
-                JsonPrimitive(toUtcTimestamp(element.content, calendarZone))
-            } else element
-            else -> element
+    companion object {
+        internal fun canonicalizeRecordTimestamps(record: JsonElement, calendarZone: ZoneId): JsonElement =
+            canonicalizeTimestamps(record, "", calendarZone)
+
+        private fun canonicalizeTimestamps(element: JsonElement, key: String, calendarZone: ZoneId): JsonElement =
+            when (element) {
+                is JsonObject -> JsonObject(element.mapValues { (childKey, value) ->
+                    canonicalizeTimestamps(value, childKey, calendarZone)
+                })
+                is JsonArray -> JsonArray(element.map { canonicalizeTimestamps(it, key, calendarZone) })
+                is JsonPrimitive -> if (element.isString && key.isMachineTimestampKey()) {
+                    JsonPrimitive(toUtcTimestamp(element.content, calendarZone))
+                } else element
+                else -> element
+            }
+
+        private fun String.isMachineTimestampKey(): Boolean =
+            this == "timestamp" || this == "startDate" || this == "endDate" || endsWith("ISO")
+
+        private fun toUtcTimestamp(value: String, calendarZone: ZoneId): String {
+            runCatching { return Instant.parse(value).toString() }
+            runCatching { return OffsetDateTime.parse(value).toInstant().toString() }
+            return runCatching { LocalDateTime.parse(value).atZone(calendarZone).toInstant().toString() }
+                .getOrDefault(value)
         }
 
-    private fun String.isMachineTimestampKey(): Boolean =
-        this == "timestamp" || this == "startDate" || this == "endDate" || endsWith("ISO")
-
-    private fun toUtcTimestamp(value: String, calendarZone: ZoneId): String {
-        runCatching { return Instant.parse(value).toString() }
-        runCatching { return OffsetDateTime.parse(value).toInstant().toString() }
-        return runCatching { LocalDateTime.parse(value).atZone(calendarZone).toInstant().toString() }
-            .getOrDefault(value)
-    }
-
-    companion object {
         const val API_EXPORT_SCHEMA = "healthmd.api_export"
         const val API_EXPORT_SCHEMA_VERSION = 1
         const val WAKE_DATE_API_EXPORT_SCHEMA_VERSION = 2

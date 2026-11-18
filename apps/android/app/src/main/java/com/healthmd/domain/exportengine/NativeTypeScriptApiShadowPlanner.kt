@@ -3,6 +3,7 @@ package com.healthmd.domain.exportengine
 import com.healthmd.data.export.APIExportEnvelopeBuilder
 import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.core.CoreMetricRegistrySnapshot
+import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.HEALTHMD_CORE_REGISTRY_SHA256
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.UnitPreference
@@ -35,6 +36,21 @@ internal fun admitsTypeScriptApiTwoSuccessfulDays(request: FrozenAPIExportReques
         request.requestedDates.size == 2 && request.records.size == 2 && request.failedDateDetails.isEmpty() &&
         request.records.map { it.date } == request.requestedDates &&
         request.requestedDates.last() == request.requestedDates.first().plusDays(1)
+
+/** Two observed historical Berlin sleep record policies, under the incumbent's shadow authority. */
+internal fun usesTypeScriptBerlinApiSleepProjection(request: FrozenAPIExportRequest): Boolean {
+    if (request.mode != ExportEngineMode.shadow || request.calendarTimeZone != "Europe/Berlin" ||
+        request.settings.includeGranularData || request.requestedDates.size != 1 ||
+        request.failedDateDetails.isNotEmpty()) return false
+    val record = request.records.singleOrNull() ?: return false
+    if (record.date != request.requestedDates.single() ||
+        record.sleep.sessions.isEmpty() || record.sleep.stages.isEmpty()) return false
+    return when (request.settings.exportDetailSelection()) {
+        ExportDetailSelection(),
+        ExportDetailSelection(sleepSessions = true, sleepStages = true, sleepSessionList = true) -> true
+        else -> false
+    }
+}
 
 /** Explicit destination-neutral API candidate; never sends requests or changes an engine pin. */
 class NativeTypeScriptApiShadowPlanner(
@@ -204,6 +220,7 @@ class NativeTypeScriptApiShadowPlanner(
                     maxDaysPerBatch = request.maxDaysPerBatch, maxEncodedBytes = request.maxEncodedBytes,
                 ),
                 nativeApiUnits = outcome != Outcome.FAILURE_ONLY_DAY,
+                nativeApiTimestamps = usesTypeScriptBerlinApiSleepProjection(request),
             ),
             presentationByOwnerDate = request.records.associateBy { it.date.toString() },
             presentationCustomization = customization, captureContext = request.captureContext,
@@ -225,11 +242,13 @@ class NativeTypeScriptApiShadowPlanner(
         private fun invalidPlan(): Nothing = failure(TypeScriptDailyShadowFailureReason.INVALID_PLAN)
         private fun admit(request: FrozenAPIExportRequest): Outcome {
             val context = request.captureContext
-            val detail = request.settings.exportDetailSelection()
             if (request.profile != AndroidExportProfile.android_frozen_v4 || request.suppliedPin != null || context == null ||
                 context.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || context.exportProfileID != request.profile.publicProfileId ||
-                context.zoneId.id != request.calendarTimeZone || request.envelopeVersion != 1 ||
-                request.settings.includeGranularData || detail.any || detail.sleepSessionList || detail.analyticalExpansion) failure(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
+                context.zoneId.id != request.calendarTimeZone || request.envelopeVersion != 1) failure(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
+            if (usesTypeScriptBerlinApiSleepProjection(request)) return Outcome.SUCCESSFUL_DAY
+            if (request.settings.includeGranularData || request.settings.exportDetailSelection() != ExportDetailSelection()) {
+                failure(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
+            }
             if (request.requestedDates.size == 1 && request.records.size == 1 && request.failedDateDetails.isEmpty() &&
                 request.records.single().date == request.requestedDates.single()) return Outcome.SUCCESSFUL_DAY
             if (admitsTypeScriptApiTwoSuccessfulDays(request)) return Outcome.TWO_SUCCESSFUL_ADJACENT_DAYS

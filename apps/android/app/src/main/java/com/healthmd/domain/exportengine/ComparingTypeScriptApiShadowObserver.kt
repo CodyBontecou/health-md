@@ -1,5 +1,6 @@
 package com.healthmd.domain.exportengine
 
+import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.SleepDayAttribution
 import kotlinx.coroutines.currentCoroutineContext
@@ -52,13 +53,14 @@ class ComparingTypeScriptApiShadowObserver(
         if (request.mode != ExportEngineMode.shadow || request.suppliedPin != null ||
             request.profile != AndroidExportProfile.android_frozen_v4 || request.envelopeVersion != 1) return false
         val context = request.captureContext ?: return false
-        val detail = request.settings.exportDetailSelection()
         val common = context.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
             context.exportProfileID == request.profile.publicProfileId &&
-            context.zoneId.id == request.calendarTimeZone &&
-            !request.settings.includeGranularData && !detail.any && !detail.sleepSessionList &&
-            !detail.analyticalExpansion
+            context.zoneId.id == request.calendarTimeZone
         if (!common) return false
+        if (usesTypeScriptBerlinApiSleepProjection(request)) return true
+        if (request.settings.includeGranularData || request.settings.exportDetailSelection() != ExportDetailSelection()) {
+            return false
+        }
         if (request.requestedDates.size == 1 && request.records.size == 1 && request.failedDateDetails.isEmpty() &&
             request.records.single().date == request.requestedDates.single()) return true
         if (admitsTypeScriptApiTwoSuccessfulDays(request)) return true
