@@ -408,3 +408,26 @@ val packageNonUtcLocalRuntimeFixture = tasks.register("packageNonUtcLocalRuntime
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(packageNonUtcLocalRuntimeFixture)
 }
+
+// Frozen-v4 step detail stays in the synthetic test APK; never packaged as a production asset.
+val stepDetailFixture = typescriptPackage.file("tests/fixtures/android-frozen-step-detail-native-capture-v1.json")
+val stepDetailTestAssets = layout.buildDirectory.dir("generated/step-detail-runtime-test-assets")
+android.sourceSets.getByName("androidTest").assets.srcDir(stepDetailTestAssets)
+val packageStepDetailRuntimeFixture = tasks.register("packageStepDetailRuntimeFixture") {
+    inputs.file(stepDetailFixture)
+    outputs.dir(stepDetailTestAssets)
+    doLast {
+        val bytes = stepDetailFixture.asFile.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        check(bytes.size == 30631 && digest == "8184ed6e9b5a4dafa9bfbbc0f5ff2acf23ddc4b90b10230d1e158b2bd94ecce1") {
+            "Immutable native frozen-v4 step detail fixture changed"
+        }
+        val destination = stepDetailTestAssets.get().file("android-frozen-step-detail-native-capture-v1.json").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(bytes)
+    }
+}
+tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
+    dependsOn(packageStepDetailRuntimeFixture)
+}

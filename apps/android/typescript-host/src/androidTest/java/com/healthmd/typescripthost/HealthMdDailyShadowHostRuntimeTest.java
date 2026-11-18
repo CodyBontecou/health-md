@@ -768,6 +768,49 @@ public final class HealthMdDailyShadowHostRuntimeTest {
         }
     }
 
+    /** Separate frozen-v4 step-detail selector: two exact legacy JSON plans, no SDK/destination. */
+    @Test public void packagedHermesStepDetailMatchesBothNativeCapturedJsonPlans() throws Exception {
+        isolatedContext();
+        Context testContext = InstrumentationRegistry.getInstrumentation().getContext();
+        byte[] fixture;
+        try (InputStream input = testContext.getAssets().open("android-frozen-step-detail-native-capture-v1.json");
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[8192]; int count;
+            while ((count = input.read(chunk)) != -1) {
+                assertTrue("bounded frozen-v4 step detail fixture", output.size() + count <= 65536);
+                output.write(chunk, 0, count);
+            }
+            fixture = output.toByteArray();
+        }
+        assertEquals(30631, fixture.length);
+        assertEquals("8184ed6e9b5a4dafa9bfbbc0f5ff2acf23ddc4b90b10230d1e158b2bd94ecce1", sha256(fixture));
+        JSONObject corpus = new JSONObject(new String(fixture, StandardCharsets.UTF_8));
+        assertEquals("healthmd.migration_android_frozen_v4_step_detail_capture", corpus.getString("schema"));
+        assertEquals(1, corpus.getInt("schema_version"));
+        assertEquals("android_frozen_v4", corpus.getString("profile"));
+        JSONArray cases = corpus.getJSONArray("cases");
+        assertEquals(2, cases.length());
+        String[] ids = {"steps-summary-control", "steps-granular"};
+        String[] planHashes = {"801504f468b57272070cfa58fb0303466f585299ca2d9dc0b591e835aeef6d4b",
+                "923d83a059b9532ec60e8dae8b78131e745ee27f682711653f2f0c4bda988965"};
+        for (int i = 0; i < cases.length(); i++) {
+            JSONObject sample = cases.getJSONObject(i);
+            assertEquals(ids[i], sample.getString("id"));
+            assertEquals(1, sample.getInt("capture_count"));
+            assertTrue(sample.getBoolean("all_incumbent_artifact_bytes_match"));
+            assertEquals("UTC", new JSONObject(sample.getString("semantic_configuration_utf8")).getString("calendar_time_zone"));
+            assertEquals("UTC", new JSONObject(sample.getString("render_configuration_utf8")).getString("calendar_time_zone"));
+            byte[] plan = sample.getString("artifact_plan_utf8").getBytes(StandardCharsets.UTF_8);
+            assertEquals(planHashes[i], sha256(plan));
+            JSONArray items = new JSONObject(sample.getString("artifact_plan_utf8")).getJSONArray("items");
+            assertEquals(1, items.length());
+            assertEquals("application/json", items.getJSONObject(0).getString("media_type"));
+            assertEquals("overwrite", items.getJSONObject(0).getString("write_mode"));
+            assertPlanScenario(sample, "render_configuration_utf8", "render_batches_utf8", "artifact_plan_utf8", 1,
+                    "local.step.detail", "android_frozen_v4_daily_overwrite_shadow");
+        }
+    }
+
     /** Uses this isolated session's own semantic output and compares every bounded artifact byte. */
     private static void assertApiScenario(JSONObject input, String configurationKey, String batchesKey,
             String planKey, int expectedCount, String inputClass) throws Exception {
@@ -784,12 +827,14 @@ public final class HealthMdDailyShadowHostRuntimeTest {
             String planKey, int expectedCount, String inputClass, String operation) throws Exception {
         assertTrue("fixed operation and provenance", (operation.equals("android_frozen_v4_daily_overwrite_shadow")
                 && inputClass.equals("local.untimed.context")) || (operation.equals("android_frozen_v4_daily_overwrite_shadow")
+                && inputClass.equals("local.step.detail")) || (operation.equals("android_frozen_v4_daily_overwrite_shadow")
                 && inputClass.equals("workout.summary.sdk")) || (operation.equals("android_frozen_v4_daily_overwrite_shadow")
                 && inputClass.equals("coarse.sleep.sdk")) || (operation.equals("android_frozen_v4_daily_append_shadow")
                 && inputClass.equals("direct.append")) || (operation.equals("android_frozen_v4_daily_direct_update_shadow")
                 && inputClass.equals("direct.update")) || (operation.equals("android_frozen_v4_weight_entry_overwrite_shadow")
                 && inputClass.equals("weight.entry")) || (operation.equals("android_frozen_v4_api_v1_shadow")
-                && !inputClass.equals("direct.append") && !inputClass.equals("direct.update") && !inputClass.equals("weight.entry")));
+                && !inputClass.equals("direct.append") && !inputClass.equals("direct.update") && !inputClass.equals("weight.entry")
+                && !inputClass.equals("local.step.detail")));
         try (HealthMdDailyShadowHost host = new HealthMdDailyShadowHost(isolatedContext())) {
             execute(host, control("open").put("operation", operation), "");
             upload(host, "semantic_configuration", 0, input.getString("semantic_configuration_utf8"));
