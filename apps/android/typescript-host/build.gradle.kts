@@ -248,24 +248,31 @@ tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
 }
 
 // APPEND remains a separately selected synthetic test-only runtime gate.
-val directAppendFixture = rootProject.layout.projectDirectory.file(
-    "../../packages/healthmd-typescript/tests/fixtures/android-frozen-direct-append-native-capture-v1.json",
+val directAppendFixtureDirectory = typescriptPackage.dir("tests/fixtures")
+val directAppendFixtures = listOf(
+    Triple(directAppendFixtureDirectory.file("android-frozen-direct-append-native-capture-v1.json"),
+        48433, "e3876f139b5eee0ae761616225b7fb2704ccc99732a169f914fc1271452af98f"),
+    Triple(directAppendFixtureDirectory.file("android-frozen-step-detail-append-capture-v1.json"),
+        8793, "c5ea61a2b2a0e36c68f560e99fa4ada871bdcd48f5c2847129ad026271b11812"),
 )
 val directAppendTestAssets = layout.buildDirectory.dir("generated/direct-append-runtime-test-assets")
 android.sourceSets.getByName("androidTest").assets.srcDir(directAppendTestAssets)
 val packageDirectAppendRuntimeFixture = tasks.register("packageDirectAppendRuntimeFixture") {
-    inputs.file(directAppendFixture)
+    inputs.files(directAppendFixtures.map { it.first })
     outputs.dir(directAppendTestAssets)
     doLast {
-        val bytes = directAppendFixture.asFile.readBytes()
-        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
-            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
-        check(bytes.size == 48433 && digest == "e3876f139b5eee0ae761616225b7fb2704ccc99732a169f914fc1271452af98f") {
-            "Immutable direct APPEND native fixture changed"
+        for ((fixture, byteCount, expectedDigest) in directAppendFixtures) {
+            val source = fixture.asFile
+            val bytes = source.readBytes()
+            val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+                .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+            check(bytes.size == byteCount && digest == expectedDigest) {
+                "Immutable Direct APPEND fixture changed: ${source.name}"
+            }
+            val destination = directAppendTestAssets.get().file(source.name).asFile
+            destination.parentFile.mkdirs()
+            destination.writeBytes(bytes)
         }
-        val destination = directAppendTestAssets.get().file("android-frozen-direct-append-native-capture-v1.json").asFile
-        destination.parentFile.mkdirs()
-        destination.writeBytes(bytes)
     }
 }
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {

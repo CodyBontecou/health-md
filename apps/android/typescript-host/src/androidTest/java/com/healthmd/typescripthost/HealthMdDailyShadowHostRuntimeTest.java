@@ -454,6 +454,39 @@ public final class HealthMdDailyShadowHostRuntimeTest {
         }
     }
 
+    /** One frozen detailed step APPEND plan, using the isolated native Hermes host. */
+    @Test public void packagedHermesDetailedStepAppendMatchesFrozenNativeAndRust() throws Exception {
+        isolatedContext();
+        Context testContext = InstrumentationRegistry.getInstrumentation().getContext();
+        byte[] fixture;
+        try (InputStream input = testContext.getAssets().open("android-frozen-step-detail-append-capture-v1.json");
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[4096]; int count;
+            while ((count = input.read(chunk)) != -1) {
+                assertTrue("bounded detailed Direct APPEND fixture", output.size() + count <= 16384);
+                output.write(chunk, 0, count);
+            }
+            fixture = output.toByteArray();
+        }
+        assertEquals(8793, fixture.length);
+        assertEquals("c5ea61a2b2a0e36c68f560e99fa4ada871bdcd48f5c2847129ad026271b11812", sha256(fixture));
+        JSONObject corpus = new JSONObject(new String(fixture, StandardCharsets.UTF_8));
+        assertEquals("healthmd.migration_android_frozen_detailed_append_capture", corpus.getString("schema"));
+        assertEquals(1, corpus.getInt("schema_version"));
+        JSONArray cases = corpus.getJSONArray("cases");
+        assertEquals(1, cases.length());
+        JSONObject sample = cases.getJSONObject(0);
+        assertEquals("steps-granular", sample.getString("id"));
+        assertEquals(1, sample.getInt("capture_count"));
+        assertEquals("append", new JSONObject(sample.getString("render_configuration_utf8")).getString("write_mode"));
+        JSONArray items = new JSONObject(sample.getString("artifact_plan_utf8")).getJSONArray("items");
+        assertEquals(1, items.length());
+        assertEquals("append", items.getJSONObject(0).getString("write_mode"));
+        assertEquals(269, items.getJSONObject(0).getInt("byte_count"));
+        assertPlanScenario(sample, "render_configuration_utf8", "render_batches_utf8", "artifact_plan_utf8", 1,
+                "direct.append", "android_frozen_v4_daily_append_shadow");
+    }
+
     /** Direct UPDATE is a separate synthetic permission gate; no destination is opened or written. */
     @Test public void packagedHermesDirectUpdateMatchesBothNativeCapturedFourFormatPlans() throws Exception {
         isolatedContext();
