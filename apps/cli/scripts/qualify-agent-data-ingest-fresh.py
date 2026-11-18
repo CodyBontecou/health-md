@@ -3,6 +3,7 @@
 from pathlib import Path
 import argparse
 import calendar
+import base64
 from datetime import datetime
 import hashlib
 import importlib.util
@@ -42,19 +43,23 @@ def app_id(database):
         connection.close()
 
 
-def native_provider_inputs(database):
+def native_provider_inputs(database, initialization_only=False):
     """Recover ONLY actual native host inputs, never expected derived index DTOs."""
     assert database.is_file() and not database.is_symlink()
     connection = sqlite3.connect(database.as_uri() + '?mode=ro&immutable=1', uri=True)
     try:
         store_id, = connection.execute("SELECT value FROM store_meta WHERE key='store_id'").fetchone()
+        assert re.fullmatch('[0-9a-f]{32}', store_id) and store_id[12] == '4' and store_id[16] in '89ab'
+        if initialization_only:
+            assert connection.execute('SELECT count(*) FROM artifacts').fetchone()[0] == 0
+            assert connection.execute('SELECT count(*) FROM ingested_partitions').fetchone()[0] == 0
+            return {'store_id': store_id, 'first_imported_at': '', 'partition_accepted_at': ''}
         imported, = connection.execute('SELECT first_imported_at FROM artifacts').fetchone()
         accepted, = connection.execute('SELECT accepted_at FROM ingested_partitions').fetchone()
         assert connection.execute('SELECT count(*) FROM artifacts').fetchone()[0] == 1
         assert connection.execute('SELECT count(*) FROM ingested_partitions').fetchone()[0] == 1
     finally:
         connection.close()
-    assert re.fullmatch('[0-9a-f]{32}', store_id) and store_id[12] == '4' and store_id[16] in '89ab'
     for value in (imported, accepted):
         assert re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3}|\.\d{6}|\.\d{9})?\+00:00', value)
     return {'store_id': store_id, 'first_imported_at': imported, 'partition_accepted_at': accepted}
@@ -95,10 +100,14 @@ def main():
                          help='Capture two fresh stores using real native UUID/time in the fixed test host.')
     profile.add_argument('--malformed', action='store_true',
                          help='Qualify the single verified malformed JSON fixture and zero-record fallback.')
+    profile.add_argument('--checksum-rejection', action='store_true',
+                         help='Qualify the fixed same-length checksum rejection and initialized-empty database.')
     args = parser.parse_args()
     ordinary = args.ordinary_providers
     malformed = args.malformed
-    fixtures = INGEST_FIXTURES / ('ingest-malformed' if malformed else 'ingest-replay')
+    checksum_rejection = args.checksum_rejection
+    fixture_scope = 'ingest-checksum-rejection' if checksum_rejection else 'ingest-malformed' if malformed else 'ingest-replay'
+    fixtures = INGEST_FIXTURES / fixture_scope
     assert (platform.system(), platform.machine()) == ('Darwin', 'arm64')
     helper = load_helpers()
     output = args.output.resolve()
@@ -110,11 +119,21 @@ def main():
     assert rust.is_relative_to(PROOF) and helper.sha(rust) == provenance['compiled_rust_cli_sha256']
     first = helper.snapshot(fixtures / 'first.sqlite')
     assert first[0] == 2 and app_id(fixtures / 'first.sqlite') == 0x484D4441
-    assert first[2]['sqlite_sequence'] == [['ingested_partitions', 1]]
+    if checksum_rejection:
+        assert first[2]['sqlite_sequence'] == []
+        assert all(not rows for table, rows in first[2].items() if table != 'store_meta')
+        encoded = (fixtures / 'day.base64').read_bytes()
+        upload = base64.b64decode(encoded.removesuffix(b'\n'), validate=True)
+        assert base64.b64encode(upload) + b'\n' == encoded
+        assert len(upload) == provenance['raw_upload_bytes'] == 21
+        assert hashlib.sha256(upload).hexdigest() == provenance['raw_upload_sha256']
+    else:
+        assert first[2]['sqlite_sequence'] == [['ingested_partitions', 1]]
+        upload = (fixtures / 'day.json').read_bytes()
     expected_receipt = (fixtures / 'receipt.json').read_bytes()
     expected_readback = (fixtures / 'readback.ndjson').read_bytes()
     requests = (fixtures / 'readback-requests.ndjson').read_bytes().splitlines(keepends=True)
-    values = None if ordinary else native_provider_inputs(fixtures / 'first.sqlite')
+    values = None if ordinary else native_provider_inputs(fixtures / 'first.sqlite', checksum_rejection)
     spec = importlib.util.spec_from_file_location('native_verify', ROOT / 'scripts/native/verify.py')
     verify = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(verify)
@@ -130,6 +149,8 @@ def main():
     owners = ['agent-data-catalog-launcher.cc', 'agent-data-ingest-fresh-store.cc', 'agent-data-ingest-fresh-binding.cc']
     if ordinary:
         owners += ['agent-data-ingest-fresh-os-providers.cc', 'agent-data-ingest-fresh-os-providers.h']
+    if checksum_rejection:
+        owners.append('agent-data-ingest-checksum-rejection-test.cc')
     native_sources = {name: helper.sha(HOST / name) for name in owners}
     helper_sha = helper.sha(ROOT / 'apps/cli/scripts/qualify-agent-data-ingest-replay.py')
     bundler_sha = helper.sha(ROOT / 'apps/cli/scripts/bundle-agent-data-ingest-replay.mjs')
@@ -140,7 +161,7 @@ def main():
                'environment_policy': {'removed_override_names': sorted(set(os.environ) - set(environment)),
                                       'isolated_cli_data': str(cli_data), 'node_path_prefix': str(node.parent), 'HOME_unchanged': environment.get('HOME') == os.environ.get('HOME')},
                'checks': [], 'contexts': [], 'controls': {},
-               'fixture_profile': 'verified_malformed_json' if malformed else 'recognized_scalar_v8',
+               'fixture_profile': fixture_scope,
                'providers': {'source': 'macOS uuid_generate_random and independent CLOCK_REALTIME callbacks'} if ordinary
                             else {'source': 'immutable tracked actual first.sqlite native fields ONLY',
                                   'source_sha256': helper.sha(fixtures / 'first.sqlite'), 'values': values},
@@ -210,16 +231,17 @@ def main():
         assert not database.exists() and not database.is_symlink()
         for name in ('manifest.json', 'day.json', 'full-grant.json'):
             path = directory / name
-            path.write_bytes((fixtures / name).read_bytes())
+            path.write_bytes(upload if name == 'day.json' else (fixtures / name).read_bytes())
             path.chmod(0o600)
-        bundle_profile = '--fresh-malformed' if malformed else '--fresh'
+        bundle_profile = '--fresh-checksum-rejection' if checksum_rejection else '--fresh-malformed' if malformed else '--fresh'
         run([node, ROOT / 'apps/cli/scripts/bundle-agent-data-ingest-replay.mjs', directory, database,
              directory / 'manifest.json', directory / 'day.json', bundle_profile], directory, 'bundle')
         run([node, '--check', directory / 'installed-bootstrap.cjs'], directory, 'bundle-syntax')
         includes = directory / 'include'
         bundle = json.loads((directory / 'bundle-receipt.json').read_text())
         assert bundle['manifestSha256'] == provenance['inputs_and_outputs']['manifest.json']
-        assert bundle['uploadSha256'] == provenance['inputs_and_outputs']['day.json']
+        expected_upload = provenance['raw_upload_sha256'] if checksum_rejection else provenance['inputs_and_outputs']['day.json']
+        assert bundle['uploadSha256'] == expected_upload
         header = includes / 'agent-data-ingest-fresh-providers.h'
         if not ordinary:
             header.write_bytes(provider_header(values, abort_initialization, abort_promotion))
@@ -253,6 +275,8 @@ def main():
         provider_flags = []
         if malformed:
             provider_flags.append('-DHEALTHMD_SYNTHETIC_INGEST_FALLBACK=1')
+        if checksum_rejection:
+            provider_flags.append('-DHEALTHMD_SYNTHETIC_INGEST_CHECKSUM_REJECTION=1')
         if ordinary:
             assert not abort_initialization and not abort_promotion and not malformed_witness and not header.exists()
             sources += ('agent-data-ingest-fresh-os-providers.cc',)
@@ -313,6 +337,35 @@ def main():
             'actual_native_commit_callback_marker': INITIALIZATION_HOOK.decode().strip(),
             'exact_marker_once_before_FAILURE': True, 'empty_schema_and_tables': True, 'application_id': 0, 'user_version': 0}
 
+    def checksum_native_controls():
+        for enabled, marker in [
+            (True, b'passed checksum scope: initialized-empty, native facts exact, no token/promotion\n'),
+            (False, b'passed disabled checksum scope: no initialization or provider calls\n'),
+        ]:
+            label = 'checksum-native-enabled' if enabled else 'checksum-native-disabled'
+            directory = output / label
+            directory.mkdir(mode=0o700)
+            binary = directory / 'checksum-control'
+            metadata = dict(first[2]['store_meta'])
+            assert metadata['store_id'] == values['store_id']
+            flags = ['-DHEALTHMD_SYNTHETIC_INGEST_FRESH=1',
+                     '-DHEALTHMD_SYNTHETIC_CHECKSUM_TEST_ROOT=' + json.dumps(str(directory)),
+                     '-DHEALTHMD_SYNTHETIC_CHECKSUM_TEST_STORE_ID=' + json.dumps(metadata['store_id']),
+                     '-DHEALTHMD_SYNTHETIC_CHECKSUM_TEST_INITIAL_REVISION=' + json.dumps(metadata['content_revision'])]
+            if enabled:
+                flags.append('-DHEALTHMD_SYNTHETIC_INGEST_CHECKSUM_REJECTION=1')
+            run(['clang++', '-std=c++20', '-Wall', '-Wextra', '-Werror', *flags, '-I' + str(HOST),
+                 HOST / 'agent-data-ingest-fresh-store.cc',
+                 HOST / 'agent-data-ingest-checksum-rejection-test.cc', '-lsqlite3', '-o', binary],
+                directory, label + '-build')
+            actual = run([binary], directory, label)
+            assert actual.stdout == marker and not actual.stderr
+            results = saved_state(directory, 'native-control-state', directory / 'checksum-rejection.sqlite')
+            assert results == ((first, 0x484D4441) if enabled else ((0, [], {}), 0))
+            receipt['controls'][label] = {'binary_sha256': helper.sha(binary), 'exact_result': marker.decode().strip(),
+                                          'database_sha256': helper.sha(directory / 'checksum-rejection.sqlite')}
+            save()
+
     save()
     assert run([node, '--version'], output, 'node-version').stdout == b'v26.13.0\n'
     common = Path(verify.git(ROOT, 'rev-parse', '--git-common-dir'))
@@ -341,7 +394,11 @@ def main():
                 assert committed[0][2]['artifacts'][0][6] == (fixtures / 'day.json').read_bytes()
             else:
                 assert committed == (first, 0x484D4441)
-            assert committed[0][2]['sqlite_sequence'] == [['ingested_partitions', 1]]
+            if checksum_rejection:
+                assert committed[0][2]['sqlite_sequence'] == []
+                assert all(not rows for table, rows in committed[0][2].items() if table != 'store_meta')
+            else:
+                assert committed[0][2]['sqlite_sequence'] == [['ingested_partitions', 1]]
             if malformed:
                 tables = committed[0][2]
                 assert tables['records'] == [] and tables['artifact_detail_levels'] == []
@@ -367,7 +424,9 @@ def main():
             receipt['contexts'].append(case_receipt)
             save()
 
-        if not ordinary:
+        if checksum_rejection:
+            checksum_native_controls()
+        elif not ordinary:
             failure_controls()
     assert source == verify.snapshot(ROOT)
     assert all(helper.sha(HOST / name) == digest for name, digest in native_sources.items())
@@ -386,6 +445,13 @@ def main():
         return
     description = ('Private installed malformed complete Apple-v8 payload through exact zero-record fallback'
                    if malformed else 'Private installed fresh complete Apple-v8 on two synthetic roots')
+    if checksum_rejection:
+        receipt.update(status='passed', committed_scope='Two installed same-length checksum rejections with exact initialized-empty state',
+                       unrun=['Other input rejection shapes and production activation', 'Ordinary, signed and cross-OS credential data',
+                              'Actual disk crash/upgrade/rollback window'])
+        save()
+        print(output / 'receipt.json')
+        return
     receipt.update(status='passed', committed_scope=description,
                    rollback_scope='Exact typed initialized-empty promotion rollback + separate empty-schema initialization abort',
                    unrun=['Ordinary OS clock/RNG providers, production activation and real stores',

@@ -1,0 +1,23 @@
+{
+  "schema": "healthmd.synthetic-agent-data-checksum-rejection-oracle/v1",
+  "schema_version": 2,
+  "scope": "Complete Apple v8 declaration with same-length verified synthetic mismatch. Raw 21-byte input encoded losslessly as base64 for fixture transport.",
+  "compiled_rust_cli_sha256": "c203eeb221043b14a74f5ac977ac28c3332568300d9a9cd30cd76ececde21381",
+  "inputs_and_outputs": {
+    "day.base64": "c646c3af49ce794528755c3b01199c9ff841cc63a2a18512b408fb1e87af2412",
+    "first.sqlite": "0bc894211bc106d1198e843c54801f943ea8dc5bee371be9af361a5b6defe653",
+    "full-grant.json": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+    "manifest.json": "630c3e7315df312c506fadabb864d6a33aec133e2afc4ddc146813c65f588f5d",
+    "readback-requests.ndjson": "1e327cffce600b1078683c2e28b0b1b0d37ce19ac78ade07439b1c7e438b1b51",
+    "readback.ndjson": "543b283da48d0f3d0b127e5d7bcfbaa9462fba151e4b1d45efcbf840d6872794",
+    "receipt.json": "84d75dfe517e2553eca62e2ab04a2a8969c4d8038c9e765f3efb759dd4b0b768"
+  },
+  "raw_upload_bytes": 21,
+  "raw_upload_sha256": "a4d2321070d091aad57baadd30b105185605c0fba4fbf118aa69849f58ddfd95",
+  "exact_exit": 0,
+  "stderr_is_empty": true,
+  "actual_rust_contexts": 2,
+  "cold_repeats_each": 2,
+  "raw_capture_receipt_sha256": "7bf10d80422c2dd8d22d767c2978db388f8d3ad31d8c72eea53236f68d1615a4",
+  "raw_cold_receipt_sha256": "5a8a6c0cb31bf7bfed8b4392486ed57154fedb880576fed5c2358abe6403201f"
+}

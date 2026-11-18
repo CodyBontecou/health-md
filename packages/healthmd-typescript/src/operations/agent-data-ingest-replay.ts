@@ -122,3 +122,23 @@ export async function replayCompleteAgentDataUpload(ports: CompleteIngestReplayP
   const state = await ports.promoteCompleteReplay(manifest);
   return completeAgentDataUploadReceipt(manifest, state);
 }
+
+/** Closed manifest-verified checksum rejection operation. Only the prepared native read facts are exposed. */
+export async function rejectCompleteAgentDataChecksum(
+  ports: Pick<CompleteIngestReplayPorts, 'readManifest' | 'readArtifactByteCount' | 'hashArtifact' | 'yieldToHost'>,
+) {
+  const manifest = await readManifest(ports);
+  if (await ports.readArtifactByteCount() !== manifest.byteCountDecimal) {
+    throw new CompleteReplayFailure('artifact_unverified');
+  }
+  const digest = await ports.hashArtifact();
+  if (!/^[0-9a-f]{64}$/.test(digest) || digest === manifest.sha256) {
+    throw new CompleteReplayFailure('outside_scope');
+  }
+  return {
+    schema: 'healthmd.agent_ingest_response',
+    schema_version: 1,
+    outcome: 'rejected',
+    rejection: { code: 'checksum_invalid' },
+  };
+}

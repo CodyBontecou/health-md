@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstring>
 #include <iterator>
+#include <stdexcept>
 #include <string_view>
 #include <utility>
 
@@ -19,11 +20,18 @@ namespace healthmd_conformance {
 namespace {
 static_assert(sizeof(healthmd_ingest_fresh_manifest) > 0 && sizeof(healthmd_ingest_fresh_manifest) <= 1048576);
 constexpr bool isMalformed = healthmd_ingest_fresh_malformed;
-static_assert(sizeof(healthmd_ingest_fresh_upload) == (isMalformed ? 21 : 186));
+constexpr bool isChecksumRejection = healthmd_ingest_fresh_checksum_rejection;
+static_assert(!isMalformed || !isChecksumRejection);
+static_assert(sizeof(healthmd_ingest_fresh_upload) == (isMalformed || isChecksumRejection ? 21 : 186));
 #if defined(HEALTHMD_SYNTHETIC_INGEST_FALLBACK)
 static_assert(isMalformed && HEALTHMD_SYNTHETIC_INGEST_FALLBACK == 1);
 #else
 static_assert(!isMalformed);
+#endif
+#if defined(HEALTHMD_SYNTHETIC_INGEST_CHECKSUM_REJECTION)
+static_assert(isChecksumRejection && HEALTHMD_SYNTHETIC_INGEST_CHECKSUM_REJECTION == 1);
+#else
+static_assert(!isChecksumRejection);
 #endif
 static_assert(sizeof(healthmd_ingest_fresh_database_path) > 1 && sizeof(healthmd_ingest_fresh_database_path) <= 4097);
 constexpr std::string_view databaseName = "store.sqlite";
@@ -236,8 +244,14 @@ struct NativeIngestFreshBinding::Impl {
 #else
       NativeFreshProviders providers{
         [] { return std::string(healthmd_fresh_test_store_id); },
-        [] { return std::string(healthmd_fresh_test_first_imported_at); },
-        [] { return std::string(healthmd_fresh_test_partition_accepted_at); },
+        [] {
+          if constexpr (isChecksumRejection) throw std::logic_error("unavailable");
+          return std::string(healthmd_fresh_test_first_imported_at);
+        },
+        [] {
+          if constexpr (isChecksumRejection) throw std::logic_error("unavailable");
+          return std::string(healthmd_fresh_test_partition_accepted_at);
+        },
         [](FreshWritePhase phase) {
           if (phase == FreshWritePhase::initialization && healthmd_fresh_abort_initialization) {
             std::fputs("healthmd: synthetic fresh initialization commit hook\n", stderr);
@@ -254,8 +268,8 @@ struct NativeIngestFreshBinding::Impl {
       std::vector<std::uint8_t> bytes(std::begin(healthmd_ingest_fresh_upload), std::end(healthmd_ingest_fresh_upload));
       auto db = OpenOwnedAbsentDatabase();
       if (!db) { binding->close(); return Throw(binding->isolate); }
-      constexpr FreshPayloadScope scope = isMalformed ? FreshPayloadScope::apple_v8_malformed_json
-                                                     : FreshPayloadScope::apple_v8_single_steps;
+      constexpr FreshPayloadScope scope = isChecksumRejection ? FreshPayloadScope::apple_v8_checksum_mismatch_fixture
+          : isMalformed ? FreshPayloadScope::apple_v8_malformed_json : FreshPayloadScope::apple_v8_single_steps;
       auto opened = NativeIngestFreshStore::initialize(db.release(), std::move(bytes), std::move(providers), scope);
       auto* owner = std::get_if<std::unique_ptr<NativeIngestFreshStore>>(&opened);
       if (!owner || !*owner) { binding->close(); return Throw(binding->isolate); }
@@ -368,7 +382,8 @@ std::unique_ptr<NativeIngestFreshBinding> NativeIngestFreshBinding::install(Cont
                          "hashIndexInput", "promoteCompleteFresh"};
   const v8::FunctionCallback callbacks[] = {Impl::Open, Impl::Manifest, Impl::Count, Impl::ArtifactDigest,
                                              Impl::ReadUpload, Impl::HashInput, Impl::Promote};
-  for (std::size_t n = 0; n < std::size(names); ++n) {
+  const auto count = isChecksumRejection ? std::size_t{4} : std::size(names);
+  for (std::size_t n = 0; n < count; ++n) {
     v8::Local<v8::Function> fn;
     if (!v8::Function::New(context, callbacks[n], v8::External::New(isolate, binding->impl_.get())).ToLocal(&fn) ||
         !Put(context, object, names[n], fn)) return {};

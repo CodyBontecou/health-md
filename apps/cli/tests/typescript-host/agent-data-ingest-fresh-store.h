@@ -16,7 +16,12 @@
 namespace healthmd_conformance {
 enum class IngestFreshFailure { outside_scope, unavailable, commit_unknown };
 // Explicit native-only shape selection. No payload sniffing or general fallback admission.
-enum class FreshPayloadScope { apple_v8_single_steps, apple_v8_malformed_json };
+enum class FreshPayloadScope {
+  apple_v8_single_steps,
+  apple_v8_malformed_json,
+  // Compile-only initialized-empty rejection witness; prepare/commit are always denied.
+  apple_v8_checksum_mismatch_fixture
+};
 enum class FreshWritePhase { initialization, promotion };
 enum class FreshIndexTranscript { upload, record_identity };
 /** Native-only provider functions. Caller supplies source-compatible native outputs; these are
@@ -93,6 +98,7 @@ public:
   readUpload(const FreshUpload &) noexcept;
   // Default: raw upload, then declared-tag record identity; token-bound/ordered.
   // Compile-only malformed scope: raw upload once; record identity is never admitted.
+  // Checksum-mismatch fixture has no upload token and cannot enter either hash stage.
   std::variant<std::string, IngestFreshFailure>
   hashIndex(const FreshUpload &, FreshIndexTranscript,
             const std::vector<std::uint8_t> &owned_transcript) noexcept;

@@ -1,0 +1,8 @@
+{
+  "outcome": "rejected",
+  "rejection": {
+    "code": "checksum_invalid"
+  },
+  "schema": "healthmd.agent_ingest_response",
+  "schema_version": 1
+}

@@ -382,6 +382,14 @@ NativeIngestFreshStore::initialize(sqlite3 *connection, std::vector<std::uint8_t
       admitted_payload = view(bytes) == "{\"synthetic_marker\":\n";
     }
 #endif
+#if defined(HEALTHMD_SYNTHETIC_INGEST_CHECKSUM_REJECTION) && \
+    HEALTHMD_SYNTHETIC_INGEST_CHECKSUM_REJECTION == 1
+    // Same length as the original manifest, but exact altered raw bytes. Native facts expose
+    // their actual digest; the portable manifest verifier owns public checksum classification.
+    if (payload_scope == FreshPayloadScope::apple_v8_checksum_mismatch_fixture) {
+      admitted_payload = view(bytes) == "{\"synthetic_marker\": ";
+    }
+#endif
     scope(connection && admitted_payload && sqlite3_get_autocommit(connection) != 0 &&
           sqlite3_next_stmt(connection, nullptr) == nullptr);
     scope(sqlite3_db_readonly(connection, "main") == 0 &&
@@ -485,6 +493,8 @@ NativeIngestFreshStore::prepare(const std::string &date, const std::string &coun
                                 const std::string &checksum) noexcept {
   try {
     std::lock_guard lock(impl_->mutex);
+    // Even a caller substituting the altered digest cannot acquire a promotable token.
+    scope(impl_->payload_scope != FreshPayloadScope::apple_v8_checksum_mismatch_fixture);
     impl_->empty();
     scope(!impl_->token && count == impl_->count && checksum == impl_->checksum);
     scope(canonicalDate(date));
@@ -542,6 +552,7 @@ NativeIngestFreshStore::commit(const FreshUpload &value, const FreshDerivedIndex
   bool transaction = false;
   try {
     lock = std::unique_lock<std::mutex>(impl_->mutex);
+    scope(impl_->payload_scope != FreshPayloadScope::apple_v8_checksum_mismatch_fixture);
     scope(impl_->owns(value));
     const bool fallback = impl_->payload_scope == FreshPayloadScope::apple_v8_malformed_json;
     scope(value->hash_stage_ == (fallback ? 1u : 2u));

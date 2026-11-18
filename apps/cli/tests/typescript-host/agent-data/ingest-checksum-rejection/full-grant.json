@@ -1,0 +1,1 @@
+{"bulk_download":true,"dates":{"type":"all_available"},"detail_levels":["common","lossless"],"metrics":{"type":"all_available"},"schema":"healthmd.agent_data_grant","schema_version":1,"sources":{"type":"all_available"},"times":{"type":"all_available"}}
