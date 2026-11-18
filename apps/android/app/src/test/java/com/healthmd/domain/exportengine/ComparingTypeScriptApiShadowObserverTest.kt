@@ -1,14 +1,28 @@
 package com.healthmd.domain.exportengine
 
+import com.healthmd.data.export.APIEndpointExportRunner
+import com.healthmd.data.export.APIExportCaptureSource
+import com.healthmd.data.export.APIExportCredentialStore
 import com.healthmd.data.export.APIExportEnvelopeBuilder
+import com.healthmd.data.export.APIExportRequestConfiguration
+import com.healthmd.data.export.APIExportRequestHeader
+import com.healthmd.data.export.APIExportUploadResult
+import com.healthmd.data.export.APIExportUploader
 import com.healthmd.data.export.JsonExporter
+import com.healthmd.data.export.frozenForAPIAction
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FailedDateDetail
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.slot
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -29,10 +43,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ComparingTypeScriptApiShadowObserverTest {
+    private val endpointMarker = "https://synthetic.invalid/private-endpoint"
+    private val gatewayMarker = "https://synthetic.invalid/private-agent-data"
     private val day = LocalDate.of(2026, 3, 15)
     private val captured = HealthData(day, activity = ActivityData(steps = 1234))
     private fun settings() = ExportSettings(
-        apiEndpointUrl = "https://synthetic.invalid/private-endpoint",
+        apiEndpointUrl = endpointMarker,
         executionSleepCaptureContext = AndroidCaptureContext(ZoneId.of("America/Los_Angeles"),
             SleepDayAttribution.NIGHT_BEGINS, AndroidExportProfile.android_frozen_v4.publicProfileId),
         executionSleepCaptureAuthorityIsFrozen = true,
@@ -54,6 +70,74 @@ class ComparingTypeScriptApiShadowObserverTest {
         media: String = "application/json", mode: ExportArtifactWriteMode = ExportArtifactWriteMode.api_post,
     ) = ExportArtifactPlan(ExportArtifactPlan.SCHEMA, profile.contractVersions.artifactPlan,
         requestId, sessionId, profile, listOf(testArtifact(path, media, mode, bytes, requestId, sessionId, profile)))
+
+    @Test fun preparedRequestRedactsDestinationUrlsWhileNativeCaptureAndPostKeepOriginalAuthority() = runTest {
+        val fixture = ApiShadowFixture.cases().first { it.captured.id == "steps-only" }
+        val frozen = fixture.request()
+        val settings = frozen.settings.copy(
+            exportTarget = ExportTarget.API_ENDPOINT,
+            apiEndpointUrl = endpointMarker,
+            agentDataGatewayUrl = gatewayMarker,
+        )
+        val data = frozen.records.single()
+        val captureSettings = slot<ExportSettings>()
+        val captureSource = mockk<APIExportCaptureSource>()
+        every { captureSource.isBeforeFirstUnlock() } returns false
+        coEvery { captureSource.capture(data.date, capture(captureSettings)) } returns data
+        val credentials = mockk<APIExportCredentialStore>()
+        val requestConfiguration = APIExportRequestConfiguration(
+            endpointUrl = settings.apiEndpointUrl,
+            authorizationHeader = "Bearer synthetic-destination-token",
+            requestHeaders = listOf(APIExportRequestHeader("X-Synthetic-Key", "synthetic-header")),
+            destinationFingerprint = "a".repeat(64),
+        )
+        coEvery { credentials.requestConfiguration(settings.apiEndpointUrl) } returns requestConfiguration
+        val uploader = mockk<APIExportUploader>()
+        coEvery { uploader.upload(any(), any(), any(), any()) } returns APIExportUploadResult(202)
+        val nativePlans = mutableListOf<ExportArtifactPlan>()
+        val rustRequests = mutableListOf<FrozenAPIExportRequest>()
+        val observations = mutableListOf<Pair<FrozenAPIExportRequest, ExportArtifactPlan>>()
+        val runner = APIEndpointExportRunner(
+            captureSource = captureSource,
+            envelopeBuilder = APIExportEnvelopeBuilder(JsonExporter()),
+            uploader = uploader,
+            credentialStore = credentials,
+            policyResolver = APIExportEnginePolicyResolver {
+                ResolvedExportEnginePolicy(ExportEngineMode.shadow, AndroidExportProfile.android_frozen_v4,
+                    ExportEnginePolicyTarget.API_V1_FROZEN_V4)
+            },
+            nativePlanner = APIExportNativePlanBuilder { request -> native(request).also { nativePlans += it } },
+            rustPlanner = APIExportRustPlanner { request ->
+                rustRequests += request
+                APIExportRustPlan(testPin(ExportEngineMode.shadow).copy(ianaTimeZone = frozen.calendarTimeZone),
+                    nativePlans.single())
+            },
+            idSource = APIExportIdSource { frozen.ids },
+            clock = { frozen.exportedAt },
+            zoneIdProvider = { ZoneId.of(frozen.calendarTimeZone) },
+            maxDaysPerBatch = frozen.maxDaysPerBatch,
+            maxEncodedBytes = frozen.maxEncodedBytes,
+            typeScriptShadowObserver = APITypeScriptShadowObserver { request, plan -> observations += request to plan },
+        )
+
+        val result = runner.exportDates(frozen.requestedDates, settings,
+            expectedDestinationFingerprint = requestConfiguration.destinationFingerprint)
+
+        assertTrue(result.isFullSuccess)
+        assertEquals(1, result.successCount)
+        assertEquals(settings.frozenForAPIAction(), captureSettings.captured)
+        val (observed, incumbent) = observations.single()
+        assertSame(rustRequests.single(), observed)
+        assertSame(nativePlans.single(), incumbent)
+        assertEquals(captureSettings.captured.copy(apiEndpointUrl = "", agentDataGatewayUrl = ""), observed.settings)
+        ApiShadowFixture.assertPlan(fixture.variant.getValue("native_api_plan").jsonObject, incumbent)
+        coVerify(exactly = 1) { credentials.requestConfiguration(settings.apiEndpointUrl) }
+        coVerify(exactly = 1) { captureSource.capture(data.date, any()) }
+        coVerify(exactly = 1) {
+            uploader.upload(requestConfiguration.endpointUrl, incumbent.items.single().content.decodeToString(),
+                requestConfiguration.authorizationHeader, requestConfiguration.requestHeaders)
+        }
+    }
 
     @Test fun exactNativeFixturePlansCompareOnceWithoutChangingRequestOrIncumbent() = runTest {
         for (fixture in ApiShadowFixture.cases()) {
@@ -89,7 +173,7 @@ class ComparingTypeScriptApiShadowObserverTest {
             ExportArtifactMismatchDimension.ARTIFACT_ID)))
         assertArrayEquals(original, incumbent.items.single().content)
         val diagnostic = evidence.single().toString()
-        for (privateText in listOf(request.ids.requestId, request.ids.sessionId, request.settings.apiEndpointUrl,
+        for (privateText in listOf(request.ids.requestId, request.ids.sessionId, endpointMarker,
                 incumbent.items.single().relativePath, "healthmd.api_export", day.toString())) {
             assertFalse("Evidence must not expose private fields", diagnostic.contains(privateText))
         }

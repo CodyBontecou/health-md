@@ -61,7 +61,10 @@ class FrozenAPIExportRequest private constructor(
     val maxEncodedBytes: ULong,
     val suppliedPin: ExportEnginePin?,
 ) {
-    val settings: ExportSettings = settings.frozenForAPIAction()
+    val settings: ExportSettings = settings.frozenForAPIAction().copy(
+        apiEndpointUrl = "",
+        agentDataGatewayUrl = "",
+    )
     val captureContext: AndroidCaptureContext? = this.settings.executionSleepCaptureContext?.copy()
     val profile: AndroidExportProfile = if (captureContext?.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS ||
         suppliedPin?.profile == AndroidExportProfile.android_sleep_v6) AndroidExportProfile.android_sleep_v6
