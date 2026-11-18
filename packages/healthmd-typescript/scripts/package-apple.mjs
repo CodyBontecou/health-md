@@ -3,11 +3,13 @@ const packageRoot = new URL('../../../apps/apple/Packages/HealthMdJavaScriptHost
 for (const [source, destination] of [
   ['../dist/registry-host.js', 'Sources/HealthMdJavaScriptHost/Resources/registry-host.js'],
   ['../tests/fixtures/registry-oracle-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/registry-oracle-v1.json'],
+  ['../dist/apple-v8-daily-json-host.js', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-daily-json-host.js'],
+  ['../tests/fixtures/apple-v8-daily-json-shadow-oracle-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-daily-json-shadow-oracle-v1.json'],
 ]) {
   const bytes = readFileSync(new URL(source, import.meta.url));
   const target = new URL(destination, packageRoot);
   if (process.argv.includes('--check')) {
-    if (!bytes.equals(readFileSync(target))) throw Error('Apple packaged registry asset drift');
+    if (!bytes.equals(readFileSync(target))) throw Error(`Apple packaged asset drift: ${destination}`);
   } else { mkdirSync(new URL('.', target), {recursive: true}); writeFileSync(target, bytes); }
 }
 const iosRoot = new URL('../../../apps/apple/TypeScriptRegistryHost/', import.meta.url);

@@ -18,32 +18,57 @@ try {
   const built = spawnSync(join(packageRoot, 'node_modules/.bin/tsc'), ['-p', join(scratch, 'tsconfig.json')], { encoding: 'utf8' });
   if (built.status !== 0 || built.error) throw Error('Daily shadow CommonJS compilation failed\n' + built.stdout + built.stderr);
   const root = join(scratch, 'dist');
-  const modules = new Map(); const active = new Set();
-  function visit(id) {
-    if (modules.has(id)) return;
-    if (active.has(id)) throw Error('Daily shadow bundle module cycle');
-    active.add(id);
-    const path = resolve(root, id);
-    if (!path.startsWith(root + sep) || !id.endsWith('.js')) throw Error('Daily shadow module outside package');
-    const source = readFileSync(path, 'utf8');
-    const dependencies = new Map();
-    // All requires here are emitted by the pinned compiler from statically checked TS.
-    for (const match of source.matchAll(/\brequire\("([^"\n]+)"\)/g)) {
-      if (!match[1].startsWith('.')) throw Error('Daily shadow external runtime dependency');
-      const target = relative(root, resolve(path, '..', match[1])).split(sep).join('/');
-      dependencies.set(match[1], target); visit(target);
+  function writeBundle(filename, globalName, entries, entrySource) {
+    const modules = new Map();
+    const active = new Set();
+    function visit(id) {
+      if (modules.has(id)) return;
+      if (active.has(id)) throw Error('Daily shadow bundle module cycle');
+      active.add(id);
+      const path = resolve(root, id);
+      if (!path.startsWith(root + sep) || !id.endsWith('.js')) throw Error('Daily shadow module outside package');
+      const source = readFileSync(path, 'utf8');
+      const dependencies = new Map();
+      // All requires here are emitted by the pinned compiler from statically checked TS.
+      for (const match of source.matchAll(/\brequire\("([^"\n]+)"\)/g)) {
+        if (!match[1].startsWith('.')) throw Error('Daily shadow external runtime dependency');
+        const target = relative(root, resolve(path, '..', match[1])).split(sep).join('/');
+        dependencies.set(match[1], target); visit(target);
+      }
+      if (/\bimport\s*\(|\bimport\.meta/.test(source)) throw Error('Daily shadow dynamic runtime dependency');
+      const imports = [...dependencies].map(([name, target]) => `case ${JSON.stringify(name)}: return modules[${JSON.stringify(target)}];`).join('\n');
+      active.delete(id);
+      modules.set(id, `modules[${JSON.stringify(id)}] = (() => {\nconst exports = Object.create(null);\n` +
+        `function require(name) { switch (name) {\n${imports}\ndefault: throw new Error("host_unavailable");\n} }\n` +
+        source + '\nreturn Object.freeze(exports);\n})();\n');
     }
-    if (/\bimport\s*\(|\bimport\.meta/.test(source)) throw Error('Daily shadow dynamic runtime dependency');
-    const imports = [...dependencies].map(([name, target]) => `case ${JSON.stringify(name)}: return modules[${JSON.stringify(target)}];`).join('\n');
-    active.delete(id);
-    modules.set(id, `modules[${JSON.stringify(id)}] = (() => {\nconst exports = Object.create(null);\n` +
-      `function require(name) { switch (name) {\n${imports}\ndefault: throw new Error("host_unavailable");\n} }\n` +
-      source + '\nreturn Object.freeze(exports);\n})();\n');
+    for (const entry of entries) visit(entry);
+    writeFileSync(join(packageRoot, 'dist', filename),
+      `globalThis.${globalName} = (() => {\n"use strict";\nconst modules = Object.create(null);\n` +
+      [...modules.values()].join('') + entrySource + '\n})();\n');
   }
-  visit('operations/android-frozen-daily-shadow.js');
-  visit('operations/daily-shadow-control.js');
-  writeFileSync(join(packageRoot, 'dist/daily-shadow-host.js'),
-    'globalThis.HealthMdDailyShadowHost = (() => {\n"use strict";\nconst modules = Object.create(null);\n' +
-    [...modules.values()].join('') +
-    '\nreturn Object.freeze({create: modules["operations/android-frozen-daily-shadow.js"].createAndroidFrozenDailyShadowSession, createControl: modules["operations/daily-shadow-control.js"].createDailyShadowControl});\n})();\n');
+
+  writeBundle('daily-shadow-host.js', 'HealthMdDailyShadowHost',
+    ['operations/android-frozen-daily-shadow.js', 'operations/daily-shadow-control.js'],
+    '\nreturn Object.freeze({create: modules["operations/android-frozen-daily-shadow.js"].createAndroidFrozenDailyShadowSession, createControl: modules["operations/daily-shadow-control.js"].createDailyShadowControl});');
+
+  writeBundle('apple-v8-daily-json-host.js', 'HealthMdAppleV8DailyJsonHost',
+    ['render/apple-v8-daily-json-shadow.js', 'encoding/utf8.js'], `
+const renderer = modules["render/apple-v8-daily-json-shadow.js"];
+const {encodeUtf8, decodeUtf8} = modules["encoding/utf8.js"];
+async function execute(request) {
+  if (typeof request !== "string" || request.length > renderer.APPLE_V8_DAILY_JSON_MAX_REQUEST_BYTES) {
+    throw new Error("apple_daily_json_request_rejected");
+  }
+  try {
+    const input = encodeUtf8(request);
+    if (input === undefined) throw new Error();
+    const output = decodeUtf8(await renderer.renderAppleV8DailyJsonShadow(input));
+    if (output === undefined) throw new Error();
+    return output;
+  } catch {
+    throw new Error("apple_daily_json_request_rejected");
+  }
+}
+return Object.freeze({execute});`);
 } finally { rmSync(scratch, { recursive: true, force: true }); }
