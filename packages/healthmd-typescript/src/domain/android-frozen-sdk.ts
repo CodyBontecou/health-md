@@ -301,7 +301,9 @@ function profileIndex(config: Config): ProfileIndex {
     outputs
   };
 }
-function validateConfig(config: Config, deps: AndroidFrozenSdkDependencies): ProfileIndex {
+type SdkProfile = 'android_frozen_v4' | 'apple_health_data_v8';
+
+function validateConfig(config: Config, deps: AndroidFrozenSdkDependencies, profile: SdkProfile): ProfileIndex {
   const successor = ['apple_health_data_v11', 'android_sleep_v6'].includes(config.profile);
   const inventory = documents.find(item => item.sha256 === config.hash);
   const historical = documents[0]?.sha256 === config.hash;
@@ -321,7 +323,11 @@ function validateConfig(config: Config, deps: AndroidFrozenSdkDependencies): Pro
   const index = profileIndex(config);
   if (config.selected.some(id => !index.selections.has(id)) || config.disabled.some(key => !index.outputs.has(key))) fail('invalid_semantic_config');
   if (!config.profile.startsWith('apple_') && config.periods.length > 0) fail('unsupported_semantic_operation');
-  if (config.profile !== 'android_frozen_v4') fail('host_scope_unsupported');
+  if (config.profile !== profile) fail('host_scope_unsupported');
+  if (profile === 'apple_health_data_v8' &&
+      (config.zone !== 'UTC' || config.revision !== 1 || config.selected.length !== 1 ||
+        config.selected[0] !== 'steps' || config.disabled.length !== 0 ||
+        config.retainExtensions || config.periods.length !== 0)) fail('host_scope_unsupported');
   return index;
 }
 interface Value {
@@ -921,7 +927,33 @@ async function parse(bytes: Uint8Array, maximum: number, deps: AndroidFrozenSdkD
   if (!parsed.ok) fail(code);
   return parsed.value;
 }
-export async function createAndroidFrozenSdkSemanticSession(configBytes: Uint8Array, deps: AndroidFrozenSdkDependencies): Promise<AndroidFrozenSdkSemanticSession> {
+function validateAppleV8StepsBatch(batch: Batch, deps: AndroidFrozenSdkDependencies): void {
+  if (!batch.final || batch.dates.length !== 1 || batch.dates[0] !== '2026-03-15' ||
+      batch.records.length !== 1) fail('host_scope_unsupported');
+
+  const record = batch.records[0]!;
+  const value = record.value;
+  if (record.date !== batch.dates[0] || record.id !== `apple-daily-${record.date}-steps` ||
+      record.kind !== 'sdk_aggregate' || record.semantic !== 'steps' || record.output !== 'steps' ||
+      record.ids.length !== 1 || record.ids[0] !== 'steps' || record.attribution !== 'direct' ||
+      record.aggregation !== 'pass_through' || record.start?.seconds !== '1773532800' ||
+      record.start.nanos !== 0 || record.start.calendar !== 0 || record.start.source !== null ||
+      record.end !== null || record.weight !== null ||
+      record.attributes.size !== 0 || record.extensions.length !== 0 ||
+      value?.unit !== 'count' || value.number?.representation !== 'unsigned_integer' ||
+      deps.scalars.parseI64(value.number.decimal) === undefined) fail('host_scope_unsupported');
+}
+
+export function createAndroidFrozenSdkSemanticSession(configBytes: Uint8Array, deps: AndroidFrozenSdkDependencies): Promise<AndroidFrozenSdkSemanticSession> {
+  return createSdkSemanticSession(configBytes, deps, 'android_frozen_v4');
+}
+
+/** Internal candidate for a single historical Apple UTC steps aggregate. */
+export function createAppleV8StepsSemanticSession(configBytes: Uint8Array, deps: AndroidFrozenSdkDependencies): Promise<AndroidFrozenSdkSemanticSession> {
+  return createSdkSemanticSession(configBytes, deps, 'apple_health_data_v8');
+}
+
+async function createSdkSemanticSession(configBytes: Uint8Array, deps: AndroidFrozenSdkDependencies, profile: SdkProfile): Promise<AndroidFrozenSdkSemanticSession> {
   if (configBytes.length > L.semantic_config_bytes) fail('semantic_config_too_large');
   let config: Config;
   try {
@@ -930,7 +962,7 @@ export async function createAndroidFrozenSdkSemanticSession(configBytes: Uint8Ar
     if (error instanceof ShapeFailure) fail('invalid_semantic_config');
     throw error;
   }
-  const index = validateConfig(config, deps);
+  const index = validateConfig(config, deps, profile);
   let state: State = {
     next: 0,
     lastOrdinal: null,
@@ -962,6 +994,7 @@ export async function createAndroidFrozenSdkSemanticSession(configBytes: Uint8Ar
     }
     if (batch.schema !== 'healthmd.semantic_input' || batch.version !== 1 || batch.session !== config.session) fail('invalid_semantic_batch');
     if (batch.index !== s.next) fail('semantic_sequence_invalid');
+    if (profile === 'apple_health_data_v8') validateAppleV8StepsBatch(batch, deps);
     if (batch.dates.length > L.semantic_session_owner_dates) fail('semantic_limit_exceeded');
     const declared = new Set<string>();
     let previous = s.lastDeclared;
