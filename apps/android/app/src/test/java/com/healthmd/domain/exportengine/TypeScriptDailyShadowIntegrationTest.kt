@@ -1,11 +1,15 @@
 package com.healthmd.domain.exportengine
 
+import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.SleepDayAttribution
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -246,6 +250,62 @@ class TypeScriptDailyShadowIntegrationTest {
         assertEquals(0, host.cancelCalls)
         assertFalse(host.isProcessAlive)
         assertEquals(0L, host.diagnosticBytes)
+    }
+
+    @Test
+    fun nativeUtcUntimedContextUsesExactUploadsAndAllFourArtifacts() = runTest {
+        assertExplicitCaptureContextCase("native-local-timezone-utc", "UTC")
+    }
+
+    @Test
+    fun nativeLosAngelesUntimedContextUsesExactUploadsAndAllFourArtifacts() = runTest {
+        assertExplicitCaptureContextCase("native-local-timezone-los-angeles", "America/Los_Angeles")
+    }
+
+    /** Explicit context applies only to these new attested cases; legacy fixture helpers keep UTC. */
+    private suspend fun assertExplicitCaptureContextCase(caseId: String, expectedZone: String) {
+        val root = TypeScriptDailyShadowTestSupport.root()
+        val raw = Files.readAllBytes(root.resolve("packages/healthmd-typescript/tests/fixtures/android-frozen-nonautc-local-native-capture-v1.json"))
+        assertEquals(18957, raw.size)
+        assertEquals("11190b0c18dde231e9b57eb1f2c032c6a906588ec62cdcd3b993650e1b338381", sha256Hex(raw))
+        val corpus = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(raw)).jsonObject
+        assertEquals("healthmd.migration_nonautc_local_native_capture", (corpus.getValue("schema") as JsonPrimitive).content)
+        val rows = corpus.getValue("cases") as JsonArray
+        assertEquals(2, rows.size)
+        val case = TypeScriptDailyShadowCapturedCase(rows.map { it.jsonObject }.single {
+            (it.getValue("id") as JsonPrimitive).content == caseId
+        })
+        val context = Json.decodeFromString(AndroidCaptureContext.serializer(), case.text("capture_context_utf8"))
+        assertEquals(expectedZone, case.text("calendar_time_zone"))
+        assertEquals(expectedZone, context.zoneId.id)
+        assertEquals(SleepDayAttribution.NIGHT_BEGINS, context.sleepDayAttribution)
+        assertEquals(AndroidExportProfile.android_frozen_v4.publicProfileId, context.exportProfileID)
+        val settings = case.settings().copy(executionSleepCaptureContext = context)
+        assertTrue(settings.executionSleepCaptureAuthorityIsFrozen)
+        val data = case.data()
+        assertEquals("2026-03-08", data.date.toString())
+        val request = FrozenDailyAggregateExportRequest.capture(data, settings,
+            AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, case.ids())
+        assertEquals(expectedZone, request.captureContext!!.zoneId.id)
+        val incumbent = TypeScriptDailyShadowTestSupport.nativePlanner().plan(request)
+        TypeScriptDailyShadowTestSupport.assertPlan(case.plan(), incumbent)
+        val registry = TypeScriptDailyShadowProcessHost(root).use { TypeScriptDailyShadowTestSupport.registry(it, root) }
+        val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+        var registryCalls = 0
+        val candidate = NativeTypeScriptDailyShadowPlanner(
+            registryProvider = TypeScriptDailyShadowRegistryProvider { assertSame(request, it); registryCalls++; registry },
+            hostFactory = TypeScriptDailyShadowHostFactory { TypeScriptDailyShadowProcessHost(root).also(hosts::add) },
+            dispatcher = Dispatchers.Default,
+        )
+        val actual = candidate.plan(request)
+        TypeScriptDailyShadowTestSupport.assertPlan(case.plan(), actual)
+        assertTrue(ExportArtifactPlanComparator().compare(incumbent, actual).matches)
+        assertEquals(1, registryCalls)
+        val host = hosts.single()
+        assertExactUploads(case, host)
+        assertExactSemanticReadout(case, host)
+        assertEquals(1, host.closeCalls); assertEquals(0, host.cancelCalls)
+        assertFalse(host.isProcessAlive); assertEquals(0L, host.diagnosticBytes)
     }
 
     private fun assertExactUploads(case: TypeScriptDailyShadowCapturedCase, client: TypeScriptDailyShadowProcessHost) {

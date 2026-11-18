@@ -532,3 +532,20 @@ test('Android SDK workout summaries produce exact semantic bytes and four ordere
   assert.equal(JSON.parse(item.artifact_plan_utf8).items.length, 4);
   await assertCapturedControlCase(createDailyShadowControl, item);
 });
+
+test('frozen Android local summaries preserve the native UTC and Los Angeles capture authorities', async () => {
+  const raw = readFileSync(new URL('./fixtures/android-frozen-nonautc-local-native-capture-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(raw).digest('hex'), '11190b0c18dde231e9b57eb1f2c032c6a906588ec62cdcd3b993650e1b338381');
+  const { cases } = JSON.parse(raw);
+  assert.deepEqual(cases.map(item => item.calendar_time_zone), ['UTC', 'America/Los_Angeles']);
+  for (const item of cases) {
+    assert.equal(item.capture_count, 1);
+    const context = JSON.parse(item.capture_context_utf8);
+    assert.equal(context.calendarTimeZoneIdentifier, item.calendar_time_zone);
+    assert.equal(context.sleepDayAttribution, 'night_begins');
+    assert.equal(JSON.parse(item.semantic_configuration_utf8).calendar_time_zone, item.calendar_time_zone);
+    assert.equal(JSON.parse(item.render_configuration_utf8).calendar_time_zone, item.calendar_time_zone);
+    assert.equal(JSON.parse(item.artifact_plan_utf8).items.length, 4);
+    await assertCapturedControlCase(createDailyShadowControl, item);
+  }
+});
