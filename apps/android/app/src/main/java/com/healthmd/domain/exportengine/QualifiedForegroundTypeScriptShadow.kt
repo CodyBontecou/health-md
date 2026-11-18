@@ -63,7 +63,9 @@ internal object QualifiedForegroundTypeScriptShadow {
         )
         return DailyAggregateTypeScriptShadowObserver { request, incumbent ->
             val owner = currentCoroutineContext()[ForegroundOwnerDay]?.date
-            if (owner == request.data.date && admits(request)) comparing.observe(request, incumbent)
+            if (owner == request.data.date && admits(request)) {
+                comparing.observe(request.forFreshForegroundShadow(), incumbent)
+            }
         }
     }
 
@@ -73,7 +75,7 @@ internal object QualifiedForegroundTypeScriptShadow {
         return request.mode == ExportEngineMode.shadow &&
             request.profile == AndroidExportProfile.android_frozen_v4 && request.suppliedPin == null &&
             capture.zoneId.id == "UTC" && capture.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
-            capture.exportProfileID == request.profile.publicProfileId &&
+            (capture.exportProfileID == null || capture.exportProfileID == request.profile.publicProfileId) &&
             !request.includeGranularData && !request.detail.any && !request.detail.sleepSessionList &&
             !request.detail.analyticalExpansion && request.groupByCategory &&
             request.customization == FormatCustomization() && request.metricSelection.isEnabled("steps") &&

@@ -85,6 +85,33 @@ class FrozenDailyAggregateExportRequest private constructor(
     fun relativePath(format: ExportFormat): String =
         storedRelativePaths.getValue(format)
 
+    internal fun forFreshForegroundShadow(): FrozenDailyAggregateExportRequest {
+        val context = checkNotNull(captureContext)
+        if (context.exportProfileID != null) return this
+        check(profile == AndroidExportProfile.android_frozen_v4 && mode == ExportEngineMode.shadow &&
+            suppliedPin == null && context.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS)
+        // The planner already selected the historical profile. Only its private candidate needs
+        // an explicit label for the otherwise unchanged captured clock.
+        return FrozenDailyAggregateExportRequest(
+            data = data,
+            profile = profile,
+            mode = mode,
+            ids = ids,
+            formats = formats,
+            relativePaths = storedRelativePaths,
+            aggregateSubfolder = aggregateSubfolder,
+            baseName = baseName,
+            includeMetadata = includeMetadata,
+            groupByCategory = groupByCategory,
+            customization = customization,
+            metricSelection = metricSelection,
+            includeGranularData = includeGranularData,
+            suppliedPin = suppliedPin,
+            captureContext = context.copy(exportProfileID = profile.publicProfileId),
+            detail = detail,
+        )
+    }
+
     companion object {
         fun capture(
             data: HealthData,

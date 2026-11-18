@@ -78,10 +78,24 @@ class PlannerHermesBoundaryTest {
         verifyQualifiedCapture(context, disabled, jsonOnly = false)
     }
 
-    private suspend fun verifyQualifiedCapture(context: Context, sample: JsonObject, jsonOnly: Boolean) {
+    @Test fun qualifiedBuildObservesFreshUnlabeledHistoricalCapture() = runBlocking {
+        val context = isolatedContext()
+        val original = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
+            "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92")
+        verifyQualifiedCapture(context, findCase(original, "steps-only"), jsonOnly = false, freshCapture = true)
+    }
+
+    private suspend fun verifyQualifiedCapture(context: Context, sample: JsonObject, jsonOnly: Boolean,
+        freshCapture: Boolean = false) {
         val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
         val capturedSettings = frozenSettings(sample)
-        val settings = if (jsonOnly) capturedSettings.copy(exportFormats = setOf(ExportFormat.JSON)) else capturedSettings
+        val expectedCapture = if (freshCapture) AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+            else requireNotNull(capturedSettings.executionSleepCaptureContext)
+        val settings = capturedSettings.copy(
+            exportFormats = if (jsonOnly) setOf(ExportFormat.JSON) else capturedSettings.exportFormats,
+            executionSleepCaptureContext = expectedCapture,
+        )
+        if (freshCapture) assertNull(expectedCapture.exportProfileID)
         val expected = Json.parseToJsonElement(sample.text("artifact_plan_utf8")).jsonObject
         fun verifyPlan(plan: ExportArtifactPlan) {
             if (jsonOnly) {
@@ -104,9 +118,17 @@ class PlannerHermesBoundaryTest {
         val retained = HealthMdRustDailyAggregatePlanner()
         var nativePlan: ExportArtifactPlan? = null
         var rustPlan: ExportArtifactPlan? = null
+        val nativeCaptures = mutableListOf<AndroidCaptureContext?>()
+        val rustCaptures = mutableListOf<AndroidCaptureContext?>()
         val planner = AndroidDailyAggregateExportPlanner(
-            nativePlanner = DailyAggregateNativePlanBuilder { native.plan(it).also { plan -> nativePlan = plan } },
-            rustPlanner = DailyAggregateRustPlanner { retained.plan(it).also { plan -> rustPlan = plan.plan } },
+            nativePlanner = DailyAggregateNativePlanBuilder {
+                nativeCaptures += it.captureContext
+                native.plan(it).also { plan -> nativePlan = plan }
+            },
+            rustPlanner = DailyAggregateRustPlanner {
+                rustCaptures += it.captureContext
+                retained.plan(it).also { plan -> rustPlan = plan.plan }
+            },
             idSource = DailyAggregateExportIdSource {
                 DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
             },
@@ -123,6 +145,8 @@ class PlannerHermesBoundaryTest {
         assertSame(nativePlan, insideScope.plan)
         verifyPlan(insideScope.plan)
         verifyPlan(checkNotNull(rustPlan))
+        assertEquals(listOf(expectedCapture, expectedCapture), nativeCaptures)
+        assertEquals(listOf(expectedCapture, expectedCapture), rustCaptures)
         assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
     }
 

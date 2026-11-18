@@ -232,7 +232,13 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             "health/2026-03-15.json", "health/2026-03-15.csv"), paths)
         // This steps-only journey cannot enter exercise-route consent.
         val capturedSettings = sample.settings()
-        val settings = capturedSettings.copy(dataTypes = capturedSettings.dataTypes.copy(workouts = false))
+        val settings = capturedSettings.copy(
+            dataTypes = capturedSettings.dataTypes.copy(workouts = false),
+            executionSleepCaptureContext = null,
+            executionSleepCaptureAuthorityIsFrozen = false,
+        )
+        val freshCapture = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        assertNull(freshCapture.exportProfileID)
         assertEquals(ExportTarget.DEVICE_FOLDER, settings.exportTarget)
         assertEquals(WriteMode.OVERWRITE, settings.writeMode)
         assertFalse(settings.executionEngineAuthorityIsFrozen)
@@ -253,6 +259,8 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             }
             var captures = 0
             var registryCalls = 0
+            val nativeCaptures = mutableListOf<AndroidCaptureContext?>()
+            val rustCaptures = mutableListOf<AndroidCaptureContext?>()
             val nativePlans = mutableListOf<ExportArtifactPlan>()
             val rustPlans = mutableListOf<ExportArtifactPlan>()
             val candidateRequests = mutableListOf<FrozenDailyAggregateExportRequest>()
@@ -261,6 +269,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
             val health = mockk<HealthRepository>()
             every { health.isBeforeFirstUnlock() } returns false
+            coEvery { health.resolveCaptureContext(any(), any()) } returns freshCapture
             coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
                 captures++
                 assertEquals(listOf(data.date), arg<List<java.time.LocalDate>>(0))
@@ -294,9 +303,11 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             )
             val planner = AndroidDailyAggregateExportPlanner(
                 nativePlanner = DailyAggregateNativePlanBuilder { request ->
+                    nativeCaptures += request.captureContext
                     nativeBuilder.plan(request).also { nativePlans += it }
                 },
                 rustPlanner = DailyAggregateRustPlanner { request ->
+                    rustCaptures += request.captureContext
                     rustBuilder.plan(request).also { rustPlans += it.plan }
                 },
                 idSource = DailyAggregateExportIdSource { sample.ids() },
@@ -322,6 +333,8 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             assertFalse(result.wasCancelled)
             assertTrue(result.failedDateDetails.isEmpty())
             assertEquals(1, captures)
+            assertEquals(freshCapture, nativeCaptures.single())
+            assertEquals(freshCapture, rustCaptures.single())
             TypeScriptDailyShadowTestSupport.assertPlan(expected, nativePlans.single())
             TypeScriptDailyShadowTestSupport.assertPlan(expected, rustPlans.single())
             assertTrue(ExportArtifactPlanComparator().compare(nativePlans.single(), rustPlans.single()).matches)
@@ -342,6 +355,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                 assertEquals(data, request.data)
                 assertEquals(sample.ids(), request.ids)
                 assertEquals(settings.includeMetadata, request.includeMetadata)
+                assertEquals(freshCapture.copy(exportProfileID = "android-frozen-v4"), request.captureContext)
                 assertEquals(paths, request.formats.map(request::relativePath))
                 val beforeWrite = checkpoints.single()
                 assertTrue(beforeWrite.outputModes.isEmpty())
