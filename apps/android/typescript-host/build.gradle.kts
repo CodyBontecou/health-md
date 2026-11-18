@@ -477,3 +477,26 @@ val packageRichDetailRuntimeFixture = tasks.register("packageRichDetailRuntimeFi
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(packageRichDetailRuntimeFixture)
 }
+
+// Frozen-v4 mixed policy stays in the synthetic test APK; never packaged as a production asset.
+val mixedPolicyFixture = typescriptPackage.file("tests/fixtures/android-frozen-mixed-policy-native-capture-v1.json")
+val mixedPolicyTestAssets = layout.buildDirectory.dir("generated/mixed-policy-runtime-test-assets")
+android.sourceSets.getByName("androidTest").assets.srcDir(mixedPolicyTestAssets)
+val packageMixedPolicyRuntimeFixture = tasks.register("packageMixedPolicyRuntimeFixture") {
+    inputs.file(mixedPolicyFixture)
+    outputs.dir(mixedPolicyTestAssets)
+    doLast {
+        val bytes = mixedPolicyFixture.asFile.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        check(bytes.size == 176015 && digest == "d8adcd2693ce8b3acf6100840665ed69460ec933f02afbbe598dde413d7ab507") {
+            "Immutable native frozen-v4 mixed policy fixture changed"
+        }
+        val destination = mixedPolicyTestAssets.get().file("android-frozen-mixed-policy-native-capture-v1.json").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(bytes)
+    }
+}
+tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
+    dependsOn(packageMixedPolicyRuntimeFixture)
+}

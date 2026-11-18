@@ -901,6 +901,53 @@ public final class HealthMdDailyShadowHostRuntimeTest {
         }
     }
 
+    /** Separate frozen-v4 mixed-policy selector: four exact Berlin plans and nine artifacts, no SDK/destination. */
+    @Test public void packagedHermesMixedPolicyMatchesFourNativeBerlinPlans() throws Exception {
+        isolatedContext();
+        Context testContext = InstrumentationRegistry.getInstrumentation().getContext();
+        byte[] fixture;
+        try (InputStream input = testContext.getAssets().open("android-frozen-mixed-policy-native-capture-v1.json");
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[8192]; int count;
+            while ((count = input.read(chunk)) != -1) {
+                assertTrue("bounded frozen-v4 mixed-policy fixture", output.size() + count <= 262144);
+                output.write(chunk, 0, count);
+            }
+            fixture = output.toByteArray();
+        }
+        assertEquals(176015, fixture.length);
+        assertEquals("d8adcd2693ce8b3acf6100840665ed69460ec933f02afbbe598dde413d7ab507", sha256(fixture));
+        JSONObject corpus = new JSONObject(new String(fixture, StandardCharsets.UTF_8));
+        assertEquals("healthmd.migration_android_frozen_v4_mixed_policy_capture", corpus.getString("schema"));
+        assertEquals(1, corpus.getInt("schema_version"));
+        assertEquals("android_frozen_v4", corpus.getString("profile"));
+        JSONArray cases = corpus.getJSONArray("cases");
+        assertEquals(4, cases.length());
+        String[] ids = {"sleep-detailed-all-formats", "heart-summary-json-csv", "sleep-sessions-markdown-bases", "berlin-global-detail-json-control"};
+        int[] expectedCounts = {4, 2, 2, 1};
+        String[] planHashes = {"6ce1f56d9bc2398cfca15a8ffafa4c963c0d96f7f28e481666bd027286a0a253",
+                "3a993f58b70f703f256eec290cd307acfc164cb882775f69723d108700e2f98f",
+                "8db9558d3dfb42f4efdaa6816b608cf53712104ed201bf8e4e2a0449aa9360ae",
+                "c35377f4f915891f67b6e1993e464a6bdcc7cdef2cd6c74f3fa5a481e1366702"};
+        for (int i = 0; i < cases.length(); i++) {
+            JSONObject sample = cases.getJSONObject(i);
+            assertEquals(ids[i], sample.getString("id"));
+            assertEquals(1, sample.getInt("capture_count"));
+            assertTrue(sample.getBoolean("all_incumbent_artifact_bytes_match"));
+            assertEquals("Europe/Berlin", new JSONObject(sample.getString("semantic_configuration_utf8")).getString("calendar_time_zone"));
+            assertEquals("Europe/Berlin", new JSONObject(sample.getString("render_configuration_utf8")).getString("calendar_time_zone"));
+            byte[] plan = sample.getString("artifact_plan_utf8").getBytes(StandardCharsets.UTF_8);
+            assertEquals(planHashes[i], sha256(plan));
+            JSONArray items = new JSONObject(sample.getString("artifact_plan_utf8")).getJSONArray("items");
+            assertEquals(expectedCounts[i], items.length());
+            for (int j = 0; j < items.length(); j++) {
+                assertEquals("overwrite", items.getJSONObject(j).getString("write_mode"));
+            }
+            assertPlanScenario(sample, "render_configuration_utf8", "render_batches_utf8", "artifact_plan_utf8", expectedCounts[i],
+                    "local.mixed.policy", "android_frozen_v4_daily_overwrite_shadow");
+        }
+    }
+
     /** Uses this isolated session's own semantic output and compares every bounded artifact byte. */
     private static void assertApiScenario(JSONObject input, String configurationKey, String batchesKey,
             String planKey, int expectedCount, String inputClass) throws Exception {
@@ -920,13 +967,14 @@ public final class HealthMdDailyShadowHostRuntimeTest {
                 && inputClass.equals("local.step.detail")) || (operation.equals("android_frozen_v4_daily_overwrite_shadow")
                 && inputClass.equals("local.grouped.detail")) || (operation.equals("android_frozen_v4_daily_overwrite_shadow")
                 && inputClass.equals("local.rich.detail")) || (operation.equals("android_frozen_v4_daily_overwrite_shadow")
+                && inputClass.equals("local.mixed.policy")) || (operation.equals("android_frozen_v4_daily_overwrite_shadow")
                 && inputClass.equals("workout.summary.sdk")) || (operation.equals("android_frozen_v4_daily_overwrite_shadow")
                 && inputClass.equals("coarse.sleep.sdk")) || (operation.equals("android_frozen_v4_daily_append_shadow")
                 && inputClass.equals("direct.append")) || (operation.equals("android_frozen_v4_daily_direct_update_shadow")
                 && inputClass.equals("direct.update")) || (operation.equals("android_frozen_v4_weight_entry_overwrite_shadow")
                 && inputClass.equals("weight.entry")) || (operation.equals("android_frozen_v4_api_v1_shadow")
                 && !inputClass.equals("direct.append") && !inputClass.equals("direct.update") && !inputClass.equals("weight.entry")
-                && !inputClass.equals("local.step.detail") && !inputClass.equals("local.grouped.detail") && !inputClass.equals("local.rich.detail")));
+                && !inputClass.equals("local.step.detail") && !inputClass.equals("local.grouped.detail") && !inputClass.equals("local.rich.detail") && !inputClass.equals("local.mixed.policy")));
         try (HealthMdDailyShadowHost host = new HealthMdDailyShadowHost(isolatedContext())) {
             execute(host, control("open").put("operation", operation), "");
             upload(host, "semantic_configuration", 0, input.getString("semantic_configuration_utf8"));
