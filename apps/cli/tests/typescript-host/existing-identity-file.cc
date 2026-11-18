@@ -27,6 +27,9 @@ struct ExistingIdentityRoot::Impl {
  std::string path;
  dev_t device;
  ino_t inode;
+#if defined(HEALTHMD_SYNTHETIC_IDENTITY_PUBLICATION)
+ std::shared_ptr<std::mutex> publication_gate=std::make_shared<std::mutex>();
+#endif
  Impl(int fd,std::string p,const struct stat& info):root(fd),path(std::move(p)),device(info.st_dev),inode(info.st_ino){}
 };
 ExistingIdentityRoot::ExistingIdentityRoot(std::unique_ptr<Impl> p) noexcept:impl_(std::move(p)){}
@@ -61,6 +64,29 @@ ExistingIdentityRoot::FileResult ExistingIdentityRoot::admitExisting(const Exist
   return ExistingIdentityFile(file.release());
  }catch(...){return unavailable;}
 }
+#if defined(HEALTHMD_SYNTHETIC_IDENTITY_PUBLICATION)
+int ExistingIdentityRoot::publicationDescriptor(
+    const std::function<void()>& verified) const noexcept {
+  try {
+    if (!impl_) return -1;
+    Fd observed(openRoot(impl_->path));
+    struct stat info{}, held{};
+    if (observed.value < 0 || ::fstat(observed.value, &info) != 0 ||
+        info.st_dev != impl_->device || info.st_ino != impl_->inode ||
+        ::fstat(impl_->root.value, &held) != 0 || !S_ISDIR(held.st_mode) ||
+        held.st_uid != ::geteuid() || (held.st_mode & 0777) != 0700)
+      return -1;
+    if (verified) verified();
+    return impl_->root.value;
+  } catch (...) {
+    return -1;
+  }
+}
+std::shared_ptr<std::mutex> ExistingIdentityRoot::publicationGate()
+    const noexcept {
+  return impl_ ? impl_->publication_gate : nullptr;
+}
+#endif
 ExistingIdentityFile::ExistingIdentityFile(int fd) noexcept:descriptor_(fd){}
 ExistingIdentityFile::~ExistingIdentityFile(){if(descriptor_>=0)::close(descriptor_);}
 ExistingIdentityFile::ExistingIdentityFile(ExistingIdentityFile&& other) noexcept:descriptor_(std::exchange(other.descriptor_,-1)){}

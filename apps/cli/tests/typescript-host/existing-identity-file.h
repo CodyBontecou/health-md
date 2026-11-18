@@ -9,6 +9,9 @@
 #include "retained-context.h"
 #include <functional>
 #include <memory>
+#if defined(HEALTHMD_SYNTHETIC_IDENTITY_PUBLICATION)
+#include <mutex>
+#endif
 #include <string>
 #include <variant>
 #include <vector>
@@ -29,6 +32,9 @@ class ExistingIdentityFile final {
   explicit ExistingIdentityFile(int descriptor) noexcept;
   int descriptor_ = -1;
   friend class ExistingIdentityRoot;
+#if defined(HEALTHMD_SYNTHETIC_IDENTITY_PUBLICATION)
+  friend class IdentityPublication;
+#endif
 };
 // Native deterministic race barriers only; never exposed to JavaScript. Callbacks
 // run after root revalidation or after file admission, without changing the algorithm.
@@ -55,6 +61,12 @@ class ExistingIdentityRoot final {
   // cannot redirect the operation. Other in-place writers remain unqualified.
   FileResult admitExisting(const ExistingIdentityHooks& hooks = {}) const noexcept;
  private:
+#if defined(HEALTHMD_SYNTHETIC_IDENTITY_PUBLICATION)
+  friend class IdentityPublication;
+  // Borrowed native-only descriptor; friend must not close or export it.
+  int publicationDescriptor(const std::function<void()>& verified = {}) const noexcept;
+  std::shared_ptr<std::mutex> publicationGate() const noexcept;
+#endif
   struct Impl;
   explicit ExistingIdentityRoot(std::unique_ptr<Impl>) noexcept;
   std::unique_ptr<Impl> impl_;
