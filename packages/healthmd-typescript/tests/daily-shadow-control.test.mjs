@@ -592,3 +592,24 @@ test('historical Android fidelity variants and rich workouts preserve all four n
     await assertCapturedControlCase(createDailyShadowControl, item);
   }
 });
+
+test('Berlin frozen-v4 mixed sleep detail preserves exact local formats and native clock', async () => {
+  const raw = readFileSync(new URL('./fixtures/android-frozen-mixed-policy-native-capture-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(raw).digest('hex'), 'd8adcd2693ce8b3acf6100840665ed69460ec933f02afbbe598dde413d7ab507');
+  const { cases } = JSON.parse(raw);
+  const formats = {
+    'sleep-detailed-all-formats': ['md', 'md', 'json', 'csv'],
+    'heart-summary-json-csv': ['json', 'csv'],
+    'sleep-sessions-markdown-bases': ['md', 'md'],
+    'berlin-global-detail-json-control': ['json'],
+  };
+  assert.deepEqual(cases.map(item => item.id), Object.keys(formats));
+  for (const item of cases) {
+    assert.equal(item.all_incumbent_artifact_bytes_match, true);
+    const plan = JSON.parse(item.artifact_plan_utf8);
+    assert.deepEqual(plan.items.map(artifact => artifact.relative_path.split('.').at(-1)), formats[item.id]);
+    assert.equal(JSON.parse(item.semantic_configuration_utf8).calendar_time_zone, 'Europe/Berlin');
+    assert.equal(JSON.parse(item.render_configuration_utf8).calendar_time_zone, 'Europe/Berlin');
+    await assertCapturedControlCase(createDailyShadowControl, item);
+  }
+});

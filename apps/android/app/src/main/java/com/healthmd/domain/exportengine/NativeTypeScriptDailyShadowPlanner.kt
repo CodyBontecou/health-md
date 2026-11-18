@@ -3,6 +3,7 @@ package com.healthmd.domain.exportengine
 import android.content.Context
 import com.healthmd.core.CoreMetricRegistrySnapshot
 import com.healthmd.domain.model.ActivityData
+import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.HEALTHMD_CORE_REGISTRY_SHA256
@@ -319,9 +320,11 @@ class NativeTypeScriptDailyShadowPlanner(
 
         /** Historical uniform detail rendered from native presentation for these local formats. */
         private fun admitsLegacyLocalDetail(request: FrozenDailyAggregateExportRequest): Boolean {
-            if (!request.includeGranularData || !request.detail.isUniformDetailed ||
-                request.detail.sleepSessionList || request.detail.analyticalExpansion ||
-                request.captureContext?.zoneId?.id != "UTC") return false
+            if (request.detail.analyticalExpansion) return false
+            val zone = request.captureContext?.zoneId?.id
+            if (zone == "Europe/Berlin") return admitsBerlinSleepDetail(request)
+            if (zone != "UTC" || !request.includeGranularData || !request.detail.isUniformDetailed ||
+                request.detail.sleepSessionList) return false
 
             val data = request.data
             if (request.formats == groupedDetailFormats) {
@@ -336,6 +339,20 @@ class NativeTypeScriptDailyShadowPlanner(
             if (steps < 0 || sample.value < 0 || sample.value != sample.value.toInt().toDouble() ||
                 sample.time.toLocalDate() != data.date || sample != TimestampedSample(sample.time, sample.value)) return false
             return data == HealthData(data.date, activity = ActivityData(steps = steps, stepSamples = listOf(sample)))
+        }
+
+        private fun admitsBerlinSleepDetail(request: FrozenDailyAggregateExportRequest): Boolean {
+            if (request.data.sleep.sessions.isEmpty()) return false
+            val formats = when (request.detail) {
+                ExportDetailSelection(sleepSessions = true, sleepStages = true, sleepSessionList = true) ->
+                    groupedDetailFormats
+                ExportDetailSelection.UNIFORM_DETAILED.copy(heart = false) -> listOf(ExportFormat.JSON, ExportFormat.CSV)
+                ExportDetailSelection(sleepSessions = true, sleepSessionList = true) ->
+                    listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES)
+                ExportDetailSelection.UNIFORM_DETAILED -> listOf(ExportFormat.JSON)
+                else -> return false
+            }
+            return request.formats == formats
         }
 
         private fun admit(request: FrozenDailyAggregateExportRequest, operation: ShadowOperation) {

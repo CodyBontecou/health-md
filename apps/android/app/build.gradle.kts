@@ -231,6 +231,7 @@ tasks.withType<Test>().configureEach {
         typescriptPackage.file("tests/fixtures/android-frozen-step-detail-native-capture-v1.json"),
         typescriptPackage.file("tests/fixtures/android-frozen-grouped-detail-native-capture-v1.json"),
         typescriptPackage.file("tests/fixtures/android-frozen-rich-detail-native-capture-v1.json"),
+        typescriptPackage.file("tests/fixtures/android-frozen-mixed-policy-native-capture-v1.json"),
         typescriptPackage.file("tests/fixtures/android-frozen-nonautc-local-native-capture-v1.json"),
         typescriptPackage.file("tests/fixtures/android-frozen-two-success-api-native-capture-v1.json"),
         typescriptPackage.file("tests/fixtures/android-frozen-direct-append-native-capture-v1.json"),

@@ -1,10 +1,13 @@
 package com.healthmd.domain.exportengine
 
+import com.healthmd.core.CoreMetricRegistrySnapshot
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.SleepDayAttribution
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
+import java.nio.file.Path
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -343,6 +346,40 @@ class TypeScriptDailyShadowIntegrationTest {
         )
     }
 
+    @Test
+    fun frozenV4BerlinMixedDetailPreservesLegacySessionsAndSelectedFormats() = runTest {
+        val root = TypeScriptDailyShadowTestSupport.root()
+        val cases = readDetailCases(root, "android-frozen-mixed-policy-native-capture-v1.json", "d8adcd2693ce8b3acf6100840665ed69460ec933f02afbbe598dde413d7ab507")
+        val formats = linkedMapOf(
+            "sleep-detailed-all-formats" to 4,
+            "heart-summary-json-csv" to 2,
+            "sleep-sessions-markdown-bases" to 2,
+            "berlin-global-detail-json-control" to 1,
+        )
+        assertEquals(formats.keys.toList(), cases.map { it.id })
+        val context = AndroidCaptureContext(ZoneId.of("Europe/Berlin"), SleepDayAttribution.NIGHT_BEGINS,
+            AndroidExportProfile.android_frozen_v4.publicProfileId)
+        val registry = TypeScriptDailyShadowProcessHost(root).use { TypeScriptDailyShadowTestSupport.registry(it, root) }
+        for (case in cases) {
+            val settings = case.settings().copy(executionSleepCaptureContext = context)
+            val request = FrozenDailyAggregateExportRequest.capture(case.data(), settings,
+                AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, case.ids())
+            assertEquals(context, request.captureContext)
+            assertTrue(request.detail.sleepSessions)
+            assertEquals(case.id != "sleep-sessions-markdown-bases", request.detail.sleepStages)
+            assertEquals(case.id in listOf("sleep-detailed-all-formats", "sleep-sessions-markdown-bases"),
+                request.detail.sleepSessionList)
+            assertObservedDetailCase(root, registry, case, request, formats.getValue(case.id))
+        }
+    }
+
+    private fun readDetailCases(root: Path, fixture: String, fixtureSha256: String): List<TypeScriptDailyShadowCapturedCase> {
+        val bytes = Files.readAllBytes(root.resolve("packages/healthmd-typescript/tests/fixtures").resolve(fixture))
+        assertEquals(fixtureSha256, sha256Hex(bytes))
+        val corpus = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject
+        return (corpus.getValue("cases") as JsonArray).map { TypeScriptDailyShadowCapturedCase(it.jsonObject) }
+    }
+
     private suspend fun assertFrozenDetailCases(
         fixture: String,
         fixtureSha256: String,
@@ -350,10 +387,7 @@ class TypeScriptDailyShadowIntegrationTest {
         artifactCount: Int,
     ) {
         val root = TypeScriptDailyShadowTestSupport.root()
-        val bytes = Files.readAllBytes(root.resolve("packages/healthmd-typescript/tests/fixtures").resolve(fixture))
-        assertEquals(fixtureSha256, sha256Hex(bytes))
-        val corpus = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject
-        val cases = (corpus.getValue("cases") as JsonArray).map { TypeScriptDailyShadowCapturedCase(it.jsonObject) }
+        val cases = readDetailCases(root, fixture, fixtureSha256)
         assertEquals(expectedCases.map { it.first }, cases.map { it.id })
         val registry = TypeScriptDailyShadowProcessHost(root).use { TypeScriptDailyShadowTestSupport.registry(it, root) }
         for ((case, expected) in cases.zip(expectedCases)) {
@@ -361,39 +395,49 @@ class TypeScriptDailyShadowIntegrationTest {
             val granular = expected.second
             assertEquals(granular, request.includeGranularData)
             assertEquals(granular, request.detail.activity)
-            val incumbent = TypeScriptDailyShadowTestSupport.nativePlanner().plan(request)
-            TypeScriptDailyShadowTestSupport.assertPlan(case.plan(), incumbent, artifactCount)
-            val hostClients = mutableListOf<TypeScriptDailyShadowProcessHost>()
-            var registryReads = 0
-            val candidate = NativeTypeScriptDailyShadowPlanner(
-                registryProvider = TypeScriptDailyShadowRegistryProvider {
-                    assertSame(request, it)
-                    registryReads++
-                    registry
-                },
-                hostFactory = TypeScriptDailyShadowHostFactory { TypeScriptDailyShadowProcessHost(root).also(hostClients::add) },
-                dispatcher = Dispatchers.Default,
-            )
-            val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
-            val observer = ComparingTypeScriptDailyShadowObserver(candidate, TypeScriptDailyShadowEvidenceSink(evidence::add))
-            observer.observe(request, incumbent)
-            val comparison = evidence.single() as TypeScriptDailyShadowEvidence.Compared
-            assertTrue(comparison.comparison.matches)
-            assertEquals(1, registryReads)
-            val host = hostClients.single()
-            assertExactUploads(case, host)
-            assertExactSemanticReadout(case, host)
-            assertEquals(1, host.closeCalls)
-            assertEquals(0, host.cancelCalls)
-            assertFalse(host.isProcessAlive)
-            assertEquals(0L, host.diagnosticBytes)
+            assertObservedDetailCase(root, registry, case, request, artifactCount)
+        }
+    }
 
-            if (granular) {
-                val failure = runCatching { candidate.planAppend(request) }.exceptionOrNull() as TypeScriptDailyShadowException
-                assertEquals(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED, failure.reason)
-                assertEquals(1, registryReads)
-                assertEquals(1, hostClients.size)
-            }
+    private suspend fun assertObservedDetailCase(
+        root: Path,
+        registry: CoreMetricRegistrySnapshot,
+        case: TypeScriptDailyShadowCapturedCase,
+        request: FrozenDailyAggregateExportRequest,
+        artifactCount: Int,
+    ) {
+        val incumbent = TypeScriptDailyShadowTestSupport.nativePlanner().plan(request)
+        TypeScriptDailyShadowTestSupport.assertPlan(case.plan(), incumbent, artifactCount)
+        val hostClients = mutableListOf<TypeScriptDailyShadowProcessHost>()
+        var registryReads = 0
+        val candidate = NativeTypeScriptDailyShadowPlanner(
+            registryProvider = TypeScriptDailyShadowRegistryProvider {
+                assertSame(request, it)
+                registryReads++
+                registry
+            },
+            hostFactory = TypeScriptDailyShadowHostFactory { TypeScriptDailyShadowProcessHost(root).also(hostClients::add) },
+            dispatcher = Dispatchers.Default,
+        )
+        val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+        val observer = ComparingTypeScriptDailyShadowObserver(candidate, TypeScriptDailyShadowEvidenceSink(evidence::add))
+        observer.observe(request, incumbent)
+        val comparison = evidence.single() as TypeScriptDailyShadowEvidence.Compared
+        assertTrue(comparison.comparison.matches)
+        assertEquals(1, registryReads)
+        val host = hostClients.single()
+        assertExactUploads(case, host)
+        assertExactSemanticReadout(case, host)
+        assertEquals(1, host.closeCalls)
+        assertEquals(0, host.cancelCalls)
+        assertFalse(host.isProcessAlive)
+        assertEquals(0L, host.diagnosticBytes)
+
+        if (request.detail.any) {
+            val failure = runCatching { candidate.planAppend(request) }.exceptionOrNull() as TypeScriptDailyShadowException
+            assertEquals(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED, failure.reason)
+            assertEquals(1, registryReads)
+            assertEquals(1, hostClients.size)
         }
     }
 
