@@ -187,7 +187,7 @@ bool uuid(const std::string& x) {
   }
   return true;
 }
-std::optional<LegacyFailedJobView> decode(const std::string& raw) {
+[[maybe_unused]] std::optional<LegacyFailedJobView> decode(const std::string& raw) {
   simdjson::dom::parser parser;
   simdjson::dom::element doc;
   if (parser.parse(raw).get(doc)) return std::nullopt;
@@ -277,6 +277,39 @@ std::optional<LegacyFailedJobResumeRefusal> decodeRefusal(
   return result;
 }
 #endif
+#if defined(HEALTHMD_SYNTHETIC_LEGACY_EXPIRED_JOB_ROUTER)
+std::optional<LegacyExpiredJobOutcome> decodeExpiry(
+    const std::string& raw, bool resume) {
+  simdjson::dom::parser parser;
+  simdjson::dom::element doc;
+  if (parser.parse(raw).get(doc) || !doc.is_object()) return std::nullopt;
+  bool version = false, outcome = false, job = false;
+  for (auto field : doc.get_object()) {
+    if (field.key == "version" && !version) {
+      std::uint64_t value = 0;
+      if (field.value.get_uint64().get(value) || value != 1)
+        return std::nullopt;
+      version = true;
+    } else if (field.key == "outcome" && !outcome) {
+      std::string_view value;
+      if (field.value.get_string().get(value) ||
+          value != (resume ? "job_expired" : "job_not_found"))
+        return std::nullopt;
+      outcome = true;
+    } else if (field.key == "jobId" && !job) {
+      std::string_view value;
+      if (field.value.get_string().get(value) ||
+          value != "22222222-2222-4222-8222-222222222222")
+        return std::nullopt;
+      job = true;
+    } else {
+      return std::nullopt;
+    }
+  }
+  if (!version || !outcome || !job) return std::nullopt;
+  return LegacyExpiredJobOutcome{"22222222-2222-4222-8222-222222222222"};
+}
+#endif
 }  // namespace
 struct LegacyFailedJobOwner::Impl {
   Fd root, native;
@@ -341,10 +374,21 @@ LegacyFailedJobOwner::refuseResume() noexcept {
   return std::move(*view);
 }
 #endif
+#if defined(HEALTHMD_SYNTHETIC_LEGACY_EXPIRED_JOB_ROUTER)
+std::optional<LegacyExpiredJobOutcome>
+LegacyFailedJobOwner::expiryOutcome(bool resume) noexcept {
+  auto reply = invoke(resume);
+  if (!reply) return std::nullopt;
+  auto* view = std::get_if<LegacyExpiredJobOutcome>(&*reply);
+  if (!view) return std::nullopt;
+  return std::move(*view);
+}
+#endif
 std::optional<LegacyFailedJobOwner::Reply> LegacyFailedJobOwner::invoke(
     bool resume) noexcept {
   try {
-#if !defined(HEALTHMD_SYNTHETIC_LEGACY_FAILED_RESUME_ROUTER)
+#if !defined(HEALTHMD_SYNTHETIC_LEGACY_FAILED_RESUME_ROUTER) && \
+    !defined(HEALTHMD_SYNTHETIC_LEGACY_EXPIRED_JOB_ROUTER)
     if (resume) return std::nullopt;
 #endif
     if (!impl_ || impl_->consumed) return std::nullopt;
@@ -427,7 +471,11 @@ std::optional<LegacyFailedJobOwner::Reply> LegacyFailedJobOwner::invoke(
       return Reply(std::move(*view));
     }
 #endif
+#if defined(HEALTHMD_SYNTHETIC_LEGACY_EXPIRED_JOB_ROUTER)
+    auto view = decodeExpiry(stdoutBytes, resume);
+#else
     auto view = decode(stdoutBytes);
+#endif
     if (!view) return std::nullopt;
     return Reply(std::move(*view));
   } catch (...) {

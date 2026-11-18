@@ -18,21 +18,28 @@ def metadata(p):
     assert stat.S_ISREG(s.st_mode) and (not stat.S_ISLNK(s.st_mode))
     return {'sha256': h(p), 'bytes': s.st_size, 'mode': stat.S_IMODE(s.st_mode), 'mtime_ns': s.st_mtime_ns}
 
-def main(*, resume_refusal: bool = False):
+def main(*, resume_refusal: bool = False, expired_job: bool = False):
+    assert not (resume_refusal and expired_job)
+    router = resume_refusal or expired_job
     description = __doc__
     if resume_refusal:
         description = (
             'Explicit isolated local ABI prototype. Manual explicit failed-resume/router '
             'qualification; no CI/defaultdispatch/product signing claim.'
         )
+    if expired_job:
+        description = 'Qualify one fixed historical legacy-v1 job expiry and post-cleanup status.'
     parser = argparse.ArgumentParser(description=description)
     for option in ['output', 'node-prefix', 'libuv-prefix', 'simdjson-prefix']:
         parser.add_argument('--' + option, type=Path, required=True)
-    parser.add_argument(
-        '--replay-observed-clock',
-        action='store_true',
-        help='Explicit historical replay of attested original native clock; normal native OS clock is default'
-    )
+    if expired_job:
+        parser.set_defaults(replay_observed_clock=False)
+    else:
+        parser.add_argument(
+            '--replay-observed-clock',
+            action='store_true',
+            help='Explicit historical replay of attested original native clock; normal native OS clock is default'
+        )
     args = parser.parse_args()
     assert (platform.system(), platform.machine()) == ('Darwin', 'arm64') and int(platform.mac_ver()[0].split('.')[0]) >= 26
     B = args.output.resolve()
@@ -137,7 +144,23 @@ def main(*, resume_refusal: bool = False):
         FIXTURES / 'legacy-v1-failed-status-rust-v1.json': 'f6c8b01b590b7d9d613ad4a4437bdfbc8c2f05262800d28ad7a079b00cc4801d',
         FIXTURES / 'legacy-v1-native-identity-v1.json': 'e3da72a60ef3ea6b286a1ba1a0d99f88cf08018c45064cef38e306f58e5f13d5'
     }
+    record_fixture = FIXTURES / 'legacy-v1-failed-job-record-v1.json'
+    if expired_job:
+        record_fixture = FIXTURES / 'legacy-v1-expired-job-record-v1.json'
+        expiry_fixture = FIXTURES / 'legacy-v1-expiry-rust-v1.json'
+        inputs[record_fixture] = '52d97bf58b659f0cc2b969a2184bd53bd49c22db3d8002aa1ec7e8d8d71dbcd5'
+        inputs[expiry_fixture] = '3e7a2dc2330aa1848c52284c314d0e973ce6c642cd59ebe3550ac5840a29b018'
     assert all((h(path) == digest for (path, digest) in inputs.items()))
+    if expired_job:
+        cases = json.loads(expiry_fixture.read_bytes())['cases']
+        assert [case['case_id'] for case in cases] == ['expired-resume', 'expired-status']
+        for case in cases:
+            assert case['source_record_sha256'] == inputs[record_fixture]
+            assert case['exit'] == 1 and case['stderr_utf8'] == ''
+        expiry_stdout = {
+            'resume': cases[0]['stdout_utf8'].encode(),
+            'status': cases[1]['stdout_utf8'].encode(),
+        }
     expected = json.loads((FIXTURES / 'legacy-v1-failed-status-rust-v1.json').read_bytes())['case']
     expected_stdout = expected['stdout_utf8'].encode()
     if resume_refusal:
@@ -145,7 +168,7 @@ def main(*, resume_refusal: bool = False):
         assert h(refusal_fixture) == '9a23818c4aabf40d8bc73464b980ec33a13e20d29807b0743c1eb5e34562a723'
         refusal_expected = json.loads(refusal_fixture.read_bytes())['case']
         refusal_stdout = refusal_expected['stdout_utf8'].encode()
-    (B / 'legacy-failed-job-test-fixture.h').write_text('#pragma once\ninline constexpr char healthmd_legacy_failed_job_record[]=' + json.dumps((FIXTURES / 'legacy-v1-failed-job-record-v1.json').read_text()) + ';\n')
+    (B / 'legacy-failed-job-test-fixture.h').write_text('#pragma once\ninline constexpr char healthmd_legacy_failed_job_record[]=' + json.dumps(record_fixture.read_text()) + ';\n')
     nodeprefix = args.node_prefix.resolve()
     node = nodeprefix / 'bin/node'
     runtime = nodeprefix / 'lib/libnode.147.dylib'
@@ -192,6 +215,8 @@ def main(*, resume_refusal: bool = False):
     )
     if resume_refusal:
         env['RUSTFLAGS'] += ' --cfg healthmd_legacy_failed_resume_router'
+    if expired_job:
+        env['RUSTFLAGS'] += ' --cfg healthmd_legacy_expired_job_router'
     if args.replay_observed_clock:
         env['RUSTFLAGS'] += ' --cfg healthmd_legacy_job_status_replay_clock'
         env['HEALTHMD_LEGACY_JOB_OBSERVED_CLOCK'] = clock_input['observed_clock_utf8']
@@ -220,6 +245,13 @@ def main(*, resume_refusal: bool = False):
             private_router_scope='Fixed legacy-v1 status and actual failed resume refusal ONLY',
             refusal_fixture_sha256=h(refusal_fixture),
         )
+    if expired_job:
+        receipt.update(
+            private_router_scope='Fixed legacy-v1 expiry and following same-root status ONLY',
+            expiry_fixture_sha256=h(expiry_fixture),
+            expired_record_sha256=h(record_fixture),
+        )
+        receipt['unrun'][2] = 'Successful resume, populated spools and active-lease expiry cleanup'
     save(P / 'receipt.json', receipt)
 
     # Every child is owned, bounded, and recorded before its result is admitted.
@@ -275,29 +307,32 @@ def main(*, resume_refusal: bool = False):
             for path in directories
         }
 
+    state_folders = ['jobs', 'corpus-sessions', 'response-spools', 'jobs-v2',
+                     'artifact-spools-v2', 'response-spools-v2']
+
     def fresh(label):
         assert not state.exists()
         state.mkdir(mode=0o700)
-        if resume_refusal:
-            for name in ['jobs', 'corpus-sessions', 'response-spools', 'jobs-v2', 'artifact-spools-v2', 'response-spools-v2']:
+        if router:
+            for name in state_folders:
                 (state / name).mkdir(mode=0o700)
         job = state / 'jobs' / ID
         job.mkdir(parents=True, mode=0o700)
         paths = ['identity.json', f'jobs/{ID}/record.json']
-        if resume_refusal:
+        if router:
             (job / '.lock').write_bytes(b'')
             (job / '.lock').chmod(0o600)
             paths.append(f'jobs/{ID}/.lock')
         (state / 'jobs').chmod(0o700)
         shutil.copy2(FIXTURES / 'legacy-v1-native-identity-v1.json', state / 'identity.json')
         (state / 'identity.json').chmod(0o600)
-        shutil.copy2(FIXTURES / 'legacy-v1-failed-job-record-v1.json', job / 'record.json')
+        shutil.copy2(record_fixture, job / 'record.json')
         (job / 'record.json').chmod(0o600)
-        if resume_refusal:
+        if router:
             save(P / (label + '-directories-before.json'), directory_metadata())
         before = {name: metadata(state / name) for name in paths}
         save(P / (label + '-before.json'), before)
-        if resume_refusal:
+        if router:
             save(P / (label + '-tree-before.json'), {
                 str(path.relative_to(state)): metadata(path)
                 for path in state.rglob('*') if path.is_file()
@@ -345,6 +380,48 @@ def main(*, resume_refusal: bool = False):
             )
         receipt['contexts'].append(context)
         state.rename(P / (label + '-retained-state'))
+    def finish_expiry(label, operation, identity, held_root, host_proof, pid):
+        paths = sorted(state.rglob('*'))
+        assert not any(path.is_symlink() for path in paths)
+        assert (state.stat().st_dev, state.stat().st_ino) == held_root
+        assert not (state / 'jobs' / ID).exists()
+        assert not list((state / 'jobs-v2').iterdir())
+        assert {str(path.relative_to(state)) for path in paths} == {'identity.json', *state_folders}
+        after = metadata(state / 'identity.json')
+        assert after == identity, 'Native identity bytes, mode and mtime must remain exact'
+        credential_proof = proof / (str(pid) + '.jsonl')
+        read_proof = proof / ('bridge-' + str(pid) + '.jsonl')
+        assert [json.loads(line) for line in credential_proof.read_bytes().splitlines()] == [
+            {'phase': 'open'}, {'phase': 'drop', 'credential_calls': 0}
+        ]
+        phases = (['v2_job_record_entered', 'v2_job_not_found', 'job_record_entered', 'job_expired']
+                  if operation == 'resume' else
+                  ['job_record_entered', 'job_not_found', 'v2_job_record_entered', 'v2_job_not_found'])
+        assert [json.loads(line) for line in read_proof.read_bytes().splitlines()] == [
+            {'phase': phase} for phase in phases
+        ], 'Expired resume must bypass resume_raw and all source operations'
+        save(P / (label + '-state-after.json'), {
+            'state_root_device_inode': held_root,
+            'directories': directory_metadata(),
+            'identity': after,
+            'job_directory_absent': True,
+            'v2_empty': True,
+        })
+        receipt['contexts'].append({
+            'label': label,
+            'actual_bridge_pid': pid,
+            'phases': phases,
+            'native_credential_calls': 0,
+            'credential_proof_sha256': h(credential_proof),
+            'read_proof_sha256': h(read_proof),
+            'host_proof_sha256': h(host_proof),
+            'identity_unchanged': True,
+            'job_directory_absent': True,
+            'v2_empty': True,
+            'whole_stdout_exact': True,
+            'public_exit': 1,
+        })
+
     spec = importlib.util.spec_from_file_location('verify', ROOT / 'scripts/native/verify.py')
     verify = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(verify)
@@ -370,6 +447,12 @@ def main(*, resume_refusal: bool = False):
             if resume_refusal:
                 env['HEALTHMD_FAILED_RESUME_TEST_DIST'] = str(package / 'dist')
                 tests.append(package / 'tests/legacy-failed-job-resume.test.mjs')
+            if expired_job:
+                env['HEALTHMD_FAILED_RESUME_TEST_DIST'] = str(package / 'dist')
+                tests.extend([
+                    package / 'tests/legacy-failed-job-resume.test.mjs',
+                    package / 'tests/legacy-failed-job-expiry.test.mjs',
+                ])
             run([node, '--test', *tests], package, 'portable-tests')
             run(
                 [
@@ -398,32 +481,33 @@ def main(*, resume_refusal: bool = False):
             bridge.chmod(0o700)
             receipt['bridge_sha256'] = h(bridge)
             save(P / 'receipt.json', receipt)
-            before = fresh('bridge-alone')
-            (out, err, pid) = run([bridge], P, 'bridge-alone', 30)
-            assert not err
-            view = json.loads(out)
-            assert set(view) == {
-                'version',
-                'state',
-                'jobId',
-                'sessionId',
-                'createdAt',
-                'updatedAt',
-                'expiresAt',
-                'committedBytes',
-                'committedPartitions',
-                'processedDays',
-                'totalDays'
-            }
-            assert view['version'] == 1 and view['state'] == 'failed' and all((isinstance(view[k], str) for k in ['committedBytes', 'committedPartitions', 'processedDays']))
-            finish('bridge-alone', before, pid)
-            if resume_refusal:
-                before = fresh('bridge-refusal')
-                out, err, pid = run([bridge, 'resume'], P, 'bridge-refusal', 30)
+            if not expired_job:
+                before = fresh('bridge-alone')
+                (out, err, pid) = run([bridge], P, 'bridge-alone', 30)
                 assert not err
-                refusal_view = json.loads(out)
-                assert refusal_view == {'version': 1, 'outcome': 'job_not_resumable', 'jobId': ID, 'state': 'failed'}
-                finish('bridge-refusal', before, pid, operation='resume')
+                view = json.loads(out)
+                assert set(view) == {
+                    'version',
+                    'state',
+                    'jobId',
+                    'sessionId',
+                    'createdAt',
+                    'updatedAt',
+                    'expiresAt',
+                    'committedBytes',
+                    'committedPartitions',
+                    'processedDays',
+                    'totalDays'
+                }
+                assert view['version'] == 1 and view['state'] == 'failed' and all((isinstance(view[k], str) for k in ['committedBytes', 'committedPartitions', 'processedDays']))
+                finish('bridge-alone', before, pid)
+                if resume_refusal:
+                    before = fresh('bridge-refusal')
+                    out, err, pid = run([bridge, 'resume'], P, 'bridge-refusal', 30)
+                    assert not err
+                    refusal_view = json.loads(out)
+                    assert refusal_view == {'version': 1, 'outcome': 'job_not_resumable', 'jobId': ID, 'state': 'failed'}
+                    finish('bridge-refusal', before, pid, operation='resume')
 
             def config(directory, installed):
                 include = directory / 'include'
@@ -446,57 +530,59 @@ def main(*, resume_refusal: bool = False):
                 '-Werror',
                 '-DHEALTHMD_SYNTHETIC_LEGACY_FAILED_STATUS=1',
                 *(['-DHEALTHMD_SYNTHETIC_LEGACY_FAILED_RESUME_ROUTER=1'] if resume_refusal else []),
+                *(['-DHEALTHMD_SYNTHETIC_LEGACY_EXPIRED_JOB_ROUTER=1'] if expired_job else []),
                 '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1',
                 '-I' + str(native),
                 '-isystem',
                 simd / 'include'
             ]
             lib = simd / 'lib/libsimdjson_static.a'
-            owner = P / 'native-owner'
-            owner.mkdir(mode=0o700)
-            installed = owner / 'installed'
-            installed.mkdir(mode=0o700)
-            include = config(owner, installed)
-            binary = owner / 'owner-proof'
-            run(
-                [
-                    *common,
-                    '-I' + str(include),
-                    native / 'legacy-failed-job-owner.cc',
-                    native / 'legacy-failed-job-owner-test.cc',
-                    lib,
-                    '-o',
-                    binary
-                ],
-                ROOT,
-                'owner-build'
-            )
-            before = fresh('native-owner')
-            (out, err, _) = run([binary], ROOT, 'native-owner', 30)
-            assert not err
-            match = re.fullmatch(
-                b'legacy failed job owner: 13 checks passed; child_pid=([0-9]+); one actual Rust owner read\\n',
-                out
-            )
-            assert match
-            finish('native-owner', before, int(match[1]))
-            if resume_refusal:
-                refusal_binary = owner / 'resume-owner-proof'
-                run([
-                    *common, '-I' + str(include), native / 'legacy-failed-job-owner.cc',
-                    native / 'legacy-failed-job-resume-owner-test.cc', lib, '-o', refusal_binary,
-                ], ROOT, 'resume-owner-build')
-                before = fresh('native-resume-owner')
-                out, err, _ = run([refusal_binary], ROOT, 'native-resume-owner', 30)
-                assert not err
-                refusal_match = re.fullmatch(
-                    rb'legacy failed resume owner: 9 checks passed; child_pid=([0-9]+); actual Rust resume_raw refusal\n', out,
+            if not expired_job:
+                owner = P / 'native-owner'
+                owner.mkdir(mode=0o700)
+                installed = owner / 'installed'
+                installed.mkdir(mode=0o700)
+                include = config(owner, installed)
+                binary = owner / 'owner-proof'
+                run(
+                    [
+                        *common,
+                        '-I' + str(include),
+                        native / 'legacy-failed-job-owner.cc',
+                        native / 'legacy-failed-job-owner-test.cc',
+                        lib,
+                        '-o',
+                        binary
+                    ],
+                    ROOT,
+                    'owner-build'
                 )
-                assert refusal_match
-                finish('native-resume-owner', before, int(refusal_match[1]), operation='resume')
+                before = fresh('native-owner')
+                (out, err, _) = run([binary], ROOT, 'native-owner', 30)
+                assert not err
+                match = re.fullmatch(
+                    b'legacy failed job owner: 13 checks passed; child_pid=([0-9]+); one actual Rust owner read\\n',
+                    out
+                )
+                assert match
+                finish('native-owner', before, int(match[1]))
+                if resume_refusal:
+                    refusal_binary = owner / 'resume-owner-proof'
+                    run([
+                        *common, '-I' + str(include), native / 'legacy-failed-job-owner.cc',
+                        native / 'legacy-failed-job-resume-owner-test.cc', lib, '-o', refusal_binary,
+                    ], ROOT, 'resume-owner-build')
+                    before = fresh('native-resume-owner')
+                    out, err, _ = run([refusal_binary], ROOT, 'native-resume-owner', 30)
+                    assert not err
+                    refusal_match = re.fullmatch(
+                        rb'legacy failed resume owner: 9 checks passed; child_pid=([0-9]+); actual Rust resume_raw refusal\n', out,
+                    )
+                    assert refusal_match
+                    finish('native-resume-owner', before, int(refusal_match[1]), operation='resume')
             def installed_host_proof(directory, operation):
                 name = 'host-proof.json'
-                if resume_refusal:
+                if router:
                     name += '.' + operation
                 path = directory / name
                 stats = json.loads(path.read_bytes())
@@ -514,7 +600,8 @@ def main(*, resume_refusal: bool = False):
                         package,
                         directory,
                         compiler,
-                        *(['--resume-refusal'] if resume_refusal else [])
+                        *(['--resume-refusal'] if resume_refusal else []),
+                        *(['--expiry'] if expired_job else []),
                     ],
                     ROOT,
                     'bundle-' + str(trial)
@@ -547,6 +634,29 @@ def main(*, resume_refusal: bool = False):
                     ROOT,
                     'host-build-' + str(trial)
                 )
+                if expired_job:
+                    resume_label = f'installed-expired-resume-{trial}'
+                    status_label = f'installed-after-expiry-status-{trial}'
+                    before = fresh(resume_label)
+                    assert before[f'jobs/{ID}/record.json']['sha256'] == inputs[record_fixture]
+                    assert not list((state / 'jobs-v2').iterdir())
+                    held_root = (state.stat().st_dev, state.stat().st_ino)
+                    out, err, _ = run(
+                        [binary, '--json', 'resume', ID], ROOT, resume_label, 30, expected_exit=1,
+                    )
+                    assert out == expiry_stdout['resume'] and not err
+                    host_proof, pid = installed_host_proof(directory, 'resume')
+                    finish_expiry(resume_label, 'resume', before['identity.json'], held_root, host_proof, pid)
+                    save(P / 'receipt.json', receipt)
+                    out, err, _ = run(
+                        [binary, '--json', 'status', '--job', ID], ROOT, status_label, 30, expected_exit=1,
+                    )
+                    assert out == expiry_stdout['status'] and not err
+                    host_proof, pid = installed_host_proof(directory, 'status')
+                    finish_expiry(status_label, 'status', before['identity.json'], held_root, host_proof, pid)
+                    state.rename(P / (resume_label + '-retained-state'))
+                    save(P / 'receipt.json', receipt)
+                    continue
                 before = fresh('installed-' + str(trial))
                 (out, err, _) = run([binary, '--json', 'status', '--job', ID], ROOT, 'installed-' + str(trial), 30)
                 assert out == expected_stdout and (not err), 'Actual installed stdout differs from immutable RustCLI'
@@ -588,6 +698,15 @@ def main(*, resume_refusal: bool = False):
                     native_resume_raw_calls=4,
                     installed_status_exact_replays=2,
                     installed_refusal_exact_replays=2,
+                )
+            elif expired_job:
+                receipt.update(
+                    native_v1_job_reads=4,
+                    native_v2_job_reads=4,
+                    native_resume_raw_calls=0,
+                    observed_idle_cleanup_pairs=2,
+                    installed_expiry_exact_replays=2,
+                    installed_missing_status_exact_replays=2,
                 )
             else:
                 receipt.update(native_job_reads=4, installed_exact_replays=2)

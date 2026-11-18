@@ -190,7 +190,8 @@ int main(int argc, char** argv) {
         std::strcmp(argv[2], "status") == 0 &&
         std::strcmp(argv[3], "--job") == 0 &&
         std::strcmp(argv[4], "22222222-2222-4222-8222-222222222222") == 0;
-#if defined(HEALTHMD_SYNTHETIC_LEGACY_FAILED_RESUME_ROUTER)
+#if defined(HEALTHMD_SYNTHETIC_LEGACY_FAILED_RESUME_ROUTER) || \
+    defined(HEALTHMD_SYNTHETIC_LEGACY_EXPIRED_JOB_ROUTER)
     resumeInvocation =
         argc == 4 && std::strcmp(argv[1], "--json") == 0 &&
         std::strcmp(argv[2], "resume") == 0 &&
@@ -209,7 +210,8 @@ int main(int argc, char** argv) {
                          ? state.binding->stats()
                          : healthmd_conformance::LegacyFailedJobStats{};
   std::string proofPath = healthmd_legacy_failed_status_host_proof;
-#if defined(HEALTHMD_SYNTHETIC_LEGACY_FAILED_RESUME_ROUTER)
+#if defined(HEALTHMD_SYNTHETIC_LEGACY_FAILED_RESUME_ROUTER) || \
+    defined(HEALTHMD_SYNTHETIC_LEGACY_EXPIRED_JOB_ROUTER)
   proofPath += resumeInvocation ? ".resume" : ".status";
 #endif
   FILE* proof = std::fopen(proofPath.c_str(), "wx");

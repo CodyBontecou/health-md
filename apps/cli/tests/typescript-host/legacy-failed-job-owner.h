@@ -4,6 +4,10 @@
 #error \
     "Private synthetic legacy status only; no product dispatch or credentials."
 #endif
+#if defined(HEALTHMD_SYNTHETIC_LEGACY_FAILED_RESUME_ROUTER) && \
+    defined(HEALTHMD_SYNTHETIC_LEGACY_EXPIRED_JOB_ROUTER)
+#error "Select one private job router."
+#endif
 #include <memory>
 #include <optional>
 #include <string>
@@ -15,6 +19,9 @@ struct LegacyFailedJobView {
   std::optional<std::string> total_days;
 };
 struct LegacyFailedJobResumeRefusal {
+  std::string job_id;
+};
+struct LegacyExpiredJobOutcome {
   std::string job_id;
 };
 struct LegacyFailedJobStats {
@@ -35,10 +42,14 @@ class LegacyFailedJobOwner final {
 #if defined(HEALTHMD_SYNTHETIC_LEGACY_FAILED_RESUME_ROUTER)
   std::optional<LegacyFailedJobResumeRefusal> refuseResume() noexcept;
 #endif
+#if defined(HEALTHMD_SYNTHETIC_LEGACY_EXPIRED_JOB_ROUTER)
+  std::optional<LegacyExpiredJobOutcome> expiryOutcome(bool resume) noexcept;
+#endif
   LegacyFailedJobStats stats() const noexcept;
 
  private:
-  using Reply = std::variant<LegacyFailedJobView, LegacyFailedJobResumeRefusal>;
+  using Reply = std::variant<LegacyFailedJobView, LegacyFailedJobResumeRefusal,
+                             LegacyExpiredJobOutcome>;
   std::optional<Reply> invoke(bool resume) noexcept;
   struct Impl;
   std::unique_ptr<Impl> impl_;

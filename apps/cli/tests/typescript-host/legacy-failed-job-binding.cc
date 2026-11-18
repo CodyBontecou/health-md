@@ -67,6 +67,42 @@ struct LegacyFailedJobBinding::Impl {
     }
   }
 #endif
+#if defined(HEALTHMD_SYNTHETIC_LEGACY_EXPIRED_JOB_ROUTER)
+  template <bool Resume>
+  static void Expiry(const v8::FunctionCallbackInfo<v8::Value>& a) {
+    auto* i = a.GetIsolate();
+    if (a.Length() != 0 || !a.Data()->IsExternal()) {
+      fail(i);
+      return;
+    }
+    auto* self = static_cast<Impl*>(a.Data().As<v8::External>()->Value());
+    if (!self || self->isolate != i || !self->owner) {
+      fail(i);
+      return;
+    }
+    try {
+      auto view = self->owner->expiryOutcome(Resume);
+      if (!view) {
+        fail(i);
+        return;
+      }
+      auto c = i->GetCurrentContext();
+      auto result = v8::Object::New(i);
+      if (!field(c, result, "version", v8::Integer::New(i, 1)) ||
+          !stringField(c, result, "outcome",
+                       Resume ? "job_expired" : "job_not_found") ||
+          !stringField(c, result, "jobId", view->job_id) ||
+          !result->SetIntegrityLevel(c, v8::IntegrityLevel::kFrozen)
+               .FromMaybe(false)) {
+        fail(i);
+        return;
+      }
+      a.GetReturnValue().Set(result);
+    } catch (...) {
+      fail(i);
+    }
+  }
+#else
   static void Load(const v8::FunctionCallbackInfo<v8::Value>& a) {
     auto* i = a.GetIsolate();
     if (a.Length() != 0 || !a.Data()->IsExternal()) {
@@ -110,6 +146,7 @@ struct LegacyFailedJobBinding::Impl {
       fail(i);
     }
   }
+#endif
 };
 LegacyFailedJobBinding::LegacyFailedJobBinding(std::unique_ptr<Impl> p)
     : impl_(std::move(p)) {}
@@ -127,7 +164,18 @@ std::unique_ptr<LegacyFailedJobBinding> LegacyFailedJobBinding::install(
       new LegacyFailedJobBinding(std::make_unique<Impl>(i, std::move(owner))));
   auto object = v8::Object::New(i);
   v8::Local<v8::Function> callback;
-  if (!v8::Function::New(c, Impl::Load,
+  if (
+#if defined(HEALTHMD_SYNTHETIC_LEGACY_EXPIRED_JOB_ROUTER)
+      !v8::Function::New(c, Impl::Expiry<false>,
+                         v8::External::New(i, binding->impl_.get()))
+           .ToLocal(&callback) ||
+      !field(c, object, "loadMissingV1JobStatus", callback) ||
+      !v8::Function::New(c, Impl::Expiry<true>,
+                         v8::External::New(i, binding->impl_.get()))
+           .ToLocal(&callback) ||
+      !field(c, object, "refuseExpiredV1JobResume", callback) ||
+#else
+      !v8::Function::New(c, Impl::Load,
                          v8::External::New(i, binding->impl_.get()))
            .ToLocal(&callback) ||
       !field(c, object, "loadFailedV1JobStatus", callback) ||
@@ -136,6 +184,7 @@ std::unique_ptr<LegacyFailedJobBinding> LegacyFailedJobBinding::install(
                          v8::External::New(i, binding->impl_.get()))
            .ToLocal(&callback) ||
       !field(c, object, "refuseFailedV1JobResume", callback) ||
+#endif
 #endif
       !object->SetIntegrityLevel(c, v8::IntegrityLevel::kFrozen)
            .FromMaybe(false) ||

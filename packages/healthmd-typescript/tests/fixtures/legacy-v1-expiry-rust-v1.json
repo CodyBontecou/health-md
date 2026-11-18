@@ -1,0 +1,42 @@
+{
+  "schema": "healthmd.desktop_legacy_v1_expiry_actual_rust/v1",
+  "source_oracle_sha256": "b75134a0cc6cea114eb0e2eaa821ee80b6319fca2e6a16fe601e40d8642cce78",
+  "source_raw_record_sha256": "52d97bf58b659f0cc2b969a2184bd53bd49c22db3d8002aa1ec7e8d8d71dbcd5",
+  "source_pair_order": [
+    "expired-resume",
+    "expired-status"
+  ],
+  "cases": [
+    {
+      "case_id": "expired-resume",
+      "argv": [
+        "--json",
+        "resume",
+        "22222222-2222-4222-8222-222222222222"
+      ],
+      "stdout_utf8": "{\n  \"command\": \"healthmd resume\",\n  \"error\": \"job_expired\",\n  \"help_command\": \"healthmd resume --help\",\n  \"message\": \"The durable direct job expired after seven days.\",\n  \"next_actions\": [\n    {\n      \"command_template\": \"healthmd status --job <JOB_UUID>\",\n      \"description\": \"Verify the exact durable job ID and current state.\"\n    },\n    {\n      \"command\": \"healthmd resume --help\",\n      \"description\": \"Review accepted arguments and examples.\"\n    }\n  ],\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+      "stderr_utf8": "",
+      "exit": 1,
+      "stdout_sha256": "deb826663c37ff2a5819a71d17877b014dfaa4807cc570ef4894dcc4584f2a14",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_record_sha256": "52d97bf58b659f0cc2b969a2184bd53bd49c22db3d8002aa1ec7e8d8d71dbcd5",
+      "actual_native_credential_calls": 0
+    },
+    {
+      "case_id": "expired-status",
+      "argv": [
+        "--json",
+        "status",
+        "--job",
+        "22222222-2222-4222-8222-222222222222"
+      ],
+      "stdout_utf8": "{\n  \"command\": \"healthmd status\",\n  \"error\": \"job_not_found\",\n  \"help_command\": \"healthmd status --help\",\n  \"message\": \"The durable direct job was not found.\",\n  \"next_actions\": [\n    {\n      \"command_template\": \"healthmd status --job <JOB_UUID>\",\n      \"description\": \"Verify the exact durable job ID and current state.\"\n    },\n    {\n      \"command\": \"healthmd status --help\",\n      \"description\": \"Review accepted arguments and examples.\"\n    }\n  ],\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+      "stderr_utf8": "",
+      "exit": 1,
+      "stdout_sha256": "05cf33acde15824b6b9623a35e7ec3cdbb2a5de95a4ebf4663fd7c5e2eb74d6b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_record_sha256": "52d97bf58b659f0cc2b969a2184bd53bd49c22db3d8002aa1ec7e8d8d71dbcd5",
+      "actual_native_credential_calls": 0
+    }
+  ]
+}
