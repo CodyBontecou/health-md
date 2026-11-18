@@ -1,0 +1,98 @@
+// Included only by the pinned private installed qualification overlay.
+use std::{
+    collections::HashMap,
+    io::{Read as _, Write as _},
+    os::unix::fs::PermissionsExt as _,
+    path::Path,
+    sync::{Arc, Mutex},
+};
+
+use async_trait::async_trait;
+use chrono::Timelike as _;
+use healthmd_protocol::{
+    crypto,
+    wire::{PairingRequest, RawProfile, SyncPacket},
+};
+use secrecy::{ExposeSecret as _, SecretString};
+use serde_json::json;
+use tempfile::TempDir;
+use tokio::net::TcpStream;
+
+use super::*;
+use crate::{
+    credentials::CredentialStore,
+    secure_channel::{SecureChannel, SecurePayload},
+    v2_receiver::installed_raw_snapshot_fixture as raw_snapshot_fixture,
+};
+
+const PRIVATE_COMMAND: &[u8] = b"resume\n";
+const MAXIMUM_DTO_BYTES: usize = 512;
+
+fn new_private_root() -> TempDir {
+    let parent = Path::new(env!("HEALTHMD_SYNTHETIC_INTERRUPTED_RESUME_ROOT"));
+    let info = fs::symlink_metadata(parent).unwrap();
+    assert!(parent.is_absolute() && parent.canonicalize().unwrap() == parent);
+    assert!(info.is_dir() && info.permissions().mode() & 0o777 == 0o700);
+    tempfile::Builder::new()
+        .prefix("native-interrupted-")
+        .permissions(fs::Permissions::from_mode(0o700))
+        .tempdir_in(parent)
+        .unwrap()
+}
+
+fn publish_pause(view: &serde_json::Value) -> Result<(), ()> {
+    let mut frame = healthmd_protocol::encoding::canonical_json(view).map_err(|_| ())?;
+    frame.push(b'\n');
+    if frame.len() > MAXIMUM_DTO_BYTES {
+        return Err(());
+    }
+    let mut output = io::stdout().lock();
+    output.write_all(&frame).and_then(|()| output.flush()).map_err(|_| ())
+}
+
+fn read_command() -> Result<bool, ()> {
+    // The child owns this thread. A timeout returns a fixed failure even when its
+    // supervisor leaves the pipe open. Process exit closes the blocked descriptor.
+    let (send, receive) = std::sync::mpsc::sync_channel(1);
+    let _reader = std::thread::spawn(move || {
+        let mut input = Vec::new();
+        let result = io::stdin().lock()
+            .take(u64::try_from(PRIVATE_COMMAND.len() + 1).unwrap())
+            .read_to_end(&mut input)
+            .map(|_| input);
+        let _ = send.send(result);
+    });
+    let input = receive.recv_timeout(Duration::from_secs(5)).map_err(|_| ())?.map_err(|_| ())?;
+    if input.is_empty() {
+        return Ok(false);
+    }
+    if input == PRIVATE_COMMAND {
+        return Ok(true);
+    }
+    Err(())
+}
+
+fn finish_private_owner(
+    temporary: TempDir,
+    outcome: &str,
+    native_resume_calls: u8,
+    credentials: (usize, usize, usize),
+) {
+    let file = temporary.path().join("owner-proof.json");
+    let mut proof = fs::OpenOptions::new().create_new(true).write(true).open(file).unwrap();
+    serde_json::to_writer(&mut proof, &json!({
+        "version": 1,
+        "outcome": outcome,
+        "nativeResumeCalls": native_resume_calls,
+        "memoryCredentialReads": credentials.0,
+        "memoryCredentialWrites": credentials.1,
+        "memoryCredentialDeletes": credentials.2,
+    })).unwrap();
+    proof.write_all(b"\n").unwrap();
+    proof.sync_all().unwrap();
+    let _retained = temporary.keep();
+}
+
+// @pinned-native-helpers@
+
+// @pinned-native-journey@
