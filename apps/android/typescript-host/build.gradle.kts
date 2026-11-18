@@ -362,3 +362,26 @@ val packageCoarseSleepRuntimeFixture = tasks.register("packageCoarseSleepRuntime
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(packageCoarseSleepRuntimeFixture)
 }
+
+// Workout summary is a separate synthetic library-only runtime opt-in; never an application capture.
+val workoutSummaryFixture = typescriptPackage.file("tests/fixtures/android-frozen-workout-summary-native-capture-v1.json")
+val workoutSummaryTestAssets = layout.buildDirectory.dir("generated/workout-summary-runtime-test-assets")
+android.sourceSets.getByName("androidTest").assets.srcDir(workoutSummaryTestAssets)
+val packageWorkoutSummaryRuntimeFixture = tasks.register("packageWorkoutSummaryRuntimeFixture") {
+    inputs.file(workoutSummaryFixture)
+    outputs.dir(workoutSummaryTestAssets)
+    doLast {
+        val bytes = workoutSummaryFixture.asFile.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        check(bytes.size == 16280 && digest == "5ab63924947bb21c35616f97c68b70273a84552f572b2bfe5697997057b82ba2") {
+            "Immutable native workout summary planner upload fixture changed"
+        }
+        val destination = workoutSummaryTestAssets.get().file("android-frozen-workout-summary-native-capture-v1.json").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(bytes)
+    }
+}
+tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
+    dependsOn(packageWorkoutSummaryRuntimeFixture)
+}

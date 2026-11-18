@@ -693,6 +693,35 @@ public final class HealthMdDailyShadowHostRuntimeTest {
                 "coarse.sleep.sdk", "android_frozen_v4_daily_overwrite_shadow");
     }
 
+    /** One source-attested workout summary capture; no SDK, destination or credential is supplied. */
+    @Test public void packagedHermesWorkoutSummaryMatchesNativeCapturedFourFormatPlan() throws Exception {
+        isolatedContext();
+        Context testContext = InstrumentationRegistry.getInstrumentation().getContext();
+        byte[] fixture;
+        try (InputStream input = testContext.getAssets().open("android-frozen-workout-summary-native-capture-v1.json");
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[8192]; int count;
+            while ((count = input.read(chunk)) != -1) {
+                assertTrue("bounded native workout summary fixture", output.size() + count <= 65536);
+                output.write(chunk, 0, count);
+            }
+            fixture = output.toByteArray();
+        }
+        assertEquals(16280, fixture.length);
+        assertEquals("5ab63924947bb21c35616f97c68b70273a84552f572b2bfe5697997057b82ba2", sha256(fixture));
+        JSONObject sample = new JSONObject(new String(fixture, StandardCharsets.UTF_8));
+        assertEquals("native-workout-summary", sample.getString("id"));
+        assertEquals(1, sample.getInt("capture_count"));
+        assertTrue(sample.getBoolean("all_incumbent_artifact_bytes_match"));
+        byte[] plan = sample.getString("artifact_plan_utf8").getBytes(StandardCharsets.UTF_8);
+        assertEquals("11ca7dd72adcc10b260a743f775f127e5c667b119ba27d3826937a398470dda7", sha256(plan));
+        JSONArray items = new JSONObject(sample.getString("artifact_plan_utf8")).getJSONArray("items");
+        assertEquals(4, items.length());
+        for (int i = 0; i < items.length(); i++) assertEquals("overwrite", items.getJSONObject(i).getString("write_mode"));
+        assertPlanScenario(sample, "render_configuration_utf8", "render_batches_utf8", "artifact_plan_utf8", 4,
+                "workout.summary.sdk", "android_frozen_v4_daily_overwrite_shadow");
+    }
+
     /** Uses this isolated session's own semantic output and compares every bounded artifact byte. */
     private static void assertApiScenario(JSONObject input, String configurationKey, String batchesKey,
             String planKey, int expectedCount, String inputClass) throws Exception {
@@ -708,6 +737,7 @@ public final class HealthMdDailyShadowHostRuntimeTest {
     private static void assertPlanScenario(JSONObject input, String configurationKey, String batchesKey,
             String planKey, int expectedCount, String inputClass, String operation) throws Exception {
         assertTrue("fixed operation and provenance", (operation.equals("android_frozen_v4_daily_overwrite_shadow")
+                && inputClass.equals("workout.summary.sdk")) || (operation.equals("android_frozen_v4_daily_overwrite_shadow")
                 && inputClass.equals("coarse.sleep.sdk")) || (operation.equals("android_frozen_v4_daily_append_shadow")
                 && inputClass.equals("direct.append")) || (operation.equals("android_frozen_v4_daily_direct_update_shadow")
                 && inputClass.equals("direct.update")) || (operation.equals("android_frozen_v4_weight_entry_overwrite_shadow")
