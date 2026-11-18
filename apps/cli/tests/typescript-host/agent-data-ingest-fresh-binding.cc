@@ -18,7 +18,13 @@
 namespace healthmd_conformance {
 namespace {
 static_assert(sizeof(healthmd_ingest_fresh_manifest) > 0 && sizeof(healthmd_ingest_fresh_manifest) <= 1048576);
-static_assert(sizeof(healthmd_ingest_fresh_upload) == 186);
+constexpr bool isMalformed = healthmd_ingest_fresh_malformed;
+static_assert(sizeof(healthmd_ingest_fresh_upload) == (isMalformed ? 21 : 186));
+#if defined(HEALTHMD_SYNTHETIC_INGEST_FALLBACK)
+static_assert(isMalformed && HEALTHMD_SYNTHETIC_INGEST_FALLBACK == 1);
+#else
+static_assert(!isMalformed);
+#endif
 static_assert(sizeof(healthmd_ingest_fresh_database_path) > 1 && sizeof(healthmd_ingest_fresh_database_path) <= 4097);
 constexpr std::string_view databaseName = "store.sqlite";
 constexpr int maximumIndexBytes = 4096;
@@ -112,15 +118,23 @@ class IndexDecoder {
       const auto index = exactObject(parsed, 2);
       const auto artifact = exactObject(field(index, "artifact"), 9);
       const auto schema = exactObject(single(field(artifact, "schemas")), 2);
-      const auto record = exactObject(single(field(index, "records")), 12);
-      const auto locator = exactObject(field(record, "locator"), 2);
       FreshArtifactIndex a{
         text(artifact, "artifact_id", 64), text(artifact, "relative_path", 72),
         text(artifact, "byte_count_decimal", 20), text(artifact, "media_type", 32),
         text(artifact, "physical_format", 16), text(artifact, "capture_status", 16),
         {{text(schema, "schema", 32), optionalText(schema, "schema_version_decimal", 20)}},
-        {text(single(field(artifact, "detail_levels")), 16)}, text(artifact, "record_count_decimal", 20),
+        {}, text(artifact, "record_count_decimal", 20),
       };
+      const auto details = field(artifact, "detail_levels");
+      const auto records = field(index, "records");
+      if (isMalformed) {
+        requireEmptyArray(details);
+        requireEmptyArray(records);
+        return FreshDerivedIndex{std::move(a), {}};
+      }
+      a.detail_levels.push_back(text(single(details), 16));
+      const auto record = exactObject(single(records), 12);
+      const auto locator = exactObject(field(record, "locator"), 2);
       FreshRecordIndex r{
         text(record, "record_id", 64), text(record, "artifact_id", 64),
         text(locator, "type", 24), text(locator, "pointer", 64),
@@ -155,6 +169,9 @@ class IndexDecoder {
         !object->Get(context_, key).ToLocal(&value)) throw InvalidIndex{};
     return value;
   }
+  void requireEmptyArray(Value value) {
+    if (!value->IsArray() || value.As<v8::Array>()->Length() != 0) throw InvalidIndex{};
+  }
   Value single(Value value) {
     Value entry;
     if (!value->IsArray() || value.As<v8::Array>()->Length() != 1 ||
@@ -183,6 +200,7 @@ struct NativeIngestFreshBinding::Impl {
   Stage stage = Stage::unopened;
   std::unique_ptr<NativeIngestFreshStore> session;
   FreshUpload upload;
+  std::string ownerDate;
 
   explicit Impl(v8::Isolate* isolate) : isolate(isolate) {}
   void close() noexcept {
@@ -236,7 +254,9 @@ struct NativeIngestFreshBinding::Impl {
       std::vector<std::uint8_t> bytes(std::begin(healthmd_ingest_fresh_upload), std::end(healthmd_ingest_fresh_upload));
       auto db = OpenOwnedAbsentDatabase();
       if (!db) { binding->close(); return Throw(binding->isolate); }
-      auto opened = NativeIngestFreshStore::initialize(db.release(), std::move(bytes), std::move(providers));
+      constexpr FreshPayloadScope scope = isMalformed ? FreshPayloadScope::apple_v8_malformed_json
+                                                     : FreshPayloadScope::apple_v8_single_steps;
+      auto opened = NativeIngestFreshStore::initialize(db.release(), std::move(bytes), std::move(providers), scope);
       auto* owner = std::get_if<std::unique_ptr<NativeIngestFreshStore>>(&opened);
       if (!owner || !*owner) { binding->close(); return Throw(binding->isolate); }
       binding->session = std::move(*owner);
@@ -279,16 +299,17 @@ struct NativeIngestFreshBinding::Impl {
       auto read = binding->session->readUpload(binding->upload);
       const auto* bytes = std::get_if<std::vector<std::uint8_t>>(&read);
       if (!bytes || bytes->size() != sizeof(healthmd_ingest_fresh_upload)) return Throw(binding->isolate);
+      binding->ownerDate = *date;
       binding->setBytes(args, bytes->data(), bytes->size(), Stage::upload);
     } catch (...) { binding->close(); Throw(binding->isolate); }
   }
   static void HashInput(const Args& args) {
     auto* binding = Get(args, 1, Stage::upload);
-    if (!binding) binding = Get(args, 1, Stage::uploadHash);
+    if (!binding && !isMalformed) binding = Get(args, 1, Stage::uploadHash);
     if (!binding || !args[0]->IsUint8Array()) return Throw(args.GetIsolate());
     try {
       const bool hashingUpload = binding->stage == Stage::upload;
-      const std::size_t size = hashingUpload ? 186 : 185;
+      const std::size_t size = hashingUpload ? sizeof(healthmd_ingest_fresh_upload) : 185;
       auto view = args[0].As<v8::Uint8Array>();
       auto buffer = view->Buffer();
       if (buffer->IsSharedArrayBuffer() || buffer->WasDetached() || view->ByteLength() != size) return Throw(binding->isolate);
@@ -302,7 +323,7 @@ struct NativeIngestFreshBinding::Impl {
     } catch (...) { binding->close(); Throw(binding->isolate); }
   }
   static void Promote(const Args& args) {
-    auto* binding = Get(args, 4, Stage::recordHash);
+    auto* binding = Get(args, 4, isMalformed ? Stage::uploadHash : Stage::recordHash);
     if (!binding) return Throw(args.GetIsolate());
     auto* isolate = binding->isolate;
     try {
@@ -311,7 +332,8 @@ struct NativeIngestFreshBinding::Impl {
       const auto digest = BoundedText(isolate, args[2], 64);
       const auto context = isolate->GetCurrentContext();
       auto index = IndexDecoder(context).decode(args[3]);
-      if (!date || !count || !digest || !index || index->records.front().owner_date != date ||
+      if (!date || *date != binding->ownerDate || !count || !digest || !index ||
+          (!isMalformed && index->records.front().owner_date != date) ||
           index->artifact.byte_count_decimal != *count || index->artifact.artifact_id != *digest) return Throw(isolate);
 
       // Prepare the entire return value ahead of invoking the single durable mutation.

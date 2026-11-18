@@ -1,0 +1,20 @@
+{
+  "schema": "healthmd.synthetic-agent-data-malformed-ingest-oracle/v1",
+  "schema_version": 2,
+  "scope": "Complete Apple v8 declaration with a verified malformed 21-byte synthetic JSON upload; preserves those bytes and zero indexed records",
+  "compiled_rust_cli_sha256": "c203eeb221043b14a74f5ac977ac28c3332568300d9a9cd30cd76ececde21381",
+  "inputs_and_outputs": {
+    "day.json": "b80045610cc0ee65895580163f0e8d67fef9777e2f05cb171158fac3ba1dcba1",
+    "first.sqlite": "dd521b05ec1b96fa25c29e1e68891dabb6dc400a7fe769b7094af6fec92c26c6",
+    "full-grant.json": "93aab22fce02ba8df7727956880b52999eeb1b04635d42202521141101719657",
+    "manifest.json": "630c3e7315df312c506fadabb864d6a33aec133e2afc4ddc146813c65f588f5d",
+    "readback-requests.ndjson": "1e327cffce600b1078683c2e28b0b1b0d37ce19ac78ade07439b1c7e438b1b51",
+    "readback.ndjson": "8b959b7004400d398f9a3a1ba3d500ba5ae0d4044998c9b237c119a0718d57c3",
+    "receipt.json": "bf0713ce24aecf1bd6641390e9c4992a2db2fabec7740c1670f3513ee62c56aa"
+  },
+  "original_source_pins_checked": 178,
+  "durable_capture_repeats": 2,
+  "cold_reads_per_store": 2,
+  "ownership": "Owned synthetic SQLite created by the released-style Rust CLI using actual raw input; no normalization and no predicted rows",
+  "raw_capture_receipt_sha256": "2b66aac1c2a9024b4084cff3ac59f5809829217bac150578b40b5f8a501dd9fc"
+}

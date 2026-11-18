@@ -8,10 +8,11 @@ import { createHash } from 'node:crypto';
 
 const repository = fileURLToPath(new URL('../../../', import.meta.url));
 const [outputArg, databaseArg, manifestArg, uploadArg, profile] = process.argv.slice(2);
-if (process.argv.length < 6 || process.argv.length > 7 || (profile !== undefined && profile !== '--fresh')) {
-  throw Error('Expected owned output, owned database, frozen manifest, frozen upload and optional --fresh');
+if (process.argv.length < 6 || process.argv.length > 7 || (profile !== undefined && profile !== '--fresh' && profile !== '--fresh-malformed')) {
+  throw Error('Expected owned output, owned database, frozen manifest, frozen upload and optional --fresh or --fresh-malformed');
 }
-const fresh = profile === '--fresh';
+const malformed = profile === '--fresh-malformed';
+const fresh = malformed || profile === '--fresh';
 const [output, database, manifestPath, uploadPath] = [outputArg, databaseArg, manifestArg, uploadArg].map(value => resolve(value));
 const ownership = resolve(repository, '.pi/rn-migration') + sep;
 if (![output, database, manifestPath, uploadPath].every(path => path.startsWith(ownership)) ||
@@ -20,8 +21,11 @@ if (![output, database, manifestPath, uploadPath].every(path => path.startsWith(
 const manifest = readFileSync(manifestPath);
 const upload = readFileSync(uploadPath);
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-if (sha(manifest) !== '3b6f070e3d3ba06ea5719c682f1b4a2860971bb6f7fba79ebf9d62e9350d0c4b' ||
-    sha(upload) !== '5769a86804f5c3b6ade1f3f66025333a0f15bd03f8e4b3095625c3c3b2018bd5') {
+const expectedManifest = malformed ? '630c3e7315df312c506fadabb864d6a33aec133e2afc4ddc146813c65f588f5d'
+  : '3b6f070e3d3ba06ea5719c682f1b4a2860971bb6f7fba79ebf9d62e9350d0c4b';
+const expectedUpload = malformed ? 'b80045610cc0ee65895580163f0e8d67fef9777e2f05cb171158fac3ba1dcba1'
+  : '5769a86804f5c3b6ade1f3f66025333a0f15bd03f8e4b3095625c3c3b2018bd5';
+if (sha(manifest) !== expectedManifest || sha(upload) !== expectedUpload) {
   throw Error('Frozen native ingest input differs');
 }
 
@@ -86,7 +90,8 @@ visit('desktop/json.js');
 const operation = fresh ? `
   const native = globalThis.__healthmdIngestFresh;
   native.open();
-  const receipt = await modules["operations/agent-data-ingest-fresh.js"].ingestFreshCompleteAppleV8Upload({
+  const receipt = await modules["operations/agent-data-ingest-fresh.js"].${malformed
+    ? 'ingestFreshCompleteAppleV8MalformedUpload' : 'ingestFreshCompleteAppleV8Upload'}({
     readManifest: () => native.readManifest(),
     readArtifactByteCount: () => native.readArtifactByteCount(),
     hashArtifact: () => native.hashArtifact(),
@@ -141,6 +146,7 @@ inline constexpr char ${prefixName}_database_path[] =
 ${cppString(database)};
 inline constexpr unsigned char ${prefixName}_manifest[] = ${cppBytes(manifest)};
 inline constexpr unsigned char ${prefixName}_upload[] = ${cppBytes(upload)};
+${fresh ? `inline constexpr bool healthmd_ingest_fresh_malformed = ${malformed};` : ''}
 `);
 writeFileSync(join(output, 'bundle-receipt.json'), JSON.stringify({
   tarball: packed.filename, tarballSha256: sha(readFileSync(tarball)), bootstrapSha256: sha(bootstrap),

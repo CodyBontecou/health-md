@@ -18,7 +18,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[3]
 PROOF = ROOT / '.pi/rn-migration'
-FIXTURES = ROOT / 'apps/cli/tests/typescript-host/agent-data/ingest-replay'
+INGEST_FIXTURES = ROOT / 'apps/cli/tests/typescript-host/agent-data'
 HOST = ROOT / 'apps/cli/tests/typescript-host'
 FAILURE = b'healthmd: synthetic ingest fresh unavailable\n'
 PROMOTION_HOOK = b'healthmd: synthetic fresh promotion commit hook\n'
@@ -90,26 +90,31 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('node-prefix', 'libuv-prefix', 'simdjson-prefix', 'rust-cli', 'output'):
         parser.add_argument('--' + name, type=Path, required=True)
-    parser.add_argument('--ordinary-providers', action='store_true',
-                        help='Capture two fresh stores using real native UUID/time in the fixed test host.')
+    profile = parser.add_mutually_exclusive_group()
+    profile.add_argument('--ordinary-providers', action='store_true',
+                         help='Capture two fresh stores using real native UUID/time in the fixed test host.')
+    profile.add_argument('--malformed', action='store_true',
+                         help='Qualify the single verified malformed JSON fixture and zero-record fallback.')
     args = parser.parse_args()
     ordinary = args.ordinary_providers
+    malformed = args.malformed
+    fixtures = INGEST_FIXTURES / ('ingest-malformed' if malformed else 'ingest-replay')
     assert (platform.system(), platform.machine()) == ('Darwin', 'arm64')
     helper = load_helpers()
     output = args.output.resolve()
     assert output.is_relative_to(PROOF) and output != PROOF and not output.exists()
     output.mkdir(mode=0o700)
-    provenance = json.loads((FIXTURES / 'capture-provenance.json').read_text())
-    assert all(helper.sha(FIXTURES / name) == digest for name, digest in provenance['inputs_and_outputs'].items())
+    provenance = json.loads((fixtures / 'capture-provenance.json').read_text())
+    assert all(helper.sha(fixtures / name) == digest for name, digest in provenance['inputs_and_outputs'].items())
     rust = args.rust_cli.resolve()
     assert rust.is_relative_to(PROOF) and helper.sha(rust) == provenance['compiled_rust_cli_sha256']
-    first = helper.snapshot(FIXTURES / 'first.sqlite')
-    assert first[0] == 2 and app_id(FIXTURES / 'first.sqlite') == 0x484D4441
+    first = helper.snapshot(fixtures / 'first.sqlite')
+    assert first[0] == 2 and app_id(fixtures / 'first.sqlite') == 0x484D4441
     assert first[2]['sqlite_sequence'] == [['ingested_partitions', 1]]
-    expected_receipt = (FIXTURES / 'receipt.json').read_bytes()
-    expected_readback = (FIXTURES / 'readback.ndjson').read_bytes()
-    requests = (FIXTURES / 'readback-requests.ndjson').read_bytes().splitlines(keepends=True)
-    values = None if ordinary else native_provider_inputs(FIXTURES / 'first.sqlite')
+    expected_receipt = (fixtures / 'receipt.json').read_bytes()
+    expected_readback = (fixtures / 'readback.ndjson').read_bytes()
+    requests = (fixtures / 'readback-requests.ndjson').read_bytes().splitlines(keepends=True)
+    values = None if ordinary else native_provider_inputs(fixtures / 'first.sqlite')
     spec = importlib.util.spec_from_file_location('native_verify', ROOT / 'scripts/native/verify.py')
     verify = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(verify)
@@ -135,9 +140,10 @@ def main():
                'environment_policy': {'removed_override_names': sorted(set(os.environ) - set(environment)),
                                       'isolated_cli_data': str(cli_data), 'node_path_prefix': str(node.parent), 'HOME_unchanged': environment.get('HOME') == os.environ.get('HOME')},
                'checks': [], 'contexts': [], 'controls': {},
+               'fixture_profile': 'verified_malformed_json' if malformed else 'recognized_scalar_v8',
                'providers': {'source': 'macOS uuid_generate_random and independent CLOCK_REALTIME callbacks'} if ordinary
                             else {'source': 'immutable tracked actual first.sqlite native fields ONLY',
-                                  'source_sha256': helper.sha(FIXTURES / 'first.sqlite'), 'values': values},
+                                  'source_sha256': helper.sha(fixtures / 'first.sqlite'), 'values': values},
                'libraries': {str(p): helper.sha(p) for p in (node, runtime, uv_library, simd_library)}}
 
     def save():
@@ -204,10 +210,11 @@ def main():
         assert not database.exists() and not database.is_symlink()
         for name in ('manifest.json', 'day.json', 'full-grant.json'):
             path = directory / name
-            path.write_bytes((FIXTURES / name).read_bytes())
+            path.write_bytes((fixtures / name).read_bytes())
             path.chmod(0o600)
+        bundle_profile = '--fresh-malformed' if malformed else '--fresh'
         run([node, ROOT / 'apps/cli/scripts/bundle-agent-data-ingest-replay.mjs', directory, database,
-             directory / 'manifest.json', directory / 'day.json', '--fresh'], directory, 'bundle')
+             directory / 'manifest.json', directory / 'day.json', bundle_profile], directory, 'bundle')
         run([node, '--check', directory / 'installed-bootstrap.cjs'], directory, 'bundle-syntax')
         includes = directory / 'include'
         bundle = json.loads((directory / 'bundle-receipt.json').read_text())
@@ -243,13 +250,15 @@ def main():
         binary = directory / 'ingest-fresh'
         sources = ('agent-data-catalog-launcher.cc', 'agent-data-sqlite.cc', 'agent-data-value-sha256.cc',
                    'agent-data-cursor-mac.cc', 'agent-data-ingest-fresh-store.cc', 'agent-data-ingest-fresh-binding.cc')
-        ordinary_flags = []
+        provider_flags = []
+        if malformed:
+            provider_flags.append('-DHEALTHMD_SYNTHETIC_INGEST_FALLBACK=1')
         if ordinary:
             assert not abort_initialization and not abort_promotion and not malformed_witness and not header.exists()
             sources += ('agent-data-ingest-fresh-os-providers.cc',)
-            ordinary_flags.append('-DHEALTHMD_SYNTHETIC_INGEST_FRESH_OS_PROVIDERS=1')
+            provider_flags.append('-DHEALTHMD_SYNTHETIC_INGEST_FRESH_OS_PROVIDERS=1')
         run(['clang++', '-std=c++20', '-Wall', '-Wextra', '-Werror',
-             '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1', '-DHEALTHMD_SYNTHETIC_INGEST_FRESH=1', *ordinary_flags,
+             '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1', '-DHEALTHMD_SYNTHETIC_INGEST_FRESH=1', *provider_flags,
              '-I' + str(includes), '-I' + str(HOST), '-isystem', node_prefix / 'include/node',
              '-isystem', uv / 'include', '-isystem', simd / 'include', *(HOST / name for name in sources),
              '-framework', 'Security', runtime, uv_library, simd_library, '-lsqlite3', '-o', binary], directory, 'native-build')
@@ -329,10 +338,15 @@ def main():
                 # Observed native values are retained verbatim for the independent source-copied Rust replay.
                 (directory / 'ordinary-provider-inputs.json').write_text(json.dumps(observed, indent=2) + '\n')
                 assert committed[0][:2] == first[:2] and committed[1] == 0x484D4441
-                assert committed[0][2]['artifacts'][0][6] == (FIXTURES / 'day.json').read_bytes()
+                assert committed[0][2]['artifacts'][0][6] == (fixtures / 'day.json').read_bytes()
             else:
                 assert committed == (first, 0x484D4441)
             assert committed[0][2]['sqlite_sequence'] == [['ingested_partitions', 1]]
+            if malformed:
+                tables = committed[0][2]
+                assert tables['records'] == [] and tables['artifact_detail_levels'] == []
+                assert tables['artifacts'][0][5] == 0
+                assert tables['artifacts'][0][6] == (fixtures / 'day.json').read_bytes()
             cold_command = [str(rust), '--json', 'mcp', 'serve-data', '--database', str(database),
                             '--grant', str(directory / 'full-grant.json')]
             cold = helper.readback(cold_command, requests, environment)
@@ -359,7 +373,7 @@ def main():
     assert all(helper.sha(HOST / name) == digest for name, digest in native_sources.items())
     assert helper.sha(ROOT / 'apps/cli/scripts/qualify-agent-data-ingest-replay.py') == helper_sha
     assert helper.sha(ROOT / 'apps/cli/scripts/bundle-agent-data-ingest-replay.mjs') == bundler_sha
-    assert all(helper.sha(FIXTURES / name) == digest for name, digest in provenance['inputs_and_outputs'].items())
+    assert all(helper.sha(fixtures / name) == digest for name, digest in provenance['inputs_and_outputs'].items())
     if ordinary:
         captured = [row['native_provider_inputs'] for row in receipt['contexts']]
         assert captured[0]['store_id'] != captured[1]['store_id']
@@ -370,7 +384,9 @@ def main():
         save()
         print(output / 'receipt.json')
         return
-    receipt.update(status='passed', committed_scope='Private installed fresh complete Apple-v8 on two synthetic roots',
+    description = ('Private installed malformed complete Apple-v8 payload through exact zero-record fallback'
+                   if malformed else 'Private installed fresh complete Apple-v8 on two synthetic roots')
+    receipt.update(status='passed', committed_scope=description,
                    rollback_scope='Exact typed initialized-empty promotion rollback + separate empty-schema initialization abort',
                    unrun=['Ordinary OS clock/RNG providers, production activation and real stores',
                           'Crash/power-loss/commit-unknown/concurrent writer and general filesystem qualification',

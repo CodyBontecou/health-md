@@ -15,6 +15,8 @@
 #include <vector>
 namespace healthmd_conformance {
 enum class IngestFreshFailure { outside_scope, unavailable, commit_unknown };
+// Explicit native-only shape selection. No payload sniffing or general fallback admission.
+enum class FreshPayloadScope { apple_v8_single_steps, apple_v8_malformed_json };
 enum class FreshWritePhase { initialization, promotion };
 enum class FreshIndexTranscript { upload, record_identity };
 /** Native-only provider functions. Caller supplies source-compatible native outputs; these are
@@ -78,7 +80,8 @@ class NativeIngestFreshStore final {
 public:
   static std::variant<std::unique_ptr<NativeIngestFreshStore>, IngestFreshFailure>
   initialize(sqlite3 *owned_connection, std::vector<std::uint8_t> owned_upload,
-             NativeFreshProviders) noexcept;
+             NativeFreshProviders,
+             FreshPayloadScope payload_scope = FreshPayloadScope::apple_v8_single_steps) noexcept;
   ~NativeIngestFreshStore();
   std::variant<IngestFreshStatus, IngestFreshFailure> status() noexcept;
   std::variant<std::string, IngestFreshFailure> byteCount() noexcept;
@@ -88,7 +91,8 @@ public:
                                                         const std::string &sha256) noexcept;
   std::variant<std::vector<std::uint8_t>, IngestFreshFailure>
   readUpload(const FreshUpload &) noexcept;
-  // Exactly the raw upload, then declared-tag record identity transcript; token-bound/ordered.
+  // Default: raw upload, then declared-tag record identity; token-bound/ordered.
+  // Compile-only malformed scope: raw upload once; record identity is never admitted.
   std::variant<std::string, IngestFreshFailure>
   hashIndex(const FreshUpload &, FreshIndexTranscript,
             const std::vector<std::uint8_t> &owned_transcript) noexcept;

@@ -260,13 +260,15 @@ struct NativeIngestFreshStore::Impl {
   sqlite3 *db = nullptr;
   std::vector<std::uint8_t> upload;
   NativeFreshProviders providers;
+  FreshPayloadScope payload_scope;
   std::shared_ptr<const void> owner = std::make_shared<const unsigned char>(0);
   FreshUpload token;
   std::string count, checksum, store_id, initial_revision, revision;
   bool closed = false, promoted = false, unknown = false, hook_aborted = false;
   FreshWritePhase phase = FreshWritePhase::initialization;
-  Impl(sqlite3 *connection, std::vector<std::uint8_t> bytes, NativeFreshProviders p)
-      : db(connection), upload(std::move(bytes)), providers(std::move(p)) {
+  Impl(sqlite3 *connection, std::vector<std::uint8_t> bytes, NativeFreshProviders p,
+       FreshPayloadScope scope)
+      : db(connection), upload(std::move(bytes)), providers(std::move(p)), payload_scope(scope) {
   }
   ~Impl() {
     if (db) {
@@ -360,7 +362,8 @@ NativeIngestFreshStore::NativeIngestFreshStore(std::unique_ptr<Impl> value)
 NativeIngestFreshStore::~NativeIngestFreshStore() = default;
 std::variant<std::unique_ptr<NativeIngestFreshStore>, Failure>
 NativeIngestFreshStore::initialize(sqlite3 *connection, std::vector<std::uint8_t> bytes,
-                                   NativeFreshProviders providers) noexcept {
+                                   NativeFreshProviders providers,
+                                   FreshPayloadScope payload_scope) noexcept {
   struct Close {
     void operator()(sqlite3 *db) const noexcept {
       if (db)
@@ -371,7 +374,15 @@ NativeIngestFreshStore::initialize(sqlite3 *connection, std::vector<std::uint8_t
   std::unique_ptr<NativeIngestFreshStore> result;
   bool transaction = false;
   try {
-    scope(connection && bytes.size() == 186 && sqlite3_get_autocommit(connection) != 0 &&
+    bool admitted_payload =
+        payload_scope == FreshPayloadScope::apple_v8_single_steps && bytes.size() == 186;
+#if defined(HEALTHMD_SYNTHETIC_INGEST_FALLBACK) && HEALTHMD_SYNTHETIC_INGEST_FALLBACK == 1
+    // Exact actual-Rust-owned 21-byte fixture only. This is not a generic malformed JSON route.
+    if (payload_scope == FreshPayloadScope::apple_v8_malformed_json) {
+      admitted_payload = view(bytes) == "{\"synthetic_marker\":\n";
+    }
+#endif
+    scope(connection && admitted_payload && sqlite3_get_autocommit(connection) != 0 &&
           sqlite3_next_stmt(connection, nullptr) == nullptr);
     scope(sqlite3_db_readonly(connection, "main") == 0 &&
           number(connection, "PRAGMA application_id") == 0 &&
@@ -382,7 +393,8 @@ NativeIngestFreshStore::initialize(sqlite3 *connection, std::vector<std::uint8_t
                  "SELECT count(*) FROM pragma_database_list WHERE name NOT IN ('main','temp')") ==
               0);
     check(providers.store_id && providers.first_imported_at && providers.partition_accepted_at);
-    auto state = std::make_unique<Impl>(connection, std::move(bytes), std::move(providers));
+    auto state = std::make_unique<Impl>(connection, std::move(bytes), std::move(providers),
+                                       payload_scope);
     incoming.release();
     result = std::unique_ptr<NativeIngestFreshStore>(new NativeIngestFreshStore(std::move(state)));
     auto &p = *result->impl_;
@@ -509,7 +521,8 @@ NativeIngestFreshStore::hashIndex(const FreshUpload &value, FreshIndexTranscript
       value->hash_stage_ = 1;
       return std::move(result);
     }
-    scope(kind == FreshIndexTranscript::record_identity && value->hash_stage_ == 1);
+    scope(impl_->payload_scope == FreshPayloadScope::apple_v8_single_steps &&
+          kind == FreshIndexTranscript::record_identity && value->hash_stage_ == 1);
     auto expected = recordTranscript(impl_->checksum);
     scope(view(bytes) == expected);
     auto result = digest(view(bytes));
@@ -529,25 +542,31 @@ NativeIngestFreshStore::commit(const FreshUpload &value, const FreshDerivedIndex
   bool transaction = false;
   try {
     lock = std::unique_lock<std::mutex>(impl_->mutex);
-    scope(impl_->owns(value) && value->hash_stage_ == 2);
+    scope(impl_->owns(value));
+    const bool fallback = impl_->payload_scope == FreshPayloadScope::apple_v8_malformed_json;
+    scope(value->hash_stage_ == (fallback ? 1u : 2u));
     impl_->empty();
     const auto &a = index.artifact;
     scope(a.artifact_id == impl_->checksum && a.relative_path == "ingest/" + impl_->checksum &&
           a.byte_count_decimal == impl_->count && a.media_type == "application/json" &&
           a.physical_format == "json" && a.capture_status == "complete");
     scope(a.schemas.size() == 1 && a.schemas[0].schema == "healthmd.health_data" &&
-          a.schemas[0].schema_version_decimal == std::optional<std::string>("8") &&
-          a.detail_levels == std::vector<std::string>{"common"} && a.record_count_decimal == "1" &&
-          index.records.size() == 1);
-    const auto &r = index.records[0];
-    scope(r.record_id == value->record_digest_ && r.artifact_id == a.artifact_id &&
-          r.locator_type == "json_pointer" && r.locator_value == "/activity/steps" &&
-          r.metric_ids == std::vector<std::string>{"healthmd.health_data#/activity/steps"} &&
-          r.source_id == "healthmd.health_data" && r.source_schema == "healthmd.health_data" &&
-          r.source_schema_version_decimal == std::optional<std::string>("8") &&
-          r.detail_level == "common" &&
-          r.owner_date == std::optional<std::string>(value->owner_date_) && !r.start_time &&
-          !r.end_time && r.capture_status == "complete");
+          a.schemas[0].schema_version_decimal == std::optional<std::string>("8"));
+    if (fallback) {
+      scope(a.detail_levels.empty() && a.record_count_decimal == "0" && index.records.empty());
+    } else {
+      scope(a.detail_levels == std::vector<std::string>{"common"} && a.record_count_decimal == "1" &&
+            index.records.size() == 1);
+      const auto &r = index.records[0];
+      scope(r.record_id == value->record_digest_ && r.artifact_id == a.artifact_id &&
+            r.locator_type == "json_pointer" && r.locator_value == "/activity/steps" &&
+            r.metric_ids == std::vector<std::string>{"healthmd.health_data#/activity/steps"} &&
+            r.source_id == "healthmd.health_data" && r.source_schema == "healthmd.health_data" &&
+            r.source_schema_version_decimal == std::optional<std::string>("8") &&
+            r.detail_level == "common" &&
+            r.owner_date == std::optional<std::string>(value->owner_date_) && !r.start_time &&
+            !r.end_time && r.capture_status == "complete");
+    }
     scope(digest(view(impl_->upload)) == impl_->checksum);
     // Allocate the successful result before durable mutation; conversion/move after COMMIT is
     // noexcept.
