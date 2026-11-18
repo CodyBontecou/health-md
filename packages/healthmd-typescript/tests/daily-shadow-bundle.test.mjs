@@ -137,3 +137,16 @@ test('historical Android grouped detail preserves all four native artifact forma
     await assertCapturedControlCase(hostFactory().createControl, item);
   }
 });
+
+test('historical Android fidelity variants and rich workouts preserve all four native formats', async () => {
+  const raw = readFileSync(new URL('./fixtures/android-frozen-rich-detail-native-capture-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(raw).digest('hex'), '9eb66f60df9826c594ae2db2565abd920366a66c81226af9086b27f8501560d1');
+  const { cases } = JSON.parse(raw);
+  assert.deepEqual(cases.map(item => item.id), ['fidelity-default', 'fidelity-android-aliases', 'workout-summary', 'workout-granular']);
+  for (const item of cases) {
+    assert.equal(item.all_incumbent_artifact_bytes_match, true);
+    const plan = JSON.parse(item.artifact_plan_utf8);
+    assert.deepEqual(plan.items.map(artifact => artifact.relative_path.split('.').at(-1)), ['md', 'md', 'json', 'csv']);
+    await assertCapturedControlCase(hostFactory().createControl, item);
+  }
+});

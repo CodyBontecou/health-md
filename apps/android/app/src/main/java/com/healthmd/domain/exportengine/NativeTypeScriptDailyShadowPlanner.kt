@@ -325,7 +325,8 @@ class NativeTypeScriptDailyShadowPlanner(
 
             val data = request.data
             if (request.formats == groupedDetailFormats) {
-                return data.sleep.stages.isNotEmpty() || data.heart.samples.isNotEmpty() ||
+                return data.workouts.isNotEmpty() || data.sleep.stages.isNotEmpty() ||
+                    data.heart.samples.isNotEmpty() ||
                     data.heart.hrvSamples.isNotEmpty() || data.vitals.bloodOxygenSamples.isNotEmpty() ||
                     data.vitals.bloodGlucoseSamples.isNotEmpty() || data.vitals.respiratoryRateSamples.isNotEmpty()
             }

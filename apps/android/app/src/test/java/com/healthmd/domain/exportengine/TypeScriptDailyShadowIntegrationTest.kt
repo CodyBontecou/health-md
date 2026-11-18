@@ -313,7 +313,7 @@ class TypeScriptDailyShadowIntegrationTest {
         assertFrozenDetailCases(
             "android-frozen-step-detail-native-capture-v1.json",
             "8184ed6e9b5a4dafa9bfbbc0f5ff2acf23ddc4b90b10230d1e158b2bd94ecce1",
-            listOf("steps-summary-control", "steps-granular"),
+            listOf("steps-summary-control" to false, "steps-granular" to true),
             artifactCount = 1,
         )
     }
@@ -323,7 +323,22 @@ class TypeScriptDailyShadowIntegrationTest {
         assertFrozenDetailCases(
             "android-frozen-grouped-detail-native-capture-v1.json",
             "a7af6e5fd367776f99ae7d3e3b579babbc7c3fb60d9c97a1cb9c7ffe34f7966a",
-            listOf("full-day-summary-control", "full-day-granular"),
+            listOf("full-day-summary-control" to false, "full-day-granular" to true),
+            artifactCount = 4,
+        )
+    }
+
+    @Test
+    fun frozenV4FidelityAndRichWorkoutsMatchNativeArtifacts() = runTest {
+        assertFrozenDetailCases(
+            "android-frozen-rich-detail-native-capture-v1.json",
+            "9eb66f60df9826c594ae2db2565abd920366a66c81226af9086b27f8501560d1",
+            listOf(
+                "fidelity-default" to true,
+                "fidelity-android-aliases" to true,
+                "workout-summary" to false,
+                "workout-granular" to true,
+            ),
             artifactCount = 4,
         )
     }
@@ -331,7 +346,7 @@ class TypeScriptDailyShadowIntegrationTest {
     private suspend fun assertFrozenDetailCases(
         fixture: String,
         fixtureSha256: String,
-        caseIds: List<String>,
+        expectedCases: List<Pair<String, Boolean>>,
         artifactCount: Int,
     ) {
         val root = TypeScriptDailyShadowTestSupport.root()
@@ -339,11 +354,11 @@ class TypeScriptDailyShadowIntegrationTest {
         assertEquals(fixtureSha256, sha256Hex(bytes))
         val corpus = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject
         val cases = (corpus.getValue("cases") as JsonArray).map { TypeScriptDailyShadowCapturedCase(it.jsonObject) }
-        assertEquals(caseIds, cases.map { it.id })
+        assertEquals(expectedCases.map { it.first }, cases.map { it.id })
         val registry = TypeScriptDailyShadowProcessHost(root).use { TypeScriptDailyShadowTestSupport.registry(it, root) }
-        for ((index, case) in cases.withIndex()) {
+        for ((case, expected) in cases.zip(expectedCases)) {
             val request = case.request()
-            val granular = index == 1
+            val granular = expected.second
             assertEquals(granular, request.includeGranularData)
             assertEquals(granular, request.detail.activity)
             val incumbent = TypeScriptDailyShadowTestSupport.nativePlanner().plan(request)
