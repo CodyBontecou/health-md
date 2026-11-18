@@ -1,0 +1,290 @@
+{
+  "scope": "Exact test-only selected production class bytes, no class rewriting",
+  "owners": [
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/data/export/APIExportEnvelopeBuilder.kt",
+      "package": "com.healthmd.data.export",
+      "sha256": "e977403a9c5d5c7148fb151eb62d53c95bb901e1212909387bfa96a07160a2c4"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/data/export/CsvExporter.kt",
+      "package": "com.healthmd.data.export",
+      "sha256": "dd9f320a32fa849f51d4e297e3e4df86b59813808658c861750a96236ee86536"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/data/export/ExportHelpers.kt",
+      "package": "com.healthmd.data.export",
+      "sha256": "a1991bf654e4dedcc32e428b4cd3fcc127e126080f0cfba5b58ea7e2339d2a6f"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/data/export/HealthMdExportSchema.kt",
+      "package": "com.healthmd.data.export",
+      "sha256": "fb9e2408527a120451565b1505bfabdfe9192730fef5b72738868d5c06d0841a"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/data/export/JsonExporter.kt",
+      "package": "com.healthmd.data.export",
+      "sha256": "ac9354ea5af5c47c5c212df8f8b86e6218df0e4dd8ac3ffe9b3fe6ddf058f0f1"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/data/export/MarkdownExporter.kt",
+      "package": "com.healthmd.data.export",
+      "sha256": "dfec6e599f2a22c27f2a9bebb42a76227a4bb5824e289ffdcc39e8c10c6d0b31"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/data/export/NativeMetricDetailExport.kt",
+      "package": "com.healthmd.data.export",
+      "sha256": "9adceff2e73fb6c59fc492ae6062b875774308e36c5b9d6a1dff6f61656b73ad"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/data/export/ObsidianBasesExporter.kt",
+      "package": "com.healthmd.data.export",
+      "sha256": "5a905e9173d038eb6e84c347372b52501cdefd2b33c60f5ad9597993db9ad702"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/data/export/WakeDateJsonDocument.kt",
+      "package": "com.healthmd.data.export",
+      "sha256": "de5e158f276451c6b20781ce6d5b407698e9aca36a503cd70fff74a8637913c6"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/ComparingTypeScriptDailyShadowObserver.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "6e8616fe721e2ab93c48c6cae88af7064faea01b604440122fb3fc36546e9b57"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/DailyAggregateExportPlanner.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "e71757719faf9a4dea6322c81a1095f015d6b8d88fdf50ddb4ef2043bca424c3"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/ExportArtifactPlan.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "972f1ebd7e735261720d032df662627229002486d543fff928d97929a0591a40"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/ExportArtifactPlanComparator.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "a4b5dcdc58347f73550436c72c479254aae8b1898c8e868ae4b762e55b617187"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/ExportEnginePin.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "1dc5bf904fa9d164eed5fccbd9af2afd2c7a1422c93f0b170d32789986c31054"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/ExportEnginePinCodec.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "fef00bb6a096ca4e10703a16de3a18571fd1e10c03966d6539e2e1945f35d51a"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/ExportEnginePolicy.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "d99320ce07768ed4a5d5955853aeba55b999454286161aa21168a5118f7b3538"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/ExportEngines.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "82e59c79770e5483a2409fcc67d2b3823cf895f0e42a209b6e77a8b3a6a51766"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeTypeScriptDailyShadowPlanner.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "a55a52b515691c5aad3a0b442f427dffa79ebcf2c0401890e77b48d467899a88"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeWeightEntryShadow.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "2e5212c7f94efcccf477736022f11cc8fb01573dc384c5f76857fdba19ee6633"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/TypeScriptDailyShadowContracts.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "a2e975ca4111e5af6309f8347dfaa800fb26013cc7a855c49f3bd75a1ef0d2fe"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/AgentDataArtifactOutcome.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "6346b8b70d24c629f231338a710eaf6822abd8b7a4870625e58c1e31db5df6e1"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/AndroidCaptureContextSerializer.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "8e93c863ccb3147ec7340095a3b5f917d7d751b783df49abe1fc02c4aabb295b"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/DailyNoteInjectionSettings.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "36479f4958d1bdde64c65773cefd9a254aac44a051be2bc94b8e67260227983e"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/DailyRecordSchemaProfile.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "4d491628b1fc5a3fc6cd522acb26b73bd7a62827cbced4b2fb63673974adaf28"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/ExportDetailPolicy.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "3c9f1d6e543a284a1a05e18112011493347d42232cc47c049fe4c776d4d1942c"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/ExportFormat.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "c7a279e13c008ff97a5bd6448732ea73ebc9c8fd3781e73dede1fd145a1e1ced"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/ExportHistory.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "f1f2f06fda72fc9b883da696b157499838577ddef8c2c17cfc881d99773cbef8"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/ExportPreview.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "db02b66ebac016dacfa94fb79b52e4b0b97fdbdf4c3242ee62bfb813e949d43e"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/ExportProfile.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "2bc088eac07db7372ce576e663a9f14dc545cb6113de055cc8af2531daf8ef88"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/ExportResult.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "fc9e621ab365244c2dbf4429d71af03722f38f4bb53659ef0bfd720e1db3bd14"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/ExportSettings.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "629ed6cda983327bde8a0856ea497cce03284e3df43523fdd41b6571c5bc057c"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/ExportTarget.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "b7ba20c05121eea94ff3f252d8b16da7d10da41afb77fb13fa60c50a1e73a60d"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/FormatPreferences.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "635e6159c52a30976027368e83287abb7f703ff4a0cfd7a493e0d51851edb47f"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/FrontmatterConfig.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "760535515054ade43b1cb42cc8a759e9b96acf580d99e2f039f39c975dd12fe0"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/HealthData.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "6cd354c9785bf0f837e23e848837e2b997fa9cd9760604b9dc7012b4c5bd9271"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/HealthDataFields.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "1d7d75221e00fe2d9fb2dff90fd5a083e40981359d3ef09c5655222d34558f82"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/HealthProviderCaptureAuthority.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "eb56f30432ab0e8595916b748bfdf165eeac9031d85255c32b7a4db217ec9f39"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/IndividualTrackingSettings.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "1cd48bcfaf6bd5c9123d6c03f5dd9615c4aaa66f398083bcbd44f0da10fc0a7c"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/MarkdownTemplateConditional.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "c03287754548068e256930835ed3437218d693b9cd1306e9bb89f766486a2455"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/MarkdownTemplateConfig.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "cc86b41ccbf9d534ed3dd08618e78c2ca804fcdf968c2ad308f19b0b2a497b04"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/MetricSelection.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "f3696946bb0661b0621f6abe617c8231b9d74d32e1b5e1a1bcabc8b0a4cbc5ac"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/SavedAPIEndpoint.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "954c70ef722e2cea9a6275cbad92c942eb3542425a143849501512cc2d3d96a3"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/Serializers.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "0a7d3cd0a6d0fecf846a80531d9236c9ac65af58c1d81b5048b903356a04b80f"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/SleepDayAttribution.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "19efb1fcc6cfa8539d6ed41171aeef458cc99034a982466ce7329cd17c26243b"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/model/WorkoutTypeText.kt",
+      "package": "com.healthmd.domain.model",
+      "sha256": "7c84a72a1cc68401d5cfb2a9c40189bbb954e1ab94f12f16998e64b3637727f3"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/registry/HealthMdCoreRegistryAdapter.kt",
+      "package": "com.healthmd.domain.registry",
+      "sha256": "80abe9ae58237a24ad38a5cbb5453d4077da9b98d4a06770996a4483636a0ab7"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/registry/WakeDateSummaryUnits.kt",
+      "package": "com.healthmd.domain.registry",
+      "sha256": "8459019a8803c776d4337faa526a5d7c7c91e926eab373b02292dd081a350d09"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/render/HealthMdRenderInputAdapter.kt",
+      "package": "com.healthmd.domain.render",
+      "sha256": "cdd490696944c406fe68b948a649d9fcd29a2b8ddfbe454d43e7ba560478f82c"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/semantic/HealthMdSemanticInputAdapter.kt",
+      "package": "com.healthmd.domain.semantic",
+      "sha256": "e8cd42c6e69b98eba8e306853848069da541a3e52bb00989b20495c909490268"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/semantic/WakeDateSdkQuantities.kt",
+      "package": "com.healthmd.domain.semantic",
+      "sha256": "289373520394e6de9f2dfa25fe519302efac092af881c36aaa9e07f6ad471221"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/rawexport/RawExportModels.kt",
+      "package": "com.healthmd.rawexport",
+      "sha256": "e1426f4775a2511cccea5035fbb1e45428e0484990c4077c58308c121507913a"
+    }
+  ],
+  "inline_comparators": {
+    "com/healthmd/data/export/JsonExporter$nativePayload$lambda$330$lambda$329$lambda$328$$inlined$sortedBy$1.class": {
+      "class": "com/healthmd/data/export/JsonExporter",
+      "method": "nativePayload"
+    },
+    "com/healthmd/domain/exportengine/ExportEnginePinCodec$canonicalize$$inlined$sortedBy$1.class": {
+      "class": "com/healthmd/domain/exportengine/ExportEnginePinCodec",
+      "method": "canonicalize"
+    },
+    "com/healthmd/domain/exportengine/FrozenDailyAggregateExportRequest$Companion$capture$$inlined$sortedBy$1.class": {
+      "class": "com/healthmd/domain/exportengine/FrozenDailyAggregateExportRequest$Companion",
+      "method": "capture"
+    },
+    "com/healthmd/domain/exportengine/NativeTypeScriptDailyShadowPlanner$Companion$admit$$inlined$sortedBy$1.class": {
+      "class": "com/healthmd/domain/exportengine/NativeTypeScriptDailyShadowPlanner$Companion",
+      "method": "admit"
+    },
+    "com/healthmd/domain/render/HealthMdRenderInputAdapter$mergeDetails$lambda$84$$inlined$sortedBy$1.class": {
+      "class": "com/healthmd/domain/render/HealthMdRenderInputAdapter",
+      "method": "mergeDetails$app_playDebug"
+    },
+    "com/healthmd/domain/semantic/HealthMdSemanticInputAdapter$batch-UyGKz-A$$inlined$sortedBy$1.class": {
+      "class": "com/healthmd/domain/semantic/HealthMdSemanticInputAdapter",
+      "method": "batch-UyGKz-A"
+    },
+    "com/healthmd/domain/semantic/HealthMdSemanticInputAdapter$canonicalElement$$inlined$sortedBy$1.class": {
+      "class": "com/healthmd/domain/semantic/HealthMdSemanticInputAdapter",
+      "method": "canonicalElement"
+    }
+  }
+}

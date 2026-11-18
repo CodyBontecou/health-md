@@ -1,0 +1,34 @@
+package com.healthmd.migration.plannerconformance
+
+import android.app.Application
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Bundle
+import androidx.test.runner.AndroidJUnitRunner
+
+/** Deny unexpected startup before Application construction/provider installation. */
+class StrictSyntheticRunner : AndroidJUnitRunner() {
+    override fun newApplication(loader: ClassLoader, className: String, context: Context): Application {
+        check(className == "android.app.Application")
+        check(context.packageName == PACKAGE)
+        @Suppress("DEPRECATION")
+        val info = context.packageManager.getPackageInfo(PACKAGE,
+            PackageManager.GET_PERMISSIONS or PackageManager.GET_PROVIDERS or
+                PackageManager.GET_SERVICES or PackageManager.GET_RECEIVERS or PackageManager.GET_ACTIVITIES)
+        check(info.applicationInfo?.className == "android.app.Application")
+        check(info.providers.isNullOrEmpty() && info.services.isNullOrEmpty() &&
+            info.receivers.isNullOrEmpty() && info.activities.isNullOrEmpty())
+        check(info.requestedPermissions.orEmpty().all {
+            it == "$PACKAGE.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        })
+        return super.newApplication(loader, className, context)
+    }
+    override fun onCreate(arguments: Bundle?) {
+        check(arguments?.getString("class") == SELECTOR) { "Only the closed synthetic selector is admitted" }
+        super.onCreate(arguments)
+    }
+    companion object {
+        const val PACKAGE = "com.healthmd.migration.plannerconformance.test"
+        const val SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#nativePlannerReachesPackagedHermesWithFrozenCapture"
+    }
+}

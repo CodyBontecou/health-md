@@ -1,0 +1,206 @@
+package com.healthmd.migration.plannerconformance
+
+import android.app.Application
+import androidx.test.platform.app.InstrumentationRegistry
+import com.healthmd.core.CoreMetricRegistryProfile
+import com.healthmd.core.HealthMdCoreService
+import com.healthmd.data.export.CsvExporter
+import com.healthmd.data.export.JsonExporter
+import com.healthmd.data.export.MarkdownExporter
+import com.healthmd.data.export.ObsidianBasesExporter
+import com.healthmd.domain.exportengine.*
+import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.SleepDayAttribution
+import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
+import java.time.ZoneId
+import java.util.Base64
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.*
+import org.junit.Assert.*
+import org.junit.Test
+
+/** One immutable post-capture source, actual production owner bytecode, real packaged Hermes. */
+class PlannerHermesBoundaryTest {
+    @Test fun nativePlannerReachesPackagedHermesWithFrozenCapture() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals(StrictSyntheticRunner.PACKAGE, context.packageName)
+        assertEquals(Application::class.java, context.applicationContext.javaClass)
+        val fixture = context.assets.open("android-frozen-native-capture-v1.json").use { input ->
+            val output = ByteArrayOutputStream()
+            val chunk = ByteArray(8192)
+            while (true) {
+                val count = input.read(chunk)
+                if (count < 0) break
+                check(output.size() + count <= 65536)
+                output.write(chunk, 0, count)
+            }
+            output.toByteArray().also { assertEquals(40022, it.size) }
+        }
+        assertEquals("43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92", sha256(fixture))
+        val corpus = Json.parseToJsonElement(fixture.decodeToString()).jsonObject
+        val sample = corpus.getValue("cases").jsonArray.single {
+            it.jsonObject.text("id") == "steps-only"
+        }.jsonObject
+        var captureCount = 0
+        val captured = run {
+            captureCount++
+            Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
+        }
+        val semanticConfig = Json.parseToJsonElement(sample.text("semantic_configuration_utf8")).jsonObject
+        assertEquals("UTC", semanticConfig.text("calendar_time_zone"))
+        val settings = Json.decodeFromString(ExportSettings.serializer(), sample.text("settings_utf8")).copy(
+            executionSleepCaptureContext = AndroidCaptureContext(ZoneId.of("UTC"),
+                SleepDayAttribution.NIGHT_BEGINS, "android-frozen-v4"),
+            executionSleepCaptureAuthorityIsFrozen = true,
+        )
+        val ids = DailyAggregateExportIds(
+            Json.parseToJsonElement(sample.text("render_configuration_utf8")).jsonObject.text("request_id"),
+            semanticConfig.text("session_id"),
+        )
+        val expected = Json.parseToJsonElement(sample.text("artifact_plan_utf8")).jsonObject
+        val service = HealthMdCoreService()
+        assertTrue("Packaged incumbent native authority must be ready", service.checkReadiness().isReady)
+        val registry = service.getMetricRegistry(CoreMetricRegistryProfile.ANDROID_FROZEN_V4)
+        assertEquals(corpus.text("registry_sha256"), registry.registrySha256)
+        var registryReads = 0
+        var hostCreates = 0
+        var hostCloses = 0
+        var hostCancels = 0
+        var controls = 0
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        val candidate = NativeTypeScriptDailyShadowPlanner(
+            TypeScriptDailyShadowRegistryProvider { registryReads++; registry },
+            TypeScriptDailyShadowHostFactory {
+                hostCreates++
+                val real = factory.create()
+                object : TypeScriptDailyShadowHostClient {
+                    override fun execute(controlJSON: String, chunkBase64: String): String {
+                        controls++
+                        return real.execute(controlJSON, chunkBase64)
+                    }
+                    override fun cancel() { hostCancels++; real.cancel() }
+                    override fun close() { hostCloses++; real.close() }
+                }
+            },
+        )
+        var candidatePlan: ExportArtifactPlan? = null
+        val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+        val observer = ComparingTypeScriptDailyShadowObserver(
+            DailyAggregateTypeScriptCandidatePlanner { request ->
+                candidate.plan(request).also { candidatePlan = it }
+            }, TypeScriptDailyShadowEvidenceSink(evidence::add))
+        val native = ProductionDailyAggregateNativePlanBuilder(
+            MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter())
+        var nativePlan: ExportArtifactPlan? = null
+        var incumbentRustPlan: ExportArtifactPlan? = null
+        var nativeCalls = 0
+        var rustCalls = 0
+        val phaseFailures = mutableListOf<String>()
+        val rust = HealthMdRustDailyAggregatePlanner(coreService = service,
+            zoneIdProvider = { error("No fallback clock in synthetic operation") })
+        val planner = AndroidDailyAggregateExportPlanner(
+            nativePlanner = DailyAggregateNativePlanBuilder { request ->
+                nativeCalls++
+                try {
+                    assertSame(captured, request.data)
+                    native.plan(request).also { nativePlan = it }
+                } catch (error: Throwable) {
+                    phaseFailures += fixedFailure("native", error)
+                    throw error
+                }
+            },
+            policyResolver = LocalExportEnginePolicyResolver { profile ->
+                assertEquals(AndroidExportProfile.android_frozen_v4, profile)
+                ResolvedExportEnginePolicy(ExportEngineMode.shadow, profile,
+                    ExportEnginePolicyTarget.ANDROID_FROZEN_V4)
+            },
+            rustPlanner = DailyAggregateRustPlanner { request ->
+                rustCalls++
+                try {
+                    rust.plan(request).also { incumbentRustPlan = it.plan }
+                } catch (error: Throwable) {
+                    phaseFailures += fixedFailure("rust", error)
+                    throw error
+                }
+            },
+            idSource = DailyAggregateExportIdSource { ids },
+            typeScriptShadowObserver = observer,
+        )
+        val observedResult = planner.plan(captured, settings)
+        if (observedResult !is LocalDailyAggregatePlanningResult.Planned) {
+            if (nativeCalls == 0) {
+                // Reconstruct only the immutable request after the actual failed production call.
+                // This repeats no SDK/HealthData capture and changes no planner route or fixture.
+                try {
+                    FrozenDailyAggregateExportRequest.capture(captured, settings,
+                        AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, ids)
+                    phaseFailures += "capture_recheck=passed"
+                } catch (error: Throwable) {
+                    phaseFailures += fixedFailure("capture_recheck", error)
+                }
+            }
+            val kind = when (observedResult) {
+                is LocalDailyAggregatePlanningResult.Failed -> "Failed:${observedResult.mode.name}"
+                LocalDailyAggregatePlanningResult.Legacy -> "Legacy"
+                is LocalDailyAggregatePlanningResult.Planned -> error("unreachable")
+            }
+            fail("typed_result=$kind;capture=$captureCount;native=$nativeCalls;rust=$rustCalls;" +
+                "registry=$registryReads;host_create=$hostCreates;host_controls=$controls;" +
+                "host_close=$hostCloses;host_cancel=$hostCancels;" + phaseFailures.joinToString("|"))
+        }
+        val result = observedResult as LocalDailyAggregatePlanningResult.Planned
+        assertTrue("Incumbent planners completed: ${phaseFailures.joinToString("|")}", phaseFailures.isEmpty())
+        assertSame("Candidate cannot replace incumbent plan identity", nativePlan, result.plan)
+        assertPlan(expected, result.plan)
+        assertPlan(expected, checkNotNull(incumbentRustPlan))
+        assertPlan(expected, checkNotNull(candidatePlan))
+        assertEquals(1, captureCount)
+        assertEquals(1, nativeCalls)
+        assertEquals(1, rustCalls)
+        assertEquals(1, registryReads)
+        assertEquals(1, hostCreates)
+        assertEquals(1, hostCloses)
+        assertEquals(0, hostCancels)
+        assertTrue(controls > 0)
+        assertEquals(1, evidence.size)
+        assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+    }
+
+    /** Class and source frames only: never exception messages, inputs, or arbitrary cause rendering. */
+    private fun fixedFailure(phase: String, error: Throwable): String {
+        val chain = generateSequence(error) { it.cause }.take(4).map { cause ->
+            cause.javaClass.name + ":" + cause.stackTrace.take(16).joinToString(",") { frame ->
+                "${frame.className}.${frame.methodName}:${frame.lineNumber}"
+            }
+        }.joinToString("<-")
+        return "$phase=$chain"
+    }
+
+    private fun assertPlan(expected: JsonObject, actual: ExportArtifactPlan) {
+        assertEquals(expected.text("schema"), actual.schema)
+        assertEquals(expected.text("artifact_plan_version").toUInt(), actual.artifactPlanVersion)
+        assertEquals(expected.text("request_id"), actual.requestId)
+        assertEquals(expected.text("session_id"), actual.sessionId)
+        assertEquals(AndroidExportProfile.android_frozen_v4, actual.profile)
+        assertEquals(expected.text("total_byte_count").toULong(), actual.totalByteCount)
+        val rows = expected.getValue("items").jsonArray
+        assertEquals(4, rows.size)
+        assertEquals(rows.size, actual.items.size)
+        rows.zip(actual.items).forEach { (row, item) ->
+            val value = row.jsonObject
+            assertEquals(value.text("artifact_id"), item.artifactId)
+            assertEquals(value.text("relative_path"), item.relativePath)
+            assertEquals(value.text("media_type"), item.mediaType)
+            assertEquals(value.text("write_mode"), item.writeMode.name)
+            assertEquals(value.text("byte_count").toULong(), item.byteCount)
+            assertEquals(value.text("sha256"), item.sha256)
+            assertArrayEquals(Base64.getDecoder().decode(value.text("content_base64")), item.content)
+        }
+    }
+    private fun JsonObject.text(key: String) = getValue(key).jsonPrimitive.content
+    private fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes)
+        .joinToString("") { "%02x".format(it.toInt() and 255) }
+}

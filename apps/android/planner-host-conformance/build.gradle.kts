@@ -1,0 +1,107 @@
+import javax.xml.parsers.DocumentBuilderFactory
+import java.security.MessageDigest
+
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.android)
+}
+
+// Explicit synthetic test artifact only. No shipping application depends on this module.
+val testPackage = "com.healthmd.migration.plannerconformance.test"
+val runner = "com.healthmd.migration.plannerconformance.StrictSyntheticRunner"
+val appOwner = project(":app")
+val appJar = appOwner.layout.buildDirectory.file("intermediates/runtime_app_classes_jar/playDebug/bundlePlayDebugClassesToRuntimeJar/classes.jar")
+val filteredJar = layout.buildDirectory.file("generated/owner-bytecode/planner-owners.jar")
+val owners = layout.projectDirectory.file("owner-sources.json")
+val filterScript = layout.projectDirectory.file("scripts/filter-owner-jar.py")
+val prepareOwnerJar = tasks.register<Exec>("prepareProductionPlannerOwnerJar") {
+    dependsOn(":app:bundlePlayDebugClassesToRuntimeJar")
+    inputs.file(appJar)
+    inputs.file(owners)
+    inputs.file(filterScript)
+    inputs.files(fileTree(rootProject.layout.projectDirectory.dir("app/src/main/java")))
+    outputs.file(filteredJar)
+    outputs.file(filteredJar.map { it.asFile.resolveSibling("planner-owners.provenance.json") })
+    val repository = rootProject.layout.projectDirectory.dir("../..").asFile
+    commandLine("python3", filterScript.asFile, "--root", repository, "--input", appJar.get().asFile,
+        "--owners", owners.asFile, "--output", filteredJar.get().asFile)
+}
+val fixture = rootProject.layout.projectDirectory.file("../../packages/healthmd-typescript/tests/fixtures/android-frozen-native-capture-v1.json")
+val fixtureAssets = layout.buildDirectory.dir("generated/synthetic-test-assets")
+val packageFixture = tasks.register("packageSyntheticPlannerFixture") {
+    inputs.file(fixture)
+    outputs.dir(fixtureAssets)
+    doLast {
+        val bytes = fixture.asFile.readBytes()
+        val sha = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
+        check(bytes.size == 40022 && sha == "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92")
+        val target = fixtureAssets.get().file("android-frozen-native-capture-v1.json").asFile
+        target.parentFile.mkdirs()
+        target.writeBytes(bytes)
+    }
+}
+android {
+    namespace = "com.healthmd.migration.plannerconformance"
+    testNamespace = testPackage
+    compileSdk = 36
+    defaultConfig {
+        minSdk = 28
+        targetSdk = 36
+        testInstrumentationRunner = runner
+        providers.gradleProperty("healthmd.ciAbi").orNull?.let {
+            require(it in setOf("arm64-v8a", "x86_64"))
+            ndk.abiFilters += it
+        }
+    }
+    sourceSets.getByName("androidTest").assets.srcDir(fixtureAssets)
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+}
+dependencies {
+    androidTestImplementation(files(filteredJar).builtBy(prepareOwnerJar))
+    androidTestImplementation(project(":typescript-host"))
+    androidTestImplementation(project(":healthmd-core"))
+    androidTestImplementation(libs.kotlinx.serialization.json)
+    androidTestImplementation(libs.kotlinx.coroutines.android)
+    androidTestImplementation("javax.inject:javax.inject:1")
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.ext)
+    androidTestImplementation(libs.androidx.test.runner)
+}
+tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
+    dependsOn(prepareOwnerJar, packageFixture)
+}
+// Manifest failure prevents APK packaging. This is a strict allowlist, not a list of examples.
+tasks.matching { it.name == "processDebugAndroidTestManifest" }.configureEach {
+    doLast {
+        val manifest = layout.buildDirectory.file("intermediates/packaged_manifests/debugAndroidTest/processDebugAndroidTestManifest/AndroidManifest.xml").get().asFile
+        val factory = DocumentBuilderFactory.newInstance()
+        factory.isNamespaceAware = true
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+        val document = factory.newDocumentBuilder().parse(manifest)
+        val ns = "http://schemas.android.com/apk/res/android"
+        val root = document.documentElement
+        check(root.getAttribute("package") == testPackage)
+        for (tag in listOf("provider", "service", "receiver", "activity", "activity-alias")) {
+            check(document.getElementsByTagName(tag).length == 0) { "Unexpected synthetic component: $tag" }
+        }
+        val apps = document.getElementsByTagName("application")
+        check(apps.length == 1)
+        val app = apps.item(0) as org.w3c.dom.Element
+        check(app.getAttributeNS(ns, "name") == "android.app.Application")
+        check(app.getAttributeNS(ns, "allowBackup") == "false")
+        val permissions = document.getElementsByTagName("uses-permission")
+        for (i in 0 until permissions.length) {
+            val permission = permissions.item(i) as org.w3c.dom.Element
+            check(permission.getAttributeNS(ns, "name") == "$testPackage.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+        }
+        val instrumentations = document.getElementsByTagName("instrumentation")
+        check(instrumentations.length == 1)
+        val instrumentation = instrumentations.item(0) as org.w3c.dom.Element
+        check(instrumentation.getAttributeNS(ns, "name") == runner)
+        check(instrumentation.getAttributeNS(ns, "targetPackage") == testPackage)
+    }
+}

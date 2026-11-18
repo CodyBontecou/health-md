@@ -27,3 +27,6 @@ include(":healthmd-core")
 include(":typescript-host")
 include(":wearable-contract")
 include(":wear")
+
+// Explicit synthetic planner/Hermes conformance APK; no shipping application dependency.
+include(":planner-host-conformance")
