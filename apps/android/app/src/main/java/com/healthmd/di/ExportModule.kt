@@ -21,6 +21,7 @@ import com.healthmd.data.storage.ExportRepositoryImpl
 import com.healthmd.data.storage.FileExportManager
 import com.healthmd.data.storage.ScheduledFolderExportJournalStore
 import com.healthmd.domain.exportengine.AndroidShadowExportEvidenceRecorder
+import com.healthmd.domain.exportengine.QualifiedForegroundTypeScriptShadow
 import com.healthmd.domain.exportengine.ShadowExportDiagnosticSink
 import com.healthmd.domain.repository.ExportRepository
 import com.healthmd.domain.repository.SettingsRepository
@@ -125,6 +126,7 @@ object ExportModule {
     @Provides
     @Singleton
     fun provideExportRepository(
+        @ApplicationContext context: Context,
         fileExportManager: FileExportManager,
         markdownExporter: MarkdownExporter,
         jsonExporter: JsonExporter,
@@ -142,5 +144,6 @@ object ExportModule {
         settingsRepository = settingsRepository,
         scheduledFolderJournalStore = scheduledFolderJournalStore,
         diagnosticSink = diagnosticSink,
+        typeScriptShadowObserver = QualifiedForegroundTypeScriptShadow.productionObserver(context),
     )
 }

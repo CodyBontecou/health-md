@@ -24,7 +24,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         return super.newApplication(loader, className, context)
     }
     override fun onCreate(arguments: Bundle?) {
-        check(arguments?.getString("class") in setOf(SELECTOR, WEEK_FOLDER_SELECTOR)) {
+        check(arguments?.getString("class") in setOf(SELECTOR, WEEK_FOLDER_SELECTOR, QUALIFIED_SHADOW_SELECTOR)) {
             "Only one named synthetic selector is admitted"
         }
         super.onCreate(arguments)
@@ -33,5 +33,6 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val PACKAGE = "com.healthmd.migration.plannerconformance.test"
         const val SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#nativePlannerReachesPackagedHermesWithFrozenCapture"
         const val WEEK_FOLDER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#nativePlannerPreservesIsoWeekFolderWithFrozenCapture"
+        const val QUALIFIED_SHADOW_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesOnlyTheFrozenForegroundDay"
     }
 }

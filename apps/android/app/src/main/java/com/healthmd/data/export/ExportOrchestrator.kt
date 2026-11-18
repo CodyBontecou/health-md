@@ -2,6 +2,7 @@ package com.healthmd.data.export
 
 import com.healthmd.data.health.isLikelyHealthConnectRateLimit
 import com.healthmd.domain.model.*
+import com.healthmd.domain.exportengine.QualifiedForegroundTypeScriptShadow
 import com.healthmd.domain.repository.DurableScheduledFolderOperationStart
 import com.healthmd.domain.repository.ExportRepository
 import com.healthmd.domain.repository.HealthRepository
@@ -252,7 +253,15 @@ class ExportOrchestrator(
                 }
 
                 val success = if (durableFolderOperationId == null) {
-                    exportRepository.exportHealthData(filteredData, operationSettings)
+                    if (totalDays == 1 && operationSettings.exportTarget == ExportTarget.DEVICE_FOLDER &&
+                        coroutineContext.allowsInteractiveRouteConsent() &&
+                        QualifiedForegroundTypeScriptShadow.isQualifiedBuild()) {
+                        QualifiedForegroundTypeScriptShadow.withOwnerDay(date) {
+                            exportRepository.exportHealthData(filteredData, operationSettings)
+                        }
+                    } else {
+                        exportRepository.exportHealthData(filteredData, operationSettings)
+                    }
                 } else {
                     exportRepository.stageDurableScheduledFolderDay(
                         operationId = durableFolderOperationId,

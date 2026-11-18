@@ -78,6 +78,7 @@ class ExportRepositoryImpl(
     private val settingsRepository: SettingsRepository,
     private val scheduledFolderJournalStore: ScheduledFolderExportJournalStore? = null,
     private val diagnosticSink: ShadowExportDiagnosticSink = ShadowExportDiagnosticSink { },
+    typeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     private val dailyAggregatePlanner: LocalDailyAggregateExportPlanner =
         AndroidDailyAggregateExportPlanner(
             nativePlanner = ProductionDailyAggregateNativePlanBuilder(
@@ -87,6 +88,7 @@ class ExportRepositoryImpl(
                 obsidianBasesExporter = obsidianBasesExporter,
             ),
             diagnosticSink = diagnosticSink,
+            typeScriptShadowObserver = typeScriptShadowObserver,
         ),
     /** Evidence only; absent by default and never selects a destination write plan. */
     private val legacyForegroundShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,

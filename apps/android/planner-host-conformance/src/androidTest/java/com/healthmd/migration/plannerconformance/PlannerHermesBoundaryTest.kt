@@ -1,6 +1,7 @@
 package com.healthmd.migration.plannerconformance
 
 import android.app.Application
+import android.content.Context
 import androidx.test.platform.app.InstrumentationRegistry
 import com.healthmd.core.CoreMetricRegistryProfile
 import com.healthmd.core.HealthMdCoreService
@@ -10,6 +11,7 @@ import com.healthmd.data.export.MarkdownExporter
 import com.healthmd.data.export.ObsidianBasesExporter
 import com.healthmd.domain.exportengine.*
 import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
@@ -44,11 +46,58 @@ class PlannerHermesBoundaryTest {
         )
     }
 
-    private suspend fun verifyFrozenCapture(fixtureName: String, fixtureSize: Int, fixtureSha: String,
-        fixtureCase: String, folderStructure: String) {
+    @Test fun qualifiedBuildObservesOnlyTheFrozenForegroundDay() = runBlocking {
+        val context = isolatedContext()
+        val corpus = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
+            "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92")
+        val sample = corpus.getValue("cases").jsonArray.single { it.jsonObject.text("id") == "steps-only" }.jsonObject
+        val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
+        val settings = frozenSettings(sample).copy(exportFormats = setOf(ExportFormat.JSON))
+        val expected = Json.parseToJsonElement(sample.text("artifact_plan_utf8")).jsonObject
+        val expectedJSON = expected.getValue("items").jsonArray.single {
+            it.jsonObject.text("media_type") == "application/json"
+        }.jsonObject
+        val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+        assertTrue("The existing profile build switch must select debug shadow",
+            QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
+        val observer = checkNotNull(QualifiedForegroundTypeScriptShadow.productionObserver(context) { evidence.add(it) })
+        val native = ProductionDailyAggregateNativePlanBuilder(
+            MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter())
+        val retained = HealthMdRustDailyAggregatePlanner()
+        var nativePlan: ExportArtifactPlan? = null
+        var rustPlan: ExportArtifactPlan? = null
+        val planner = AndroidDailyAggregateExportPlanner(
+            nativePlanner = DailyAggregateNativePlanBuilder { native.plan(it).also { plan -> nativePlan = plan } },
+            rustPlanner = DailyAggregateRustPlanner { retained.plan(it).also { plan -> rustPlan = plan.plan } },
+            idSource = DailyAggregateExportIdSource {
+                DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
+            },
+            typeScriptShadowObserver = observer,
+        )
+        val withoutScope = planner.plan(data, settings) as LocalDailyAggregatePlanningResult.Planned
+        assertTrue(evidence.isEmpty())
+        assertSame(nativePlan, withoutScope.plan)
+        assertArtifact(expectedJSON, withoutScope.plan.items.single())
+        val insideScope = QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) {
+            planner.plan(data, settings) as LocalDailyAggregatePlanningResult.Planned
+        }
+        assertSame(nativePlan, insideScope.plan)
+        assertEquals(expected.text("request_id"), insideScope.plan.requestId)
+        assertEquals(expected.text("session_id"), insideScope.plan.sessionId)
+        assertEquals(expectedJSON.text("byte_count").toULong(), insideScope.plan.totalByteCount)
+        assertArtifact(expectedJSON, insideScope.plan.items.single())
+        assertArtifact(expectedJSON, checkNotNull(rustPlan).items.single())
+        assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+    }
+
+    private fun isolatedContext(): Context {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals(StrictSyntheticRunner.PACKAGE, context.packageName)
         assertEquals(Application::class.java, context.applicationContext.javaClass)
+        return context
+    }
+
+    private fun readCorpus(context: Context, fixtureName: String, fixtureSize: Int, fixtureSha: String): JsonObject {
         val fixture = context.assets.open(fixtureName).use { input ->
             val output = ByteArrayOutputStream()
             val chunk = ByteArray(8192)
@@ -61,7 +110,20 @@ class PlannerHermesBoundaryTest {
             output.toByteArray().also { assertEquals(fixtureSize, it.size) }
         }
         assertEquals(fixtureSha, sha256(fixture))
-        val corpus = Json.parseToJsonElement(fixture.decodeToString()).jsonObject
+        return Json.parseToJsonElement(fixture.decodeToString()).jsonObject
+    }
+
+    private fun frozenSettings(sample: JsonObject): ExportSettings =
+        Json.decodeFromString(ExportSettings.serializer(), sample.text("settings_utf8")).copy(
+            executionSleepCaptureContext = AndroidCaptureContext(ZoneId.of("UTC"),
+                SleepDayAttribution.NIGHT_BEGINS, "android-frozen-v4"),
+            executionSleepCaptureAuthorityIsFrozen = true,
+        )
+
+    private suspend fun verifyFrozenCapture(fixtureName: String, fixtureSize: Int, fixtureSha: String,
+        fixtureCase: String, folderStructure: String) {
+        val context = isolatedContext()
+        val corpus = readCorpus(context, fixtureName, fixtureSize, fixtureSha)
         val sample = corpus.getValue("cases").jsonArray.single {
             it.jsonObject.text("id") == fixtureCase
         }.jsonObject
@@ -72,11 +134,7 @@ class PlannerHermesBoundaryTest {
         }
         val semanticConfig = Json.parseToJsonElement(sample.text("semantic_configuration_utf8")).jsonObject
         assertEquals("UTC", semanticConfig.text("calendar_time_zone"))
-        val settings = Json.decodeFromString(ExportSettings.serializer(), sample.text("settings_utf8")).copy(
-            executionSleepCaptureContext = AndroidCaptureContext(ZoneId.of("UTC"),
-                SleepDayAttribution.NIGHT_BEGINS, "android-frozen-v4"),
-            executionSleepCaptureAuthorityIsFrozen = true,
-        )
+        val settings = frozenSettings(sample)
         assertEquals(folderStructure, settings.folderStructure)
         val ids = DailyAggregateExportIds(
             Json.parseToJsonElement(sample.text("render_configuration_utf8")).jsonObject.text("request_id"),
@@ -212,15 +270,18 @@ class PlannerHermesBoundaryTest {
         assertEquals(4, rows.size)
         assertEquals(rows.size, actual.items.size)
         rows.zip(actual.items).forEach { (row, item) ->
-            val value = row.jsonObject
-            assertEquals(value.text("artifact_id"), item.artifactId)
-            assertEquals(value.text("relative_path"), item.relativePath)
-            assertEquals(value.text("media_type"), item.mediaType)
-            assertEquals(value.text("write_mode"), item.writeMode.name)
-            assertEquals(value.text("byte_count").toULong(), item.byteCount)
-            assertEquals(value.text("sha256"), item.sha256)
-            assertArrayEquals(Base64.getDecoder().decode(value.text("content_base64")), item.content)
+            assertArtifact(row.jsonObject, item)
         }
+    }
+
+    private fun assertArtifact(expected: JsonObject, item: ExportArtifactPlanItem) {
+        assertEquals(expected.text("artifact_id"), item.artifactId)
+        assertEquals(expected.text("relative_path"), item.relativePath)
+        assertEquals(expected.text("media_type"), item.mediaType)
+        assertEquals(expected.text("write_mode"), item.writeMode.name)
+        assertEquals(expected.text("byte_count").toULong(), item.byteCount)
+        assertEquals(expected.text("sha256"), item.sha256)
+        assertArrayEquals(Base64.getDecoder().decode(expected.text("content_base64")), item.content)
     }
     private fun JsonObject.text(key: String) = getValue(key).jsonPrimitive.content
     private fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes)

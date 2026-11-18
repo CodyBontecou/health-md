@@ -80,6 +80,11 @@ dependencies {
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(prepareOwnerJar, packageFixture)
 }
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>()
+    .matching { it.name == "compileDebugAndroidTestKotlin" }.configureEach {
+        dependsOn(prepareOwnerJar)
+        compilerOptions.freeCompilerArgs.add(filteredJar.map { "-Xfriend-paths=${it.asFile.absolutePath}" })
+    }
 // Manifest failure prevents APK packaging. This is a strict allowlist, not a list of examples.
 tasks.matching { it.name == "processDebugAndroidTestManifest" }.configureEach {
     doLast {
