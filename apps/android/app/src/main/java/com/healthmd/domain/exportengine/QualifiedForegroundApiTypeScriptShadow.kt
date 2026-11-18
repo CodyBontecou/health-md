@@ -1,0 +1,98 @@
+package com.healthmd.domain.exportengine
+
+import android.content.Context
+import com.healthmd.BuildConfig
+import com.healthmd.core.HealthMdCoreService
+import com.healthmd.domain.model.ActivityData
+import com.healthmd.domain.model.ExportDetailSelection
+import com.healthmd.domain.model.ExportTarget
+import com.healthmd.domain.model.FormatCustomization
+import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.rawexport.ExportMode
+
+/** Build- and request-qualified evidence for a fresh manual API upload. */
+internal object QualifiedForegroundApiTypeScriptShadow {
+    fun isQualifiedBuild(
+        debug: Boolean = BuildConfig.DEBUG,
+        buildType: String = BuildConfig.BUILD_TYPE,
+        configuredApiFrozenV4: String = BuildConfig.EXPORT_ENGINE_API_V1_FROZEN_V4,
+    ): Boolean = debug && buildType == "debug" && configuredApiFrozenV4 == "shadow"
+
+    fun productionObserver(
+        context: Context,
+        evidence: TypeScriptApiShadowEvidenceSink = TypeScriptApiShadowEvidenceSink { },
+    ): APITypeScriptShadowObserver? = observer(
+        enabled = isQualifiedBuild(),
+        candidate = {
+            val core = HealthMdCoreService()
+            NativeTypeScriptApiShadowPlanner(
+                registryProvider = { request ->
+                    core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
+                },
+                hostFactory = nativeTypeScriptDailyShadowHostFactory(context),
+            )
+        },
+        evidence = evidence,
+    )
+
+    fun observer(
+        enabled: Boolean,
+        candidate: () -> APITypeScriptCandidatePlanner,
+        evidence: TypeScriptApiShadowEvidenceSink = TypeScriptApiShadowEvidenceSink { },
+    ): APITypeScriptShadowObserver? {
+        if (!enabled) return null
+        val comparing = ComparingTypeScriptApiShadowObserver(
+            candidate = { request -> candidate().plan(request) },
+            evidenceSink = evidence,
+        )
+        return APITypeScriptShadowObserver { request, incumbent ->
+            comparing.observe(withCandidateCaptureProfile(request), incumbent)
+        }
+    }
+
+    /** Evaluated before the runner retains the incumbent plan for observation. */
+    fun admits(request: FrozenAPIExportRequest): Boolean {
+        val settings = request.settings
+        val context = request.captureContext ?: return false
+        val day = request.requestedDates.singleOrNull() ?: return false
+        val record = request.records.singleOrNull() ?: return false
+        val steps = record.activity.steps ?: return false
+        return request.mode == ExportEngineMode.shadow && request.profile == AndroidExportProfile.android_frozen_v4 &&
+            request.envelopeVersion == 1 && request.suppliedPin == null && !settings.executionEngineAuthorityIsFrozen &&
+            settings.executionProviderCaptureAuthority == null && !settings.executionProviderCaptureAuthorityIsFrozen &&
+            settings.exportMode == ExportMode.COMPATIBILITY && settings.exportTarget == ExportTarget.API_ENDPOINT &&
+            request.calendarTimeZone == "UTC" && context.zoneId.id == "UTC" &&
+            context.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
+            (context.exportProfileID == null || context.exportProfileID == request.profile.publicProfileId) &&
+            request.maxDaysPerBatch == FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_DAYS &&
+            request.maxEncodedBytes == FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_BYTES &&
+            settings.includeMetadata && settings.groupByCategory &&
+            settings.formatCustomization.forFrozenApiV4() == FormatCustomization() &&
+            !settings.includeGranularData && settings.exportDetailSelection() == ExportDetailSelection() &&
+            settings.metricSelection.isEnabled("steps") && request.failedDateDetails.isEmpty() &&
+            steps >= 0 && record == HealthData(day, activity = ActivityData(steps = steps))
+    }
+
+    private fun withCandidateCaptureProfile(request: FrozenAPIExportRequest): FrozenAPIExportRequest {
+        val context = request.captureContext ?: return request
+        if (context.exportProfileID != null) return request
+
+        // Fresh historical capture supplies the clock and night policy. The API runner has
+        // already resolved the v1 profile. Label only the candidate copy of that capture.
+        return FrozenAPIExportRequest.capture(
+            requestedDates = request.requestedDates,
+            records = request.records,
+            failedDateDetails = request.failedDateDetails,
+            settings = request.settings.copy(
+                executionSleepCaptureContext = context.copy(exportProfileID = request.profile.publicProfileId),
+            ),
+            mode = request.mode,
+            ids = request.ids,
+            calendarTimeZone = request.calendarTimeZone,
+            exportedAt = request.exportedAt,
+            maxDaysPerBatch = request.maxDaysPerBatch,
+            maxEncodedBytes = request.maxEncodedBytes,
+        )
+    }
+}

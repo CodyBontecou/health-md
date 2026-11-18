@@ -631,7 +631,7 @@ class ExportViewModel @Inject constructor(
                         .copy(target = ExportTarget.DEVICE_FOLDER)
                 }
                 ExportTarget.API_ENDPOINT -> withInteractiveRouteConsent {
-                    apiEndpointExportRunner?.exportDates(dates, settings, progress)
+                    apiEndpointExportRunner?.exportForegroundDates(dates, settings, progress)
                         ?: ExportResult(
                             successCount = 0,
                             totalCount = dates.size,

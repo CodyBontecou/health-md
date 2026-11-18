@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.test.platform.app.InstrumentationRegistry
 import com.healthmd.core.CoreMetricRegistryProfile
 import com.healthmd.core.HealthMdCoreService
+import com.healthmd.data.export.APIExportEnvelopeBuilder
 import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.JsonExporter
 import com.healthmd.data.export.MarkdownExporter
@@ -13,10 +14,12 @@ import com.healthmd.domain.exportengine.*
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
+import java.time.Instant
 import java.time.ZoneId
 import java.util.Base64
 import kotlinx.coroutines.runBlocking
@@ -83,6 +86,54 @@ class PlannerHermesBoundaryTest {
         val original = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
             "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92")
         verifyQualifiedCapture(context, findCase(original, "steps-only"), jsonOnly = false, freshCapture = true)
+    }
+
+    @Test fun qualifiedApiPlannerComparesFreshManualArtifactThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val captures = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
+            "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92")
+        val api = readCorpus(context, "android-frozen-api-native-capture-v1.json", 138816,
+            "421c6615663835913c19bd7c057bdfd96877632e787c563c92bf3b560de2657e")
+        val sample = findCase(captures, "steps-only")
+        val row = api.getValue("cases").jsonArray.map { it.jsonObject }.single { it.text("case_id") == "steps-only" }
+        val variant = row.getValue("variants").jsonArray.map { it.jsonObject }.single {
+            it.text("max_encoded_bytes") == FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_BYTES.toString()
+        }
+        val expected = variant.getValue("native_api_plan").jsonObject
+        val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
+        val capture = AndroidCaptureContext(ZoneId.of(row.text("calendar_time_zone")), SleepDayAttribution.NIGHT_BEGINS)
+        assertNull(capture.exportProfileID)
+        val settings = frozenSettings(sample).copy(
+            exportTarget = ExportTarget.API_ENDPOINT,
+            apiEndpointUrl = "https://synthetic.invalid/fixed-endpoint",
+            agentDataGatewayUrl = "https://synthetic.invalid/fixed-gateway",
+            executionSleepCaptureContext = capture,
+        )
+        val policy = ProfileScopedAPIExportEnginePolicyResolver().resolve()
+        assertEquals(ExportEngineMode.shadow, policy.mode)
+        val request = FrozenAPIExportRequest.capture(
+            requestedDates = listOf(data.date), records = listOf(data), failedDateDetails = emptyList(),
+            settings = settings, mode = policy.mode, ids = APIExportIds(expected.text("request_id"), expected.text("session_id")),
+            calendarTimeZone = capture.zoneId.id, exportedAt = Instant.parse(row.text("exported_at")),
+        )
+        assertEquals(7, request.maxDaysPerBatch)
+        assertEquals(8_388_608uL, request.maxEncodedBytes)
+        assertTrue(QualifiedForegroundApiTypeScriptShadow.admits(request))
+        assertEquals("", request.settings.apiEndpointUrl)
+        assertEquals("", request.settings.agentDataGatewayUrl)
+        val native = ProductionAPIExportNativePlanBuilder(APIExportEnvelopeBuilder(JsonExporter())).plan(request)
+        val rust = HealthMdRustAPIExportPlanner().plan(request).plan
+        validateAPIPlan(native, request)
+        validateAPIPlan(rust, request)
+        assertPlan(expected, native, artifactCount = 1)
+        assertPlan(expected, rust, artifactCount = 1)
+        val evidence = mutableListOf<TypeScriptApiShadowEvidence>()
+        assertTrue(QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild())
+        val observer = checkNotNull(QualifiedForegroundApiTypeScriptShadow.productionObserver(context) { evidence += it })
+        observer.observe(request, native)
+        assertEquals(capture, request.captureContext)
+        assertPlan(expected, native, artifactCount = 1)
+        assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
     }
 
     private suspend fun verifyQualifiedCapture(context: Context, sample: JsonObject, jsonOnly: Boolean,
@@ -158,13 +209,14 @@ class PlannerHermesBoundaryTest {
     }
 
     private fun readCorpus(context: Context, fixtureName: String, fixtureSize: Int, fixtureSha: String): JsonObject {
+        check(fixtureSize in 1..138816)
         val fixture = context.assets.open(fixtureName).use { input ->
             val output = ByteArrayOutputStream()
             val chunk = ByteArray(8192)
             while (true) {
                 val count = input.read(chunk)
                 if (count < 0) break
-                check(output.size() + count <= 65536)
+                check(output.size() + count <= fixtureSize)
                 output.write(chunk, 0, count)
             }
             output.toByteArray().also { assertEquals(fixtureSize, it.size) }
@@ -321,7 +373,7 @@ class PlannerHermesBoundaryTest {
         return "$phase=$chain"
     }
 
-    private fun assertPlan(expected: JsonObject, actual: ExportArtifactPlan) {
+    private fun assertPlan(expected: JsonObject, actual: ExportArtifactPlan, artifactCount: Int = 4) {
         assertEquals(expected.text("schema"), actual.schema)
         assertEquals(expected.text("artifact_plan_version").toUInt(), actual.artifactPlanVersion)
         assertEquals(expected.text("request_id"), actual.requestId)
@@ -329,7 +381,7 @@ class PlannerHermesBoundaryTest {
         assertEquals(AndroidExportProfile.android_frozen_v4, actual.profile)
         assertEquals(expected.text("total_byte_count").toULong(), actual.totalByteCount)
         val rows = expected.getValue("items").jsonArray
-        assertEquals(4, rows.size)
+        assertEquals(artifactCount, rows.size)
         assertEquals(rows.size, actual.items.size)
         rows.zip(actual.items).forEach { (row, item) ->
             assertArtifact(row.jsonObject, item)

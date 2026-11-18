@@ -1,5 +1,6 @@
 package com.healthmd.data.export
 
+import android.content.Context
 import com.healthmd.data.health.isLikelyHealthConnectRateLimit
 import com.healthmd.data.isHealthConnectRateLimit
 import com.healthmd.domain.exportengine.APITypeScriptShadowObserver
@@ -22,6 +23,7 @@ import com.healthmd.domain.exportengine.FrozenAPIExportRequest
 import com.healthmd.domain.exportengine.HealthMdRustAPIExportPlanner
 import com.healthmd.domain.exportengine.ProductionAPIExportNativePlanBuilder
 import com.healthmd.domain.exportengine.ProfileScopedAPIExportEnginePolicyResolver
+import com.healthmd.domain.exportengine.QualifiedForegroundApiTypeScriptShadow
 import com.healthmd.domain.exportengine.ShadowComparisonDiagnostic
 import com.healthmd.domain.exportengine.ShadowExportDiagnostic
 import com.healthmd.domain.exportengine.ShadowExportDiagnosticSink
@@ -50,10 +52,10 @@ import com.healthmd.domain.model.ExportResult
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FailedDateDetail
 import com.healthmd.domain.model.HealthData
-import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.forCaptureOperation
 import com.healthmd.rawexport.allowsInteractiveRouteConsent
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -93,6 +95,9 @@ private interface OperationScopedAPIExportCaptureSource : APIExportCaptureSource
         context: AndroidCaptureContext,
     ): HealthData
 }
+
+internal fun apiExportCaptureSource(healthRepository: HealthRepository): APIExportCaptureSource =
+    HealthRepositoryAPIExportCaptureSource(healthRepository)
 
 private class HealthRepositoryAPIExportCaptureSource(
     private val healthRepository: HealthRepository,
@@ -161,6 +166,7 @@ class APIEndpointExportRunner private constructor(
     private val nonLegacyUploadAttempts: Int,
     private val operationStore: APIExportOperationStore?,
     private val typeScriptShadowObserver: APITypeScriptShadowObserver? = null,
+    private val foregroundTypeScriptShadowObserver: APITypeScriptShadowObserver? = null,
 ) {
     /** Source-compatible constructor for focused tests and non-Dagger callers. */
     constructor(
@@ -170,7 +176,7 @@ class APIEndpointExportRunner private constructor(
         uploader: APIExportUploader,
         credentialStore: APIExportCredentialStore,
     ) : this(
-        captureSource = HealthRepositoryAPIExportCaptureSource(healthRepository),
+        captureSource = apiExportCaptureSource(healthRepository),
         envelopeBuilder = envelopeBuilder,
         uploader = uploader,
         credentialStore = credentialStore,
@@ -191,7 +197,7 @@ class APIEndpointExportRunner private constructor(
 
     private var nativeDetailService: RawSnapshotService? = null
 
-    /** Production/Dagger constructor adds the app-private durable scheduled-operation store. */
+    /** Production uses the app-private operation store and the build-qualified foreground seam. */
     @Inject
     internal constructor(
         healthRepository: HealthRepository,
@@ -202,8 +208,9 @@ class APIEndpointExportRunner private constructor(
         operationStore: FileAPIExportOperationStore,
         diagnosticSink: ShadowExportDiagnosticSink,
         rawSnapshotService: RawSnapshotService,
+        @ApplicationContext context: Context,
     ) : this(
-        captureSource = HealthRepositoryAPIExportCaptureSource(healthRepository),
+        captureSource = apiExportCaptureSource(healthRepository),
         envelopeBuilder = envelopeBuilder,
         uploader = uploader,
         credentialStore = credentialStore,
@@ -219,7 +226,7 @@ class APIEndpointExportRunner private constructor(
         maxEncodedBytes = FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_BYTES,
         nonLegacyUploadAttempts = DEFAULT_NON_LEGACY_UPLOAD_ATTEMPTS,
         operationStore = operationStore,
-        typeScriptShadowObserver = null,
+        foregroundTypeScriptShadowObserver = QualifiedForegroundApiTypeScriptShadow.productionObserver(context),
     ) {
         nativeDetailService = rawSnapshotService
     }
@@ -244,6 +251,7 @@ class APIEndpointExportRunner private constructor(
         operationStore: APIExportOperationStore? = null,
         @Suppress("UNUSED_PARAMETER") testSeam: Unit = Unit,
         typeScriptShadowObserver: APITypeScriptShadowObserver? = null,
+        foregroundTypeScriptShadowObserver: APITypeScriptShadowObserver? = null,
     ) : this(
         captureSource = captureSource,
         envelopeBuilder = envelopeBuilder,
@@ -262,7 +270,24 @@ class APIEndpointExportRunner private constructor(
         nonLegacyUploadAttempts = nonLegacyUploadAttempts,
         operationStore = operationStore,
         typeScriptShadowObserver = typeScriptShadowObserver,
+        foregroundTypeScriptShadowObserver = foregroundTypeScriptShadowObserver,
     )
+
+    /** Fresh compatibility upload from the manual Export action. */
+    internal suspend fun exportForegroundDates(
+        dates: List<LocalDate>,
+        settings: ExportSettings,
+        onProgress: ((current: Int, total: Int, dateString: String) -> Unit)? = null,
+    ): ExportResult = exportDatesWithoutNativeDetails(
+        dates = dates,
+        settings = settings,
+        onProgress = onProgress,
+        foregroundObserver = foregroundTypeScriptShadowObserver?.takeIf {
+            // The planner snapshot only keeps the ordinary metric selection.
+            coroutineContext.allowsInteractiveRouteConsent() && dates.size == 1 &&
+                settings.metricSelection.effectiveNativeDetailMetricIds.isEmpty()
+        },
+    ).withNativeMetricDetails(dates, settings, nativeDetailService, expectedDestinationFingerprint = null)
 
     suspend fun exportDates(
         dates: List<LocalDate>,
@@ -290,6 +315,7 @@ class APIEndpointExportRunner private constructor(
         durableOperationId: String? = null,
         durableSettingsSnapshotJson: String? = null,
         requireExistingDurableOperation: Boolean = false,
+        foregroundObserver: APITypeScriptShadowObserver? = null,
     ): ExportResult {
         val normalizedDates = dates.distinct().sorted()
         if (normalizedDates.isEmpty()) {
@@ -398,7 +424,10 @@ class APIEndpointExportRunner private constructor(
             rethrowCancellationOrFatal(error)
             return preparationFailure(normalizedDates)
         }
-        val prepared = prepare(request) ?: return preparationFailure(normalizedDates)
+        val observer = foregroundObserver?.takeIf { QualifiedForegroundApiTypeScriptShadow.admits(request) }
+            ?: typeScriptShadowObserver
+        val prepared = prepare(request, retainForObserver = observer != null)
+            ?: return preparationFailure(normalizedDates)
         val validated = try {
             validatePreparedPlan(prepared, request)
         } catch (error: Throwable) {
@@ -406,7 +435,7 @@ class APIEndpointExportRunner private constructor(
             return preparationFailure(normalizedDates)
         }
 
-        observePreparedPlanSafely(request, prepared)
+        observePreparedPlanSafely(request, prepared, observer)
         if (durableOperationId != null) {
             val store = operationStore ?: return preparationFailure(normalizedDates)
             val durable = try {
@@ -697,8 +726,12 @@ class APIEndpointExportRunner private constructor(
         )
     }
 
-    private suspend fun observePreparedPlanSafely(request: FrozenAPIExportRequest, prepared: PreparedAPIPlan) {
-        val observer = typeScriptShadowObserver ?: return
+    private suspend fun observePreparedPlanSafely(
+        request: FrozenAPIExportRequest,
+        prepared: PreparedAPIPlan,
+        observer: APITypeScriptShadowObserver? = typeScriptShadowObserver,
+    ) {
+        if (observer == null) return
         val incumbent = prepared.observerPlan ?: return
         coroutineContext.ensureActive()
         try {
@@ -711,7 +744,10 @@ class APIEndpointExportRunner private constructor(
         coroutineContext.ensureActive()
     }
 
-    private suspend fun prepare(request: FrozenAPIExportRequest): PreparedAPIPlan? {
+    private suspend fun prepare(
+        request: FrozenAPIExportRequest,
+        retainForObserver: Boolean = typeScriptShadowObserver != null,
+    ): PreparedAPIPlan? {
         if (request.mode == ExportEngineMode.legacy) {
             val payload = try {
                 envelopeBuilder.build(
@@ -768,7 +804,7 @@ class APIEndpointExportRunner private constructor(
                 return PreparedAPIPlan.fromArtifactPlan(
                     ExportEngineMode.shadow,
                     checkNotNull(nativePlan) { "shadow native API plan was not captured" },
-                    retainForObserver = typeScriptShadowObserver != null,
+                    retainForObserver = retainForObserver,
                 )
             }
             // Rust authority fails closed before any HTTP side effect. There is no legacy fallback.
@@ -778,7 +814,7 @@ class APIEndpointExportRunner private constructor(
         return when (request.mode) {
             ExportEngineMode.legacy -> null
             ExportEngineMode.rust -> PreparedAPIPlan.fromArtifactPlan(
-                request.mode, rust.plan, retainForObserver = typeScriptShadowObserver != null,
+                request.mode, rust.plan, retainForObserver = retainForObserver,
             )
             ExportEngineMode.shadow -> {
                 val shadowNativePlan = checkNotNull(nativePlan) {
@@ -793,7 +829,7 @@ class APIEndpointExportRunner private constructor(
                     ),
                 )
                 PreparedAPIPlan.fromArtifactPlan(
-                    request.mode, shadowNativePlan, retainForObserver = typeScriptShadowObserver != null,
+                    request.mode, shadowNativePlan, retainForObserver = retainForObserver,
                 )
             }
         }
@@ -1283,31 +1319,6 @@ class APIEndpointExportRunner private constructor(
         private const val DEFAULT_NON_LEGACY_UPLOAD_ATTEMPTS = 2
     }
 }
-
-internal fun ExportSettings.frozenForAPIAction(): ExportSettings = copy(
-    exportFormats = Collections.unmodifiableSet(exportFormats.toSet()),
-    metricSelection = MetricSelectionState(
-        Collections.unmodifiableSet(metricSelection.enabledMetrics.toSet()),
-    ),
-    individualTracking = individualTracking.copy(
-        enabledMetrics = Collections.unmodifiableSet(individualTracking.enabledMetrics.toSet()),
-        metricConfigs = Collections.unmodifiableMap(individualTracking.metricConfigs.toMap()),
-    ),
-    formatCustomization = formatCustomization.copy(
-        frontmatterConfig = formatCustomization.frontmatterConfig.copy(
-            fields = Collections.unmodifiableList(
-                formatCustomization.frontmatterConfig.fields.map { it.copy() },
-            ),
-            customFields = Collections.unmodifiableMap(
-                formatCustomization.frontmatterConfig.customFields.toMap(),
-            ),
-            placeholderFields = Collections.unmodifiableList(
-                formatCustomization.frontmatterConfig.placeholderFields.toList(),
-            ),
-        ),
-        markdownTemplate = formatCustomization.markdownTemplate.copy(),
-    ),
-)
 
 private fun APIExportRequestConfiguration.frozenCopy(): APIExportRequestConfiguration = copy(
     requestHeaders = Collections.unmodifiableList(requestHeaders.map(APIExportRequestHeader::copy)),

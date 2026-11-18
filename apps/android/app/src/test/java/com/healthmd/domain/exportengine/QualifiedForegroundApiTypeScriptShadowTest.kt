@@ -1,0 +1,289 @@
+package com.healthmd.domain.exportengine
+
+import com.healthmd.core.HealthMdCoreService
+import com.healthmd.data.export.APIEndpointExportRunner
+import com.healthmd.data.export.APIExportClient
+import com.healthmd.data.export.APIExportCredentialStore
+import com.healthmd.data.export.APIExportEnvelopeBuilder
+import com.healthmd.data.export.APIExportRequestConfiguration
+import com.healthmd.data.export.APIExportRequestHeader
+import com.healthmd.data.export.JsonExporter
+import com.healthmd.data.export.apiExportCaptureSource
+import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.ExportDetailSelection
+import com.healthmd.domain.model.ExportResult
+import com.healthmd.domain.model.ExportTarget
+import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.SleepDayAttributionOverride
+import com.healthmd.domain.repository.HealthRepository
+import com.healthmd.rawexport.withInteractiveRouteConsent
+import com.healthmd.testing.FakeExportEntitlements
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import java.net.InetAddress
+import java.net.Proxy
+import java.nio.file.Files
+import java.nio.file.Path
+import java.time.ZoneId
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.Dns
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+
+class QualifiedForegroundApiTypeScriptShadowTest {
+    @Test fun onlyAnExplicitApiShadowDebugBuildConstructsAnObserver() {
+        assertTrue(QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild(true, "debug", "shadow"))
+        assertFalse(QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild(false, "debug", "shadow"))
+        assertFalse(QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild(true, "e2e", "shadow"))
+        for (mode in listOf("legacy", "rust", "")) {
+            val enabled = QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild(true, "debug", mode)
+            assertNull(QualifiedForegroundApiTypeScriptShadow.observer(enabled, { error("Disabled host was created") }))
+        }
+    }
+
+    @Test fun manualApiShadowKeepsBothNativePostsExactWithAnUnlabeledCapture(): Unit = runBlocking {
+        requireOwningGate()
+        val baseline = upload(Journey.DISABLED, statuses = listOf(503, 202))
+        val shadow = upload(Journey.QUALIFIED, statuses = listOf(503, 202))
+        assertEquals(baseline, shadow)
+    }
+
+    @Test fun absentManualConsentAndDuplicateDatesKeepTheIncumbentOnly(): Unit = runBlocking {
+        requireOwningGate()
+        val baseline = upload(Journey.DISABLED, statuses = listOf(202))
+        for (journey in listOf(Journey.GENERIC, Journey.NO_CONSENT, Journey.DUPLICATE)) {
+            assertEquals(baseline, upload(journey, statuses = listOf(202)))
+        }
+    }
+
+    private enum class Journey { DISABLED, QUALIFIED, GENERIC, NO_CONSENT, DUPLICATE }
+
+    private data class OwnerOutcome(
+        val result: ExportResult,
+        val progress: List<Triple<Int, Int, String>>,
+    )
+
+    private fun requireOwningGate() {
+        assumeTrue("Run in the explicit synthetic API foreground test lane",
+            System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_API") == "1")
+        assertTrue(QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild())
+        val library = requireNotNull(System.getenv("HEALTHMD_HOST_CORE_LIBRARY"))
+        assertTrue(Files.isRegularFile(Path.of(library)))
+        assertEquals(library, System.getProperty("uniffi.component.healthmd_core_uniffi.libraryOverride"))
+        assertEquals(ExportEngineMode.shadow, ProfileScopedAPIExportEnginePolicyResolver().resolve().mode)
+    }
+
+    private suspend fun upload(journey: Journey, statuses: List<Int>): OwnerOutcome {
+        val fixture = ApiShadowFixture.cases().single {
+            it.captured.id == "steps-only" &&
+                it.text("max_encoded_bytes") == FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_BYTES.toString()
+        }
+        val fixed = fixture.request()
+        val data = fixed.records.single()
+        val day = data.date
+        // This is the ordinary historical context shape produced by HealthRepositoryImpl.
+        val captureContext = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        assertNull(captureContext.exportProfileID)
+        val loopback = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
+        val events = CopyOnWriteArrayList<String>()
+        val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+        MockWebServer().use { server ->
+            server.start(loopback, 0)
+            val endpoint = "http://127.0.0.1:${server.port}/synthetic-api"
+            statuses.forEach { server.enqueue(MockResponse().setResponseCode(it)) }
+            val client = OkHttpClient.Builder()
+                .proxy(Proxy.NO_PROXY)
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .retryOnConnectionFailure(false)
+                .dns(object : Dns {
+                    override fun lookup(hostname: String): List<InetAddress> {
+                        check(hostname == "127.0.0.1")
+                        return listOf(loopback)
+                    }
+                })
+                .callTimeout(10, TimeUnit.SECONDS)
+                .addInterceptor { chain ->
+                    val request = chain.request()
+                    check(request.url.toString() == endpoint)
+                    events += "post"
+                    chain.proceed(request)
+                }.build()
+            try {
+                val core = HealthMdCoreService()
+                val health = mockk<HealthRepository>()
+                every { health.isBeforeFirstUnlock() } returns false
+                coEvery { health.resolveCaptureContext(captureContext.zoneId, SleepDayAttributionOverride.StoredPreference) } coAnswers {
+                    events += "context"
+                    captureContext
+                }
+                coEvery {
+                    health.fetchHealthDataRange(listOf(day), any(), false, captureContext.zoneId, false,
+                        captureContext.explicitSleepDayAttributionOverride, ExportDetailSelection())
+                } coAnswers {
+                    events += "capture"
+                    listOf(data)
+                }
+                val auth = "Bearer synthetic-foreground-token"
+                val header = APIExportRequestHeader("X-Synthetic-Owner", "synthetic-owner-header")
+                val fingerprint = "a".repeat(64)
+                val gateway = "https://synthetic.invalid/private-gateway"
+                val configuration = APIExportRequestConfiguration(endpoint, auth, listOf(header), fingerprint)
+                val credentials = mockk<APIExportCredentialStore>()
+                coEvery { credentials.requestConfiguration(endpoint) } coAnswers {
+                    events += "credentials"
+                    configuration
+                }
+                val input = fixture.captured.settings()
+                val settings = input.copy(
+                    dataTypes = input.dataTypes.copy(workouts = false),
+                    exportTarget = ExportTarget.API_ENDPOINT,
+                    apiEndpointUrl = endpoint,
+                    agentDataGatewayUrl = gateway,
+                    executionSleepCaptureAuthorityIsFrozen = false,
+                    executionSleepCaptureContext = null,
+                )
+                val evidence = mutableListOf<TypeScriptApiShadowEvidence>()
+                val nativeRequests = mutableListOf<FrozenAPIExportRequest>()
+                val rustRequests = mutableListOf<FrozenAPIExportRequest>()
+                val candidateRequests = mutableListOf<FrozenAPIExportRequest>()
+                val nativePlans = mutableListOf<ExportArtifactPlan>()
+                val rustPlans = mutableListOf<ExportArtifactPlan>()
+                val candidatePlans = mutableListOf<ExportArtifactPlan>()
+                val requestsBeforeCandidate = mutableListOf<Int>()
+                val observer = QualifiedForegroundApiTypeScriptShadow.observer(
+                    enabled = journey != Journey.DISABLED && QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild(),
+                    candidate = {
+                        val planner = NativeTypeScriptApiShadowPlanner(
+                            TypeScriptApiShadowRegistryProvider { request ->
+                                core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
+                            },
+                            TypeScriptDailyShadowHostFactory { TypeScriptDailyShadowProcessHost().also(hosts::add) },
+                        )
+                        APITypeScriptCandidatePlanner { request ->
+                            events += "candidate"
+                            candidateRequests += request
+                            requestsBeforeCandidate += server.requestCount
+                            planner.plan(request).also { candidatePlans += it }
+                        }
+                    }, evidence = TypeScriptApiShadowEvidenceSink { evidence += it },
+                )
+                val envelope = APIExportEnvelopeBuilder(JsonExporter())
+                val nativeBuilder = ProductionAPIExportNativePlanBuilder(envelope)
+                val rustBuilder = HealthMdRustAPIExportPlanner(coreService = core)
+                val runner = APIEndpointExportRunner(
+                    captureSource = apiExportCaptureSource(health),
+                    envelopeBuilder = envelope,
+                    uploader = APIExportClient(client, FakeExportEntitlements()),
+                    credentialStore = credentials,
+                    policyResolver = ProfileScopedAPIExportEnginePolicyResolver(),
+                    nativePlanner = APIExportNativePlanBuilder { request ->
+                        events += "kotlin"
+                        nativeRequests += request
+                        nativeBuilder.plan(request).also { nativePlans += it }
+                    },
+                    rustPlanner = APIExportRustPlanner { request ->
+                        events += "rust"
+                        rustRequests += request
+                        rustBuilder.plan(request).also { rustPlans += it.plan }
+                    },
+                    idSource = APIExportIdSource { fixed.ids },
+                    clock = { fixed.exportedAt },
+                    zoneIdProvider = { captureContext.zoneId },
+                    foregroundTypeScriptShadowObserver = observer,
+                )
+                val progress = mutableListOf<Triple<Int, Int, String>>()
+                val onProgress: (Int, Int, String) -> Unit = { index, total, date -> progress += Triple(index, total, date) }
+                val result = when (journey) {
+                    Journey.GENERIC -> withInteractiveRouteConsent { runner.exportDates(listOf(day), settings, onProgress) }
+                    Journey.NO_CONSENT -> runner.exportForegroundDates(listOf(day), settings, onProgress)
+                    Journey.DUPLICATE -> withInteractiveRouteConsent {
+                        runner.exportForegroundDates(listOf(day, day), settings, onProgress)
+                    }
+                    else -> withInteractiveRouteConsent { runner.exportForegroundDates(listOf(day), settings, onProgress) }
+                }
+
+                assertTrue(result.isFullSuccess)
+                assertEquals(ExportTarget.API_ENDPOINT, result.target)
+                assertEquals(202, result.httpStatusCode)
+                assertEquals(listOf(Triple(1, 1, day.toString())), progress)
+                coVerify(exactly = 1) { credentials.requestConfiguration(endpoint) }
+                val expected = fixture.variant.getValue("native_api_plan").jsonObject
+                val native = nativeRequests.single()
+                assertSame(native, rustRequests.single())
+                assertEquals(captureContext, native.captureContext)
+                assertEquals(7, native.maxDaysPerBatch)
+                assertEquals(8_388_608uL, native.maxEncodedBytes)
+                ApiShadowFixture.assertPlan(expected, nativePlans.single())
+                ApiShadowFixture.assertPlan(expected, rustPlans.single())
+                val item = nativePlans.single().items.single()
+                val compareEvents = if (journey == Journey.QUALIFIED) listOf("candidate") else emptyList()
+                assertEquals(listOf("credentials", "context", "capture", "kotlin", "rust") +
+                    compareEvents + List(statuses.size) { "post" }, events.toList())
+                assertEquals(statuses.size, server.requestCount)
+                repeat(statuses.size) {
+                    val post = requireNotNull(server.takeRequest(1, TimeUnit.SECONDS))
+                    assertEquals("POST", post.method)
+                    assertEquals("/synthetic-api", post.path)
+                    assertEquals("application/json; charset=utf-8", post.getHeader("Content-Type"))
+                    assertEquals("application/json", post.getHeader("Accept"))
+                    assertEquals("Health.md Android API Export", post.getHeader("User-Agent"))
+                    assertEquals(auth, post.getHeader("Authorization"))
+                    assertEquals(header.value, post.getHeader(header.name))
+                    val bytes = post.body.readByteArray()
+                    assertArrayEquals(item.content, bytes)
+                    assertEquals(864, bytes.size)
+                    assertEquals(item.sha256, sha256Hex(bytes))
+                }
+
+                if (journey == Journey.QUALIFIED) {
+                    val candidate = candidateRequests.single()
+                    assertEquals(listOf(0), requestsBeforeCandidate)
+                    assertEquals(captureContext.copy(exportProfileID = native.profile.publicProfileId), candidate.captureContext)
+                    assertSame(native.records.single(), candidate.records.single())
+                    assertEquals(native.settings.copy(executionSleepCaptureContext = candidate.captureContext), candidate.settings)
+                    assertEquals("", candidate.settings.apiEndpointUrl)
+                    assertEquals("", candidate.settings.agentDataGatewayUrl)
+                    assertEquals(native.ids, candidate.ids)
+                    ApiShadowFixture.assertPlan(expected, candidatePlans.single())
+                    assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
+                    val host = hosts.single()
+                    assertEquals(1, host.closeCalls)
+                    assertEquals(0, host.cancelCalls)
+                    assertFalse(host.isProcessAlive)
+                    assertEquals(0L, host.diagnosticBytes)
+                    val transportInputs = host.uploads.map { TypeScriptDailyShadowTestSupport.strictUtf8(it.second) }
+                    for (sentinel in listOf(endpoint, auth, header.name, header.value, gateway, fingerprint)) {
+                        assertFalse(transportInputs.any { it.contains(sentinel) })
+                    }
+                    val render = host.uploads.single { it.first == "render_configuration" }.second
+                    val api = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(render))
+                        .jsonObject.getValue("api").jsonObject
+                    assertEquals(7, api.getValue("max_days_per_batch").jsonPrimitive.int)
+                    assertEquals(8_388_608, api.getValue("max_encoded_bytes").jsonPrimitive.int)
+                } else {
+                    assertTrue(candidateRequests.isEmpty())
+                    assertTrue(candidatePlans.isEmpty())
+                    assertTrue(hosts.isEmpty())
+                    assertTrue(evidence.isEmpty())
+                }
+                return OwnerOutcome(result, progress.toList())
+            } finally {
+                for (host in hosts) if (host.isProcessAlive) host.close()
+                client.connectionPool.evictAll()
+            }
+        }
+    }
+}

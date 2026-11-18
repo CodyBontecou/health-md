@@ -31,6 +31,7 @@ val fixtures = listOf(
     Triple("android-frozen-native-capture-v1.json", 40022, "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92"),
     Triple("android-frozen-iso-week-native-capture-v1.json", 9268, "41b3a3263a0bf2a747cd35d4c3011a9159cb940b3138b293cf9d8d836831c67d"),
     Triple("android-frozen-metadata-disabled-native-capture-v1.json", 9124, "c0a003b5bb43b252d22b308966e89d19944dad146ebc6a884693f47b96cc54f7"),
+    Triple("android-frozen-api-native-capture-v1.json", 138816, "421c6615663835913c19bd7c057bdfd96877632e787c563c92bf3b560de2657e"),
 )
 val fixtureAssets = layout.buildDirectory.dir("generated/synthetic-test-assets")
 val packageFixture = tasks.register("packageSyntheticPlannerFixture") {
