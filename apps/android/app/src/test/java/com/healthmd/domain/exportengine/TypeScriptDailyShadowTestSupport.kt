@@ -81,7 +81,7 @@ internal object TypeScriptDailyShadowTestSupport {
     fun nativePlanner() = ProductionDailyAggregateNativePlanBuilder(
         MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter())
 
-    fun assertPlan(expected: JsonObject, actual: ExportArtifactPlan) {
+    fun assertPlan(expected: JsonObject, actual: ExportArtifactPlan, artifactCount: Int = 4) {
         assertEquals(expected.string("schema"), actual.schema)
         assertEquals(expected.string("artifact_plan_version").toUInt(), actual.artifactPlanVersion)
         assertEquals(expected.string("request_id"), actual.requestId)
@@ -89,7 +89,7 @@ internal object TypeScriptDailyShadowTestSupport {
         assertEquals(AndroidExportProfile.android_frozen_v4, actual.profile)
         assertEquals(expected.string("total_byte_count").toULong(), actual.totalByteCount)
         val items = expected.getValue("items").jsonArray
-        assertEquals(4, items.size)
+        assertEquals(artifactCount, items.size)
         assertEquals(items.size, actual.items.size)
         items.zip(actual.items).forEach { (element, item) ->
             val original = element.jsonObject

@@ -549,3 +549,20 @@ test('frozen Android local summaries preserve the native UTC and Los Angeles cap
     await assertCapturedControlCase(createDailyShadowControl, item);
   }
 });
+
+test('historical Android JSON keeps the exact native summary and legacy step sample', async () => {
+  const raw = readFileSync(new URL('./fixtures/android-frozen-step-detail-native-capture-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(raw).digest('hex'), '8184ed6e9b5a4dafa9bfbbc0f5ff2acf23ddc4b90b10230d1e158b2bd94ecce1');
+  const { cases } = JSON.parse(raw);
+  assert.deepEqual(cases.map(item => item.id), ['steps-summary-control', 'steps-granular']);
+  for (const item of cases) {
+    assert.equal(item.all_incumbent_artifact_bytes_match, true);
+    const artifacts = JSON.parse(item.artifact_plan_utf8).items;
+    assert.equal(artifacts.length, 1);
+    const [artifact] = artifacts;
+    assert.equal(artifact.media_type, 'application/json');
+    const rendered = JSON.parse(Buffer.from(artifact.content_base64, 'base64'));
+    assert.equal('stepSamples' in rendered.activity, item.id === 'steps-granular');
+    await assertCapturedControlCase(createDailyShadowControl, item);
+  }
+});

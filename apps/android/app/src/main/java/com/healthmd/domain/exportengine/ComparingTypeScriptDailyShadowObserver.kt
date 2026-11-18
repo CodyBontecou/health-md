@@ -53,8 +53,8 @@ class ComparingTypeScriptDailyShadowObserver(
         return request.profile == AndroidExportProfile.android_frozen_v4 && request.suppliedPin == null &&
             context.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
             context.exportProfileID == request.profile.publicProfileId &&
-            !request.includeGranularData && !request.detail.any && !request.detail.sleepSessionList &&
-            !request.detail.analyticalExpansion && request.formats.isNotEmpty() && request.formats.size <= 4 &&
+            NativeTypeScriptDailyShadowPlanner.admitsLocalOverwriteDetail(request) &&
+            request.formats.isNotEmpty() && request.formats.size <= 4 &&
             request.formats.all { it in ADMITTED_FORMATS }
     }
 

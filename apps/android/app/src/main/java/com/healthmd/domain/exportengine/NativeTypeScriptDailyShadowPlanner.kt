@@ -2,10 +2,13 @@ package com.healthmd.domain.exportengine
 
 import android.content.Context
 import com.healthmd.core.CoreMetricRegistrySnapshot
+import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.HEALTHMD_CORE_REGISTRY_SHA256
 import com.healthmd.domain.model.MarkdownTemplateStyle
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.TimestampedSample
 import com.healthmd.domain.model.UnitPreference
 import com.healthmd.domain.render.HealthMdRenderInputAdapter
 import com.healthmd.domain.semantic.HealthMdSemanticInputAdapter
@@ -79,7 +82,7 @@ class NativeTypeScriptDailyShadowPlanner(
             if (operation != ShadowOperation.OVERWRITE && request.mode != ExportEngineMode.shadow) {
                 failure(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
             }
-            admit(request)
+            admit(request, operation)
             if (operation == ShadowOperation.WEIGHT_ENTRY) admitWeightEntry(request, entry)
             var client: TypeScriptDailyShadowHostClient? = null
             var completed = false
@@ -260,7 +263,7 @@ class NativeTypeScriptDailyShadowPlanner(
                 requestId = request.ids.requestId, formats = request.formats.map(::wireFormat), renderProfileRevision = 2u,
                 unitSystem = if (request.customization.unitPreference == UnitPreference.METRIC) "metric" else "imperial",
                 includeMetadata = request.includeMetadata, groupByCategory = request.groupByCategory,
-                includePlatformExtensions = false, includeGranularData = false, detail = request.detail,
+                includePlatformExtensions = false, includeGranularData = request.includeGranularData, detail = request.detail,
                 rawCaptureStatus = "not_requested", writeMode = configurationWriteMode,
                 useEmoji = markdown.useEmoji, sectionHeaderLevel = markdown.sectionHeaderLevel, bullet = markdown.bulletStyle.symbol,
                 includeSummary = markdown.includeSummary,
@@ -305,11 +308,35 @@ class NativeTypeScriptDailyShadowPlanner(
         private fun failure(reason: TypeScriptDailyShadowFailureReason): Nothing = throw TypeScriptDailyShadowException(reason)
         private fun invalid(): Nothing = failure(TypeScriptDailyShadowFailureReason.INVALID_RESPONSE)
         private fun invalidPlan(): Nothing = failure(TypeScriptDailyShadowFailureReason.INVALID_PLAN)
-        private fun admit(request: FrozenDailyAggregateExportRequest) {
+        internal fun admitsLocalOverwriteDetail(request: FrozenDailyAggregateExportRequest): Boolean =
+            isSummaryOnly(request) || admitsLegacyJsonStepDetail(request)
+
+        private fun isSummaryOnly(request: FrozenDailyAggregateExportRequest): Boolean =
+            !request.includeGranularData && !request.detail.any &&
+                !request.detail.sleepSessionList && !request.detail.analyticalExpansion
+
+        /** Closed to plain historical step samples and the versioned JSON presentation adapter. */
+        private fun admitsLegacyJsonStepDetail(request: FrozenDailyAggregateExportRequest): Boolean {
+            if (!request.includeGranularData || !request.detail.isUniformDetailed ||
+                request.detail.sleepSessionList || request.detail.analyticalExpansion ||
+                request.formats != listOf(ExportFormat.JSON) || request.captureContext?.zoneId?.id != "UTC" ||
+                !request.metricSelection.isEnabled("steps")) return false
+
+            val data = request.data
+            val steps = data.activity.steps ?: return false
+            val sample = data.activity.stepSamples.singleOrNull() ?: return false
+            if (steps < 0 || sample.value < 0 || sample.value != sample.value.toInt().toDouble() ||
+                sample.time.toLocalDate() != data.date || sample != TimestampedSample(sample.time, sample.value)) return false
+            return data == HealthData(data.date, activity = ActivityData(steps = steps, stepSamples = listOf(sample)))
+        }
+
+        private fun admit(request: FrozenDailyAggregateExportRequest, operation: ShadowOperation) {
             val context = request.captureContext
+            val supportedDetail = if (operation == ShadowOperation.OVERWRITE) admitsLocalOverwriteDetail(request)
+                else isSummaryOnly(request)
             if (request.profile != AndroidExportProfile.android_frozen_v4 || request.suppliedPin != null || context == null ||
                 context.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || context.exportProfileID != request.profile.publicProfileId ||
-                request.includeGranularData || request.detail.any || request.detail.sleepSessionList || request.detail.analyticalExpansion ||
+                !supportedDetail ||
                 request.formats.isEmpty() || request.formats != request.formats.distinct().sortedBy(ExportFormat::ordinal)) {
                 failure(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
             }
