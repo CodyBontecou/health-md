@@ -454,3 +454,26 @@ val packageGroupedDetailRuntimeFixture = tasks.register("packageGroupedDetailRun
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(packageGroupedDetailRuntimeFixture)
 }
+
+// Frozen-v4 rich detail stays in the synthetic test APK; never packaged as a production asset.
+val richDetailFixture = typescriptPackage.file("tests/fixtures/android-frozen-rich-detail-native-capture-v1.json")
+val richDetailTestAssets = layout.buildDirectory.dir("generated/rich-detail-runtime-test-assets")
+android.sourceSets.getByName("androidTest").assets.srcDir(richDetailTestAssets)
+val packageRichDetailRuntimeFixture = tasks.register("packageRichDetailRuntimeFixture") {
+    inputs.file(richDetailFixture)
+    outputs.dir(richDetailTestAssets)
+    doLast {
+        val bytes = richDetailFixture.asFile.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        check(bytes.size == 194728 && digest == "9eb66f60df9826c594ae2db2565abd920366a66c81226af9086b27f8501560d1") {
+            "Immutable native frozen-v4 rich detail fixture changed"
+        }
+        val destination = richDetailTestAssets.get().file("android-frozen-rich-detail-native-capture-v1.json").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(bytes)
+    }
+}
+tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
+    dependsOn(packageRichDetailRuntimeFixture)
+}
