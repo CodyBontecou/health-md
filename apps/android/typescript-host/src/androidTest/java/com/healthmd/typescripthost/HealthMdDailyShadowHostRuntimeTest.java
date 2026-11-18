@@ -948,13 +948,58 @@ public final class HealthMdDailyShadowHostRuntimeTest {
         }
     }
 
+    /** Historical Berlin API-v1 DST summary and sleep-detail frames through the native Hermes host. */
+    @Test public void packagedHermesBerlinApiPreservesFrozenSleepTimestamps() throws Exception {
+        isolatedContext();
+        Context testContext = InstrumentationRegistry.getInstrumentation().getContext();
+        byte[] fixture;
+        try (InputStream input = testContext.getAssets().open("android-frozen-berlin-api-native-capture-v1.json");
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[8192]; int count;
+            while ((count = input.read(chunk)) != -1) {
+                assertTrue("bounded Berlin API fixture", output.size() + count <= 65536);
+                output.write(chunk, 0, count);
+            }
+            fixture = output.toByteArray();
+        }
+        assertEquals(58663, fixture.length);
+        assertEquals("f65f4e8f65b3b30d3c71174730102c4e42504de527fde04d5a6847611579c4a0", sha256(fixture));
+        JSONObject corpus = new JSONObject(new String(fixture, StandardCharsets.UTF_8));
+        assertEquals("healthmd.migration_android_frozen_api_berlin_capture", corpus.getString("schema"));
+        assertEquals(1, corpus.getInt("schema_version"));
+        JSONArray cases = corpus.getJSONArray("cases");
+        assertEquals(2, cases.length());
+        String[] ids = {"berlin-sleep-summary", "berlin-sleep-detail"};
+        for (int i = 0; i < ids.length; i++) {
+            JSONObject scenario = cases.getJSONObject(i);
+            assertEquals(ids[i], scenario.getString("id"));
+            assertEquals(1, scenario.getInt("capture_count"));
+            JSONObject configuration = new JSONObject(scenario.getString("render_configuration_utf8"));
+            assertEquals("Europe/Berlin", configuration.getString("calendar_time_zone"));
+            JSONObject plan = new JSONObject(scenario.getString("artifact_plan_utf8"));
+            JSONArray items = plan.getJSONArray("items");
+            assertEquals(2, items.length());
+            assertEquals("overwrite", items.getJSONObject(0).getString("write_mode"));
+            JSONObject apiItem = items.getJSONObject(1);
+            assertEquals("api_post", apiItem.getString("write_mode"));
+            JSONArray nativeItems = scenario.getJSONObject("native_api_plan").getJSONArray("items");
+            assertEquals(1, nativeItems.length());
+            for (String key : new String[] {"artifact_id", "relative_path", "media_type", "write_mode",
+                    "byte_count", "sha256", "content_base64"}) {
+                assertEquals(nativeItems.getJSONObject(0).getString(key), apiItem.getString(key));
+            }
+            assertApiScenario(scenario, "render_configuration_utf8", "render_batches_utf8",
+                    "artifact_plan_utf8", 2, "api.berlin.sleep");
+        }
+    }
+
     /** Uses this isolated session's own semantic output and compares every bounded artifact byte. */
     private static void assertApiScenario(JSONObject input, String configurationKey, String batchesKey,
             String planKey, int expectedCount, String inputClass) throws Exception {
         assertTrue("fixed provenance class", inputClass.equals("original.default_false")
                 || inputClass.equals("candidate.native_api_units.v1") || inputClass.equals("derived.combined_five")
                 || inputClass.equals("failure.no_health_data") || inputClass.equals("mixed.adjacent_no_health_data")
-                || inputClass.equals("two_success.native_api_units.v1"));
+                || inputClass.equals("two_success.native_api_units.v1") || inputClass.equals("api.berlin.sleep"));
         assertPlanScenario(input, configurationKey, batchesKey, planKey, expectedCount, inputClass,
                 "android_frozen_v4_api_v1_shadow");
     }

@@ -141,24 +141,31 @@ tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
 }
 
 // Separately selectable API probe. Packaging does not authorize running the expanded corpus.
-val apiShadowFixture = rootProject.layout.projectDirectory.file(
-    "../../packages/healthmd-typescript/tests/fixtures/android-frozen-api-native-capture-v1.json",
+val apiShadowFixtureDirectory = typescriptPackage.dir("tests/fixtures")
+val apiShadowFixtures = listOf(
+    Triple(apiShadowFixtureDirectory.file("android-frozen-api-native-capture-v1.json"),
+        138816, "421c6615663835913c19bd7c057bdfd96877632e787c563c92bf3b560de2657e"),
+    Triple(apiShadowFixtureDirectory.file("android-frozen-berlin-api-native-capture-v1.json"),
+        58663, "f65f4e8f65b3b30d3c71174730102c4e42504de527fde04d5a6847611579c4a0"),
 )
 val apiShadowTestAssets = layout.buildDirectory.dir("generated/api-shadow-runtime-test-assets")
 android.sourceSets.getByName("androidTest").assets.srcDir(apiShadowTestAssets)
 val packageApiShadowRuntimeFixture = tasks.register("packageApiShadowRuntimeFixture") {
-    inputs.file(apiShadowFixture)
+    inputs.files(apiShadowFixtures.map { it.first })
     outputs.dir(apiShadowTestAssets)
     doLast {
-        val bytes = apiShadowFixture.asFile.readBytes()
-        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
-            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
-        check(bytes.size == 138816 && digest == "421c6615663835913c19bd7c057bdfd96877632e787c563c92bf3b560de2657e") {
-            "Immutable native API capture fixture changed"
+        for ((fixture, byteCount, expectedDigest) in apiShadowFixtures) {
+            val source = fixture.asFile
+            val bytes = source.readBytes()
+            val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+                .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+            check(bytes.size == byteCount && digest == expectedDigest) {
+                "Immutable native API capture fixture changed: ${source.name}"
+            }
+            val destination = apiShadowTestAssets.get().file(source.name).asFile
+            destination.parentFile.mkdirs()
+            destination.writeBytes(bytes)
         }
-        val destination = apiShadowTestAssets.get().file("android-frozen-api-native-capture-v1.json").asFile
-        destination.parentFile.mkdirs()
-        destination.writeBytes(bytes)
     }
 }
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
