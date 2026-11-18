@@ -11,10 +11,12 @@ import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.rawexport.withInteractiveRouteConsent
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Base64
 import kotlinx.coroutines.runBlocking
@@ -180,14 +182,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         }
     }
     @Test fun qualifiedForegroundFourFormatsKeepExactOwnedOverwritesWithBothMetadataSettings(): Unit = runBlocking {
-        assumeTrue("Explicit synthetic four-format writer characterization only",
-            System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_FOUR_FORMAT") == "1")
-        assertTrue("Run with the explicit debug frozen-v4 shadow build",
-            QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
-        val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
-        require(library != null && Files.isRegularFile(Path.of(library))) { "Pinned host core library required" }
-        System.setProperty("uniffi.component.healthmd_core_uniffi.libraryOverride", library)
-        val root = TypeScriptDailyShadowTestSupport.root()
+        val root = qualifiedFourFormatRoot()
         val default = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-only" }
         val metadataFixture = root.resolve(
             "packages/healthmd-typescript/tests/fixtures/android-frozen-metadata-disabled-native-capture-v1.json")
@@ -210,7 +205,39 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         }
     }
 
+    @Test fun twoDayForegroundNoDataKeepsIncumbentWritesAndSkipsCandidate(): Unit = runBlocking {
+        val root = qualifiedFourFormatRoot()
+        val sample = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-only" }
+        val emptyDay = sample.data().date.plusDays(1)
+        assertEquals(LocalDate.of(2026, 3, 16), emptyDay)
+        val core = HealthMdCoreService()
+
+        val singleDay = fourFormatWriterCase(root, core, sample, FourFormatWriterMode.FOREGROUND)
+        val incumbent = fourFormatWriterCase(root, core, sample, FourFormatWriterMode.INCUMBENT, emptyDay)
+        val observed = fourFormatWriterCase(root, core, sample, FourFormatWriterMode.FOREGROUND, emptyDay)
+        assertEquals(singleDay, incumbent)
+        assertEquals(incumbent, observed)
+    }
+
+    private fun qualifiedFourFormatRoot(): Path {
+        assumeTrue("Explicit synthetic four-format writer characterization only",
+            System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_FOUR_FORMAT") == "1")
+        assertTrue("Run with the explicit debug frozen-v4 shadow build",
+            QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
+        val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
+        require(library != null && Files.isRegularFile(Path.of(library))) { "Pinned host core library required" }
+        System.setProperty("uniffi.component.healthmd_core_uniffi.libraryOverride", library)
+        return TypeScriptDailyShadowTestSupport.root()
+    }
+
     private enum class FourFormatWriterMode { INCUMBENT, FOREGROUND, UNMARKED }
+
+    private data class FourFormatWriterProgress(
+        val current: Int,
+        val total: Int,
+        val date: String,
+        val alreadyWrittenIds: List<String>,
+    )
 
     private data class ForegroundWriteCheckpoint(
         val outputModes: List<String>,
@@ -223,8 +250,10 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         core: HealthMdCoreService,
         sample: TypeScriptDailyShadowCapturedCase,
         mode: FourFormatWriterMode,
+        emptyFollowingDay: LocalDate? = null,
     ): List<String> {
         val data = sample.data()
+        val dates = listOfNotNull(data.date, emptyFollowingDay)
         val expected = sample.plan()
         val items = expected.getValue("items").jsonArray.map { it.jsonObject }
         val paths = items.map { it.text("relative_path") }
@@ -259,6 +288,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             }
             var captures = 0
             var registryCalls = 0
+            var candidateCreations = 0
             val nativeCaptures = mutableListOf<AndroidCaptureContext?>()
             val rustCaptures = mutableListOf<AndroidCaptureContext?>()
             val nativePlans = mutableListOf<ExportArtifactPlan>()
@@ -272,11 +302,11 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             coEvery { health.resolveCaptureContext(any(), any()) } returns freshCapture
             coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
                 captures++
-                assertEquals(listOf(data.date), arg<List<java.time.LocalDate>>(0))
+                assertEquals(dates, arg<List<LocalDate>>(0))
                 assertFalse(arg<Boolean>(2))
                 assertEquals("UTC", arg<ZoneId>(3).id)
                 assertFalse(arg<ExportDetailSelection>(6).any)
-                listOf(data)
+                listOfNotNull(data, emptyFollowingDay?.let { HealthData(it) })
             }
             val preferences = mockk<SettingsRepository>()
             coEvery { preferences.getExportFolderUri() } returns ForegroundOwnedDocumentsProvider.TREE_URI
@@ -293,6 +323,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             val observer = QualifiedForegroundTypeScriptShadow.observer(
                 enabled = mode != FourFormatWriterMode.INCUMBENT && QualifiedForegroundTypeScriptShadow.isQualifiedBuild(),
                 candidate = {
+                    candidateCreations++
                     DailyAggregateTypeScriptCandidatePlanner { request ->
                         checkpoints += ForegroundWriteCheckpoint(provider.outputModes.toList(),
                             provider.outputBytesByPath(), provider.sentinelBytes())
@@ -323,16 +354,32 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                     }
                 })
             val orchestrator = ExportOrchestrator(health, repository)
-            val dates = listOf(data.date)
-            val result = if (mode == FourFormatWriterMode.UNMARKED) orchestrator.exportDates(dates, settings)
-                else withInteractiveRouteConsent { orchestrator.exportDates(dates, settings) }
+            val progress = mutableListOf<FourFormatWriterProgress>()
+            val onProgress: (Int, Int, String) -> Unit = { current, total, date ->
+                progress += FourFormatWriterProgress(current, total, date, provider.outputDocumentIds.toList())
+            }
+            val result = if (mode == FourFormatWriterMode.UNMARKED) orchestrator.exportDates(dates, settings, onProgress)
+                else withInteractiveRouteConsent { orchestrator.exportDates(dates, settings, onProgress) }
 
-            assertTrue(result.isFullSuccess)
+            assertEquals(emptyFollowingDay == null, result.isFullSuccess)
+            assertEquals(emptyFollowingDay != null, result.isPartialSuccess)
             assertEquals(1, result.successCount)
-            assertEquals(1, result.totalCount)
+            assertEquals(dates.size, result.totalCount)
+            assertEquals(ExportTarget.DEVICE_FOLDER, result.target)
+            assertEquals(listOfNotNull(emptyFollowingDay?.let { FailedDateDetail(it, ExportFailureReason.NO_HEALTH_DATA) }),
+                result.failedDateDetails)
             assertFalse(result.wasCancelled)
-            assertTrue(result.failedDateDetails.isEmpty())
+            assertTrue(result.remainingDates.isEmpty())
+            assertFalse(result.usesDurableFolderJournal)
             assertEquals(1, captures)
+            coVerify(exactly = 1) { health.resolveCaptureContext(any(), any()) }
+            coVerify(exactly = 0) { health.fetchHealthData(any()) }
+            coVerify(exactly = 1) { preferences.getExportFolderUri() }
+            val orderedOutputIds = paths.map { beforeIds.getValue(it) }
+            assertEquals(dates.mapIndexed { index, date ->
+                FourFormatWriterProgress(index + 1, dates.size, date.toString(),
+                    if (index == 0) emptyList() else orderedOutputIds)
+            }, progress)
             assertEquals(freshCapture, nativeCaptures.single())
             assertEquals(freshCapture, rustCaptures.single())
             TypeScriptDailyShadowTestSupport.assertPlan(expected, nativePlans.single())
@@ -341,7 +388,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
 
             val afterBytes = provider.outputBytesByPath()
             assertEquals(beforeIds, provider.outputIdsByPath())
-            assertEquals(paths.map { beforeIds.getValue(it) }, provider.outputDocumentIds)
+            assertEquals(orderedOutputIds, provider.outputDocumentIds)
             assertEquals(List(4) { "wt" }, provider.outputModes)
             for (item in items) {
                 val actual = afterBytes.getValue(item.text("relative_path"))
@@ -350,7 +397,8 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                 assertEquals(item.text("sha256"), sha256Hex(actual))
             }
             assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, provider.sentinelBytes())
-            if (mode == FourFormatWriterMode.FOREGROUND) {
+            if (mode == FourFormatWriterMode.FOREGROUND && emptyFollowingDay == null) {
+                assertEquals(1, candidateCreations)
                 val request = candidateRequests.single()
                 assertEquals(data, request.data)
                 assertEquals(sample.ids(), request.ids)
@@ -373,6 +421,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                 assertFalse(host.isProcessAlive)
                 assertEquals(0L, host.diagnosticBytes)
             } else {
+                assertEquals(0, candidateCreations)
                 assertTrue(candidateRequests.isEmpty())
                 assertTrue(candidatePlans.isEmpty())
                 assertTrue(checkpoints.isEmpty())
