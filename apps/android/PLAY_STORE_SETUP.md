@@ -27,14 +27,13 @@ Canonical metadata lives under `play-console/`. `play-console/locales.json` dete
 
 In-app product prices are managed in Play Console, not in this repository — the
 release service accounts intentionally hold no pricing permission. The
-`health_md_premium_lifetime` one-time price is USD 19.99. It intentionally
-differs from the iOS individual lifetime unlock (USD 49.99 as of the Apple cutover
-observed November 3, 2026) until the subscription-containing Android app is in
-production and the owner approves the Play cutover; see the
+`health_md_premium_lifetime` one-time price is USD 49.99 (since November 18,
+2026), matching the iOS individual lifetime unlock, with regional prices matching
+Apple's purchasing-power schedule; see the
 [paid-access rollout](../apple/docs/experiments/subscription-pricing-rollout.md).
-To change it, update the Play listing manually in Play Console under Monetize → Products → In-app
-products, and update the documented price in
-`app/src/play/java/com/healthmd/data/billing/BillingRepositoryImpl.kt`.
+To change it, update the Play listing manually in Play Console under Monetize → Products → One-time
+products, then record the readback in the paid-access rollout. The app shows
+Play's localized price at runtime; no price is hardcoded in source.
 
 Completed 2026-09-17: `health_md_premium_lifetime` raised from USD 9.99 to
 USD 19.99 in Play Console, matching the iOS individual lifetime price at the time.

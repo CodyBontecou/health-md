@@ -29,7 +29,7 @@ The authored listing is under `play-console/listing/<locale>/`. Locale review st
 - Treat every locale marked `draft` as awaiting native-speaker review.
 - Keep the English title exactly `Health.md – Health Data Export`.
 - Preserve the FHIR category list, privacy disclosures, permission explanation, and medical disclaimer in each full description.
-- The offer is 10 free manual exports followed by a one-time lifetime unlock; there is no subscription.
+- The offer is one free export, then a seven-day free trial with Weekly or Yearly subscriptions, or a one-time Lifetime purchase.
 
 Prepare and validate canonical files locally before comparing them with Console:
 
@@ -56,13 +56,12 @@ Wear OS publication is deferred. Do not add Wear screenshots or run a Wear scree
 
 Inspect and report; do not save:
 
-- App price: Free with an in-app purchase
-- Product ID: `health_md_premium_lifetime`
-- Type: One-time product, not a subscription
-- Name: `Unlock Health.md`
-- Description: `Unlimited exports and automated scheduling — one-time payment, no subscription.`
+- App price: Free with in-app purchases
+- One-time product `health_md_premium_lifetime` (purchase option `health-md-premium-lifetime`), US $49.99 with Apple-matched regional prices
+- Subscription `health_md_premium_weekly`, base plan `weekly`, US $0.99, offer `trial-7d`
+- Subscription `health_md_premium_yearly`, base plan `yearly`, US $29.99, offer `trial-7d`, plus the in-app retention offer `switch-yearly-1y`
 
-Report current regional pricing instead of assuming an old USD amount.
+Report current names, descriptions and regional pricing instead of assuming them. The [paid-access rollout](../apple/docs/experiments/subscription-pricing-rollout.md) and [Play billing guide](GOOGLE_PLAY_BILLING_SETUP.md) record the intended state.
 
 ### Content rating
 
@@ -108,7 +107,7 @@ The only supported AAB upload is `.github/workflows/android-release.yml`, which 
 
 1. Inspect Store presence → Main store listing.
 2. Inspect Store presence → Store settings.
-3. Inspect Monetize → In-app products.
+3. Inspect Monetize → Products → One-time products and Subscriptions.
 4. Inspect Policy → App content.
 5. Inspect Release → Testing and production state without opening or committing an edit.
 
