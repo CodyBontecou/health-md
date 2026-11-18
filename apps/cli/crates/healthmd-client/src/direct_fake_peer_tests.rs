@@ -2364,6 +2364,196 @@ async fn send_android_raw_partition_chunk(
     );
 }
 
+#[derive(serde::Deserialize)]
+struct PausedAndroidRawJournal {
+    version: u16,
+    request: v2::ExportRequest,
+    accepted: v2::ExportAccepted,
+    session: v2::TransferSession,
+    manifests: std::collections::BTreeMap<Uuid, v2::ArtifactManifest>,
+    committed_partitions: Vec<v2::TransferPartition>,
+}
+
+// This capability exists only in the closed synthetic owner. No caller supplies the root, job,
+// partition, request, or seal to the installed preview's eventual zero-argument methods.
+struct PausedAndroidRawSeal {
+    layout_root: std::path::PathBuf,
+    owner: SwiftUuid,
+    record: V2JobRecord,
+    journal: Vec<u8>,
+    partition_sha256: String,
+}
+
+fn read_paused_raw_file(path: &std::path::Path, maximum: u64) -> Result<Vec<u8>, ClientError> {
+    let info = fs::symlink_metadata(path).map_err(|_| ClientError::InvalidJob)?;
+    if !info.is_file() {
+        return Err(ClientError::InvalidJob);
+    }
+    crate::limits::read_bounded(
+        path,
+        maximum,
+        "private paused Android raw file exceeds scope",
+    )
+    .map_err(|_| ClientError::InvalidJob)
+}
+
+fn read_fixed_interrupted_android_raw_job(
+    client: &DirectClient<MemoryCredentials>,
+    job_id: Uuid,
+) -> Result<(serde_json::Value, PausedAndroidRawSeal), ClientError> {
+    let record = client.v2_job_record(job_id)?;
+    let owner = client.identity.installation_id;
+    let v2::ExportProduct::AndroidProviderNativeSnapshotV1 {
+        provider_id,
+        format,
+        ..
+    } = &record.request.product
+    else {
+        return Err(ClientError::InvalidJob);
+    };
+    if record.version != 2
+        || record.state != JobState::Paused
+        || record.committed_partitions != 1
+        || record.committed_bytes != 621
+        || record.response_artifact.is_some()
+        || record.failure.is_some()
+        || provider_id != "health_connect"
+        || *format != v2::RawSnapshotFormat::Json
+    {
+        return Err(ClientError::InvalidJob);
+    }
+
+    let spool = client
+        .layout
+        .v2_artifact_spools_dir()
+        .join(job_id.to_string());
+    let journal_bytes = read_paused_raw_file(
+        &spool.join("receiver-journal.json"),
+        crate::limits::MAXIMUM_DURABLE_JSON_BYTES,
+    )?;
+    let journal: PausedAndroidRawJournal =
+        serde_json::from_slice(&journal_bytes).map_err(|_| ClientError::InvalidJob)?;
+    let [partition] = journal.committed_partitions.as_slice() else {
+        return Err(ClientError::InvalidJob);
+    };
+    let manifest = journal
+        .manifests
+        .get(&partition.artifact_id)
+        .ok_or(ClientError::InvalidJob)?;
+    let fingerprint =
+        v2::request_fingerprint(&record.request).map_err(|_| ClientError::InvalidJob)?;
+    if journal.version != 3
+        || journal.request != record.request
+        || journal.accepted.job_id != job_id
+        || journal.session.job_id != job_id
+        || record.session_id != Some(journal.session.session_id)
+        || record.peer_binding.as_ref() != Some(&journal.session.peer_binding)
+        || journal.session.peer_binding != journal.accepted.peer_binding
+        || journal.session.peer_binding.destination_installation_id != owner.0
+        || journal.session.peer_binding.source_installation_id
+            != record.request.source_installation_id
+        || journal.accepted.request_fingerprint != fingerprint
+        || journal.session.request_fingerprint != fingerprint
+    {
+        return Err(ClientError::InvalidJob);
+    }
+    if journal.manifests.len() != 1
+        || journal.accepted.product_id != record.request.product.product_id()
+        || journal.accepted.provider_id.as_deref() != Some(provider_id.as_str())
+        || manifest.job_id != job_id
+        || manifest.artifact_id != partition.artifact_id
+        || manifest.kind != v2::ArtifactKind::RawSnapshot
+        || manifest.schema.id != "healthmd.raw-snapshot"
+        || manifest.schema.major != 1
+        || manifest.provider_id.as_deref() != Some(provider_id.as_str())
+        || manifest.media_type != "application/vnd.healthmd.raw-snapshot+json"
+        || partition.index != 0
+        || partition.artifact_offset != 0
+        || partition.byte_count != record.committed_bytes
+        || partition.chunk_count != 1
+        || partition.previous_sha256.is_some()
+        || partition.transfer_id.is_nil()
+    {
+        return Err(ClientError::InvalidJob);
+    }
+    let bytes = read_paused_raw_file(
+        &spool.join("partition-00000000.bin"),
+        record.committed_bytes,
+    )?;
+    if u64::try_from(bytes.len()).ok() != Some(record.committed_bytes)
+        || healthmd_protocol::transfer::sha256_hex(&bytes) != partition.sha256
+    {
+        return Err(ClientError::InvalidJob);
+    }
+
+    // The values come from the native record and receiver-written journal, after validation.
+    let view = json!({
+        "version": 1,
+        "stage": record.state,
+        "committedPartitions": record.committed_partitions,
+        "committedBytes": record.committed_bytes.to_string(),
+        "jobRecordVersion": record.version,
+        "productId": record.request.product.product_id(),
+        "format": format,
+        "artifactSchema": manifest.schema.id,
+        "artifactSchemaMajor": manifest.schema.major,
+    });
+    let seal = PausedAndroidRawSeal {
+        layout_root: client.layout.root.clone(),
+        owner,
+        record,
+        journal: journal_bytes,
+        partition_sha256: partition.sha256.clone(),
+    };
+    Ok((view, seal))
+}
+
+impl PausedAndroidRawSeal {
+    fn revalidate(&self, client: &DirectClient<MemoryCredentials>) -> Result<(), ClientError> {
+        if client.layout.root != self.layout_root || client.identity.installation_id != self.owner {
+            return Err(ClientError::InvalidJob);
+        }
+        let job_id = self.record.request.job_id;
+        let spool = client
+            .layout
+            .v2_artifact_spools_dir()
+            .join(job_id.to_string());
+        if read_paused_raw_file(
+            &spool.join("receiver-journal.json"),
+            crate::limits::MAXIMUM_DURABLE_JSON_BYTES,
+        )? != self.journal
+        {
+            return Err(ClientError::InvalidJob);
+        }
+        let partition = read_paused_raw_file(
+            &spool.join("partition-00000000.bin"),
+            self.record.committed_bytes,
+        )?;
+        if healthmd_protocol::transfer::sha256_hex(&partition) != self.partition_sha256
+            || client.v2_job_record(job_id)? != self.record
+        {
+            return Err(ClientError::InvalidJob);
+        }
+        Ok(())
+    }
+
+    async fn resume(
+        &self,
+        client: &DirectClient<MemoryCredentials>,
+        port: u16,
+    ) -> Result<AndroidExportResult, ClientError> {
+        self.revalidate(client)?;
+        client
+            .resume_android(
+                self.record.request.job_id,
+                Some(self.record.request.source_installation_id),
+                port,
+                Duration::from_secs(5),
+            )
+            .await
+    }
+}
+
 #[tokio::test]
 #[allow(clippy::too_many_lines)]
 async fn android_raw_resume_transfers_only_uncommitted_partition_after_disconnect() {
@@ -2509,15 +2699,62 @@ async fn android_raw_resume_transfers_only_uncommitted_partition_after_disconnec
     let client = test_client_with_credentials(&temporary, credentials.clone());
     assert_eq!(client.identity.installation_id, owner_id);
     assert_eq!(client.v2_job_record(job_id).unwrap(), paused);
+    let (view, seal) = read_fixed_interrupted_android_raw_job(&client, job_id).unwrap();
+    assert_eq!(
+        view,
+        json!({
+            "version": 1,
+            "stage": "paused",
+            "committedPartitions": 1,
+            "committedBytes": "621",
+            "jobRecordVersion": 2,
+            "productId": "android_provider_native_snapshot_v1",
+            "format": "json",
+            "artifactSchema": "healthmd.raw-snapshot",
+            "artifactSchemaMajor": 1,
+        })
+    );
+    let record_path = client
+        .layout
+        .v2_jobs_dir()
+        .join(job_id.to_string())
+        .join("record.json");
+    let before_record = fs::read(&record_path).unwrap();
+    let read_counts = || {
+        let state = credentials.0.lock().expect("memory credential lock");
+        (state.reads, state.writes, state.deletes)
+    };
+    let before_counts = read_counts();
+    let before_journal = fs::read(&journal_path).unwrap();
+
+    // Change only a valid synthetic retained transfer identity. The nine-field view is
+    // unaffected, so this specifically exercises refusal of a stale private journal seal.
+    let mut changed_journal = journal.clone();
+    changed_journal["committed_partitions"][0]["transfer_id"] =
+        json!("01234567-89ab-4cde-8012-3456789abcf0");
+    let changed_bytes = healthmd_protocol::encoding::canonical_json(&changed_journal).unwrap();
+    assert_ne!(changed_bytes, before_journal);
+    fs::write(&journal_path, &changed_bytes).unwrap();
+    let (changed_view, _) = read_fixed_interrupted_android_raw_job(&client, job_id).unwrap();
+    assert_eq!(changed_view, view);
+    // The empty compiled-test listener scope bars any real bind even on a failed admission.
+    let refused = SYNTHETIC_RESUME_LISTENER
+        .scope(std::cell::RefCell::new(None), seal.resume(&client, 0))
+        .await;
+    assert!(matches!(refused, Err(ClientError::InvalidJob)));
+    assert_eq!(read_counts(), before_counts);
+    assert_eq!(fs::read(&record_path).unwrap(), before_record);
+    assert_eq!(fs::read(&journal_path).unwrap(), changed_bytes);
+    assert_eq!(fs::read(&pending).unwrap(), b"");
+    assert!(!artifact.try_exists().unwrap());
+    assert_unchanged_android_resume_artifact(&first_path, first_bytes, &metadata);
+
+    fs::write(&journal_path, &before_journal).unwrap();
+    assert_eq!(fs::read(&journal_path).unwrap(), before_journal);
     let (listener, stream, port) = bind_synthetic_android_listener().await;
     let resume = SYNTHETIC_RESUME_LISTENER.scope(
         std::cell::RefCell::new(Some(listener)),
-        client.resume_android(
-            job_id,
-            Some(trust.installation_id.0),
-            port,
-            Duration::from_secs(5),
-        ),
+        seal.resume(&client, port),
     );
     let finish = async {
         let mut channel = android_raw_export_peer(stream, owner_id, &trust, request).await;
