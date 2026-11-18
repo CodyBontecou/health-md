@@ -1,0 +1,94 @@
+// Included only by the private Rust qualification source overlay.
+use std::{
+    collections::HashMap,
+    future::Future,
+    io::Write as _,
+    os::unix::fs::PermissionsExt as _,
+    path::Path,
+    sync::{Arc, Mutex},
+};
+
+use async_trait::async_trait;
+use chrono::Timelike as _;
+use healthmd_protocol::{
+    crypto,
+    wire::{PairingRequest, RawProfile, SyncPacket},
+};
+use secrecy::{ExposeSecret as _, SecretString};
+use tempfile::TempDir;
+use tokio::net::TcpStream;
+
+use super::*;
+use crate::{
+    credentials::CredentialStore,
+    secure_channel::{SecureChannel, SecurePayload},
+    v2_receiver::installed_raw_snapshot_fixture as raw_snapshot_fixture,
+};
+
+// @credential-and-client@
+// @authentication-and-hello@
+// @unchanged-artifact-assertion@
+
+pub async fn run<T, F>(invoke: impl FnOnce(DirectClient<MemoryCredentials>, u16) -> F) -> T
+where
+    F: Future<Output = T>,
+{
+    let root = Path::new(env!("HEALTHMD_SYNTHETIC_RESUME_ROOT"));
+    assert!(root.is_absolute() && root.is_dir() && root.canonicalize().unwrap() == root);
+    let temporary = tempfile::Builder::new()
+        .prefix("native-resume-")
+        .permissions(fs::Permissions::from_mode(0o700))
+        .tempdir_in(root)
+        .unwrap();
+    let credentials = MemoryCredentials::default();
+    let client = test_client_with_credentials(&temporary, credentials.clone());
+    let layout = client.layout.clone();
+    let owner_id = client.identity.installation_id;
+    // @seed@
+
+    let record_path = layout.v2_jobs_dir().join(job_id.to_string()).join("record.json");
+    fs::copy(&record_path, temporary.path().join("before-record.json")).unwrap();
+    fs::copy(layout.identity_path(), temporary.path().join("before-identity.json")).unwrap();
+
+    // @listener@
+    let slot = std::cell::RefCell::new(Some(listener));
+    let resume = SYNTHETIC_RESUME_LISTENER.scope(slot, async {
+        let result = invoke(client, address.port()).await;
+        assert!(SYNTHETIC_RESUME_LISTENER.with(|slot| slot.borrow().is_none()));
+        result
+    });
+    let request = &fixture.request;
+    let confirm = true;
+    // @peer@
+    let (result, ()) = tokio::time::timeout(Duration::from_secs(10), async {
+        tokio::join!(resume, peer)
+    })
+    .await
+    .expect("bounded private Android resume");
+
+    assert_unchanged_android_resume_artifact(&artifact_path, &fixture.snapshot, &metadata);
+    assert!(!spool.try_exists().unwrap());
+    assert_eq!(
+        fs::read(sibling.join("sentinel")).unwrap(),
+        b"preserve unrelated synthetic spool"
+    );
+    let jobs = V2JobStore::new(layout).unwrap();
+    // @completion@
+
+    let mut proof = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(temporary.path().join("proof.json"))
+        .unwrap();
+    writeln!(
+        proof,
+        "{{\"fixed_peer_confirmations\":1,\"new_transfer_frames\":0,\"loopback_port\":{},\"memory_credential_reads\":{},\"memory_credential_writes\":{},\"memory_credential_deletes\":{}}}",
+        address.port(), credential_state.reads, credential_state.writes, credential_state.deletes,
+    )
+    .unwrap();
+    proof.sync_all().unwrap();
+    // The real CLI writer reopens its Rust receipt after this call returns. The qualifier owns the
+    // retained temporary root and checks the state again after the shipping writer exits.
+    let _retained = temporary.keep();
+    result
+}
