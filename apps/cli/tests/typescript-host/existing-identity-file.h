@@ -63,6 +63,9 @@ class ExistingIdentityRoot final {
  private:
 #if defined(HEALTHMD_SYNTHETIC_IDENTITY_PUBLICATION)
   friend class IdentityPublication;
+#if defined(HEALTHMD_SYNTHETIC_QUOTA_INTEROP) && HEALTHMD_SYNTHETIC_QUOTA_INTEROP == 1
+  friend class SyntheticOrdinaryQuotaLease;
+#endif
   // Borrowed native-only descriptor; friend must not close or export it.
   int publicationDescriptor(const std::function<void()>& verified = {}) const noexcept;
   std::shared_ptr<std::mutex> publicationGate() const noexcept;

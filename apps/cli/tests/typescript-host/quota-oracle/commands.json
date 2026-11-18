@@ -1,0 +1,132 @@
+[
+  {
+    "name": "capability-off",
+    "segment": "regressions",
+    "compile": [
+      "clang++",
+      "-std=c++20",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-fast-math",
+      "-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1",
+      "-I@SOURCE@/apps/cli/tests/typescript-host",
+      "-I@SIMDJSON@/include",
+      "@SOURCE@/apps/cli/tests/typescript-host/existing-identity-file.cc",
+      "@SOURCE@/apps/cli/tests/typescript-host/existing-identity-file-test.cc",
+      "-o",
+      "@EXECUTION@/capability-off"
+    ],
+    "run": [
+      "@EXECUTION@/capability-off"
+    ],
+    "marker": "existing-identity-file:"
+  },
+  {
+    "name": "capability-on",
+    "segment": "regressions",
+    "compile": [
+      "clang++",
+      "-std=c++20",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-fast-math",
+      "-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1",
+      "-I@SOURCE@/apps/cli/tests/typescript-host",
+      "-I@SIMDJSON@/include",
+      "-DHEALTHMD_SYNTHETIC_IDENTITY_PUBLICATION=1",
+      "@SOURCE@/apps/cli/tests/typescript-host/existing-identity-file.cc",
+      "@SOURCE@/apps/cli/tests/typescript-host/existing-identity-file-test.cc",
+      "-o",
+      "@EXECUTION@/capability-on"
+    ],
+    "run": [
+      "@EXECUTION@/capability-on"
+    ],
+    "marker": "existing-identity-file:"
+  },
+  {
+    "name": "capability-interop",
+    "segment": "regressions",
+    "compile": [
+      "clang++",
+      "-std=c++20",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-fast-math",
+      "-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1",
+      "-I@SOURCE@/apps/cli/tests/typescript-host",
+      "-I@SIMDJSON@/include",
+      "-DHEALTHMD_SYNTHETIC_IDENTITY_PUBLICATION=1",
+      "-DHEALTHMD_SYNTHETIC_QUOTA_INTEROP=1",
+      "@SOURCE@/apps/cli/tests/typescript-host/existing-identity-file.cc",
+      "@SOURCE@/apps/cli/tests/typescript-host/existing-identity-file-test.cc",
+      "-o",
+      "@EXECUTION@/capability-interop"
+    ],
+    "run": [
+      "@EXECUTION@/capability-interop"
+    ],
+    "marker": "existing-identity-file:"
+  },
+  {
+    "name": "publication-kernel",
+    "segment": "regressions",
+    "compile": [
+      "clang++",
+      "-std=c++20",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-fast-math",
+      "-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1",
+      "-I@SOURCE@/apps/cli/tests/typescript-host",
+      "-I@SIMDJSON@/include",
+      "-DHEALTHMD_SYNTHETIC_IDENTITY_PUBLICATION=1",
+      "@SOURCE@/apps/cli/tests/typescript-host/existing-identity-file.cc",
+      "@SOURCE@/apps/cli/tests/typescript-host/identity-publication.cc",
+      "@SOURCE@/apps/cli/tests/typescript-host/identity-publication-test.cc",
+      "@SOURCE@/apps/cli/tests/typescript-host/codec/identity-visitor.cc",
+      "@SOURCE@/apps/cli/tests/typescript-host/codec/identity-clock.cc",
+      "@SOURCE@/apps/cli/tests/typescript-host/codec/ignored-json.cc",
+      "@SIMDJSON@/lib/libsimdjson_static.a",
+      "-o",
+      "@EXECUTION@/publication-kernel"
+    ],
+    "run": [
+      "@EXECUTION@/publication-kernel"
+    ],
+    "marker": "native identity publication kernel:"
+  },
+  {
+    "name": "native-interop",
+    "segment": "interop-build",
+    "compile": [
+      "clang++",
+      "-std=c++20",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-fast-math",
+      "-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1",
+      "-I@SOURCE@/apps/cli/tests/typescript-host",
+      "-I@SIMDJSON@/include",
+      "-DHEALTHMD_SYNTHETIC_IDENTITY_PUBLICATION=1",
+      "-DHEALTHMD_SYNTHETIC_QUOTA_INTEROP=1",
+      "-DHEALTHMD_QUOTA_INTEROP_STATE_ROOT=\"@STATE@\"",
+      "@SOURCE@/apps/cli/tests/typescript-host/existing-identity-file.cc",
+      "@SOURCE@/apps/cli/tests/typescript-host/identity-publication.cc",
+      "@SOURCE@/apps/cli/tests/typescript-host/synthetic-ordinary-quota-interop.cc",
+      "@SOURCE@/apps/cli/tests/typescript-host/synthetic-ordinary-quota-interop-test.cc",
+      "@SOURCE@/apps/cli/tests/typescript-host/codec/identity-visitor.cc",
+      "@SOURCE@/apps/cli/tests/typescript-host/codec/identity-clock.cc",
+      "@SOURCE@/apps/cli/tests/typescript-host/codec/ignored-json.cc",
+      "@SIMDJSON@/lib/libsimdjson_static.a",
+      "-o",
+      "@BIN@/synthetic-ordinary-quota-interop"
+    ],
+    "run": null
+  }
+]
