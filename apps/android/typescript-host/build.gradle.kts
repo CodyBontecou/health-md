@@ -385,3 +385,26 @@ val packageWorkoutSummaryRuntimeFixture = tasks.register("packageWorkoutSummaryR
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(packageWorkoutSummaryRuntimeFixture)
 }
+
+// Explicit untimed UTC/Los Angeles contexts are a separate synthetic runtime permission scope.
+val nonUtcLocalFixture = typescriptPackage.file("tests/fixtures/android-frozen-nonautc-local-native-capture-v1.json")
+val nonUtcLocalTestAssets = layout.buildDirectory.dir("generated/nonutc-local-runtime-test-assets")
+android.sourceSets.getByName("androidTest").assets.srcDir(nonUtcLocalTestAssets)
+val packageNonUtcLocalRuntimeFixture = tasks.register("packageNonUtcLocalRuntimeFixture") {
+    inputs.file(nonUtcLocalFixture)
+    outputs.dir(nonUtcLocalTestAssets)
+    doLast {
+        val bytes = nonUtcLocalFixture.asFile.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        check(bytes.size == 18957 && digest == "11190b0c18dde231e9b57eb1f2c032c6a906588ec62cdcd3b993650e1b338381") {
+            "Immutable native untimed UTC/Los Angeles planner fixture changed"
+        }
+        val destination = nonUtcLocalTestAssets.get().file("android-frozen-nonautc-local-native-capture-v1.json").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(bytes)
+    }
+}
+tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
+    dependsOn(packageNonUtcLocalRuntimeFixture)
+}

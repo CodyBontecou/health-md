@@ -722,6 +722,52 @@ public final class HealthMdDailyShadowHostRuntimeTest {
                 "workout.summary.sdk", "android_frozen_v4_daily_overwrite_shadow");
     }
 
+    /** Two untimed contexts only: exact native handoffs, no DST intervals, SDK or destination. */
+    @Test public void packagedHermesUtcAndLosAngelesMatchBothNativeUntimedPlans() throws Exception {
+        isolatedContext();
+        Context testContext = InstrumentationRegistry.getInstrumentation().getContext();
+        byte[] fixture;
+        try (InputStream input = testContext.getAssets().open("android-frozen-nonautc-local-native-capture-v1.json");
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[8192]; int count;
+            while ((count = input.read(chunk)) != -1) {
+                assertTrue("bounded native explicit-context fixture", output.size() + count <= 65536);
+                output.write(chunk, 0, count);
+            }
+            fixture = output.toByteArray();
+        }
+        assertEquals(18957, fixture.length);
+        assertEquals("11190b0c18dde231e9b57eb1f2c032c6a906588ec62cdcd3b993650e1b338381", sha256(fixture));
+        JSONObject corpus = new JSONObject(new String(fixture, StandardCharsets.UTF_8));
+        assertEquals("healthmd.migration_nonautc_local_native_capture", corpus.getString("schema"));
+        JSONArray cases = corpus.getJSONArray("cases");
+        assertEquals(2, cases.length());
+        String[] zones = {"UTC", "America/Los_Angeles"};
+        String[] ids = {"native-local-timezone-utc", "native-local-timezone-los-angeles"};
+        String[] planHashes = {"ab66c5399bcb2556b823326185b5c221a470db8a62cf73a6ce9369e0f9fd4ac6",
+                "a787a97816110abd15685ce161afc23b11e1abb152cb0bf187a29e3aa9dc1592"};
+        for (int i = 0; i < cases.length(); i++) {
+            JSONObject sample = cases.getJSONObject(i);
+            assertEquals(ids[i], sample.getString("id"));
+            assertEquals(1, sample.getInt("capture_count"));
+            assertTrue(sample.getBoolean("all_incumbent_artifact_bytes_match"));
+            assertEquals(zones[i], sample.getString("calendar_time_zone"));
+            JSONObject captureContext = new JSONObject(sample.getString("capture_context_utf8"));
+            assertEquals(zones[i], captureContext.getString("calendarTimeZoneIdentifier"));
+            assertEquals("night_begins", captureContext.getString("sleepDayAttribution"));
+            assertEquals("android-frozen-v4", captureContext.getString("exportProfileID"));
+            assertEquals(zones[i], new JSONObject(sample.getString("semantic_configuration_utf8")).getString("calendar_time_zone"));
+            assertEquals(zones[i], new JSONObject(sample.getString("render_configuration_utf8")).getString("calendar_time_zone"));
+            byte[] plan = sample.getString("artifact_plan_utf8").getBytes(StandardCharsets.UTF_8);
+            assertEquals(planHashes[i], sha256(plan));
+            JSONArray items = new JSONObject(sample.getString("artifact_plan_utf8")).getJSONArray("items");
+            assertEquals(4, items.length());
+            for (int j = 0; j < items.length(); j++) assertEquals("overwrite", items.getJSONObject(j).getString("write_mode"));
+            assertPlanScenario(sample, "render_configuration_utf8", "render_batches_utf8", "artifact_plan_utf8", 4,
+                    "local.untimed.context", "android_frozen_v4_daily_overwrite_shadow");
+        }
+    }
+
     /** Uses this isolated session's own semantic output and compares every bounded artifact byte. */
     private static void assertApiScenario(JSONObject input, String configurationKey, String batchesKey,
             String planKey, int expectedCount, String inputClass) throws Exception {
@@ -737,6 +783,7 @@ public final class HealthMdDailyShadowHostRuntimeTest {
     private static void assertPlanScenario(JSONObject input, String configurationKey, String batchesKey,
             String planKey, int expectedCount, String inputClass, String operation) throws Exception {
         assertTrue("fixed operation and provenance", (operation.equals("android_frozen_v4_daily_overwrite_shadow")
+                && inputClass.equals("local.untimed.context")) || (operation.equals("android_frozen_v4_daily_overwrite_shadow")
                 && inputClass.equals("workout.summary.sdk")) || (operation.equals("android_frozen_v4_daily_overwrite_shadow")
                 && inputClass.equals("coarse.sleep.sdk")) || (operation.equals("android_frozen_v4_daily_append_shadow")
                 && inputClass.equals("direct.append")) || (operation.equals("android_frozen_v4_daily_direct_update_shadow")
