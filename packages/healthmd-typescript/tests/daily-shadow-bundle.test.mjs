@@ -72,3 +72,12 @@ test('restricted packaged VM drives framed uploads and exact native captures thr
   const { createControl } = hostFactory();
   for (const item of fixture.cases) await assertCapturedControlCase(createControl, item);
 });
+
+test('coarse Android SDK sleep summaries produce exact semantic bytes and four ordered artifacts', async () => {
+  const raw = readFileSync(new URL('./fixtures/android-frozen-coarse-sleep-native-capture-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(raw).digest('hex'), '036dd01c92b36bdf6370e1ab6b02ae5a73fe3444d75872314901bac984baced4');
+  const item = JSON.parse(raw);
+  assert.equal(item.capture_count, 1);
+  assert.equal(JSON.parse(item.artifact_plan_utf8).items.length, 4);
+  await assertCapturedControlCase(hostFactory().createControl, item);
+});

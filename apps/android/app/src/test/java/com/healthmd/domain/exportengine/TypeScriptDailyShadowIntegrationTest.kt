@@ -2,8 +2,11 @@ package com.healthmd.domain.exportengine
 
 import com.healthmd.domain.model.ExportFormat
 import java.io.ByteArrayOutputStream
+import java.nio.file.Files
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -199,6 +202,39 @@ class TypeScriptDailyShadowIntegrationTest {
         assertEquals(1, captures)
         assertEquals(15, registryCalls)
         assertEquals(15, clients.size)
+    }
+
+    @Test
+    fun nativeCoarseSleepUsesOwnSemanticBytesAndMatchesAllFourArtifacts() = runTest {
+        val root = TypeScriptDailyShadowTestSupport.root()
+        val raw = Files.readAllBytes(root.resolve("packages/healthmd-typescript/tests/fixtures/android-frozen-coarse-sleep-native-capture-v1.json"))
+        assertEquals(14352, raw.size)
+        assertEquals("036dd01c92b36bdf6370e1ab6b02ae5a73fe3444d75872314901bac984baced4", sha256Hex(raw))
+        val case = TypeScriptDailyShadowCapturedCase(
+            Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(raw)).jsonObject)
+        val request = case.request()
+        val incumbent = TypeScriptDailyShadowTestSupport.nativePlanner().plan(request)
+        TypeScriptDailyShadowTestSupport.assertPlan(case.plan(), incumbent)
+        val registry = TypeScriptDailyShadowProcessHost(root).use { TypeScriptDailyShadowTestSupport.registry(it, root) }
+        val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+        val candidate = NativeTypeScriptDailyShadowPlanner(
+            registryProvider = TypeScriptDailyShadowRegistryProvider {
+                assertSame(request, it)
+                registry
+            },
+            hostFactory = TypeScriptDailyShadowHostFactory { TypeScriptDailyShadowProcessHost(root).also(hosts::add) },
+            dispatcher = Dispatchers.Default,
+        )
+        val actual = candidate.plan(request)
+        TypeScriptDailyShadowTestSupport.assertPlan(case.plan(), actual)
+        assertTrue(ExportArtifactPlanComparator().compare(incumbent, actual).matches)
+        val host = hosts.single()
+        assertExactUploads(case, host)
+        assertExactSemanticReadout(case, host)
+        assertEquals(1, host.closeCalls)
+        assertEquals(0, host.cancelCalls)
+        assertFalse(host.isProcessAlive)
+        assertEquals(0L, host.diagnosticBytes)
     }
 
     private fun assertExactUploads(case: TypeScriptDailyShadowCapturedCase, client: TypeScriptDailyShadowProcessHost) {
