@@ -61,13 +61,40 @@ class PlannerHermesBoundaryTest {
         val context = isolatedContext()
         val corpus = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
             "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92")
-        val sample = corpus.getValue("cases").jsonArray.single { it.jsonObject.text("id") == "steps-only" }.jsonObject
+        verifyQualifiedCapture(context, findCase(corpus, "steps-only"), jsonOnly = true)
+    }
+
+    @Test fun qualifiedBuildObservesBothFrozenFourFormatMetadataSettings() = runBlocking {
+        val context = isolatedContext()
+        val original = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
+            "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92")
+        val withoutMetadata = readCorpus(context, "android-frozen-metadata-disabled-native-capture-v1.json", 9124,
+            "c0a003b5bb43b252d22b308966e89d19944dad146ebc6a884693f47b96cc54f7")
+        val enabled = findCase(original, "steps-only")
+        val disabled = findCase(withoutMetadata, "steps-metadata-disabled")
+        assertTrue(frozenSettings(enabled).includeMetadata)
+        assertFalse(frozenSettings(disabled).includeMetadata)
+        verifyQualifiedCapture(context, enabled, jsonOnly = false)
+        verifyQualifiedCapture(context, disabled, jsonOnly = false)
+    }
+
+    private suspend fun verifyQualifiedCapture(context: Context, sample: JsonObject, jsonOnly: Boolean) {
         val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
-        val settings = frozenSettings(sample).copy(exportFormats = setOf(ExportFormat.JSON))
+        val capturedSettings = frozenSettings(sample)
+        val settings = if (jsonOnly) capturedSettings.copy(exportFormats = setOf(ExportFormat.JSON)) else capturedSettings
         val expected = Json.parseToJsonElement(sample.text("artifact_plan_utf8")).jsonObject
-        val expectedJSON = expected.getValue("items").jsonArray.single {
-            it.jsonObject.text("media_type") == "application/json"
-        }.jsonObject
+        fun verifyPlan(plan: ExportArtifactPlan) {
+            if (jsonOnly) {
+                val json = expected.getValue("items").jsonArray.map { it.jsonObject }
+                    .single { it.text("media_type") == "application/json" }
+                assertEquals(expected.text("request_id"), plan.requestId)
+                assertEquals(expected.text("session_id"), plan.sessionId)
+                assertEquals(json.text("byte_count").toULong(), plan.totalByteCount)
+                assertArtifact(json, plan.items.single())
+            } else {
+                assertPlan(expected, plan)
+            }
+        }
         val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
         assertTrue("The existing profile build switch must select debug shadow",
             QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
@@ -88,16 +115,14 @@ class PlannerHermesBoundaryTest {
         val withoutScope = planner.plan(data, settings) as LocalDailyAggregatePlanningResult.Planned
         assertTrue(evidence.isEmpty())
         assertSame(nativePlan, withoutScope.plan)
-        assertArtifact(expectedJSON, withoutScope.plan.items.single())
+        verifyPlan(withoutScope.plan)
+        verifyPlan(checkNotNull(rustPlan))
         val insideScope = QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) {
             planner.plan(data, settings) as LocalDailyAggregatePlanningResult.Planned
         }
         assertSame(nativePlan, insideScope.plan)
-        assertEquals(expected.text("request_id"), insideScope.plan.requestId)
-        assertEquals(expected.text("session_id"), insideScope.plan.sessionId)
-        assertEquals(expectedJSON.text("byte_count").toULong(), insideScope.plan.totalByteCount)
-        assertArtifact(expectedJSON, insideScope.plan.items.single())
-        assertArtifact(expectedJSON, checkNotNull(rustPlan).items.single())
+        verifyPlan(insideScope.plan)
+        verifyPlan(checkNotNull(rustPlan))
         assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
     }
 
@@ -131,13 +156,14 @@ class PlannerHermesBoundaryTest {
             executionSleepCaptureAuthorityIsFrozen = true,
         )
 
+    private fun findCase(corpus: JsonObject, id: String): JsonObject =
+        corpus.getValue("cases").jsonArray.map { it.jsonObject }.single { it.text("id") == id }
+
     private suspend fun verifyFrozenCapture(fixtureName: String, fixtureSize: Int, fixtureSha: String,
         fixtureCase: String, folderStructure: String, includeMetadata: Boolean = true) {
         val context = isolatedContext()
         val corpus = readCorpus(context, fixtureName, fixtureSize, fixtureSha)
-        val sample = corpus.getValue("cases").jsonArray.single {
-            it.jsonObject.text("id") == fixtureCase
-        }.jsonObject
+        val sample = findCase(corpus, fixtureCase)
         var captureCount = 0
         val captured = run {
             captureCount++

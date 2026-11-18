@@ -179,6 +179,200 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             assertEquals(baseline.getValue(key), candidate.getValue(key))
         }
     }
+    @Test fun qualifiedForegroundFourFormatsKeepExactOwnedOverwritesWithBothMetadataSettings(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic four-format writer characterization only",
+            System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_FOUR_FORMAT") == "1")
+        assertTrue("Run with the explicit debug frozen-v4 shadow build",
+            QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
+        val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
+        require(library != null && Files.isRegularFile(Path.of(library))) { "Pinned host core library required" }
+        System.setProperty("uniffi.component.healthmd_core_uniffi.libraryOverride", library)
+        val root = TypeScriptDailyShadowTestSupport.root()
+        val default = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-only" }
+        val metadataFixture = root.resolve(
+            "packages/healthmd-typescript/tests/fixtures/android-frozen-metadata-disabled-native-capture-v1.json")
+        val metadataBytes = Files.readAllBytes(metadataFixture)
+        assertEquals(9124, metadataBytes.size)
+        assertEquals("c0a003b5bb43b252d22b308966e89d19944dad146ebc6a884693f47b96cc54f7", sha256Hex(metadataBytes))
+        val metadataCase = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(metadataBytes))
+            .jsonObject.getValue("cases").jsonArray.single().jsonObject
+        val metadataDisabled = TypeScriptDailyShadowCapturedCase(metadataCase)
+        assertEquals("steps-metadata-disabled", metadataDisabled.id)
+        assertEquals(default.text("capture_utf8"), metadataDisabled.text("capture_utf8"))
+        assertTrue(default.settings().includeMetadata)
+        assertFalse(metadataDisabled.settings().includeMetadata)
+
+        val core = HealthMdCoreService()
+        for (sample in listOf(default, metadataDisabled)) {
+            val baseline = fourFormatWriterCase(root, core, sample, FourFormatWriterMode.INCUMBENT)
+            assertEquals(baseline, fourFormatWriterCase(root, core, sample, FourFormatWriterMode.FOREGROUND))
+            assertEquals(baseline, fourFormatWriterCase(root, core, sample, FourFormatWriterMode.UNMARKED))
+        }
+    }
+
+    private enum class FourFormatWriterMode { INCUMBENT, FOREGROUND, UNMARKED }
+
+    private data class ForegroundWriteCheckpoint(
+        val outputModes: List<String>,
+        val outputBytes: Map<String, ByteArray>,
+        val sentinelBytes: ByteArray,
+    )
+
+    private suspend fun fourFormatWriterCase(
+        root: Path,
+        core: HealthMdCoreService,
+        sample: TypeScriptDailyShadowCapturedCase,
+        mode: FourFormatWriterMode,
+    ): List<String> {
+        val data = sample.data()
+        val expected = sample.plan()
+        val items = expected.getValue("items").jsonArray.map { it.jsonObject }
+        val paths = items.map { it.text("relative_path") }
+        assertEquals(listOf("health/2026-03-15.md", "health/2026-03-15-bases.md",
+            "health/2026-03-15.json", "health/2026-03-15.csv"), paths)
+        // This steps-only journey cannot enter exercise-route consent.
+        val capturedSettings = sample.settings()
+        val settings = capturedSettings.copy(dataTypes = capturedSettings.dataTypes.copy(workouts = false))
+        assertEquals(ExportTarget.DEVICE_FOLDER, settings.exportTarget)
+        assertEquals(WriteMode.OVERWRITE, settings.writeMode)
+        assertFalse(settings.executionEngineAuthorityIsFrozen)
+        assertNull(settings.executionEnginePin)
+
+        val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true)
+        val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+        try {
+            val provider = controller.get()
+            val beforeIds = provider.outputIdsByPath()
+            assertEquals(paths.toSet(), beforeIds.keys)
+            assertEquals(4, beforeIds.values.toSet().size)
+            val beforeBytes = provider.outputBytesByPath()
+            for (item in items) {
+                val seed = beforeBytes.getValue(item.text("relative_path"))
+                assertArrayEquals(ForegroundOwnedDocumentsProvider.OLD_TARGET, seed)
+                assertTrue(seed.size > item.text("byte_count").toInt())
+            }
+            var captures = 0
+            var registryCalls = 0
+            val nativePlans = mutableListOf<ExportArtifactPlan>()
+            val rustPlans = mutableListOf<ExportArtifactPlan>()
+            val candidateRequests = mutableListOf<FrozenDailyAggregateExportRequest>()
+            val candidatePlans = mutableListOf<ExportArtifactPlan>()
+            val checkpoints = mutableListOf<ForegroundWriteCheckpoint>()
+            val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            val health = mockk<HealthRepository>()
+            every { health.isBeforeFirstUnlock() } returns false
+            coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+                captures++
+                assertEquals(listOf(data.date), arg<List<java.time.LocalDate>>(0))
+                assertFalse(arg<Boolean>(2))
+                assertEquals("UTC", arg<ZoneId>(3).id)
+                assertFalse(arg<ExportDetailSelection>(6).any)
+                listOf(data)
+            }
+            val preferences = mockk<SettingsRepository>()
+            coEvery { preferences.getExportFolderUri() } returns ForegroundOwnedDocumentsProvider.TREE_URI
+            val nativeBuilder = TypeScriptDailyShadowTestSupport.nativePlanner()
+            val rustBuilder = HealthMdRustDailyAggregatePlanner(coreService = core,
+                zoneIdProvider = { ZoneId.of("UTC") })
+            val candidate = NativeTypeScriptDailyShadowPlanner(
+                TypeScriptDailyShadowRegistryProvider { request ->
+                    registryCalls++
+                    core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
+                },
+                TypeScriptDailyShadowHostFactory { TypeScriptDailyShadowProcessHost(root).also(hosts::add) },
+            )
+            val observer = QualifiedForegroundTypeScriptShadow.observer(
+                enabled = mode != FourFormatWriterMode.INCUMBENT && QualifiedForegroundTypeScriptShadow.isQualifiedBuild(),
+                candidate = {
+                    DailyAggregateTypeScriptCandidatePlanner { request ->
+                        checkpoints += ForegroundWriteCheckpoint(provider.outputModes.toList(),
+                            provider.outputBytesByPath(), provider.sentinelBytes())
+                        candidateRequests += request
+                        candidate.plan(request).also { candidatePlans += it }
+                    }
+                }, evidence = TypeScriptDailyShadowEvidenceSink { evidence += it },
+            )
+            val planner = AndroidDailyAggregateExportPlanner(
+                nativePlanner = DailyAggregateNativePlanBuilder { request ->
+                    nativeBuilder.plan(request).also { nativePlans += it }
+                },
+                rustPlanner = DailyAggregateRustPlanner { request ->
+                    rustBuilder.plan(request).also { rustPlans += it.plan }
+                },
+                idSource = DailyAggregateExportIdSource { sample.ids() },
+                typeScriptShadowObserver = observer,
+            )
+            val repository = ExportRepositoryImpl(FileExportManager(ApplicationProvider.getApplicationContext()),
+                MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(), preferences,
+                dailyAggregatePlanner = LocalDailyAggregateExportPlanner { day, operationSettings ->
+                    planner.plan(day, operationSettings).also { selection ->
+                        val planned = selection as LocalDailyAggregatePlanningResult.Planned
+                        assertEquals(ExportEngineMode.shadow, planned.mode)
+                        assertSame(nativePlans.single(), planned.plan)
+                    }
+                })
+            val orchestrator = ExportOrchestrator(health, repository)
+            val dates = listOf(data.date)
+            val result = if (mode == FourFormatWriterMode.UNMARKED) orchestrator.exportDates(dates, settings)
+                else withInteractiveRouteConsent { orchestrator.exportDates(dates, settings) }
+
+            assertTrue(result.isFullSuccess)
+            assertEquals(1, result.successCount)
+            assertEquals(1, result.totalCount)
+            assertFalse(result.wasCancelled)
+            assertTrue(result.failedDateDetails.isEmpty())
+            assertEquals(1, captures)
+            TypeScriptDailyShadowTestSupport.assertPlan(expected, nativePlans.single())
+            TypeScriptDailyShadowTestSupport.assertPlan(expected, rustPlans.single())
+            assertTrue(ExportArtifactPlanComparator().compare(nativePlans.single(), rustPlans.single()).matches)
+
+            val afterBytes = provider.outputBytesByPath()
+            assertEquals(beforeIds, provider.outputIdsByPath())
+            assertEquals(paths.map { beforeIds.getValue(it) }, provider.outputDocumentIds)
+            assertEquals(List(4) { "wt" }, provider.outputModes)
+            for (item in items) {
+                val actual = afterBytes.getValue(item.text("relative_path"))
+                assertArrayEquals(Base64.getDecoder().decode(item.text("content_base64")), actual)
+                assertEquals(item.text("byte_count").toInt(), actual.size)
+                assertEquals(item.text("sha256"), sha256Hex(actual))
+            }
+            assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, provider.sentinelBytes())
+            if (mode == FourFormatWriterMode.FOREGROUND) {
+                val request = candidateRequests.single()
+                assertEquals(data, request.data)
+                assertEquals(sample.ids(), request.ids)
+                assertEquals(settings.includeMetadata, request.includeMetadata)
+                assertEquals(paths, request.formats.map(request::relativePath))
+                val beforeWrite = checkpoints.single()
+                assertTrue(beforeWrite.outputModes.isEmpty())
+                assertEquals(beforeBytes.keys, beforeWrite.outputBytes.keys)
+                for (path in paths) {
+                    assertArrayEquals(beforeBytes.getValue(path), beforeWrite.outputBytes.getValue(path))
+                }
+                assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, beforeWrite.sentinelBytes)
+                TypeScriptDailyShadowTestSupport.assertPlan(expected, candidatePlans.single())
+                assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+                assertEquals(1, registryCalls)
+                val host = hosts.single()
+                assertEquals(1, host.closeCalls)
+                assertEquals(0, host.cancelCalls)
+                assertFalse(host.isProcessAlive)
+                assertEquals(0L, host.diagnosticBytes)
+            } else {
+                assertTrue(candidateRequests.isEmpty())
+                assertTrue(candidatePlans.isEmpty())
+                assertTrue(checkpoints.isEmpty())
+                assertTrue(evidence.isEmpty())
+                assertEquals(0, registryCalls)
+                assertTrue(hosts.isEmpty())
+            }
+            return provider.events.toList()
+        } finally {
+            for (host in hosts) if (host.isProcessAlive) host.close()
+            controller.shutdown()
+        }
+    }
+
     @Test fun defaultLegacyObserverUsesAlreadyRenderedJsonWithoutChangingProviderEffect(): Unit = runBlocking {
         legacyCase("none")
         legacyCase("actual")

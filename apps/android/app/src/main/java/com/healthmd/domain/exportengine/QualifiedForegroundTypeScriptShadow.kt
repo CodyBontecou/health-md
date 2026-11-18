@@ -14,8 +14,17 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 
-/** The first build-qualified foreground operation. Evidence only, with no destination authority. */
+/** Build-qualified foreground comparisons with no destination authority. */
 internal object QualifiedForegroundTypeScriptShadow {
+    private val jsonOnly = listOf(ExportFormat.JSON)
+    private val fourFormatSuffixes = linkedMapOf(
+        ExportFormat.MARKDOWN to ".md",
+        ExportFormat.OBSIDIAN_BASES to "-bases.md",
+        ExportFormat.JSON to ".json",
+        ExportFormat.CSV to ".csv",
+    )
+    private val fourFormats = fourFormatSuffixes.keys.toList()
+
     fun isQualifiedBuild(
         debug: Boolean = BuildConfig.DEBUG,
         buildType: String = BuildConfig.BUILD_TYPE,
@@ -66,11 +75,21 @@ internal object QualifiedForegroundTypeScriptShadow {
             capture.zoneId.id == "UTC" && capture.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
             capture.exportProfileID == request.profile.publicProfileId &&
             !request.includeGranularData && !request.detail.any && !request.detail.sleepSessionList &&
-            !request.detail.analyticalExpansion && request.formats == listOf(ExportFormat.JSON) &&
-            request.includeMetadata && request.groupByCategory &&
+            !request.detail.analyticalExpansion && request.groupByCategory &&
             request.customization == FormatCustomization() && request.metricSelection.isEnabled("steps") &&
-            request.relativePath(ExportFormat.JSON) == "health/${request.data.date}.json" &&
+            admitsArtifacts(request) &&
             steps >= 0 && request.data == HealthData(request.data.date, activity = ActivityData(steps = steps))
+    }
+
+    private fun admitsArtifacts(request: FrozenDailyAggregateExportRequest): Boolean {
+        val base = "health/${request.data.date}"
+        return when (request.formats) {
+            jsonOnly -> request.includeMetadata && request.relativePath(ExportFormat.JSON) == "$base.json"
+            fourFormats -> request.metricSelection.effectiveNativeDetailMetricIds.isEmpty() &&
+                request.aggregateSubfolder == "health" && request.baseName == request.data.date.toString() &&
+                fourFormatSuffixes.all { (format, suffix) -> request.relativePath(format) == base + suffix }
+            else -> false
+        }
     }
 
     private class ForegroundOwnerDay(val date: LocalDate) : AbstractCoroutineContextElement(Key) {

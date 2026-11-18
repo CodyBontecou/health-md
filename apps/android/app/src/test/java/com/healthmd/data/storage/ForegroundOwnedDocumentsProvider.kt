@@ -26,6 +26,9 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     private val directory = Files.createTempDirectory("healthmd-foreground-owned-documents-").toFile()
     private val target = File(directory, "target.bin")
     private val sentinel = File(directory, "sentinel.bin")
+    private val outputs = linkedMapOf(
+        TARGET_ID to Output("2026-03-15.json", "application/json", target),
+    )
     private var seeded = false
     val events = mutableListOf<String>()
     val outputModes = mutableListOf<String>()
@@ -33,9 +36,14 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
 
     override fun onCreate(): Boolean = true
 
-    fun seed() {
+    fun seed(fourFormats: Boolean = false) {
         check(!seeded)
-        target.writeBytes(OLD_TARGET)
+        if (fourFormats) {
+            outputs[MARKDOWN_ID] = Output("2026-03-15.md", "text/markdown", File(directory, "markdown.bin"))
+            outputs[BASES_ID] = Output("2026-03-15-bases.md", "text/markdown", File(directory, "bases.bin"))
+            outputs[CSV_ID] = Output("2026-03-15.csv", "text/csv", File(directory, "csv.bin"))
+        }
+        outputs.values.forEach { it.file.writeBytes(OLD_TARGET) }
         sentinel.writeBytes(SENTINEL)
         seeded = true
     }
@@ -43,6 +51,14 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     fun targetBytes(): ByteArray = target.readBytes()
     fun sentinelBytes(): ByteArray = sentinel.readBytes()
     fun targetDocumentId(): String = TARGET_ID
+
+    fun outputIdsByPath(): Map<String, String> = outputs.entries.associate { (id, output) ->
+        "health/${output.name}" to id
+    }
+
+    fun outputBytesByPath(): Map<String, ByteArray> = outputs.values.associate { output ->
+        "health/${output.name}" to output.file.readBytes()
+    }
 
     override fun queryRoots(projection: Array<out String>?): Cursor {
         val columns = projection ?: arrayOf(DocumentsContract.Root.COLUMN_ROOT_ID,
@@ -66,7 +82,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     override fun queryChildDocuments(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?): Cursor {
         val ids = when (parentDocumentId) {
             ROOT_ID -> listOf(HEALTH_ID, SENTINEL_ID)
-            HEALTH_ID -> listOf(TARGET_ID)
+            HEALTH_ID -> outputs.keys.toList()
             else -> throw FileNotFoundException("Synthetic folder unavailable")
         }
         events += "query-children:$parentDocumentId"
@@ -74,21 +90,21 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     }
 
     override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean = when (parentDocumentId) {
-        ROOT_ID -> documentId in setOf(HEALTH_ID, TARGET_ID, SENTINEL_ID)
-        HEALTH_ID -> documentId == TARGET_ID
+        ROOT_ID -> documentId == HEALTH_ID || documentId == SENTINEL_ID || documentId in outputs
+        HEALTH_ID -> documentId in outputs
         else -> false
     }
 
     override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor {
         check(seeded)
-        val file = when (documentId) {
-            TARGET_ID -> target
-            SENTINEL_ID -> sentinel
-            else -> throw FileNotFoundException("Synthetic document unavailable")
+        val file = if (documentId == SENTINEL_ID) {
+            sentinel
+        } else {
+            outputs[documentId]?.file ?: throw FileNotFoundException("Synthetic document unavailable")
         }
         val flags = when {
             mode == "r" -> ParcelFileDescriptor.MODE_READ_ONLY
-            mode == "wt" && documentId == TARGET_ID -> {
+            mode == "wt" && documentId in outputs -> {
                 outputModes += mode
                 outputDocumentIds += documentId
                 ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_TRUNCATE
@@ -112,7 +128,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     }
 
     private fun requireKnown(id: String) {
-        if (id !in setOf(ROOT_ID, HEALTH_ID, TARGET_ID, SENTINEL_ID)) {
+        if (id !in outputs && id !in setOf(ROOT_ID, HEALTH_ID, SENTINEL_ID)) {
             throw FileNotFoundException("Synthetic document unavailable")
         }
     }
@@ -127,19 +143,16 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                 DocumentsContract.Document.COLUMN_DISPLAY_NAME -> when (id) {
                     ROOT_ID -> "Synthetic root"
                     HEALTH_ID -> "health"
-                    TARGET_ID -> "2026-03-15.json"
-                    else -> "unrelated.txt"
+                    else -> outputs[id]?.name ?: "unrelated.txt"
                 }
                 DocumentsContract.Document.COLUMN_MIME_TYPE -> when (id) {
                     ROOT_ID, HEALTH_ID -> DocumentsContract.Document.MIME_TYPE_DIR
-                    TARGET_ID -> "application/json"
-                    else -> "text/plain"
+                    else -> outputs[id]?.mimeType ?: "text/plain"
                 }
-                DocumentsContract.Document.COLUMN_FLAGS -> if (id == TARGET_ID) DocumentsContract.Document.FLAG_SUPPORTS_WRITE else 0
+                DocumentsContract.Document.COLUMN_FLAGS -> if (id in outputs) DocumentsContract.Document.FLAG_SUPPORTS_WRITE else 0
                 DocumentsContract.Document.COLUMN_SIZE -> when (id) {
-                    TARGET_ID -> target.length()
                     SENTINEL_ID -> sentinel.length()
-                    else -> 0L
+                    else -> outputs[id]?.file?.length() ?: 0L
                 }
                 DocumentsContract.Document.COLUMN_LAST_MODIFIED -> 0L
                 else -> null
@@ -147,17 +160,22 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         }
     }
 
+    private data class Output(val name: String, val mimeType: String, val file: File)
+
     companion object {
         const val AUTHORITY = "com.healthmd.migration.foreground.documents"
         const val ROOT_ID = "owned-root"
         const val HEALTH_ID = "owned-health-directory"
         const val TARGET_ID = "owned-target-json"
+        private const val MARKDOWN_ID = "owned-target-markdown"
+        private const val BASES_ID = "owned-target-bases"
+        private const val CSV_ID = "owned-target-csv"
         const val SENTINEL_ID = "owned-unrelated-document"
         const val TREE_URI = "content://$AUTHORITY/tree/$ROOT_ID"
         val OLD_TARGET: ByteArray get() = ("old-synthetic-body-".repeat(256) + "\n").encodeToByteArray()
         val SENTINEL: ByteArray get() = "unrelated synthetic document must stay unchanged\n".encodeToByteArray()
 
-        fun create(): ContentProviderController<ForegroundOwnedDocumentsProvider> =
+        fun create(fourFormats: Boolean = false): ContentProviderController<ForegroundOwnedDocumentsProvider> =
             Robolectric.buildContentProvider(ForegroundOwnedDocumentsProvider::class.java).create(ProviderInfo().apply {
                 val app = ApplicationProvider.getApplicationContext<Context>()
                 packageName = app.packageName
@@ -168,7 +186,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                 grantUriPermissions = true
                 readPermission = "android.permission.MANAGE_DOCUMENTS"
                 writePermission = "android.permission.MANAGE_DOCUMENTS"
-            }).also { it.get().seed() }
+            }).also { it.get().seed(fourFormats) }
     }
 }
 

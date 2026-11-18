@@ -24,7 +24,8 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         return super.newApplication(loader, className, context)
     }
     override fun onCreate(arguments: Bundle?) {
-        val allowed = setOf(SELECTOR, WEEK_FOLDER_SELECTOR, QUALIFIED_SHADOW_SELECTOR, METADATA_DISABLED_SELECTOR)
+        val allowed = setOf(SELECTOR, WEEK_FOLDER_SELECTOR, QUALIFIED_SHADOW_SELECTOR, METADATA_DISABLED_SELECTOR,
+            QUALIFIED_FOUR_FORMAT_SELECTOR)
         check(arguments?.getString("class") in allowed) {
             "Only one named synthetic selector is admitted"
         }
@@ -36,5 +37,6 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val WEEK_FOLDER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#nativePlannerPreservesIsoWeekFolderWithFrozenCapture"
         const val QUALIFIED_SHADOW_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesOnlyTheFrozenForegroundDay"
         const val METADATA_DISABLED_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#nativePlannerOmitsMarkdownMetadataWithFrozenCapture"
+        const val QUALIFIED_FOUR_FORMAT_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesBothFrozenFourFormatMetadataSettings"
     }
 }

@@ -67,13 +67,44 @@ class QualifiedForegroundTypeScriptShadowTest {
             observe(settings.copy(executionSleepCaptureContext =
                 requireNotNull(settings.executionSleepCaptureContext).copy(zoneId = ZoneId.of("Europe/Berlin"))))
             observe(settings.copy(includeGranularData = true))
+            observe(settings.copy(includeMetadata = false))
             observe(settings.copy(exportFormats = setOf(ExportFormat.CSV)))
             observe(settings.copy(folderStructure = ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE))
+            observe(sample.settings().copy(folderStructure = ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE))
+            observe(sample.settings().copy(filenameFormat = "custom-{date}"))
+            observe(sample.settings().copy(subfolder = "other"))
+            observe(sample.settings().copy(exportFormats = setOf(ExportFormat.JSON, ExportFormat.MARKDOWN)))
+            val full = sample.settings()
+            observe(full.copy(metricSelection = full.metricSelection.copy(nativeDetailMetricIds = setOf("steps"))))
             observe(input = HealthData(data.date, activity = ActivityData(steps = -1)))
         }
         assertEquals(0, candidates)
         assertEquals(0, registryReads)
         assertEquals(0, hosts)
+    }
+
+    @Test fun admitsCanonicalFourFormatStepsWithEitherMetadataSetting() = runBlocking {
+        val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+        val observedMetadata = mutableListOf<Boolean>()
+        val observer = requireNotNull(QualifiedForegroundTypeScriptShadow.observer(true, {
+            DailyAggregateTypeScriptCandidatePlanner { request ->
+                observedMetadata += request.includeMetadata
+                native.plan(request)
+            }
+        }) { evidence += it })
+        for (metadata in listOf(true, false)) {
+            val request = FrozenDailyAggregateExportRequest.capture(
+                data, sample.settings().copy(includeMetadata = metadata),
+                AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, sample.ids(),
+            )
+            val incumbent = native.plan(request)
+            observer.observe(request, incumbent)
+            assertEquals(if (metadata) 0 else 1, observedMetadata.size)
+            QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) { observer.observe(request, incumbent) }
+        }
+        assertEquals(listOf(true, false), observedMetadata)
+        assertEquals(2, evidence.size)
+        assertTrue(evidence.all { (it as TypeScriptDailyShadowEvidence.Compared).comparison.matches })
     }
 
     @Test fun admittedObserverFailuresAndMismatchesPreserveTheNativePlan() = runBlocking {

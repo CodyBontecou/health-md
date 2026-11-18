@@ -129,6 +129,9 @@ class FrozenDailyAggregateExportRequest private constructor(
                     enabledMetrics = Collections.unmodifiableSet(
                         settings.metricSelection.enabledMetrics.toSet(),
                     ),
+                    nativeDetailMetricIds = Collections.unmodifiableSet(
+                        settings.metricSelection.nativeDetailMetricIds.toSet(),
+                    ),
                 ),
                 includeGranularData = settings.includeGranularData,
                 suppliedPin = settings.executionEnginePin,
