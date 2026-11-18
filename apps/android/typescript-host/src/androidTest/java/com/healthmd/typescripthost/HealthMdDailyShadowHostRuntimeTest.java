@@ -165,6 +165,57 @@ public final class HealthMdDailyShadowHostRuntimeTest {
             }
         }
     }
+    @Test public void packagedHermesMatchesBothQualifiedForegroundDatesInOrder() throws Exception {
+        Context context = isolatedContext();
+        Context tests = InstrumentationRegistry.getInstrumentation().getContext();
+        String operation = "android_frozen_v4_daily_overwrite_shadow";
+        byte[] fixture;
+        try (InputStream input = tests.getAssets().open("android-frozen-two-day-foreground-host-frames-v1.json");
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[8192];
+            for (int count; (count = input.read(chunk)) != -1;) {
+                assertTrue("bounded two-day foreground corpus", output.size() + count <= 262144);
+                output.write(chunk, 0, count);
+            }
+            fixture = output.toByteArray();
+        }
+        assertEquals(129973, fixture.length);
+        assertEquals("d0f014cdfa82f08f6176d7b3aba1d436140631629186130cf3510b42878df535", sha256(fixture));
+        JSONObject corpus = new JSONObject(new String(fixture, StandardCharsets.UTF_8));
+        assertEquals("healthmd.migration_android_two_day_foreground_host_frames", corpus.getString("schema"));
+        assertEquals(1, corpus.getInt("schema_version"));
+        assertEquals(1, corpus.getInt("native_range_capture_count"));
+        assertEquals(operation, corpus.getString("operation"));
+
+        try (HealthMdRegistryHost host = new HealthMdRegistryHost(context)) {
+            String result = host.execute(corpus.getString("registry_request_utf8"));
+            byte[] expected = corpus.getString("registry_response_utf8").getBytes(StandardCharsets.UTF_8);
+            byte[] actual = result.getBytes(StandardCharsets.UTF_8);
+            assertEquals(expected.length, actual.length);
+            assertEquals(sha256(expected), sha256(actual));
+            assertTrue("exact Kotlin-planner authority bytes", Arrays.equals(expected, actual));
+        }
+
+        JSONArray captures = corpus.getJSONArray("cases");
+        String[] dates = {"2026-03-15", "2026-03-16"};
+        String[] suffixes = {".md", "-bases.md", ".json", ".csv"};
+        assertEquals(dates.length, captures.length());
+        for (int index = 0; index < dates.length; index++) {
+            JSONObject capture = captures.getJSONObject(index);
+            assertEquals("foreground-" + dates[index], capture.getString("id"));
+            assertEquals(dates[index], capture.getString("owner_date"));
+            JSONObject plan = new JSONObject(capture.getString("artifact_plan_utf8"));
+            JSONArray artifacts = plan.getJSONArray("items");
+            assertEquals(suffixes.length, artifacts.length());
+            for (int i = 0; i < suffixes.length; i++) {
+                assertEquals("health/" + dates[index] + suffixes[i], artifacts.getJSONObject(i).getString("relative_path"));
+                assertEquals("overwrite", artifacts.getJSONObject(i).getString("write_mode"));
+            }
+            assertPlanScenario(capture, "render_configuration_utf8", "render_batches_utf8", "artifact_plan_utf8",
+                    4, "local.foreground.two-day.steps", operation);
+        }
+    }
+
     /** New API scope: authorize this method's ten synthetic scenarios separately from local4. */
     @Test public void packagedHermesApiLaneMatchesFrozenNativeCandidateFixtures() throws Exception {
         isolatedContext();
@@ -1041,7 +1092,8 @@ public final class HealthMdDailyShadowHostRuntimeTest {
     private static void assertPlanScenario(JSONObject input, String configurationKey, String batchesKey,
             String planKey, int expectedCount, String inputClass, String operation) throws Exception {
         assertTrue("fixed operation and provenance", (operation.equals("android_frozen_v4_daily_overwrite_shadow")
-                && inputClass.equals("local.untimed.context")) || (operation.equals("android_frozen_v4_daily_overwrite_shadow")
+                && (inputClass.equals("local.untimed.context") || inputClass.equals("local.foreground.two-day.steps")))
+                || (operation.equals("android_frozen_v4_daily_overwrite_shadow")
                 && inputClass.equals("local.step.detail")) || (operation.equals("android_frozen_v4_daily_overwrite_shadow")
                 && inputClass.equals("local.grouped.detail")) || (operation.equals("android_frozen_v4_daily_overwrite_shadow")
                 && inputClass.equals("local.rich.detail")) || (operation.equals("android_frozen_v4_daily_overwrite_shadow")

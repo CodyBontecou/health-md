@@ -514,3 +514,26 @@ val packageMixedPolicyRuntimeFixture = tasks.register("packageMixedPolicyRuntime
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(packageMixedPolicyRuntimeFixture)
 }
+
+// Exact two-date production planner frames are only copied to the isolated test APK.
+val foregroundPairFixture = typescriptPackage.file("tests/fixtures/android-frozen-two-day-foreground-host-frames-v1.json")
+val foregroundPairTestAssets = layout.buildDirectory.dir("generated/foreground-pair-runtime-test-assets")
+android.sourceSets.getByName("androidTest").assets.srcDir(foregroundPairTestAssets)
+val packageForegroundPairRuntimeFixture = tasks.register("packageForegroundPairRuntimeFixture") {
+    inputs.file(foregroundPairFixture)
+    outputs.dir(foregroundPairTestAssets)
+    doLast {
+        val bytes = foregroundPairFixture.asFile.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        check(bytes.size == 129973 && digest == "d0f014cdfa82f08f6176d7b3aba1d436140631629186130cf3510b42878df535") {
+            "Immutable two-date foreground planner frames changed"
+        }
+        val target = foregroundPairTestAssets.get().file("android-frozen-two-day-foreground-host-frames-v1.json").asFile
+        target.parentFile.mkdirs()
+        target.writeBytes(bytes)
+    }
+}
+tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
+    dependsOn(packageForegroundPairRuntimeFixture)
+}

@@ -3,6 +3,7 @@ package com.healthmd.data.storage
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.healthmd.core.CoreMetricRegistryProfile
+import com.healthmd.core.CoreMetricRegistrySnapshot
 import com.healthmd.core.HealthMdCoreService
 import com.healthmd.data.export.*
 import com.healthmd.domain.exportengine.*
@@ -14,8 +15,10 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Base64
@@ -269,6 +272,90 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         assertEquals(incumbent, unmarked)
     }
 
+    @Test fun captureQualifiedForegroundTwoDayHostFrames(): Unit = runBlocking {
+        assumeTrue("Explicit two-date host-frame acquisition only",
+            System.getenv("HEALTHMD_CAPTURE_TWO_DAY_HOST_FRAMES") == "1")
+        val root = qualifiedFourFormatRoot()
+        val run = requireNotNull(System.getenv("HEALTHMD_TWO_DAY_HOST_FRAME_RUN"))
+        require(run.matches(Regex("[a-z0-9][a-z0-9-]{0,31}"))) { "Invalid synthetic capture run" }
+        val parent = root.resolve(".pi/rn-migration/M2/foreground-two-day-hermes-next/stage/raw-runs")
+        Files.createDirectories(parent)
+        val output = Files.createDirectory(parent.resolve(run)).resolve("capture.json")
+        val first = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-only" }
+        val second = readSecondForegroundDay(root)
+        assertEquals(first.data().date.plusDays(1), second.data.date)
+        assertEquals(first.settings(), second.settings)
+        fourFormatWriterCase(root, HealthMdCoreService(), first, FourFormatWriterMode.FOREGROUND,
+            following = second, transportCapture = output)
+        assertTrue(Files.isRegularFile(output))
+    }
+
+    private fun writeTwoDayHostFrames(
+        root: Path,
+        output: Path,
+        requests: List<FrozenDailyAggregateExportRequest>,
+        hosts: List<TypeScriptDailyShadowProcessHost>,
+        registries: List<CoreMetricRegistrySnapshot>,
+        plans: List<ExportArtifactPlan>,
+    ) {
+        assertEquals(2, requests.size)
+        val nativeRegistry = registries.first()
+        assertEquals(listOf(nativeRegistry, nativeRegistry), registries)
+        val registryOracle = Files.readAllBytes(root.resolve("packages/healthmd-typescript/tests/fixtures/registry-oracle-v1.json"))
+        assertEquals("9192bf9a36229894d14b479e51af9e6e89b31a37e3b53db5003c91ee0049e217", sha256Hex(registryOracle))
+        val registryCase = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(registryOracle))
+            .jsonObject.getValue("cases").jsonArray.map { it.jsonObject }.single { row ->
+                val request = Json.parseToJsonElement(row.text("request_utf8")).jsonObject
+                request.text("profile_id") == nativeRegistry.profileId &&
+                    request.text("registry_version").toUInt() == nativeRegistry.registryVersion &&
+                    request.text("registry_sha256") == nativeRegistry.registrySha256
+            }
+        val registryRequest = registryCase.text("request_utf8")
+        val registryResponse = TypeScriptDailyShadowProcessHost(root).use { host ->
+            val response = host.registry(registryRequest)
+            val responseBytes = response.encodeToByteArray()
+            assertEquals(registryCase.text("response_length").toInt(), responseBytes.size)
+            assertEquals(registryCase.text("response_sha256"), sha256Hex(responseBytes))
+            assertEquals(nativeRegistry, TypeScriptDailyShadowTestSupport.registry(host, root))
+            response
+        }
+        val cases = requests.indices.map { index ->
+            val host = hosts[index]
+            assertEquals(listOf("semantic_configuration", "semantic_batch", "render_configuration", "render_batch"),
+                host.uploads.map { it.first })
+            val uploads = host.uploads.map { TypeScriptDailyShadowTestSupport.strictUtf8(it.second) }
+            val semantic = ByteArrayOutputStream()
+            for ((offset, bytes) in host.semanticReads) {
+                assertEquals(semantic.size(), offset)
+                semantic.write(bytes)
+            }
+            val semanticText = TypeScriptDailyShadowTestSupport.strictUtf8(semantic.toByteArray())
+            val day = requests[index].data.date.toString()
+            val semanticDays = Json.parseToJsonElement(semanticText).jsonObject.getValue("days").jsonArray
+            assertEquals(day, semanticDays.single().jsonObject.text("owner_date"))
+            buildJsonObject {
+                put("id", "foreground-$day")
+                put("owner_date", day)
+                put("semantic_configuration_utf8", uploads[0])
+                put("semantic_batches_utf8", JsonArray(listOf(JsonPrimitive(uploads[1]))))
+                put("semantic_result_utf8", semanticText)
+                put("render_configuration_utf8", uploads[2])
+                put("render_batches_utf8", JsonArray(listOf(JsonPrimitive(uploads[3]))))
+                put("artifact_plan_utf8", oraclePlanJson(plans[index]).toString())
+            }
+        }
+        val capture = buildJsonObject {
+            put("schema", "healthmd.migration_android_two_day_foreground_host_frames")
+            put("schema_version", 1)
+            put("operation", "android_frozen_v4_daily_overwrite_shadow")
+            put("native_range_capture_count", 1)
+            put("registry_request_utf8", registryRequest)
+            put("registry_response_utf8", registryResponse)
+            put("cases", JsonArray(cases))
+        }
+        Files.write(output, capture.toString().encodeToByteArray(), CREATE_NEW)
+    }
+
     private data class SecondForegroundDay(
         val data: HealthData,
         val settings: ExportSettings,
@@ -354,6 +441,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         mode: FourFormatWriterMode,
         emptyFollowingDay: LocalDate? = null,
         following: SecondForegroundDay? = null,
+        transportCapture: Path? = null,
     ): List<String> {
         require(emptyFollowingDay == null || following == null)
         val data = sample.data()
@@ -405,6 +493,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             val rustPlans = mutableListOf<ExportArtifactPlan>()
             val candidateRequests = mutableListOf<FrozenDailyAggregateExportRequest>()
             val candidatePlans = mutableListOf<ExportArtifactPlan>()
+            val registrySnapshots = transportCapture?.let { mutableListOf<CoreMetricRegistrySnapshot>() }
             val checkpoints = mutableListOf<ForegroundWriteCheckpoint>()
             val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
             val health = mockk<HealthRepository>()
@@ -427,6 +516,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                 TypeScriptDailyShadowRegistryProvider { request ->
                     registryCalls++
                     core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
+                        .also { registrySnapshots?.add(it) }
                 },
                 TypeScriptDailyShadowHostFactory { TypeScriptDailyShadowProcessHost(root).also(hosts::add) },
             )
@@ -563,6 +653,10 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                 assertTrue(evidence.isEmpty())
                 assertEquals(0, registryCalls)
                 assertTrue(hosts.isEmpty())
+            }
+            if (transportCapture != null) {
+                writeTwoDayHostFrames(root, transportCapture, candidateRequests, hosts,
+                    requireNotNull(registrySnapshots), nativePlans)
             }
             return provider.events.toList()
         } finally {
