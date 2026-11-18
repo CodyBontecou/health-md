@@ -20,6 +20,7 @@
 NSErrorDomain const HMDRegistryHostErrorDomain = @"healthmd.typescript_host";
 static const NSUInteger HMDMaximumRequestBytes = 1024;
 static const NSUInteger HMDMaximumResponseBytes = 2 * 1024 * 1024;
+static const NSUInteger HMDAppleV8MaximumMessageBytes = 4096;
 static const NSUInteger HMDMaximumBundleBytes = 8 * 1024 * 1024;
 // Operational bound, not a measured runtime performance qualification threshold.
 static const int64_t HMDTimeoutSeconds = 30;
@@ -54,7 +55,8 @@ protected:
 /// Preserve the official factory's process-wide stable feature flags and native-module providers.
 /// RCTReactNativeFactory does not forward didInitializeRuntime to its delegate in RN 0.86.3.
 @interface HMDRegistryFactory : RCTReactNativeFactory
-@property(nonatomic, copy) void (^deliver)(NSString *token, NSString *response);
+@property(nonatomic) BOOL appleV8Conformance;
+@property(nonatomic, copy) void (^deliver)(NSString *token, NSString *_Nullable response);
 @property(nonatomic, copy) void (^failed)(void);
 @property(nonatomic, strong) RCTSource *packagedSource;
 @end
@@ -87,39 +89,56 @@ protected:
       [](jsi::Runtime &rt, const jsi::Value &, const jsi::Value *, size_t) -> jsi::Value {
         throw jsi::JSError(rt, "host_capability_unavailable");
       }));
+  const bool appleV8Conformance = self.appleV8Conformance;
+  const NSUInteger maximumResponseBytes =
+      appleV8Conformance ? HMDAppleV8MaximumMessageBytes : HMDMaximumResponseBytes;
+  const char *completionName =
+      appleV8Conformance ? "__healthmdAppleV8DailyJsonComplete" : "__healthmdRegistryComplete";
   auto complete = jsi::Function::createFromHostFunction(runtime,
-      jsi::PropNameID::forAscii(runtime, "__healthmdRegistryComplete"), 2,
-      [weakSelf](jsi::Runtime &rt, const jsi::Value &, const jsi::Value *args, size_t count) -> jsi::Value {
+      jsi::PropNameID::forAscii(runtime, completionName), 2,
+      [weakSelf, appleV8Conformance, maximumResponseBytes](
+          jsi::Runtime &rt, const jsi::Value &, const jsi::Value *args, size_t count) -> jsi::Value {
     HMDRegistryFactory *strongSelf = weakSelf;
     if (!strongSelf) return jsi::Value::undefined();
-    if (count != 2 || !args[0].isString() || !args[1].isString()) {
+    const bool rejected = count == 2 && appleV8Conformance && args[1].isNull();
+    if (count != 2 || !args[0].isString() || (!rejected && !args[1].isString())) {
       if (strongSelf.failed) strongSelf.failed();
       return jsi::Value::undefined();
     }
     auto tokenString = args[0].getString(rt);
-    auto responseString = args[1].getString(rt);
-    // JSI String::length is the primitive UTF-16 count, not a JS-overridable property. Check it
-    // before UTF-8 conversion so oversized values never cause an unbounded bridge allocation.
-    if (tokenString.length(rt) > 64 || responseString.length(rt) > HMDMaximumResponseBytes) {
+    if (tokenString.length(rt) > 64) {
       if (strongSelf.failed) strongSelf.failed();
       return jsi::Value::undefined();
     }
     std::string token = tokenString.utf8(rt);
-    std::string response = responseString.utf8(rt);
-    if (token.size() > 64 || response.size() > HMDMaximumResponseBytes) {
+    NSString *nativeToken = token.size() <= 64
+        ? [[NSString alloc] initWithBytes:token.data() length:token.size() encoding:NSUTF8StringEncoding] : nil;
+    if (!nativeToken) {
       if (strongSelf.failed) strongSelf.failed();
       return jsi::Value::undefined();
     }
-    NSString *nativeToken = [[NSString alloc] initWithBytes:token.data() length:token.size() encoding:NSUTF8StringEncoding];
-    NSString *nativeResponse = [[NSString alloc] initWithBytes:response.data() length:response.size() encoding:NSUTF8StringEncoding];
-    if (nativeToken && nativeResponse) {
+    if (rejected) {
+      if (strongSelf.deliver) strongSelf.deliver(nativeToken, nil);
+      return jsi::Value::undefined();
+    }
+    auto responseString = args[1].getString(rt);
+    // JSI String::length is the primitive UTF-16 count, not a JS-overridable property. Check it
+    // before UTF-8 conversion so oversized values never cause an unbounded bridge allocation.
+    if (responseString.length(rt) > maximumResponseBytes) {
+      if (strongSelf.failed) strongSelf.failed();
+      return jsi::Value::undefined();
+    }
+    std::string response = responseString.utf8(rt);
+    NSString *nativeResponse = response.size() <= maximumResponseBytes
+        ? [[NSString alloc] initWithBytes:response.data() length:response.size() encoding:NSUTF8StringEncoding] : nil;
+    if (nativeResponse) {
       if (strongSelf.deliver) strongSelf.deliver(nativeToken, nativeResponse);
     } else if (strongSelf.failed) {
       strongSelf.failed();
     }
     return jsi::Value::undefined();
   });
-  runtime.global().setProperty(runtime, "__healthmdRegistryComplete", std::move(complete));
+  runtime.global().setProperty(runtime, completionName, std::move(complete));
 }
 
 // Never retain/forward/log payload-derived JS diagnostics; failure is fixed and health-free.
@@ -141,6 +160,8 @@ protected:
 
 @implementation HMDTypeScriptRegistryHost {
   dispatch_queue_t _stateQueue;
+  // Set only by the fixed, app-identity-checked conformance factory before publication.
+  NSBundle *_appleV8ConformanceBundle;
   // State queue only. At most one pending request and one runtime generation.
   HMDRegistryPending *_pending;
   NSString *_runtimeEpoch;
@@ -159,17 +180,44 @@ protected:
   return self;
 }
 
++ (instancetype _Nullable)newAppleV8ConformanceHost
+{
+  NSBundle *app = NSBundle.mainBundle;
+  if (![app.bundleIdentifier isEqualToString:@"org.cocoapods.HealthMdTypeScriptRegistryHost-ConformanceHost"]) {
+    return nil;
+  }
+  Class delegate = NSClassFromString(@"HMDRegistryConformanceAppDelegate");
+  if (!delegate || ![[NSBundle bundleForClass:delegate].bundleURL isEqual:app.bundleURL]) return nil;
+
+  NSURL *testBundleURL = [app.builtInPlugInsURL
+      URLByAppendingPathComponent:@"HealthMdTypeScriptRegistryHost-Unit-HostConformance.xctest" isDirectory:YES];
+  NSBundle *testBundle = testBundleURL ? [NSBundle bundleWithURL:testBundleURL] : nil;
+  if (![testBundle.bundleIdentifier isEqualToString:@"org.cocoapods.HealthMdTypeScriptRegistryHost-Unit-HostConformance"]) {
+    return nil;
+  }
+  HMDTypeScriptRegistryHost *host = [HMDTypeScriptRegistryHost new];
+  host->_appleV8ConformanceBundle = testBundle;
+  return host;
+}
+
+- (void)callOperationWithToken:(NSString *)token request:(NSString *)request
+{
+  NSString *module = _appleV8ConformanceBundle ? @"AppleV8DailyJsonCallable" : @"RegistryCallable";
+  [_host callFunctionOnJSModule:module method:@"execute" args:@[token, request]];
+}
+
 - (void)executeRequest:(NSString *)request completion:(HMDRegistryHostCompletion)completion
 {
   BOOL wrongThread = NSThread.isMainThread;
+  NSUInteger maximumRequestBytes = _appleV8ConformanceBundle ? HMDAppleV8MaximumMessageBytes : HMDMaximumRequestBytes;
   // Bound before taking ownership: NSMutableString.copy could allocate arbitrary input size.
   // Copy a bounded character range into our own immutable snapshot instead.
   NSString *ownedRequest = nil;
-  if (!wrongThread && request && request.length <= HMDMaximumRequestBytes) {
+  if (!wrongThread && request && request.length <= maximumRequestBytes) {
     @try {
       NSUInteger count = request.length;
-      if (count <= HMDMaximumRequestBytes) {
-        unichar characters[HMDMaximumRequestBytes];
+      if (count <= maximumRequestBytes) {
+        unichar characters[HMDAppleV8MaximumMessageBytes];
         [request getCharacters:characters range:NSMakeRange(0, count)];
         ownedRequest = [[NSString alloc] initWithCharacters:characters length:count];
       }
@@ -181,9 +229,9 @@ protected:
     if (wrongThread) { completion(nil, HMDError(@"host_worker_required")); return; }
     if (self->_disposed) { completion(nil, HMDError(@"host_disposed")); return; }
     if (self->_pending) { completion(nil, HMDError(@"host_busy")); return; }
-    NSData *bytes = ownedRequest.length <= HMDMaximumRequestBytes
+    NSData *bytes = ownedRequest.length <= maximumRequestBytes
         ? [ownedRequest dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:NO] : nil;
-    if (!bytes || bytes.length > HMDMaximumRequestBytes) {
+    if (!bytes || bytes.length > maximumRequestBytes) {
       completion(nil, HMDError(@"invalid_request")); return;
     }
     HMDRegistryPending *operation = [HMDRegistryPending new];
@@ -204,7 +252,7 @@ protected:
     dispatch_async(dispatch_get_main_queue(), ^{
       @try {
         if (needsRuntime) [self preloadRuntime:epoch token:token request:ownedRequest];
-        else [self->_host callFunctionOnJSModule:@"RegistryCallable" method:@"execute" args:@[token, ownedRequest]];
+        else [self callOperationWithToken:token request:ownedRequest];
       } @catch (NSException *exception) {
         [self enqueueFailureForEpoch:epoch];
       }
@@ -215,7 +263,9 @@ protected:
 // Main queue only. The URL cannot be selected by a JS request or an external caller.
 - (void)preloadRuntime:(NSString *)epoch token:(NSString *)token request:(NSString *)request
 {
-  NSURL *bundleURL = [NSBundle.mainBundle URLForResource:@"healthmd-registry.ios" withExtension:@"js"];
+  NSURL *bundleURL = _appleV8ConformanceBundle
+      ? [_appleV8ConformanceBundle URLForResource:@"healthmd-apple-v8-daily-json.ios" withExtension:@"js"]
+      : [NSBundle.mainBundle URLForResource:@"healthmd-registry.ios" withExtension:@"js"];
   if (!bundleURL.isFileURL) { [self enqueueFailureForEpoch:epoch]; return; }
   NSNumber *fileSize = nil;
   NSNumber *regularFile = nil;
@@ -243,7 +293,7 @@ protected:
       dispatch_async(dispatch_get_main_queue(), ^{
         @try {
           [strongSelf startRuntime:epoch source:source];
-          [strongSelf->_host callFunctionOnJSModule:@"RegistryCallable" method:@"execute" args:@[token, request]];
+          [strongSelf callOperationWithToken:token request:request];
         } @catch (NSException *exception) {
           [strongSelf enqueueFailureForEpoch:epoch];
         }
@@ -261,6 +311,7 @@ protected:
   delegate.dependencyProvider = [RCTAppDependencyProvider new];
   HMDRegistryFactory *factory = [[HMDRegistryFactory alloc] initWithDelegate:delegate];
   factory.packagedSource = source;
+  factory.appleV8Conformance = _appleV8ConformanceBundle != nil;
   factory.deliver = ^(NSString *token, NSString *response) {
     HMDTypeScriptRegistryHost *strongSelf = weakSelf;
     if (!strongSelf) return;
@@ -269,7 +320,7 @@ protected:
           || ![strongSelf->_pending.token isEqualToString:token]) return;
       HMDRegistryPending *operation = strongSelf->_pending;
       strongSelf->_pending = nil;
-      operation.completion(response, nil);
+      operation.completion(response, response ? nil : HMDError(@"invalid_request"));
     });
   };
   factory.failed = ^{ [weakSelf enqueueFailureForEpoch:epoch]; };

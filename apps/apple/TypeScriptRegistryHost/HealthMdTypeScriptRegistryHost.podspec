@@ -40,7 +40,11 @@ end
 
 s.test_spec 'HostConformance' do |test|
   test.source_files = 'HostConformance/Tests/*.m'
-  test.resources = 'HostConformance/Fixtures/registry-oracle-v1.json'
+  test.resources = [
+    'HostConformance/Fixtures/registry-oracle-v1.json',
+    'HostConformance/Fixtures/apple-v8-daily-json-shadow-oracle-v1.json',
+    'HostConformance/Fixtures/healthmd-apple-v8-daily-json.ios.js'
+  ]
   # CocoaPods omits app-hosted tests' transitive dynamic framework flags. The
   # facade's JSI types and factory classes live in the same pinned React binary.
   test.frameworks = 'XCTest', 'React', 'ReactNativeDependencies', 'hermesvm'

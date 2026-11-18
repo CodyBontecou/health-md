@@ -37,6 +37,35 @@ module HealthMdPhoneArchitectureScope
 end
 NewArchitectureHelper.singleton_class.prepend(HealthMdPhoneArchitectureScope)
 
+# The headless synthetic app can use the same plist-only launch screen as the
+# phone app. CocoaPods otherwise generates a storyboard that requires ibtool
+# and its simulator service even for an unsigned build-for-testing.
+def healthmd_use_synthetic_host_plist_launch_screen(installer)
+  name = 'HealthMdTypeScriptRegistryHost-ConformanceHost'
+  hosts = installer.pods_project.targets.select { |target| target.name == name }
+  raise 'Synthetic registry app target changed' unless hosts.length == 1 &&
+    hosts.first.product_type == 'com.apple.product-type.application'
+  host = hosts.first
+  root = File.realpath(installer.sandbox.root)
+  generated_storyboard = File.join(root, name, 'LaunchScreen.storyboard')
+  matches = host.resources_build_phase.files.select do |entry|
+    entry.file_ref && entry.file_ref.real_path.expand_path.to_s == generated_storyboard
+  end
+  raise 'Synthetic registry launch storyboard changed' unless matches.length == 1
+
+  relative = "ConformanceHost/#{name}-Info.plist"
+  references = host.build_configurations.map { |config| config.build_settings['INFOPLIST_FILE'] }.uniq
+  raise 'Synthetic registry launch plist reference changed' unless references == [relative]
+  path = File.realpath(File.join(root, relative))
+  raise 'Synthetic registry launch plist path changed' unless path == File.join(root, relative)
+  plist = Xcodeproj::Plist.read_from_path(path)
+  raise 'Synthetic registry launch plist contents changed' unless plist['UILaunchStoryboardName'] == 'LaunchScreen'
+  plist.delete('UILaunchStoryboardName')
+  plist['UILaunchScreen'] = {}
+  Xcodeproj::Plist.write_to_path(plist, path)
+  matches.first.remove_from_project
+end
+
 # CocoaPods 1.17 includes a hosted test's own static pod even when the custom app
 # host already exports it. Preserve every other linker flag and the dependency graph.
 def healthmd_remove_duplicate_synthetic_host_linkage(installer)

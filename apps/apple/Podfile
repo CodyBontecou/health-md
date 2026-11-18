@@ -70,4 +70,5 @@ post_install do |installer|
       config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] = definitions.uniq
   end
   healthmd_remove_duplicate_synthetic_host_linkage(installer)
+  healthmd_use_synthetic_host_plist_launch_screen(installer)
 end

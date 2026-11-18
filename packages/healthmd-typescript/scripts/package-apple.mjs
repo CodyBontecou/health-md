@@ -26,3 +26,19 @@ const iosTarget = new URL('Resources/healthmd-registry.ios.js', iosRoot);
 if (process.argv.includes('--check')) {
   if (!iosBytes.equals(readFileSync(iosTarget))) throw Error('iOS packaged registry asset drift');
 } else { mkdirSync(new URL('.', iosTarget), {recursive: true}); writeFileSync(iosTarget, iosBytes); }
+const iosAppleV8Assets = [
+  [readFileSync(new URL('../tests/fixtures/apple-v8-daily-json-shadow-oracle-v1.json', import.meta.url)),
+    'HostConformance/Fixtures/apple-v8-daily-json-shadow-oracle-v1.json'],
+  [Buffer.concat([
+    readFileSync(new URL('../dist/apple-v8-daily-json-host.js', import.meta.url)), Buffer.from('\n'),
+    readFileSync(new URL('JavaScript/apple-v8-daily-json-native-glue.js', iosRoot)),
+  ]), 'HostConformance/Fixtures/healthmd-apple-v8-daily-json.ios.js'],
+];
+for (const [bytes, destination] of iosAppleV8Assets) {
+  const target = new URL(destination, iosRoot);
+  if (process.argv.includes('--check')) {
+    if (!bytes.equals(readFileSync(target))) throw Error(`iOS conformance asset drift: ${destination}`);
+  } else {
+    writeFileSync(target, bytes);
+  }
+}

@@ -2,6 +2,11 @@
 #import <CommonCrypto/CommonDigest.h>
 #import <HealthMdTypeScriptRegistryHost/HMDTypeScriptRegistryHost.h>
 
+// Declared only for this synthetic test target. A product bundle cannot construct it.
+@interface HMDTypeScriptRegistryHost (AppleV8Conformance)
++ (instancetype _Nullable)newAppleV8ConformanceHost;
+@end
+
 @interface HMDRegistryHostConformanceTests : XCTestCase
 @end
 
@@ -35,7 +40,7 @@
 - (void)invoke:(NSString *)request host:(HMDTypeScriptRegistryHost *)host
         assert:(void (^)(NSString *, NSError *))assertion
 {
-  XCTestExpectation *finished = [self expectationWithDescription:@"registry operation completed"];
+  XCTestExpectation *finished = [self expectationWithDescription:@"host operation completed"];
   finished.assertForOverFulfill = YES;
   dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
     [host executeRequest:request completion:^(NSString *response, NSError *error) {
@@ -191,5 +196,80 @@
   [self invoke:@"{}" host:host assert:^(NSString *response, NSError *error) {
     [self assertError:error response:response code:@"host_disposed"];
   }];
+}
+
+- (void)testAppleV8DailyJsonMatchesFrozenNativeAndRustBytes
+{
+  NSBundle *tests = [NSBundle bundleForClass:self.class];
+  NSURL *fixtureURL = [tests URLForResource:@"apple-v8-daily-json-shadow-oracle-v1" withExtension:@"json"];
+  NSURL *assetURL = [tests URLForResource:@"healthmd-apple-v8-daily-json.ios" withExtension:@"js"];
+  XCTAssertNotNil(fixtureURL);
+  XCTAssertNotNil(assetURL);
+  XCTAssertNil([NSBundle.mainBundle URLForResource:@"healthmd-apple-v8-daily-json.ios" withExtension:@"js"]);
+  if (!fixtureURL || !assetURL) return;
+
+  NSData *fixture = [NSData dataWithContentsOfURL:fixtureURL];
+  NSString *digest = fixture ? [self sha256:fixture] : nil;
+  NSString *frozenDigest = @"cb84d4acda340af867787fa93436fb29afae989705108a4b7100579dbb587ec3";
+  XCTAssertEqualObjects(digest, frozenDigest);
+  if (![digest isEqualToString:frozenDigest]) return;
+  NSDictionary *oracle = [NSJSONSerialization JSONObjectWithData:fixture options:0 error:nil];
+  NSData *expected = [[NSData alloc] initWithBase64EncodedString:oracle[@"expected"][@"content_base64"] options:0];
+  XCTAssertNotNil(expected);
+  if (!expected) return;
+
+  // The immutable compact fixture contains the exact cross-host request projection.
+  NSString *raw = [[NSString alloc] initWithData:fixture encoding:NSUTF8StringEncoding];
+  NSRange marker = [raw rangeOfString:@"\"request\":"];
+  XCTAssertNotEqual(marker.location, NSNotFound);
+  if (marker.location == NSNotFound) return;
+  NSUInteger start = NSMaxRange(marker);
+  NSRange end = [raw rangeOfString:@",\"expected\":" options:0 range:NSMakeRange(start, raw.length - start)];
+  XCTAssertNotEqual(end.location, NSNotFound);
+  if (end.location == NSNotFound) return;
+  NSString *request = [raw substringWithRange:NSMakeRange(start, end.location - start)];
+  NSData *requestBytes = [request dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:NO];
+  XCTAssertEqual(requestBytes.length, 1026U);
+  XCTAssertEqual(requestBytes.length, [oracle[@"request_bytes"] unsignedLongLongValue]);
+  XCTAssertEqualObjects([self sha256:requestBytes], oracle[@"request_sha256"]);
+
+  HMDTypeScriptRegistryHost *registry = [HMDTypeScriptRegistryHost new];
+  [self invoke:request host:registry assert:^(NSString *response, NSError *error) {
+    [self assertError:error response:response code:@"invalid_request"];
+  }];
+  [registry close];
+
+  void (^assertArtifact)(NSString *, NSError *) = ^(NSString *response, NSError *error) {
+    XCTAssertNil(error);
+    NSData *body = [response dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:NO];
+    XCTAssertTrue(body != nil);
+    XCTAssertTrue([body isEqualToData:expected]);
+    XCTAssertEqual(body.length, [oracle[@"expected"][@"byte_count"] unsignedLongLongValue]);
+    if (body) XCTAssertEqualObjects([self sha256:body], oracle[@"expected"][@"sha256"]);
+  };
+  HMDTypeScriptRegistryHost *first = [HMDTypeScriptRegistryHost newAppleV8ConformanceHost];
+  XCTAssertNotNil(first);
+  if (!first) return;
+  NSString *oversized = [@"" stringByPaddingToLength:2049 withString:@"é" startingAtIndex:0];
+  [self invoke:oversized host:first assert:^(NSString *response, NSError *error) {
+    [self assertError:error response:response code:@"invalid_request"];
+  }];
+  [self invoke:request host:first assert:assertArtifact];
+  NSString *unsupported = [request stringByReplacingOccurrencesOfString:@"apple_health_data_v8"
+                                                               withString:@"apple_health_data_v11"];
+  XCTAssertNotEqualObjects(unsupported, request);
+  for (NSString *invalid in @[@"{", unsupported]) {
+    [self invoke:invalid host:first assert:^(NSString *response, NSError *error) {
+      [self assertError:error response:response code:@"invalid_request"];
+    }];
+  }
+  [self invoke:request host:first assert:assertArtifact];
+  [first close];
+
+  HMDTypeScriptRegistryHost *second = [HMDTypeScriptRegistryHost newAppleV8ConformanceHost];
+  XCTAssertNotNil(second);
+  if (!second) return;
+  [self invoke:request host:second assert:assertArtifact];
+  [second close];
 }
 @end

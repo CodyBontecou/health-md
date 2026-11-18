@@ -45,3 +45,36 @@ test('glue is a fixed dispatch and never evaluates request text', () => {
   assert.equal(calls[0], request);
   assert.deepEqual(calls[1], { token: 'fixed-token', value: response });
 });
+
+test('the separate iOS Apple v8 callable returns only the token and exact bytes or a null refusal', async () => {
+  const fixture = JSON.parse(readFileSync(new URL(
+    '../HostConformance/Fixtures/apple-v8-daily-json-shadow-oracle-v1.json', import.meta.url,
+  )));
+  const packaged = readFileSync(new URL(
+    '../HostConformance/Fixtures/healthmd-apple-v8-daily-json.ios.js', import.meta.url,
+  ), 'utf8');
+  let callable;
+  let complete;
+  const nativeHost = {
+    RN$registerCallableModule(name, factory) {
+      assert.equal(name, 'AppleV8DailyJsonCallable');
+      callable = factory();
+    },
+    __healthmdAppleV8DailyJsonComplete(token, value) { complete({ token, value }); },
+  };
+  runInNewContext(packaged, nativeHost);
+  function invoke(token, request) {
+    return new Promise(resolve => {
+      complete = resolve;
+      callable.execute(token, request);
+    });
+  }
+  const request = JSON.stringify(fixture.request);
+  assert.equal(Buffer.byteLength(request), fixture.request_bytes);
+  const expected = Buffer.from(fixture.expected.content_base64, 'base64').toString('utf8');
+  assert.deepEqual(await invoke('first', request), { token: 'first', value: expected });
+  assert.deepEqual(await invoke('invalid', '{'), { token: 'invalid', value: null });
+  assert.deepEqual(await invoke('next', request), { token: 'next', value: expected });
+  assert.equal(nativeHost.HealthMdRegistryHost, undefined);
+  assert.equal(nativeHost.nativeModuleProxy, undefined);
+});
