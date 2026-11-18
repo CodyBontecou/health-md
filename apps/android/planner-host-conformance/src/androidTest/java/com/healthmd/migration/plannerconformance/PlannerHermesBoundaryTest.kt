@@ -25,10 +25,31 @@ import org.junit.Test
 /** One immutable post-capture source, actual production owner bytecode, real packaged Hermes. */
 class PlannerHermesBoundaryTest {
     @Test fun nativePlannerReachesPackagedHermesWithFrozenCapture() = runBlocking {
+        verifyFrozenCapture(
+            fixtureName = "android-frozen-native-capture-v1.json",
+            fixtureSize = 40022,
+            fixtureSha = "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92",
+            fixtureCase = "steps-only",
+            folderStructure = "",
+        )
+    }
+
+    @Test fun nativePlannerPreservesIsoWeekFolderWithFrozenCapture() = runBlocking {
+        verifyFrozenCapture(
+            fixtureName = "android-frozen-iso-week-native-capture-v1.json",
+            fixtureSize = 9268,
+            fixtureSha = "41b3a3263a0bf2a747cd35d4c3011a9159cb940b3138b293cf9d8d836831c67d",
+            fixtureCase = "steps-iso-week",
+            folderStructure = ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE,
+        )
+    }
+
+    private suspend fun verifyFrozenCapture(fixtureName: String, fixtureSize: Int, fixtureSha: String,
+        fixtureCase: String, folderStructure: String) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals(StrictSyntheticRunner.PACKAGE, context.packageName)
         assertEquals(Application::class.java, context.applicationContext.javaClass)
-        val fixture = context.assets.open("android-frozen-native-capture-v1.json").use { input ->
+        val fixture = context.assets.open(fixtureName).use { input ->
             val output = ByteArrayOutputStream()
             val chunk = ByteArray(8192)
             while (true) {
@@ -37,12 +58,12 @@ class PlannerHermesBoundaryTest {
                 check(output.size() + count <= 65536)
                 output.write(chunk, 0, count)
             }
-            output.toByteArray().also { assertEquals(40022, it.size) }
+            output.toByteArray().also { assertEquals(fixtureSize, it.size) }
         }
-        assertEquals("43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92", sha256(fixture))
+        assertEquals(fixtureSha, sha256(fixture))
         val corpus = Json.parseToJsonElement(fixture.decodeToString()).jsonObject
         val sample = corpus.getValue("cases").jsonArray.single {
-            it.jsonObject.text("id") == "steps-only"
+            it.jsonObject.text("id") == fixtureCase
         }.jsonObject
         var captureCount = 0
         val captured = run {
@@ -56,6 +77,7 @@ class PlannerHermesBoundaryTest {
                 SleepDayAttribution.NIGHT_BEGINS, "android-frozen-v4"),
             executionSleepCaptureAuthorityIsFrozen = true,
         )
+        assertEquals(folderStructure, settings.folderStructure)
         val ids = DailyAggregateExportIds(
             Json.parseToJsonElement(sample.text("render_configuration_utf8")).jsonObject.text("request_id"),
             semanticConfig.text("session_id"),

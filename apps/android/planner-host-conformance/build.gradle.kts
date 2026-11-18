@@ -26,18 +26,24 @@ val prepareOwnerJar = tasks.register<Exec>("prepareProductionPlannerOwnerJar") {
     commandLine("python3", filterScript.asFile, "--root", repository, "--input", appJar.get().asFile,
         "--owners", owners.asFile, "--output", filteredJar.get().asFile)
 }
-val fixture = rootProject.layout.projectDirectory.file("../../packages/healthmd-typescript/tests/fixtures/android-frozen-native-capture-v1.json")
+val fixtureDirectory = rootProject.layout.projectDirectory.dir("../../packages/healthmd-typescript/tests/fixtures")
+val fixtures = listOf(
+    Triple("android-frozen-native-capture-v1.json", 40022, "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92"),
+    Triple("android-frozen-iso-week-native-capture-v1.json", 9268, "41b3a3263a0bf2a747cd35d4c3011a9159cb940b3138b293cf9d8d836831c67d"),
+)
 val fixtureAssets = layout.buildDirectory.dir("generated/synthetic-test-assets")
 val packageFixture = tasks.register("packageSyntheticPlannerFixture") {
-    inputs.file(fixture)
+    inputs.files(fixtures.map { (name, _, _) -> fixtureDirectory.file(name) })
     outputs.dir(fixtureAssets)
     doLast {
-        val bytes = fixture.asFile.readBytes()
-        val sha = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
-        check(bytes.size == 40022 && sha == "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92")
-        val target = fixtureAssets.get().file("android-frozen-native-capture-v1.json").asFile
-        target.parentFile.mkdirs()
-        target.writeBytes(bytes)
+        for ((name, size, expectedSha) in fixtures) {
+            val bytes = fixtureDirectory.file(name).asFile.readBytes()
+            val sha = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
+            check(bytes.size == size && sha == expectedSha) { "Frozen planner fixture changed: $name" }
+            val target = fixtureAssets.get().file(name).asFile
+            target.parentFile.mkdirs()
+            target.writeBytes(bytes)
+        }
     }
 }
 android {

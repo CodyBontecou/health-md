@@ -7,6 +7,9 @@ import { createShadowTestPorts } from './helpers/shadow-ports.mjs';
 const bytes = readFileSync(new URL('./fixtures/android-frozen-native-capture-v1.json', import.meta.url));
 assert.equal(createHash('sha256').update(bytes).digest('hex'), '43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92');
 const fixture = JSON.parse(bytes);
+const weekBytes = readFileSync(new URL('./fixtures/android-frozen-iso-week-native-capture-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(weekBytes).digest('hex'), '41b3a3263a0bf2a747cd35d4c3011a9159cb940b3138b293cf9d8d836831c67d');
+const weekFixture = JSON.parse(weekBytes);
 const input = text => Buffer.from(text);
 async function semantic(session, item) {
   await session.acceptSemanticConfiguration(input(item.semantic_configuration_utf8));
@@ -27,7 +30,7 @@ async function readAll(read, descriptor) {
 }
 
 test('combined TS-owned semantics -> four exact ordered artifacts from unchanged Kotlin captures', async () => {
-  for (const item of fixture.cases) {
+  for (const item of [...fixture.cases, ...weekFixture.cases]) {
     const host = createShadowTestPorts();
     const session = createAndroidFrozenDailyShadowSession(host.ports);
     try {
@@ -61,6 +64,29 @@ test('combined TS-owned semantics -> four exact ordered artifacts from unchanged
     assert.equal(host.inspection().hashCount, 0);
     await assert.rejects(session.semanticResultDescriptor(), { code: 'host_disposed' });
     await host.dispose();
+  }
+});
+
+test('ISO week setting keeps all frozen artifact bodies and changes ordered output paths and identities', () => {
+  const original = fixture.cases.find(item => item.id === 'steps-only');
+  assert.equal(weekFixture.source_sha256, createHash('sha256').update(bytes).digest('hex'));
+  assert.deepEqual(weekFixture.cases.map(item => item.id), ['steps-iso-week']);
+  const [week] = weekFixture.cases;
+  for (const key of ['capture_utf8', 'semantic_configuration_utf8', 'semantic_batches_utf8', 'semantic_result_utf8', 'render_batches_utf8']) {
+    assert.deepEqual(week[key], original[key]);
+  }
+  const configuration = JSON.parse(original.render_configuration_utf8);
+  configuration.paths.base_directory = 'health/2026/Week 11';
+  assert.deepEqual(JSON.parse(week.render_configuration_utf8), configuration);
+  const weekItems = JSON.parse(week.artifact_plan_utf8).items;
+  assert.equal(weekItems.length, 4);
+  for (const [index, item] of JSON.parse(original.artifact_plan_utf8).items.entries()) {
+    const expected = weekItems[index];
+    assert.equal(expected.relative_path, item.relative_path.replace('health/', 'health/2026/Week 11/'));
+    assert.notEqual(expected.artifact_id, item.artifact_id);
+    for (const key of ['content_base64', 'media_type', 'write_mode', 'byte_count', 'sha256']) {
+      assert.equal(expected[key], item[key]);
+    }
   }
 });
 

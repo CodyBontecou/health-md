@@ -24,11 +24,14 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         return super.newApplication(loader, className, context)
     }
     override fun onCreate(arguments: Bundle?) {
-        check(arguments?.getString("class") == SELECTOR) { "Only the closed synthetic selector is admitted" }
+        check(arguments?.getString("class") in setOf(SELECTOR, WEEK_FOLDER_SELECTOR)) {
+            "Only one named synthetic selector is admitted"
+        }
         super.onCreate(arguments)
     }
     companion object {
         const val PACKAGE = "com.healthmd.migration.plannerconformance.test"
         const val SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#nativePlannerReachesPackagedHermesWithFrozenCapture"
+        const val WEEK_FOLDER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#nativePlannerPreservesIsoWeekFolderWithFrozenCapture"
     }
 }
