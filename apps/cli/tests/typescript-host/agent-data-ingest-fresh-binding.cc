@@ -1,6 +1,10 @@
 #include "agent-data-ingest-fresh-binding.h"
 #include "agent-data-ingest-fresh-config.h"
+#if defined(HEALTHMD_SYNTHETIC_INGEST_FRESH_OS_PROVIDERS)
+#include "agent-data-ingest-fresh-os-providers.h"
+#else
 #include "agent-data-ingest-fresh-providers.h"
+#endif
 #include "agent-data-ingest-fresh-store.h"
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -209,6 +213,9 @@ struct NativeIngestFreshBinding::Impl {
     auto* binding = Get(args, 0, Stage::unopened);
     if (!binding) return Throw(args.GetIsolate());
     try {
+#if defined(HEALTHMD_SYNTHETIC_INGEST_FRESH_OS_PROVIDERS)
+      auto providers = nativeFreshOsProviders();
+#else
       NativeFreshProviders providers{
         [] { return std::string(healthmd_fresh_test_store_id); },
         [] { return std::string(healthmd_fresh_test_first_imported_at); },
@@ -225,6 +232,7 @@ struct NativeIngestFreshBinding::Impl {
           return false;
         },
       };
+#endif
       std::vector<std::uint8_t> bytes(std::begin(healthmd_ingest_fresh_upload), std::end(healthmd_ingest_fresh_upload));
       auto db = OpenOwnedAbsentDatabase();
       if (!db) { binding->close(); return Throw(binding->isolate); }

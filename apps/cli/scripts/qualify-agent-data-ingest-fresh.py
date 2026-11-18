@@ -2,6 +2,8 @@
 """Explicit private fresh Apple-v8 ingest qualification; never activates product ingestion."""
 from pathlib import Path
 import argparse
+import calendar
+from datetime import datetime
 import hashlib
 import importlib.util
 import json
@@ -12,6 +14,7 @@ import signal
 import sqlite3
 import stat
 import subprocess
+import time
 
 ROOT = Path(__file__).resolve().parents[3]
 PROOF = ROOT / '.pi/rn-migration'
@@ -57,6 +60,14 @@ def native_provider_inputs(database):
     return {'store_id': store_id, 'first_imported_at': imported, 'partition_accepted_at': accepted}
 
 
+def provider_time_ns(value):
+    prefix, separator, fraction = value.removesuffix('+00:00').partition('.')
+    seconds = calendar.timegm(datetime.strptime(prefix, '%Y-%m-%dT%H:%M:%S').timetuple())
+    if separator:
+        assert len(fraction) in (3, 6, 9) and fraction[-3:] != '000'
+    return seconds * 1_000_000_000 + int(fraction.ljust(9, '0'))
+
+
 def provider_header(values, abort_initialization=False, abort_promotion=False):
     # These ASCII strings are actual observed OS-provider return values. They never enter V8.
     fields = ''.join(f'inline constexpr char healthmd_fresh_test_{name}[] = {json.dumps(value)};\n'
@@ -79,7 +90,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('node-prefix', 'libuv-prefix', 'simdjson-prefix', 'rust-cli', 'output'):
         parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--ordinary-providers', action='store_true',
+                        help='Capture two fresh stores using real native UUID/time in the fixed test host.')
     args = parser.parse_args()
+    ordinary = args.ordinary_providers
     assert (platform.system(), platform.machine()) == ('Darwin', 'arm64')
     helper = load_helpers()
     output = args.output.resolve()
@@ -95,7 +109,7 @@ def main():
     expected_receipt = (FIXTURES / 'receipt.json').read_bytes()
     expected_readback = (FIXTURES / 'readback.ndjson').read_bytes()
     requests = (FIXTURES / 'readback-requests.ndjson').read_bytes().splitlines(keepends=True)
-    values = native_provider_inputs(FIXTURES / 'first.sqlite')
+    values = None if ordinary else native_provider_inputs(FIXTURES / 'first.sqlite')
     spec = importlib.util.spec_from_file_location('native_verify', ROOT / 'scripts/native/verify.py')
     verify = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(verify)
@@ -108,8 +122,10 @@ def main():
     cli_data = output / 'isolated-cli-data'
     cli_data.mkdir(mode=0o700)
     environment['HEALTHMD_CLI_DATA_DIR'] = str(cli_data)
-    native_sources = {name: helper.sha(HOST / name) for name in (
-        'agent-data-catalog-launcher.cc', 'agent-data-ingest-fresh-store.cc', 'agent-data-ingest-fresh-binding.cc')}
+    owners = ['agent-data-catalog-launcher.cc', 'agent-data-ingest-fresh-store.cc', 'agent-data-ingest-fresh-binding.cc']
+    if ordinary:
+        owners += ['agent-data-ingest-fresh-os-providers.cc', 'agent-data-ingest-fresh-os-providers.h']
+    native_sources = {name: helper.sha(HOST / name) for name in owners}
     helper_sha = helper.sha(ROOT / 'apps/cli/scripts/qualify-agent-data-ingest-replay.py')
     bundler_sha = helper.sha(ROOT / 'apps/cli/scripts/bundle-agent-data-ingest-replay.mjs')
     receipt = {'status': 'running', 'scope': 'Private installed complete-v8 fresh ingest only; fixed synthetic roots',
@@ -119,8 +135,9 @@ def main():
                'environment_policy': {'removed_override_names': sorted(set(os.environ) - set(environment)),
                                       'isolated_cli_data': str(cli_data), 'node_path_prefix': str(node.parent), 'HOME_unchanged': environment.get('HOME') == os.environ.get('HOME')},
                'checks': [], 'contexts': [], 'controls': {},
-               'providers': {'source': 'immutable tracked actual first.sqlite native fields ONLY',
-                             'source_sha256': helper.sha(FIXTURES / 'first.sqlite'), 'values': values},
+               'providers': {'source': 'macOS uuid_generate_random and independent CLOCK_REALTIME callbacks'} if ordinary
+                            else {'source': 'immutable tracked actual first.sqlite native fields ONLY',
+                                  'source_sha256': helper.sha(FIXTURES / 'first.sqlite'), 'values': values},
                'libraries': {str(p): helper.sha(p) for p in (node, runtime, uv_library, simd_library)}}
 
     def save():
@@ -197,8 +214,9 @@ def main():
         assert bundle['manifestSha256'] == provenance['inputs_and_outputs']['manifest.json']
         assert bundle['uploadSha256'] == provenance['inputs_and_outputs']['day.json']
         header = includes / 'agent-data-ingest-fresh-providers.h'
-        header.write_bytes(provider_header(values, abort_initialization, abort_promotion))
-        header.chmod(0o444)
+        if not ordinary:
+            header.write_bytes(provider_header(values, abort_initialization, abort_promotion))
+            header.chmod(0o444)
         if malformed_witness:
             config = includes / 'agent-data-ingest-fresh-config.h'
             original = config.read_bytes()
@@ -225,13 +243,19 @@ def main():
         binary = directory / 'ingest-fresh'
         sources = ('agent-data-catalog-launcher.cc', 'agent-data-sqlite.cc', 'agent-data-value-sha256.cc',
                    'agent-data-cursor-mac.cc', 'agent-data-ingest-fresh-store.cc', 'agent-data-ingest-fresh-binding.cc')
+        ordinary_flags = []
+        if ordinary:
+            assert not abort_initialization and not abort_promotion and not malformed_witness and not header.exists()
+            sources += ('agent-data-ingest-fresh-os-providers.cc',)
+            ordinary_flags.append('-DHEALTHMD_SYNTHETIC_INGEST_FRESH_OS_PROVIDERS=1')
         run(['clang++', '-std=c++20', '-Wall', '-Wextra', '-Werror',
-             '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1', '-DHEALTHMD_SYNTHETIC_INGEST_FRESH=1',
+             '-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1', '-DHEALTHMD_SYNTHETIC_INGEST_FRESH=1', *ordinary_flags,
              '-I' + str(includes), '-I' + str(HOST), '-isystem', node_prefix / 'include/node',
              '-isystem', uv / 'include', '-isystem', simd / 'include', *(HOST / name for name in sources),
              '-framework', 'Security', runtime, uv_library, simd_library, '-lsqlite3', '-o', binary], directory, 'native-build')
-        receipt['checks'].append({'label': label + '-immutable-provider-header', 'sha256': helper.sha(header),
-                                  'abort_initialization': abort_initialization, 'abort_promotion': abort_promotion})
+        if not ordinary:
+            receipt['checks'].append({'label': label + '-immutable-provider-header', 'sha256': helper.sha(header),
+                                      'abort_initialization': abort_initialization, 'abort_promotion': abort_promotion})
         assert not database.exists() and not database.is_symlink()
         return directory, database, binary
 
@@ -240,37 +264,7 @@ def main():
         assert not result.stdout and result.stderr == stderr
         return result
 
-    save()
-    assert run([node, '--version'], output, 'node-version').stdout == b'v26.13.0\n'
-    common = Path(verify.git(ROOT, 'rev-parse', '--git-common-dir'))
-    if not common.is_absolute():
-        common = ROOT / common
-    with verify.build_lock(common / 'healthmd-native-verification.lock', 900):
-        for trial in (1, 2):
-            directory, database, binary = prepare('context-' + str(trial))
-            command = [binary, '--json', 'data', 'ingest']
-            rejected([*command, '--unexpected'], directory, 'unadmitted-argv-before-open')
-            assert not database.exists() and list((directory / 'store').iterdir()) == []
-            actual = run(command, directory, 'installed-fresh')
-            assert actual.stdout == expected_receipt and not actual.stderr
-            assert_store(directory)
-            committed = saved_state(directory, 'fresh-state', database)
-            assert committed == (first, 0x484D4441)
-            assert committed[0][2]['sqlite_sequence'] == [['ingested_partitions', 1]]
-            cold_command = [str(rust), '--json', 'mcp', 'serve-data', '--database', str(database),
-                            '--grant', str(directory / 'full-grant.json')]
-            cold = helper.readback(cold_command, requests, environment)
-            (directory / 'cold-readback.ndjson').write_bytes(cold)
-            assert cold == expected_readback and state(database) == committed
-            before = helper.sha(database)
-            rejected(command, directory, 'existing-file-second-run')
-            assert helper.sha(database) == before and state(database) == committed
-            assert_store(directory)
-            receipt['contexts'].append({'candidate_sha256': helper.sha(binary), 'database_sha256': before,
-                                        'ALL_typed_SQL_tables_and_schema_and_ids_exact': True,
-                                        'exact_cold_public_Rust_readback': True})
-            save()
-
+    def failure_controls():
         directory, database, binary = prepare('symlink')
         sentinel = directory / 'owned-sentinel.bin'
         sentinel.write_bytes(b'healthmd synthetic native admission sentinel\n')
@@ -310,11 +304,72 @@ def main():
             'actual_native_commit_callback_marker': INITIALIZATION_HOOK.decode().strip(),
             'exact_marker_once_before_FAILURE': True, 'empty_schema_and_tables': True, 'application_id': 0, 'user_version': 0}
 
+    save()
+    assert run([node, '--version'], output, 'node-version').stdout == b'v26.13.0\n'
+    common = Path(verify.git(ROOT, 'rev-parse', '--git-common-dir'))
+    if not common.is_absolute():
+        common = ROOT / common
+    with verify.build_lock(common / 'healthmd-native-verification.lock', 900):
+        for trial in (1, 2):
+            directory, database, binary = prepare('context-' + str(trial))
+            command = [binary, '--json', 'data', 'ingest']
+            rejected([*command, '--unexpected'], directory, 'unadmitted-argv-before-open')
+            assert not database.exists() and list((directory / 'store').iterdir()) == []
+            started = time.time_ns()
+            actual = run(command, directory, 'installed-fresh')
+            finished = time.time_ns()
+            assert actual.stdout == expected_receipt and not actual.stderr
+            assert_store(directory)
+            committed = saved_state(directory, 'fresh-state', database)
+            if ordinary:
+                observed = native_provider_inputs(database)
+                imported = provider_time_ns(observed['first_imported_at'])
+                accepted = provider_time_ns(observed['partition_accepted_at'])
+                assert started <= imported <= accepted <= finished
+                # Observed native values are retained verbatim for the independent source-copied Rust replay.
+                (directory / 'ordinary-provider-inputs.json').write_text(json.dumps(observed, indent=2) + '\n')
+                assert committed[0][:2] == first[:2] and committed[1] == 0x484D4441
+                assert committed[0][2]['artifacts'][0][6] == (FIXTURES / 'day.json').read_bytes()
+            else:
+                assert committed == (first, 0x484D4441)
+            assert committed[0][2]['sqlite_sequence'] == [['ingested_partitions', 1]]
+            cold_command = [str(rust), '--json', 'mcp', 'serve-data', '--database', str(database),
+                            '--grant', str(directory / 'full-grant.json')]
+            cold = helper.readback(cold_command, requests, environment)
+            (directory / 'cold-readback.ndjson').write_bytes(cold)
+            assert state(database) == committed
+            if not ordinary:
+                assert cold == expected_readback
+            before = helper.sha(database)
+            rejected(command, directory, 'existing-file-second-run')
+            assert helper.sha(database) == before and state(database) == committed
+            assert_store(directory)
+            case_receipt = {'candidate_sha256': helper.sha(binary), 'database_sha256': before,
+                            'cold_public_Rust_readback_sha256': helper.sha(directory / 'cold-readback.ndjson')}
+            if ordinary:
+                case_receipt.update(native_provider_inputs=observed, native_clock_window_nanoseconds=[str(started), str(finished)])
+            else:
+                case_receipt.update(ALL_typed_SQL_tables_and_schema_and_ids_exact=True, exact_cold_public_Rust_readback=True)
+            receipt['contexts'].append(case_receipt)
+            save()
+
+        if not ordinary:
+            failure_controls()
     assert source == verify.snapshot(ROOT)
     assert all(helper.sha(HOST / name) == digest for name, digest in native_sources.items())
     assert helper.sha(ROOT / 'apps/cli/scripts/qualify-agent-data-ingest-replay.py') == helper_sha
     assert helper.sha(ROOT / 'apps/cli/scripts/bundle-agent-data-ingest-replay.mjs') == bundler_sha
     assert all(helper.sha(FIXTURES / name) == digest for name, digest in provenance['inputs_and_outputs'].items())
+    if ordinary:
+        captured = [row['native_provider_inputs'] for row in receipt['contexts']]
+        assert captured[0]['store_id'] != captured[1]['store_id']
+        (output / 'ordinary-provider-inputs.json').write_text(json.dumps(captured, indent=2) + '\n')
+        receipt.update(status='passed_installed_awaiting_exact_rust_provider_replay',
+                       committed_scope='Two fresh installed synthetic roots using ordinary native UUID and clock.',
+                       unrun=['Source-copied Rust full parity with these exact native inputs', 'Production activation, real paths, and release/signing'])
+        save()
+        print(output / 'receipt.json')
+        return
     receipt.update(status='passed', committed_scope='Private installed fresh complete Apple-v8 on two synthetic roots',
                    rollback_scope='Exact typed initialized-empty promotion rollback + separate empty-schema initialization abort',
                    unrun=['Ordinary OS clock/RNG providers, production activation and real stores',
