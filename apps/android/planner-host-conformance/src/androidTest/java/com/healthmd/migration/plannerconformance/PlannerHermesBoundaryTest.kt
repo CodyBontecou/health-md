@@ -442,6 +442,70 @@ class PlannerHermesBoundaryTest {
         verifyQualifiedCapture(context, sample, jsonOnly = false, freshCapture = true, verifyTransport = true)
     }
 
+    @Test fun qualifiedBuildObservesAllForegroundFormatSubsetsThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val traces = readCorpus(context, "android-frozen-foreground-format-subsets-host-frames-v1.json",
+            80798, "86c3c686e6af19559e3cd7a20606b2cafc8b0f16c0ec89afb8ec87b8346cacf7")
+        assertEquals("healthmd.synthetic_foreground_format_subset_frames", traces.text("schema"))
+        assertEquals("1", traces.text("schema_version"))
+        assertEquals("a79cf3a44e7169a969c5292c8171520f9ec62d43", traces.text("source_checkpoint"))
+        assertEquals("cba7c1f10239c98a4abe932724908e11751299d735cf8c825ea3344b99ea7dd4",
+            traces.text("stable_trace_receipt_sha256"))
+        assertEquals("9ee384b8c8d9b49cb3ceebdbd868b284335e89feaa5b4a2de19b9ccf7559aaa8",
+            traces.text("unmarked_owner_sha256"))
+        val oracle = readCorpus(context, "android-frozen-foreground-format-subsets-v1.json", 23923,
+            "5f4ecf42f2b829ef7997eb5732bf169fd263721cb03b673861cd24609c0a4af3")
+        assertEquals("healthmd.migration.android-v4-foreground-format-subsets", oracle.text("schema"))
+        assertEquals("1", oracle.text("schema_version"))
+        assertEquals("5f4ecf42f2b829ef7997eb5732bf169fd263721cb03b673861cd24609c0a4af3",
+            traces.text("canonical_sha256"))
+        val donorSha = "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92"
+        assertEquals(donorSha, traces.text("donor_sha256"))
+        assertEquals(donorSha, oracle.text("donor_fixture_sha256"))
+        assertEquals("steps-body-bmi", oracle.text("donor_id"))
+        val donor = findCase(readCorpus(context, "android-frozen-native-capture-v1.json", 40022, donorSha),
+            oracle.text("donor_id"))
+        val capture = donor.text("capture_utf8")
+        assertEquals("ecef8fe32c4927ad6abf4ad5d140ca4308b1aae0160348bd1b3c5c48fbbb8103", sha256(capture.encodeToByteArray()))
+        val cases = traces.getValue("cases").jsonArray.map { it.jsonObject }
+        val plans = oracle.getValue("cases").jsonArray.map { it.jsonObject }
+        val table = traces.getValue("frames").jsonArray.map { it.jsonArray }
+        assertEquals(93, table.size)
+        assertEquals((1..15).toList(), cases.map { it.text("mask").toInt() })
+        assertEquals((1..15).toList(), plans.map { it.text("mask").toInt() })
+        assertEquals(listOf(19, 19, 21, 19, 21, 21, 23, 19, 21, 21, 23, 21, 23, 23, 25),
+            cases.map { it.getValue("frame_indices").jsonArray.size })
+
+        val formats = listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
+        val wires = listOf("markdown", "obsidian_bases", "json", "csv")
+        val suffixes = listOf(".md", "-bases.md", ".json", ".csv")
+        for ((case, plan) in cases.zip(plans)) {
+            val mask = case.text("mask").toInt()
+            val bits = formats.indices.filter { (mask and (1 shl it)) != 0 }
+            assertEquals(bits.map(wires::get), plan.getValue("formats").jsonArray.map { it.jsonPrimitive.content })
+            val planText = plan.text("artifact_plan_utf8")
+            val items = Json.parseToJsonElement(planText).jsonObject.getValue("items").jsonArray.map { it.jsonObject }
+            val paths = bits.map { bit ->
+                val suffix = if (bit == 1 && (mask and 1) == 0) ".md" else suffixes[bit]
+                "health/2026-03-15$suffix"
+            }
+            assertEquals(paths, items.map { it.text("relative_path") })
+            val sample = buildJsonObject {
+                put("capture_utf8", capture)
+                put("settings_utf8", case.text("settings_utf8"))
+                put("artifact_plan_utf8", planText)
+            }
+            val settings = frozenSettings(sample)
+            assertEquals(bits.map(formats::get), settings.selectedExportFormats.sortedBy(ExportFormat::ordinal))
+            assertTrue(settings.includeMetadata && settings.groupByCategory && !settings.includeGranularData)
+            assertNull(settings.executionEnginePin)
+            assertFalse(settings.executionEngineAuthorityIsFrozen)
+            val frames = case.getValue("frame_indices").jsonArray.map { table[it.jsonPrimitive.int] }
+            verifyQualifiedCapture(context, sample, jsonOnly = false, freshCapture = true, verifyTransport = true,
+                expectedArtifactCount = bits.size, subsetTranscript = frames, verifyUnmarked = mask == 2)
+        }
+    }
+
     @Test fun qualifiedBuildObservesFreshUnlabeledHistoricalCapture() = runBlocking {
         val context = isolatedContext()
         val original = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
@@ -1005,8 +1069,12 @@ class PlannerHermesBoundaryTest {
         verifyTransport: Boolean = false,
         expectedArtifactCount: Int = 4,
         ownerTranscript: JsonArray? = null,
+        subsetTranscript: List<JsonArray>? = null,
+        verifyUnmarked: Boolean = true,
     ) {
-        require(ownerTranscript == null || verifyTransport)
+        require(verifyTransport || (ownerTranscript == null && subsetTranscript == null))
+        require(ownerTranscript == null || subsetTranscript == null)
+        require(verifyUnmarked || subsetTranscript != null)
         val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
         val capturedSettings = frozenSettings(sample)
         val expectedCapture = if (freshCapture) AndroidCaptureContext(captureZone, SleepDayAttribution.NIGHT_BEGINS)
@@ -1036,6 +1104,7 @@ class PlannerHermesBoundaryTest {
         val candidatePlans = mutableListOf<ExportArtifactPlan>()
         val transports = mutableListOf<ObservedHermesTransport>()
         val ownerWires = mutableListOf<OwnerFrameWitness>()
+        val subsetWires = mutableListOf<SubsetFrameWitness>()
         var registryReads = 0
         val observer = if (verifyTransport) {
             val core = HealthMdCoreService()
@@ -1050,8 +1119,11 @@ class PlannerHermesBoundaryTest {
                         },
                         TypeScriptDailyShadowHostFactory {
                             val host = factory.create()
-                            if (ownerTranscript == null) ObservedHermesTransport(host).also(transports::add)
-                            else OwnerFrameWitness(host, ownerTranscript).also(ownerWires::add)
+                            when {
+                                ownerTranscript != null -> OwnerFrameWitness(host, ownerTranscript).also(ownerWires::add)
+                                subsetTranscript != null -> SubsetFrameWitness(host, subsetTranscript).also(subsetWires::add)
+                                else -> ObservedHermesTransport(host).also(transports::add)
+                            }
                         },
                     )
                     DailyAggregateTypeScriptCandidatePlanner { request ->
@@ -1085,42 +1157,157 @@ class PlannerHermesBoundaryTest {
             },
             typeScriptShadowObserver = observer,
         )
-        val withoutScope = planner.plan(data, settings) as LocalDailyAggregatePlanningResult.Planned
-        assertTrue(evidence.isEmpty())
-        assertTrue(transports.isEmpty())
-        assertTrue(ownerWires.isEmpty())
-        assertEquals(0, registryReads)
-        assertTrue(candidateRequests.isEmpty())
-        assertSame(nativePlan, withoutScope.plan)
-        verifyPlan(withoutScope.plan)
-        verifyPlan(checkNotNull(rustPlan))
-        val insideScope = QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) {
-            planner.plan(data, settings) as LocalDailyAggregatePlanningResult.Planned
+        if (verifyUnmarked) {
+            val withoutScope = planner.plan(data, settings)
+            check(withoutScope is LocalDailyAggregatePlanningResult.Planned)
+            assertTrue(evidence.isEmpty())
+            assertTrue(transports.isEmpty())
+            assertTrue(ownerWires.isEmpty())
+            assertTrue(subsetWires.isEmpty())
+            assertEquals(0, registryReads)
+            assertTrue(candidateRequests.isEmpty())
+            assertTrue(candidatePlans.isEmpty())
+            if (verifyTransport) assertEquals(ExportEngineMode.shadow, withoutScope.mode)
+            assertSame(nativePlan, withoutScope.plan)
+            verifyPlan(withoutScope.plan)
+            verifyPlan(checkNotNull(rustPlan))
         }
+        val insideScope = QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) {
+            planner.plan(data, settings)
+        }
+        check(insideScope is LocalDailyAggregatePlanningResult.Planned)
         assertSame(nativePlan, insideScope.plan)
         verifyPlan(insideScope.plan)
         verifyPlan(checkNotNull(rustPlan))
-        assertEquals(listOf(expectedCapture, expectedCapture), nativeCaptures)
-        assertEquals(listOf(expectedCapture, expectedCapture), rustCaptures)
+        val expectedCaptures = List(if (verifyUnmarked) 2 else 1) { expectedCapture }
+        assertEquals(expectedCaptures, nativeCaptures)
+        assertEquals(expectedCaptures, rustCaptures)
         assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
         if (verifyTransport) {
             assertEquals(1, registryReads)
-            assertEquals(ExportEngineMode.shadow, withoutScope.mode)
             assertEquals(ExportEngineMode.shadow, insideScope.mode)
             val candidate = candidateRequests.single()
             assertSame(data, candidate.data)
             assertEquals(expectedCapture.copy(exportProfileID = AndroidExportProfile.android_frozen_v4.publicProfileId),
                 candidate.captureContext)
             verifyPlan(candidatePlans.single())
-            if (ownerTranscript == null) {
-                transports.single().assertExact(sample)
-            } else {
-                assertTrue(candidate.usesVerifiedJournalFilename)
-                assertNull(candidate.suppliedPin)
-                assertTrue(transports.isEmpty())
-                ownerWires.single().assertComplete(sample)
+            when {
+                subsetTranscript != null -> {
+                    assertNull(candidate.suppliedPin)
+                    assertTrue(transports.isEmpty())
+                    assertTrue(ownerWires.isEmpty())
+                    subsetWires.single().assertComplete()
+                }
+                ownerTranscript != null -> {
+                    assertTrue(candidate.usesVerifiedJournalFilename)
+                    assertNull(candidate.suppliedPin)
+                    assertTrue(transports.isEmpty())
+                    ownerWires.single().assertComplete(sample)
+                }
+                else -> transports.single().assertExact(sample)
             }
         }
+    }
+
+    private class SubsetFrameWitness(
+        private val host: TypeScriptDailyShadowHostClient,
+        private val frames: List<JsonArray>,
+    ) : TypeScriptDailyShadowHostClient by host {
+        private val issued = mutableSetOf<String>()
+        private var position = 0
+        private var committed = 0
+        private var active: String? = null
+        private var appended = false
+        private var openControl: String? = null
+        private var disposals = 0
+        private var closes = 0
+        private var cancels = 0
+
+        override fun execute(controlJSON: String, chunkBase64: String): String {
+            val frame = frames[position++]
+            assertEquals(3, frame.size)
+            val expectedControl = frame[0].jsonPrimitive.content
+            val op = Json.parseToJsonElement(expectedControl).jsonObject.text("op")
+            val control = when (op) {
+                "appendInput", "commitInput" -> bindUpload(expectedControl, checkNotNull(active))
+                else -> expectedControl
+            }
+            assertEquals(control, controlJSON)
+            assertEquals(frame[1].jsonPrimitive.content, chunkBase64)
+
+            val rawResponse = host.execute(controlJSON, chunkBase64)
+            val expectedResponse = frame[2].jsonPrimitive.content
+            when (op) {
+                "beginInput" -> {
+                    assertNull(active)
+                    assertFalse(appended)
+                    val result = Json.parseToJsonElement(rawResponse).jsonObject.getValue("result").jsonObject
+                    val upload = result.text("upload")
+                    assertTrue(Regex("[a-f0-9]{64}").matches(upload))
+                    assertTrue(issued.add(upload))
+                    assertEquals(bindUpload(expectedResponse, upload), rawResponse)
+                    active = upload
+                }
+                else -> assertEquals(expectedResponse, rawResponse)
+            }
+            when (op) {
+                "open" -> {
+                    assertNull(openControl)
+                    openControl = controlJSON
+                }
+                "appendInput" -> {
+                    assertFalse(appended)
+                    appended = true
+                }
+                "commitInput" -> {
+                    assertTrue(appended)
+                    active = null
+                    appended = false
+                    committed++
+                }
+                "disposeSession" -> {
+                    assertNull(active)
+                    assertEquals(4, committed)
+                    disposals++
+                }
+            }
+            return rawResponse
+        }
+
+        private fun bindUpload(frame: String, upload: String): String {
+            val field = "\"upload\":\"opened-upload-$committed\""
+            check(frame.indexOf(field) >= 0 && frame.indexOf(field) == frame.lastIndexOf(field))
+            return frame.replace(field, "\"upload\":\"$upload\"")
+        }
+
+        override fun close() {
+            closes++
+            host.close()
+        }
+
+        override fun cancel() {
+            cancels++
+            host.cancel()
+        }
+
+        fun assertComplete() {
+            assertEquals(frames.size, position)
+            assertEquals(4, issued.size)
+            assertEquals(4, committed)
+            assertNull(active)
+            assertFalse(appended)
+            assertEquals(1, disposals)
+            assertEquals(1, closes)
+            assertEquals(0, cancels)
+            try {
+                host.execute(checkNotNull(openControl), "")
+                fail("Closed subset Hermes host accepted another operation")
+            } catch (error: HealthMdDailyShadowHost.HostException) {
+                assertEquals("host_disposed", error.code)
+            }
+        }
+
+        private fun JsonObject.text(field: String) = getValue(field).jsonPrimitive.content
     }
 
     private class ObservedHermesTransport(
