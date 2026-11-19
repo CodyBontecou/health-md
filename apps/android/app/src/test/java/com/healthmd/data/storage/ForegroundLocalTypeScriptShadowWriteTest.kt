@@ -1272,21 +1272,9 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         require(Files.isDirectory(output) && Files.list(output).use { it.findAny().isEmpty }) {
             "Fresh evidence directory required"
         }
-        val fixturePath = root.resolve(
-            "packages/healthmd-typescript/tests/fixtures/android-frozen-rich-detail-native-capture-v1.json")
-        val frozen = Files.readAllBytes(fixturePath)
-        assertEquals(194728, frozen.size)
-        assertEquals("9eb66f60df9826c594ae2db2565abd920366a66c81226af9086b27f8501560d1", sha256Hex(frozen))
-        val cases = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(frozen))
-            .jsonObject.getValue("cases").jsonArray.map { TypeScriptDailyShadowCapturedCase(it.jsonObject) }
-        assertEquals(listOf("fidelity-default", "fidelity-android-aliases", "workout-summary", "workout-granular"),
-            cases.map { it.id })
-        val control = cases[0]
-        val aliases = cases[1]
-        assertEquals(control.text("capture_utf8"), aliases.text("capture_utf8"))
-
+        val samples = richFidelityWriterCases(root)
         val divergences = mutableListOf<String>()
-        for (sample in listOf(control, aliases)) {
+        for (sample in samples) {
             try {
                 groupedDetailWriterCase(root, sample, output, GroupedDetailOwnerMode.RICH_FIDELITY)
             } catch (error: AssertionError) {
@@ -1299,8 +1287,73 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         assertTrue("Actual foreground divergences retained per case: $divergences", divergences.isEmpty())
     }
 
-    private enum class GroupedDetailOwnerMode {
-        NATIVE_CONTROL, MARKED, UNMARKED, UNSUPPORTED_ZONE, PINNED, RICH_FIDELITY,
+    @Test fun qualifiedRichAliasesCompareBeforeTheSameNativeOverwrites(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic rich-aliases foreground characterization only",
+            System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_RICH_ALIASES") == "1")
+        val root = qualifiedFourFormatRoot()
+        val output = Path.of(requireNotNull(System.getenv("HEALTHMD_FOREGROUND_RICH_ALIASES_OUTPUT")))
+        require(Files.isDirectory(output) && Files.list(output).use { it.findAny().isEmpty }) {
+            "Fresh evidence directory required"
+        }
+        val samples = richFidelityWriterCases(root)
+        val marked = Files.createDirectory(output.resolve("marked"))
+        for (sample in samples) {
+            groupedDetailWriterCase(root, sample, marked, GroupedDetailOwnerMode.RICH_FIDELITY_MARKED)
+        }
+        val aliases = samples.last()
+        groupedDetailWriterCase(root, aliases, Files.createDirectory(output.resolve("unmarked")),
+            GroupedDetailOwnerMode.RICH_FIDELITY_UNMARKED)
+        groupedDetailWriterCase(root, aliases, Files.createDirectory(output.resolve("pinned")),
+            GroupedDetailOwnerMode.RICH_FIDELITY_PINNED)
+        assertRichFidelityNearMatchesStayNative(aliases)
+    }
+
+    private fun richFidelityWriterCases(root: Path): List<TypeScriptDailyShadowCapturedCase> {
+        val fixturePath = root.resolve(
+            "packages/healthmd-typescript/tests/fixtures/android-frozen-rich-detail-native-capture-v1.json")
+        val frozen = Files.readAllBytes(fixturePath)
+        assertEquals(194728, frozen.size)
+        assertEquals("9eb66f60df9826c594ae2db2565abd920366a66c81226af9086b27f8501560d1", sha256Hex(frozen))
+        val cases = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(frozen))
+            .jsonObject.getValue("cases").jsonArray.map { TypeScriptDailyShadowCapturedCase(it.jsonObject) }
+        assertEquals(listOf("fidelity-default", "fidelity-android-aliases", "workout-summary", "workout-granular"),
+            cases.map { it.id })
+        val pair = cases.take(2)
+        assertEquals(pair[0].text("capture_utf8"), pair[1].text("capture_utf8"))
+        return pair
+    }
+
+    private suspend fun assertRichFidelityNearMatchesStayNative(sample: TypeScriptDailyShadowCapturedCase) {
+        val data = sample.data()
+        val settings = sample.settings().copy(executionSleepCaptureContext =
+            AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS))
+        fun request(source: HealthData = data, preferences: ExportSettings = settings) =
+            FrozenDailyAggregateExportRequest.capture(source, preferences,
+                AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, sample.ids())
+        val exact = request()
+        val incumbent = TypeScriptDailyShadowTestSupport.nativePlanner().plan(exact)
+        TypeScriptDailyShadowTestSupport.assertPlan(sample.plan(), incumbent)
+        val differentlyOrdered = ExportArtifactPlan(incumbent.schema, incumbent.artifactPlanVersion,
+            incumbent.requestId, incumbent.sessionId, incumbent.profile, incumbent.items.reversed())
+        var attempts = 0
+        val observer = checkNotNull(QualifiedForegroundTypeScriptShadow.observer(enabled = true, candidate = {
+            attempts++
+            error("Unqualified foreground request must not create a candidate")
+        }))
+        val oneFlag = settings.copy(formatCustomization =
+            settings.formatCustomization.copy(includeAndroidNativeFields = false))
+        val otherSource = data.copy(mobility = data.mobility.copy(vo2MaxMeasurementMethod = "other"))
+        QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) {
+            observer.observe(request(preferences = oneFlag), incumbent)
+            observer.observe(request(source = otherSource), incumbent)
+            observer.observe(exact, differentlyOrdered)
+        }
+        assertEquals(0, attempts)
+    }
+
+    private enum class GroupedDetailOwnerMode(val richFidelity: Boolean = false) {
+        NATIVE_CONTROL, MARKED, UNMARKED, UNSUPPORTED_ZONE, PINNED,
+        RICH_FIDELITY(true), RICH_FIDELITY_MARKED(true), RICH_FIDELITY_UNMARKED(true), RICH_FIDELITY_PINNED(true),
     }
 
     private suspend fun groupedDetailWriterCase(root: Path, sample: TypeScriptDailyShadowCapturedCase,
@@ -1308,7 +1361,8 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         val caseOutput = Files.createDirectory(output.resolve(sample.id))
         val data = sample.data()
         val originalSettings = Json.decodeFromString(ExportSettings.serializer(), sample.text("settings_utf8"))
-        val settings = if (mode == GroupedDetailOwnerMode.PINNED) {
+        val pinned = mode == GroupedDetailOwnerMode.PINNED || mode == GroupedDetailOwnerMode.RICH_FIDELITY_PINNED
+        val settings = if (pinned) {
             val authority = HealthMdCoreService()
             val pin = ExportEnginePin.create(ExportEngineMode.shadow, AndroidExportProfile.android_frozen_v4,
                 "UTC", authority.checkReadiness(), authority.getMetricRegistry(CoreMetricRegistryProfile.ANDROID_FROZEN_V4))
@@ -1322,14 +1376,15 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         assertFalse(settings.executionSleepCaptureAuthorityIsFrozen)
         assertEquals(ExportTarget.DEVICE_FOLDER, settings.exportTarget)
         assertEquals(WriteMode.OVERWRITE, settings.writeMode)
-        val richFidelity = mode == GroupedDetailOwnerMode.RICH_FIDELITY
+        val richFidelity = mode.richFidelity
+        val richFidelityComparison = richFidelity && mode != GroupedDetailOwnerMode.RICH_FIDELITY
         assertEquals(richFidelity || sample.id == "full-day-granular", settings.includeGranularData)
         if (richFidelity) {
             val aliases = sample.id == "fidelity-android-aliases"
             assertEquals(ExportSettings(exportFormats = setOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES,
                 ExportFormat.JSON, ExportFormat.CSV), includeGranularData = true,
                 formatCustomization = FormatCustomization(includeLegacyAndroidAliases = aliases,
-                    includeAndroidNativeFields = aliases)), settings)
+                    includeAndroidNativeFields = aliases)), originalSettings)
         }
         val expected = sample.plan()
         val expectedItems = expected.getValue("items").jsonArray.map { it.jsonObject }
@@ -1358,6 +1413,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             val semanticConfigurations = mutableListOf<ByteArray>()
             val semanticBatches = mutableListOf<ByteArray>()
             val renderInputs = mutableListOf<ExportRenderInput>()
+            val acceptedFrames = mutableListOf<JsonObject>()
             val health = mockk<HealthRepository>()
             every { health.isBeforeFirstUnlock() } returns false
             coEvery { health.resolveCaptureContext(any(), any()) } coAnswers { contextReads++; context }
@@ -1400,12 +1456,25 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                 },
                 TypeScriptDailyShadowHostFactory {
                     hostCreations++
-                    TypeScriptDailyShadowProcessHost(root).also(hosts::add)
+                    val host = TypeScriptDailyShadowProcessHost(root).also(hosts::add)
+                    if (!richFidelityComparison) host else object : TypeScriptDailyShadowHostClient by host {
+                        override fun execute(controlJSON: String, chunkBase64: String): String {
+                            val response = host.execute(controlJSON, chunkBase64)
+                            if (Json.parseToJsonElement(response).jsonObject.getValue("ok").jsonPrimitive.boolean) {
+                                acceptedFrames += buildJsonObject {
+                                    put("control_utf8", controlJSON)
+                                    put("chunk_base64", chunkBase64)
+                                    put("response_utf8", response)
+                                }
+                            }
+                            return response
+                        }
+                    }
                 },
             )
-            // Keep the production guard active for RICH_FIDELITY and count every attempted candidate.
+            // The native characterization stays an incumbent-only control after the guard widens.
             val observer = QualifiedForegroundTypeScriptShadow.observer(
-                enabled = mode != GroupedDetailOwnerMode.NATIVE_CONTROL,
+                enabled = mode != GroupedDetailOwnerMode.NATIVE_CONTROL && mode != GroupedDetailOwnerMode.RICH_FIDELITY,
                 candidate = {
                     candidateCreations++
                     DailyAggregateTypeScriptCandidatePlanner { request ->
@@ -1441,7 +1510,8 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                     planner.plan(captured, operationSettings).also { selections += it }
                 })
             val orchestrator = ExportOrchestrator(health, repository)
-            val result = if (mode == GroupedDetailOwnerMode.UNMARKED) {
+            val result = if (mode == GroupedDetailOwnerMode.UNMARKED ||
+                mode == GroupedDetailOwnerMode.RICH_FIDELITY_UNMARKED) {
                 orchestrator.exportDates(listOf(data.date), settings)
             } else withInteractiveRouteConsent {
                 orchestrator.exportDates(listOf(data.date), settings)
@@ -1491,6 +1561,10 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                         JsonPrimitive(it.value)
                     }))
                     put("sentinel_base64_after", Base64.getEncoder().encodeToString(provider.sentinelBytes()))
+                    if (richFidelityComparison) {
+                        put("candidate_plan_utf8", candidatePlans.singleOrNull()?.let { oraclePlanJson(it).toString() })
+                        put("accepted_candidate_frames", JsonArray(acceptedFrames))
+                    }
                 }
             }
             Files.write(caseOutput.resolve("actual-owner.json"), observation.toString().encodeToByteArray(), CREATE_NEW)
@@ -1510,6 +1584,12 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                 assertEquals(settings.executionEnginePin, nativeRequests.single().suppliedPin)
                 if (richFidelity) {
                     val request = nativeRequests.single()
+                    if (pinned) {
+                        val actualPin = requireNotNull(request.suppliedPin)
+                        assertTrue(settings.executionEngineAuthorityIsFrozen)
+                        Files.write(caseOutput.resolve("native-request-pin.json"),
+                            ExportEnginePinCodec.encodeCanonical(actualPin).encodeToByteArray(), CREATE_NEW)
+                    }
                     assertArrayEquals(sample.text("capture_utf8").encodeToByteArray(),
                         Files.readAllBytes(caseOutput.resolve("post-filter-capture.json")))
                     assertArrayEquals(sample.text("capture_utf8").encodeToByteArray(),
@@ -1517,7 +1597,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                     assertEquals(AndroidExportProfile.android_frozen_v4, request.profile)
                     assertEquals(settings.formatCustomization, request.customization)
                     assertEquals(settings.exportDetailSelection(), request.detail)
-                    assertNull(request.suppliedPin)
+                    assertEquals(settings.executionEnginePin, request.suppliedPin)
                     assertTrue(provider.events.none { it.startsWith("open:${ForegroundOwnedDocumentsProvider.SENTINEL_ID}:") })
                 }
                 assertEquals(1, nativePlans.size); assertEquals(1, rustPlans.size)
@@ -1552,7 +1632,8 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                 assertArrayEquals(sample.text("semantic_result_utf8").encodeToByteArray(), input.semanticResultBytes())
                 assertArrayEquals(expectedConfiguration("render_configuration_utf8"), input.configurationBytes())
                 assertEquals(sample.texts("render_batches_utf8"), input.renderBatches().map(TypeScriptDailyShadowTestSupport::strictUtf8))
-                val observes = mode == GroupedDetailOwnerMode.MARKED && sample.id == "full-day-granular"
+                val observes = mode == GroupedDetailOwnerMode.RICH_FIDELITY_MARKED ||
+                    (mode == GroupedDetailOwnerMode.MARKED && sample.id == "full-day-granular")
                 if (observes) {
                     assertEquals(1, candidateCreations); assertEquals(1, registryReads); assertEquals(1, hostCreations)
                     assertEquals(1, candidatePlans.size); assertEquals(1, candidateRequests.size)
@@ -1574,10 +1655,12 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                     expectedUploads.zip(uploads).forEach { (bytes, upload) -> assertArrayEquals(bytes, upload.second) }
                     assertEquals(1, host.closeCalls); assertEquals(0, host.cancelCalls)
                     assertFalse(host.isProcessAlive); assertEquals(0L, host.diagnosticBytes)
+                    if (richFidelityComparison) assertTrue(acceptedFrames.isNotEmpty())
                 } else {
                     assertEquals(0, candidateCreations); assertEquals(0, registryReads); assertEquals(0, hostCreations)
                     assertTrue(candidatePlans.isEmpty()); assertTrue(candidateRequests.isEmpty())
                     assertTrue(checkpoints.isEmpty()); assertTrue(evidence.isEmpty()); assertTrue(hosts.isEmpty())
+                    assertTrue(acceptedFrames.isEmpty())
                 }
                 coVerify(exactly = 1) { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) }
                 coVerify(exactly = 0) { health.fetchHealthData(any()) }

@@ -4,6 +4,7 @@ import android.content.Context
 import com.healthmd.BuildConfig
 import com.healthmd.core.HealthMdCoreService
 import com.healthmd.domain.model.ActivityData
+import com.healthmd.domain.model.BloodPressureSample
 import com.healthmd.domain.model.BodyData
 import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.ExactSourceTimestamp
@@ -21,6 +22,7 @@ import com.healthmd.domain.model.MobilityData
 import com.healthmd.domain.model.NutritionData
 import com.healthmd.domain.model.SleepData
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.SleepSessionEntry
 import com.healthmd.domain.model.SleepStageEntry
 import com.healthmd.domain.model.TimestampedSample
 import com.healthmd.domain.model.VitalsData
@@ -53,6 +55,52 @@ internal object QualifiedForegroundTypeScriptShadow {
     private val fourFormats = fourFormatSuffixes.keys.toList()
     private val journalDay = LocalDate.of(2026, 3, 15)
     private val journalCapture = HealthData(journalDay, activity = ActivityData(steps = 1_234))
+    private val richFidelityAliases = FormatCustomization(
+        includeLegacyAndroidAliases = true, includeAndroidNativeFields = true,
+    )
+
+    /** The same bounded synthetic capture is independently attested for both saved presentations. */
+    private val richFidelityCapture by lazy {
+        val at = journalDay.atTime(6, 0)
+        val record = mapOf("health_connect_id" to "record-1")
+        HealthData(
+            date = journalDay,
+            sleep = SleepData(sessions = listOf(SleepSessionEntry(
+                journalDay.minusDays(1).atTime(22, 0), at, title = "Night sleep", notes = "Restful",
+                source = "com.example.sleep", metadata = record,
+            ))),
+            heart = HeartData(samples = listOf(TimestampedSample(
+                at, 61.0, source = "com.example.heart", metadata = record, context = mapOf("zone" to "rest"),
+            ))),
+            vitals = VitalsData(
+                skinTemperatureBaseline = 33.1,
+                bloodPressureSamples = listOf(BloodPressureSample(
+                    at, 120.0, 80.0, measurementLocation = "left_upper_arm", bodyPosition = "sitting",
+                    source = "com.example.bp", metadata = record,
+                )),
+                bloodGlucoseSamples = listOf(TimestampedSample(
+                    at, 92.0, source = "com.example.glucose", metadata = record, context = mapOf(
+                        "meal_type" to "breakfast", "specimen_source" to "capillary_blood",
+                        "relation_to_meal" to "after_meal",
+                    ),
+                )),
+                bodyTemperatureSamples = listOf(TimestampedSample(
+                    at, 36.7, source = "com.example.temp", metadata = record,
+                    context = mapOf("measurement_location" to "mouth"),
+                )),
+                basalBodyTemperatureSamples = listOf(TimestampedSample(
+                    at, 36.4, source = "com.example.temp", metadata = record,
+                    context = mapOf("measurement_location" to "vagina"),
+                )),
+                skinTemperatureDeltas = listOf(TimestampedSample(
+                    at, 0.2, source = "com.example.skin", metadata = record,
+                    context = mapOf("measurement_location" to "wrist", "baseline_celsius" to "33.1"),
+                )),
+            ),
+            mobility = MobilityData(vo2Max = 44.0, vo2MaxMeasurementMethod = "cooper_test"),
+        )
+    }
+
     private val journalDataTypes = DataTypeSelection().deselectAll().copy(activity = true)
     private val healthConnectId = Regex("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
     private val workoutClientId = Regex("[A-Za-z0-9._-]{1,128}")
@@ -106,20 +154,21 @@ internal object QualifiedForegroundTypeScriptShadow {
         )
         return DailyAggregateTypeScriptShadowObserver { request, incumbent ->
             val owner = currentCoroutineContext()[ForegroundOwnerDay]?.date
-            if (owner == request.data.date && admits(request)) {
+            if (owner == request.data.date && admits(request, incumbent)) {
                 comparing.observe(request.forFreshForegroundShadow(), incumbent)
             }
         }
     }
 
-    private fun admits(request: FrozenDailyAggregateExportRequest): Boolean {
+    private fun admits(request: FrozenDailyAggregateExportRequest, incumbent: ExportArtifactPlan): Boolean {
         val capture = request.captureContext ?: return false
         if (request.mode != ExportEngineMode.shadow || request.profile != AndroidExportProfile.android_frozen_v4 ||
             request.suppliedPin != null || capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
             (capture.exportProfileID != null && capture.exportProfileID != request.profile.publicProfileId) ||
             !request.groupByCategory) return false
         if (request.includeGranularData || request.detail.any || request.detail.sleepSessionList ||
-            request.detail.analyticalExpansion) return admitsVerifiedGroupedDetail(request)
+            request.detail.analyticalExpansion) return admitsVerifiedGroupedDetail(request) ||
+            admitsVerifiedRichFidelity(request, incumbent)
 
         if (request.customization != FormatCustomization()) {
             return capture.zoneId.id == "UTC" && request.customization == customDayKey &&
@@ -199,6 +248,55 @@ internal object QualifiedForegroundTypeScriptShadow {
             false
         }
     }
+
+    private fun admitsVerifiedRichFidelity(
+        request: FrozenDailyAggregateExportRequest,
+        incumbent: ExportArtifactPlan,
+    ): Boolean {
+        val capture = request.captureContext ?: return false
+        if (!isQualifiedBuild() || capture.zoneId.id != "UTC" || capture.exportProfileID != null ||
+            request.data.date != journalDay || !request.includeGranularData ||
+            request.detail != ExportDetailSelection.UNIFORM_DETAILED ||
+            request.formats != fourFormats || !request.includeMetadata ||
+            request.metricSelection != MetricSelectionState() || !admitsFourFormatPaths(request, "health")) return false
+        val expected = when (request.customization) {
+            FormatCustomization() -> richFidelityDefaultArtifacts
+            richFidelityAliases -> richFidelityAliasArtifacts
+            else -> return false
+        }
+        // Validated plan items expose immutable content and checked digests. Require the native
+        // writer's observed ordered result before sending any data to the debug candidate.
+        if (incumbent.items.size != expected.size || incumbent.profile != request.profile ||
+            incumbent.requestId != request.ids.requestId || incumbent.sessionId != request.ids.sessionId ||
+            incumbent.items.indices.any { index ->
+                val item = incumbent.items[index]
+                val (length, digest) = expected[index]
+                item.relativePath != request.relativePath(fourFormats[index]) ||
+                    item.mediaType != richFidelityMediaTypes[index] || item.writeMode != ExportArtifactWriteMode.overwrite ||
+                    item.byteCount != length || item.sha256 != digest
+            }) return false
+        if (request.data != richFidelityCapture) return false
+        // Typed equality rejects other captures; the canonical bytes also bind map entry order.
+        return sha256Hex(Json.encodeToString(HealthData.serializer(), request.data).encodeToByteArray()) ==
+            "a480a0987d2cfdc6d22ed2f28a8faf6492f90aafe1acd1ead3200ca6712d9c7b"
+    }
+
+    private val richFidelityMediaTypes = listOf(
+        "text/markdown; charset=utf-8", "text/markdown; charset=utf-8", "application/json", "text/csv; charset=utf-8",
+    )
+    private val richFidelityDefaultArtifacts = listOf(
+        490uL to "476772aad2bbd3c79981fa1342df1da6c16cbcda9ded4194b79a136a4fc61f0c",
+        97uL to "45eda46a35065116355ea2ffeeee0d73bf3c8cbc28122e1248fc8ed1e7d01706",
+        2853uL to "64c65827a546a7dd020edd5a8aeef3dd37186e2fb817040936b996e3a5fd03f8",
+        378uL to "eb08e56bf7767f678143319861b3227eefaf7c1ed0e217edfc45450db8129172",
+    )
+
+    private val richFidelityAliasArtifacts = listOf(
+        531uL to "a50b8bc67013afb05fd346ae6041ca9592f063d89f86ef276d954bc3c4d4c287",
+        97uL to "45eda46a35065116355ea2ffeeee0d73bf3c8cbc28122e1248fc8ed1e7d01706",
+        3368uL to "67436324fbc1c26a1820b558364103093b4e1048e7925a78a391f7824e47bda7",
+        422uL to "e9d1a90e7888969eb8adcbea5f3ab9e00b82e649c947a3f1f556ed5c3612d6dd",
+    )
 
     private fun admitsSteps(request: FrozenDailyAggregateExportRequest): Boolean {
         val steps = request.data.activity.steps ?: return false
