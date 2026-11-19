@@ -1,0 +1,190 @@
+import { losslessJson } from '../encoding/json.js';
+import type { JsonValue } from '../encoding/types.js';
+import { decodeUtf8, encodeUtf8 } from '../encoding/utf8.js';
+import { directCatalog } from '../generated/direct-catalog.js';
+import { pumpIncumbentAgentDataFrames, trimIncumbentStdioText } from './internal/mcp-frames.js';
+
+export class PrivateLocalDirectCapabilitiesScope extends Error {
+  constructor() {
+    super('Private LocalDirect MCP capabilities unavailable.');
+    this.name = 'PrivateLocalDirectCapabilitiesScope';
+  }
+}
+
+const nil: JsonValue = { kind: 'null' };
+const text = (value: string): JsonValue => ({ kind: 'string', value });
+const number = (value: number): JsonValue => ({ kind: 'number', lexeme: String(value) });
+const bool = (value: boolean): JsonValue => ({ kind: 'boolean', value });
+const list = (items: readonly JsonValue[]): JsonValue => ({ kind: 'array', items });
+const object = (values: Record<string, JsonValue>): JsonValue => ({
+  kind: 'object', entries: Object.entries(values).map(([key, value]) => ({ key, value })),
+});
+const version = '2025-11-25';
+const instructions = "For an unpaired iPhone, call healthmd_pairing_start. Its negotiated MCP App renders the native image/png QR inline; if the host does not support MCP Apps, render the returned image directly. Tell the user to scan it from Health.md's Direct CLI Access screen, and poll healthmd_pairing_status; never run healthmd setup codex, healthmd direct pair, or reconstruct terminal QR glyphs from an MCP client. External custom-URL opens are not pairing consent. Android pairing remains an explicit out-of-MCP `healthmd direct pair` workflow. Keep Health.md foreground on the paired phone. On iPhone, use fixed typed tools directly: healthmd_sleep_sessions for sleep, healthmd_workouts for workouts, and healthmd_metric_chart for metric series. On iPhone or Android, healthmd_export_raw captures the complete supported public and user-authorized corpus into a private job-bound artifact; traverse it only with healthmd_raw_artifact_read. No Health.md Mac app or health-data cloud is required.";
+
+const capabilities = object({
+  schema: text('healthmd.mcp_capabilities'),
+  schema_version: number(1),
+  surface_profile: text('local_direct'),
+  source_kind: text('paired_mobile'),
+  transport: text('authenticated_encrypted_mobile_direct'),
+  iphone_must_be_foreground: bool(true),
+  requires_foreground_source: bool(true),
+  supports_queries: bool(true),
+  supports_local_pairing: bool(true),
+  supports_local_file_exports: bool(true),
+  supports_local_raw_exports: bool(true),
+  raw_export: object({
+    scope: text('all_public_authorized'),
+    artifact_access: text('job_bound_bounded_base64_chunks'),
+    arbitrary_file_read: bool(false),
+    remote_available: bool(false),
+  }),
+  operations: list(directCatalog.map(tool => text(tool.name))),
+  query_tool_guidance: object({
+    typed_tools_are_preferred: bool(true),
+    sleep: text('healthmd_sleep_sessions'),
+    workouts: text('healthmd_workouts'),
+    metric_series: text('healthmd_metric_chart'),
+    coverage: text('healthmd_coverage'),
+    advanced_fallback: text('healthmd_query'),
+    schema_command: text('healthmd mcp schema <tool-name>'),
+    shell_extract_is_not_typed_query: bool(true),
+    minimal_sleep_arguments: object({
+      dates: object({
+        type: text('exact'),
+        range: object({ start_date: text('2026-07-22'), end_date: text('2026-07-28') }),
+      }),
+      all_pages: bool(true),
+    }),
+    example_dates_are_illustrative: bool(true),
+  }),
+  query_limits: object({
+    maximum_days_per_request: number(366_000),
+    maximum_metric_ids: number(512),
+    maximum_page_items: number(1_000),
+    maximum_page_bytes: number(1_048_576),
+    maximum_all_pages: number(4_096),
+    maximum_aggregate_bytes: number(2_097_152),
+    all_available_is_logically_unbounded: bool(true),
+  }),
+  result_fallbacks: list([
+    'authoritative_json', 'text', 'png_metric_chart', 'mcp_app_html', 'png_pairing_qr',
+  ].map(text)),
+});
+
+function member(value: JsonValue | undefined, key: string): JsonValue | undefined {
+  if (value?.kind !== 'object') return undefined;
+  for (let index = value.entries.length - 1; index >= 0; index -= 1) {
+    const entry = value.entries[index]!;
+    if (entry.key === key) return entry.value;
+  }
+  return undefined;
+}
+
+function string(value: JsonValue | undefined): string | undefined {
+  return value?.kind === 'string' ? value.value : undefined;
+}
+
+function empty(value: JsonValue | undefined): boolean {
+  return value?.kind === 'object' && value.entries.length === 0;
+}
+
+function callerReadScope(marker: unknown): boolean {
+  try {
+    if (marker !== null && typeof marker === 'object' && Object.isFrozen(marker) &&
+        Reflect.ownKeys(marker).length === 3) {
+      const prototype = Object.getPrototypeOf(marker);
+      if (prototype === Object.prototype || prototype === null) {
+        const fields = ['version', 'route', 'hasRead'].map(key => Object.getOwnPropertyDescriptor(marker, key));
+        if (fields.every(field => field && Object.hasOwn(field, 'value'))) {
+          const [scope, route, hasRead] = fields.map(field => field?.value as unknown);
+          if (scope === 1 && route === 'local_direct_mcp_capabilities' && typeof hasRead === 'boolean') {
+            return hasRead;
+          }
+        }
+      }
+    }
+  } catch {
+    // Reflection failures use the same fixed diagnostic.
+  }
+  throw new PrivateLocalDirectCapabilitiesScope();
+}
+
+async function canonicalText(value: JsonValue): Promise<string> {
+  const bytes: Uint8Array[] = [];
+  let size = 0;
+  await losslessJson.writeCanonical(value, {
+    async write(chunk) { bytes.push(chunk); size += chunk.length; },
+  }, async () => {});
+  const output = new Uint8Array(size);
+  let at = 0;
+  for (const chunk of bytes) { output.set(chunk, at); at += chunk.length; }
+  const decoded = decodeUtf8(output);
+  if (decoded === undefined) throw new PrivateLocalDirectCapabilitiesScope();
+  return decoded;
+}
+
+/** Serves the reviewed no-UI fixture using a prior host scope marker. No operation backend is accepted. */
+export async function serveSyntheticLocalDirectCapabilities(
+  marker: unknown,
+  input: AsyncIterable<Uint8Array>,
+  writeLine: (line: string) => Promise<void>,
+): Promise<void> {
+  if (arguments.length !== 3) throw new PrivateLocalDirectCapabilitiesScope();
+  const hasRead = callerReadScope(marker);
+  let initialized = false;
+  let ready = false;
+  const used = new Set<string>();
+
+  async function respond(id: JsonValue, result: Record<string, JsonValue>) {
+    await writeLine(await canonicalText(object({ id, jsonrpc: text('2.0'), ...result })) + '\n');
+  }
+
+  function error(id: JsonValue, code: number, message: string) {
+    return respond(id, { error: object({ code: number(code), message: text(message) }) });
+  }
+
+  await pumpIncumbentAgentDataFrames(input, async frame => {
+    const decoded = decodeUtf8(frame);
+    const requestBytes = decoded === undefined ? undefined : encodeUtf8(trimIncumbentStdioText(decoded));
+    if (requestBytes?.length === 0) return;
+    const parsed = requestBytes === undefined ? undefined :
+      await losslessJson.parse(requestBytes, { maximumBytes: 8_192, yieldToHost: async () => {} });
+    if (!parsed?.ok) return error(nil, -32700, 'Parse error');
+    const request = parsed.value;
+    const method = string(member(request, 'method'));
+    const id = member(request, 'id');
+    if (string(member(request, 'jsonrpc')) !== '2.0' || method === undefined) {
+      return error(id ?? nil, -32600, 'Invalid request');
+    }
+    const params = member(request, 'params');
+    if (id === undefined) {
+      if (initialized && method === 'notifications/initialized' && empty(params)) ready = true;
+      return;
+    }
+    if (id.kind !== 'number' || !/^[1-5]$/.test(id.lexeme)) throw new PrivateLocalDirectCapabilitiesScope();
+    if (used.has(id.lexeme)) return error(id, -32600, 'Duplicate request identifier');
+    used.add(id.lexeme);
+    if (method === 'initialize') {
+      if (initialized || string(member(params, 'protocolVersion')) !== version ||
+          !empty(member(params, 'capabilities'))) throw new PrivateLocalDirectCapabilitiesScope();
+      initialized = true;
+      return respond(id, { result: object({
+        capabilities: object({ tools: object({ listChanged: bool(false) }) }),
+        instructions: text(instructions),
+        protocolVersion: text(version),
+        serverInfo: object({ name: text('healthmd-mcp'), version: text('0.1.0-alpha.7') }),
+      }) });
+    }
+    if (!ready) throw new PrivateLocalDirectCapabilitiesScope();
+    if (method !== 'tools/call') return error(id, -32601, 'Method not found');
+    if (string(member(params, 'name')) !== 'healthmd_capabilities') return error(id, -32602, 'Unknown tool');
+    if (!hasRead) return error(id, -32003, 'The caller lacks the required Health.md read scope.');
+    if (!empty(member(params, 'arguments') ?? object({}))) return error(id, -32602, 'Invalid tool arguments');
+    return respond(id, { result: object({
+      content: list([object({ text: text(await canonicalText(capabilities)), type: text('text') })]),
+      isError: bool(false),
+    }) });
+  });
+}
