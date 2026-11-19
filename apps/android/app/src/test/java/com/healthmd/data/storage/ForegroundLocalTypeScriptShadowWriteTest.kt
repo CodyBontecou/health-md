@@ -212,6 +212,123 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             assertEquals(baseline.getValue(key), candidate.getValue(key))
         }
     }
+    @Test fun ordinaryForegroundAppendKeepsExistingDocumentAndLegacyWriterBytes(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic ordinary foreground APPEND characterization only",
+            System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_APPEND") == "1")
+        val root = TypeScriptDailyShadowTestSupport.root()
+        val parent = Path.of(requireNotNull(System.getenv("HEALTHMD_FOREGROUND_APPEND_OUTPUT")))
+        require(Files.isDirectory(parent) && Files.list(parent).use { !it.findAny().isPresent })
+        val sample = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-only" }
+        val frozen = sample.plan().getValue("items").jsonArray.map { it.jsonObject }
+            .single { it.text("media_type") == "application/json" }
+        val expectedRaw = Base64.getDecoder().decode(frozen.text("content_base64"))
+        val settings = sample.settings().copy(exportTarget = ExportTarget.DEVICE_FOLDER,
+            exportFormats = setOf(ExportFormat.JSON), writeMode = WriteMode.APPEND,
+            includeGranularData = false,
+            individualTracking = sample.settings().individualTracking.copy(globalEnabled = false),
+            dailyNoteInjection = sample.settings().dailyNoteInjection.copy(enabled = false))
+        assertNull(settings.executionEnginePin)
+        assertFalse(settings.executionEngineAuthorityIsFrozen)
+        assertFalse(AndroidDailyAggregateExportPlanner.supportsNonLegacy(settings))
+        Files.write(parent.resolve("source-input.json"), buildJsonObject {
+            put("capture_utf8", sample.text("capture_utf8"))
+            put("settings_utf8", Json.encodeToString(ExportSettings.serializer(), settings))
+            put("canonical_json_artifact", frozen)
+            put("initial_body_base64", Base64.getEncoder().encodeToString(ForegroundOwnedDocumentsProvider.OLD_TARGET))
+        }.toString().encodeToByteArray(), CREATE_NEW)
+        val controller = ForegroundOwnedDocumentsProvider.create()
+        var captures = 0
+        var selections = 0
+        var nativePlans = 0
+        var rustPlans = 0
+        var identities = 0
+        var callbacks = 0
+        var renderCalls = 0
+        var rendered: String? = null
+        try {
+            val provider = controller.get()
+            val beforeId = provider.targetDocumentId()
+            val before = provider.targetBytes()
+            assertArrayEquals(ForegroundOwnedDocumentsProvider.OLD_TARGET, before)
+            val health = mockk<HealthRepository>()
+            every { health.isBeforeFirstUnlock() } returns false
+            coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+                captures++
+                assertEquals(listOf(sample.data().date), arg<List<LocalDate>>(0))
+                assertEquals("UTC", arg<ZoneId>(3).id)
+                assertFalse(arg<Boolean>(2))
+                assertFalse(arg<ExportDetailSelection>(6).any)
+                listOf(sample.data())
+            }
+            val preferences = mockk<SettingsRepository>()
+            coEvery { preferences.getExportFolderUri() } returns ForegroundOwnedDocumentsProvider.TREE_URI
+            val jsonExporter = io.mockk.spyk(JsonExporter())
+            every { jsonExporter.export(any(), any(), any(), any(), any()) } answers {
+                renderCalls++
+                val actual: String = callOriginal()
+                rendered = actual
+                Files.write(parent.resolve("native-rendered.json"), actual.encodeToByteArray(), CREATE_NEW)
+                actual
+            }
+            val actualPlanner = AndroidDailyAggregateExportPlanner(
+                nativePlanner = DailyAggregateNativePlanBuilder { nativePlans++; error("APPEND must remain legacy-owned") },
+                rustPlanner = DailyAggregateRustPlanner { rustPlans++; error("APPEND must not render with Rust planner") },
+                idSource = DailyAggregateExportIdSource { identities++; error("APPEND must not allocate planning identity") },
+                typeScriptShadowObserver = DailyAggregateTypeScriptShadowObserver { _, _ ->
+                    callbacks++; error("APPEND must not invoke aggregate TypeScript observer")
+                },
+            )
+            val repository = ExportRepositoryImpl(FileExportManager(ApplicationProvider.getApplicationContext()),
+                MarkdownExporter(), jsonExporter, CsvExporter(), ObsidianBasesExporter(), preferences,
+                dailyAggregatePlanner = LocalDailyAggregateExportPlanner { data, accepted ->
+                    selections++
+                    assertEquals(sample.data(), data)
+                    assertEquals(WriteMode.APPEND, accepted.writeMode)
+                    actualPlanner.plan(data, accepted).also { assertSame(LocalDailyAggregatePlanningResult.Legacy, it) }
+                },
+                legacyForegroundShadowObserver = DailyAggregateTypeScriptShadowObserver { _, _ ->
+                    callbacks++; error("Legacy foreground JSON observer must refuse APPEND")
+                },
+                legacyForegroundShadowIds = DailyAggregateExportIdSource { identities++; error("APPEND must not allocate shadow identity") },
+            )
+            val result = withInteractiveRouteConsent {
+                ExportOrchestrator(health, repository).exportDates(listOf(sample.data().date), settings)
+            }
+            val after = provider.targetBytes()
+            Files.write(parent.resolve("written-document.bin"), after, CREATE_NEW)
+            Files.write(parent.resolve("observation.json"), buildJsonObject {
+                put("capture_count", captures); put("planner_selections", selections); put("json_render_count", renderCalls)
+                put("native_plan_count", nativePlans); put("rust_plan_count", rustPlans)
+                put("shadow_id_count", identities); put("observer_count", callbacks)
+                put("success_count", result.successCount); put("total_count", result.totalCount)
+                put("document_id_before", beforeId); put("document_id_after", provider.targetDocumentId())
+                put("output_modes", JsonArray(provider.outputModes.map(::JsonPrimitive)))
+                put("provider_events", JsonArray(provider.events.map(::JsonPrimitive)))
+                put("written_byte_count", after.size); put("written_sha256", sha256Hex(after))
+                put("sentinel_base64", Base64.getEncoder().encodeToString(provider.sentinelBytes()))
+            }.toString().encodeToByteArray(), CREATE_NEW)
+            assertTrue(result.isFullSuccess)
+            assertFalse(result.wasCancelled)
+            assertEquals(1, result.successCount); assertEquals(1, result.totalCount)
+            assertEquals(listOf(1, 1, 1), listOf(captures, selections, renderCalls))
+            assertEquals(listOf(0, 0, 0, 0), listOf(nativePlans, rustPlans, identities, callbacks))
+            assertArrayEquals(expectedRaw, checkNotNull(rendered).encodeToByteArray())
+            // Exact deployed FileExportManager rule, not a valid merged JSON document claim:
+            // read entire existing text, append ONE extra LF and this unchanged new JSON text, then truncate-write.
+            assertArrayEquals(before + byteArrayOf(10) + expectedRaw, after)
+            assertEquals(beforeId, provider.targetDocumentId())
+            assertEquals(listOf("wt"), provider.outputModes)
+            assertEquals(listOf(beforeId), provider.outputDocumentIds)
+            assertEquals(listOf("open:$beforeId:r", "open:$beforeId:wt"), provider.events.filter { it.startsWith("open:") })
+            assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, provider.sentinelBytes())
+        } catch (error: Throwable) {
+            Files.write(parent.resolve("failure.txt"), error.stackTraceToString().encodeToByteArray(), CREATE_NEW)
+            throw error
+        } finally {
+            controller.shutdown()
+        }
+    }
+
     @Test fun qualifiedForegroundFourFormatsKeepExactOwnedOverwritesWithBothMetadataSettings(): Unit = runBlocking {
         val root = qualifiedFourFormatRoot()
         val default = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-only" }
