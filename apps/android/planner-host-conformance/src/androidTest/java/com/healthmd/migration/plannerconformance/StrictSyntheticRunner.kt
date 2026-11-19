@@ -29,7 +29,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             FRESH_CAPTURE_SELECTOR, SCHEDULED_FIRST_CAPTURE_SELECTOR, JOURNAL_FILENAME_OWNER_SELECTOR,
             SCHEDULED_SINGLETON_FAMILY_SELECTOR,
             GROUPED_DETAIL_OWNER_SELECTOR, RICH_ALIASES_OWNER_SELECTOR,
-            FORMAT_SUBSETS_OWNER_SELECTOR,
+            FORMAT_SUBSETS_OWNER_SELECTOR, FOREGROUND_APPEND_OWNER_SELECTOR,
             QUALIFIED_API_SELECTOR, QUALIFIED_MIXED_API_SELECTOR,
             QUALIFIED_NO_DATA_RANGE_API_SELECTOR, QUALIFIED_NO_DATA_RANGE_CANCEL_SELECTOR, QUALIFIED_TWO_SUCCESS_API_SELECTOR,
             QUALIFIED_THREE_DAY_INTERIOR_API_SELECTOR,
@@ -66,6 +66,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val JOURNAL_FILENAME_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesSavedJournalFilenameThroughPackagedHermes"
         const val GROUPED_DETAIL_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshGroupedDetailThroughPackagedHermes"
         const val RICH_ALIASES_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshRichAliasesThroughPackagedHermes"
+        const val FOREGROUND_APPEND_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshForegroundAppendOwnerComparesOnlyPayloadThroughPackagedHermes"
         const val FORMAT_SUBSETS_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesAllForegroundFormatSubsetsThroughPackagedHermes"
         const val FRESH_CAPTURE_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshUnlabeledHistoricalCapture"
         const val QUALIFIED_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesFreshManualArtifactThroughPackagedHermes"

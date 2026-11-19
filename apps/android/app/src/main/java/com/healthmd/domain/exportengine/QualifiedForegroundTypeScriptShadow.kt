@@ -28,6 +28,7 @@ import com.healthmd.domain.model.TimestampedSample
 import com.healthmd.domain.model.VitalsData
 import com.healthmd.domain.model.WorkoutData
 import com.healthmd.domain.model.WorkoutType
+import com.healthmd.domain.model.WriteMode
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -122,8 +123,73 @@ internal object QualifiedForegroundTypeScriptShadow {
             !settings.executionProviderCaptureAuthorityIsFrozen &&
             AndroidDailyAggregateExportPlanner.supportsNonLegacy(settings)
 
-    suspend fun <T> withOwnerDay(date: LocalDate, block: suspend () -> T): T =
-        withContext(ForegroundOwnerDay(date)) { block() }
+    suspend fun <T> withOwnerDay(date: LocalDate, freshSingleDay: Boolean = false, block: suspend () -> T): T =
+        withContext(ForegroundOwnerDay(date, freshSingleDay)) { block() }
+
+    /** Exact already-characterized legacy APPEND payload; no existing destination content enters JS. */
+    internal suspend fun admitsAppendOwner(data: HealthData, settings: ExportSettings): Boolean {
+        val owner = currentCoroutineContext()[ForegroundOwnerDay] ?: return false
+        val capture = settings.executionSleepCaptureContext ?: return false
+        if (!isQualifiedBuild() ||
+            !owner.freshSingleDay || owner.date != data.date || data != journalCapture ||
+            capture.zoneId.id != "UTC" || capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
+            (capture.exportProfileID != null &&
+                capture.exportProfileID != AndroidExportProfile.android_frozen_v4.publicProfileId) ||
+            !settings.executionSleepCaptureAuthorityIsFrozen) return false
+        // Exact defaults also reject pins, staged/frozen authority, provider overrides, notes,
+        // entries, custom paths/settings, and unrelated endpoint/credential plumbing.
+        val defaults = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON),
+            writeMode = WriteMode.APPEND,
+        )
+        return settings.copy(executionSleepCaptureContext = null,
+            executionSleepCaptureAuthorityIsFrozen = false) == defaults
+    }
+
+    fun productionAppendObserver(context: Context): DailyAggregateTypeScriptShadowObserver? = appendObserver(
+        enabled = isQualifiedBuild(),
+        candidate = {
+            val core = HealthMdCoreService()
+            val planner = NativeTypeScriptDailyShadowPlanner(
+                registryProvider = { request ->
+                    core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
+                },
+                hostFactory = nativeTypeScriptDailyShadowHostFactory(context),
+            )
+            DailyAggregateTypeScriptCandidatePlanner { request -> planner.planAppend(request) }
+        },
+    )
+
+    fun appendObserver(
+        enabled: Boolean,
+        candidate: () -> DailyAggregateTypeScriptCandidatePlanner,
+        evidence: TypeScriptDailyShadowEvidenceSink = TypeScriptDailyShadowEvidenceSink { },
+    ): DailyAggregateTypeScriptShadowObserver? {
+        if (!enabled) return null
+        val comparing = ComparingTypeScriptDailyShadowObserver(
+            candidate = { request -> candidate().plan(request) }, evidenceSink = evidence,
+        )
+        return DailyAggregateTypeScriptShadowObserver { request, incumbent ->
+            val owner = currentCoroutineContext()[ForegroundOwnerDay]
+            val capture = request.captureContext
+            val item = incumbent.items.singleOrNull()
+            if (isQualifiedBuild() &&
+                owner?.freshSingleDay == true && owner.date == request.data.date &&
+                request.data == journalCapture && request.mode == ExportEngineMode.shadow &&
+                request.profile == AndroidExportProfile.android_frozen_v4 && request.suppliedPin == null &&
+                capture?.zoneId?.id == "UTC" && capture.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
+                (capture.exportProfileID == null || capture.exportProfileID == request.profile.publicProfileId) &&
+                request.formats == jsonOnly &&
+                request.includeMetadata && request.groupByCategory && !request.includeGranularData &&
+                request.detail == ExportDetailSelection() && request.metricSelection == MetricSelectionState() &&
+                request.customization == FormatCustomization() && request.aggregateSubfolder == "health" &&
+                request.baseName == journalDay.toString() &&
+                request.relativePath(ExportFormat.JSON) == "health/$journalDay.json" &&
+                item?.relativePath == request.relativePath(ExportFormat.JSON) && item.mediaType == "application/json" &&
+                item.writeMode == ExportArtifactWriteMode.append && item.content.size <= 8192) {
+                comparing.observe(request.forFreshForegroundShadow(), incumbent)
+            }
+        }
+    }
 
     fun productionObserver(
         context: Context,
@@ -447,7 +513,7 @@ internal object QualifiedForegroundTypeScriptShadow {
             request.aggregateSubfolder == directory && request.baseName == baseName &&
             fourFormatSuffixes.all { (format, suffix) -> request.relativePath(format) == "$directory/$baseName$suffix" }
 
-    private class ForegroundOwnerDay(val date: LocalDate) : AbstractCoroutineContextElement(Key) {
+    private class ForegroundOwnerDay(val date: LocalDate, val freshSingleDay: Boolean) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<ForegroundOwnerDay>
     }
 }

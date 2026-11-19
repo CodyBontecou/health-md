@@ -45,6 +45,12 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Base64
 import java.util.TimeZone
+import java.util.concurrent.CountDownLatch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -326,6 +332,348 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             throw error
         } finally {
             controller.shutdown()
+        }
+    }
+
+    @Test fun qualifiedFreshSingleDayAppendComparesOnlyNewPayloadBeforeExistingDocumentRead(): Unit = runBlocking {
+        appendShadowOwnerCase("marked")
+    }
+
+    @Test fun unmarkedAndTwoDayAppendStayNativeWithoutAllocatingShadow(): Unit = runBlocking {
+        appendShadowOwnerCase("unmarked")
+        appendShadowOwnerCase("two-days")
+    }
+
+    @Test fun freshAppendAdmissionRefusesPinnedStagedAndNondefaultSettings(): Unit = runBlocking {
+        assumeTrue(System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_APPEND_SHADOW") == "1")
+        assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
+        val sample = TypeScriptDailyShadowTestSupport.cases(TypeScriptDailyShadowTestSupport.root()).single { it.id == "steps-only" }
+        val settings = sample.settings().copy(exportFormat = ExportFormat.JSON,
+            exportFormats = setOf(ExportFormat.JSON), writeMode = WriteMode.APPEND)
+        val pin = testPin(ExportEngineMode.shadow)
+        assertTrue(ExportEnginePinCodec.isStructurallyValid(pin))
+        withInteractiveRouteConsent {
+            QualifiedForegroundTypeScriptShadow.withOwnerDay(sample.data().date, freshSingleDay = true) {
+                assertTrue(QualifiedForegroundTypeScriptShadow.admitsAppendOwner(sample.data(), settings))
+                val refused = listOf(
+                    settings.copy(exportFormat = ExportFormat.MARKDOWN),
+                    settings.copy(executionEnginePin = pin),
+                    settings.copy(executionEngineAuthorityIsFrozen = true),
+                    settings.copy(filenameFormat = "journal-{date}"),
+                    settings.copy(includeMetadata = false),
+                    settings.copy(includeGranularData = true),
+                    settings.copy(metricSelection = MetricSelectionState(emptySet())),
+                    settings.copy(executionSleepCaptureContext = checkNotNull(settings.executionSleepCaptureContext).copy(zoneId = ZoneId.of("Europe/Berlin"))),
+                )
+                refused.forEach { assertFalse(QualifiedForegroundTypeScriptShadow.admitsAppendOwner(sample.data(), it)) }
+                assertFalse(QualifiedForegroundTypeScriptShadow.admitsAppendOwner(
+                    sample.data().copy(activity = sample.data().activity.copy(steps = 1235)), settings))
+            }
+            QualifiedForegroundTypeScriptShadow.withOwnerDay(sample.data().date) {
+                assertFalse(QualifiedForegroundTypeScriptShadow.admitsAppendOwner(sample.data(), settings))
+            }
+        }
+    }
+
+    @Test fun openedAppendHostFailurePreservesTheExactNativeAppendEffect(): Unit = runBlocking {
+        appendShadowOwnerCase("opened-failure")
+    }
+
+    @Test fun actualAppendOperationParentCancellationClosesOpenedHostWithoutDocumentOpen(): Unit = runBlocking {
+        appendShadowOwnerCase("parent-cancel")
+    }
+
+    @Test fun preloadedCaptureAppendStaysNativeWithoutFreshOwnerAdmission(): Unit = runBlocking {
+        appendShadowOwnerCase("preloaded-owner")
+    }
+
+    private suspend fun appendShadowOwnerCase(route: String) {
+        assumeTrue("Explicit synthetic ordinary foreground APPEND characterization only",
+            System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_APPEND_SHADOW") == "1")
+        val root = TypeScriptDailyShadowTestSupport.root()
+        assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
+        val outputRoot = Path.of(requireNotNull(System.getenv("HEALTHMD_FOREGROUND_APPEND_SHADOW_OUTPUT")))
+        require(Files.isDirectory(outputRoot))
+        val parent = Files.createDirectory(outputRoot.resolve(route))
+        val sample = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-only" }
+        val frozen = sample.plan().getValue("items").jsonArray.map { it.jsonObject }
+            .single { it.text("media_type") == "application/json" }
+        val expectedRaw = Base64.getDecoder().decode(frozen.text("content_base64"))
+        val freshCapture = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val settings = sample.settings().copy(exportTarget = ExportTarget.DEVICE_FOLDER,
+            exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON), writeMode = WriteMode.APPEND,
+            executionSleepCaptureContext = if (route == "preloaded-owner") sample.settings().executionSleepCaptureContext else null,
+            executionSleepCaptureAuthorityIsFrozen = route == "preloaded-owner",
+            includeGranularData = false,
+            individualTracking = sample.settings().individualTracking.copy(globalEnabled = false),
+            dailyNoteInjection = sample.settings().dailyNoteInjection.copy(enabled = false))
+        assertNull(settings.executionEnginePin)
+        assertFalse(settings.executionEngineAuthorityIsFrozen)
+        assertFalse(AndroidDailyAggregateExportPlanner.supportsNonLegacy(settings))
+        Files.write(parent.resolve("source-input.json"), buildJsonObject {
+            put("capture_utf8", sample.text("capture_utf8"))
+            put("settings_utf8", Json.encodeToString(ExportSettings.serializer(), settings))
+            put("initial_sleep_context_present", settings.executionSleepCaptureContext != null)
+            put("initial_sleep_capture_frozen", settings.executionSleepCaptureAuthorityIsFrozen)
+            put("canonical_json_artifact", frozen)
+            put("initial_body_base64", Base64.getEncoder().encodeToString(ForegroundOwnedDocumentsProvider.OLD_TARGET))
+        }.toString().encodeToByteArray(), CREATE_NEW)
+        val controller = ForegroundOwnedDocumentsProvider.create()
+        var resolveReads = 0
+        var captures = 0
+        var selections = 0
+        var nativePlans = 0
+        var rustPlans = 0
+        var identities = 0
+        var callbacks = 0
+        var renderCalls = 0
+        var rendered: String? = null
+        val dates = if (route == "two-days") listOf(sample.data().date, sample.data().date.plusDays(1)) else listOf(sample.data().date)
+        val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+        val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+        val frames = mutableListOf<JsonObject>()
+        var candidates = 0
+        var registryReads = 0
+        var comparedPlan: ExportArtifactPlan? = null
+        val blockedHost = CompletableDeferred<Unit>()
+        val property = "uniffi.component.healthmd_core_uniffi.libraryOverride"
+        val oldLibrary = System.getProperty(property)
+        try {
+            val library = Path.of(requireNotNull(System.getenv("HEALTHMD_HOST_CORE_LIBRARY")))
+            require(Files.isRegularFile(library))
+            System.setProperty(property, library.toString())
+            val provider = controller.get()
+            val beforeId = provider.targetDocumentId()
+            val before = provider.targetBytes()
+            assertArrayEquals(ForegroundOwnedDocumentsProvider.OLD_TARGET, before)
+            val health = mockk<HealthRepository>()
+            every { health.isBeforeFirstUnlock() } returns false
+            coEvery { health.resolveCaptureContext(any(), any()) } coAnswers {
+                resolveReads++
+                freshCapture
+            }
+            coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+                captures++
+                assertEquals(if (route == "preloaded-owner") 0 else 1, resolveReads)
+                assertEquals(dates, arg<List<LocalDate>>(0))
+                assertEquals("UTC", arg<ZoneId>(3).id)
+                assertFalse(arg<Boolean>(2))
+                assertFalse(arg<ExportDetailSelection>(6).any)
+                listOf(sample.data())
+            }
+            val preferences = mockk<SettingsRepository>()
+            coEvery { preferences.getExportFolderUri() } returns ForegroundOwnedDocumentsProvider.TREE_URI
+            val jsonExporter = io.mockk.spyk(JsonExporter())
+            every { jsonExporter.export(any(), any(), any(), any(), any()) } answers {
+                renderCalls++
+                val actual: String = callOriginal()
+                rendered = actual
+                Files.write(parent.resolve("native-rendered.json"), actual.encodeToByteArray(), CREATE_NEW)
+                actual
+            }
+            val actualPlanner = AndroidDailyAggregateExportPlanner(
+                nativePlanner = DailyAggregateNativePlanBuilder { nativePlans++; error("APPEND must remain legacy-owned") },
+                rustPlanner = DailyAggregateRustPlanner { rustPlans++; error("APPEND must not render with Rust planner") },
+                idSource = DailyAggregateExportIdSource { identities++; error("APPEND must not allocate planning identity") },
+                typeScriptShadowObserver = DailyAggregateTypeScriptShadowObserver { _, _ ->
+                    callbacks++; error("APPEND must not invoke aggregate TypeScript observer")
+                },
+            )
+            val qualified = checkNotNull(QualifiedForegroundTypeScriptShadow.appendObserver(
+                enabled = true,
+                candidate = {
+                    candidates++
+                    assertArrayEquals(before, provider.targetBytes())
+                    assertTrue(provider.outputModes.isEmpty())
+                    assertTrue(provider.events.none { it.startsWith("open:") })
+                    val core = HealthMdCoreService()
+                    val planner = NativeTypeScriptDailyShadowPlanner(
+                        registryProvider = { request ->
+                            registryReads++
+                            core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
+                        },
+                        hostFactory = {
+                            val process = TypeScriptDailyShadowProcessHost(root).also(hosts::add)
+                            object : TypeScriptDailyShadowHostClient {
+                                override fun execute(controlJSON: String, chunkBase64: String): String {
+                                    val ordinal = frames.size
+                                    Files.write(parent.resolve("host-control-$ordinal.json"), controlJSON.encodeToByteArray(), CREATE_NEW)
+                                    Files.write(parent.resolve("host-chunk-$ordinal.txt"), chunkBase64.encodeToByteArray(), CREATE_NEW)
+                                    val response = process.execute(controlJSON, chunkBase64)
+                                    Files.write(parent.resolve("host-response-$ordinal.json"), response.encodeToByteArray(), CREATE_NEW)
+                                    frames += buildJsonObject {
+                                        put("control_utf8", controlJSON); put("chunk_base64", chunkBase64); put("response_utf8", response)
+                                    }
+                                    if (Json.parseToJsonElement(controlJSON).jsonObject.text("op") == "beginInput" &&
+                                        route in setOf("opened-failure", "parent-cancel")) {
+                                        assertTrue(Json.parseToJsonElement(response).jsonObject.getValue("ok").jsonPrimitive.boolean)
+                                        if (route == "parent-cancel") {
+                                            blockedHost.complete(Unit)
+                                            CountDownLatch(1).await()
+                                            error("Parent cancellation barrier unexpectedly returned")
+                                        }
+                                        throw IllegalStateException("fixed synthetic failure after opened APPEND host")
+                                    }
+                                    return response
+                                }
+                                override fun close() = process.close()
+                                override fun cancel() = process.cancel()
+                            }
+                        },
+                    )
+                    DailyAggregateTypeScriptCandidatePlanner { request ->
+                        assertEquals(sample.data(), request.data)
+                        assertEquals(sample.ids(), request.ids)
+                        assertEquals(listOf(ExportFormat.JSON), request.formats)
+                        planner.planAppend(request).also { comparedPlan = it }
+                    }
+                },
+                evidence = TypeScriptDailyShadowEvidenceSink(evidence::add),
+            ))
+            val repository = ExportRepositoryImpl(FileExportManager(ApplicationProvider.getApplicationContext()),
+                MarkdownExporter(), jsonExporter, CsvExporter(), ObsidianBasesExporter(), preferences,
+                dailyAggregatePlanner = LocalDailyAggregateExportPlanner { data, accepted ->
+                    selections++
+                    assertEquals(sample.data(), data)
+                    assertEquals(WriteMode.APPEND, accepted.writeMode)
+                    assertEquals(ExportFormat.JSON, accepted.exportFormat)
+                    assertTrue(accepted.executionSleepCaptureAuthorityIsFrozen)
+                    assertEquals(if (route == "preloaded-owner") sample.settings().executionSleepCaptureContext else freshCapture,
+                        accepted.executionSleepCaptureContext)
+                    actualPlanner.plan(data, accepted).also { assertSame(LocalDailyAggregatePlanningResult.Legacy, it) }
+                },
+                legacyForegroundAppendShadowObserver = DailyAggregateTypeScriptShadowObserver { request, native ->
+                    callbacks++
+                    assertArrayEquals(before, provider.targetBytes())
+                    assertTrue(provider.outputModes.isEmpty())
+                    qualified.observe(request, native)
+                },
+                legacyForegroundShadowIds = DailyAggregateExportIdSource { identities++; sample.ids() },
+            )
+            val orchestrator = ExportOrchestrator(health, repository)
+            if (route == "parent-cancel") {
+                coroutineScope {
+                    val call = async(Dispatchers.Default) {
+                        withInteractiveRouteConsent { orchestrator.exportDates(dates, settings) }
+                    }
+                    withTimeout(10_000) { blockedHost.await() }
+                    assertTrue(call.isActive)
+                    call.cancel(CancellationException("fixed synthetic owning APPEND operation cancellation"))
+                    try {
+                        withTimeout(10_000) { call.await() }
+                        fail("Owning APPEND parent cancellation was swallowed")
+                    } catch (_: CancellationException) {
+                        assertTrue(call.isCancelled)
+                        assertTrue(call.isCompleted)
+                    }
+                }
+                val after = provider.targetBytes()
+                Files.write(parent.resolve("cancelled-document.bin"), after, CREATE_NEW)
+                Files.write(parent.resolve("cancelled-append-trace.json"), buildJsonObject {
+                    put("frames", JsonArray(frames)); put("packet_count", frames.size)
+                    put("resolve_context_reads", resolveReads); put("captures", captures); put("selections", selections); put("renders", renderCalls)
+                    put("shadow_ids", identities); put("callbacks", callbacks); put("candidates", candidates)
+                    put("registry_reads", registryReads)
+                    put("provider_events", JsonArray(provider.events.map(::JsonPrimitive)))
+                    put("written_byte_count", after.size); put("written_sha256", sha256Hex(after))
+                }.toString().encodeToByteArray(), CREATE_NEW)
+                assertEquals(1, resolveReads)
+                coVerify(exactly = 1) { health.resolveCaptureContext(any(), any()) }
+                assertEquals(listOf(1, 1, 1, 1, 1, 1, 1),
+                    listOf(captures, selections, renderCalls, identities, callbacks, candidates, registryReads))
+                assertEquals(listOf(0, 0), listOf(nativePlans, rustPlans))
+                assertArrayEquals(expectedRaw, checkNotNull(rendered).encodeToByteArray())
+                assertArrayEquals(before, after)
+                assertEquals(beforeId, provider.targetDocumentId())
+                assertTrue(provider.outputModes.isEmpty())
+                assertTrue(provider.events.none { it.startsWith("open:") })
+                assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, provider.sentinelBytes())
+                assertNull(comparedPlan); assertTrue(evidence.isEmpty())
+                val host = hosts.single()
+                assertEquals(1, host.cancelCalls); assertEquals(1, host.closeCalls)
+                assertFalse(host.isProcessAlive); assertEquals(0L, host.diagnosticBytes)
+                assertEquals(listOf("open", "beginInput"), frames.map {
+                    Json.parseToJsonElement(it.text("control_utf8")).jsonObject.text("op")
+                })
+                return
+            }
+            val result = if (route == "unmarked") orchestrator.exportDates(dates, settings)
+                else withInteractiveRouteConsent { orchestrator.exportDates(dates, settings) }
+            val after = provider.targetBytes()
+            Files.write(parent.resolve("written-document.bin"), after, CREATE_NEW)
+            Files.write(parent.resolve("observation.json"), buildJsonObject {
+                put("resolve_context_reads", resolveReads); put("capture_count", captures); put("planner_selections", selections); put("json_render_count", renderCalls)
+                put("native_plan_count", nativePlans); put("rust_plan_count", rustPlans)
+                put("shadow_id_count", identities); put("observer_count", callbacks)
+                put("success_count", result.successCount); put("total_count", result.totalCount)
+                put("document_id_before", beforeId); put("document_id_after", provider.targetDocumentId())
+                put("output_modes", JsonArray(provider.outputModes.map(::JsonPrimitive)))
+                put("provider_events", JsonArray(provider.events.map(::JsonPrimitive)))
+                put("written_byte_count", after.size); put("written_sha256", sha256Hex(after))
+                put("sentinel_base64", Base64.getEncoder().encodeToString(provider.sentinelBytes()))
+            }.toString().encodeToByteArray(), CREATE_NEW)
+            if (route == "two-days") {
+                assertEquals(listOf(FailedDateDetail(dates.last(), ExportFailureReason.NO_HEALTH_DATA)), result.failedDateDetails)
+            } else assertTrue(result.isFullSuccess)
+            assertFalse(result.wasCancelled)
+            assertEquals(1, result.successCount); assertEquals(dates.size, result.totalCount)
+            val expectedResolveReads = if (route == "preloaded-owner") 0 else 1
+            assertEquals(expectedResolveReads, resolveReads)
+            coVerify(exactly = expectedResolveReads) { health.resolveCaptureContext(any(), any()) }
+            assertEquals(listOf(1, 1, 1), listOf(captures, selections, renderCalls))
+            assertEquals(listOf(0, 0), listOf(nativePlans, rustPlans))
+            val expectedComparisons = if (route in setOf("marked", "opened-failure")) 1 else 0
+            assertEquals(List(4) { expectedComparisons }, listOf(identities, callbacks, candidates, registryReads))
+            if (route == "marked") {
+                val item = checkNotNull(comparedPlan).items.single()
+                assertEquals(ExportArtifactWriteMode.append, item.writeMode)
+                assertEquals(frozen.text("relative_path"), item.relativePath)
+                assertEquals(frozen.text("media_type"), item.mediaType)
+                assertArrayEquals(expectedRaw, item.content)
+                assertEquals(frozen.text("sha256"), item.sha256)
+                assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+                val host = hosts.single()
+                assertEquals(1, host.closeCalls); assertEquals(0, host.cancelCalls)
+                assertFalse(host.isProcessAlive); assertEquals(0L, host.diagnosticBytes)
+                Files.write(parent.resolve("accepted-append-trace.json"), buildJsonObject {
+                    put("frames", JsonArray(frames)); put("packet_count", frames.size)
+                    put("plan", oraclePlanJson(checkNotNull(comparedPlan)))
+                    put("uploads", JsonArray(host.uploads.mapIndexed { index, (kind, bytes) -> buildJsonObject {
+                        put("ordinal", index); put("kind", kind); put("utf8", TypeScriptDailyShadowTestSupport.strictUtf8(bytes))
+                    } }))
+                }.toString().encodeToByteArray(), CREATE_NEW)
+            } else if (route == "opened-failure") {
+                assertNull(comparedPlan)
+                val failure = evidence.single() as TypeScriptDailyShadowEvidence.Failed
+                assertEquals(TypeScriptDailyShadowFailureReason.HOST_UNAVAILABLE, failure.reason)
+                val host = hosts.single()
+                assertEquals(1, host.cancelCalls); assertEquals(1, host.closeCalls)
+                assertFalse(host.isProcessAlive); assertEquals(0L, host.diagnosticBytes)
+                assertEquals(listOf("open", "beginInput"), frames.map {
+                    Json.parseToJsonElement(it.text("control_utf8")).jsonObject.text("op")
+                })
+                Files.write(parent.resolve("failed-append-trace.json"), buildJsonObject {
+                    put("frames", JsonArray(frames)); put("packet_count", frames.size)
+                }.toString().encodeToByteArray(), CREATE_NEW)
+            } else {
+                assertNull(comparedPlan); assertTrue(evidence.isEmpty()); assertTrue(hosts.isEmpty()); assertTrue(frames.isEmpty())
+            }
+            assertArrayEquals(expectedRaw, checkNotNull(rendered).encodeToByteArray())
+            // Exact deployed FileExportManager rule, not a valid merged JSON document claim:
+            // read entire existing text, append ONE extra LF and this unchanged new JSON text, then truncate-write.
+            assertArrayEquals(before + byteArrayOf(10) + expectedRaw, after)
+            assertEquals(beforeId, provider.targetDocumentId())
+            assertEquals(listOf("wt"), provider.outputModes)
+            assertEquals(listOf(beforeId), provider.outputDocumentIds)
+            assertEquals(listOf("open:$beforeId:r", "open:$beforeId:wt"), provider.events.filter { it.startsWith("open:") })
+            assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, provider.sentinelBytes())
+        } catch (error: Throwable) {
+            Files.write(parent.resolve("failure.txt"), error.stackTraceToString().encodeToByteArray(), CREATE_NEW)
+            throw error
+        } finally {
+            hosts.forEach { if (it.isProcessAlive) it.close() }
+            controller.shutdown()
+            if (oldLibrary == null) System.clearProperty(property) else System.setProperty(property, oldLibrary)
         }
     }
 
@@ -753,10 +1101,10 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         assertEquals(LocalDate.of(2026, 3, 16), emptyDay)
         val core = HealthMdCoreService()
 
-        val singleDay = fourFormatWriterCase(root, core, sample, FourFormatWriterMode.FOREGROUND)
+        val freshSingleDay = fourFormatWriterCase(root, core, sample, FourFormatWriterMode.FOREGROUND)
         val incumbent = fourFormatWriterCase(root, core, sample, FourFormatWriterMode.INCUMBENT, emptyDay)
         val observed = fourFormatWriterCase(root, core, sample, FourFormatWriterMode.FOREGROUND, emptyDay)
-        assertEquals(singleDay, incumbent)
+        assertEquals(freshSingleDay, incumbent)
         assertEquals(incumbent, observed)
     }
 

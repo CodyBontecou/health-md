@@ -264,7 +264,11 @@ class ExportOrchestrator(
 
                 val success = if (durableFolderOperationId == null) {
                     if (observeForegroundDays) {
-                        QualifiedForegroundTypeScriptShadow.withOwnerDay(date) {
+                        QualifiedForegroundTypeScriptShadow.withOwnerDay(
+                            date,
+                            freshSingleDay = totalDays == 1 && settings.executionSleepCaptureContext == null &&
+                                !settings.executionSleepCaptureAuthorityIsFrozen,
+                        ) {
                             exportRepository.exportHealthData(filteredData, operationSettings)
                         }
                     } else {

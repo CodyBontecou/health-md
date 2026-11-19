@@ -865,6 +865,152 @@ class PlannerHermesBoundaryTest {
         transports.single().assertExact(sample)
     }
 
+    @Test fun qualifiedFreshForegroundAppendOwnerComparesOnlyPayloadThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val owner = readCorpus(context, "android-frozen-foreground-append-host-frames-v1.json", 22622, "06908696f652910733ef830db500369d16ba7df2eae544f9a58a6be3a129e101")
+        assertEquals("healthmd.synthetic_foreground_append_host_frames", owner.text("schema"))
+        assertEquals("1", owner.text("schema_version"))
+        assertEquals("43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92", owner.text("canonical_fixture_sha256"))
+        val rawTrace = owner.text("accepted_trace_utf8")
+        assertEquals("eff40569606418bb097db84eb645c64c3435b1e3d54653c9aa8ace30704ab0a3", sha256(rawTrace.encodeToByteArray()))
+        val trace = Json.parseToJsonElement(rawTrace).jsonObject
+        assertEquals(19, trace.getValue("packet_count").jsonPrimitive.int)
+        val data = Json.decodeFromString(HealthData.serializer(), owner.text("capture_utf8"))
+        assertEquals(LocalDate.of(2026, 3, 15), data.date)
+        assertEquals(1234, data.activity.steps)
+        val initial = Json.decodeFromString(ExportSettings.serializer(), owner.text("initial_settings_utf8"))
+        assertEquals(ExportFormat.JSON, initial.exportFormat)
+        assertEquals(setOf(ExportFormat.JSON), initial.selectedExportFormats)
+        assertEquals(com.healthmd.domain.model.WriteMode.APPEND, initial.writeMode)
+        assertNull(initial.executionSleepCaptureContext)
+        assertFalse(initial.executionSleepCaptureAuthorityIsFrozen)
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val accepted = initial.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+        val expected = trace.getValue("plan").jsonObject
+        val ids = DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
+        val request = FrozenDailyAggregateExportRequest.capture(data, accepted, AndroidExportProfile.android_frozen_v4,
+            ExportEngineMode.shadow, ids)
+        // Actual native legacy exporter and the production diagnostic artifact constructor/hash rules.
+        // Existing destination content and writer state are deliberately absent from this APK test.
+        val payload = JsonExporter().export(
+            data = data,
+            customization = accepted.formatCustomization,
+            includeGranularData = accepted.includeGranularData,
+            detail = accepted.exportDetailSelection(),
+        ).encodeToByteArray()
+        assertEquals(125, payload.size)
+        val digest = sha256Hex(payload)
+        val path = request.relativePath(ExportFormat.JSON)
+        val native = ExportArtifactPlan(ExportArtifactPlan.SCHEMA, ExportArtifactPlan.VERSION,
+            ids.requestId, ids.sessionId, request.profile, listOf(ExportArtifactPlanItem(
+                artifactId = artifactIdHex(ids.requestId, ids.sessionId, request.profile, path,
+                    "application/json", ExportArtifactWriteMode.append, digest),
+                relativePath = path, mediaType = "application/json", writeMode = ExportArtifactWriteMode.append,
+                content = payload, sha256 = digest,
+            )))
+        assertPlan(expected, native, artifactCount = 1)
+        val rawFrames = trace.getValue("frames").jsonArray.map { it.jsonObject }
+        assertEquals(19, rawFrames.size)
+        val semanticReply = Json.parseToJsonElement(rawFrames.single {
+            Json.parseToJsonElement(it.text("control_utf8")).jsonObject.text("op") == "readSemanticResult"
+        }.text("response_utf8")).jsonObject.getValue("result").jsonObject
+        val semantic = Base64.getDecoder().decode(semanticReply.text("chunkBase64"))
+        assertEquals(707, semantic.size)
+        assertEquals("735edc3d739961658cf4840bde07c643b8322399e9bf3bfc35a36ccd614a3ca2", sha256(semantic))
+        val frames = appendOwnedHandleTemplates(rawFrames)
+        val transports = mutableListOf<SubsetFrameWitness>()
+        val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+        var candidates = 0
+        var registryReads = 0
+        var plan: ExportArtifactPlan? = null
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        val observer = checkNotNull(QualifiedForegroundTypeScriptShadow.appendObserver(
+            enabled = QualifiedForegroundTypeScriptShadow.isQualifiedBuild(),
+            candidate = {
+                candidates++
+                val core = HealthMdCoreService()
+                val planner = NativeTypeScriptDailyShadowPlanner(
+                    registryProvider = {
+                        registryReads++
+                        core.getMetricRegistry(it.profile.coreProfile, it.profile.contractVersions.registry)
+                    },
+                    hostFactory = { SubsetFrameWitness(factory.create(), frames, expectedUploads = 4).also(transports::add) },
+                )
+                DailyAggregateTypeScriptCandidatePlanner { supplied ->
+                    assertEquals(data, supplied.data)
+                    assertEquals(clock.copy(exportProfileID = supplied.profile.publicProfileId), supplied.captureContext)
+                    planner.planAppend(supplied).also { plan = it }
+                }
+            },
+            evidence = TypeScriptDailyShadowEvidenceSink(evidence::add),
+        ))
+        fun assertNoAllocation() {
+            assertEquals(0, candidates); assertEquals(0, registryReads)
+            assertTrue(transports.isEmpty()); assertTrue(evidence.isEmpty()); assertNull(plan)
+        }
+        // No UI/orchestrator is run here. These are the SAME trusted production owner marks;
+        // real initial settings->fresh mark and resolver-once semantics are separately JVM-proved.
+        observer.observe(request, native)
+        assertNoAllocation()
+        QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) {
+            assertFalse(QualifiedForegroundTypeScriptShadow.admitsAppendOwner(data, accepted))
+            observer.observe(request, native)
+        }
+        assertNoAllocation()
+        QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
+            assertTrue(QualifiedForegroundTypeScriptShadow.admitsAppendOwner(data, accepted))
+            observer.observe(request, native)
+        }
+        assertEquals(1, candidates); assertEquals(1, registryReads)
+        assertPlan(expected, checkNotNull(plan), artifactCount = 1)
+        assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+        transports.single().assertComplete()
+        assertEquals(clock, request.captureContext)
+        assertPlan(expected, native, artifactCount = 1)
+        QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) { observer.observe(request, native) }
+        observer.observe(request, native)
+        assertEquals(1, candidates); assertEquals(1, registryReads)
+        assertEquals(1, transports.size); assertEquals(1, evidence.size)
+    }
+
+    /** Preserve every frozen raw byte except each session-owned random upload identity field. */
+    private fun appendOwnedHandleTemplates(rawFrames: List<JsonObject>): List<JsonArray> {
+        var active: String? = null
+        var ordinal = 0
+        val seen = mutableSetOf<String>()
+        fun bind(text: String, token: String): String {
+            val field = "\"upload\":\"$token\""
+            check(text.indexOf(field) >= 0 && text.indexOf(field) == text.lastIndexOf(field))
+            return text.replace(field, "\"upload\":\"opened-upload-$ordinal\"")
+        }
+        val frames = rawFrames.map { frame ->
+            var control = frame.text("control_utf8")
+            var response = frame.text("response_utf8")
+            when (Json.parseToJsonElement(control).jsonObject.text("op")) {
+                "beginInput" -> {
+                    assertNull(active)
+                    val token = Json.parseToJsonElement(response).jsonObject.getValue("result").jsonObject.text("upload")
+                    assertTrue(Regex("[0-9a-f]{64}").matches(token))
+                    assertTrue(seen.add(token)); active = token
+                    response = bind(response, token)
+                }
+                "appendInput" -> {
+                    val token = checkNotNull(active)
+                    assertEquals(token, Json.parseToJsonElement(control).jsonObject.text("upload"))
+                    control = bind(control, token)
+                }
+                "commitInput" -> {
+                    val token = checkNotNull(active)
+                    assertEquals(token, Json.parseToJsonElement(control).jsonObject.text("upload"))
+                    control = bind(control, token); active = null; ordinal++
+                }
+            }
+            JsonArray(listOf(JsonPrimitive(control), frame.getValue("chunk_base64"), JsonPrimitive(response)))
+        }
+        assertNull(active); assertEquals(4, ordinal); assertEquals(4, seen.size)
+        return frames
+    }
+
     @Test fun qualifiedApiPlannerComparesFreshManualArtifactThroughPackagedHermes() = runBlocking {
         verifyQualifiedApi("steps-only")
     }

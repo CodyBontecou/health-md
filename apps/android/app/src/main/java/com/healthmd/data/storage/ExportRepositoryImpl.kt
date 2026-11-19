@@ -57,6 +57,7 @@ import com.healthmd.domain.repository.DurableScheduledFolderOperationStart
 import com.healthmd.domain.repository.ExportRepository
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.rawexport.ExportMode
+import com.healthmd.domain.exportengine.QualifiedForegroundTypeScriptShadow
 import com.healthmd.rawexport.allowsInteractiveRouteConsent
 import java.nio.charset.StandardCharsets
 import java.time.LocalDate
@@ -99,6 +100,8 @@ class ExportRepositoryImpl(
     private val legacyForegroundShadowIds: DailyAggregateExportIdSource = DailyAggregateExportIdSource {
         DailyAggregateExportIds(UUID.randomUUID().toString(), UUID.randomUUID().toString())
     },
+    /** APPEND-only evidence; does not activate the existing overwrite diagnostic seam. */
+    private val legacyForegroundAppendShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
 ) : ExportRepository {
 
     private val dailyNoteInjector = DailyNoteInjector()
@@ -870,20 +873,26 @@ class ExportRepositoryImpl(
         settings: ExportSettings,
         files: List<PlannedAggregateFile>,
     ) {
-        val observer = legacyForegroundShadowObserver ?: return
+        val observer = if (settings.writeMode == SettingsWriteMode.APPEND) {
+            legacyForegroundAppendShadowObserver
+        } else {
+            legacyForegroundShadowObserver
+        } ?: return
         // The app installs this context only for manual exports from its export screen.
         if (!coroutineContext.allowsInteractiveRouteConsent()) return
         coroutineContext.ensureActive()
         try {
             val context = settings.executionSleepCaptureContext ?: return
             val detail = settings.exportDetailSelection()
+            val append = settings.writeMode == SettingsWriteMode.APPEND
+            if (append && !QualifiedForegroundTypeScriptShadow.admitsAppendOwner(data, settings)) return
             if (settings.exportMode != ExportMode.COMPATIBILITY ||
                 settings.exportTarget != ExportTarget.DEVICE_FOLDER ||
-                settings.writeMode != SettingsWriteMode.OVERWRITE ||
+                (settings.writeMode != SettingsWriteMode.OVERWRITE && !append) ||
                 settings.formatCustomization.compatibilitySchemaProfile != CompatibilitySchemaProfile.IOS_V4_FROZEN ||
                 !settings.executionSleepCaptureAuthorityIsFrozen ||
                 context.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
-                context.exportProfileID != AndroidExportProfile.android_frozen_v4.publicProfileId ||
+                (context.exportProfileID != AndroidExportProfile.android_frozen_v4.publicProfileId && !(append && context.exportProfileID == null)) ||
                 context.zoneId.id != "UTC" || settings.executionEnginePin != null || settings.executionEngineAuthorityIsFrozen ||
                 settings.includeGranularData || detail.any || detail.sleepSessionList || detail.analyticalExpansion ||
                 settings.dailyNoteInjection.enabled || settings.individualTracking.globalEnabled ||
@@ -894,13 +903,15 @@ class ExportRepositoryImpl(
             val file = files.single()
             if (file.relativePath != request.relativePath(ExportFormat.JSON)) return
             val content = file.content.encodeToByteArray()
+            if (append && content.size > 8192) return
             val digest = shadowArtifactSha256Hex(content)
+            val diagnosticMode = if (append) ExportArtifactWriteMode.append else ExportArtifactWriteMode.overwrite
             val mediaType = "application/json"
             val item = ExportArtifactPlanItem(
                 artifactId = artifactIdHex(request.ids.requestId, request.ids.sessionId, request.profile,
-                    file.relativePath, mediaType, ExportArtifactWriteMode.overwrite, digest),
+                    file.relativePath, mediaType, diagnosticMode, digest),
                 relativePath = file.relativePath, mediaType = mediaType,
-                writeMode = ExportArtifactWriteMode.overwrite, content = content, sha256 = digest,
+                writeMode = diagnosticMode, content = content, sha256 = digest,
             )
             val native = ExportArtifactPlan(schema = ExportArtifactPlan.SCHEMA, artifactPlanVersion = ExportArtifactPlan.VERSION,
                 requestId = request.ids.requestId, sessionId = request.ids.sessionId, profile = request.profile,
