@@ -98,6 +98,24 @@ class PlannerHermesBoundaryTest {
         verifyQualifiedCapture(context, disabled, jsonOnly = false)
     }
 
+    @Test fun qualifiedBuildObservesFreshMarkdownOnlyThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val corpus = readCorpus(context, "android-frozen-foreground-markdown-owner-v1.json", 6992,
+            "e21e06adf2ae840bff49e16faf1c4fc401c6a93a11c534ffd24359860d5883bb")
+        val sample = findCase(corpus, "foreground-steps-markdown-only")
+        val settings = frozenSettings(sample)
+        assertEquals(setOf(ExportFormat.MARKDOWN), settings.selectedExportFormats)
+        assertTrue(settings.includeMetadata)
+        val plan = Json.parseToJsonElement(sample.text("artifact_plan_utf8")).jsonObject
+        val markdown = plan.getValue("items").jsonArray.single().jsonObject
+        assertEquals("health/2026-03-15.md", markdown.text("relative_path"))
+        assertEquals("118", markdown.text("byte_count"))
+        assertEquals("c73af937c466f2968fca8af6935105622839fdb6b640cbae18297024738ee031",
+            markdown.text("sha256"))
+        verifyQualifiedCapture(context, sample, jsonOnly = false, freshCapture = true,
+            verifyTransport = true, expectedArtifactCount = 1)
+    }
+
     @Test fun qualifiedBuildObservesFreshUnlabeledHistoricalCapture() = runBlocking {
         val context = isolatedContext()
         val original = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
@@ -659,6 +677,7 @@ class PlannerHermesBoundaryTest {
         freshCapture: Boolean = false,
         captureZone: ZoneId = ZoneId.of("UTC"),
         verifyTransport: Boolean = false,
+        expectedArtifactCount: Int = 4,
     ) {
         val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
         val capturedSettings = frozenSettings(sample)
@@ -679,7 +698,7 @@ class PlannerHermesBoundaryTest {
                 assertEquals(json.text("byte_count").toULong(), plan.totalByteCount)
                 assertArtifact(json, plan.items.single())
             } else {
-                assertPlan(expected, plan)
+                assertPlan(expected, plan, expectedArtifactCount)
             }
         }
         val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
