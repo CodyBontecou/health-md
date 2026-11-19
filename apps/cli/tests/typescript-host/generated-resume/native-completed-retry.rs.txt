@@ -1,0 +1,205 @@
+// Included only in the archived private CLI graph.
+use super::*;
+use crate::credentials::CredentialStore;
+use async_trait::async_trait;
+use cap_fs_ext::{DirExt as _, FollowSymlinks, OpenOptionsFollowExt as _};
+use cap_std::{
+    ambient_authority,
+    fs::{Dir, MetadataExt as _, OpenOptions, OpenOptionsExt as _},
+};
+use healthmd_protocol::transfer::sha256_hex;
+use secrecy::{ExposeSecret as _, SecretString};
+use serde_json::json;
+use std::{
+    collections::HashMap,
+    io::{Read as _, Write as _},
+    os::unix::fs::{MetadataExt as _, PermissionsExt as _},
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex, OnceLock},
+};
+
+// @native-custody@
+
+// @sealed-file@
+
+// @memory-credential@
+
+// @fixture-trust@
+
+const JOB: &str = "01234567-89ab-4cde-8012-3456789ac202";
+static HELD: OnceLock<(Dir, Dir, cap_std::fs::File)> = OnceLock::new();
+
+pub struct RetryFixture {
+    pub client: DirectClient<MemoryCredentials>,
+    credentials: MemoryCredentials,
+    before: (usize, usize, usize),
+    parent: Dir,
+    root: Dir,
+    path: PathBuf,
+    receipt: cap_std::fs::File,
+    receipt_identity: SealedFileIdentity,
+}
+
+fn count(credentials: &MemoryCredentials) -> (usize, usize, usize) {
+    let state = credentials.0.lock().unwrap();
+    (state.reads, state.writes, state.deletes)
+}
+
+fn record_name() -> String {
+    format!("state/jobs-v2/{JOB}/record.json")
+}
+
+fn receipt_name() -> String {
+    format!("state/response-spools-v2/{JOB}/file-receipt.json")
+}
+
+fn check_identity(parent: &Dir, root: &Dir, path: &Path) {
+    let expected = (
+        env!("HEALTHMD_REPLAY_ROOT_DEV").parse::<u64>().unwrap(),
+        env!("HEALTHMD_REPLAY_ROOT_INO").parse::<u64>().unwrap(),
+    );
+    let name = path.file_name().unwrap();
+    let reopened = parent.open_dir_nofollow(name).unwrap();
+    for held in [root, &reopened] {
+        let info = held.dir_metadata().unwrap();
+        assert_eq!((info.dev(), info.ino()), expected);
+        assert_eq!(
+            info.uid(),
+            env!("HEALTHMD_SYNTHETIC_GENERATED_ATOMIC_UID")
+                .parse::<u32>()
+                .unwrap()
+        );
+        assert_eq!(info.mode() & 0o777, 0o700);
+    }
+    let path_info = fs::symlink_metadata(path).unwrap();
+    assert!(path_info.is_dir() && !path_info.file_type().is_symlink());
+    assert_eq!((path_info.dev(), path_info.ino()), expected);
+}
+
+fn check_files(root: &Dir) -> (ClientIdentity, V2JobRecord) {
+    let identity = read_regular(root, "state/identity.json", 4096);
+    let record = read_regular(root, &record_name(), 65536);
+    assert_eq!(sha256_hex(&identity), env!("HEALTHMD_REPLAY_IDENTITY_SHA"));
+    assert_eq!(sha256_hex(&record), env!("HEALTHMD_REPLAY_RECORD_SHA"));
+    (
+        serde_json::from_slice(&identity).unwrap(),
+        serde_json::from_slice(&record).unwrap(),
+    )
+}
+
+impl RetryFixture {
+    pub async fn open(job_id: Uuid) -> Self {
+        assert_eq!(job_id, Uuid::parse_str(JOB).unwrap());
+        let parent_path = Path::new(env!("HEALTHMD_REPLAY_PARENT"));
+        let parent = held_private_directory(parent_path);
+        let name = env!("HEALTHMD_REPLAY_BASENAME");
+        let path = parent_path.join(name);
+        let root = parent.open_dir_nofollow(name).unwrap();
+        check_identity(&parent, &root, &path);
+        let (identity, record) = check_files(&root);
+        assert_eq!(record.state, JobState::Completed);
+        assert_eq!(record.request.job_id, job_id);
+        assert!(record.request.expires_at > Utc::now());
+        let trust = fixture_trust();
+        assert_eq!(
+            record.request.source_installation_id,
+            trust.installation_id.0
+        );
+        assert_eq!(
+            record.peer_binding,
+            Some(v2::PeerBinding {
+                source_installation_id: trust.installation_id.0,
+                destination_installation_id: identity.installation_id.0,
+            })
+        );
+        let destination = path.join("destination");
+        assert_eq!(record.destination_root.as_deref(), destination.to_str());
+        assert!(matches!(
+            record.request.product,
+            v2::ExportProduct::GeneratedFilesV1 { .. }
+        ));
+        let descriptor = record.response_artifact.as_ref().unwrap();
+        assert_eq!(Path::new(&descriptor.path), path.join(receipt_name()));
+        assert_eq!(descriptor.product_id, v2::ProductId::GeneratedFilesV1);
+        assert_eq!(descriptor.status, "success");
+        let mut receipt = open_sealed_regular(&root, &receipt_name());
+        let receipt_identity = file_identity(&receipt.metadata().unwrap());
+        let receipt_bytes = read_held(&mut receipt, 65536);
+        assert_eq!(receipt_identity.len, descriptor.byte_count);
+        assert_eq!(sha256_hex(&receipt_bytes), descriptor.sha256);
+        assert_eq!(descriptor.sha256, env!("HEALTHMD_REPLAY_RECEIPT_SHA"));
+
+        let credentials = MemoryCredentials::default();
+        let client = DirectClient::with_credentials(
+            StorageLayout {
+                root: path.join("state"),
+            },
+            credentials.clone(),
+        )
+        .unwrap();
+        assert_eq!(client.identity, identity);
+        let mut trusted = TrustState::empty(identity.installation_id);
+        trusted
+            .save_client(TrustedClient {
+                installation_id: trust.installation_id,
+                display_name: trust.display_name,
+                platform: Some(PeerPlatform::Android),
+                reconnect_secret: trust.reconnect_secret,
+                paired_at: record.request.created_at,
+                last_connected_at: record.request.created_at,
+                wake: None,
+            })
+            .unwrap();
+        client.trust_store.save(&trusted).await.unwrap();
+        let before = count(&credentials);
+        Self {
+            client,
+            credentials,
+            before,
+            parent,
+            root,
+            path,
+            receipt,
+            receipt_identity,
+        }
+    }
+
+    pub fn verify(mut self, result: &AndroidExportResult) {
+        let after = count(&self.credentials);
+        assert_eq!(after, (self.before.0 + 1, self.before.1, self.before.2));
+        check_identity(&self.parent, &self.root, &self.path);
+        let (identity, record) = check_files(&self.root);
+        assert_eq!(identity, self.client.identity);
+        assert_eq!(record.state, JobState::Completed);
+        let descriptor = record.response_artifact.unwrap();
+        let bytes = read_held(&mut self.receipt, 65536);
+        let current = open_sealed_regular(&self.root, &receipt_name());
+        assert_eq!(
+            file_identity(&current.metadata().unwrap()),
+            self.receipt_identity
+        );
+        assert_eq!(result.receipt.path, self.path.join(receipt_name()));
+        assert_eq!(result.receipt.product_id, descriptor.product_id);
+        assert_eq!(result.receipt.status, descriptor.status);
+        assert_eq!(result.receipt.byte_count, descriptor.byte_count);
+        assert_eq!(result.receipt.sha256, sha256_hex(&bytes));
+        assert_eq!(result.receipt.sha256, env!("HEALTHMD_REPLAY_RECEIPT_SHA"));
+        assert!(HELD.set((self.parent, self.root, self.receipt)).is_ok());
+        let proof = held_private_directory(Path::new(env!("HEALTHMD_REPLAY_PROOF_DIR")));
+        publish(
+            &proof,
+            &format!("{}.json", std::process::id()),
+            &serde_json::to_vec(&json!({
+                "pid": std::process::id(),
+                "state": "completed",
+                "receipt_bytes": result.receipt.byte_count,
+                "receipt_sha256": result.receipt.sha256,
+                "trust_before_replay": self.before,
+                "trust_after_replay": after,
+                "listener_calls": 0,
+                "wake_calls": 0,
+            }))
+            .unwrap(),
+        );
+    }
+}
