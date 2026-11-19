@@ -26,6 +26,7 @@ import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.FolderOrganization
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.HEALTHMD_CORE_REGISTRY_SHA256
 import com.healthmd.domain.model.HealthData
@@ -69,28 +70,39 @@ internal object QualifiedDirectLocalWriteTypeScriptShadow {
             originalSettings.executionProviderCaptureAuthority != null || originalSettings.executionProviderCaptureAuthorityIsFrozen ||
             !admitsSettings(originalSettings) || !admitsCapture(captureContext) ||
             !admitsRendererPin(mode, rendererPin, captureContext)) return produce()
-        return withContext(FreshOwnerDay(day, mode, rendererPin)) { produce() }
+        val isoWeekDirectory = if (usesCanonicalIsoWeekFolder(originalSettings)) {
+            originalSettings.aggregateSubfolderPath(day) ?: return produce()
+        } else {
+            null
+        }
+        return withContext(FreshOwnerDay(day, mode, rendererPin, isoWeekDirectory)) { produce() }
     }
 
     suspend fun admitsCurrentOwner(data: HealthData, settings: ExportSettings): Boolean {
         val owner = currentCoroutineContext()[FreshOwnerDay] ?: return false
         val steps = data.activity.steps ?: return false
         val isSteps = steps >= 0 && data == HealthData(data.date, activity = ActivityData(steps = steps))
-        val isQualifiedCapture = isSteps || admitsFrozenV4BodySummary(data)
+        val usesIsoWeekFolder = owner.isoWeekDirectory != null
+        val isQualifiedCapture = isSteps || (!usesIsoWeekFolder && admitsFrozenV4BodySummary(data))
         return owner.day == data.date && owner.mode.settingsWriteMode == settings.writeMode &&
+            usesIsoWeekFolder == usesCanonicalIsoWeekFolder(settings) &&
             settings.executionEngineAuthorityIsFrozen && settings.executionEnginePin == owner.rendererPin &&
             settings.executionSleepCaptureAuthorityIsFrozen &&
             settings.executionSleepCaptureContext?.let(::admitsCapture) == true &&
             isQualifiedCapture
     }
 
-    fun admitsNativePaths(day: LocalDate, artifacts: List<Pair<ArtifactFormat, String>>): Boolean =
-        artifacts == listOf(
-            ArtifactFormat.MARKDOWN to "health/$day.md",
-            ArtifactFormat.OBSIDIAN_BASES to "health/$day-bases.md",
-            ArtifactFormat.JSON to "health/$day.json",
-            ArtifactFormat.CSV to "health/$day.csv",
+    suspend fun admitsNativePaths(day: LocalDate, artifacts: List<Pair<ArtifactFormat, String>>): Boolean {
+        val owner = currentCoroutineContext()[FreshOwnerDay] ?: return false
+        if (owner.day != day) return false
+        val directory = owner.isoWeekDirectory ?: "health"
+        return artifacts == listOf(
+            ArtifactFormat.MARKDOWN to "$directory/$day.md",
+            ArtifactFormat.OBSIDIAN_BASES to "$directory/$day-bases.md",
+            ArtifactFormat.JSON to "$directory/$day.json",
+            ArtifactFormat.CSV to "$directory/$day.csv",
         )
+    }
 
     fun productionConfigurations(context: Context): Map<WriteMode, DirectLocalWriteShadowConfiguration> {
         if (!isQualifiedBuild()) return emptyMap()
@@ -193,11 +205,17 @@ internal object QualifiedDirectLocalWriteTypeScriptShadow {
             pin.registrySha256 == HEALTHMD_CORE_REGISTRY_SHA256 && ExportEnginePinCodec.isStructurallyValid(pin)
     }
 
+    private fun usesCanonicalIsoWeekFolder(settings: ExportSettings): Boolean =
+        settings.writeMode == WriteMode.OVERWRITE &&
+            settings.folderStructure == ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE &&
+            settings.folderOrganization == FolderOrganization.FLAT
+
     private fun admitsSettings(settings: ExportSettings): Boolean {
         val detail = settings.exportDetailSelection()
         return settings.exportMode == ExportMode.COMPATIBILITY &&
             settings.selectedExportFormats == formats && settings.includeMetadata && settings.groupByCategory &&
-            settings.filenameFormat == ExportSettings.DEFAULT_FILENAME_FORMAT && settings.folderStructure.isEmpty() &&
+            settings.filenameFormat == ExportSettings.DEFAULT_FILENAME_FORMAT &&
+            (settings.folderStructure.isEmpty() || usesCanonicalIsoWeekFolder(settings)) &&
             settings.subfolder == "health" && settings.formatCustomization == FormatCustomization() &&
             settings.metricSelection == MetricSelectionState() &&
             !settings.dailyNoteInjection.enabled && !settings.individualTracking.globalEnabled &&
@@ -208,6 +226,7 @@ internal object QualifiedDirectLocalWriteTypeScriptShadow {
         val day: LocalDate,
         val mode: DirectLocalShadowWriteMode,
         val rendererPin: ExportEnginePin?,
+        val isoWeekDirectory: String?,
     ) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<FreshOwnerDay>
     }

@@ -211,8 +211,13 @@ class DirectFreshAppendPreparationCharacterizationTest {
     }
 
     @Test
-    fun freshSavedDeviceIsoWeekOverwriteRetainsNativePinAndRefusesTypeScript(): Unit = runBlocking {
-        characterizePreparation(false, FreshOwnerCase.REFUSED_ISO_WEEK, PreparationCorpus.ISO_WEEK, CaptureCase.ISO_WEEK)
+    fun freshOwnerIsoWeekOverwriteComparesAndRetainsNativePin(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.SUCCESS, PreparationCorpus.ISO_WEEK, CaptureCase.ISO_WEEK)
+    }
+
+    @Test
+    fun freshOwnerIsoWeekOverwriteHostFailurePreservesNativePinAndFiles(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.FAIL_AFTER_OPEN, PreparationCorpus.ISO_WEEK, CaptureCase.ISO_WEEK)
     }
 
     @Test
@@ -225,7 +230,7 @@ class DirectFreshAppendPreparationCharacterizationTest {
     private enum class FreshOwnerCase {
         SUCCESS, FAIL_FIRST_EXECUTE, FAIL_AFTER_OPEN, DISABLED, REFUSED_UPDATE,
         REFUSED_UPDATE_OVERWRITE, REFUSED_OVERWRITE, REFUSED_BODY, REFUSED_OVERWRITE_BODY,
-        REFUSED_ISO_WEEK, REFUSED_ISO_WEEK_LITERAL,
+        REFUSED_ISO_WEEK_LITERAL,
     }
 
     private enum class PreparationCorpus(
@@ -716,7 +721,7 @@ class DirectFreshAppendPreparationCharacterizationTest {
             if (scenario == FreshOwnerCase.DISABLED || scenario == FreshOwnerCase.REFUSED_UPDATE ||
                 scenario == FreshOwnerCase.REFUSED_UPDATE_OVERWRITE ||
                 scenario == FreshOwnerCase.REFUSED_OVERWRITE || scenario == FreshOwnerCase.REFUSED_BODY ||
-                scenario == FreshOwnerCase.REFUSED_OVERWRITE_BODY || scenario == FreshOwnerCase.REFUSED_ISO_WEEK ||
+                scenario == FreshOwnerCase.REFUSED_OVERWRITE_BODY ||
                 scenario == FreshOwnerCase.REFUSED_ISO_WEEK_LITERAL) {
                 assertEquals(0, ids)
                 assertEquals(0, observations)

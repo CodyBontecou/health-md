@@ -59,7 +59,7 @@
     {
       "path": "apps/android/app/src/main/java/com/healthmd/direct/QualifiedDirectLocalWriteTypeScriptShadow.kt",
       "package": "com.healthmd.direct",
-      "sha256": "b74d292b052382c4a26734b9ec348216584c5a1cb379286cdb5bcb520b1bcdae"
+      "sha256": "bdfe811e5e23b09eed1026471ae376a926ed875515411c6ab1dd77e712175259"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/APIExportEnginePlanner.kt",

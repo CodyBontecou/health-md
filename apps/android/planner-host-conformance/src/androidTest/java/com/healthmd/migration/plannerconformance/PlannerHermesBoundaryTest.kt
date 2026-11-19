@@ -194,6 +194,12 @@ class PlannerHermesBoundaryTest {
             captureCase = "steps-body-bmi", expectedBytes = 713uL)
     }
 
+    @Test fun qualifiedBuildObservesFreshDirectIsoWeekOverwriteThroughPackagedHermes() = runBlocking {
+        verifyDirectLocalWrite(DirectLocalShadowWriteMode.OVERWRITE, "android-frozen-iso-week-native-capture-v1.json",
+            9268, "41b3a3263a0bf2a747cd35d4c3011a9159cb940b3138b293cf9d8d836831c67d",
+            captureCase = "steps-iso-week", expectedBytes = 378uL)
+    }
+
     private suspend fun verifyDirectLocalWrite(
         mode: DirectLocalShadowWriteMode,
         fixtureName: String,
@@ -243,13 +249,31 @@ class PlannerHermesBoundaryTest {
         }
         assertEquals(expectedBytes, native.totalByteCount)
         assertNull(request.captureContext?.exportProfileID)
-        assertTrue(QualifiedDirectLocalWriteTypeScriptShadow.admitsNativePaths(captured.date,
-            incumbent.map { it.format to it.relativePath }))
+        val nativePaths = incumbent.map { it.format to it.relativePath }
+        assertFalse(QualifiedDirectLocalWriteTypeScriptShadow.admitsNativePaths(captured.date, nativePaths))
         assertFalse(QualifiedDirectLocalWriteTypeScriptShadow.admitsCurrentOwner(captured, frozen))
         QualifiedDirectLocalWriteTypeScriptShadow.withFreshPreparation(
             false, listOf(captured.date), settings, nativeContext, null,
         ) {
             assertFalse(QualifiedDirectLocalWriteTypeScriptShadow.admitsCurrentOwner(captured, frozen))
+        }
+
+        val isoWeek = settings.folderStructure == ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE
+        val nestedMixed = if (isoWeek) {
+            val literalSettings = settings.copy(folderStructure = "2026/Week 11")
+            assertEquals(settings.aggregateSubfolderPath(captured.date), literalSettings.aggregateSubfolderPath(captured.date))
+            QualifiedDirectLocalWriteTypeScriptShadow.withFreshPreparation(
+                true, listOf(captured.date), literalSettings, nativeContext, rendererPin,
+            ) {
+                assertFalse(QualifiedDirectLocalWriteTypeScriptShadow.admitsCurrentOwner(captured, frozen.copy(
+                    folderStructure = literalSettings.folderStructure)))
+            }
+            val mixedFixture = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
+                "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92")
+            Json.decodeFromString(HealthData.serializer(), findCase(mixedFixture, "steps-body-bmi").text("capture_utf8"))
+                .also { assertEquals(captured.date, it.date) }
+        } else {
+            null
         }
 
         val core = HealthMdCoreService()
@@ -286,6 +310,12 @@ class PlannerHermesBoundaryTest {
         ) {
             assertTrue("The packaged debug build contains its actual Direct owner gate",
                 QualifiedDirectLocalWriteTypeScriptShadow.admitsCurrentOwner(captured, frozen))
+            assertTrue(QualifiedDirectLocalWriteTypeScriptShadow.admitsNativePaths(captured.date, nativePaths))
+            if (nestedMixed != null) {
+                assertFalse(QualifiedDirectLocalWriteTypeScriptShadow.admitsCurrentOwner(nestedMixed, frozen))
+                val flatPaths = nativePaths.map { (format, path) -> format to "health/${path.substringAfterLast('/')}" }
+                assertFalse(QualifiedDirectLocalWriteTypeScriptShadow.admitsNativePaths(captured.date, flatPaths))
+            }
             config.observer.observe(comparisonRequest.forFreshForegroundShadow(), incumbent)
         }
         assertFalse(QualifiedDirectLocalWriteTypeScriptShadow.admitsCurrentOwner(captured, frozen))
