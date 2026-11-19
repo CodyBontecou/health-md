@@ -441,7 +441,7 @@ def execute(args):
         abandon=False,
         sink=False,
         argv=None,
-        bad_executable=False,
+        invalid_executable=None,
     ):
         previous = set(native_root.iterdir())
         proofs = set((prefix / "proof").iterdir())
@@ -449,17 +449,11 @@ def execute(args):
         poison = prefix / "must-not-preload.cjs"
         if not poison.exists():
             poison.write_text('throw Error("private preload must not run");\n')
+        case = invalid_executable or (
+            "sink" if sink else "valid" if fresh else "wrong-argv"
+        )
         stdout, stderr, pid = run(
-            prefix.name
-            + (
-                "-bad-native"
-                if bad_executable
-                else "-sink"
-                if sink
-                else "-valid"
-                if fresh
-                else "-wrong-argv"
-            ),
+            f"{prefix.name}-{case}",
             [binary, *(ARGV if argv is None else argv)],
             prefix,
             {
@@ -485,7 +479,7 @@ def execute(args):
             == event["reaped"]
             == int(
                 fresh
-                and not bad_executable
+                and invalid_executable is None
                 and prefix.name not in ["extra-argument", "resume-first"]
             )
         )
@@ -497,6 +491,16 @@ def execute(args):
             )
             return
         if event["spawned"] == 0:
+            if invalid_executable is not None:
+                assert event["dispatches"] == event["awaiting_reads"] == 1
+                assert event["resume_calls"] == event["staged_bytes"] == 0
+                assert event["child_pid"] == event["child_exit"] == -1
+                assert (
+                    not event["typescript_accepted"]
+                    and not event["control_validated_before_v8"]
+                    and not event["child_descriptor_verified"]
+                    and not event["release_authorized"]
+                )
             assert (
                 stdout == b""
                 and set(native_root.iterdir()) == previous
@@ -593,13 +597,50 @@ def execute(args):
                 changed.flush()
                 os.fsync(changed.fileno())
             try:
-                probe(first, one, False, bad_executable=True)
+                probe(first, one, False, invalid_executable="bad-native")
             finally:
                 with copied.open("r+b") as changed:
                     changed.write(original)
                     changed.flush()
                     os.fsync(changed.fileno())
                 assert sha(copied) == sha(native)
+            # Same genuine bytes and inode, but the executable entry is a symlink.
+            # Only the fresh first installation is altered, and it is restored before reuse.
+            assert copied.parent.resolve(strict=True) == first / "native"
+            for directory in (first, copied.parent):
+                info = directory.lstat()
+                assert stat.S_ISDIR(info.st_mode)
+                assert info.st_uid == os.geteuid() and stat.S_IMODE(info.st_mode) == 0o700
+            before_link = inventory(copied.parent)
+            executable = before_link[copied.name]
+            assert set(before_link) == {copied.name}
+            assert executable["mode"] == 0o700 and executable["uid"] == os.geteuid()
+            assert executable["sha256"] == sha(native) and copied.lstat().st_nlink == 1
+            backup = copied.with_name(copied.name + ".original")
+            copied.rename(backup)
+            try:
+                copied.symlink_to(backup.name)
+                assert copied.readlink() == Path(backup.name)
+                linked = copied.lstat()
+                assert stat.S_ISLNK(linked.st_mode) and linked.st_uid == os.geteuid()
+                assert {path.name for path in copied.parent.iterdir()} == {
+                    backup.name,
+                    copied.name,
+                }
+                assert copied.resolve(strict=True) == backup
+                assert os.path.samestat(copied.stat(), backup.stat())
+                assert sha(backup) == executable["sha256"]
+                probe(first, one, False, invalid_executable="linked-native")
+            finally:
+                copied.unlink(missing_ok=True)
+                backup.rename(copied)
+                restored = inventory(copied.parent)
+                report["linked_native_custody"] = {
+                    "before": before_link,
+                    "restored": restored,
+                }
+                save(out / "receipt.json", report)
+                assert restored == before_link and copied.lstat().st_nlink == 1
             probe(first, one, True)
             second = out / "second"
             two = build(second, "valid")
