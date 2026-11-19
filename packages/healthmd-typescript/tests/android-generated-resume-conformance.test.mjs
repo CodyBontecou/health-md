@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   PrivateAndroidGeneratedResumeScope,
   resumeFixedAwaitingGeneratedJob,
+  resumeFixedAwaitingGeneratedOverwriteJob,
 } from '../dist/desktop/android-generated-resume-conformance.js';
 
 // Exact native frames from atomic-native-stage/run-reviewed/{1,2}-resume.
@@ -270,4 +271,44 @@ test('maps introspection failures to fixed scope errors without a native resume'
   }));
   assert.throws(() => resumeFixedAwaitingGeneratedJob(port), unavailable);
   assert.deepEqual(calls, { read: 1, resume: 0 });
+});
+
+// Sealed from the two actual retained native overwrite resume captures on a601dce.
+const overwriteFrames = [
+  {
+    "bytes": 518,
+    "sha256": "c82bb23039f9892053007849ae15267dbcc5f97aa5a9c8e35ab7ae06a9682ca6",
+    "utf8": "{\"artifactSchema\":\"healthmd.generated-files\",\"artifactSchemaMajor\":1,\"committedBytes\":\"5\",\"committedPartitions\":1,\"jobId\":\"01234567-89ab-4cde-8012-3456789ac202\",\"jobRecordVersion\":2,\"productId\":\"generated_files_v1\",\"receipt\":{\"byteCount\":\"473\",\"schema\":\"healthmd.android_direct_file_receipt\",\"sha256\":\"cddee10f55a286343dc370f7a43abb2b3aa1c39da71154c5fff16a0fc8d140f4\",\"status\":\"success\",\"version\":1},\"settingsPolicy\":\"saved_device_settings\",\"stage\":\"awaiting_peer_acknowledgement\",\"version\":1,\"writeMode\":\"overwrite\"}\n"
+  },
+  {
+    "bytes": 518,
+    "sha256": "c64d90cdcacc56b8784744ce633c91e44a93372f6dbb57afbba31ed73aa6868d",
+    "utf8": "{\"artifactSchema\":\"healthmd.generated-files\",\"artifactSchemaMajor\":1,\"committedBytes\":\"5\",\"committedPartitions\":1,\"jobId\":\"01234567-89ab-4cde-8012-3456789ac202\",\"jobRecordVersion\":2,\"productId\":\"generated_files_v1\",\"receipt\":{\"byteCount\":\"473\",\"schema\":\"healthmd.android_direct_file_receipt\",\"sha256\":\"98ac6f41495378eb68e155f9b664d5ecfd605a357bbd6756d6041e5b1f331b36\",\"status\":\"success\",\"version\":1},\"settingsPolicy\":\"saved_device_settings\",\"stage\":\"awaiting_peer_acknowledgement\",\"version\":1,\"writeMode\":\"overwrite\"}\n"
+  }
+];
+
+test('admits both exact native overwrite frontiers through the private overwrite entry', () => {
+  for (const frame of overwriteFrames) {
+    assert.equal(Buffer.byteLength(frame.utf8), frame.bytes);
+    assert.equal(createHash('sha256').update(frame.utf8).digest('hex'), frame.sha256);
+    const frontier = freezeFrontier(JSON.parse(frame.utf8));
+    const { port, calls } = portFor(frontier);
+    const result = resumeFixedAwaitingGeneratedOverwriteJob(port);
+    assert.deepEqual(calls, { read: 1, resume: 1 });
+    assert.deepEqual(result, completion);
+    assert.ok(Object.isFrozen(result));
+  }
+});
+
+test('private entries keep overwrite and append in separate admission scopes', () => {
+  const overwrite = freezeFrontier(JSON.parse(overwriteFrames[0].utf8));
+  for (const [admit, frontier] of [
+    [resumeFixedAwaitingGeneratedJob, overwrite],
+    [resumeFixedAwaitingGeneratedOverwriteJob, nativeFrontiers[0]],
+    [resumeFixedAwaitingGeneratedOverwriteJob, freezeFrontier({ ...overwrite, writeMode: 'merge_markdown' })],
+  ]) {
+    const { port, calls } = portFor(frontier);
+    assert.throws(() => admit(port), unavailable);
+    assert.deepEqual(calls, { read: 1, resume: 0 });
+  }
 });

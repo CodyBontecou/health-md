@@ -29,6 +29,10 @@ ROOT = bridge.ROOT
 BASE = "bded20d28925e065c1b99ef565d111b206c5c015"
 INTERRUPTED_BASE = "5b549314f76f2f0c98a12368a546f9f720fd8797"
 ASSESSMENT = ROOT / ".pi/rn-migration/C2-next-stateful-assessment"
+OVERWRITE_LANE = ASSESSMENT / "overwrite-assessment"
+OVERWRITE_BASE = "a601dcea98885308bd548c5827b78eaf88d9a24c"
+OVERWRITE_ORACLE_SHA = "4918669a6cecefec8df5e5e5726cfb652e1d7695f3d68287261338040f72a322"
+OVERWRITE_CONTROL_SHAS = ('c82bb23039f9892053007849ae15267dbcc5f97aa5a9c8e35ab7ae06a9682ca6', 'c64d90cdcacc56b8784744ce633c91e44a93372f6dbb57afbba31ed73aa6868d')
 LANE = ASSESSMENT / "stage/runs"
 TEMPLATE = bridge.HOST / "native-cold-awaiting-retry.rs.txt"
 JOB = bridge.JOB
@@ -78,7 +82,46 @@ def sealed_files(inventory):
     } for name in SEALED]
 
 
-def capture_abandon(prefix, executable, native_root, run):
+def verify_overwrite_oracle(receipt_path):
+    assert receipt_path.resolve(strict=True) == receipt_path
+    assert OVERWRITE_LANE / "stage/runs" in receipt_path.parents
+    assert receipt_path.name == "receipt.json" and receipt_path.parent.name == "runtime"
+    assert bridge.sha(receipt_path) == OVERWRITE_ORACLE_SHA
+    receipt = load_json(receipt_path)
+    assert receipt["status"] == "passed" and receipt["owner_source_sha256"] == native.OVERWRITE_OWNER_SHA
+    build = receipt_path.parent.parent / "build-receipt.json"
+    assert bridge.sha(build) == receipt["build_receipt_sha256"]
+    assert load_json(build)["owner_source_sha256"] == native.OVERWRITE_OWNER_SHA
+    assert [row["label"] for row in receipt["cases"]] == ["resume", "busy", "stale", "eof"] * 2
+    for row in receipt["cases"]:
+        assert row["status"] == "passed" and row["exit"] == 0
+    receipt_shas = []
+    for number, frame_sha in enumerate(OVERWRITE_CONTROL_SHAS, 1):
+        directory = receipt_path.parent / f"{number}-resume"
+        row = receipt["cases"][(number - 1) * 4]
+        assert load_json(directory / "receipt.json") == row
+        raw = (directory / "control-frame.bin").read_bytes()
+        control = json.loads(raw)
+        assert len(raw) == 518 and sha(raw) == frame_sha
+        assert control["writeMode"] == "overwrite"
+        artifact = (directory / "artifact.bin").read_bytes()
+        assert len(artifact) == row["stdout_artifact_bytes"] == 473
+        assert sha(artifact) == row["stdout_artifact_sha256"] == control["receipt"]["sha256"]
+        evidence = Path(row["evidence"])
+        assert evidence.parent == build.parent / "native-roots/evidence"
+        assert evidence.name == str(row["pid"]) and evidence.resolve(strict=True) == evidence
+        assert (evidence / "before-receipt.bin").read_bytes() == artifact
+        proof_sha = native.verify_overwrite_wire(
+            evidence, control, artifact, load_json(directory / "before-inventory.json"),
+            load_json(directory / "after-inventory.json"), row["pid"],
+        )
+        assert proof_sha == row["overwrite_wire_proof_sha256"]
+        assert (directory / "stdout.bin").read_bytes() == raw + artifact
+        receipt_shas.append(sha(artifact))
+    assert len(set(receipt_shas)) == 2
+
+
+def capture_abandon(prefix, executable, native_root, run, *, overwrite=False):
     before = set(native_root.iterdir())
     before_evidence = set((native_root / "evidence").iterdir())
     stdout, stderr, pid = run(prefix.name + "-awaiting-eof", [executable, *bridge.ARGV],
@@ -115,11 +158,17 @@ def capture_abandon(prefix, executable, native_root, run):
     note = (root / TARGET).read_bytes()
     assert (root / PARTITION).read_bytes() == (evidence / "before-partition.bin").read_bytes() == b"fresh"
     assert (root / f"{SPOOL}/receiver-journal.json").read_bytes() == (evidence / "before-journal.json").read_bytes()
-    assert note == (evidence / "before-stage.bin").read_bytes() == b"old\nfresh"
+    assert note == (evidence / "before-stage.bin").read_bytes() == (b"fresh" if overwrite else b"old\nfresh")
+    overwrite_proof = {}
+    if overwrite:
+        snapshot = native.inventory(root)
+        digest = native.verify_overwrite_wire(evidence, {"jobId": JOB}, receipt, snapshot, snapshot, child_pid)
+        overwrite_proof = {"overwrite_wire_proof_sha256": digest}
     bridge.save(prefix / "sealed-awaiting.json", {
         "root": str(root), "dev": info.st_dev, "ino": info.st_ino, "items": inventory,
         "host_pid": pid, "child_pid": child_pid, "host_sha256": bridge.sha(host_path),
         "native_sha256": bridge.sha(evidence / "proof.json"), "receipt_sha256": sha(receipt),
+        **overwrite_proof,
     })
     return root, (info.st_dev, info.st_ino), inventory, record, receipt, {pid, child_pid}
 
@@ -136,7 +185,7 @@ def source_manifest(source):
             for path in sorted(source.rglob("*")) if path.is_file()}
 
 
-def stage_cold_graph(out, pins, run, *, retry=False):
+def stage_cold_graph(out, pins, run, *, retry=False, overwrite=False):
     graph = out / "cold-native"
     source = graph / "source"
     owner = source / native.CLIENT / "src/synthetic_generated_atomic.rs"
@@ -149,7 +198,13 @@ def stage_cold_graph(out, pins, run, *, retry=False):
         heading = "#[allow(clippy::too_many_lines)]\npub async fn run() {"
         assert original.count(heading) == 1
         original = original[:original.index(heading)]
-        owner.write_text(original + TEMPLATE.read_text())
+        source_text = original + TEMPLATE.read_text()
+        if overwrite:
+            source_text = native.exact(source_text, '"writeMode":"append"', '"writeMode":"overwrite"')
+            append_bytes = r'b"old\nfresh"'
+            assert source_text.count(append_bytes) == 2
+            source_text = source_text.replace(append_bytes, 'b"fresh"')
+        owner.write_text(source_text)
         subprocess.run([*RUSTFMT, owner], check=True)
     pin_table = owner.with_name("synthetic_generated_cold_roots.json")
     suffix = "-after-interruption" if retry else ""
@@ -288,7 +343,25 @@ def check_cold(prefix, executable, fixture, candidate, evidence, expectation, na
         return root, physical, after, old_record, expected_output, previous_pids | {pid, child}
 
 
-def cold_fixture(out, native_root, build, run, report, *, post_dispatch=False):
+def check_append_refuses_overwrite(prefix, executable, fixture, evidence, run, report):
+    root, physical, before, _, _, prior_pids = fixture
+    assert bridge.inventory(root) == before and not list(evidence.iterdir())
+    stdout, stderr, pid = run("append-refuses-overwrite", [executable, *bridge.ARGV],
+                              prefix, SANITIZED, expected=1)
+    assert stdout == b"" and stderr == bridge.FAIL and pid not in prior_pids
+    identity = private_directory(root)
+    assert (identity.st_dev, identity.st_ino) == physical and bridge.inventory(root) == before
+    host = proof_at(prefix / "proof" / f"host-{pid}.json")
+    assert host["node_initialized"] and host["dispatches"] == 1
+    assert host["spawned"] == host["reaped"] == 1 and host["child_pid"] not in prior_pids | {pid}
+    assert host["awaiting_reads"] == 1 and host["resume_calls"] == host["staged_bytes"] == 0
+    assert not host["control_validated_before_v8"] and not host["release_authorized"]
+    assert not host["typescript_accepted"] and host["node_exit"] == 1 and not list(evidence.iterdir())
+    report["append_refusal_host_proof_sha256"] = bridge.sha(prefix / "proof" / f"host-{pid}.json")
+    return (*fixture[:-1], prior_pids | {pid, host["child_pid"]})
+
+
+def cold_fixture(out, native_root, build, run, report, *, post_dispatch=False, overwrite=False):
     first = out / "first"
     cohorts = {"a": first, "b": out / "second-abandon", "stale": out / "stale-abandon"}
     first_host = build(first, "abandon")
@@ -303,7 +376,7 @@ def cold_fixture(out, native_root, build, run, report, *, post_dispatch=False):
     fixtures = {}
     for label, prefix in cohorts.items():
         host = first_host if label == "a" else build(prefix, "abandon", installed)
-        fixtures[label] = capture_abandon(prefix, host, native_root, run)
+        fixtures[label] = capture_abandon(prefix, host, native_root, run, overwrite=overwrite)
     assert len({fixture[0] for fixture in fixtures.values()}) == 3
     original = fixtures["a"][0]
     substitute = native_root / "synthetic-substitute"
@@ -326,19 +399,29 @@ def cold_fixture(out, native_root, build, run, report, *, post_dispatch=False):
                       fixture, fixture[0], next_outcome))
     evidence = out / "cold-proofs"
     evidence.mkdir(mode=0o700)
+    if overwrite:
+        case = "append-refuses-overwrite"
+        cases.insert(0, (case, fixtures["a"], fixtures["a"][0], "completed"))
 
     def qualify_cases(cases, *, retry=False):
         pins = [bound_pins(out / case, fixture, candidate, evidence, outcome)
                 for case, fixture, candidate, outcome in cases]
-        compiled, manifest, preimages = stage_cold_graph(out, pins, run, retry=retry)
+        compiled, manifest, preimages = stage_cold_graph(out, pins, run, retry=retry, overwrite=overwrite)
         key = "cold_retry" if retry else "cold"
         report[f"{key}_binary_sha256"] = bridge.sha(compiled)
         report[f"{key}_source_pins_sha256"] = bridge.sha(manifest)
         report[f"{key}_preimages_sha256"] = bridge.sha(preimages)
         returned = {}
+        wrong_mode_pids = None
         for case, fixture, candidate, outcome in cases:
             prefix = out / case
-            host = build(prefix, "valid", installed, child_binary=compiled)
+            wrong_mode = case == "append-refuses-overwrite"
+            host = build(prefix, "valid", installed, child_binary=compiled, append_control=wrong_mode)
+            if wrong_mode:
+                wrong_mode_pids = check_append_refuses_overwrite(prefix, host, fixture, evidence, run, report)[-1]
+                continue
+            if wrong_mode_pids and fixture[0] == fixtures["a"][0]:
+                fixture = (*fixture[:-1], fixture[-1] | wrong_mode_pids)
             returned[case] = check_cold(prefix, host, fixture, candidate, evidence, outcome,
                                         native_root, run, report)
             (proof,) = evidence.iterdir()
@@ -348,6 +431,13 @@ def cold_fixture(out, native_root, build, run, report, *, post_dispatch=False):
         return returned
 
     interrupted = qualify_cases(cases)
+    if overwrite:
+        positive = [row for row in report["cold_outcomes"] if row["case"] in {"first-reopen", "second-reopen"}]
+        assert len(positive) == 2
+        all_pids = fixtures["a"][-1] | fixtures["b"][-1] | {
+            pid for row in positive for pid in (row["host_pid"], row["native_pid"])
+        }
+        assert len(all_pids) == 8
     if post_dispatch:
         retries = [(f"{name}-reopen", interrupted[f"{name}-interrupt"],
                     interrupted[f"{name}-interrupt"][0], "completed") for name in ("first", "second")]
@@ -363,31 +453,41 @@ def cold_fixture(out, native_root, build, run, report, *, post_dispatch=False):
 
 def qualify(args):
     assert re.fullmatch(r"[a-z0-9][a-z0-9-]{0,29}", args.run_id)
-    baseline = INTERRUPTED_BASE if args.post_dispatch else BASE
+    assert not (args.post_dispatch and args.overwrite)
+    assert args.overwrite == (args.overwrite_oracle is not None)
+    baseline = OVERWRITE_BASE if args.overwrite else INTERRUPTED_BASE if args.post_dispatch else BASE
     subprocess.run(["git", "merge-base", "--is-ancestor", baseline, "HEAD"], cwd=ROOT, check=True)
-    lane = ASSESSMENT / "post-dispatch-assessment/stage/runs" if args.post_dispatch else LANE
+    if args.overwrite:
+        verify_overwrite_oracle(ROOT / args.overwrite_oracle)
+        lane = OVERWRITE_LANE / "installed-stage/runs"
+    else:
+        lane = ASSESSMENT / "post-dispatch-assessment/stage/runs" if args.post_dispatch else LANE
     lane.mkdir(mode=0o700, exist_ok=True)
     out = lane / args.run_id
     assert not os.path.lexists(out)
     assert shutil.disk_usage("/").free >= 100 * 1024**3
     out.mkdir(mode=0o700)
     seed = out / "seed-native"
-    native.stage(seed)
-    native.build_existing(seed)
-    native.capture_existing(seed)
+    native.stage(seed, overwrite=args.overwrite)
+    native.build_existing(seed, overwrite=args.overwrite)
+    native.capture_existing(seed, overwrite=args.overwrite)
     # Limit the maintained installed runner to this new owned namespace.
     bridge.LANE = out
     bridge.execute(argparse.Namespace(
         output=out / "installed", core_go=args.core_go, package=args.package,
         native_build_receipt=seed / "build-receipt.json", native_run_receipt=seed / "runtime/receipt.json",
         node_prefix=args.node_prefix, libuv_prefix=args.libuv_prefix,
-    ), cold_fixture=partial(cold_fixture, post_dispatch=args.post_dispatch))
+    ), cold_fixture=partial(
+        cold_fixture, post_dispatch=args.post_dispatch, overwrite=args.overwrite,
+    ), overwrite=args.overwrite)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--post-dispatch", action="store_true")
+    parser.add_argument("--overwrite", action="store_true")
+    parser.add_argument("--overwrite-oracle", type=Path)
     for name in ("core-go", "package", "node-prefix", "libuv-prefix"):
         parser.add_argument("--" + name, required=True, type=Path)
     qualify(parser.parse_args())

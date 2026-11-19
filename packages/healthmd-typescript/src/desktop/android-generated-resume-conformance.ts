@@ -44,7 +44,9 @@ function receiptDigest(value: unknown): boolean {
   return typeof value === 'string' && value.length === 64 && /^[0-9a-f]{64}$/.test(value);
 }
 
-function hasAwaitingGeneratedFrontier(value: unknown): boolean {
+type FixedWriteMode = 'append' | 'overwrite';
+
+function hasAwaitingGeneratedFrontier(value: unknown, writeMode: FixedWriteMode): boolean {
   const [version, stage, jobVersion, jobId, product, policy, mode, partitions, bytes,
     schema, major, receipt] = ownData(value, [
     'version', 'stage', 'jobRecordVersion', 'jobId', 'productId', 'settingsPolicy',
@@ -55,16 +57,16 @@ function hasAwaitingGeneratedFrontier(value: unknown): boolean {
     ownData(receipt, ['schema', 'version', 'status', 'byteCount', 'sha256']);
   return version === 1 && stage === 'awaiting_peer_acknowledgement' && jobVersion === 2 &&
     jobId === '01234567-89ab-4cde-8012-3456789ac202' && product === 'generated_files_v1' &&
-    policy === 'saved_device_settings' && mode === 'append' && partitions === 1 && bytes === '5' &&
+    policy === 'saved_device_settings' && mode === writeMode && partitions === 1 && bytes === '5' &&
     schema === 'healthmd.generated-files' && major === 1 &&
     receiptSchema === 'healthmd.android_direct_file_receipt' && receiptVersion === 1 &&
     receiptStatus === 'success' && boundedReceiptBytes(receiptBytes) && receiptDigest(receiptSha256) &&
     Object.isFrozen(value) && Object.isFrozen(receipt);
 }
 
-/** Returns no native receipt bytes, paths, handles or credentials. */
-export function resumeFixedAwaitingGeneratedJob(
+function resumeSealedFrontier(
   port: FixedAwaitingGeneratedResumePort,
+  writeMode: FixedWriteMode,
 ): typeof completed {
   try {
     const [read, resume] = ownData(port, [
@@ -72,7 +74,7 @@ export function resumeFixedAwaitingGeneratedJob(
     ]);
     if (
       typeof read === 'function' && typeof resume === 'function' && Object.isFrozen(port) &&
-      hasAwaitingGeneratedFrontier(Reflect.apply(read, port, []))
+      hasAwaitingGeneratedFrontier(Reflect.apply(read, port, []), writeMode)
     ) {
       const value: unknown = Reflect.apply(resume, port, []);
       const [version, outcome] = ownData(value, ['version', 'outcome']);
@@ -82,4 +84,18 @@ export function resumeFixedAwaitingGeneratedJob(
     // Native errors and private owner diagnostics never enter the portable result.
   }
   throw new PrivateAndroidGeneratedResumeScope();
+}
+
+/** Returns no native receipt bytes, paths, handles or credentials. */
+export function resumeFixedAwaitingGeneratedJob(
+  port: FixedAwaitingGeneratedResumePort,
+): typeof completed {
+  return resumeSealedFrontier(port, 'append');
+}
+
+/** Selected only by the private host built for the sealed overwrite fixture. */
+export function resumeFixedAwaitingGeneratedOverwriteJob(
+  port: FixedAwaitingGeneratedResumePort,
+): typeof completed {
+  return resumeSealedFrontier(port, 'overwrite');
 }

@@ -36,6 +36,8 @@ def load_tool(name, filename):
 
 PORT_SOURCE_SHA = "950e695417ac072df0471fe2e44b8a073fb49c7ac90eaecb19d3cb9dc5167519"
 PORT_TEST_SHA = "11d388bf1350f91fb7a6508b7ff332afe49836a57c9af6112fbe46838eac6580"
+OVERWRITE_PORT_SOURCE_SHA = "09425f892d9fa8da5e39c68ef0973b996603c63f141d8961162929e9f9535cf6"
+OVERWRITE_PORT_TEST_SHA = "371888055920e5474febe720e3152ee1dc00b375b75c4fb3299f1b90f872f944"
 ARGV = [
     "--json",
     "resume",
@@ -132,17 +134,23 @@ def owned(command, cwd, env, timeout=120, closed_sink=False):
                 os.close(write_fd)
 
 
-def execute(args, *, cold_fixture=None):
+def execute(args, *, cold_fixture=None, overwrite=False):
+    assert not overwrite or cold_fixture is not None
     assert platform.system() == "Darwin" and platform.machine() == "arm64"
     out = args.output.resolve()
     assert LANE in out.parents and not out.exists()
     go = json.loads(args.core_go.read_bytes())
     assert go["status"] == "passed"
     assert sha(ROOT / go["core_receipt"]) == go["core_receipt_sha256"]
-    assert (
-        go["port_source_sha256"] == PORT_SOURCE_SHA
-        and go["port_test_sha256"] == PORT_TEST_SHA
+    port_source_sha, port_test_sha = (
+        (OVERWRITE_PORT_SOURCE_SHA, OVERWRITE_PORT_TEST_SHA) if overwrite
+        else (PORT_SOURCE_SHA, PORT_TEST_SHA)
     )
+    assert (go["port_source_sha256"], go["port_test_sha256"]) == (port_source_sha, port_test_sha)
+    if overwrite:
+        portable = ROOT / "packages/healthmd-typescript"
+        assert sha(portable / "src/desktop/android-generated-resume-conformance.ts") == port_source_sha
+        assert sha(portable / "tests/android-generated-resume-conformance.test.mjs") == port_test_sha
     package = args.package.resolve()
     assert sha(package) == go["package_tarball_sha256"]
     native_receipt = json.loads(args.native_build_receipt.read_bytes())
@@ -153,10 +161,11 @@ def execute(args, *, cold_fixture=None):
     assert native_root.is_dir() and not native_root.is_symlink()
     # A freshly reconstructed owner must pass its actual eight native cases before this bridge.
     native_run = json.loads(args.native_run_receipt.read_bytes())
-    assert (
-        native_receipt["owner_source_sha256"] == OWNER_SHA
-        and native_run["owner_source_sha256"] == OWNER_SHA
+    owner = load_tool(
+        "maintained_generated_owner", "qualify-android-v2-generated-resume-native.py"
     )
+    owner_sha = owner.OVERWRITE_OWNER_SHA if overwrite else OWNER_SHA
+    assert native_receipt["owner_source_sha256"] == native_run["owner_source_sha256"] == owner_sha
     assert native_run["status"] == "passed" and native_run[
         "build_receipt_sha256"
     ] == sha(args.native_build_receipt)
@@ -167,11 +176,8 @@ def execute(args, *, cold_fixture=None):
         name: sum(case["label"] == name for case in native_run["cases"])
         for name in ["resume", "busy", "stale", "eof"]
     } == {"resume": 2, "busy": 2, "stale": 2, "eof": 2}
-    owner = load_tool(
-        "maintained_generated_owner", "qualify-android-v2-generated-resume-native.py"
-    )
     assert (
-        owner.check_source(args.native_build_receipt.resolve().parent)
+        owner.check_source(args.native_build_receipt.resolve().parent, overwrite=overwrite)
         == native_receipt["source_pins_sha256"]
     )
     node_root = args.node_prefix.resolve()
@@ -290,7 +296,13 @@ def execute(args, *, cold_fixture=None):
 
     compiler = ROOT / "packages/healthmd-typescript/node_modules/typescript/bin/tsc"
 
-    def build(prefix, mode, installed=None, *, child_binary=None):
+    def build(prefix, mode, installed=None, *, child_binary=None, append_control=False):
+        assert not append_control or overwrite
+        overwrite_control = overwrite and not append_control
+        entrypoint = (
+            "resumeFixedAwaitingGeneratedOverwriteJob" if overwrite_control
+            else "resumeFixedAwaitingGeneratedJob"
+        )
         prefix.mkdir(mode=0o700)
         for name in ["native", "proof", "include", "bootstrap"]:
             (prefix / name).mkdir(mode=0o700)
@@ -349,12 +361,12 @@ def execute(args, *, cold_fixture=None):
             working,
         )
         module = (working / "compiled/operation.js").read_text()
-        assert "exports.resumeFixedAwaitingGeneratedJob" in module
+        assert f"exports.{entrypoint} =" in module
         assert not any(
             x in module
             for x in ["require(", "import(", "import.meta", "eval(", "new Function"]
         )
-        entry = "const result=exports.resumeFixedAwaitingGeneratedJob(globalThis.__healthmdAndroidGeneratedResume);"
+        entry = f"const result=exports.{entrypoint}(globalThis.__healthmdAndroidGeneratedResume);"
         if mode == "abandon":
             entry = 'globalThis.__healthmdAndroidGeneratedResume.readFixedAwaitingGeneratedJob();throw Error("private decline");'
         if mode == "extra-argument":
@@ -406,6 +418,7 @@ def execute(args, *, cold_fixture=None):
                 "-Wextra",
                 "-Werror",
                 "-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1",
+                *(["-DHEALTHMD_SYNTHETIC_GENERATED_RESUME_OVERWRITE=1"] if overwrite_control else []),
                 "-I" + str(prefix / "include"),
                 "-I" + str(HOST),
                 "-I" + str(generated),
@@ -430,6 +443,7 @@ def execute(args, *, cold_fixture=None):
                 "native_binary_sha256": sha(child),
                 "host_sha256": sha(binary),
                 "mode": mode,
+                **({"write_mode": "overwrite" if overwrite_control else "append"} if overwrite else {}),
             },
         )
         return binary

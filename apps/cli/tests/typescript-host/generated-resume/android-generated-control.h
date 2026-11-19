@@ -27,7 +27,11 @@ inline bool ParseControl(std::string_view frame, ReceiptMetadata &output) {
       "\",\"status\":\"success\",\"version\":1},\"settingsPolicy\":\"saved_"
       "device_settings\","
       "\"stage\":\"awaiting_peer_acknowledgement\",\"version\":1,\"writeMode\":"
+#if defined(HEALTHMD_SYNTHETIC_GENERATED_RESUME_OVERWRITE)
+      "\"overwrite\"}\n";
+#else
       "\"append\"}\n";
+#endif
   if (frame.size() > kMaximumControlBytes || !frame.starts_with(prefix))
     return false;
   frame.remove_prefix(prefix.size());
