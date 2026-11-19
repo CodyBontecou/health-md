@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   PrivateAndroidGeneratedResumeScope,
   resumeFixedAwaitingGeneratedJob,
+  resumeFixedAwaitingGeneratedMergeMarkdownJob,
   resumeFixedAwaitingGeneratedOverwriteJob,
 } from '../dist/desktop/android-generated-resume-conformance.js';
 
@@ -306,6 +307,49 @@ test('private entries keep overwrite and append in separate admission scopes', (
     [resumeFixedAwaitingGeneratedJob, overwrite],
     [resumeFixedAwaitingGeneratedOverwriteJob, nativeFrontiers[0]],
     [resumeFixedAwaitingGeneratedOverwriteJob, freezeFrontier({ ...overwrite, writeMode: 'merge_markdown' })],
+  ]) {
+    const { port, calls } = portFor(frontier);
+    assert.throws(() => admit(port), unavailable);
+    assert.deepEqual(calls, { read: 1, resume: 0 });
+  }
+});
+
+// Sealed from the two actual retained native managed-Markdown captures on 640b035.
+const mergeMarkdownFrames = [
+  {
+    "bytes": 524,
+    "sha256": "c941c89e3ec383436b280edd375cdda40649306449fc5c955390455fc612e208",
+    "utf8": "{\"artifactSchema\":\"healthmd.generated-files\",\"artifactSchemaMajor\":1,\"committedBytes\":\"97\",\"committedPartitions\":1,\"jobId\":\"01234567-89ab-4cde-8012-3456789ac202\",\"jobRecordVersion\":2,\"productId\":\"generated_files_v1\",\"receipt\":{\"byteCount\":\"483\",\"schema\":\"healthmd.android_direct_file_receipt\",\"sha256\":\"740b0043889056ed9c76ca18dceda65fe876c5123490bda6889e432576ef2461\",\"status\":\"success\",\"version\":1},\"settingsPolicy\":\"saved_device_settings\",\"stage\":\"awaiting_peer_acknowledgement\",\"version\":1,\"writeMode\":\"merge_markdown\"}\n"
+  },
+  {
+    "bytes": 524,
+    "sha256": "255aa206d946c13f7dc1016760ba163741ef952b8f7abd6199124ff7edbfb824",
+    "utf8": "{\"artifactSchema\":\"healthmd.generated-files\",\"artifactSchemaMajor\":1,\"committedBytes\":\"97\",\"committedPartitions\":1,\"jobId\":\"01234567-89ab-4cde-8012-3456789ac202\",\"jobRecordVersion\":2,\"productId\":\"generated_files_v1\",\"receipt\":{\"byteCount\":\"483\",\"schema\":\"healthmd.android_direct_file_receipt\",\"sha256\":\"3d20324d2ea0222790cdb22db82a8a7c08efdbcfa254909abf5ba0608d36252b\",\"status\":\"success\",\"version\":1},\"settingsPolicy\":\"saved_device_settings\",\"stage\":\"awaiting_peer_acknowledgement\",\"version\":1,\"writeMode\":\"merge_markdown\"}\n"
+  }
+];
+
+test('admit both exact managed Markdown frontiers with a 97-byte transfer', () => {
+  for (const frame of mergeMarkdownFrames) {
+    assert.equal(Buffer.byteLength(frame.utf8), frame.bytes);
+    assert.equal(createHash('sha256').update(frame.utf8).digest('hex'), frame.sha256);
+    const { port, calls } = portFor(freezeFrontier(JSON.parse(frame.utf8)));
+    const result = resumeFixedAwaitingGeneratedMergeMarkdownJob(port);
+    assert.deepEqual(calls, { read: 1, resume: 1 });
+    assert.deepEqual(result, completion);
+    assert.ok(Object.isFrozen(result));
+  }
+});
+
+test('deny cross-mode or wrong transfer length before dispatching any native continuation', () => {
+  const merge = freezeFrontier(JSON.parse(mergeMarkdownFrames[0].utf8));
+  const overwrite = freezeFrontier(JSON.parse(overwriteFrames[0].utf8));
+  for (const [admit, frontier] of [
+    [resumeFixedAwaitingGeneratedJob, merge],
+    [resumeFixedAwaitingGeneratedOverwriteJob, merge],
+    [resumeFixedAwaitingGeneratedMergeMarkdownJob, nativeFrontiers[0]],
+    [resumeFixedAwaitingGeneratedMergeMarkdownJob, overwrite],
+    [resumeFixedAwaitingGeneratedMergeMarkdownJob, freezeFrontier({ ...merge, committedBytes: '130' })],
+    [resumeFixedAwaitingGeneratedMergeMarkdownJob, freezeFrontier({ ...merge, writeMode: 'merge_markdown_preserving_preamble' })],
   ]) {
     const { port, calls } = portFor(frontier);
     assert.throws(() => admit(port), unavailable);

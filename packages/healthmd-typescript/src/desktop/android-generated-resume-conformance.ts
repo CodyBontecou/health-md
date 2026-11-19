@@ -44,7 +44,7 @@ function receiptDigest(value: unknown): boolean {
   return typeof value === 'string' && value.length === 64 && /^[0-9a-f]{64}$/.test(value);
 }
 
-type FixedWriteMode = 'append' | 'overwrite';
+type FixedWriteMode = 'append' | 'overwrite' | 'merge_markdown';
 
 function hasAwaitingGeneratedFrontier(value: unknown, writeMode: FixedWriteMode): boolean {
   const [version, stage, jobVersion, jobId, product, policy, mode, partitions, bytes,
@@ -57,7 +57,8 @@ function hasAwaitingGeneratedFrontier(value: unknown, writeMode: FixedWriteMode)
     ownData(receipt, ['schema', 'version', 'status', 'byteCount', 'sha256']);
   return version === 1 && stage === 'awaiting_peer_acknowledgement' && jobVersion === 2 &&
     jobId === '01234567-89ab-4cde-8012-3456789ac202' && product === 'generated_files_v1' &&
-    policy === 'saved_device_settings' && mode === writeMode && partitions === 1 && bytes === '5' &&
+    policy === 'saved_device_settings' && mode === writeMode && partitions === 1 &&
+    bytes === (writeMode === 'merge_markdown' ? '97' : '5') &&
     schema === 'healthmd.generated-files' && major === 1 &&
     receiptSchema === 'healthmd.android_direct_file_receipt' && receiptVersion === 1 &&
     receiptStatus === 'success' && boundedReceiptBytes(receiptBytes) && receiptDigest(receiptSha256) &&
@@ -98,4 +99,11 @@ export function resumeFixedAwaitingGeneratedOverwriteJob(
   port: FixedAwaitingGeneratedResumePort,
 ): typeof completed {
   return resumeSealedFrontier(port, 'overwrite');
+}
+
+/** Selected only by the private host built for the sealed historical Markdown merge fixture. */
+export function resumeFixedAwaitingGeneratedMergeMarkdownJob(
+  port: FixedAwaitingGeneratedResumePort,
+): typeof completed {
+  return resumeSealedFrontier(port, 'merge_markdown');
 }

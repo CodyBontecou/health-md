@@ -13,11 +13,19 @@ struct ReceiptMetadata {
   std::string decimal_bytes;
   std::string sha256;
 };
+#if defined(HEALTHMD_SYNTHETIC_GENERATED_RESUME_MERGE_MARKDOWN) && \
+    defined(HEALTHMD_SYNTHETIC_GENERATED_RESUME_OVERWRITE)
+#error "Select one private generated-file mode"
+#endif
 inline bool ParseControl(std::string_view frame, ReceiptMetadata &output) {
   constexpr std::string_view prefix =
       "{\"artifactSchema\":\"healthmd.generated-files\","
       "\"artifactSchemaMajor\":1,"
+#if defined(HEALTHMD_SYNTHETIC_GENERATED_RESUME_MERGE_MARKDOWN)
+      "\"committedBytes\":\"97\",\"committedPartitions\":1,"
+#else
       "\"committedBytes\":\"5\",\"committedPartitions\":1,"
+#endif
       "\"jobId\":\"01234567-89ab-4cde-8012-3456789ac202\",\"jobRecordVersion\":"
       "2,"
       "\"productId\":\"generated_files_v1\",\"receipt\":{\"byteCount\":\"";
@@ -27,7 +35,9 @@ inline bool ParseControl(std::string_view frame, ReceiptMetadata &output) {
       "\",\"status\":\"success\",\"version\":1},\"settingsPolicy\":\"saved_"
       "device_settings\","
       "\"stage\":\"awaiting_peer_acknowledgement\",\"version\":1,\"writeMode\":"
-#if defined(HEALTHMD_SYNTHETIC_GENERATED_RESUME_OVERWRITE)
+#if defined(HEALTHMD_SYNTHETIC_GENERATED_RESUME_MERGE_MARKDOWN)
+      "\"merge_markdown\"}\n";
+#elif defined(HEALTHMD_SYNTHETIC_GENERATED_RESUME_OVERWRITE)
       "\"overwrite\"}\n";
 #else
       "\"append\"}\n";

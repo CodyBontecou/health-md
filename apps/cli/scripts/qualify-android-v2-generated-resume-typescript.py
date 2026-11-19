@@ -38,6 +38,8 @@ PORT_SOURCE_SHA = "950e695417ac072df0471fe2e44b8a073fb49c7ac90eaecb19d3cb9dc5167
 PORT_TEST_SHA = "11d388bf1350f91fb7a6508b7ff332afe49836a57c9af6112fbe46838eac6580"
 OVERWRITE_PORT_SOURCE_SHA = "09425f892d9fa8da5e39c68ef0973b996603c63f141d8961162929e9f9535cf6"
 OVERWRITE_PORT_TEST_SHA = "371888055920e5474febe720e3152ee1dc00b375b75c4fb3299f1b90f872f944"
+MERGE_PORT_SOURCE_SHA = "0901fce3a800dcf4b4f33a10798f4b42c98c862aeee5cb0345ea4a9a02a0df9e"
+MERGE_PORT_TEST_SHA = "05c96ad869e4a2bc595bf0748882c7370b640f6264d4df3a9d7d25a246be6d56"
 ARGV = [
     "--json",
     "resume",
@@ -134,23 +136,29 @@ def owned(command, cwd, env, timeout=120, closed_sink=False):
                 os.close(write_fd)
 
 
-def execute(args, *, cold_fixture=None, overwrite=False):
-    assert not overwrite or cold_fixture is not None
+def execute(args, *, cold_fixture=None, overwrite=False, merge_markdown=False):
+    assert not (overwrite and merge_markdown)
+    assert not (overwrite or merge_markdown) or cold_fixture is not None
     assert platform.system() == "Darwin" and platform.machine() == "arm64"
     out = args.output.resolve()
     assert LANE in out.parents and not out.exists()
     go = json.loads(args.core_go.read_bytes())
     assert go["status"] == "passed"
     assert sha(ROOT / go["core_receipt"]) == go["core_receipt_sha256"]
-    port_source_sha, port_test_sha = (
-        (OVERWRITE_PORT_SOURCE_SHA, OVERWRITE_PORT_TEST_SHA) if overwrite
-        else (PORT_SOURCE_SHA, PORT_TEST_SHA)
-    )
-    assert (go["port_source_sha256"], go["port_test_sha256"]) == (port_source_sha, port_test_sha)
-    if overwrite:
+    write_scope = "merge_markdown" if merge_markdown else "overwrite" if overwrite else "append"
+    append_pins = (PORT_SOURCE_SHA, PORT_TEST_SHA)
+    overwrite_pins = (OVERWRITE_PORT_SOURCE_SHA, OVERWRITE_PORT_TEST_SHA)
+    merge_pins = (MERGE_PORT_SOURCE_SHA, MERGE_PORT_TEST_SHA)
+    pins_by_mode = {"append": append_pins, "overwrite": overwrite_pins, "merge_markdown": merge_pins}
+    assert (go["port_source_sha256"], go["port_test_sha256"]) == pins_by_mode[write_scope]
+    if overwrite or merge_markdown:
         portable = ROOT / "packages/healthmd-typescript"
-        assert sha(portable / "src/desktop/android-generated-resume-conformance.ts") == port_source_sha
-        assert sha(portable / "tests/android-generated-resume-conformance.test.mjs") == port_test_sha
+        current = (
+            sha(portable / "src/desktop/android-generated-resume-conformance.ts"),
+            sha(portable / "tests/android-generated-resume-conformance.test.mjs"),
+        )
+        # The exact older packaged overwrite port remains a combined-source regression.
+        assert current in ({overwrite_pins, merge_pins} if overwrite else {merge_pins})
     package = args.package.resolve()
     assert sha(package) == go["package_tarball_sha256"]
     native_receipt = json.loads(args.native_build_receipt.read_bytes())
@@ -164,7 +172,7 @@ def execute(args, *, cold_fixture=None, overwrite=False):
     owner = load_tool(
         "maintained_generated_owner", "qualify-android-v2-generated-resume-native.py"
     )
-    owner_sha = owner.OVERWRITE_OWNER_SHA if overwrite else OWNER_SHA
+    owner_sha = owner.owner_source_sha(overwrite, merge_markdown)
     assert native_receipt["owner_source_sha256"] == native_run["owner_source_sha256"] == owner_sha
     assert native_run["status"] == "passed" and native_run[
         "build_receipt_sha256"
@@ -177,7 +185,7 @@ def execute(args, *, cold_fixture=None, overwrite=False):
         for name in ["resume", "busy", "stale", "eof"]
     } == {"resume": 2, "busy": 2, "stale": 2, "eof": 2}
     assert (
-        owner.check_source(args.native_build_receipt.resolve().parent, overwrite=overwrite)
+        owner.check_source(args.native_build_receipt.resolve().parent, overwrite=overwrite, merge_markdown=merge_markdown)
         == native_receipt["source_pins_sha256"]
     )
     node_root = args.node_prefix.resolve()
@@ -296,13 +304,17 @@ def execute(args, *, cold_fixture=None, overwrite=False):
 
     compiler = ROOT / "packages/healthmd-typescript/node_modules/typescript/bin/tsc"
 
-    def build(prefix, mode, installed=None, *, child_binary=None, append_control=False):
-        assert not append_control or overwrite
-        overwrite_control = overwrite and not append_control
-        entrypoint = (
-            "resumeFixedAwaitingGeneratedOverwriteJob" if overwrite_control
-            else "resumeFixedAwaitingGeneratedJob"
-        )
+    def build(prefix, operation, installed=None, *, child_binary=None, refusal_mode=None):
+        allowed_refusals = {"append"} if overwrite else {"append", "overwrite"} if merge_markdown else set()
+        assert refusal_mode is None or refusal_mode in allowed_refusals
+        control_mode = write_scope if refusal_mode is None else refusal_mode
+        entrypoint, compile_flags = {
+            "append": ("resumeFixedAwaitingGeneratedJob", []),
+            "overwrite": ("resumeFixedAwaitingGeneratedOverwriteJob",
+                          ["-DHEALTHMD_SYNTHETIC_GENERATED_RESUME_OVERWRITE=1"]),
+            "merge_markdown": ("resumeFixedAwaitingGeneratedMergeMarkdownJob",
+                               ["-DHEALTHMD_SYNTHETIC_GENERATED_RESUME_MERGE_MARKDOWN=1"]),
+        }[control_mode]
         prefix.mkdir(mode=0o700)
         for name in ["native", "proof", "include", "bootstrap"]:
             (prefix / name).mkdir(mode=0o700)
@@ -367,13 +379,13 @@ def execute(args, *, cold_fixture=None, overwrite=False):
             for x in ["require(", "import(", "import.meta", "eval(", "new Function"]
         )
         entry = f"const result=exports.{entrypoint}(globalThis.__healthmdAndroidGeneratedResume);"
-        if mode == "abandon":
+        if operation == "abandon":
             entry = 'globalThis.__healthmdAndroidGeneratedResume.readFixedAwaitingGeneratedJob();throw Error("private decline");'
-        if mode == "extra-argument":
+        if operation == "extra-argument":
             entry = 'globalThis.__healthmdAndroidGeneratedResume.readFixedAwaitingGeneratedJob(1);throw Error("private decline");'
-        if mode == "resume-first":
+        if operation == "resume-first":
             entry = 'globalThis.__healthmdAndroidGeneratedResume.resumeFixedAwaitingGeneratedJob();throw Error("private decline");'
-        if mode == "duplicate":
+        if operation == "duplicate":
             entry += "globalThis.__healthmdAndroidGeneratedResume.resumeFixedAwaitingGeneratedJob();"
         bootstrap = (
             '"use strict";(()=>{const exports=Object.create(null);\n'
@@ -382,7 +394,7 @@ def execute(args, *, cold_fixture=None, overwrite=False):
             + entry
             + '\nif(result.version!==1||result.outcome!=="completed"||!Object.isFrozen(result))throw Error("private result");Object.defineProperty(globalThis,"__healthmdAndroidGeneratedResumeAccepted",{value:true});}catch{process.exitCode=1;}})();\n'
         )
-        if mode in ["abandon", "extra-argument", "resume-first"]:
+        if operation in ["abandon", "extra-argument", "resume-first"]:
             # The entry unconditionally throws; no unreachable result identifier is emitted.
             bootstrap = bootstrap.replace(
                 'if(result.version!==1||result.outcome!=="completed"||!Object.isFrozen(result))throw Error("private result");',
@@ -418,7 +430,7 @@ def execute(args, *, cold_fixture=None, overwrite=False):
                 "-Wextra",
                 "-Werror",
                 "-DHEALTHMD_SYNTHETIC_HOST_CONFORMANCE=1",
-                *(["-DHEALTHMD_SYNTHETIC_GENERATED_RESUME_OVERWRITE=1"] if overwrite_control else []),
+                *compile_flags,
                 "-I" + str(prefix / "include"),
                 "-I" + str(HOST),
                 "-I" + str(generated),
@@ -442,8 +454,8 @@ def execute(args, *, cold_fixture=None, overwrite=False):
                 "bootstrap_sha256": sha(script),
                 "native_binary_sha256": sha(child),
                 "host_sha256": sha(binary),
-                "mode": mode,
-                **({"write_mode": "overwrite" if overwrite_control else "append"} if overwrite else {}),
+                "mode": operation,
+                **({"write_mode": control_mode} if overwrite or merge_markdown else {}),
             },
         )
         return binary
