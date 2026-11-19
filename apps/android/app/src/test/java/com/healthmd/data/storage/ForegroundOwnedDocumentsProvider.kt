@@ -44,11 +44,13 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         secondDay: Boolean = false,
         isoWeek: Boolean = false,
         march8: Boolean = false,
+        journalNames: Boolean = false,
     ) {
         check(!seeded)
         require(!secondDay || fourFormats)
         require(!isoWeek || (fourFormats && !secondDay))
         require(!march8 || (fourFormats && !secondDay && !isoWeek))
+        require(!journalNames || (fourFormats && !secondDay && !isoWeek && !march8))
         this.isoWeek = isoWeek
         val day = if (march8) "2026-03-08" else "2026-03-15"
         if (march8) outputs[TARGET_ID] = Output("$day.json", "application/json", target)
@@ -62,6 +64,12 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
             outputs["owned-next-bases"] = Output("2026-03-16-bases.md", "text/markdown", File(directory, "next-bases.bin"))
             outputs["owned-next-json"] = Output("2026-03-16.json", "application/json", File(directory, "next-json.bin"))
             outputs["owned-next-csv"] = Output("2026-03-16.csv", "text/csv", File(directory, "next-csv.bin"))
+        }
+        if (journalNames) {
+            outputs["owned-journal-markdown"] = Output("journal-2026-03-15.md", "text/markdown", File(directory, "journal-markdown.bin"))
+            outputs["owned-journal-bases"] = Output("journal-2026-03-15-bases.md", "text/markdown", File(directory, "journal-bases.bin"))
+            outputs["owned-journal-json"] = Output("journal-2026-03-15.json", "application/json", File(directory, "journal-json.bin"))
+            outputs["owned-journal-csv"] = Output("journal-2026-03-15.csv", "text/csv", File(directory, "journal-csv.bin"))
         }
         outputs.values.forEach { it.file.writeBytes(OLD_TARGET) }
         sentinel.writeBytes(SENTINEL)
@@ -211,6 +219,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
             secondDay: Boolean = false,
             isoWeek: Boolean = false,
             march8: Boolean = false,
+            journalNames: Boolean = false,
         ): ContentProviderController<ForegroundOwnedDocumentsProvider> =
             Robolectric.buildContentProvider(ForegroundOwnedDocumentsProvider::class.java).create(ProviderInfo().apply {
                 val app = ApplicationProvider.getApplicationContext<Context>()
@@ -222,7 +231,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                 grantUriPermissions = true
                 readPermission = "android.permission.MANAGE_DOCUMENTS"
                 writePermission = "android.permission.MANAGE_DOCUMENTS"
-            }).also { it.get().seed(fourFormats, secondDay, isoWeek, march8) }
+            }).also { it.get().seed(fourFormats, secondDay, isoWeek, march8, journalNames) }
     }
 }
 
