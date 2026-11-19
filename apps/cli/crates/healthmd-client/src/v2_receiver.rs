@@ -293,12 +293,16 @@ impl V2ArtifactReceiver {
             if destination.binding_sha256()? != binding.binding_sha256 {
                 return Err(invalid("generated-file destination binding changed"));
             }
-            destination.validate_stage_admission(
-                relative_path,
-                manifest.byte_count,
-                v2_write_mode(write_mode),
-                1,
-            )?;
+            // A validated durable plan reuses its existing stage. Finalization verifies the
+            // stage and destination digests before any installation, including on replay.
+            if !journal.commit_plans.contains_key(&manifest.artifact_id) {
+                destination.validate_stage_admission(
+                    relative_path,
+                    manifest.byte_count,
+                    v2_write_mode(write_mode),
+                    1,
+                )?;
+            }
         }
         journal.manifests.insert(manifest.artifact_id, manifest);
         journal.updated_at = Utc::now();
@@ -3103,6 +3107,18 @@ mod tests {
             inject_sections: true,
         });
         assert!(receiver.store_manifest(unnegotiated).is_err());
+        if !scoped {
+            let target = destination_path.join("daily.md");
+            let oversized = b"unrelated existing synthetic note";
+            fs::write(&target, oversized).unwrap();
+            assert!(matches!(
+                receiver.store_manifest(manifest.clone()),
+                Err(ClientError::InvalidTransfer(reason))
+                    if reason == "existing destination exceeds bounded stage amplification"
+            ));
+            assert_eq!(fs::read(&target).unwrap(), oversized);
+            fs::write(target, &existing).unwrap();
+        }
         receiver.store_manifest(manifest.clone()).unwrap();
         receiver
             .disposition(TransferOpen {
@@ -3406,6 +3422,16 @@ mod tests {
             assert_eq!(
                 fs::read(destination_path.join("daily.md")).unwrap(),
                 b"changed by owner"
+            );
+        }
+        if !scoped {
+            receiver.store_manifest(manifest.clone()).unwrap();
+            let mut changed = manifest;
+            changed.sha256 = "0".repeat(64);
+            assert!(receiver.store_manifest(changed).is_err());
+            assert_eq!(
+                fs::read(destination_path.join("daily.md")).unwrap(),
+                expected
             );
         }
         receiver.acknowledge_completion(job_id).unwrap();

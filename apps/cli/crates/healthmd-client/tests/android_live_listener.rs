@@ -548,8 +548,24 @@ async fn generated_append_peer(
     connection
 }
 
-#[allow(clippy::too_many_lines)]
 async fn generated_append_exchange() {
+    generated_append_exchange_mode(false).await;
+}
+
+/// Actual receiver replay after durable materialization but before final-ACK enqueue.
+#[tokio::test]
+#[ignore = "requires the isolated generated-file lost-final-ACK Kotlin coordinator fixture"]
+async fn accepts_actual_android_generated_append_after_lost_final_ack() {
+    tokio::time::timeout(
+        Duration::from_secs(120),
+        generated_append_exchange_mode(true),
+    )
+    .await
+    .expect("bounded lost-final-ACK generated-file live oracle");
+}
+
+#[allow(clippy::too_many_lines)]
+async fn generated_append_exchange_mode(drop_final_ack: bool) {
     use base64::Engine as _;
     use healthmd_client::{file_receiver::GeneratedDestination, job::JobState};
     use healthmd_protocol::transfer::sha256_hex;
@@ -617,7 +633,7 @@ async fn generated_append_exchange() {
         Some(vault.to_str().unwrap().into()),
     ))
     .unwrap();
-    let mut receiver = V2ArtifactReceiver::new(layout, jobs.clone());
+    let mut receiver = V2ArtifactReceiver::new(layout.clone(), jobs.clone());
     let fixture = fs::read(std::env::var_os("HEALTHMD_LIVE_GENERATED_FIXTURE").unwrap()).unwrap();
     assert_eq!(
         sha256_hex(&fixture),
@@ -645,9 +661,22 @@ async fn generated_append_exchange() {
     let mut request_fingerprint = None;
     let mut manifests = Vec::new();
     let mut operations = Vec::<&str>::new();
+    let mut attempt = 0_usize;
+    let mut stored_session = None;
+    let mut first_manifests = Vec::new();
+    let mut first_opens = Vec::new();
+    let mut replay_opens = Vec::new();
+    let mut disposition_evidence = Vec::new();
+    let mut binary_frames = [0_usize; 2];
+    let mut partition_completes = [0_usize; 2];
+    let mut finalized_ack = None;
+    let mut first_receipt_bytes = None;
+    let mut cut_state = None;
     loop {
         match connected.channel.receive_v2_payload().await.unwrap() {
             V2SecurePayload::BinaryTransferFrame(frame) => {
+                assert_eq!(attempt, 0, "replay must not retransmit binary payload");
+                binary_frames[attempt] += 1;
                 let ack = receiver.receive_binary_frame(&frame).unwrap();
                 connected
                     .channel
@@ -657,142 +686,266 @@ async fn generated_append_exchange() {
                     .await
                     .unwrap();
             }
-            V2SecurePayload::Message(envelope) => match envelope.message {
-                v2::Message::ExportAccepted(value) => {
-                    assert!(accepted.is_none());
-                    assert_eq!(value.job_id, request.job_id);
-                    assert_eq!(value.resolved_range.time_zone_id, "UTC");
-                    assert_eq!(value.product_id, v2::ProductId::GeneratedFilesV1);
-                    accepted = Some(value);
-                    operations.push("accepted");
-                }
-                v2::Message::ExportProgress(progress) => {
-                    assert_eq!(progress.job_id, request.job_id);
-                }
-                v2::Message::TransferSession(session) => {
-                    request_fingerprint = Some(session.request_fingerprint.clone());
-                    receiver
-                        .prepare(request.clone(), accepted.clone().unwrap(), session)
-                        .unwrap();
-                    operations.push("session");
-                }
-                v2::Message::ArtifactManifest(manifest) => {
-                    let exact = &items[manifests.len()];
-                    assert_eq!(manifest.job_id, request.job_id);
-                    assert_eq!(
-                        manifest.relative_path.as_deref(),
-                        exact["relative_path"].as_str()
-                    );
-                    assert_eq!(manifest.write_mode, Some(v2::FileWriteMode::Append));
-                    assert_eq!(manifest.sha256, exact["sha256"].as_str().unwrap());
-                    assert_eq!(
-                        manifest.byte_count,
-                        exact["byte_count"]
-                            .as_u64()
-                            .unwrap_or_else(|| exact["byte_count"]
-                                .as_str()
-                                .unwrap()
-                                .parse()
-                                .unwrap())
-                    );
-                    let expected_media = if manifest
-                        .relative_path
-                        .as_deref()
-                        .unwrap()
-                        .ends_with("-bases.md")
-                    {
-                        "application/yaml; charset=utf-8"
-                    } else {
-                        exact["media_type"].as_str().unwrap()
-                    };
-                    assert_eq!(manifest.media_type, expected_media);
-                    assert!(manifest.scoped_note_policy.is_none());
-                    manifests.push(manifest.clone());
-                    receiver.store_manifest(manifest).unwrap();
-                }
-                v2::Message::TransferOpen(open) => {
-                    let state = receiver.disposition(open).unwrap();
-                    connected
-                        .channel
-                        .send_v2(&v2::Envelope::new(v2::Message::TransferDisposition(state)))
-                        .await
-                        .unwrap();
-                }
-                v2::Message::TransferPartitionComplete(complete) => {
-                    let ack = receiver.commit_partition(&complete).unwrap();
-                    connected
-                        .channel
-                        .send_v2(&v2::Envelope::new(
-                            v2::Message::TransferPartitionAcknowledgement(ack),
-                        ))
-                        .await
-                        .unwrap();
-                }
-                v2::Message::TransferFinalize(finalize) => {
-                    assert_eq!(finalize.total_bytes, 378);
-                    let ack = receiver.finalize(&finalize).unwrap();
-                    assert!(ack.accepted);
-                    assert_eq!(
-                        jobs.load(request.job_id).unwrap().state,
-                        JobState::AwaitingPeerAcknowledgement
-                    );
-                    assert_eq!(manifests.len(), 4);
-                    for (index, row) in items.iter().enumerate() {
-                        let body = base64::engine::general_purpose::STANDARD
-                            .decode(row["content_base64"].as_str().unwrap())
-                            .unwrap();
-                        let expected = if index == 0 {
-                            [b"existing synthetic note\n".as_slice(), &body].concat()
+            V2SecurePayload::Message(envelope) => {
+                match envelope.message {
+                    v2::Message::ExportAccepted(value) => {
+                        if attempt == 0 {
+                            assert!(accepted.is_none());
                         } else {
-                            body
-                        };
-                        let name = row["relative_path"].as_str().unwrap();
-                        assert_eq!(fs::read(vault.join(name)).unwrap(), expected, "{name}");
+                            assert_eq!(Some(&value), accepted.as_ref());
+                        }
+                        assert_eq!(value.job_id, request.job_id);
+                        assert_eq!(value.resolved_range.time_zone_id, "UTC");
+                        assert_eq!(value.product_id, v2::ProductId::GeneratedFilesV1);
+                        accepted = Some(value);
+                        operations.push("accepted");
                     }
-                    assert_eq!(
-                        fs::read(vault.join("untouched.txt")).unwrap(),
-                        b"synthetic sibling sentinel"
-                    );
-                    fs::write(
-                        root.join("receiver-ready-for-final-ack"),
-                        b"four exact durable files\n",
-                    )
-                    .unwrap();
-                    connected
-                        .channel
-                        .send_v2(&v2::Envelope::new(
-                            v2::Message::TransferFinalAcknowledgement(ack),
-                        ))
-                        .await
+                    v2::Message::ExportProgress(progress) => {
+                        assert_eq!(progress.job_id, request.job_id);
+                    }
+                    v2::Message::TransferSession(session) => {
+                        if attempt == 0 {
+                            assert!(stored_session.is_none());
+                            stored_session = Some(session.clone());
+                        } else {
+                            assert_eq!(Some(&session), stored_session.as_ref());
+                            assert_eq!(
+                                jobs.load(request.job_id).unwrap().state,
+                                JobState::AwaitingPeerAcknowledgement
+                            );
+                        }
+                        request_fingerprint = Some(session.request_fingerprint.clone());
+                        receiver
+                            .prepare(request.clone(), accepted.clone().unwrap(), session)
+                            .unwrap();
+                        operations.push("session");
+                    }
+                    v2::Message::ArtifactManifest(manifest) => {
+                        let exact = &items[manifests.len()];
+                        assert_eq!(manifest.job_id, request.job_id);
+                        assert_eq!(
+                            manifest.relative_path.as_deref(),
+                            exact["relative_path"].as_str()
+                        );
+                        assert_eq!(manifest.write_mode, Some(v2::FileWriteMode::Append));
+                        assert_eq!(manifest.sha256, exact["sha256"].as_str().unwrap());
+                        assert_eq!(
+                            manifest.byte_count,
+                            exact["byte_count"]
+                                .as_u64()
+                                .unwrap_or_else(|| exact["byte_count"]
+                                    .as_str()
+                                    .unwrap()
+                                    .parse()
+                                    .unwrap())
+                        );
+                        let expected_media = if manifest
+                            .relative_path
+                            .as_deref()
+                            .unwrap()
+                            .ends_with("-bases.md")
+                        {
+                            "application/yaml; charset=utf-8"
+                        } else {
+                            exact["media_type"].as_str().unwrap()
+                        };
+                        assert_eq!(manifest.media_type, expected_media);
+                        assert!(manifest.scoped_note_policy.is_none());
+                        if attempt == 1 {
+                            assert_eq!(manifest, first_manifests[manifests.len()]);
+                        }
+                        manifests.push(manifest.clone());
+                        receiver.store_manifest(manifest).unwrap();
+                    }
+                    v2::Message::TransferOpen(open) => {
+                        if attempt == 0 {
+                            first_opens.push(open.clone());
+                        } else {
+                            assert_eq!(open, first_opens[replay_opens.len()]);
+                            replay_opens.push(open.clone());
+                        }
+                        let state = receiver.disposition(open).unwrap();
+                        assert_eq!(
+                            state.disposition,
+                            if attempt == 0 {
+                                v2::TransferDispositionKind::Needed
+                            } else {
+                                v2::TransferDispositionKind::AlreadyCommitted
+                            }
+                        );
+                        disposition_evidence.push(serde_json::json!({
+                            "attempt": attempt, "disposition": state,
+                        }));
+                        connected
+                            .channel
+                            .send_v2(&v2::Envelope::new(v2::Message::TransferDisposition(state)))
+                            .await
+                            .unwrap();
+                    }
+                    v2::Message::TransferPartitionComplete(complete) => {
+                        assert_eq!(attempt, 0, "replay must not resend partition completion");
+                        partition_completes[attempt] += 1;
+                        let ack = receiver.commit_partition(&complete).unwrap();
+                        connected
+                            .channel
+                            .send_v2(&v2::Envelope::new(
+                                v2::Message::TransferPartitionAcknowledgement(ack),
+                            ))
+                            .await
+                            .unwrap();
+                    }
+                    v2::Message::TransferFinalize(finalize) => {
+                        assert_eq!(finalize.total_bytes, 378);
+                        let ack = receiver.finalize(&finalize).unwrap();
+                        assert!(ack.accepted);
+                        assert_eq!(
+                            jobs.load(request.job_id).unwrap().state,
+                            JobState::AwaitingPeerAcknowledgement
+                        );
+                        assert_eq!(manifests.len(), 4);
+                        for (index, row) in items.iter().enumerate() {
+                            let body = base64::engine::general_purpose::STANDARD
+                                .decode(row["content_base64"].as_str().unwrap())
+                                .unwrap();
+                            let expected = if index == 0 {
+                                [b"existing synthetic note\n".as_slice(), &body].concat()
+                            } else {
+                                body
+                            };
+                            let name = row["relative_path"].as_str().unwrap();
+                            assert_eq!(fs::read(vault.join(name)).unwrap(), expected, "{name}");
+                        }
+                        assert_eq!(
+                            fs::read(vault.join("untouched.txt")).unwrap(),
+                            b"synthetic sibling sentinel"
+                        );
+                        let receipt = receiver.receipt(request.job_id).unwrap();
+                        let receipt_bytes = fs::read(&receipt.path).unwrap();
+                        if drop_final_ack && attempt == 0 {
+                            assert_eq!(binary_frames, [4, 0]);
+                            assert_eq!(partition_completes, [4, 0]);
+                            assert_eq!(first_opens.len(), 4);
+                            assert_eq!(finalize.total_partitions, 4);
+                            first_manifests = std::mem::take(&mut manifests);
+                            first_receipt_bytes = Some(receipt_bytes);
+                            finalized_ack = Some(ack);
+                            cut_state = Some(jobs.load(request.job_id).unwrap().state);
+                            operations.push("ack_dropped");
+                            fs::write(root.join("native-ack-drop-receipt.json"),
+                            serde_json::to_vec(&serde_json::json!({
+                                "state": cut_state, "accepted": accepted,
+                                "session": stored_session, "manifests": first_manifests,
+                                "partition_opens": first_opens,
+                                "dispositions": disposition_evidence,
+                                "binary_frames": binary_frames,
+                                "partition_completes": partition_completes,
+                                "final_ack_not_enqueued": finalized_ack,
+                                "receipt_sha256": sha256_hex(first_receipt_bytes.as_ref().unwrap()),
+                            })).unwrap()).unwrap();
+                            fs::write(
+                                root.join("receiver-ack-dropped"),
+                                b"durable files; final ack not sent\n",
+                            )
+                            .unwrap();
+                            // No ACK has been enqueued. Dropping the owned secure channel
+                            // forces the actual Android coordinator to retain and reconnect.
+                            drop(connected);
+                            drop(receiver);
+                            while !root.join("android-replay-ready").is_file() {
+                                tokio::time::sleep(Duration::from_millis(25)).await;
+                            }
+                            assert!(!root.join("receiver-ready-for-final-ack").exists());
+                            assert_eq!(
+                                jobs.load(request.job_id).unwrap().state,
+                                JobState::AwaitingPeerAcknowledgement
+                            );
+                            connected = generated_append_peer(&listener, &store, None).await;
+                            assert_eq!(connected.device.installation_id.0, installation_id);
+                            receiver = V2ArtifactReceiver::new(layout.clone(), jobs.clone());
+                            attempt = 1;
+                            connected
+                                .channel
+                                .send_v2(&v2::Envelope::new(v2::Message::ExportRequest(
+                                    request.clone(),
+                                )))
+                                .await
+                                .unwrap();
+                            continue;
+                        }
+                        if drop_final_ack {
+                            assert_eq!(Some(&ack), finalized_ack.as_ref());
+                            assert_eq!(Some(&receipt_bytes), first_receipt_bytes.as_ref());
+                            assert_eq!(replay_opens, first_opens);
+                            assert_eq!(manifests, first_manifests);
+                            assert_eq!(binary_frames, [4, 0]);
+                            assert_eq!(partition_completes, [4, 0]);
+                        }
+                        fs::write(
+                            root.join("receiver-ready-for-final-ack"),
+                            b"four exact durable files\n",
+                        )
                         .unwrap();
-                    operations.push("final_ack");
+                        connected
+                            .channel
+                            .send_v2(&v2::Envelope::new(
+                                v2::Message::TransferFinalAcknowledgement(ack),
+                            ))
+                            .await
+                            .unwrap();
+                        operations.push("final_ack");
+                    }
+                    v2::Message::CompletionConfirmed(payload) => {
+                        assert_eq!(attempt, usize::from(drop_final_ack));
+                        assert_eq!(payload.job_id, request.job_id);
+                        receiver.acknowledge_completion(payload.job_id).unwrap();
+                        assert_eq!(receiver.receipt(payload.job_id).unwrap().status, "success");
+                        assert_eq!(
+                            jobs.load(payload.job_id).unwrap().state,
+                            JobState::Completed
+                        );
+                        operations.push("completion_confirmed");
+                        break;
+                    }
+                    other => panic!("unexpected generated-file message: {other:?}"),
                 }
-                v2::Message::CompletionConfirmed(payload) => {
-                    assert_eq!(payload.job_id, request.job_id);
-                    receiver.acknowledge_completion(payload.job_id).unwrap();
-                    assert_eq!(receiver.receipt(payload.job_id).unwrap().status, "success");
-                    assert_eq!(
-                        jobs.load(payload.job_id).unwrap().state,
-                        JobState::Completed
-                    );
-                    operations.push("completion_confirmed");
-                    break;
-                }
-                other => panic!("unexpected generated-file message: {other:?}"),
-            },
+            }
         }
     }
-    assert_eq!(
-        operations,
-        ["accepted", "session", "final_ack", "completion_confirmed"]
-    );
-    fs::write(
-        root.join("wire-receipt.json"),
-        serde_json::to_vec(&serde_json::json!({
+    let expected_operations: &[&str] = if drop_final_ack {
+        &[
+            "accepted",
+            "session",
+            "ack_dropped",
+            "accepted",
+            "session",
+            "final_ack",
+            "completion_confirmed",
+        ]
+    } else {
+        &["accepted", "session", "final_ack", "completion_confirmed"]
+    };
+    assert_eq!(operations, expected_operations);
+    let wire_receipt = if drop_final_ack {
+        serde_json::json!({
+            "operations": operations, "manifests": manifests, "committed_bytes": 378,
+            "request_fingerprint": request_fingerprint.unwrap(),
+            "accepted": accepted, "session": stored_session,
+            "first_manifests": first_manifests, "first_partition_opens": first_opens,
+            "replay_partition_opens": replay_opens, "dispositions": disposition_evidence,
+            "binary_frames": binary_frames, "partition_completes": partition_completes,
+            "cut_state": cut_state, "final_state": jobs.load(request.job_id).unwrap().state,
+            "first_final_ack": finalized_ack,
+            "receipt_sha256": sha256_hex(first_receipt_bytes.as_ref().unwrap()),
+        })
+    } else {
+        serde_json::json!({
             "operations": operations, "manifests": manifests, "committed_bytes":378,
             "request_fingerprint": request_fingerprint.unwrap(),
-        }))
-        .unwrap(),
+        })
+    };
+    fs::write(
+        root.join("wire-receipt.json"),
+        serde_json::to_vec(&wire_receipt).unwrap(),
     )
     .unwrap();
 }

@@ -34,6 +34,8 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.TimeZone
@@ -70,7 +72,12 @@ class DirectGeneratedFilesLiveInteropTest {
         exchange(observeTypeScript = true)
     }
 
-    private suspend fun exchange(observeTypeScript: Boolean) {
+    @Test
+    fun appReplaysGeneratedAppendAfterReceiverDropsTheFinalAck(): Unit = runBlocking {
+        exchange(observeTypeScript = false, replayLostFinalAck = true)
+    }
+
+    private suspend fun exchange(observeTypeScript: Boolean, replayLostFinalAck: Boolean = false) {
         val rootArgument = System.getenv("HEALTHMD_LIVE_GENERATED_ROOT")
         assumeTrue("Requires the synthetic Rust generated-file listener", rootArgument != null)
         val listenerRoot = File(requireNotNull(rootArgument))
@@ -101,6 +108,7 @@ class DirectGeneratedFilesLiveInteropTest {
         val pending = File(owned, "jobs/$jobId/pending.json")
         val journalFile = File(owned, "jobs/$jobId/job.json")
         val readyForAck = File(listenerRoot, "receiver-ready-for-final-ack")
+        val droppedAck = File(listenerRoot, "receiver-ack-dropped")
         var trusted: TrustedListener? = null
         val trust = mockk<DirectCliTrustStore> {
             every { rootDirectory() } returns owned
@@ -191,6 +199,7 @@ class DirectGeneratedFilesLiveInteropTest {
             RawHealthRepositoryRegistry.healthConnectOnly(mockk()), health, preferences, entitlement,
             DistributionPolicy.play(), mockk(), ExportEnginePinPlanner(), protocol, mockk(), mockk())
 
+        var beforeReplay: DirectJobJournal? = null
         val originalZone = TimeZone.getDefault()
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         try {
@@ -199,6 +208,23 @@ class DirectGeneratedFilesLiveInteropTest {
                 assertEquals(DirectCliConnectionState.Completed(DirectCliCompletion.Paired("Synthetic Rust listener")),
                     coordinator.state.value)
                 coordinator.connectAndServe()
+                if (replayLostFinalAck) {
+                    assertTrue(droppedAck.isFile)
+                    assertFalse(readyForAck.exists())
+                    assertEquals(DirectCliConnectionState.Failed(DirectCliFailure.EXPORT_FAILED), coordinator.state.value)
+                    val originalJournal = journalFile.readBytes()
+                    val admitted = Json.decodeFromString(DirectJobJournal.serializer(), originalJournal.decodeToString())
+                    assertFalse(admitted.accounted)
+                    assertFalse(admitted.completed)
+                    assertFalse(pending.exists())
+                    assertEquals(admitted, store.load(jobId, admitted.requestFingerprint))
+                    coVerify(exactly = 0) { preferences.recordSuccessfulExportOnce(any()) }
+                    coVerify(exactly = 0) { preferences.recordFreeExportUseOnce(any()) }
+                    Files.write(File(listenerRoot, "android-before-replay.json").toPath(), originalJournal, CREATE_NEW)
+                    beforeReplay = admitted
+                    Files.write(File(listenerRoot, "android-replay-ready").toPath(), "retained\n".encodeToByteArray(), CREATE_NEW)
+                    coordinator.connectAndServe()
+                }
                 assertEquals(DirectCliConnectionState.Completed(DirectCliCompletion.ExportCompleted),
                     coordinator.state.value)
             }
@@ -220,6 +246,7 @@ class DirectGeneratedFilesLiveInteropTest {
         val journal = Json.decodeFromString(DirectJobJournal.serializer(), journalFile.readText())
         assertTrue(journal.accounted)
         assertTrue(journal.completed)
+        beforeReplay?.let { assertEquals(it.copy(accounted = true, completed = true), journal) }
         assertFalse(pending.exists())
         assertNull(journal.enginePin)
         assertEquals(AndroidDirectProtocolEngineMode.shadow, journal.protocolPin?.engine)
