@@ -52,6 +52,11 @@
       "sha256": "de5e158f276451c6b20781ce6d5b407698e9aca36a503cd70fff74a8637913c6"
     },
     {
+      "path": "apps/android/app/src/main/java/com/healthmd/direct/DirectCliTrustStore.kt",
+      "package": "com.healthmd.direct",
+      "sha256": "3a2e3fbd9400118dc0d3cc7813d245c92e963871edcaa895038bd65cd08e3574"
+    },
+    {
       "path": "apps/android/app/src/main/java/com/healthmd/direct/DirectLocalWriteShadowObserver.kt",
       "package": "com.healthmd.direct",
       "sha256": "b61e88d71236016f3949905073b197eec57bd97ba2e47d16c08417ecf7c316d0"

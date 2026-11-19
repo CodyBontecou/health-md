@@ -32,14 +32,22 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             LOS_ANGELES_OWNER_SELECTOR,
             PERSISTED_WORKOUT_OWNER_SELECTOR, MIXED_BODY_OWNER_SELECTOR, DIRECT_APPEND_OWNER_SELECTOR, DIRECT_UPDATE_OWNER_SELECTOR,
             DIRECT_OVERWRITE_OWNER_SELECTOR, DIRECT_MIXED_APPEND_OWNER_SELECTOR, DIRECT_MIXED_UPDATE_OWNER_SELECTOR,
-            DIRECT_MIXED_OVERWRITE_OWNER_SELECTOR, DIRECT_ISO_WEEK_OVERWRITE_OWNER_SELECTOR)
-        check(arguments?.getString("class") in allowed) {
-            "Only one named synthetic selector is admitted"
+            DIRECT_MIXED_OVERWRITE_OWNER_SELECTOR, DIRECT_ISO_WEEK_OVERWRITE_OWNER_SELECTOR,
+            SEAL_TRUST_SELECTOR, REOPEN_TRUST_SELECTOR)
+        val selector = arguments?.getString("class")
+        check(selector in allowed) { "Only one named synthetic selector is admitted" }
+        if (selector == SEAL_TRUST_SELECTOR || selector == REOPEN_TRUST_SELECTOR) {
+            val trial = arguments?.getString("trustTrial")
+            check(trial != null && DirectTrustStoreCustodyTest.TRUST_TRIAL.matches(trial)) {
+                "An explicit synthetic trust trial identifier is required"
+            }
         }
         super.onCreate(arguments)
     }
     companion object {
         const val PACKAGE = "com.healthmd.migration.plannerconformance.test"
+        const val SEAL_TRUST_SELECTOR = "com.healthmd.migration.plannerconformance.DirectTrustStoreCustodyTest#sealSyntheticTrustInIsolatedKeyStore"
+        const val REOPEN_TRUST_SELECTOR = "com.healthmd.migration.plannerconformance.DirectTrustStoreCustodyTest#reopenSyntheticTrustThenForgetOwnedState"
         const val SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#nativePlannerReachesPackagedHermesWithFrozenCapture"
         const val WEEK_FOLDER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#nativePlannerPreservesIsoWeekFolderWithFrozenCapture"
         const val QUALIFIED_SHADOW_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesOnlyTheFrozenForegroundDay"
