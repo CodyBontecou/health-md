@@ -82,11 +82,22 @@ class DirectFreshAppendPreparationCharacterizationTest {
 
     @Test
     fun freshSavedDeviceAppendStagesAndReopensWithoutRecapture(): Unit = runBlocking {
+        characterizePreparation(resumeLegacyInShadow = false)
+    }
+
+    @Test
+    fun retainedLegacyAppendReopensUnderShadowWithoutConsultingRust(): Unit = runBlocking {
+        characterizePreparation(resumeLegacyInShadow = true)
+    }
+
+    private suspend fun characterizePreparation(resumeLegacyInShadow: Boolean) {
         assumeTrue("Explicit synthetic Direct preparation characterization only",
             System.getenv("HEALTHMD_CHARACTERIZE_DIRECT_APPEND_PREPARATION") == "1")
-        val library = requireNotNull(System.getenv("HEALTHMD_HOST_CORE_LIBRARY"))
-        require(Files.isRegularFile(Path.of(library))) { "Pinned host core library required" }
-        System.setProperty("uniffi.component.healthmd_core_uniffi.libraryOverride", library)
+        if (!resumeLegacyInShadow) {
+            val library = requireNotNull(System.getenv("HEALTHMD_HOST_CORE_LIBRARY"))
+            require(Files.isRegularFile(Path.of(library))) { "Pinned host core library required" }
+            System.setProperty("uniffi.component.healthmd_core_uniffi.libraryOverride", library)
+        }
         val root = TypeScriptDailyShadowTestSupport.root()
         val run = requireNotNull(System.getenv("HEALTHMD_DIRECT_APPEND_PREPARATION_RUN"))
         require(run.matches(Regex("[a-z0-9][a-z0-9-]{0,31}")))
@@ -217,16 +228,20 @@ class DirectFreshAppendPreparationCharacterizationTest {
         val originalZone = TimeZone.getDefault()
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         try {
-            val protocol = AndroidDirectProtocolAuthority()
-            assertEquals(AndroidDirectProtocolEngineMode.shadow, protocol.mode)
-            val core = HealthMdCoreService()
-            save(output.resolve("native-compatibility.json"), buildJsonObject {
-                put("build", core.getBuildInfo().toString())
-                put("protocol", core.getDirectProtocolInfo().toString())
-            }.toString().encodeToByteArray())
+            val protocol = if (resumeLegacyInShadow) AndroidDirectProtocolAuthority(
+                AndroidDirectProtocolEngineMode.legacy, lazy { error("Legacy preparation must not request Rust") },
+            ) else AndroidDirectProtocolAuthority().also {
+                assertEquals(AndroidDirectProtocolEngineMode.shadow, it.mode)
+                val core = HealthMdCoreService()
+                save(output.resolve("native-compatibility.json"), buildJsonObject {
+                    put("build", core.getBuildInfo().toString())
+                    put("protocol", core.getDirectProtocolInfo().toString())
+                }.toString().encodeToByteArray())
+            }
             protocol.beginBootstrap()
             val fingerprint = protocol.requestFingerprint(request)
-            val expectedProtocolPin = requireNotNull(protocol.pinForNewOperation())
+            val expectedProtocolPin = protocol.pinForNewOperation()
+            if (resumeLegacyInShadow) assertNull(expectedProtocolPin) else requireNotNull(expectedProtocolPin)
             val negotiate = requireNotNull(protocol.negotiateTransfer(TransferCapabilities()))
             val store = reopen()
             assertNull(store.load(jobId, fingerprint))
@@ -241,8 +256,10 @@ class DirectFreshAppendPreparationCharacterizationTest {
             val storedPending = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(
                 Files.readAllBytes(output.resolve("pending.json")))).jsonObject
             assertEquals(JsonNull, storedPending.getValue("enginePin"))
-            assertEquals(expectedProtocolPin, Json.decodeFromJsonElement(
-                AndroidDirectProtocolPin.serializer(), storedPending.getValue("protocolPin")))
+            val storedProtocolPin = storedPending.getValue("protocolPin")
+            if (expectedProtocolPin == null) assertEquals(JsonNull, storedProtocolPin)
+            else assertEquals(expectedProtocolPin,
+                Json.decodeFromJsonElement(AndroidDirectProtocolPin.serializer(), storedProtocolPin))
             assertEquals(fingerprint, storedPending.string("requestFingerprint"))
             assertEquals(request.expiresAt, storedPending.string("expiresAt"))
             assertEquals(freshAccepted, journal.transfer.accepted)
@@ -257,10 +274,37 @@ class DirectFreshAppendPreparationCharacterizationTest {
             assertFalse(journal.completed)
             assertEquals(listOf("export_accepted", "export_progress", "export_progress", "transfer_session"), freshEvents)
 
+            val authorityFiles = if (resumeLegacyInShadow) jobContents(directory) else emptyMap()
             val reopened = reopen()
-            val resumedProtocol = AndroidDirectProtocolAuthority()
+            var rustLoads = 0
+            val resumedProtocol = if (resumeLegacyInShadow) AndroidDirectProtocolAuthority(
+                AndroidDirectProtocolEngineMode.shadow,
+                lazy {
+                    rustLoads++
+                    error("Retained legacy authority must not consult Rust after bootstrap")
+                },
+            ) else AndroidDirectProtocolAuthority()
             resumedProtocol.beginBootstrap()
-            handleUntilSession(coordinator(reopened, resumedProtocol), resumed, request, negotiate)
+            try {
+                handleUntilSession(coordinator(reopened, resumedProtocol), resumed, request, negotiate)
+            } finally {
+                if (resumeLegacyInShadow) {
+                    save(output.resolve("retained-dispatch.json"), buildJsonObject {
+                        put("rust_loads", rustLoads)
+                        put("events", JsonArray(resumedEvents.map(::JsonPrimitive)))
+                    }.toString().encodeToByteArray())
+                    assertEquals("The retained legacy job must not consult the new build's policy", 0, rustLoads)
+                }
+            }
+            if (resumeLegacyInShadow) {
+                assertEquals(authorityFiles, jobContents(directory))
+                assertFalse(reopened.hasIncompletePreparation(jobId, fingerprint))
+                coVerify(exactly = 1) { health.isAvailable() }
+                coVerify(exactly = 1) { health.hasPermissions() }
+                coVerify(exactly = 1) { health.hasHistoricalReadPermission() }
+                coVerify(exactly = 1) { preferences.getFirstHealthPermissionGrantDate() }
+                coVerify(exactly = 1) { preferences.getFreeExportsUsed() }
+            }
             assertEquals(listOf("export_accepted", "transfer_session"), resumedEvents)
             assertEquals(freshAccepted, resumedAccepted)
             assertEquals(freshSession, resumedSession)
@@ -286,6 +330,12 @@ class DirectFreshAppendPreparationCharacterizationTest {
             TimeZone.setDefault(originalZone)
         }
     }
+
+    private fun jobContents(directory: File): Map<String, String> =
+        directory.walkTopDown().associate { file ->
+            file.relativeTo(directory).invariantSeparatorsPath to
+                if (file.isDirectory) "directory" else sha256Hex(file.readBytes())
+        }
 
     private class EndOfPreparation : CancellationException("Synthetic test stops before artifact transfer")
 

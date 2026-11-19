@@ -458,7 +458,7 @@ class DirectCliCoordinator @Inject constructor(
                 if (error.message?.contains("request changed") == true) throw error
                 throw MissingSpoolException()
             }
-            val protocolPin = existing?.protocolPin ?: protocolAuthority.pinForNewOperation()
+            val protocolPin = if (existing == null) protocolAuthority.pinForNewOperation() else existing.protocolPin
             protocolAuthority.beginOperation(protocolPin)
             require(protocolAuthority.requestFingerprint(request) == fingerprint) {
                 "The durable Direct CLI request fingerprint changed across protocol engines."
