@@ -43,6 +43,12 @@ const iosAppleV8Assets = [
     readFileSync(new URL('../dist/apple-v8-steps-json-plan-host.js', import.meta.url)), Buffer.from('\n'),
     readFileSync(new URL('JavaScript/apple-v8-steps-json-plan-native-glue.js', iosRoot)),
   ]), 'HostConformance/Fixtures/healthmd-apple-v8-steps-json-plan.ios.js'],
+  [readFileSync(new URL('../tests/fixtures/apple-v8-steps-json-markdown-plan-oracle-v1.json', import.meta.url)),
+    'HostConformance/Fixtures/apple-v8-steps-json-markdown-plan-oracle-v1.json'],
+  [Buffer.concat([
+    readFileSync(new URL('../dist/apple-v8-steps-json-markdown-plan-host.js', import.meta.url)), Buffer.from('\n'),
+    readFileSync(new URL('JavaScript/apple-v8-steps-json-markdown-plan-native-glue.js', iosRoot)),
+  ]), 'HostConformance/Fixtures/healthmd-apple-v8-steps-json-markdown-plan.ios.js'],
 ];
 for (const [bytes, destination] of iosAppleV8Assets) {
   const target = new URL(destination, iosRoot);

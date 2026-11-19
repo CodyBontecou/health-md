@@ -1,11 +1,16 @@
 #import <XCTest/XCTest.h>
 #import <CommonCrypto/CommonDigest.h>
+#import <CoreFoundation/CFByteOrder.h>
 #import <HealthMdTypeScriptRegistryHost/HMDTypeScriptRegistryHost.h>
+
+typedef void (^HMDMixedPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *, id> *> *witnesses);
 
 // Declared only for this synthetic test target. A product bundle cannot construct it.
 @interface HMDTypeScriptRegistryHost (AppleV8Conformance)
 + (instancetype _Nullable)newAppleV8ConformanceHost;
 + (instancetype _Nullable)newAppleV8StepsJsonPlanConformanceHost;
++ (instancetype _Nullable)newAppleV8StepsJsonMarkdownPlanConformanceHostWithHashWitnessObserver:
+    (HMDMixedPlanHashWitnessObserver)observer;
 @end
 
 @interface HMDRegistryHostConformanceTests : XCTestCase
@@ -325,6 +330,189 @@
   [self invoke:request host:host assert:^(NSString *response, NSError *error) {
     [self assertError:error response:response code:@"host_disposed"];
   }];
+}
+
+- (NSString *)appleV8MixedRequest:(NSDictionary *)request
+{
+  NSError *error = nil;
+  NSData *data = [NSJSONSerialization dataWithJSONObject:request
+                                               options:NSJSONWritingSortedKeys | NSJSONWritingWithoutEscapingSlashes
+                                                 error:&error];
+  XCTAssertNil(error);
+  XCTAssertNotNil(data);
+  NSString *encoded = data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : nil;
+  XCTAssertNotNil(encoded);
+  return encoded ?: @"";
+}
+
+- (NSArray<NSDictionary<NSString *, id> *> *)appleV8MixedExpectedWitnesses:(NSData *)expected
+{
+  NSDictionary *plan = [NSJSONSerialization JSONObjectWithData:expected options:0 error:nil];
+  NSArray<NSDictionary *> *items = plan[@"items"];
+  XCTAssertEqualObjects([items valueForKey:@"relative_path"], (@[@"Health/2026-03-15.json", @"Health/2026-03-15.md"]));
+  XCTAssertEqualObjects([items valueForKey:@"media_type"], (@[@"application/json", @"text/markdown; charset=utf-8"]));
+  XCTAssertEqualObjects([items valueForKey:@"write_mode"], (@[@"overwrite", @"overwrite"]));
+  NSMutableArray *witnesses = [NSMutableArray arrayWithCapacity:4];
+  for (NSDictionary *item in items) {
+    NSData *body = [[NSData alloc] initWithBase64EncodedString:item[@"content_base64"] options:0];
+    XCTAssertNotNil(body);
+    XCTAssertEqual(body.length, [item[@"byte_count"] unsignedIntegerValue]);
+    if (!body) return @[];
+    XCTAssertEqualObjects([self sha256:body], item[@"sha256"]);
+    NSMutableData *identity = [NSMutableData dataWithBytes:"healthmd.artifact_id.v1"
+                                                  length:sizeof("healthmd.artifact_id.v1")];
+    NSArray<NSString *> *fields = @[
+      plan[@"request_id"], plan[@"session_id"], plan[@"profile"], item[@"relative_path"],
+      item[@"media_type"], item[@"write_mode"], item[@"sha256"],
+    ];
+    for (NSString *field in fields) {
+      NSData *bytes = [field dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:NO];
+      uint64_t length = CFSwapInt64HostToBig(bytes.length);
+      [identity appendBytes:&length length:sizeof(length)];
+      [identity appendData:bytes];
+    }
+    XCTAssertEqualObjects([self sha256:identity], item[@"artifact_id"]);
+    [witnesses addObject:@{@"byte_count": @(body.length), @"sha256": item[@"sha256"]}];
+    [witnesses addObject:@{@"byte_count": @(identity.length), @"sha256": item[@"artifact_id"]}];
+  }
+  return [witnesses copy];
+}
+
+- (void)testAppleV8StepsJsonMarkdownPlanMatchesExactNativeAndRustPlan
+{
+  NSBundle *tests = [NSBundle bundleForClass:self.class];
+  NSString *fixtureName = @"apple-v8-steps-json-markdown-plan-oracle-v1";
+  NSString *assetName = @"healthmd-apple-v8-steps-json-markdown-plan.ios";
+  NSURL *fixtureURL = [tests URLForResource:fixtureName withExtension:@"json"];
+  NSURL *assetURL = [tests URLForResource:assetName withExtension:@"js"];
+  XCTAssertNotNil(fixtureURL);
+  XCTAssertNotNil(assetURL);
+  XCTAssertNil([NSBundle.mainBundle URLForResource:fixtureName withExtension:@"json"]);
+  XCTAssertNil([NSBundle.mainBundle URLForResource:assetName withExtension:@"js"]);
+  if (!fixtureURL || !assetURL) return;
+
+  NSData *asset = [NSData dataWithContentsOfURL:assetURL options:NSDataReadingMappedIfSafe error:nil];
+  NSString *assetSHA = @"6ec32defe2f8e83b280ff0f2cdc778a839c71bcb80a376452c502fffce1aa6b6";
+  XCTAssertEqual(asset.length, 1500497U);
+  if (asset.length != 1500497U) return;
+  NSString *actualAssetSHA = [self sha256:asset];
+  XCTAssertEqualObjects(actualAssetSHA, assetSHA);
+  if (![actualAssetSHA isEqualToString:assetSHA]) return;
+
+  NSData *fixture = [NSData dataWithContentsOfURL:fixtureURL];
+  NSString *fixtureSHA = @"46e8fa8d24bfadc032c1dd2a7f9f84cd19baff36db0e9c3dfa6857b8db5a68e0";
+  XCTAssertNotNil(fixture);
+  if (!fixture) return;
+  NSString *actualFixtureSHA = [self sha256:fixture];
+  XCTAssertEqualObjects(actualFixtureSHA, fixtureSHA);
+  if (![actualFixtureSHA isEqualToString:fixtureSHA]) return;
+  NSDictionary *oracle = [NSJSONSerialization JSONObjectWithData:fixture options:0 error:nil];
+  NSDictionary *actual = oracle[@"actual"];
+  NSArray<NSDictionary *> *controls = oracle[@"synthetic_controls"];
+  XCTAssertEqual(controls.count, 3U);
+  NSDictionary *arguments = @{
+    @"config": actual[@"semantic_configuration_utf8"], @"batch": actual[@"semantic_batch_utf8"],
+    @"requestId": actual[@"request_id"], @"folder": actual[@"folder"], @"document": actual[@"native_document"],
+  };
+  NSString *request = [self appleV8MixedRequest:arguments];
+  NSUInteger requestBytes = [request lengthOfBytesUsingEncoding:NSUTF8StringEncoding];
+  XCTAssertGreaterThan(requestBytes, 1024U);
+  XCTAssertLessThanOrEqual(requestBytes, 4096U);
+
+  NSData *expected = [actual[@"expected_plan_utf8"] dataUsingEncoding:NSUTF8StringEncoding];
+  NSString *planSHA = @"33243de990d2eb236b66761ed735326b43f3e0e23725b8f90fce76901104248b";
+  XCTAssertEqual(expected.length, 1897U);
+  XCTAssertEqualObjects([self sha256:expected], planSHA);
+  XCTAssertEqualObjects(actual[@"expected_plan_sha256"], planSHA);
+  NSArray *actualWitnesses = [self appleV8MixedExpectedWitnesses:expected];
+  XCTAssertEqualObjects(actualWitnesses, (@[
+    @{@"byte_count": @358, @"sha256": @"6e717f14acf8291a9f02a1ed8d458bd95e2dd6d27d1a36f60707c00be4cc468d"},
+    @{@"byte_count": @231, @"sha256": @"af733c012abb444ee383de9fa2ca85f6bd9666203978506c069f1dcb65d200cf"},
+    @{@"byte_count": @480, @"sha256": @"d1ebd094cb73c82028eae96d452a5ec8718dac8c4d5ba09f4506756d1b9e0157"},
+    @{@"byte_count": @241, @"sha256": @"8de074050dd44954649e63462abacec2df8a2c86621994a2b36575d13fc1f038"},
+  ]));
+
+  // The mixed conformance factory observes only a terminal operation on its serial state queue.
+  // The facade completion follows on the same queue, so it can consume the witnesses once.
+  __block NSArray *observedWitnesses = nil;
+  HMDMixedPlanHashWitnessObserver observer = ^(NSArray *witnesses) {
+    XCTAssertFalse(NSThread.isMainThread);
+    XCTAssertNil(observedWitnesses);
+    observedWitnesses = witnesses;
+  };
+  void (^assertPlan)(NSString *, NSError *, NSData *, NSString *, NSArray *) =
+      ^(NSString *response, NSError *error, NSData *want, NSString *sha, NSArray *witnesses) {
+    XCTAssertNil(error);
+    NSData *body = [response dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:NO];
+    XCTAssertTrue([body isEqualToData:want]);
+    XCTAssertEqualObjects([self sha256:body], sha);
+    XCTAssertEqualObjects(observedWitnesses, witnesses);
+    observedWitnesses = nil;
+  };
+  void (^checkActual)(NSString *, NSError *) = ^(NSString *response, NSError *error) {
+    assertPlan(response, error, expected, planSHA, actualWitnesses);
+  };
+
+  HMDTypeScriptRegistryHost *first =
+      [HMDTypeScriptRegistryHost newAppleV8StepsJsonMarkdownPlanConformanceHostWithHashWitnessObserver:observer];
+  XCTAssertNotNil(first);
+  if (!first) return;
+  [self invoke:request host:first assert:checkActual];
+
+  for (NSDictionary *control in controls) {
+    NSMutableDictionary *input = [arguments mutableCopy];
+    input[@"document"] = control[@"native_document"];
+    NSData *controlPlan = [control[@"expected_plan_utf8"] dataUsingEncoding:NSUTF8StringEncoding];
+    NSString *controlSHA = control[@"expected_plan_sha256"];
+    XCTAssertEqualObjects([self sha256:controlPlan], controlSHA);
+    NSArray *controlWitnesses = [self appleV8MixedExpectedWitnesses:controlPlan];
+    [self invoke:[self appleV8MixedRequest:input] host:first assert:^(NSString *response, NSError *error) {
+      assertPlan(response, error, controlPlan, controlSHA, controlWitnesses);
+    }];
+  }
+
+  NSString *oversizeUTF8 = [[@"" stringByPaddingToLength:2048 withString:@"é" startingAtIndex:0] stringByAppendingString:@"x"];
+  XCTAssertEqual([oversizeUTF8 lengthOfBytesUsingEncoding:NSUTF8StringEncoding], 4097U);
+  [self invoke:oversizeUTF8 host:first assert:^(NSString *response, NSError *error) {
+    [self assertError:error response:response code:@"invalid_request"];
+    XCTAssertNil(observedWitnesses);
+  }];
+
+  NSMutableDictionary *wrongFolder = [arguments mutableCopy];
+  wrongFolder[@"folder"] = @"../Health";
+  NSMutableDictionary *wrongDocument = [arguments mutableCopy];
+  wrongDocument[@"document"] = @{@"lines": @[], @"trailing_newline": @NO, @"extra": @0};
+  NSMutableDictionary *oversizeResult = [arguments mutableCopy];
+  NSString *longLine = [@"" stringByPaddingToLength:2200 withString:@"a" startingAtIndex:0];
+  oversizeResult[@"document"] = @{@"lines": @[longLine], @"trailing_newline": @NO};
+
+  for (NSString *invalid in @[@"{", [self appleV8MixedRequest:wrongFolder], [self appleV8MixedRequest:wrongDocument]]) {
+    [self invoke:invalid host:first assert:^(NSString *response, NSError *error) {
+      [self assertError:error response:response code:@"invalid_request"];
+      XCTAssertEqualObjects(observedWitnesses, @[]);
+      observedWitnesses = nil;
+    }];
+  }
+  NSString *largeRequest = [self appleV8MixedRequest:oversizeResult];
+  XCTAssertLessThanOrEqual([largeRequest lengthOfBytesUsingEncoding:NSUTF8StringEncoding], 4096U);
+  [self invoke:largeRequest host:first assert:^(NSString *response, NSError *error) {
+    [self assertError:error response:response code:@"invalid_request"];
+    XCTAssertEqual(observedWitnesses.count, 4U);
+    observedWitnesses = nil;
+  }];
+  [self invoke:request host:first assert:checkActual];
+  [first close];
+  [self invoke:request host:first assert:^(NSString *response, NSError *error) {
+    [self assertError:error response:response code:@"host_disposed"];
+    XCTAssertNil(observedWitnesses);
+  }];
+
+  HMDTypeScriptRegistryHost *second =
+      [HMDTypeScriptRegistryHost newAppleV8StepsJsonMarkdownPlanConformanceHostWithHashWitnessObserver:observer];
+  XCTAssertNotNil(second);
+  if (!second) return;
+  [self invoke:request host:second assert:checkActual];
+  [second close];
 }
 
 @end

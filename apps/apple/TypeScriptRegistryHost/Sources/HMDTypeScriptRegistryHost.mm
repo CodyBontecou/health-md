@@ -27,13 +27,24 @@ static const NSUInteger HMDAppleV8MaximumMessageBytes = 4096;
 static const NSUInteger HMDMaximumBundleBytes = 8 * 1024 * 1024;
 // Operational bound, not a measured runtime performance qualification threshold.
 static const int64_t HMDTimeoutSeconds = 30;
-static const NSUInteger HMDAppleV8PlanHashCount = 2;
 
 typedef NS_ENUM(NSUInteger, HMDConformanceOperation) {
   HMDConformanceOperationRegistry,
   HMDConformanceOperationAppleV8DailyJson,
   HMDConformanceOperationAppleV8StepsJsonPlan,
+  HMDConformanceOperationAppleV8StepsJsonMarkdownPlan,
 };
+
+typedef void (^HMDPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *, id> *> *);
+
+static NSUInteger HMDPlanHashLimit(HMDConformanceOperation operation)
+{
+  switch (operation) {
+    case HMDConformanceOperationAppleV8StepsJsonPlan: return 2;
+    case HMDConformanceOperationAppleV8StepsJsonMarkdownPlan: return 4;
+    default: return 0;
+  }
+}
 
 static int HMDLowerHexDigit(unsigned char c)
 {
@@ -84,8 +95,10 @@ protected:
 @interface HMDRegistryFactory : RCTReactNativeFactory
 @property(nonatomic) HMDConformanceOperation operation;
 @property(nonatomic, copy) BOOL (^claimPlanHash)(NSString *token);
+@property(nonatomic, copy) void (^recordPlanHash)(NSString *token, NSUInteger byteCount, NSString *sha256);
 @property(nonatomic, copy) void (^deliver)(NSString *token, NSString *_Nullable response);
 @property(nonatomic, copy) void (^failed)(void);
+@property(nonatomic, copy) void (^failedOperation)(NSString *token);
 @property(nonatomic, strong) RCTSource *packagedSource;
 @end
 
@@ -123,9 +136,10 @@ protected:
       appleV8Conformance ? HMDAppleV8MaximumMessageBytes : HMDMaximumResponseBytes;
   const char *completionName = "__healthmdRegistryComplete";
   if (operation == HMDConformanceOperationAppleV8DailyJson) completionName = "__healthmdAppleV8DailyJsonComplete";
-  if (operation == HMDConformanceOperationAppleV8StepsJsonPlan) {
-    completionName = "__healthmdAppleV8StepsJsonPlanComplete";
-    constexpr const char *hashName = "__healthmdAppleV8StepsJsonPlanHash";
+  if (HMDPlanHashLimit(operation) != 0) {
+    const BOOL mixed = operation == HMDConformanceOperationAppleV8StepsJsonMarkdownPlan;
+    completionName = mixed ? "__healthmdAppleV8StepsJsonMarkdownPlanComplete" : "__healthmdAppleV8StepsJsonPlanComplete";
+    const char *hashName = mixed ? "__healthmdAppleV8StepsJsonMarkdownPlanHash" : "__healthmdAppleV8StepsJsonPlanHash";
     auto hash = jsi::Function::createFromHostFunction(runtime, jsi::PropNameID::forAscii(runtime, hashName), 2,
         [weakSelf](jsi::Runtime &rt, const jsi::Value &, const jsi::Value *args, size_t count) -> jsi::Value {
       HMDRegistryFactory *strongSelf = weakSelf;
@@ -155,6 +169,10 @@ protected:
         result[2 * i] = alphabet[digest[i] >> 4];
         result[2 * i + 1] = alphabet[digest[i] & 15];
       }
+      if (strongSelf.recordPlanHash) {
+        NSString *sha256 = [[NSString alloc] initWithBytes:result.data() length:result.size() encoding:NSASCIIStringEncoding];
+        strongSelf.recordPlanHash(token, bytes, sha256);
+      }
       return jsi::String::createFromAscii(rt, result);
     });
     runtime.global().setProperty(runtime, hashName, std::move(hash));
@@ -166,13 +184,18 @@ protected:
     HMDRegistryFactory *strongSelf = weakSelf;
     if (!strongSelf) return jsi::Value::undefined();
     const bool rejected = count == 2 && appleV8Conformance && args[1].isNull();
-    if (count != 2 || !args[0].isString() || (!rejected && !args[1].isString())) {
+    const bool driverFailed = count == 2 && strongSelf.failedOperation && args[1].isUndefined();
+    if (count != 2 || !args[0].isString() || (!rejected && !driverFailed && !args[1].isString())) {
       if (strongSelf.failed) strongSelf.failed();
       return jsi::Value::undefined();
     }
     NSString *nativeToken = HMDFixedRuntimeToken(rt, args[0]);
     if (!nativeToken) {
       if (strongSelf.failed) strongSelf.failed();
+      return jsi::Value::undefined();
+    }
+    if (driverFailed) {
+      strongSelf.failedOperation(nativeToken);
       return jsi::Value::undefined();
     }
     if (rejected) {
@@ -212,6 +235,7 @@ protected:
 @interface HMDRegistryPending : NSObject
 @property(nonatomic, copy) NSString *token;
 @property(nonatomic) NSUInteger planHashes;
+@property(nonatomic, strong) NSMutableArray<NSDictionary<NSString *, id> *> *planHashWitnesses;
 @property(nonatomic, copy) HMDRegistryHostCompletion completion;
 @end
 @implementation HMDRegistryPending
@@ -222,6 +246,7 @@ protected:
   // Set only by the fixed, app-identity-checked conformance factory before publication.
   NSBundle *_appleV8ConformanceBundle;
   HMDConformanceOperation _operation;
+  HMDPlanHashWitnessObserver _planHashWitnessObserver;
   // State queue only. At most one pending request and one runtime generation.
   HMDRegistryPending *_pending;
   NSString *_runtimeEpoch;
@@ -271,11 +296,21 @@ protected:
   return [self newV8HostForOperation:HMDConformanceOperationAppleV8StepsJsonPlan];
 }
 
++ (instancetype _Nullable)newAppleV8StepsJsonMarkdownPlanConformanceHostWithHashWitnessObserver:
+    (HMDPlanHashWitnessObserver)observer
+{
+  if (!observer) return nil;
+  HMDTypeScriptRegistryHost *host = [self newV8HostForOperation:HMDConformanceOperationAppleV8StepsJsonMarkdownPlan];
+  if (host) host->_planHashWitnessObserver = [observer copy];
+  return host;
+}
+
 - (void)callOperationWithToken:(NSString *)token request:(NSString *)request
 {
   NSString *module = @"RegistryCallable";
   if (_operation == HMDConformanceOperationAppleV8DailyJson) module = @"AppleV8DailyJsonCallable";
   if (_operation == HMDConformanceOperationAppleV8StepsJsonPlan) module = @"AppleV8StepsJsonPlanCallable";
+  if (_operation == HMDConformanceOperationAppleV8StepsJsonMarkdownPlan) module = @"AppleV8StepsJsonMarkdownPlanCallable";
   [_host callFunctionOnJSModule:module method:@"execute" args:@[token, request]];
 }
 
@@ -310,6 +345,9 @@ protected:
     HMDRegistryPending *operation = [HMDRegistryPending new];
     operation.token = NSUUID.UUID.UUIDString;
     operation.completion = completion;
+    if (self->_planHashWitnessObserver) {
+      operation.planHashWitnesses = [NSMutableArray arrayWithCapacity:HMDPlanHashLimit(self->_operation)];
+    }
     self->_pending = operation;
     BOOL needsRuntime = self->_runtimeEpoch == nil;
     if (needsRuntime) self->_runtimeEpoch = NSUUID.UUID.UUIDString;
@@ -339,6 +377,9 @@ protected:
   NSString *resource = @"healthmd-registry.ios";
   if (_operation == HMDConformanceOperationAppleV8DailyJson) resource = @"healthmd-apple-v8-daily-json.ios";
   if (_operation == HMDConformanceOperationAppleV8StepsJsonPlan) resource = @"healthmd-apple-v8-steps-json-plan.ios";
+  if (_operation == HMDConformanceOperationAppleV8StepsJsonMarkdownPlan) {
+    resource = @"healthmd-apple-v8-steps-json-markdown-plan.ios";
+  }
   NSBundle *bundle = _appleV8ConformanceBundle ?: NSBundle.mainBundle;
   NSURL *bundleURL = [bundle URLForResource:resource withExtension:@"js"];
   if (!bundleURL.isFileURL) { [self enqueueFailureForEpoch:epoch]; return; }
@@ -387,8 +428,8 @@ protected:
   HMDRegistryFactory *factory = [[HMDRegistryFactory alloc] initWithDelegate:delegate];
   factory.packagedSource = source;
   factory.operation = _operation;
-  HMDConformanceOperation hostOperation = _operation;
-  if (hostOperation == HMDConformanceOperationAppleV8StepsJsonPlan) {
+  const NSUInteger hashLimit = HMDPlanHashLimit(_operation);
+  if (hashLimit != 0) {
     factory.claimPlanHash = ^BOOL(NSString *token) {
       HMDTypeScriptRegistryHost *strongSelf = weakSelf;
       if (!strongSelf) return NO;
@@ -397,12 +438,35 @@ protected:
         HMDRegistryPending *pending = strongSelf->_pending;
         if ([strongSelf->_runtimeEpoch isEqualToString:epoch]
             && [pending.token isEqualToString:token]
-            && pending.planHashes < HMDAppleV8PlanHashCount) {
+            && pending.planHashes < hashLimit) {
           pending.planHashes = pending.planHashes + 1;
           claimed = YES;
         }
       });
       return claimed;
+    };
+  }
+  if (_planHashWitnessObserver) {
+    factory.failedOperation = ^(NSString *token) {
+      HMDTypeScriptRegistryHost *strongSelf = weakSelf;
+      if (!strongSelf) return;
+      dispatch_async(strongSelf->_stateQueue, ^{
+        if ([strongSelf->_pending.token isEqualToString:token]) {
+          [strongSelf failEpoch:epoch code:@"host_unavailable"];
+        }
+      });
+    };
+    factory.recordPlanHash = ^(NSString *token, NSUInteger byteCount, NSString *sha256) {
+      HMDTypeScriptRegistryHost *strongSelf = weakSelf;
+      if (!strongSelf) return;
+      dispatch_async(strongSelf->_stateQueue, ^{
+        HMDRegistryPending *pending = strongSelf->_pending;
+        if ([strongSelf->_runtimeEpoch isEqualToString:epoch]
+            && [pending.token isEqualToString:token]
+            && pending.planHashWitnesses.count < pending.planHashes) {
+          [pending.planHashWitnesses addObject:@{@"byte_count": @(byteCount), @"sha256": sha256}];
+        }
+      });
     };
   }
   factory.deliver = ^(NSString *token, NSString *response) {
@@ -413,8 +477,10 @@ protected:
           || ![strongSelf->_pending.token isEqualToString:token]) return;
       HMDRegistryPending *operation = strongSelf->_pending;
       strongSelf->_pending = nil;
-      if (response && hostOperation == HMDConformanceOperationAppleV8StepsJsonPlan
-          && operation.planHashes != HMDAppleV8PlanHashCount) {
+      HMDPlanHashWitnessObserver observer = strongSelf->_planHashWitnessObserver;
+      if (observer) observer([operation.planHashWitnesses copy]);
+      if (response && hashLimit != 0
+          && (operation.planHashes != hashLimit || (observer && operation.planHashWitnesses.count != hashLimit))) {
         operation.completion(nil, HMDError(@"host_unavailable"));
       } else {
         operation.completion(response, response ? nil : HMDError(@"invalid_request"));
