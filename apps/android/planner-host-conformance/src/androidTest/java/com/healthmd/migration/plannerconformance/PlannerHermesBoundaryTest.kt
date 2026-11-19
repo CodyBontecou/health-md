@@ -413,6 +413,35 @@ class PlannerHermesBoundaryTest {
             verifyTransport = true, ownerTranscript = owner.getValue("owner_transcript").jsonArray)
     }
 
+    @Test fun qualifiedBuildObservesFreshGroupedDetailThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val corpus = readCorpus(context, "android-frozen-foreground-grouped-detail-host-frames-v1.json",
+            110932, "df99f75de089153dcf64f84e272a3142e6e763a450f3dfde5b1ceef72fd22465")
+        assertEquals("healthmd.synthetic_foreground_grouped_detail_frames", corpus.text("schema"))
+        assertEquals("1", corpus.text("schema_version"))
+        assertEquals("31221bbf92af72a7a97a9bf8139d66cabaf3201f", corpus.text("source_checkpoint"))
+        assertEquals("a7af6e5fd367776f99ae7d3e3b579babbc7c3fb60d9c97a1cb9c7ffe34f7966a", corpus.text("canonical_sha256"))
+        assertEquals("d0eb709926eb835fa801caf27ef87fe2aa3d79c166b458ee620dba4d8245dac3", corpus.text("marked_owner_sha256"))
+        assertEquals("9256d4b9a9b149003ab24ceeddb4413641b73b2688de222d74ab675c13aece94", corpus.text("unmarked_owner_sha256"))
+        val sample = findCase(corpus, "full-day-granular")
+        assertEquals("758afa588a91266c4f1730c07126483c5aef99aba16ae408c8ce436ee4e63684",
+            sha256(sample.text("capture_utf8").encodeToByteArray()))
+        val settings = frozenSettings(sample)
+        assertTrue(settings.includeMetadata && settings.groupByCategory && settings.includeGranularData)
+        assertEquals(ExportTarget.DEVICE_FOLDER, settings.exportTarget)
+        assertNull(settings.executionEnginePin)
+        assertFalse(settings.executionEngineAuthorityIsFrozen)
+        val planText = sample.text("artifact_plan_utf8")
+        assertEquals("e14da22ed10eda51ea03471d0651c43117f0e158658d987d8d7ed925c52022d5", sha256(planText.encodeToByteArray()))
+        val plan = Json.parseToJsonElement(planText).jsonObject
+        val items = plan.getValue("items").jsonArray.map { it.jsonObject }
+        assertEquals("12292", plan.text("total_byte_count"))
+        assertEquals(listOf("2739", "1022", "5176", "3355"), items.map { it.text("byte_count") })
+        assertEquals(listOf("health/2026-03-15.md", "health/2026-03-15-bases.md",
+            "health/2026-03-15.json", "health/2026-03-15.csv"), items.map { it.text("relative_path") })
+        verifyQualifiedCapture(context, sample, jsonOnly = false, freshCapture = true, verifyTransport = true)
+    }
+
     @Test fun qualifiedBuildObservesFreshUnlabeledHistoricalCapture() = runBlocking {
         val context = isolatedContext()
         val original = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
@@ -1075,6 +1104,8 @@ class PlannerHermesBoundaryTest {
         assertEquals(listOf(expectedCapture, expectedCapture), rustCaptures)
         assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
         if (verifyTransport) {
+            assertEquals(1, registryReads)
+            assertEquals(ExportEngineMode.shadow, withoutScope.mode)
             assertEquals(ExportEngineMode.shadow, insideScope.mode)
             val candidate = candidateRequests.single()
             assertSame(data, candidate.data)
@@ -1086,7 +1117,6 @@ class PlannerHermesBoundaryTest {
             } else {
                 assertTrue(candidate.usesVerifiedJournalFilename)
                 assertNull(candidate.suppliedPin)
-                assertEquals(1, registryReads)
                 assertTrue(transports.isEmpty())
                 ownerWires.single().assertComplete(sample)
             }
