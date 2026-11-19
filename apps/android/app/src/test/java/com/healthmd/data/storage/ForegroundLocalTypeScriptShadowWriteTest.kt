@@ -220,6 +220,24 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         }
     }
 
+    @Test fun foregroundMarkdownOnlyKeepsExactOwnedOverwriteWithoutObservation(): Unit = runBlocking {
+        val root = qualifiedFourFormatRoot()
+        val sample = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-only" }
+        assertEquals("28e19ad2595abefa5cf5d36a551f24d79303127048d3c7172913ff2a04b2d5e9",
+            sha256Hex(sample.text("artifact_plan_utf8").encodeToByteArray()))
+        val output = System.getenv("HEALTHMD_FOREGROUND_MARKDOWN_OWNER_TRIAL")?.let { trial ->
+            require(trial.matches(Regex("[a-z0-9][a-z0-9-]{0,31}")))
+            val runs = root.resolve(".pi/rn-migration/M2/android-v4-next-required/owner-stage/raw-runs")
+            Files.createDirectories(runs)
+            Files.createDirectory(runs.resolve(trial))
+        }
+        val core = HealthMdCoreService()
+        val baseline = fourFormatWriterCase(root, core, sample, FourFormatWriterMode.INCUMBENT, markdownOnly = true)
+        assertEquals(baseline, fourFormatWriterCase(root, core, sample, FourFormatWriterMode.REFUSED,
+            markdownOnly = true, nativeMarkdownCapture = output))
+        assertEquals(baseline, fourFormatWriterCase(root, core, sample, FourFormatWriterMode.UNMARKED, markdownOnly = true))
+    }
+
     @Test fun qualifiedForegroundMixedBodyKeepsExactOwnedOverwrites(): Unit = runBlocking {
         val root = qualifiedFourFormatRoot()
         val sample = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-body-bmi" }
@@ -875,27 +893,43 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         captureZone: ZoneId = ZoneId.of("UTC"),
         workoutCase: Boolean = false,
         mixedBody: Boolean = false,
+        markdownOnly: Boolean = false,
+        nativeMarkdownCapture: Path? = null,
     ): List<String> {
         require(emptyFollowingDay == null || following == null)
+        if (markdownOnly) {
+            require(following == null && emptyFollowingDay == null && transportCapture == null &&
+                !isoWeek && !workoutCase && !mixedBody && captureZone.id == "UTC")
+        }
+        require(nativeMarkdownCapture == null || markdownOnly)
         val data = sample.data()
         val dates = if (following != null) ExportOrchestrator.dateRange(data.date, following.data.date)
             else listOfNotNull(data.date, emptyFollowingDay)
-        val expected = sample.plan()
+        val donorPlan = sample.plan()
+        val expected = if (markdownOnly) {
+            val item = donorPlan.getValue("items").jsonArray.first().jsonObject
+            assertEquals("text/markdown; charset=utf-8", item.text("media_type"))
+            assertEquals(118, item.text("byte_count").toInt())
+            assertEquals("c73af937c466f2968fca8af6935105622839fdb6b640cbae18297024738ee031", item.text("sha256"))
+            JsonObject(donorPlan + mapOf("items" to JsonArray(listOf(item)), "total_byte_count" to item.getValue("byte_count")))
+        } else donorPlan
         val expectedPlans = listOfNotNull(expected, following?.plan)
         val items = expectedPlans.flatMap { plan -> plan.getValue("items").jsonArray.map { it.jsonObject } }
         val paths = items.map { it.text("relative_path") }
         val successfulDates = listOfNotNull(data.date, following?.data?.date)
         val outputDirectory = if (isoWeek) "health/2026/Week 11" else "health"
-        assertEquals(successfulDates.flatMap { day ->
+        val seededPaths = successfulDates.flatMap { day ->
             listOf("$outputDirectory/$day.md", "$outputDirectory/$day-bases.md",
                 "$outputDirectory/$day.json", "$outputDirectory/$day.csv")
-        }, paths)
+        }
+        assertEquals(if (markdownOnly) listOf(seededPaths.first()) else seededPaths, paths)
         val ids = listOfNotNull(sample.ids(), following?.ids).iterator()
         assertEquals(items.size, items.map { it.text("artifact_id") }.toSet().size)
         val capturedSettings = sample.settings()
         val categories = if (mixedBody) DataTypeSelection().deselectAll().copy(activity = true, body = true)
             else capturedSettings.dataTypes.copy(workouts = workoutCase)
         val settings = capturedSettings.copy(
+            exportFormats = if (markdownOnly) setOf(ExportFormat.MARKDOWN) else capturedSettings.exportFormats,
             dataTypes = categories,
             executionSleepCaptureContext = null,
             executionSleepCaptureAuthorityIsFrozen = false,
@@ -906,6 +940,14 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         assertEquals(WriteMode.OVERWRITE, settings.writeMode)
         assertFalse(settings.executionEngineAuthorityIsFrozen)
         assertNull(settings.executionEnginePin)
+        if (markdownOnly) {
+            assertEquals(setOf(ExportFormat.MARKDOWN), settings.selectedExportFormats)
+            assertTrue(settings.includeMetadata)
+            assertTrue(settings.groupByCategory)
+            assertEquals(FormatCustomization(), settings.formatCustomization)
+            assertFalse(settings.dailyNoteInjection.enabled)
+            assertFalse(settings.individualTracking.globalEnabled)
+        }
 
         val controller = ForegroundOwnedDocumentsProvider.create(
             fourFormats = true,
@@ -917,8 +959,8 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         try {
             val provider = controller.get()
             val beforeIds = provider.outputIdsByPath()
-            assertEquals(paths.toSet(), beforeIds.keys)
-            assertEquals(paths.size, beforeIds.values.toSet().size)
+            assertEquals(seededPaths.toSet(), beforeIds.keys)
+            assertEquals(seededPaths.size, beforeIds.values.toSet().size)
             val beforeBytes = provider.outputBytesByPath()
             for (item in items) {
                 val seed = beforeBytes.getValue(item.text("relative_path"))
@@ -963,7 +1005,16 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             val preferences = mockk<SettingsRepository>()
             coEvery { preferences.getExportFolderUri() } returns ForegroundOwnedDocumentsProvider.TREE_URI
             val nativeBuilder = TypeScriptDailyShadowTestSupport.nativePlanner()
-            val rustBuilder = HealthMdRustDailyAggregatePlanner(coreService = core,
+            val nativeRenderInputs = mutableListOf<ExportRenderInput>()
+            val rustEngine = RustExportEngine(core)
+            val recordingRustEngine = if (nativeMarkdownCapture == null) rustEngine else
+                io.mockk.spyk(rustEngine).also { engine ->
+                    every { engine.render(any<ExportRenderInput>(), any(), any()) } answers {
+                        nativeRenderInputs += firstArg<ExportRenderInput>()
+                        callOriginal()
+                    }
+                }
+            val rustBuilder = HealthMdRustDailyAggregatePlanner(coreService = core, rustEngine = recordingRustEngine,
                 zoneIdProvider = { captureZone })
             val candidate = NativeTypeScriptDailyShadowPlanner(
                 TypeScriptDailyShadowRegistryProvider { request ->
@@ -1043,13 +1094,21 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             assertEquals(expectedPlans.size, nativePlans.size)
             assertEquals(expectedPlans.size, rustPlans.size)
             for (index in expectedPlans.indices) {
-                TypeScriptDailyShadowTestSupport.assertPlan(expectedPlans[index], nativePlans[index])
-                TypeScriptDailyShadowTestSupport.assertPlan(expectedPlans[index], rustPlans[index])
+                val count = if (markdownOnly) 1 else 4
+                TypeScriptDailyShadowTestSupport.assertPlan(expectedPlans[index], nativePlans[index], count)
+                TypeScriptDailyShadowTestSupport.assertPlan(expectedPlans[index], rustPlans[index], count)
                 assertTrue(ExportArtifactPlanComparator().compare(nativePlans[index], rustPlans[index]).matches)
             }
 
             val afterBytes = provider.outputBytesByPath()
             assertEquals(beforeIds, provider.outputIdsByPath())
+            if (markdownOnly) {
+                assertEquals(beforeBytes.keys, afterBytes.keys)
+                for (path in seededPaths.drop(1)) {
+                    assertArrayEquals(ForegroundOwnedDocumentsProvider.OLD_TARGET, beforeBytes.getValue(path))
+                    assertArrayEquals(beforeBytes.getValue(path), afterBytes.getValue(path))
+                }
+            }
             assertEquals(orderedOutputIds, provider.outputDocumentIds)
             assertEquals(List(paths.size) { "wt" }, provider.outputModes)
             for (item in items) {
@@ -1121,6 +1180,31 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             if (transportCapture != null) {
                 writeTwoDayHostFrames(root, transportCapture, candidateRequests, hosts,
                     requireNotNull(registrySnapshots), nativePlans)
+            }
+            if (nativeMarkdownCapture != null) {
+                val input = nativeRenderInputs.single()
+                assertEquals(sample.ids().requestId, input.requestId)
+                assertEquals(sample.ids().sessionId, input.sessionId)
+                val render = TypeScriptDailyShadowTestSupport.strictUtf8(input.configurationBytes())
+                val exported = buildJsonObject {
+                    put("capture_utf8", sample.text("capture_utf8"))
+                    put("source_settings_utf8", sample.text("settings_utf8"))
+                    put("owner_settings_utf8", Json.encodeToString(ExportSettings.serializer(), settings))
+                    put("native_kotlin_plan_utf8", oraclePlanJson(nativePlans.single()).toString())
+                    put("native_rust_plan_utf8", oraclePlanJson(rustPlans.single()).toString())
+                    put("render_configuration_utf8", render)
+                    put("semantic_result_utf8", TypeScriptDailyShadowTestSupport.strictUtf8(input.semanticResultBytes()))
+                    put("render_batches_utf8", JsonArray(input.renderBatches().map {
+                        JsonPrimitive(TypeScriptDailyShadowTestSupport.strictUtf8(it))
+                    }))
+                    put("selected_document_id", orderedOutputIds.single())
+                    put("output_mode", provider.outputModes.single())
+                    put("provider_events", JsonArray(provider.events.map(::JsonPrimitive)))
+                    put("unchanged_paths", JsonArray(seededPaths.drop(1).map(::JsonPrimitive)))
+                }
+                Files.write(nativeMarkdownCapture.resolve("native-markdown-owner.json"),
+                    exported.toString().encodeToByteArray(), CREATE_NEW)
+                Files.write(nativeMarkdownCapture.resolve("written-markdown.bin"), afterBytes.getValue(paths.single()), CREATE_NEW)
             }
             return provider.events.toList()
         } finally {
