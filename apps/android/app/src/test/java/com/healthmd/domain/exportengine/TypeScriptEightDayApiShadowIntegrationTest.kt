@@ -13,7 +13,7 @@ import kotlinx.serialization.json.*
 import org.junit.Assert.*
 import org.junit.Test
 
-/** Standalone lower candidate. The app's foreground guards still refuse eight owner days. */
+/** Standalone lower candidate and its typed artifact readout. */
 class TypeScriptEightDayApiShadowIntegrationTest {
     @Test fun ownEightDaySemanticAndTenArtifactsMatchNativeDefaultSplit() = runTest {
         val fixture = EightDayFixture.load()
@@ -21,8 +21,13 @@ class TypeScriptEightDayApiShadowIntegrationTest {
         val request = fixture.request()
         assertTrue(request.settings.executionSleepCaptureAuthorityIsFrozen)
         assertNull(request.suppliedPin)
-        assertFalse(QualifiedForegroundApiTypeScriptShadow.admitsRequestedDates(request.requestedDates, request.settings))
-        assertFalse(QualifiedForegroundApiTypeScriptShadow.admits(request))
+        assertFalse(QualifiedForegroundApiTypeScriptShadow.admitsRequestedDates(request.requestedDates))
+        assertFalse(QualifiedForegroundApiTypeScriptShadow.admitsRequestedDates(
+            request.requestedDates, request.settings.copy(dataTypes = DataTypeSelection()),
+        ))
+        assertFalse(QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild(
+            debug = false, buildType = "debug", configuredApiFrozenV4 = "shadow",
+        ))
         val delegate = TypeScriptDailyShadowProcessHost()
         val trace = EightDayReadout(delegate)
         var registryReads = 0

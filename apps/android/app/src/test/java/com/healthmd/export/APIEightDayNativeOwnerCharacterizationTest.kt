@@ -56,6 +56,26 @@ class APIEightDayNativeOwnerCharacterizationTest {
             System.getenv("HEALTHMD_CHARACTERIZE_MANUAL_API_EIGHT_DAY_NATIVE") == "1")
         val output = Path.of(requireNotNull(System.getenv("HEALTHMD_MANUAL_API_EIGHT_DAY_NATIVE_OUTPUT")))
         require(Files.isDirectory(output) && Files.list(output).use { !it.findAny().isPresent })
+        runOwner(output, observed = false, reversedCaller = false)
+    }
+
+    @Test fun orderedEightDayOwnerComparesNodeBeforeBothNativeUploads(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic eight-day owner observation only",
+            System.getenv("HEALTHMD_CHARACTERIZE_MANUAL_API_EIGHT_DAY_SHADOW") == "1")
+        val parent = Path.of(requireNotNull(System.getenv("HEALTHMD_MANUAL_API_EIGHT_DAY_SHADOW_OUTPUT")))
+        require(Files.isDirectory(parent))
+        runOwner(Files.createDirectory(parent.resolve("ordered")), observed = true, reversedCaller = false)
+    }
+
+    @Test fun reversedEightDayCallerKeepsBothNativeBodiesWithoutStartingNode(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic eight-day owner observation only",
+            System.getenv("HEALTHMD_CHARACTERIZE_MANUAL_API_EIGHT_DAY_SHADOW") == "1")
+        val parent = Path.of(requireNotNull(System.getenv("HEALTHMD_MANUAL_API_EIGHT_DAY_SHADOW_OUTPUT")))
+        require(Files.isDirectory(parent))
+        runOwner(Files.createDirectory(parent.resolve("reversed")), observed = true, reversedCaller = true)
+    }
+
+    private suspend fun runOwner(output: Path, observed: Boolean, reversedCaller: Boolean) {
         val library = Path.of(requireNotNull(System.getenv("HEALTHMD_HOST_CORE_LIBRARY")))
         require(Files.isRegularFile(library))
         val property = "uniffi.component.healthmd_core_uniffi.libraryOverride"
@@ -64,6 +84,8 @@ class APIEightDayNativeOwnerCharacterizationTest {
         val zone = ZoneId.of("UTC")
         val first = LocalDate.of(2026, 7, 27)
         val dates = (0L until 8L).map(first::plusDays)
+        val callerDates = if (reversedCaller) dates.reversed() else dates
+        val shouldObserve = observed && !reversedCaller
         val steps = dates.mapIndexed { index, day -> day to (index + 1) * 11L }.toMap()
         val exportedAt = Instant.parse("2026-08-04T12:00:00Z")
         val ids = APIExportIds("migration-api-eight-day-request", "migration-api-eight-day-session")
@@ -88,6 +110,19 @@ class APIEightDayNativeOwnerCharacterizationTest {
         var zoneReads = 0
         var idReads = 0
         var candidateCreations = 0
+        var registryReads = 0
+        var candidateCalls = 0
+        var hostCreations = 0
+        var candidatePlan: ExportArtifactPlan? = null
+        var host: TypeScriptDailyShadowProcessHost? = null
+        var traceOrdinal = 0
+        val acceptedFrames = mutableListOf<JsonObject>()
+        val fixtureBytes = Files.readAllBytes(TypeScriptDailyShadowTestSupport.root().resolve(
+            "packages/healthmd-typescript/tests/fixtures/android-frozen-manual-api-eight-day-native-capture-v1.json"))
+        assertEquals(46371, fixtureBytes.size)
+        assertEquals("f0f2dea27360dce566ecdd2fe90e0f67579deafec922a39eaf6eb6d6f080f6c2", sha256Hex(fixtureBytes))
+        val fixture = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(fixtureBytes)).jsonObject.getValue("case").jsonObject
+        fun fixtureText(name: String) = fixture.getValue(name).jsonPrimitive.content
         var semanticBatches = 0
         var result: ExportResult? = null
         fun bytes(name: String, content: ByteArray) { Files.write(output.resolve(name), content, CREATE_NEW) }
@@ -97,12 +132,17 @@ class APIEightDayNativeOwnerCharacterizationTest {
             put("configuration_reads", configurationReads); put("provider_reads", providerReads)
             put("attribution_reads", attributionReads); put("clock_reads", clockReads); put("zone_reads", zoneReads)
             put("id_reads", idReads); put("candidate_creations", candidateCreations); put("candidate_evidence", evidence.size)
+            put("candidate_calls", candidateCalls); put("registry_reads", registryReads); put("host_creations", hostCreations)
+            put("observer_enabled", observed); put("original_caller_reversed", reversedCaller)
+            put("observed_packet_count", acceptedFrames.size)
+            put("host_close_calls", host?.closeCalls ?: 0); put("host_cancel_calls", host?.cancelCalls ?: 0)
             put("request_count", requests.size); put("upload_count", payloads.size); put("semantic_batch_count", semanticBatches)
             put("result_success_count", result?.successCount); put("result_total_count", result?.totalCount)
             put("result_failure_count", result?.failedDateDetails?.size); put("cancelled", result?.wasCancelled)
         })
         json("source-inputs.json", buildJsonObject {
             put("sdk_dates", dateArray(dates)); put("step_counts", JsonArray(steps.values.map(::JsonPrimitive)))
+            if (observed) put("original_requested_dates", dateArray(callerDates))
             put("clock_zone", zone.id); put("exported_at", exportedAt.toString())
             put("request_id", ids.requestId); put("session_id", ids.sessionId)
             put("max_days_per_batch", FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_DAYS)
@@ -115,7 +155,7 @@ class APIEightDayNativeOwnerCharacterizationTest {
             val policy = ProfileScopedAPIExportEnginePolicyResolver()
             assertEquals(ExportEngineMode.shadow, policy.resolve().mode)
             assertTrue(QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild())
-            assertFalse(QualifiedForegroundApiTypeScriptShadow.admitsRequestedDates(dates, settings))
+            assertEquals(!reversedCaller, QualifiedForegroundApiTypeScriptShadow.admitsRequestedDates(callerDates, settings))
             val settingsStore = mockk<SettingsRepository>()
             coEvery { settingsStore.getSelectedHealthProviderId() } coAnswers { providerReads++; "health_connect" }
             coEvery { settingsStore.getSleepDayAttribution() } coAnswers { attributionReads++; SleepDayAttribution.NIGHT_BEGINS }
@@ -217,14 +257,72 @@ class APIEightDayNativeOwnerCharacterizationTest {
                     assertNotNull(fullRustPlan)
                     assertArrayEquals(checkNotNull(nativePlan).items[index].content, body)
                     assertArrayEquals(checkNotNull(filteredRustPlan).items[index].content, body)
-                    assertEquals(0, candidateCreations)
+                    if (shouldObserve) {
+                        assertEquals(List(4) { 1 }, listOf(candidateCreations, candidateCalls, registryReads, hostCreations))
+                        assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
+                        assertEquals(checkNotNull(nativePlan), checkNotNull(candidatePlan))
+                        assertEquals(1, checkNotNull(host).closeCalls); assertEquals(0, checkNotNull(host).cancelCalls)
+                        assertFalse(checkNotNull(host).isProcessAlive)
+                        assertTrue(acceptedFrames.isNotEmpty())
+                    } else {
+                        assertEquals(List(4) { 0 }, listOf(candidateCreations, candidateCalls, registryReads, hostCreations))
+                        assertTrue(evidence.isEmpty()); assertTrue(acceptedFrames.isEmpty()); assertNull(host)
+                    }
                     return APIExportUploadResult(202)
                 }
             }
-            val observer = checkNotNull(QualifiedForegroundApiTypeScriptShadow.observer(
-                enabled = true, candidate = { candidateCreations++; error("Eight-date owner cannot construct a candidate") },
+            val observer = QualifiedForegroundApiTypeScriptShadow.observer(
+                enabled = observed,
+                candidate = {
+                    candidateCreations++
+                    assertTrue(shouldObserve)
+                    assertTrue(payloads.isEmpty())
+                    val planner = NativeTypeScriptApiShadowPlanner(
+                        registryProvider = { request ->
+                            registryReads++
+                            assertTrue(payloads.isEmpty())
+                            core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
+                        },
+                        hostFactory = {
+                            hostCreations++
+                            assertTrue(payloads.isEmpty())
+                            val process = TypeScriptDailyShadowProcessHost().also { host = it }
+                            object : TypeScriptDailyShadowHostClient {
+                                override fun execute(controlJSON: String, chunkBase64: String): String {
+                                    val index = traceOrdinal++
+                                    val tag = ordinal(index)
+                                    bytes("host-control-$tag.json", controlJSON.encodeToByteArray())
+                                    bytes("host-chunk-$tag.txt", chunkBase64.encodeToByteArray())
+                                    val response = process.execute(controlJSON, chunkBase64)
+                                    bytes("host-response-$tag.json", response.encodeToByteArray())
+                                    acceptedFrames += buildJsonObject {
+                                        put("ordinal", index); put("control_utf8", controlJSON)
+                                        put("chunk_base64", chunkBase64); put("response_utf8", response)
+                                        put("control_sha256", sha256Hex(controlJSON.encodeToByteArray()))
+                                        put("chunk_sha256", sha256Hex(chunkBase64.encodeToByteArray()))
+                                        put("response_sha256", sha256Hex(response.encodeToByteArray()))
+                                    }
+                                    json("host-observed-frame-$tag.json", acceptedFrames.last())
+                                    return response
+                                }
+                                override fun cancel() = process.cancel()
+                                override fun close() = process.close()
+                            }
+                        },
+                    )
+                    APITypeScriptCandidatePlanner { request ->
+                        candidateCalls++
+                        assertTrue(payloads.isEmpty())
+                        assertEquals(dates, request.requestedDates)
+                        assertEquals(requests.first().records, request.records)
+                        assertTrue(request.failedDateDetails.isEmpty()); assertNull(request.suppliedPin)
+                        assertEquals("android-frozen-v4", request.captureContext?.exportProfileID)
+                        assertEquals(checkNotNull(nativePlan), checkNotNull(filteredRustPlan))
+                        planner.plan(request).also { candidatePlan = it }
+                    }
+                },
                 evidence = TypeScriptApiShadowEvidenceSink(evidence::add),
-            ))
+            )
             val runner = APIEndpointExportRunner(
                 captureSource = apiExportCaptureSource(health), envelopeBuilder = envelope, uploader = uploader,
                 credentialStore = credentials, policyResolver = policy,
@@ -256,7 +354,7 @@ class APIEightDayNativeOwnerCharacterizationTest {
                 foregroundTypeScriptShadowObserver = observer,
             )
             result = withInteractiveRouteConsent {
-                runner.exportForegroundDates(dates, settings) { current, total, day -> progress += Triple(current, total, day) }
+                runner.exportForegroundDates(callerDates, settings) { current, total, day -> progress += Triple(current, total, day) }
             }
             observe()
             assertEquals(dates, sdkDates)
@@ -278,8 +376,57 @@ class APIEightDayNativeOwnerCharacterizationTest {
             assertEquals(selected, retained)
             assertTrue(ExportArtifactPlanComparator().compare(selected, retained).matches)
             assertTrue((diagnostics.single() as ShadowComparisonDiagnostic).comparison.matches)
-            assertEquals(0, candidateCreations)
-            assertTrue(evidence.isEmpty())
+            assertEquals(Json.parseToJsonElement(fixtureText("native_api_plan_utf8")), planJson(selected))
+            assertEquals(Json.parseToJsonElement(fixtureText("artifact_plan_utf8")), planJson(checkNotNull(fullRustPlan)))
+            if (shouldObserve) {
+                val actualHost = checkNotNull(host)
+                assertEquals(List(4) { 1 }, listOf(candidateCreations, candidateCalls, registryReads, hostCreations))
+                assertEquals(selected, checkNotNull(candidatePlan))
+                assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
+                val expectedUploads = listOf("semantic_configuration" to fixtureText("semantic_configuration_utf8")) +
+                    fixture.getValue("semantic_batches_utf8").jsonArray.map { "semantic_batch" to it.jsonPrimitive.content } +
+                    listOf("render_configuration" to fixtureText("render_configuration_utf8")) +
+                    fixture.getValue("render_batches_utf8").jsonArray.map { "render_batch" to it.jsonPrimitive.content }
+                assertEquals(8, fixture.getValue("semantic_batches_utf8").jsonArray.size)
+                assertEquals(1, fixture.getValue("render_batches_utf8").jsonArray.size)
+                assertEquals(expectedUploads.size, actualHost.uploads.size)
+                expectedUploads.zip(actualHost.uploads).forEach { (expected, actual) ->
+                    assertEquals(expected.first, actual.first)
+                    assertArrayEquals(expected.second.encodeToByteArray(), actual.second)
+                    assertFalse(TypeScriptDailyShadowTestSupport.strictUtf8(actual.second).contains(endpoint))
+                }
+                val semantic = ByteArray(fixtureText("semantic_result_utf8").encodeToByteArray().size)
+                var nextOffset = 0
+                actualHost.semanticReads.forEach { (offset, content) ->
+                    assertEquals(nextOffset, offset)
+                    content.copyInto(semantic, offset)
+                    nextOffset += content.size
+                }
+                assertEquals(semantic.size, nextOffset)
+                assertArrayEquals(fixtureText("semantic_result_utf8").encodeToByteArray(), semantic)
+                assertEquals("5398800d509e6e6e4b683293da0f8ceb4afd903ff16287d4d7fccaaee4249372", sha256Hex(semantic))
+                assertEquals(1, actualHost.closeCalls); assertEquals(0, actualHost.cancelCalls)
+                assertEquals(0L, actualHost.diagnosticBytes); assertFalse(actualHost.isProcessAlive)
+                assertEquals(traceOrdinal, acceptedFrames.size)
+                assertTrue(acceptedFrames.isNotEmpty())
+                acceptedFrames.forEachIndexed { index, frame ->
+                    assertEquals(index, frame.getValue("ordinal").jsonPrimitive.int)
+                    assertTrue(Json.parseToJsonElement(frame.getValue("response_utf8").jsonPrimitive.content)
+                        .jsonObject.getValue("ok").jsonPrimitive.boolean)
+                }
+                val controls = acceptedFrames.map { Json.parseToJsonElement(it.getValue("control_utf8").jsonPrimitive.content).jsonObject }
+                assertEquals("open", controls.first().getValue("op").jsonPrimitive.content)
+                assertEquals("disposeSession", controls.last().getValue("op").jsonPrimitive.content)
+                assertEquals(1, controls.count { it.getValue("op").jsonPrimitive.content == "finishPlan" })
+                assertEquals(10, controls.count { it.getValue("op").jsonPrimitive.content == "artifactDescriptor" })
+                json("accepted-host-trace.json", buildJsonObject {
+                    put("observed_packet_count", acceptedFrames.size)
+                    put("frames", JsonArray(acceptedFrames))
+                })
+            } else {
+                assertEquals(List(4) { 0 }, listOf(candidateCreations, candidateCalls, registryReads, hostCreations))
+                assertTrue(evidence.isEmpty()); assertTrue(acceptedFrames.isEmpty()); assertNull(host)
+            }
             val batchDates = listOf(dates.take(7), dates.takeLast(1))
             assertEquals(2, selected.items.size)
             assertEquals(2, payloads.size)
@@ -289,6 +436,7 @@ class APIEightDayNativeOwnerCharacterizationTest {
                 assertEquals(ExportArtifactWriteMode.api_post, item.writeMode)
                 assertEquals("application/json", item.mediaType)
                 assertArrayEquals(item.content, payloads[index])
+                assertArrayEquals(fixture.getValue("native_api_bodies_utf8").jsonArray[index].jsonPrimitive.content.encodeToByteArray(), payloads[index])
                 val body = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(payloads[index])).jsonObject
                 assertEquals(ownerDates.size, body.getValue("record_count").jsonPrimitive.int)
                 val range = body.getValue("date_range").jsonObject
