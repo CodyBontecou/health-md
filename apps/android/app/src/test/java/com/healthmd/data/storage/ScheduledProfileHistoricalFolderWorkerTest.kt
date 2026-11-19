@@ -136,6 +136,450 @@ class ScheduledProfileHistoricalFolderWorkerTest {
         exercise(ComparisonCase.EXISTING_CAPTURE, singletonNativeDonors().single { it.label == "march16" })
     }
 
+    /** One genuine two-day occurrence; never two singleton operations renamed as a range. */
+    @Test
+    fun freshTwoDayLookbackKeepsOneNativeJournalAndResumesOnlySecondDay(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic two-day current-pin Worker characterization",
+            System.getenv("HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_CATCHUP") == "1")
+        val outputParent = Path.of(requireNotNull(System.getenv("HEALTHMD_SCHEDULED_TWO_DAY_OUTPUT")))
+        require(Files.isDirectory(outputParent))
+        val output = Files.createDirectory(outputParent.resolve("native-two-day"))
+        val library = Path.of(requireNotNull(System.getenv("HEALTHMD_HOST_CORE_LIBRARY")))
+        require(Files.isRegularFile(library))
+        assertEquals("shadow", BuildConfig.EXPORT_ENGINE_ANDROID_FROZEN_V4)
+        val property = "uniffi.component.healthmd_core_uniffi.libraryOverride"
+        val oldLibrary = System.getProperty(property)
+        val oldZone = TimeZone.getDefault()
+        var scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val state = temporary.newFolder("two-day-catchup")
+        val preferenceFile = state.resolve("schedule.preferences_pb")
+        fun openPreferences() = PreferenceDataStoreFactory.create(scope = scope) { preferenceFile }
+        val json = Json { encodeDefaults = true; explicitNulls = true }
+        fun save(name: String, bytes: ByteArray) { Files.write(output.resolve(name), bytes, CREATE_NEW) }
+        val failures = mutableListOf<Throwable>()
+        fun <T> checked(block: () -> T): T = try { block() } catch (error: Throwable) {
+            failures += error
+            throw error
+        }
+        ScheduledExportCancellationCoordinator.resetForTests()
+        try {
+            System.setProperty(property, library.toString())
+            TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+            val donors = singletonNativeDonors()
+            val dates = donors.map { it.data.date }
+            assertEquals(listOf(java.time.LocalDate.of(2026, 3, 15), java.time.LocalDate.of(2026, 3, 16)), dates)
+            val byDate = donors.associateBy { it.data.date }
+            val zone = ZoneId.of("UTC")
+            val fire = Instant.parse("2026-03-17T08:00:00Z").toEpochMilli()
+            val sourceSettings = donors.first().settings.copy(
+                dataTypes = DataTypeSelection().deselectAll().copy(activity = true),
+                executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
+            var liveSettings = sourceSettings
+            var folder = LIVE_FOLDER
+            var attribution = SleepDayAttribution.NIGHT_BEGINS
+            val settings = mockk<SettingsRepository>()
+            coEvery { settings.getExportSettings() } coAnswers { liveSettings }
+            coEvery { settings.getExportFolderUri() } coAnswers { folder }
+            coEvery { settings.saveExportFolderUri(any()) } coAnswers { folder = firstArg() }
+            coEvery { settings.getSleepDayAttribution() } coAnswers { attribution }
+            coEvery { settings.getSelectedHealthProviderId() } returns "health_connect"
+            val snapshotFactory = ScheduledProfileSnapshotFactory(ExportEnginePinPlanner(), settings)
+            val snapshotJson = snapshotFactory.captureFromCurrent(sourceSettings, ExportTarget.DEVICE_FOLDER)
+            val snapshot = AndroidExportSettingsSnapshotCodec.decodeScheduled(snapshotJson)
+            val pin = requireNotNull(snapshot.enginePin)
+            assertEquals(snapshotJson, AndroidExportSettingsSnapshotCodec.encodeCanonical(snapshot))
+            assertEquals(AndroidCaptureContext(zone, SleepDayAttribution.NIGHT_BEGINS), snapshot.sleepCaptureContext)
+            save("settings-snapshot.json", snapshotJson.encodeToByteArray())
+            save("native-engine-pin.json", ExportEnginePinCodec.encodeCanonical(pin).encodeToByteArray())
+            save("source-donors.json", JsonArray(donors.map { donor -> buildJsonObject {
+                put("label", donor.label); put("capture_utf8", donor.captureUtf8)
+                put("native_expected_plan_utf8", donor.plan.toString())
+            } }).toString().encodeToByteArray())
+            val preferences = openPreferences()
+            val profiles = ExportProfileRepository(preferences, context)
+            val saved = profiles.add("Synthetic two-day scheduled steps", snapshotJson, ExportTarget.DEVICE_FOLDER,
+                folderUri = PROFILE_FOLDER, folderDisplayName = "Synthetic schedule folder")
+            val entries = ScheduledProfileEntryStore(preferences, context)
+            val entry = ScheduledProfileEntry(profileId = saved.id, isEnabled = true,
+                anchorEpochDay = dates.last().plusDays(1).toEpochDay(), zoneId = zone.id,
+                cadenceUnit = ScheduledProfileCadenceUnit.MONTH, cadenceValue = 365, lookbackDays = 2)
+            val due = requireNotNull(ScheduledProfileOccurrenceMath.dueOccurrence(entry, System.currentTimeMillis()))
+            assertEquals(fire, due.fireAtMillis); assertEquals(dates, due.exportDates); assertNull(due.pendingExport)
+            assertNull(due.refreshSlotMillis)
+            assertTrue(entries.upsert(entry))
+            val operationId = "profile-folder-${saved.id}-$fire"
+            val directory = state.resolve("journal").also { check(it.mkdir()) }
+            val store = ScheduledFolderExportJournalStore(directory)
+            assertEquals(ScheduledFolderJournalLoad.Missing, store.load(operationId))
+            val csvPath = "health/${dates.last()}.csv"
+            // Reuse the exact existing destination custody seam, not a second provider implementation.
+            val destination = ScheduledFolderExportDurabilityTest.InMemoryDurableDestination(failFirstWriteFor = csvPath)
+            val expected = donors.flatMap { donor -> donor.plan.getValue("items").jsonArray.map { value ->
+                val item = value.jsonObject
+                item.getValue("relative_path").jsonPrimitive.content to
+                    Base64.getDecoder().decode(item.getValue("content_base64").jsonPrimitive.content)
+            } }
+            assertEquals(8, expected.size)
+            var capturing: ScheduledFolderExportJournal? = null
+            val sdkDates = mutableListOf<java.time.LocalDate>()
+            val permissions = mockk<PermissionController>()
+            coEvery { permissions.getGrantedPermissions() } returns
+                setOf(HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND)
+            val features = mockk<HealthConnectFeatures>()
+            every { features.getFeatureStatus(any()) } answers {
+                if (firstArg<Int>() == HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_IN_BACKGROUND)
+                    HealthConnectFeatures.FEATURE_STATUS_AVAILABLE else HealthConnectFeatures.FEATURE_STATUS_UNAVAILABLE
+            }
+            val client = mockk<HealthConnectClient>()
+            every { client.permissionController } returns permissions
+            every { client.features } returns features
+            coEvery { client.aggregate(any()) } coAnswers {
+                checked {
+                    val request = firstArg<AggregateRequest>()
+                    assertEquals(setOf(StepsRecord.COUNT_TOTAL), requestField(request, "metrics"))
+                    val range = requestField(request, "timeRangeFilter") as TimeRangeFilter
+                    val date = requireNotNull(range.startTime).atZone(zone).toLocalDate()
+                    val donor = requireNotNull(byDate[date])
+                    assertEquals(date.atStartOfDay(zone).toInstant(), range.startTime)
+                    assertEquals(date.plusDays(1).atStartOfDay(zone).toInstant(), range.endTime)
+                    assertFalse(date in sdkDates); sdkDates += date
+                    val header = runBlocking { journal(store, operationId) }
+                    assertEquals(ScheduledFolderJournalPhase.CAPTURING, header.phase)
+                    assertEquals(dates.map { it.toString() }, header.ownerDates)
+                    assertEquals(ExportEnginePinCodec.encodeCanonical(pin), header.enginePinJson)
+                    assertEquals(sha256Hex(snapshotJson.encodeToByteArray()), header.settingsSnapshotSha256)
+                    assertEquals(PROFILE_FOLDER, header.folderUri)
+                    assertTrue(header.days.isEmpty() && header.captureFailures.isEmpty()); assertNull(header.planSha256)
+                    assertEquals(0, destination.totalSuccessfulWrites()); assertTrue(destination.events.isEmpty())
+                    if (capturing == null) {
+                        capturing = header
+                        save("capturing-before-sdk.json", json.encodeToString(ScheduledFolderExportJournal.serializer(), header).encodeToByteArray())
+                    } else assertEquals(capturing, header)
+                    save("sdk-${sdkDates.size - 1}.json", buildJsonObject {
+                        put("owner_date", date.toString()); put("start", range.startTime.toString())
+                        put("end", range.endTime.toString()); put("steps", requireNotNull(donor.data.activity.steps))
+                    }.toString().encodeToByteArray())
+                    mockk<AggregationResult>().also { result ->
+                        every { result[StepsRecord.COUNT_TOTAL] } returns requireNotNull(donor.data.activity.steps).toLong()
+                    }
+                }
+            }
+            coEvery { client.aggregateGroupByPeriod(any<AggregateGroupByPeriodRequest>()) } returns emptyList()
+            coEvery { client.readRecords(any<ReadRecordsRequest<ExerciseSessionRecord>>()) } returns ReadRecordsResponse(emptyList(), null)
+            val sdkContext = mockk<Context>()
+            val userManager = mockk<UserManager>()
+            every { sdkContext.getSystemService(Context.USER_SERVICE) } returns userManager
+            every { userManager.isUserUnlocked } returns true
+            var rangeCalls = 0
+            // Capture operations derive a new repository. The actual Health Connect adapter is
+            // retained by that scoped registry, so record its delegated range instead.
+            val provider = io.mockk.spyk(HealthConnectDataProvider(HealthConnectManager(sdkContext, client)))
+            val health = HealthRepositoryImpl(HealthProviderRegistry(provider), settings)
+            coEvery { provider.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+                checked {
+                    rangeCalls++
+                    val supplied = firstArg<List<java.time.LocalDate>>()
+                    save("actual-range-$rangeCalls.json", JsonArray(supplied.map { JsonPrimitive(it.toString()) }).toString().encodeToByteArray())
+                    assertEquals(dates, supplied)
+                }
+                callOriginal()
+            }
+            val semanticConfigurations = mutableListOf<ByteArray>()
+            val semanticBatches = mutableListOf<ByteArray>()
+            val renderInputs = mutableListOf<ExportRenderInput>()
+            val actualCore = io.mockk.spyk(HealthMdCoreService())
+            every { actualCore.createSemanticSession(any()) } answers {
+                val index = semanticConfigurations.size
+                val bytes = firstArg<ByteArray>().copyOf(); semanticConfigurations += bytes
+                save("semantic-configuration-$index.json", bytes)
+                val session: com.healthmd.core.HealthMdCoreSemanticSession = callOriginal()
+                io.mockk.spyk(session).also { spy -> every { spy.processBatch(any()) } answers {
+                    val batch = firstArg<ByteArray>().copyOf(); val batchIndex = semanticBatches.size
+                    semanticBatches += batch; save("semantic-batch-$batchIndex.json", batch)
+                    val result: ByteArray = callOriginal()
+                    save("semantic-result-$batchIndex.json", result)
+                    result
+                } }
+            }
+            val profile = AndroidExportProfile.android_frozen_v4
+            val registry = actualCore.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+            assertEquals(pin, ExportEnginePin.create(ExportEngineMode.shadow, profile, zone.id, actualCore.checkReadiness(), registry))
+            val engine = io.mockk.spyk(RustExportEngine(actualCore))
+            every { engine.render(any<ExportRenderInput>(), any(), any()) } answers {
+                val input = firstArg<ExportRenderInput>(); val index = renderInputs.size
+                renderInputs += input
+                save("render-configuration-$index.json", input.configurationBytes())
+                save("render-own-semantic-$index.json", input.semanticResultBytes())
+                input.renderBatches().forEachIndexed { batchIndex, bytes -> save("render-batch-$index-$batchIndex.json", bytes) }
+                callOriginal()
+            }
+            val nativePlanner = TypeScriptDailyShadowTestSupport.nativePlanner()
+            val rustPlanner = HealthMdRustDailyAggregatePlanner(coreService = actualCore, rustEngine = engine,
+                zoneIdProvider = { error("Accepted native clock must be used") })
+            val nativePlans = linkedMapOf<java.time.LocalDate, ExportArtifactPlan>()
+            val rustPlans = linkedMapOf<java.time.LocalDate, ExportArtifactPlan>()
+            val diagnostics = mutableListOf<ShadowExportDiagnostic>()
+            val ordinaryEvidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            val scheduledEvidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            var idCalls = 0
+            var candidateCalls = 0
+            val planner = AndroidDailyAggregateExportPlanner(
+                nativePlanner = DailyAggregateNativePlanBuilder { request -> checked {
+                    val donor = requireNotNull(byDate[request.data.date])
+                    assertFalse(nativePlans.containsKey(request.data.date))
+                    save("actual-capture-${request.data.date}.json", Json.encodeToString(HealthData.serializer(), request.data).encodeToByteArray())
+                    assertEquals(donor.data, request.data); assertEquals(pin, request.suppliedPin)
+                    nativePlanner.plan(request).also { plan ->
+                        nativePlans[request.data.date] = plan
+                        save("native-plan-${request.data.date}.json", singletonPlanJson(plan).toString().encodeToByteArray())
+                    }
+                } },
+                rustPlanner = DailyAggregateRustPlanner { request ->
+                    try { rustPlanner.plan(request).also { result -> checked {
+                        assertEquals(pin, result.pin); assertFalse(rustPlans.containsKey(request.data.date))
+                        rustPlans[request.data.date] = result.plan
+                        save("rust-plan-${request.data.date}.json", singletonPlanJson(result.plan).toString().encodeToByteArray())
+                    } } } catch (error: Throwable) { failures += error; throw error }
+                },
+                idSource = DailyAggregateExportIdSource { checked { donors[idCalls++].ids } },
+                diagnosticSink = ShadowExportDiagnosticSink(diagnostics::add),
+                typeScriptShadowObserver = ComparingTypeScriptDailyShadowObserver(
+                    candidate = DailyAggregateTypeScriptCandidatePlanner { candidateCalls++; error("Pinned range has no ordinary TS authority") },
+                    evidenceSink = TypeScriptDailyShadowEvidenceSink(ordinaryEvidence::add)),
+                scheduledFolderTypeScriptShadowObserver = QualifiedScheduledFolderTypeScriptShadow.observer(
+                    enabled = true, candidate = { candidateCalls++; error("Current scheduled authority is singleton-only") },
+                    evidence = TypeScriptDailyShadowEvidenceSink(scheduledEvidence::add)),
+            )
+            val selected = linkedMapOf<java.time.LocalDate, LocalDailyAggregatePlanningResult>()
+            val owningPlanner = LocalDailyAggregateExportPlanner { captured, options ->
+                planner.plan(captured, options).also { result -> checked {
+                    selected[captured.date] = result
+                    assertTrue(result is LocalDailyAggregatePlanningResult.Planned)
+                    assertSame(nativePlans[captured.date], (result as LocalDailyAggregatePlanningResult.Planned).plan)
+                } }
+            }
+            val history = mutableListOf<ExportHistoryEntry>()
+            val historyRepository = mockk<ExportHistoryRepository>()
+            coEvery { historyRepository.insertEntry(capture(history)) } returns Unit
+            val scheduler = mockk<ScheduledProfileScheduler>(relaxed = true)
+            fun repository(journalStore: ScheduledFolderExportJournalStore, daily: LocalDailyAggregateExportPlanner) =
+                ExportRepositoryImpl(destination.manager, MarkdownExporter(), JsonExporter(), CsvExporter(),
+                    ObsidianBasesExporter(), settings, journalStore, dailyAggregatePlanner = daily)
+            fun worker(
+                profileStore: ExportProfileRepository,
+                entryStore: ScheduledProfileEntryStore,
+                source: HealthRepository,
+                output: ExportRepositoryImpl,
+                attempt: Int,
+            ): ScheduledProfileExportWorker {
+                val workerFactory = object : WorkerFactory() {
+                    override fun createWorker(
+                        appContext: Context,
+                        workerClassName: String,
+                        workerParameters: WorkerParameters,
+                    ) = ScheduledProfileExportWorker(
+                        appContext, workerParameters, settings, source, output, historyRepository,
+                        apiEndpointExportRunner = mockk(),
+                        agentDataGatewayExportRunner = mockk(),
+                        rawSnapshotExportRunner = mockk(),
+                        profileRepository = profileStore,
+                        entryStore = entryStore,
+                        snapshotFactory = ScheduledProfileSnapshotFactory(ExportEnginePinPlanner(), settings),
+                        folderAdoption = ProfileFolderAdoptionScope(settings, profileStore),
+                        profileScheduler = Lazy { scheduler },
+                        googleDriveExportOrchestrator = mockk(),
+                        entitlementRepository = FakeBillingRepository(initialUnlocked = true),
+                        distributionPolicy = DistributionPolicy.play(),
+                        receiverCredentials = mockk(),
+                    )
+                }
+                return TestListenableWorkerBuilder<ScheduledProfileExportWorker>(context)
+                    .setWorkerFactory(workerFactory)
+                    .setForegroundUpdater { _, _, _ -> Futures.immediateFuture(null) }
+                    .setRunAttemptCount(attempt)
+                    .setInputData(workDataOf(ScheduledProfileExportWorker.INPUT_PROFILE_ID to saved.id))
+                    .build()
+            }
+            suspend fun record(name: String, result: ListenableWorker.Result, journalStore: ScheduledFolderExportJournalStore = store) {
+                val loaded = journalStore.load(operationId)
+                save("$name.json", buildJsonObject {
+                    put("operation_id", operationId); put("settings_snapshot_utf8", snapshotJson)
+                    put("worker_result", result.toString()); put("range_calls", rangeCalls)
+                    put("history", JsonArray(history.map { item -> buildJsonObject {
+                        put("reconciliation_key", item.reconciliationKey)
+                        put("success_count", item.successCount); put("file_count", item.fileCount)
+                        put("date_range_start", item.dateRangeStart.toString()); put("failure_reason", item.failureReason?.name)
+                    } }))
+                    put("live_folder", folder); put("sdk_dates", JsonArray(sdkDates.map { JsonPrimitive(it.toString()) }))
+                    put("native_id_calls", idCalls); put("candidate_calls", candidateCalls)
+                    put("native_plans", JsonArray(nativePlans.values.map(::singletonPlanJson)))
+                    put("rust_plans", JsonArray(rustPlans.values.map(::singletonPlanJson)))
+                    put("native_failure_classes", JsonArray(failures.map { JsonPrimitive(it.javaClass.name) }))
+                    put("destination_events", JsonArray(destination.events.map(::JsonPrimitive)))
+                    put("journal_utf8", if (loaded is ScheduledFolderJournalLoad.Found)
+                        json.encodeToString(ScheduledFolderExportJournal.serializer(), loaded.journal) else null)
+                    put("entry_utf8", entries.entry(saved.id)?.let { json.encodeToString(ScheduledProfileEntry.serializer(), it) })
+                    put("documents", JsonArray(expected.map { (path, _) -> buildJsonObject {
+                        put("relative_path", path)
+                        put("content_base64", destination.content(path)?.let { Base64.getEncoder().encodeToString(it) })
+                        put("successful_writes", destination.successfulWriteCount(path))
+                    } }))
+                }.toString().encodeToByteArray())
+            }
+            var readyBeforeFirstBind = false
+            destination.onBind = {
+                checked {
+                    val beforeBind = runBlocking { journal(store, operationId) }
+                    save("ready-before-first-bind.json", json.encodeToString(ScheduledFolderExportJournal.serializer(), beforeBind).encodeToByteArray())
+                    assertEquals(ScheduledFolderJournalPhase.READY, beforeBind.phase)
+                    assertEquals(dates.map { it.toString() }, beforeBind.ownerDates)
+                    assertEquals(dates.map { it.toString() }, beforeBind.days.map { it.ownerDate })
+                    assertEquals(scheduledFolderImmutablePlanSha256(beforeBind), beforeBind.planSha256)
+                    assertEquals(2, nativePlans.size); assertEquals(2, rustPlans.size)
+                    readyBeforeFirstBind = true
+                }
+            }
+            val first = worker(profiles, entries, health, repository(store, owningPlanner), 0).doWork()
+            record("first-worker", first) // Preserve actual frontier before assertions or callback failures escape isolation.
+            failures.firstOrNull()?.let { throw it }
+            assertEquals(ListenableWorker.Result.retry(), first)
+            assertEquals(LIVE_FOLDER, folder)
+            assertEquals(dates, sdkDates); assertEquals(1, rangeCalls); assertTrue(readyBeforeFirstBind)
+            assertEquals(2, idCalls); assertEquals(dates, nativePlans.keys.toList()); assertEquals(dates, rustPlans.keys.toList())
+            assertEquals(2, selected.size); assertEquals(2, semanticConfigurations.size); assertEquals(2, renderInputs.size)
+            assertEquals(2, semanticBatches.size)
+            for (donor in donors) {
+                TypeScriptDailyShadowTestSupport.assertPlan(donor.plan, checkNotNull(nativePlans[donor.data.date]))
+                TypeScriptDailyShadowTestSupport.assertPlan(donor.plan, checkNotNull(rustPlans[donor.data.date]))
+            }
+            assertEquals(2, diagnostics.size)
+            assertTrue(diagnostics.all { it is ShadowComparisonDiagnostic && it.comparison.matches })
+            assertEquals(2, ordinaryEvidence.size); assertTrue(ordinaryEvidence.all { it is TypeScriptDailyShadowEvidence.Skipped })
+            assertEquals(0, candidateCalls); assertTrue(scheduledEvidence.isEmpty())
+            val partial = journal(store, operationId)
+            fun assertTwoDayJournal(value: ScheduledFolderExportJournal, states: List<ScheduledFolderArtifactState>) {
+                assertEquals(ScheduledFolderJournalPhase.READY, value.phase)
+                assertEquals(capturing, value.copy(phase = ScheduledFolderJournalPhase.CAPTURING, days = emptyList(), planSha256 = null))
+                assertEquals(dates.map { it.toString() }, value.ownerDates)
+                assertEquals(scheduledFolderImmutablePlanSha256(value), value.planSha256)
+                assertTrue(value.captureFailures.isEmpty())
+                assertEquals(dates.map { it.toString() }, value.days.map { it.ownerDate })
+                val artifacts = value.days.flatMap { it.artifacts }
+                assertEquals(states, artifacts.map { it.state })
+                val items = nativePlans.values.flatMap { it.items }
+                assertEquals(8, artifacts.size)
+                items.zip(artifacts).forEach { (item, savedArtifact) ->
+                    assertEquals(item.artifactId, savedArtifact.artifactId)
+                    assertEquals(item.relativePath, savedArtifact.relativePath)
+                    assertEquals(item.mediaType, savedArtifact.mediaType)
+                    assertEquals(item.writeMode.name, savedArtifact.writeMode)
+                    assertEquals(item.byteCount, savedArtifact.byteCount.toULong())
+                    assertEquals(item.sha256, savedArtifact.sha256)
+                    assertArrayEquals(item.content, Base64.getDecoder().decode(savedArtifact.contentBase64))
+                }
+            }
+            assertTwoDayJournal(partial, List(7) { ScheduledFolderArtifactState.ACKNOWLEDGED } + ScheduledFolderArtifactState.STAGING_BOUND)
+            expected.dropLast(1).forEach { (path, bytes) ->
+                assertArrayEquals(bytes, destination.content(path)); assertEquals(1, destination.successfulWriteCount(path))
+            }
+            assertNull(destination.content(csvPath)); assertEquals(7, destination.totalSuccessfulWrites())
+            val pendingEntry = checkNotNull(entries.entry(saved.id))
+            val residual = pendingEntry.pendingExports.single()
+            assertEquals(fire, pendingEntry.lastSuccessEpochMillis)
+            assertEquals(listOf(dates.last()), residual.ownerDates)
+            assertEquals(operationId, residual.durableOperationId)
+            assertEquals(snapshotJson, residual.settingsSnapshotJson); assertEquals(PROFILE_FOLDER, residual.folderUri)
+            assertEquals(1, history.single().successCount)
+            assertEquals(ExportFailureReason.FILE_WRITE_ERROR, history.single().failureReason)
+            save("partial-journal.json", json.encodeToString(ScheduledFolderExportJournal.serializer(), partial).encodeToByteArray())
+            save("pending-entry.json", json.encodeToString(ScheduledProfileEntry.serializer(), pendingEntry).encodeToByteArray())
+            // Persist a different live profile, then cold-reopen the SAME accepted native state.
+            liveSettings = sourceSettings.copy(exportFormats = setOf(ExportFormat.MARKDOWN), includeMetadata = false)
+            val editedSnapshot = snapshotFactory.captureFromCurrent(liveSettings, ExportTarget.DEVICE_FOLDER)
+            assertNotEquals(snapshotJson, editedSnapshot)
+            assertTrue(profiles.updateProfile(saved.id, settingsSnapshotJson = editedSnapshot))
+            save("edited-live-snapshot.json", editedSnapshot.encodeToByteArray())
+            attribution = SleepDayAttribution.MORNING_ENDS
+            TimeZone.setDefault(TimeZone.getTimeZone("Pacific/Chatham"))
+            scope.coroutineContext.job.cancelAndJoin()
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val reopened = openPreferences()
+            val reopenedProfiles = ExportProfileRepository(reopened, context)
+            val reopenedEntries = ScheduledProfileEntryStore(reopened, context)
+            assertEquals(editedSnapshot, reopenedProfiles.profileById(saved.id)?.settingsSnapshotJson)
+            assertEquals(pendingEntry, reopenedEntries.entry(saved.id))
+            val reopenedStore = ScheduledFolderExportJournalStore(directory)
+            assertEquals(partial, journal(reopenedStore, operationId))
+            val noRender = LocalDailyAggregateExportPlanner { _, _ -> error("READY retry must not render") }
+            val noHealth = mockk<HealthRepository>()
+            val eventsBeforeRetry = destination.events.size
+            val second = worker(reopenedProfiles, reopenedEntries, noHealth, repository(reopenedStore, noRender), 1).doWork()
+            // Read the reopened entry directly; the original DataStore has been explicitly closed.
+            val completed = journal(reopenedStore, operationId)
+            save("completed-journal.json", json.encodeToString(ScheduledFolderExportJournal.serializer(), completed).encodeToByteArray())
+            save("reopened-entry.json", json.encodeToString(ScheduledProfileEntry.serializer(), checkNotNull(reopenedEntries.entry(saved.id))).encodeToByteArray())
+            save("retry-witness.json", buildJsonObject {
+                put("operation_id", operationId); put("sdk_calls", sdkDates.size); put("native_id_calls", idCalls)
+                put("candidate_calls", candidateCalls); put("live_folder", folder)
+                put("retry_events", JsonArray(destination.events.drop(eventsBeforeRetry).map(::JsonPrimitive)))
+                put("history", JsonArray(history.map { item -> buildJsonObject {
+                    put("reconciliation_key", item.reconciliationKey)
+                    put("success_count", item.successCount); put("file_count", item.fileCount)
+                    put("date_range_start", item.dateRangeStart.toString())
+                    put("failure_reason", item.failureReason?.name)
+                } }))
+                put("documents", JsonArray(expected.map { (path, _) -> buildJsonObject {
+                    put("relative_path", path); put("successful_writes", destination.successfulWriteCount(path))
+                    put("content_base64", destination.content(path)?.let { Base64.getEncoder().encodeToString(it) })
+                } }))
+            }.toString().encodeToByteArray())
+            assertEquals(ListenableWorker.Result.success(), second)
+            assertEquals(LIVE_FOLDER, folder)
+            assertTwoDayJournal(completed, List(8) { ScheduledFolderArtifactState.ACKNOWLEDGED })
+            assertEquals(partial.planSha256, completed.planSha256)
+            val beforeArtifacts = partial.days.flatMap { it.artifacts }
+            val afterArtifacts = completed.days.flatMap { it.artifacts }
+            assertEquals(beforeArtifacts.take(7), afterArtifacts.take(7))
+            assertEquals(beforeArtifacts.last().documentId, afterArtifacts.last().documentId)
+            assertEquals(ExportEnginePinCodec.encodeCanonical(pin), completed.enginePinJson)
+            assertEquals(8, destination.totalSuccessfulWrites())
+            expected.forEach { (path, bytes) ->
+                assertArrayEquals(bytes, destination.content(path)); assertEquals(1, destination.successfulWriteCount(path))
+            }
+            assertEquals(entry.copy(lastSuccessEpochMillis = fire), reopenedEntries.entry(saved.id))
+            assertEquals(listOf("profile-$operationId", "profile-$operationId"), history.map { it.reconciliationKey })
+            assertEquals(listOf(1, 1), history.map { it.successCount })
+            assertEquals(listOf(dates.first(), dates.last()), history.map { it.dateRangeStart })
+            assertEquals(4, history.last().fileCount); assertNull(history.last().failureReason)
+            assertEquals(dates, sdkDates); assertEquals(2, idCalls); assertEquals(1, rangeCalls)
+            assertEquals(2, semanticConfigurations.size); assertEquals(2, renderInputs.size)
+            assertEquals(0, candidateCalls); assertTrue(scheduledEvidence.isEmpty())
+            coVerify(exactly = 2) { client.aggregate(any()) }
+            coVerify(exactly = 1) { permissions.getGrantedPermissions() }
+            coVerify(exactly = 0) { noHealth.hasBackgroundReadPermission() }
+            coVerify(exactly = 0) { noHealth.isBeforeFirstUnlock() }
+            coVerify(exactly = 0) { noHealth.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) }
+            coVerify(exactly = 2) { scheduler.reconcile() }
+            val disk = requireNotNull(directory.listFiles { file -> file.extension == "json" }).single()
+            save("committed-on-disk.json", disk.readBytes())
+            save("passed.json", buildJsonObject {
+                put("status", "native_owner_passed_awaiting_independent_Rust_replay")
+                put("operation_id", operationId); put("owner_dates", JsonArray(dates.map { JsonPrimitive(it.toString()) }))
+                put("candidate_calls", candidateCalls); put("sdk_calls", sdkDates.size)
+                put("immutable_plan_sha256", completed.planSha256)
+            }.toString().encodeToByteArray())
+        } catch (error: Throwable) {
+            save("failure.txt", error.stackTraceToString().encodeToByteArray())
+            throw error
+        } finally {
+            scope.coroutineContext.job.cancelAndJoin()
+            TimeZone.setDefault(oldZone)
+            if (oldLibrary == null) System.clearProperty(property) else System.setProperty(property, oldLibrary)
+            ScheduledExportCancellationCoordinator.resetForTests()
+        }
+    }
+
     private fun singletonNativeDonors(): List<SingletonNativeDonor> {
         val root = TypeScriptDailyShadowTestSupport.root()
         val first = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-only" }
