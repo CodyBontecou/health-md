@@ -9,6 +9,7 @@ import com.healthmd.domain.model.ExactSourceTimestamp
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
+import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.SleepData
@@ -31,6 +32,7 @@ import kotlinx.coroutines.withContext
 internal object QualifiedForegroundTypeScriptShadow {
     private val jsonOnly = listOf(ExportFormat.JSON)
     private val markdownOnly = listOf(ExportFormat.MARKDOWN)
+    private val customDayKey = FormatCustomization(frontmatterConfig = FrontmatterConfiguration(customDateKey = "day"))
     private val fourFormatSuffixes = linkedMapOf(
         ExportFormat.MARKDOWN to ".md",
         ExportFormat.OBSIDIAN_BASES to "-bases.md",
@@ -94,8 +96,14 @@ internal object QualifiedForegroundTypeScriptShadow {
             request.suppliedPin != null || capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
             (capture.exportProfileID != null && capture.exportProfileID != request.profile.publicProfileId) ||
             request.includeGranularData || request.detail.any || request.detail.sleepSessionList ||
-            request.detail.analyticalExpansion || !request.groupByCategory ||
-            request.customization != FormatCustomization()) return false
+            request.detail.analyticalExpansion || !request.groupByCategory) return false
+
+        if (request.customization != FormatCustomization()) {
+            return capture.zoneId.id == "UTC" && request.customization == customDayKey &&
+                request.formats == fourFormats && request.includeMetadata &&
+                request.metricSelection == MetricSelectionState() && admitsFourFormatPaths(request, "health") &&
+                admitsSteps(request)
+        }
         return when (capture.zoneId.id) {
             "UTC" -> (admitsArtifacts(request) &&
                 (admitsSteps(request) || admitsProviderBodySummary(request) ||
