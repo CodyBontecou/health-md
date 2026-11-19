@@ -342,7 +342,7 @@ async fn drain_session_reconnects_then_reject_shared_pairing(
     }
 }
 
-async fn negotiate_ui_connection(
+async fn negotiate_android_connection(
     connection: &mut AuthenticatedConnection,
     server_id: &SwiftUuid,
 ) -> v2::SourceHello {
@@ -444,7 +444,7 @@ async fn accepts_android_ui_pair_reconnect_disconnect_status_and_repair() {
     assert!(paired.was_new_pairing);
     assert_eq!(paired.pairing_protocol_version, 3);
     let first_device_id = paired.device.installation_id;
-    negotiate_ui_connection(&mut paired, &server_id).await;
+    negotiate_android_connection(&mut paired, &server_id).await;
     drop(paired);
     eprintln!("ANDROID_UI_E2E_PAIRED");
 
@@ -454,7 +454,7 @@ async fn accepts_android_ui_pair_reconnect_disconnect_status_and_repair() {
     assert!(!disconnect.was_new_pairing);
     assert_eq!(disconnect.pairing_protocol_version, 2);
     assert_eq!(disconnect.device.installation_id, first_device_id);
-    negotiate_ui_connection(&mut disconnect, &server_id).await;
+    negotiate_android_connection(&mut disconnect, &server_id).await;
     eprintln!("ANDROID_UI_E2E_DISCONNECT_READY");
     let closed = tokio::time::timeout(Duration::from_secs(60), disconnect.channel.receive_v2())
         .await
@@ -468,7 +468,7 @@ async fn accepts_android_ui_pair_reconnect_disconnect_status_and_repair() {
     assert!(!status.was_new_pairing);
     assert_eq!(status.pairing_protocol_version, 2);
     assert_eq!(status.device.installation_id, first_device_id);
-    negotiate_ui_connection(&mut status, &server_id).await;
+    negotiate_android_connection(&mut status, &server_id).await;
     status
         .channel
         .send_v2(&v2::Envelope::new(v2::Message::StatusRequest(
@@ -502,7 +502,297 @@ async fn accepts_android_ui_pair_reconnect_disconnect_status_and_repair() {
     assert!(repaired.was_new_pairing);
     assert_eq!(repaired.pairing_protocol_version, 2);
     assert_eq!(repaired.device.installation_id, first_device_id);
-    negotiate_ui_connection(&mut repaired, &server_id).await;
+    negotiate_android_connection(&mut repaired, &server_id).await;
     eprintln!("ANDROID_UI_E2E_LEGACY_FALLBACK_COMPLETE");
     eprintln!("ANDROID_UI_E2E_COMPLETE");
+}
+
+/// Private loopback fixture for the actual Android app coordinator and generated-file receiver.
+#[tokio::test]
+#[ignore = "requires the isolated generated-file Kotlin app coordinator fixture"]
+async fn accepts_actual_android_generated_append_and_final_ack() {
+    tokio::time::timeout(Duration::from_secs(120), generated_append_exchange())
+        .await
+        .expect("bounded generated-file live oracle");
+}
+
+async fn generated_append_peer(
+    listener: &TcpListener,
+    store: &TrustStore<MemoryCredentials>,
+    pairing: Option<(&str, &str)>,
+) -> AuthenticatedConnection {
+    let (stream, remote) = listener.accept().await.unwrap();
+    assert!(remote.ip().is_loopback());
+    let server_id = SwiftUuid(Uuid::from_u128(0xf0000000_0000_4000_8000_000000000002));
+    let mut connection = authenticate(
+        PacketConnection::new(stream),
+        server_id,
+        "Synthetic Rust listener",
+        pairing,
+        store,
+        Duration::from_secs(10),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        connection.pairing_protocol_version,
+        if pairing.is_some() { 3 } else { 2 }
+    );
+    assert_eq!(connection.was_new_pairing, pairing.is_some());
+    let source = negotiate_android_connection(&mut connection, &server_id).await;
+    assert!(source.products.iter().any(|p| {
+        p.product_id == v2::ProductId::GeneratedFilesV1
+            && p.settings_policies
+                .contains(&v2::SettingsPolicy::SavedDeviceSettings)
+    }));
+    connection
+}
+
+#[allow(clippy::too_many_lines)]
+async fn generated_append_exchange() {
+    use base64::Engine as _;
+    use healthmd_client::{file_receiver::GeneratedDestination, job::JobState};
+    use healthmd_protocol::transfer::sha256_hex;
+    use std::{fs, path::PathBuf};
+
+    let root = PathBuf::from(std::env::var_os("HEALTHMD_LIVE_GENERATED_ROOT").unwrap());
+    assert!(root.is_absolute() && fs::canonicalize(&root).unwrap() == root);
+    assert_eq!(fs::read_dir(&root).unwrap().count(), 0);
+    let vault = root.join("vault");
+    fs::create_dir(&vault).unwrap();
+    fs::create_dir(vault.join("health")).unwrap();
+    fs::write(
+        vault.join("health/2026-03-15.md"),
+        b"existing synthetic note",
+    )
+    .unwrap();
+    fs::write(vault.join("untouched.txt"), b"synthetic sibling sentinel").unwrap();
+    let binding = GeneratedDestination::open(&vault)
+        .unwrap()
+        .binding_sha256()
+        .unwrap();
+    let code = "12345678901234567890";
+    let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    fs::write(
+        root.join("port"),
+        listener.local_addr().unwrap().port().to_string(),
+    )
+    .unwrap();
+    let store = TrustStore::new(MemoryCredentials::default());
+    let paired = generated_append_peer(&listener, &store, Some(("123456", code))).await;
+    let installation_id = paired.device.installation_id.0;
+    assert_eq!(
+        installation_id,
+        Uuid::from_u128(0xf0000000_0000_4000_8000_000000000001)
+    );
+    drop(paired);
+    let mut connected = generated_append_peer(&listener, &store, None).await;
+    assert_eq!(connected.device.installation_id.0, installation_id);
+
+    let now = chrono::Utc::now().with_nanosecond(0).unwrap();
+    let request = v2::ExportRequest {
+        job_id: Uuid::from_u128(0xf0000000_0000_4000_8000_000000000003),
+        created_at: now,
+        expires_at: now + chrono::Duration::days(7),
+        source_installation_id: installation_id,
+        date_selection: v2::DateSelection::Exact {
+            start_date: "2026-03-15".into(),
+            end_date: "2026-03-15".into(),
+        },
+        product: v2::ExportProduct::GeneratedFilesV1 {
+            settings_policy: v2::SettingsPolicy::SavedDeviceSettings,
+            profile_reference: None,
+        },
+        destination: Some(v2::DestinationBinding {
+            binding_sha256: binding,
+            display_name: "Synthetic private vault".into(),
+        }),
+    };
+    let layout = StorageLayout {
+        root: root.join("state"),
+    };
+    let jobs = V2JobStore::new(layout.clone()).unwrap();
+    jobs.save(&V2JobRecord::new(
+        request.clone(),
+        Some(vault.to_str().unwrap().into()),
+    ))
+    .unwrap();
+    let mut receiver = V2ArtifactReceiver::new(layout, jobs.clone());
+    let fixture = fs::read(std::env::var_os("HEALTHMD_LIVE_GENERATED_FIXTURE").unwrap()).unwrap();
+    assert_eq!(
+        sha256_hex(&fixture),
+        "e3876f139b5eee0ae761616225b7fb2704ccc99732a169f914fc1271452af98f"
+    );
+    let corpus: serde_json::Value = serde_json::from_slice(&fixture).unwrap();
+    let sample = corpus["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["id"] == "steps-only")
+        .unwrap();
+    let plan: serde_json::Value =
+        serde_json::from_str(sample["artifact_plan_utf8"].as_str().unwrap()).unwrap();
+    let items = plan["items"].as_array().unwrap();
+    assert_eq!(items.len(), 4);
+    connected
+        .channel
+        .send_v2(&v2::Envelope::new(v2::Message::ExportRequest(
+            request.clone(),
+        )))
+        .await
+        .unwrap();
+    let mut accepted = None;
+    let mut request_fingerprint = None;
+    let mut manifests = Vec::new();
+    let mut operations = Vec::<&str>::new();
+    loop {
+        match connected.channel.receive_v2_payload().await.unwrap() {
+            V2SecurePayload::BinaryTransferFrame(frame) => {
+                let ack = receiver.receive_binary_frame(&frame).unwrap();
+                connected
+                    .channel
+                    .send_v2(&v2::Envelope::new(
+                        v2::Message::TransferChunkAcknowledgement(ack),
+                    ))
+                    .await
+                    .unwrap();
+            }
+            V2SecurePayload::Message(envelope) => match envelope.message {
+                v2::Message::ExportAccepted(value) => {
+                    assert!(accepted.is_none());
+                    assert_eq!(value.job_id, request.job_id);
+                    assert_eq!(value.resolved_range.time_zone_id, "UTC");
+                    assert_eq!(value.product_id, v2::ProductId::GeneratedFilesV1);
+                    accepted = Some(value);
+                    operations.push("accepted");
+                }
+                v2::Message::ExportProgress(progress) => {
+                    assert_eq!(progress.job_id, request.job_id);
+                }
+                v2::Message::TransferSession(session) => {
+                    request_fingerprint = Some(session.request_fingerprint.clone());
+                    receiver
+                        .prepare(request.clone(), accepted.clone().unwrap(), session)
+                        .unwrap();
+                    operations.push("session");
+                }
+                v2::Message::ArtifactManifest(manifest) => {
+                    let exact = &items[manifests.len()];
+                    assert_eq!(manifest.job_id, request.job_id);
+                    assert_eq!(
+                        manifest.relative_path.as_deref(),
+                        exact["relative_path"].as_str()
+                    );
+                    assert_eq!(manifest.write_mode, Some(v2::FileWriteMode::Append));
+                    assert_eq!(manifest.sha256, exact["sha256"].as_str().unwrap());
+                    assert_eq!(
+                        manifest.byte_count,
+                        exact["byte_count"]
+                            .as_u64()
+                            .unwrap_or_else(|| exact["byte_count"]
+                                .as_str()
+                                .unwrap()
+                                .parse()
+                                .unwrap())
+                    );
+                    let expected_media = if manifest
+                        .relative_path
+                        .as_deref()
+                        .unwrap()
+                        .ends_with("-bases.md")
+                    {
+                        "application/yaml; charset=utf-8"
+                    } else {
+                        exact["media_type"].as_str().unwrap()
+                    };
+                    assert_eq!(manifest.media_type, expected_media);
+                    assert!(manifest.scoped_note_policy.is_none());
+                    manifests.push(manifest.clone());
+                    receiver.store_manifest(manifest).unwrap();
+                }
+                v2::Message::TransferOpen(open) => {
+                    let state = receiver.disposition(open).unwrap();
+                    connected
+                        .channel
+                        .send_v2(&v2::Envelope::new(v2::Message::TransferDisposition(state)))
+                        .await
+                        .unwrap();
+                }
+                v2::Message::TransferPartitionComplete(complete) => {
+                    let ack = receiver.commit_partition(&complete).unwrap();
+                    connected
+                        .channel
+                        .send_v2(&v2::Envelope::new(
+                            v2::Message::TransferPartitionAcknowledgement(ack),
+                        ))
+                        .await
+                        .unwrap();
+                }
+                v2::Message::TransferFinalize(finalize) => {
+                    assert_eq!(finalize.total_bytes, 378);
+                    let ack = receiver.finalize(&finalize).unwrap();
+                    assert!(ack.accepted);
+                    assert_eq!(
+                        jobs.load(request.job_id).unwrap().state,
+                        JobState::AwaitingPeerAcknowledgement
+                    );
+                    assert_eq!(manifests.len(), 4);
+                    for (index, row) in items.iter().enumerate() {
+                        let body = base64::engine::general_purpose::STANDARD
+                            .decode(row["content_base64"].as_str().unwrap())
+                            .unwrap();
+                        let expected = if index == 0 {
+                            [b"existing synthetic note\n".as_slice(), &body].concat()
+                        } else {
+                            body
+                        };
+                        let name = row["relative_path"].as_str().unwrap();
+                        assert_eq!(fs::read(vault.join(name)).unwrap(), expected, "{name}");
+                    }
+                    assert_eq!(
+                        fs::read(vault.join("untouched.txt")).unwrap(),
+                        b"synthetic sibling sentinel"
+                    );
+                    fs::write(
+                        root.join("receiver-ready-for-final-ack"),
+                        b"four exact durable files\n",
+                    )
+                    .unwrap();
+                    connected
+                        .channel
+                        .send_v2(&v2::Envelope::new(
+                            v2::Message::TransferFinalAcknowledgement(ack),
+                        ))
+                        .await
+                        .unwrap();
+                    operations.push("final_ack");
+                }
+                v2::Message::CompletionConfirmed(payload) => {
+                    assert_eq!(payload.job_id, request.job_id);
+                    receiver.acknowledge_completion(payload.job_id).unwrap();
+                    assert_eq!(receiver.receipt(payload.job_id).unwrap().status, "success");
+                    assert_eq!(
+                        jobs.load(payload.job_id).unwrap().state,
+                        JobState::Completed
+                    );
+                    operations.push("completion_confirmed");
+                    break;
+                }
+                other => panic!("unexpected generated-file message: {other:?}"),
+            },
+        }
+    }
+    assert_eq!(
+        operations,
+        ["accepted", "session", "final_ack", "completion_confirmed"]
+    );
+    fs::write(
+        root.join("wire-receipt.json"),
+        serde_json::to_vec(&serde_json::json!({
+            "operations": operations, "manifests": manifests, "committed_bytes":378,
+            "request_fingerprint": request_fingerprint.unwrap(),
+        }))
+        .unwrap(),
+    )
+    .unwrap();
 }
