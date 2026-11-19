@@ -138,6 +138,25 @@ class PlannerHermesBoundaryTest {
         verifyQualifiedCapture(context, sample, jsonOnly = false, freshCapture = true, verifyTransport = true)
     }
 
+    @Test fun qualifiedBuildObservesFreshMixedBodyOwnerDay() = runBlocking {
+        val context = isolatedContext()
+        val corpus = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
+            "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92")
+        val sample = findCase(corpus, "steps-body-bmi")
+        val model = sample.text("capture_utf8")
+        assertEquals("ecef8fe32c4927ad6abf4ad5d140ca4308b1aae0160348bd1b3c5c48fbbb8103",
+            sha256(model.encodeToByteArray()))
+        assertEquals("8886f0e5a0a6d7e53107e88fbcf85445d8985fc530bf212ecc508fb3dd176f99",
+            sha256(sample.text("artifact_plan_utf8").encodeToByteArray()))
+        val data = Json.decodeFromString(HealthData.serializer(), model)
+        assertEquals("2026-03-15", data.date.toString())
+        assertEquals(1234, data.activity.steps)
+        assertEquals(81.0.toRawBits(), requireNotNull(data.body.weight).toRawBits())
+        assertEquals(1.8.toRawBits(), requireNotNull(data.body.height).toRawBits())
+        assertEquals(25.0.toRawBits(), requireNotNull(data.body.bmi).toRawBits())
+        verifyQualifiedCapture(context, sample, jsonOnly = false, freshCapture = true, verifyTransport = true)
+    }
+
     @Test fun qualifiedApiPlannerComparesFreshManualArtifactThroughPackagedHermes() = runBlocking {
         val context = isolatedContext()
         val captures = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
