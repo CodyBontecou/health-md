@@ -116,20 +116,7 @@ internal object QualifiedForegroundTypeScriptShadow {
     private fun admitsProviderBodySummary(request: FrozenDailyAggregateExportRequest): Boolean {
         if (request.formats != fourFormats || !request.includeMetadata ||
             request.metricSelection != MetricSelectionState() || request.captureContext?.exportProfileID != null) return false
-        val data = request.data
-        val steps = data.activity.steps ?: return false
-        val weight = data.body.weight ?: return false
-        val height = data.body.height ?: return false
-        val bmi = data.body.bmi ?: return false
-        // Keep the displayed kg, cm, and BMI values exactly integral in the qualified summary.
-        if (steps < 0 || weight !in 1.0..1_000.0 || weight != weight.toInt().toDouble() ||
-            height !in 0.1..3.0 || bmi !in 1.0..1_000.0 || bmi != bmi.toInt().toDouble()) return false
-        val decimetres = (height * 10).toInt()
-        if (height.toRawBits() != (decimetres / 10.0).toRawBits() ||
-            height * 100 != (decimetres * 10).toDouble() ||
-            bmi.toRawBits() != (weight / (height * height)).toRawBits()) return false
-        return data == HealthData(data.date, activity = ActivityData(steps = steps),
-            body = BodyData(weight = weight, height = height, bmi = bmi))
+        return admitsFrozenV4BodySummary(request.data)
     }
 
     private fun admitsProviderSleep(request: FrozenDailyAggregateExportRequest): Boolean {
@@ -225,4 +212,20 @@ internal object QualifiedForegroundTypeScriptShadow {
     private class ForegroundOwnerDay(val date: LocalDate) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<ForegroundOwnerDay>
     }
+}
+
+internal fun admitsFrozenV4BodySummary(data: HealthData): Boolean {
+    val steps = data.activity.steps ?: return false
+    val weight = data.body.weight ?: return false
+    val height = data.body.height ?: return false
+    val bmi = data.body.bmi ?: return false
+    // Keep the displayed kg, cm, and BMI values exactly integral in the qualified summary.
+    if (steps < 0 || weight !in 1.0..1_000.0 || weight != weight.toInt().toDouble() ||
+        height !in 0.1..3.0 || bmi !in 1.0..1_000.0 || bmi != bmi.toInt().toDouble()) return false
+    val decimetres = (height * 10).toInt()
+    if (height.toRawBits() != (decimetres / 10.0).toRawBits() ||
+        height * 100 != (decimetres * 10).toDouble() ||
+        bmi.toRawBits() != (weight / (height * height)).toRawBits()) return false
+    return data == HealthData(data.date, activity = ActivityData(steps = steps),
+        body = BodyData(weight = weight, height = height, bmi = bmi))
 }

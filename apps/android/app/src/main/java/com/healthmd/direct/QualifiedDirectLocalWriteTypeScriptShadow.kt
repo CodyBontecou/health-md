@@ -19,6 +19,7 @@ import com.healthmd.domain.exportengine.ExportEnginePinCodec
 import com.healthmd.domain.exportengine.FrozenDailyAggregateExportRequest
 import com.healthmd.domain.exportengine.NativeTypeScriptDailyShadowPlanner
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowEvidenceSink
+import com.healthmd.domain.exportengine.admitsFrozenV4BodySummary
 import com.healthmd.domain.exportengine.artifactIdHex
 import com.healthmd.domain.exportengine.nativeTypeScriptDailyShadowHostFactory
 import com.healthmd.domain.model.ActivityData
@@ -72,13 +73,16 @@ internal object QualifiedDirectLocalWriteTypeScriptShadow {
     }
 
     suspend fun admitsCurrentOwner(data: HealthData, settings: ExportSettings): Boolean {
-        val steps = data.activity.steps ?: return false
         val owner = currentCoroutineContext()[FreshOwnerDay] ?: return false
+        val steps = data.activity.steps ?: return false
+        val isSteps = steps >= 0 && data == HealthData(data.date, activity = ActivityData(steps = steps))
+        val isQualifiedCapture = isSteps ||
+            (owner.mode == DirectLocalShadowWriteMode.APPEND && admitsFrozenV4BodySummary(data))
         return owner.day == data.date && owner.mode.settingsWriteMode == settings.writeMode &&
             settings.executionEngineAuthorityIsFrozen && settings.executionEnginePin == owner.rendererPin &&
             settings.executionSleepCaptureAuthorityIsFrozen &&
             settings.executionSleepCaptureContext?.let(::admitsCapture) == true &&
-            steps >= 0 && data == HealthData(data.date, activity = ActivityData(steps = steps))
+            isQualifiedCapture
     }
 
     fun admitsNativePaths(day: LocalDate, artifacts: List<Pair<ArtifactFormat, String>>): Boolean =

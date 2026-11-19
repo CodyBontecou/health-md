@@ -160,6 +160,16 @@ class DirectFreshAppendPreparationCharacterizationTest {
         characterizePreparation(false, FreshOwnerCase.REFUSED_BODY, captureCase = CaptureCase.APPEND_BODY)
     }
 
+    @Test
+    fun freshOwnerMixedBodyAppendComparesAllFourFormatsAndReplays(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.SUCCESS, captureCase = CaptureCase.APPEND_BODY)
+    }
+
+    @Test
+    fun freshOwnerMixedBodyAppendHostFailurePreservesTheNativeStage(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.FAIL_AFTER_OPEN, captureCase = CaptureCase.APPEND_BODY)
+    }
+
     private enum class FreshOwnerCase { SUCCESS, FAIL_FIRST_EXECUTE, FAIL_AFTER_OPEN, DISABLED, REFUSED_UPDATE, REFUSED_OVERWRITE, REFUSED_BODY }
 
     private enum class PreparationCorpus(
@@ -486,6 +496,7 @@ class DirectFreshAppendPreparationCharacterizationTest {
                 DirectLocalShadowWriteMode.OVERWRITE
             corpus == PreparationCorpus.UPDATE && scenario != FreshOwnerCase.REFUSED_UPDATE ->
                 DirectLocalShadowWriteMode.DIRECT_UPDATE
+            scenario == FreshOwnerCase.REFUSED_BODY -> DirectLocalShadowWriteMode.DIRECT_UPDATE
             else -> DirectLocalShadowWriteMode.APPEND
         }
         private var ids = 0

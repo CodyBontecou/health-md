@@ -176,15 +176,23 @@ class PlannerHermesBoundaryTest {
             40022, "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92")
     }
 
+    @Test fun qualifiedBuildObservesFreshDirectMixedBodyAppendThroughPackagedHermes() = runBlocking {
+        verifyDirectLocalWrite(DirectLocalShadowWriteMode.APPEND, "android-frozen-direct-append-native-capture-v1.json",
+            48433, "e3876f139b5eee0ae761616225b7fb2704ccc99732a169f914fc1271452af98f",
+            captureCase = "steps-body-bmi", expectedBytes = 713uL)
+    }
+
     private suspend fun verifyDirectLocalWrite(
         mode: DirectLocalShadowWriteMode,
         fixtureName: String,
         fixtureSize: Int,
         fixtureSha: String,
+        captureCase: String = "steps-only",
+        expectedBytes: ULong = 378uL,
     ) {
         val context = isolatedContext()
         val corpus = readCorpus(context, fixtureName, fixtureSize, fixtureSha)
-        val sample = findCase(corpus, "steps-only")
+        val sample = findCase(corpus, captureCase)
         val captured = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
         val settings = Json.decodeFromString(ExportSettings.serializer(), sample.text("settings_utf8"))
             .copy(writeMode = mode.settingsWriteMode)
@@ -221,7 +229,7 @@ class PlannerHermesBoundaryTest {
             val protocolFormat = ArtifactFormat.valueOf(format.name)
             DirectLocalWriteShadowArtifact(item.relativePath, protocolFormat, mode.protocolMode(protocolFormat), item.content)
         }
-        assertEquals(378uL, native.totalByteCount)
+        assertEquals(expectedBytes, native.totalByteCount)
         assertNull(request.captureContext?.exportProfileID)
         assertTrue(QualifiedDirectLocalWriteTypeScriptShadow.admitsNativePaths(captured.date,
             incumbent.map { it.format to it.relativePath }))
