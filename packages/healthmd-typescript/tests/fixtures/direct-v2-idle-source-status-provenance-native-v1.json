@@ -1,0 +1,56 @@
+{
+  "kind": "immutable actual Android Direct coordinator idle status response corroborated by Rust",
+  "native_source_commit": "e4b0237bb170f7035803d6a6fd65558bf8672732",
+  "native_source_tree": "c0956f17cec8ea34f236ba9e07fcdf849f771109",
+  "frames": {
+    "available": {
+      "file": "direct-v2-idle-source-status-available-native-v1.json",
+      "bytes": 354,
+      "sha256": "0b702cdad0c68b732523a92ada44ecd797f5511099dae02449f5832042af17d9"
+    },
+    "locked": {
+      "file": "direct-v2-idle-source-status-locked-native-v1.json",
+      "bytes": 355,
+      "sha256": "3096f54fd3dab6e2c55680076eed2f5555b0119baa6aee47126ff5a9ee7ace26"
+    }
+  },
+  "original_inputs": [
+    {
+      "path": ".pi/rn-migration/receipts/integration/T11-direct-v2-idle-source-status-native-e4b0237.json",
+      "sha256": "623be86cc13469ff291cd798ca65ca625de9bf220a5f6512738bf791381f6a81"
+    },
+    {
+      "path": ".pi/rn-migration/T11-direct-v2-source-status-next/combined/receipt.json",
+      "sha256": "53c26c039f2a68c0b1228cd331d79564a30bf2d2c1b59bcc9a78e219177ee39f"
+    },
+    {
+      "path": ".pi/rn-migration/T11-direct-v2-source-status-next/raw-runs/combined-1/kotlin-status-available.bin",
+      "sha256": "0b702cdad0c68b732523a92ada44ecd797f5511099dae02449f5832042af17d9"
+    },
+    {
+      "path": ".pi/rn-migration/T11-direct-v2-source-status-next/raw-runs/combined-2/kotlin-status-available.bin",
+      "sha256": "0b702cdad0c68b732523a92ada44ecd797f5511099dae02449f5832042af17d9"
+    },
+    {
+      "path": ".pi/rn-migration/T11-direct-v2-source-status-next/combined/available.stdout",
+      "sha256": "0b702cdad0c68b732523a92ada44ecd797f5511099dae02449f5832042af17d9"
+    },
+    {
+      "path": ".pi/rn-migration/T11-direct-v2-source-status-next/raw-runs/combined-1/kotlin-status-locked.bin",
+      "sha256": "3096f54fd3dab6e2c55680076eed2f5555b0119baa6aee47126ff5a9ee7ace26"
+    },
+    {
+      "path": ".pi/rn-migration/T11-direct-v2-source-status-next/raw-runs/combined-2/kotlin-status-locked.bin",
+      "sha256": "3096f54fd3dab6e2c55680076eed2f5555b0119baa6aee47126ff5a9ee7ace26"
+    },
+    {
+      "path": ".pi/rn-migration/T11-direct-v2-source-status-next/combined/locked.stdout",
+      "sha256": "3096f54fd3dab6e2c55680076eed2f5555b0119baa6aee47126ff5a9ee7ace26"
+    }
+  ],
+  "input_derivation": "The native synthetic protected-data provider supplied true for available and false for locked. The private encoder receives only that primitive. Each expected frame is an exact byte copy of two matching Kotlin captures and the retained Rust response.",
+  "optional_omissions": [
+    "active_job_id",
+    "message"
+  ]
+}
