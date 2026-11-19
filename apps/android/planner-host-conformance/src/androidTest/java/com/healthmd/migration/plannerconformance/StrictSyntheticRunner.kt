@@ -26,7 +26,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
     override fun onCreate(arguments: Bundle?) {
         val allowed = setOf(SELECTOR, WEEK_FOLDER_SELECTOR, QUALIFIED_SHADOW_SELECTOR, METADATA_DISABLED_SELECTOR,
             QUALIFIED_FOUR_FORMAT_SELECTOR, FRESH_CAPTURE_SELECTOR, QUALIFIED_API_SELECTOR, QUALIFIED_MIXED_API_SELECTOR,
-            QUALIFIED_NO_DATA_RANGE_API_SELECTOR,
+            QUALIFIED_NO_DATA_RANGE_API_SELECTOR, QUALIFIED_NO_DATA_RANGE_CANCEL_SELECTOR,
             LOS_ANGELES_OWNER_SELECTOR,
             PERSISTED_WORKOUT_OWNER_SELECTOR, MIXED_BODY_OWNER_SELECTOR, DIRECT_APPEND_OWNER_SELECTOR, DIRECT_UPDATE_OWNER_SELECTOR,
             DIRECT_OVERWRITE_OWNER_SELECTOR, DIRECT_MIXED_APPEND_OWNER_SELECTOR, DIRECT_MIXED_UPDATE_OWNER_SELECTOR,
@@ -47,6 +47,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val QUALIFIED_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesFreshManualArtifactThroughPackagedHermes"
         const val QUALIFIED_MIXED_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesFreshMixedBodyManualArtifactThroughPackagedHermes"
         const val QUALIFIED_NO_DATA_RANGE_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesFreshStepsNoDataManualRangeThroughPackagedHermes"
+        const val QUALIFIED_NO_DATA_RANGE_CANCEL_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiRangeCallerCancellationClosesOpenedPackagedHermes"
         const val LOS_ANGELES_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshLosAngelesUntimedOwnerDay"
         const val PERSISTED_WORKOUT_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshPersistedWorkoutOwnerDay"
         const val MIXED_BODY_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshMixedBodyOwnerDay"

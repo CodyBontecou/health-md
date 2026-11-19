@@ -25,13 +25,21 @@ import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.WorkoutRouteAccess
 import com.healthmd.domain.model.WorkoutType
+import com.healthmd.typescripthost.HealthMdDailyShadowHost
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Base64
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -343,7 +351,11 @@ class PlannerHermesBoundaryTest {
         verifyQualifiedNoDataApiRange()
     }
 
-    private suspend fun verifyQualifiedNoDataApiRange() {
+    @Test fun qualifiedApiRangeCallerCancellationClosesOpenedPackagedHermes() = runBlocking {
+        verifyQualifiedNoDataApiRange(cancelBeforeRenderBatch = true)
+    }
+
+    private suspend fun verifyQualifiedNoDataApiRange(cancelBeforeRenderBatch: Boolean = false) {
         val context = isolatedContext()
         val donor = readCorpus(context, "android-frozen-manual-api-steps-no-data-owner-v1.json", 12000,
             "2908640144de91679d281e0946c81758249b8d2ff08afd7a88f6d65806ea839f")
@@ -408,6 +420,16 @@ class PlannerHermesBoundaryTest {
         assertPlan(row.getValue("rust_native_units_api_plan").jsonObject, rust, artifactCount = 1)
         assertEquals(972uL, native.totalByteCount)
 
+        val reachedRenderBatch = CompletableDeferred<Unit>()
+        val release = CountDownLatch(1)
+        val beforeRenderBatch: (() -> Unit)? = if (cancelBeforeRenderBatch) {
+            {
+                reachedRenderBatch.complete(Unit)
+                check(release.await(45, TimeUnit.SECONDS))
+                error("Caller cancellation did not interrupt the pending planner exchange")
+            }
+        } else null
+        var completedCandidates = 0
         val core = HealthMdCoreService()
         val factory = nativeTypeScriptDailyShadowHostFactory(context)
         val transports = mutableListOf<ObservedHermesTransport>()
@@ -420,7 +442,7 @@ class PlannerHermesBoundaryTest {
                         core.getMetricRegistry(it.profile.coreProfile, it.profile.contractVersions.registry)
                     },
                     TypeScriptDailyShadowHostFactory {
-                        ObservedHermesTransport(factory.create()).also(transports::add)
+                        ObservedHermesTransport(factory.create(), beforeRenderBatch).also(transports::add)
                     },
                 )
                 APITypeScriptCandidatePlanner { supplied ->
@@ -432,12 +454,32 @@ class PlannerHermesBoundaryTest {
                     assertNull(supplied.suppliedPin)
                     assertEquals("", supplied.settings.apiEndpointUrl)
                     assertEquals("", supplied.settings.agentDataGatewayUrl)
-                    planner.plan(supplied).also { assertPlan(expected, it, artifactCount = 1) }
+                    planner.plan(supplied).also {
+                        assertPlan(expected, it, artifactCount = 1)
+                        completedCandidates++
+                    }
                 }
             },
             evidence = TypeScriptApiShadowEvidenceSink(evidence::add),
         ))
-        observer.observe(request, native)
+        if (cancelBeforeRenderBatch) {
+            coroutineScope {
+                val caller = launch {
+                    observer.observe(request, native)
+                    error("Cancelled planner caller unexpectedly returned")
+                }
+                try {
+                    withTimeout(35_000) { reachedRenderBatch.await() }
+                    withTimeout(10_000) { caller.cancelAndJoin() }
+                    assertTrue(caller.isCancelled)
+                } finally {
+                    caller.cancel()
+                    release.countDown()
+                }
+            }
+        } else {
+            observer.observe(request, native)
+        }
         val ownerRender = archivedRender.replace(
             "\"max_days_per_batch\":2,",
             "\"max_days_per_batch\":${FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_DAYS},",
@@ -445,9 +487,15 @@ class PlannerHermesBoundaryTest {
         // These owner values come from two actual JVM processes at the shipped limits.
         assertEquals(row.text("owner_render_byte_count").toInt(), ownerRender.encodeToByteArray().size)
         assertEquals(row.text("owner_render_sha256"), sha256(ownerRender.encodeToByteArray()))
-        transports.single().assertExact(row, ownerRender)
+        transports.single().assertExact(row, ownerRender, cancelledBeforeRenderBatch = cancelBeforeRenderBatch)
         assertEquals(capture, request.captureContext)
-        assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
+        if (cancelBeforeRenderBatch) {
+            assertEquals(0, completedCandidates)
+            assertTrue(evidence.isEmpty())
+        } else {
+            assertEquals(1, completedCandidates)
+            assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
+        }
     }
 
     private suspend fun verifyQualifiedApi(captureId: String) {
@@ -671,6 +719,7 @@ class PlannerHermesBoundaryTest {
 
     private class ObservedHermesTransport(
         private val host: TypeScriptDailyShadowHostClient,
+        private val beforeRenderBatch: (() -> Unit)? = null,
     ) : TypeScriptDailyShadowHostClient by host {
         private var kind: String? = null
         private val buffer = ByteArrayOutputStream()
@@ -679,13 +728,20 @@ class PlannerHermesBoundaryTest {
         private var closes = 0
         private var cancels = 0
         private var disposals = 0
+        private var successfulOpenControl: String? = null
 
         override fun execute(controlJSON: String, chunkBase64: String): String {
+            val control = Json.parseToJsonElement(controlJSON).jsonObject
+            val operation = control.getValue("op").jsonPrimitive.content
+            if (beforeRenderBatch != null && operation == "beginInput" &&
+                control.getValue("kind").jsonPrimitive.content == "render_batch") {
+                beforeRenderBatch()
+            }
             val response = host.execute(controlJSON, chunkBase64)
             val envelope = Json.parseToJsonElement(response).jsonObject
             if (envelope.getValue("ok").jsonPrimitive.boolean) {
-                val control = Json.parseToJsonElement(controlJSON).jsonObject
-                when (control.getValue("op").jsonPrimitive.content) {
+                when (operation) {
+                    "open" -> successfulOpenControl = controlJSON
                     "beginInput" -> {
                         assertNull(kind)
                         kind = control.getValue("kind").jsonPrimitive.content
@@ -720,11 +776,13 @@ class PlannerHermesBoundaryTest {
         fun assertExact(
             sample: JsonObject,
             renderConfiguration: String = sample.getValue("render_configuration_utf8").jsonPrimitive.content,
+            cancelledBeforeRenderBatch: Boolean = false,
         ) {
-            val expected = listOf("semantic_configuration" to sample.getValue("semantic_configuration_utf8").jsonPrimitive.content) +
+            val prefix = listOf("semantic_configuration" to sample.getValue("semantic_configuration_utf8").jsonPrimitive.content) +
                 sample.getValue("semantic_batches_utf8").jsonArray.map { "semantic_batch" to it.jsonPrimitive.content } +
-                listOf("render_configuration" to renderConfiguration) +
-                sample.getValue("render_batches_utf8").jsonArray.map { "render_batch" to it.jsonPrimitive.content }
+                listOf("render_configuration" to renderConfiguration)
+            val expected = if (cancelledBeforeRenderBatch) prefix else
+                prefix + sample.getValue("render_batches_utf8").jsonArray.map { "render_batch" to it.jsonPrimitive.content }
             assertEquals(expected.map { it.first }, uploads.map { it.first })
             for ((index, frame) in expected.withIndex()) {
                 assertArrayEquals("Exact Kotlin adapter input at position $index",
@@ -733,9 +791,21 @@ class PlannerHermesBoundaryTest {
             assertArrayEquals(sample.getValue("semantic_result_utf8").jsonPrimitive.content.encodeToByteArray(),
                 semantic.toByteArray())
             assertNull(kind)
-            assertEquals(1, disposals)
             assertEquals(1, closes)
-            assertEquals(0, cancels)
+            if (cancelledBeforeRenderBatch) {
+                assertEquals(0, disposals)
+                assertEquals(1, cancels)
+                val open = checkNotNull(successfulOpenControl)
+                try {
+                    host.execute(open, "")
+                    fail("Retired Hermes transport accepted another session")
+                } catch (error: HealthMdDailyShadowHost.HostException) {
+                    assertEquals("host_disposed", error.code)
+                }
+            } else {
+                assertEquals(1, disposals)
+                assertEquals(0, cancels)
+            }
         }
     }
 
