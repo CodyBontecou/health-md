@@ -2,6 +2,7 @@ import { listDirectDevices, listUnorderedDirectDevices, DirectDevicesFailure } f
 import type { NativePairedSourcesFailure, NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../operations/direct-devices.types.js";
 import { writeDesktopJson, type DesktopOutput } from "./json.js";
 import { queryDiscovery } from "./query-discovery.js";
+import { offlineHelpText } from "./offline-help.js";
 import { runOfflineSchemaCli } from "./schema-host.js";
 
 /** Capabilities are supplied by a qualified native host, never argv/env or a fixture loader. */
@@ -14,6 +15,13 @@ export interface DesktopCapabilities {
 export async function runDesktopCli(
   arguments_: readonly string[], output: DesktopOutput, capabilities: DesktopCapabilities = {},
 ): Promise<0 | 1 | 2> {
+  // Only four qualified plain-text help forms, before any native capability access.
+  const help = offlineHelpText(arguments_);
+  const isTerminal = "isTTY" in output.stdout && output.stdout.isTTY === true;
+  if (help !== undefined && !isTerminal) {
+    output.stdout.write(help);
+    return 0;
+  }
   const positional = arguments_.filter(argument => argument !== "--json");
   // Only the incomplete offline query form is admitted; execution remains native-owned.
   if (positional[0] === "query" && positional.length <= 2 &&

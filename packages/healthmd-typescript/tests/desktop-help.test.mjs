@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const dist = process.env.HEALTHMD_DESKTOP_HELP_TEST_DIST ?? new URL('../dist/', import.meta.url).pathname;
+const { runDesktopCli } = await import(pathToFileURL(resolve(dist, 'desktop/host.js')));
+const { offlineHelpText } = await import(pathToFileURL(resolve(dist, 'desktop/offline-help.js')));
+const raw = readFileSync(new URL('./fixtures/desktop-help-rust-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(raw).digest('hex'),
+  'a2a7c158e0e3e176613a86099265fc6b0948d0aaa52bf97675dd76c8ca83521b');
+const fixture = JSON.parse(raw);
+assert.equal(fixture.cases.length, 4);
+const usage = 'Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n';
+async function run(argv, capabilities = {}, isTTY = false) {
+  let stdout = '', stderr = '';
+  const exit = await runDesktopCli(argv, {
+    stdout: { isTTY, write(part) { stdout += part; } },
+    stderr: { write(part) { stderr += part; } },
+  }, capabilities);
+  return { stdout, stderr, exit };
+}
+
+test('four qualified native piped help forms remain literal text before native authority access', async () => {
+  let reads = 0;
+  const capabilities = {};
+  for (const key of ['pairedSources', 'unorderedPairedSources']) {
+    Object.defineProperty(capabilities, key, { get() { reads += 1; throw Error('Native authority must remain unopened'); } });
+  }
+  for (const entry of fixture.cases) {
+    for (let repeat = 0; repeat < 2; repeat += 1) {
+      assert.equal(offlineHelpText(entry.argv), entry.stdout_utf8);
+      const result = await run(entry.argv, capabilities);
+      assert.deepEqual(result, { stdout: entry.stdout_utf8, stderr: entry.stderr_utf8, exit: entry.exit });
+      assert.equal(Buffer.byteLength(result.stdout), entry.stdout_bytes);
+      assert.equal(createHash('sha256').update(result.stdout).digest('hex'), entry.stdout_sha256);
+      assert.ok(!result.stdout.startsWith('{'), '--json help must remain native plain text');
+    }
+  }
+  assert.equal(reads, 0);
+  for (const entry of fixture.cases) {
+    assert.deepEqual(await run(entry.argv, {}, true), { stdout: '', stderr: usage, exit: 2 });
+  }
+});
+
+test('unqualified help variants and neighboring execution keep the existing preview fallback', async () => {
+  for (const argv of [
+    [], ['-h'], ['query', '-h'], ['help', 'query'], ['--version'],
+    ['query', '--json', '--help'], ['--help', '--json'], ['--json', '--json', '--help'],
+    ['query', '--help', '--arguments', '{}'], ['--json', 'query', '--help', '--arguments', '{}'],
+    ['status'], ['--json', 'direct', 'devices'], ['--json', 'mcp', 'serve'],
+    ['--json', 'query', 'healthmd_metric_chart', '--arguments', '{}'],
+  ]) {
+    assert.equal(offlineHelpText(argv), undefined);
+    assert.deepEqual(await run(argv), { stdout: '', stderr: usage, exit: 2 });
+  }
+});
+
+test('existing incomplete query and Agent Data schema bytes stay unchanged', async () => {
+  const queriesRaw = readFileSync(new URL('./fixtures/desktop-query-discovery-rust-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(queriesRaw).digest('hex'),
+    '496ac76b1601a60b51770a6188d48534f74f2cc0aa03686db8e816647fe0627d');
+  const dataRaw = readFileSync(new URL('./fixtures/desktop-data-schema-rust-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(dataRaw).digest('hex'),
+    '2356f705bcaf30f1673a02046d0d2867272e1ab13dc6c6a1a5b3e404fa223ed0');
+  const query = JSON.parse(queriesRaw).cases.find(entry => entry.case_id === 'catalog');
+  const schema = JSON.parse(dataRaw).cases.find(entry => entry.case === '00-data-catalog');
+  for (const entry of [query, schema]) {
+    assert.ok(entry);
+    assert.equal(offlineHelpText(entry.argv), undefined);
+    const actual = await run(entry.argv);
+    assert.equal(actual.exit, entry.exit ?? entry.exit_status);
+    assert.equal(actual.stdout, Buffer.from(entry.stdout_base64, 'base64').toString());
+    assert.equal(actual.stderr, Buffer.from(entry.stderr_base64, 'base64').toString());
+  }
+});
