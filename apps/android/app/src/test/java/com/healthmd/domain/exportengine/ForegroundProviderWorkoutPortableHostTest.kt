@@ -5,6 +5,8 @@ import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.WorkoutData
+import com.healthmd.domain.model.WorkoutRouteAccess
 import com.healthmd.domain.model.WorkoutType
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport.string
 import java.io.ByteArrayOutputStream
@@ -37,10 +39,44 @@ class ForegroundProviderWorkoutPortableHostTest {
             System.getenv("HEALTHMD_COMPARE_HISTORICAL_PROVIDER_WORKOUT") == "1")
         val root = TypeScriptDailyShadowTestSupport.root()
         val lane = root.resolve(".pi/rn-migration/M2/foreground-workout-owner-analysis")
-        val (input, expectedPlan) = nativeWitness(lane)
-        val run = requireNotNull(System.getenv("HEALTHMD_HISTORICAL_PROVIDER_WORKOUT_COMPARE_RUN"))
+        val witness = readWitness(
+            lane.resolve("combined-11b6fd399/receipt.json"),
+            "f309fc95ff67268a2f702b0a7c31f3a9c3f7c192170df7304cab22d6235c3c8c",
+            lane.resolve("raw-runs"), listOf("combined-11b6fd399-1", "combined-11b6fd399-2"),
+            mapOf(
+                "inputs.json" to (2732 to "8009439e46a228816391b9fea2691fd53ece66ed733cdd9fca70ff30424e8b00"),
+                "kotlin-plan.json" to (2923 to "97301dd1ea47b52b933c2d825db4998d2f79d9b653a9fd7ee9d4324fcd263057"),
+                "rust-plan.json" to (2923 to "97301dd1ea47b52b933c2d825db4998d2f79d9b653a9fd7ee9d4324fcd263057"),
+            ),
+        )
+        compareWithPackagedNode(root, witness, lane.resolve("portable-next/raw-runs"),
+            requireNotNull(System.getenv("HEALTHMD_HISTORICAL_PROVIDER_WORKOUT_COMPARE_RUN")))
+    }
+
+    @Test
+    fun persistedProviderRunningSessionUsesPackagedNode(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic persisted Health Connect workout comparison only",
+            System.getenv("HEALTHMD_COMPARE_PERSISTED_PROVIDER_WORKOUT") == "1")
+        val root = TypeScriptDailyShadowTestSupport.root()
+        val lane = root.resolve(".pi/rn-migration/M2/foreground-workout-owner-analysis/owner-next")
+        val witness = readWitness(
+            lane.resolve("combined-r2/receipt.json"),
+            "d649f16fa63d608da59525cb8061e10b8098ecc6c2017eec88c6270ccdc820f9",
+            lane.resolve("read-side-runs"), listOf("combined-r2-1", "combined-r2-2"),
+            mapOf(
+                "inputs.json" to (3005 to "6835faafb88d7c22b81f9b466cf380fd12de757bc383ca56b19f444cc3d00c71"),
+                "kotlin-plan.json" to (3219 to "fc2e09e91492c5cd26e7d27d9fc46c6bf9cf5e54bd8653048445e59e4f3c7584"),
+                "rust-plan.json" to (3219 to "fc2e09e91492c5cd26e7d27d9fc46c6bf9cf5e54bd8653048445e59e4f3c7584"),
+                "platform-read-provenance.json" to (466 to "f12621fa0acddbd736f3d0578b2c10362607ebb70a608a8bd68c71460ad7972f"),
+            ),
+        )
+        compareWithPackagedNode(root, witness, lane.resolve("read-side-portable-next/raw-runs"),
+            requireNotNull(System.getenv("HEALTHMD_PERSISTED_PROVIDER_WORKOUT_COMPARE_RUN")))
+    }
+
+    private suspend fun compareWithPackagedNode(root: Path, witness: NativeWitness, parent: Path, run: String) {
+        val (input, expectedPlan, provenance) = witness
         require(run.matches(Regex("[a-z0-9][a-z0-9-]{0,31}")))
-        val parent = lane.resolve("portable-next/raw-runs")
         Files.createDirectories(parent)
         val output = Files.createDirectory(parent.resolve(run))
 
@@ -74,6 +110,7 @@ class ForegroundProviderWorkoutPortableHostTest {
         assertEquals(input.string("client_record_id"), workout.identity?.clientRecordId)
         assertNull(workout.distance)
         assertNull(workout.calories)
+        provenance?.let { assertPersistedSource(workout, it) }
 
         val core = HealthMdCoreService()
         val kotlin = TypeScriptDailyShadowTestSupport.nativePlanner().plan(request)
@@ -144,31 +181,62 @@ class ForegroundProviderWorkoutPortableHostTest {
         assertFalse(observed.isProcessAlive)
     }
 
-    private fun nativeWitness(lane: Path): Pair<JsonObject, JsonObject> {
-        val receipt = readPinned(lane.resolve("combined-11b6fd399/receipt.json"), 65536,
-            "f309fc95ff67268a2f702b0a7c31f3a9c3f7c192170df7304cab22d6235c3c8c")
-        val manifest = parse(receipt)
+    private fun assertPersistedSource(workout: WorkoutData, provenance: JsonObject) {
+        val identity = requireNotNull(workout.identity)
+        assertEquals("ExerciseSessionRecord", provenance.string("record_type"))
+        assertEquals(provenance.string("exercise_type"), workout.workoutType.name)
+        assertEquals(provenance.string("source_start"), workout.exactStartTime?.instant().toString())
+        assertEquals(provenance.string("source_end"), workout.exactEndTime?.instant().toString())
+        assertEquals(provenance.string("source_start_offset"), workout.exactStartTime?.offset)
+        assertEquals(provenance.string("source_end_offset"), workout.exactEndTime?.offset)
+        assertEquals(provenance.string("client_record_id"), identity.clientRecordId)
+        assertEquals(provenance.string("client_record_version").toLong(), identity.clientRecordVersion)
+        assertEquals(provenance.string("origin"), identity.origin)
+        assertEquals(provenance.string("store_id"), workout.id)
+        assertEquals(workout.id, identity.nativeId)
+        assertEquals(provenance.string("last_modified"), identity.lastModified?.instant().toString())
+        assertFalse(identity.isSynthetic)
+        assertNull(identity.syntheticId)
+        assertEquals(WorkoutRouteAccess.NO_DATA, workout.routeAccess)
+        assertTrue(workout.route.isEmpty())
+        assertEquals(mapOf(
+            "exercise_type_raw" to "56",
+            "client_record_id" to provenance.string("client_record_id"),
+            "client_record_version" to provenance.string("client_record_version"),
+            "data_origin_package" to provenance.string("origin"),
+            "health_connect_id" to provenance.string("store_id"),
+            "last_modified_time" to provenance.string("last_modified"),
+            "recording_method" to provenance.string("recording_method"),
+        ), workout.metadata)
+    }
+
+    private data class NativeWitness(val input: JsonObject, val plan: JsonObject, val provenance: JsonObject?)
+
+    private fun readWitness(
+        receipt: Path,
+        receiptHash: String,
+        directory: Path,
+        runIds: List<String>,
+        witness: Map<String, Pair<Int, String>>,
+    ): NativeWitness {
+        val manifest = parse(readPinned(receipt, 65536, receiptHash))
         assertEquals("passed", manifest.string("status"))
         val entries = manifest.getValue("runs").jsonArray.map { it.jsonObject }
-        assertEquals(listOf("combined-11b6fd399-1", "combined-11b6fd399-2"), entries.map { it.string("id") })
-        val witness = linkedMapOf(
-            "inputs.json" to (2732 to "8009439e46a228816391b9fea2691fd53ece66ed733cdd9fca70ff30424e8b00"),
-            "kotlin-plan.json" to (2923 to "97301dd1ea47b52b933c2d825db4998d2f79d9b653a9fd7ee9d4324fcd263057"),
-            "rust-plan.json" to (2923 to "97301dd1ea47b52b933c2d825db4998d2f79d9b653a9fd7ee9d4324fcd263057"),
-        )
+        assertEquals(runIds, entries.map { it.string("id") })
         val runs = entries.map { entry ->
             assertEquals("0", entry.string("exit"))
-            val directory = lane.resolve("raw-runs").resolve(entry.string("id"))
+            val run = directory.resolve(entry.string("id"))
             witness.mapValues { (filename, pin) ->
                 assertEquals(pin.second, entry.getValue("witness").jsonObject.string(filename))
-                readPinned(directory.resolve(filename), pin.first, pin.second).also {
+                readPinned(run.resolve(filename), pin.first, pin.second).also {
                     assertEquals(pin.first, it.size)
                 }
             }
         }
         for (name in witness.keys) assertArrayEquals(runs[0].getValue(name), runs[1].getValue(name))
         assertArrayEquals(runs[0].getValue("kotlin-plan.json"), runs[0].getValue("rust-plan.json"))
-        return parse(runs[0].getValue("inputs.json")) to parse(runs[0].getValue("kotlin-plan.json"))
+        return NativeWitness(parse(runs[0].getValue("inputs.json")), parse(runs[0].getValue("kotlin-plan.json")),
+            runs[0]["platform-read-provenance.json"]?.let(::parse))
     }
 
     private fun readPinned(path: Path, limit: Int, expectedHash: String): ByteArray {
