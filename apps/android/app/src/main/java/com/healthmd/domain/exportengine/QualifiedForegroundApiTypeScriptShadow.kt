@@ -8,6 +8,7 @@ import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.rawexport.ExportMode
 
@@ -58,6 +59,9 @@ internal object QualifiedForegroundApiTypeScriptShadow {
         val day = request.requestedDates.singleOrNull() ?: return false
         val record = request.records.singleOrNull() ?: return false
         val steps = record.activity.steps ?: return false
+        val isStepsOnly = steps >= 0 && record == HealthData(day, activity = ActivityData(steps = steps))
+        val isQualifiedBodySummary = record.date == day && settings.metricSelection == MetricSelectionState() &&
+            admitsFrozenV4BodySummary(record)
         return request.mode == ExportEngineMode.shadow && request.profile == AndroidExportProfile.android_frozen_v4 &&
             request.envelopeVersion == 1 && request.suppliedPin == null && !settings.executionEngineAuthorityIsFrozen &&
             settings.executionProviderCaptureAuthority == null && !settings.executionProviderCaptureAuthorityIsFrozen &&
@@ -71,7 +75,7 @@ internal object QualifiedForegroundApiTypeScriptShadow {
             settings.formatCustomization.forFrozenApiV4() == FormatCustomization() &&
             !settings.includeGranularData && settings.exportDetailSelection() == ExportDetailSelection() &&
             settings.metricSelection.isEnabled("steps") && request.failedDateDetails.isEmpty() &&
-            steps >= 0 && record == HealthData(day, activity = ActivityData(steps = steps))
+            (isStepsOnly || isQualifiedBodySummary)
     }
 
     private fun withCandidateCaptureProfile(request: FrozenAPIExportRequest): FrozenAPIExportRequest {

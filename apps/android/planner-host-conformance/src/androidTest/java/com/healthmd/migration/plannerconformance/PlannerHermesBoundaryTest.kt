@@ -329,13 +329,21 @@ class PlannerHermesBoundaryTest {
     }
 
     @Test fun qualifiedApiPlannerComparesFreshManualArtifactThroughPackagedHermes() = runBlocking {
+        verifyQualifiedApi("steps-only")
+    }
+
+    @Test fun qualifiedApiPlannerComparesFreshMixedBodyManualArtifactThroughPackagedHermes() = runBlocking {
+        verifyQualifiedApi("steps-body-bmi")
+    }
+
+    private suspend fun verifyQualifiedApi(captureId: String) {
         val context = isolatedContext()
         val captures = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
             "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92")
         val api = readCorpus(context, "android-frozen-api-native-capture-v1.json", 138816,
             "421c6615663835913c19bd7c057bdfd96877632e787c563c92bf3b560de2657e")
-        val sample = findCase(captures, "steps-only")
-        val row = api.getValue("cases").jsonArray.map { it.jsonObject }.single { it.text("case_id") == "steps-only" }
+        val sample = findCase(captures, captureId)
+        val row = api.getValue("cases").jsonArray.map { it.jsonObject }.single { it.text("case_id") == captureId }
         val variant = row.getValue("variants").jsonArray.map { it.jsonObject }.single {
             it.text("max_encoded_bytes") == FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_BYTES.toString()
         }
@@ -366,11 +374,74 @@ class PlannerHermesBoundaryTest {
         validateAPIPlan(native, request)
         validateAPIPlan(rust, request)
         assertPlan(expected, native, artifactCount = 1)
-        assertPlan(expected, rust, artifactCount = 1)
+        val isMixedBody = captureId == "steps-body-bmi"
+        if (isMixedBody) {
+            val legacy = Json.parseToJsonElement(variant.text("original_default_false_rust_plan_utf8")).jsonObject
+            val historicalPost = legacy.getValue("items").jsonArray.single { it.jsonObject.text("write_mode") == "api_post" }
+            val historicalApiPlan = JsonObject(legacy + mapOf("items" to JsonArray(listOf(historicalPost)),
+                "total_byte_count" to historicalPost.jsonObject.getValue("byte_count")))
+            assertPlan(historicalApiPlan, rust, artifactCount = 1)
+            assertEquals(1061uL, native.totalByteCount)
+            assertEquals(1096uL, rust.totalByteCount)
+
+            fun rejects(record: HealthData, refusedSettings: ExportSettings) {
+                val refused = FrozenAPIExportRequest.capture(
+                    requestedDates = listOf(data.date), records = listOf(record), failedDateDetails = emptyList(),
+                    settings = refusedSettings, mode = request.mode, ids = request.ids,
+                    calendarTimeZone = request.calendarTimeZone, exportedAt = request.exportedAt,
+                )
+                assertFalse(QualifiedForegroundApiTypeScriptShadow.admits(refused))
+            }
+            rejects(data, settings.copy(metricSelection = settings.metricSelection.copy(enabledMetrics = setOf("steps"))))
+            rejects(data.copy(body = data.body.copy(weight = 81.5)), settings)
+        } else {
+            assertPlan(expected, rust, artifactCount = 1)
+        }
         val evidence = mutableListOf<TypeScriptApiShadowEvidence>()
         assertTrue(QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild())
-        val observer = checkNotNull(QualifiedForegroundApiTypeScriptShadow.productionObserver(context) { evidence += it })
+        val transports = mutableListOf<ObservedHermesTransport>()
+        val observer = if (isMixedBody) {
+            val core = HealthMdCoreService()
+            val factory = nativeTypeScriptDailyShadowHostFactory(context)
+            checkNotNull(QualifiedForegroundApiTypeScriptShadow.observer(
+                enabled = true,
+                candidate = {
+                    val planner = NativeTypeScriptApiShadowPlanner(
+                        TypeScriptApiShadowRegistryProvider {
+                            core.getMetricRegistry(it.profile.coreProfile, it.profile.contractVersions.registry)
+                        },
+                        TypeScriptDailyShadowHostFactory {
+                            ObservedHermesTransport(factory.create()).also(transports::add)
+                        },
+                    )
+                    APITypeScriptCandidatePlanner { supplied ->
+                        assertEquals(capture.copy(exportProfileID = request.profile.publicProfileId), supplied.captureContext)
+                        assertSame(data, supplied.records.single())
+                        assertNull(supplied.suppliedPin)
+                        assertEquals("", supplied.settings.apiEndpointUrl)
+                        assertEquals("", supplied.settings.agentDataGatewayUrl)
+                        planner.plan(supplied).also { assertPlan(expected, it, artifactCount = 1) }
+                    }
+                },
+                evidence = TypeScriptApiShadowEvidenceSink(evidence::add),
+            ))
+        } else {
+            checkNotNull(QualifiedForegroundApiTypeScriptShadow.productionObserver(context) { evidence += it })
+        }
         observer.observe(request, native)
+        if (isMixedBody) {
+            val archivedRender = variant.text("render_configuration_utf8")
+            assertEquals("2c57c7660e76c75e884e6f08b6c1737a7709434cb657259242260152d93c9795",
+                sha256(archivedRender.encodeToByteArray()))
+            // The archived probe used one day. The foreground owner sends the shipped batch cap.
+            val ownerRender = archivedRender.replace(
+                "\"max_days_per_batch\":1,",
+                "\"max_days_per_batch\":${FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_DAYS},",
+            )
+            assertEquals("fc19d24d863ae8b133560f0518cc95195f74bb423c9c9be7e8b9c166299a4c9f",
+                sha256(ownerRender.encodeToByteArray()))
+            transports.single().assertExact(variant, ownerRender)
+        }
         assertEquals(capture, request.captureContext)
         assertPlan(expected, native, artifactCount = 1)
         assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
@@ -532,10 +603,13 @@ class PlannerHermesBoundaryTest {
             host.cancel()
         }
 
-        fun assertExact(sample: JsonObject) {
+        fun assertExact(
+            sample: JsonObject,
+            renderConfiguration: String = sample.getValue("render_configuration_utf8").jsonPrimitive.content,
+        ) {
             val expected = listOf("semantic_configuration" to sample.getValue("semantic_configuration_utf8").jsonPrimitive.content) +
                 sample.getValue("semantic_batches_utf8").jsonArray.map { "semantic_batch" to it.jsonPrimitive.content } +
-                listOf("render_configuration" to sample.getValue("render_configuration_utf8").jsonPrimitive.content) +
+                listOf("render_configuration" to renderConfiguration) +
                 sample.getValue("render_batches_utf8").jsonArray.map { "render_batch" to it.jsonPrimitive.content }
             assertEquals(expected.map { it.first }, uploads.map { it.first })
             for ((index, frame) in expected.withIndex()) {

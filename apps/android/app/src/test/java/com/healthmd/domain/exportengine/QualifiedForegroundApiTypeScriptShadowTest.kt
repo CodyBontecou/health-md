@@ -71,13 +71,25 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         }
     }
 
+    @Test fun manualMixedBodyApiComparesBeforeBothNativePosts(): Unit = runBlocking {
+        requireOwningGate()
+        upload(Journey.QUALIFIED, statuses = listOf(503, 202), captureId = "steps-body-bmi")
+        Unit
+    }
+
+    @Test fun manualMixedBodyApiRetainsBothNativePostsWhenTheHostFailsAfterOpen(): Unit = runBlocking {
+        requireOwningGate()
+        upload(Journey.FAIL_AFTER_OPEN, statuses = listOf(503, 202), captureId = "steps-body-bmi")
+        Unit
+    }
+
     @Test fun manualMixedBodyApiKeepsExactIncumbentPostWithoutObservation(): Unit = runBlocking {
         requireOwningGate()
         upload(Journey.REFUSED_MIXED_BODY, statuses = listOf(503, 202), captureId = "steps-body-bmi")
         Unit
     }
 
-    private enum class Journey { DISABLED, QUALIFIED, GENERIC, NO_CONSENT, DUPLICATE, REFUSED_MIXED_BODY }
+    private enum class Journey { DISABLED, QUALIFIED, FAIL_AFTER_OPEN, GENERIC, NO_CONSENT, DUPLICATE, REFUSED_MIXED_BODY }
 
     private data class OwnerOutcome(
         val result: ExportResult,
@@ -99,6 +111,8 @@ class QualifiedForegroundApiTypeScriptShadowTest {
             it.captured.id == captureId &&
                 it.text("max_encoded_bytes") == FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_BYTES.toString()
         }
+        val isMixedBody = captureId == "steps-body-bmi"
+        val observes = journey == Journey.QUALIFIED || journey == Journey.FAIL_AFTER_OPEN
         val fixed = fixture.request()
         val data = fixed.records.single()
         val day = data.date
@@ -182,7 +196,20 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                             TypeScriptApiShadowRegistryProvider { request ->
                                 core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
                             },
-                            TypeScriptDailyShadowHostFactory { TypeScriptDailyShadowProcessHost().also(hosts::add) },
+                            TypeScriptDailyShadowHostFactory {
+                                val host = TypeScriptDailyShadowProcessHost().also(hosts::add)
+                                if (journey != Journey.FAIL_AFTER_OPEN) {
+                                    host
+                                } else {
+                                    object : TypeScriptDailyShadowHostClient by host {
+                                        override fun execute(controlJSON: String, chunkBase64: String): String {
+                                            val op = Json.parseToJsonElement(controlJSON).jsonObject.getValue("op").jsonPrimitive.content
+                                            if (op == "beginInput") error("Synthetic opened API host is unavailable")
+                                            return host.execute(controlJSON, chunkBase64)
+                                        }
+                                    }
+                                }
+                            },
                         )
                         APITypeScriptCandidatePlanner { request ->
                             events += "candidate"
@@ -222,7 +249,8 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                 val onProgress: (Int, Int, String) -> Unit = { index, total, date -> progress += Triple(index, total, date) }
                 val result = when (journey) {
                     Journey.GENERIC -> withInteractiveRouteConsent { runner.exportDates(listOf(day), settings, onProgress) }
-                    Journey.NO_CONSENT -> runner.exportForegroundDates(listOf(day), settings, onProgress)
+                    Journey.NO_CONSENT, Journey.REFUSED_MIXED_BODY ->
+                        runner.exportForegroundDates(listOf(day), settings, onProgress)
                     Journey.DUPLICATE -> withInteractiveRouteConsent {
                         runner.exportForegroundDates(listOf(day, day), settings, onProgress)
                     }
@@ -241,16 +269,17 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                 assertEquals(7, native.maxDaysPerBatch)
                 assertEquals(8_388_608uL, native.maxEncodedBytes)
                 ApiShadowFixture.assertPlan(expected, nativePlans.single())
-                if (journey == Journey.REFUSED_MIXED_BODY) {
+                if (isMixedBody) {
                     assertEquals(data, native.records.single())
                     assertNull(native.suppliedPin)
-                    assertFalse(QualifiedForegroundApiTypeScriptShadow.admits(native))
+                    // Shape admission is independent of the runner's manual consent gate.
+                    assertTrue(QualifiedForegroundApiTypeScriptShadow.admits(native))
                     assertRetainedMixedRustDifference(fixture, nativePlans.single(), rustPlans.single(), rustDiagnostics)
                 } else {
                     ApiShadowFixture.assertPlan(expected, rustPlans.single())
                 }
                 val item = nativePlans.single().items.single()
-                val compareEvents = if (journey == Journey.QUALIFIED) listOf("candidate") else emptyList()
+                val compareEvents = if (observes) listOf("candidate") else emptyList()
                 assertEquals(listOf("credentials", "context", "capture", "kotlin", "rust") +
                     compareEvents + List(statuses.size) { "post" }, events.toList())
                 assertEquals(statuses.size, server.requestCount)
@@ -265,11 +294,11 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                     assertEquals(header.value, post.getHeader(header.name))
                     val bytes = post.body.readByteArray()
                     assertArrayEquals(item.content, bytes)
-                    assertEquals(if (journey == Journey.REFUSED_MIXED_BODY) 1061 else 864, bytes.size)
+                    assertEquals(if (isMixedBody) 1061 else 864, bytes.size)
                     assertEquals(item.sha256, sha256Hex(bytes))
                 }
 
-                if (journey == Journey.QUALIFIED) {
+                if (observes) {
                     assertEquals(1, candidateCreations)
                     val candidate = candidateRequests.single()
                     assertEquals(listOf(0), requestsBeforeCandidate)
@@ -279,13 +308,22 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                     assertEquals("", candidate.settings.apiEndpointUrl)
                     assertEquals("", candidate.settings.agentDataGatewayUrl)
                     assertEquals(native.ids, candidate.ids)
-                    ApiShadowFixture.assertPlan(expected, candidatePlans.single())
-                    assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
                     val host = hosts.single()
                     assertEquals(1, host.closeCalls)
-                    assertEquals(0, host.cancelCalls)
                     assertFalse(host.isProcessAlive)
                     assertEquals(0L, host.diagnosticBytes)
+                    if (journey == Journey.FAIL_AFTER_OPEN) {
+                        assertEquals(1, host.cancelCalls)
+                        assertTrue(host.uploads.isEmpty())
+                        assertTrue(host.semanticReads.isEmpty())
+                        assertTrue(candidatePlans.isEmpty())
+                        assertEquals(TypeScriptDailyShadowFailureReason.HOST_UNAVAILABLE,
+                            (evidence.single() as TypeScriptApiShadowEvidence.Failed).reason)
+                        return OwnerOutcome(result, progress.toList())
+                    }
+                    assertEquals(0, host.cancelCalls)
+                    ApiShadowFixture.assertPlan(expected, candidatePlans.single())
+                    assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
                     val transportInputs = host.uploads.map { TypeScriptDailyShadowTestSupport.strictUtf8(it.second) }
                     for (sentinel in listOf(endpoint, auth, header.name, header.value, gateway, fingerprint)) {
                         assertFalse(transportInputs.any { it.contains(sentinel) })
@@ -295,6 +333,11 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                         .jsonObject.getValue("api").jsonObject
                     assertEquals(7, api.getValue("max_days_per_batch").jsonPrimitive.int)
                     assertEquals(8_388_608, api.getValue("max_encoded_bytes").jsonPrimitive.int)
+                    if (isMixedBody) {
+                        assertEquals(1508, render.size)
+                        assertEquals("fc19d24d863ae8b133560f0518cc95195f74bb423c9c9be7e8b9c166299a4c9f",
+                            sha256Hex(render))
+                    }
                 } else {
                     assertEquals(0, candidateCreations)
                     assertTrue(candidateRequests.isEmpty())
