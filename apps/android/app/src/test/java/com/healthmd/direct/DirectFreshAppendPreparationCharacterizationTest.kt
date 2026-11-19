@@ -68,6 +68,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -142,6 +143,16 @@ class DirectFreshAppendPreparationCharacterizationTest {
     @Test
     fun freshSavedDeviceOverwriteRetainsTheNativeRendererPinThroughReplay(): Unit = runBlocking {
         characterizePreparation(false, FreshOwnerCase.REFUSED_OVERWRITE, PreparationCorpus.OVERWRITE)
+    }
+
+    @Test
+    fun freshOwnerOverwriteComparesWithoutReinterpretingTheNativePin(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.SUCCESS, PreparationCorpus.OVERWRITE)
+    }
+
+    @Test
+    fun freshOwnerOverwriteHostFailurePreservesTheNativePinAndFiles(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.FAIL_AFTER_OPEN, PreparationCorpus.OVERWRITE)
     }
 
     private enum class FreshOwnerCase { SUCCESS, FAIL_FIRST_EXECUTE, FAIL_AFTER_OPEN, DISABLED, REFUSED_UPDATE, REFUSED_OVERWRITE }
@@ -275,7 +286,7 @@ class DirectFreshAppendPreparationCharacterizationTest {
         every { entitlement.refresh() } returns Unit
         coEvery { entitlement.verifyAccess() } returns true
         val ownerProbe = ownerCase?.let {
-            FreshOwnerProbe(it, sample, capture, directory, pending, journalFile, output, corpus)
+            FreshOwnerProbe(it, sample, capture, directory, pending, journalFile, output, corpus, expectedRenderer)
         }
         val freshConfiguration = ownerProbe?.configuration()
         val diagnostics = mutableListOf<ShadowExportDiagnostic>()
@@ -284,8 +295,7 @@ class DirectFreshAppendPreparationCharacterizationTest {
             ObsidianBasesExporter(), dailyAggregatePlanner = AndroidDailyAggregateExportPlanner(
                 nativePlanner = TypeScriptDailyShadowTestSupport.nativePlanner(),
                 diagnosticSink = ShadowExportDiagnosticSink(diagnostics::add)),
-            freshAppendShadow = freshConfiguration?.takeIf { it.localWriteMode == DirectLocalShadowWriteMode.APPEND },
-            freshUpdateShadow = freshConfiguration?.takeIf { it.localWriteMode == DirectLocalShadowWriteMode.DIRECT_UPDATE })
+            freshLocalWriteShadows = listOfNotNull(freshConfiguration))
         fun coordinator(store: DirectCliJobStore, protocol: AndroidDirectProtocolAuthority) =
             DirectCliCoordinator(trust, store, mockk(), producer, mockk(), health, preferences, entitlement,
                 DistributionPolicy.play(), mockk(), engine, protocol, mockk(), mockk())
@@ -456,11 +466,14 @@ class DirectFreshAppendPreparationCharacterizationTest {
         private val journal: File,
         private val output: Path,
         private val corpus: PreparationCorpus,
+        private val renderer: JsonElement,
     ) {
-        private val configuredMode = if (corpus == PreparationCorpus.UPDATE && scenario != FreshOwnerCase.REFUSED_UPDATE) {
-            DirectLocalShadowWriteMode.DIRECT_UPDATE
-        } else {
-            DirectLocalShadowWriteMode.APPEND
+        private val configuredMode = when {
+            corpus == PreparationCorpus.OVERWRITE && scenario != FreshOwnerCase.REFUSED_OVERWRITE ->
+                DirectLocalShadowWriteMode.OVERWRITE
+            corpus == PreparationCorpus.UPDATE && scenario != FreshOwnerCase.REFUSED_UPDATE ->
+                DirectLocalShadowWriteMode.DIRECT_UPDATE
+            else -> DirectLocalShadowWriteMode.APPEND
         }
         private var ids = 0
         private var observations = 0
@@ -482,7 +495,7 @@ class DirectFreshAppendPreparationCharacterizationTest {
             pendingBytes?.let { assertArrayEquals(it, bytes) } ?: run { pendingBytes = bytes }
             assertArrayEquals(Files.readAllBytes(output.resolve("pending.json")), bytes)
             val value = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject
-            assertEquals(JsonNull, value.getValue("enginePin"))
+            assertEquals(renderer, value.getValue("enginePin"))
             assertTrue("Fresh native protocol pin remains canonical and independent", value.getValue("protocolPin") is JsonObject)
             val captures = directory.listFiles().orEmpty().filter { it.name.startsWith("capture-") }
             assertEquals(1, captures.size)
@@ -533,6 +546,7 @@ class DirectFreshAppendPreparationCharacterizationTest {
                     )
                     DailyAggregateTypeScriptCandidatePlanner { request ->
                         val plan = when (configuredMode) {
+                            DirectLocalShadowWriteMode.OVERWRITE -> native.plan(request)
                             DirectLocalShadowWriteMode.APPEND -> native.planAppend(request)
                             DirectLocalShadowWriteMode.DIRECT_UPDATE -> native.planDirectUpdate(request)
                         }

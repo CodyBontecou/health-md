@@ -171,6 +171,11 @@ class PlannerHermesBoundaryTest {
             "android-frozen-direct-update-native-capture-v1.json", 48613, "c6cf17252a5e92df301e11c1ccbda251b7c73c321630e08b3a4c9fa44faf9588")
     }
 
+    @Test fun qualifiedBuildObservesFreshDirectOverwriteThroughPackagedHermes() = runBlocking {
+        verifyDirectLocalWrite(DirectLocalShadowWriteMode.OVERWRITE, "android-frozen-native-capture-v1.json",
+            40022, "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92")
+    }
+
     private suspend fun verifyDirectLocalWrite(
         mode: DirectLocalShadowWriteMode,
         fixtureName: String,
@@ -184,14 +189,34 @@ class PlannerHermesBoundaryTest {
         val settings = Json.decodeFromString(ExportSettings.serializer(), sample.text("settings_utf8"))
             .copy(writeMode = mode.settingsWriteMode)
         val nativeContext = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
-        val frozen = settings.copy(executionEngineAuthorityIsFrozen = true,
+        val capturedSettings = settings.copy(executionEngineAuthorityIsFrozen = true,
             executionSleepCaptureContext = nativeContext, executionSleepCaptureAuthorityIsFrozen = true)
+        val rendererPin = if (mode == DirectLocalShadowWriteMode.OVERWRITE) {
+            requireNotNull(ExportEnginePinPlanner().forDirectGeneratedFiles(capturedSettings, nativeContext.zoneId))
+        } else {
+            null
+        }
+        val frozen = capturedSettings.copy(executionEnginePin = rendererPin)
         val expected = Json.parseToJsonElement(sample.text("artifact_plan_utf8")).jsonObject
         val ids = DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
         val request = FrozenDailyAggregateExportRequest.capture(captured, frozen,
             AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, ids)
         val native = ProductionDailyAggregateNativePlanBuilder(
             MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter()).plan(request)
+        val comparisonRequest = if (rendererPin != null) {
+            assertEquals(ExportEngineMode.shadow, rendererPin.engine)
+            assertEquals(rendererPin, request.suppliedPin)
+            val wrongPin = rendererPin.copy(engine = ExportEngineMode.rust)
+            QualifiedDirectLocalWriteTypeScriptShadow.withFreshPreparation(
+                true, listOf(captured.date), settings, nativeContext, wrongPin,
+            ) {
+                assertFalse(QualifiedDirectLocalWriteTypeScriptShadow.admitsCurrentOwner(captured, frozen))
+            }
+            FrozenDailyAggregateExportRequest.capture(captured, capturedSettings,
+                AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, ids)
+        } else {
+            request
+        }
         val incumbent = native.items.zip(request.formats).map { (item, format) ->
             val protocolFormat = ArtifactFormat.valueOf(format.name)
             DirectLocalWriteShadowArtifact(item.relativePath, protocolFormat, mode.protocolMode(protocolFormat), item.content)
@@ -228,6 +253,7 @@ class PlannerHermesBoundaryTest {
                 assertEquals(nativeContext.copy(exportProfileID = "android-frozen-v4"), supplied.captureContext)
                 assertNull(supplied.suppliedPin)
                 when (mode) {
+                    DirectLocalShadowWriteMode.OVERWRITE -> planner.plan(supplied)
                     DirectLocalShadowWriteMode.APPEND -> planner.planAppend(supplied)
                     DirectLocalShadowWriteMode.DIRECT_UPDATE -> planner.planDirectUpdate(supplied)
                 }.also(results::add)
@@ -236,14 +262,16 @@ class PlannerHermesBoundaryTest {
             mode = mode,
         ))
         QualifiedDirectLocalWriteTypeScriptShadow.withFreshPreparation(
-            true, listOf(captured.date), settings, nativeContext, null,
+            true, listOf(captured.date), settings, nativeContext, rendererPin,
         ) {
             assertTrue("The packaged debug build contains its actual Direct owner gate",
                 QualifiedDirectLocalWriteTypeScriptShadow.admitsCurrentOwner(captured, frozen))
-            config.observer.observe(request.forFreshForegroundShadow(), incumbent)
+            config.observer.observe(comparisonRequest.forFreshForegroundShadow(), incumbent)
         }
         assertFalse(QualifiedDirectLocalWriteTypeScriptShadow.admitsCurrentOwner(captured, frozen))
         assertNull(nativeContext.exportProfileID)
+        assertEquals(rendererPin, frozen.executionEnginePin)
+        assertEquals(rendererPin, request.suppliedPin)
         assertEquals(1, registryReads)
         assertPlan(expected, results.single())
         assertTrue((comparisons.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)

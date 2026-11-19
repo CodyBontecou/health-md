@@ -5,6 +5,7 @@ import com.healthmd.BuildConfig
 import com.healthmd.core.HealthMdCoreService
 import com.healthmd.direct.protocol.ArtifactFormat
 import com.healthmd.direct.protocol.FileWriteMode
+import com.healthmd.domain.exportengine.AndroidExportProfile
 import com.healthmd.domain.exportengine.ComparingTypeScriptDailyShadowObserver
 import com.healthmd.domain.exportengine.DailyAggregateExportIdSource
 import com.healthmd.domain.exportengine.DailyAggregateExportIds
@@ -12,7 +13,9 @@ import com.healthmd.domain.exportengine.DailyAggregateTypeScriptCandidatePlanner
 import com.healthmd.domain.exportengine.ExportArtifactPlan
 import com.healthmd.domain.exportengine.ExportArtifactPlanItem
 import com.healthmd.domain.exportengine.ExportArtifactWriteMode
+import com.healthmd.domain.exportengine.ExportEngineMode
 import com.healthmd.domain.exportengine.ExportEnginePin
+import com.healthmd.domain.exportengine.ExportEnginePinCodec
 import com.healthmd.domain.exportengine.FrozenDailyAggregateExportRequest
 import com.healthmd.domain.exportengine.NativeTypeScriptDailyShadowPlanner
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowEvidenceSink
@@ -23,6 +26,7 @@ import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
+import com.healthmd.domain.model.HEALTHMD_CORE_REGISTRY_SHA256
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.SleepDayAttribution
@@ -40,6 +44,7 @@ internal object QualifiedDirectLocalWriteTypeScriptShadow {
     private val formats = setOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
 
     private val supportedModes = mapOf(
+        WriteMode.OVERWRITE to DirectLocalShadowWriteMode.OVERWRITE,
         WriteMode.APPEND to DirectLocalShadowWriteMode.APPEND,
         WriteMode.UPDATE to DirectLocalShadowWriteMode.DIRECT_UPDATE,
     )
@@ -57,19 +62,20 @@ internal object QualifiedDirectLocalWriteTypeScriptShadow {
     ): T {
         val day = dates.singleOrNull()
         val mode = supportedModes[originalSettings.writeMode]
-        if (!isQualifiedBuild() || !savedDeviceExactSelection || day == null || mode == null || rendererPin != null ||
+        if (!isQualifiedBuild() || !savedDeviceExactSelection || day == null || mode == null ||
             originalSettings.executionEnginePin != null || originalSettings.executionEngineAuthorityIsFrozen ||
             originalSettings.executionSleepCaptureContext != null || originalSettings.executionSleepCaptureAuthorityIsFrozen ||
             originalSettings.executionProviderCaptureAuthority != null || originalSettings.executionProviderCaptureAuthorityIsFrozen ||
-            !admitsSettings(originalSettings) || !admitsCapture(captureContext)) return produce()
-        return withContext(FreshOwnerDay(day, mode)) { produce() }
+            !admitsSettings(originalSettings) || !admitsCapture(captureContext) ||
+            !admitsRendererPin(mode, rendererPin, captureContext)) return produce()
+        return withContext(FreshOwnerDay(day, mode, rendererPin)) { produce() }
     }
 
     suspend fun admitsCurrentOwner(data: HealthData, settings: ExportSettings): Boolean {
         val steps = data.activity.steps ?: return false
         val owner = currentCoroutineContext()[FreshOwnerDay] ?: return false
         return owner.day == data.date && owner.mode.settingsWriteMode == settings.writeMode &&
-            settings.executionEngineAuthorityIsFrozen && settings.executionEnginePin == null &&
+            settings.executionEngineAuthorityIsFrozen && settings.executionEnginePin == owner.rendererPin &&
             settings.executionSleepCaptureAuthorityIsFrozen &&
             settings.executionSleepCaptureContext?.let(::admitsCapture) == true &&
             steps >= 0 && data == HealthData(data.date, activity = ActivityData(steps = steps))
@@ -102,6 +108,7 @@ internal object QualifiedDirectLocalWriteTypeScriptShadow {
                     )
                     DailyAggregateTypeScriptCandidatePlanner { request ->
                         when (mode) {
+                            DirectLocalShadowWriteMode.OVERWRITE -> planner.plan(request)
                             DirectLocalShadowWriteMode.APPEND -> planner.planAppend(request)
                             DirectLocalShadowWriteMode.DIRECT_UPDATE -> planner.planDirectUpdate(request)
                         }
@@ -170,6 +177,19 @@ internal object QualifiedDirectLocalWriteTypeScriptShadow {
         context.zoneId.id == "UTC" && context.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
             context.exportProfileID == null
 
+    private fun admitsRendererPin(
+        mode: DirectLocalShadowWriteMode,
+        pin: ExportEnginePin?,
+        context: AndroidCaptureContext,
+    ): Boolean = when (mode) {
+        DirectLocalShadowWriteMode.APPEND, DirectLocalShadowWriteMode.DIRECT_UPDATE -> pin == null
+        DirectLocalShadowWriteMode.OVERWRITE -> pin != null && pin.engine == ExportEngineMode.shadow &&
+            pin.profile == AndroidExportProfile.android_frozen_v4 && pin.ianaTimeZone == context.zoneId.id &&
+            pin.coreApiVersion == HealthMdCoreService.EXPECTED_CORE_API_VERSION &&
+            pin.registryVersion == pin.profile.contractVersions.registry &&
+            pin.registrySha256 == HEALTHMD_CORE_REGISTRY_SHA256 && ExportEnginePinCodec.isStructurallyValid(pin)
+    }
+
     private fun admitsSettings(settings: ExportSettings): Boolean {
         val detail = settings.exportDetailSelection()
         return settings.exportMode == ExportMode.COMPATIBILITY &&
@@ -184,6 +204,7 @@ internal object QualifiedDirectLocalWriteTypeScriptShadow {
     private class FreshOwnerDay(
         val day: LocalDate,
         val mode: DirectLocalShadowWriteMode,
+        val rendererPin: ExportEnginePin?,
     ) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<FreshOwnerDay>
     }

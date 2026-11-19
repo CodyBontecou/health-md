@@ -136,8 +136,7 @@ class DirectGeneratedFilesProducer private constructor(
         localWriteShadow: DirectLocalWriteShadowConfiguration? = null,
         scopedNightPatchShadow: DirectScopedNightPatchShadowObserver? = null,
         weightEntryShadow: DirectWeightEntryShadowConfiguration? = null,
-        freshAppendShadow: DirectLocalWriteShadowConfiguration? = null,
-        freshUpdateShadow: DirectLocalWriteShadowConfiguration? = null,
+        freshLocalWriteShadows: List<DirectLocalWriteShadowConfiguration> = emptyList(),
     ) : this(
         healthRepository = healthRepository,
         markdownExporter = markdownExporter,
@@ -148,8 +147,7 @@ class DirectGeneratedFilesProducer private constructor(
         localWriteShadow = localWriteShadow,
         scopedNightPatchShadow = scopedNightPatchShadow,
         weightEntryShadow = weightEntryShadow,
-        freshLocalWriteShadow = listOfNotNull(freshAppendShadow, freshUpdateShadow)
-            .associateBy { it.localWriteMode.settingsWriteMode },
+        freshLocalWriteShadow = freshLocalWriteShadows.associateBy { it.localWriteMode.settingsWriteMode },
     )
     private val dailyNoteInjector = DailyNoteInjector()
     private val individualEntryExporter = IndividualEntryExporter()
@@ -253,7 +251,8 @@ class DirectGeneratedFilesProducer private constructor(
         val compatibleCapture = if (fresh != null) {
             settings.executionEngineAuthorityIsFrozen && context.exportProfileID == null
         } else {
-            !settings.executionEngineAuthorityIsFrozen && context.exportProfileID == "android-frozen-v4"
+            !settings.executionEngineAuthorityIsFrozen && settings.executionEnginePin == null &&
+                context.exportProfileID == "android-frozen-v4"
         }
         val detail = settings.exportDetailSelection()
         val summaryOnly = !settings.includeGranularData && !detail.any &&
@@ -264,7 +263,7 @@ class DirectGeneratedFilesProducer private constructor(
                 settings.metricSelection.isEnabled("steps"),
             )
         if (!singleRequestedDay || settings.writeMode != configuration.localWriteMode.settingsWriteMode || settings.exportMode != ExportMode.COMPATIBILITY ||
-            settings.executionEnginePin != null || !compatibleCapture ||
+            !compatibleCapture ||
             settings.formatCustomization.compatibilitySchemaProfile != CompatibilitySchemaProfile.IOS_V4_FROZEN ||
             context.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
             settings.dailyNoteInjection.enabled || settings.individualTracking.globalEnabled || !supportedDetail ||
@@ -273,7 +272,14 @@ class DirectGeneratedFilesProducer private constructor(
             aggregates.any { it.writeMode != configuration.localWriteMode.protocolMode(it.format) || it.scopedNotePolicy != null }) return
         currentCoroutineContext().ensureActive()
         try {
-            val request = FrozenDailyAggregateExportRequest.capture(data, settings, AndroidExportProfile.android_frozen_v4,
+            // The native renderer and preparation journal already hold the admitted pin.
+            // The candidate sees only a private, destination-neutral copy of the captured request.
+            val comparisonSettings = if (fresh != null && settings.executionEnginePin != null) {
+                settings.copy(executionEnginePin = null)
+            } else {
+                settings
+            }
+            val request = FrozenDailyAggregateExportRequest.capture(data, comparisonSettings, AndroidExportProfile.android_frozen_v4,
                 ExportEngineMode.shadow, configuration.ids.next())
             val incumbent = Collections.unmodifiableList(aggregates.map { item ->
                 DirectLocalWriteShadowArtifact(item.relativePath, item.format, item.writeMode, item.bytes)

@@ -9,10 +9,12 @@ import com.healthmd.domain.model.WriteMode
 
 /** Direct-only local intent; folder/cloud writers retain their separate historical rules. */
 internal enum class DirectLocalShadowWriteMode(val settingsWriteMode: WriteMode) {
+    OVERWRITE(WriteMode.OVERWRITE),
     APPEND(WriteMode.APPEND),
     DIRECT_UPDATE(WriteMode.UPDATE);
 
     fun protocolMode(format: ArtifactFormat): FileWriteMode = when (this) {
+        OVERWRITE -> FileWriteMode.OVERWRITE
         APPEND -> FileWriteMode.APPEND
         DIRECT_UPDATE -> if (format == ArtifactFormat.MARKDOWN) FileWriteMode.MERGE_MARKDOWN else FileWriteMode.OVERWRITE
     }
