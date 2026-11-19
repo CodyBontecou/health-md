@@ -46,6 +46,7 @@ import kotlinx.serialization.json.Json
 internal object QualifiedForegroundTypeScriptShadow {
     private val jsonOnly = listOf(ExportFormat.JSON)
     private val markdownOnly = listOf(ExportFormat.MARKDOWN)
+    private val markdownAndJson = listOf(ExportFormat.MARKDOWN, ExportFormat.JSON)
     private val customDayKey = FormatCustomization(frontmatterConfig = FrontmatterConfiguration(customDateKey = "day"))
     private val fourFormatSuffixes = linkedMapOf(
         ExportFormat.MARKDOWN to ".md",
@@ -129,7 +130,9 @@ internal object QualifiedForegroundTypeScriptShadow {
             capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || capture.exportProfileID != null) return false
         val formats = settings.selectedExportFormats.toList()
         if (formats.isEmpty() || formats != fourFormats.filter(formats::contains)) return false
-        val defaults = ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet())
+        if (!settings.includeMetadata && formats != markdownAndJson) return false
+        val defaults = ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet(),
+            includeMetadata = settings.includeMetadata)
         return settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false) ==
             defaults
     }

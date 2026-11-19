@@ -112,8 +112,15 @@ class ForegroundStepFormatFamilyTest {
         verifyMatrix(compare = false, metadataDisabled = true)
     }
 
+    @Test fun qualifiedMetadataDisabledMarkdownAndJsonMatchBeforeWrite(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic metadata-disabled foreground shadow only",
+            System.getenv("HEALTHMD_COMPARE_METADATA_DISABLED_FOREGROUND") == "1")
+        verifyMatrix(compare = true, metadataDisabled = true)
+    }
+
     private enum class Mode(val compared: Boolean = false) {
-        NATIVE, MARKED(true), UNMARKED, LOOKALIKE_PATH, ALTERNATE_ORDER, PINNED,
+        NATIVE, MARKED(true), UNMARKED, LOOKALIKE_PATH, ALTERNATE_ORDER, PINNED, PRELOADED,
+        METADATA_ENABLED_MARKED(true),
     }
 
     private suspend fun verifyMatrix(compare: Boolean, metadataDisabled: Boolean = false) {
@@ -145,6 +152,9 @@ class ForegroundStepFormatFamilyTest {
         val previousZone = TimeZone.getDefault()
         val failures = mutableListOf<String>()
         val oracle = if (compare) Path.of(requireNotNull(System.getenv("HEALTHMD_FOREGROUND_STEP_FAMILY_ORACLE"))) else null
+        val metadataOracle = if (compare && metadataDisabled) {
+            Path.of(requireNotNull(System.getenv("HEALTHMD_METADATA_DISABLED_FOREGROUND_ORACLE")))
+        } else null
         try {
             TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
             assertEquals("UTC", ZoneId.systemDefault().id)
@@ -155,22 +165,36 @@ class ForegroundStepFormatFamilyTest {
             settings.saveExportFolderUri(ForegroundOwnedDocumentsProvider.TREE_URI)
             settings.setSleepDayAttribution(SleepDayAttribution.NIGHT_BEGINS)
             val cases = selected.map { it to if (compare) Mode.MARKED else Mode.NATIVE }
-            val controls = if (compare) {
-                val basesOnly = rows.single { it.text("case_id") == "2026-03-16/mask-02" }
-                val basesAndCsv = rows.single { it.text("case_id") == "2026-03-16/mask-10" }
-                listOf(basesOnly to Mode.UNMARKED, basesOnly to Mode.LOOKALIKE_PATH,
-                    basesAndCsv to Mode.ALTERNATE_ORDER, basesOnly to Mode.PINNED)
-            } else emptyList()
+            val controls = when {
+                metadataOracle != null -> {
+                    val thirdDay = selected.single { it.text("case_id") == "2026-03-16/mask-05" }
+                    val anchorDay = selected.single { it.text("case_id") == "2026-03-15/mask-05" }
+                    listOf(thirdDay to Mode.UNMARKED, thirdDay to Mode.PRELOADED, thirdDay to Mode.PINNED,
+                        anchorDay to Mode.METADATA_ENABLED_MARKED)
+                }
+                compare -> {
+                    val basesOnly = rows.single { it.text("case_id") == "2026-03-16/mask-02" }
+                    val basesAndCsv = rows.single { it.text("case_id") == "2026-03-16/mask-10" }
+                    listOf(basesOnly to Mode.UNMARKED, basesOnly to Mode.LOOKALIKE_PATH,
+                        basesAndCsv to Mode.ALTERNATE_ORDER, basesOnly to Mode.PINNED)
+                }
+                else -> emptyList()
+            }
             for ((row, mode) in cases + controls) {
                 val caseId = row.text("case_id")
+                val date = caseId.substringBefore("/")
                 val label = when {
-                    metadataDisabled -> caseId.substringBefore("/")
+                    metadataDisabled && mode in listOf(Mode.NATIVE, Mode.MARKED) -> date
+                    metadataDisabled -> "controls/${mode.name.lowercase()}/$date"
                     mode == Mode.NATIVE || mode.compared -> caseId
                     else -> "controls/${mode.name.lowercase()}/$caseId"
                 }
                 val directory = Files.createDirectories(output.resolve(label))
+                val usesMetadataAnchor = metadataDisabled && mode != Mode.METADATA_ENABLED_MARKED
+                val expected = if (usesMetadataAnchor) metadataOracle?.resolve(date) else oracle?.resolve(caseId)
                 try {
-                    characterize(row, directory, settings, context, mode, oracle?.resolve(caseId), metadataAnchor)
+                    characterize(row, directory, settings, context, mode, expected,
+                        metadataAnchor.takeIf { usesMetadataAnchor })
                 } catch (error: AssertionError) {
                     recordFailure(directory, label, error, failures)
                 } catch (error: Exception) {
@@ -275,9 +299,12 @@ class ForegroundStepFormatFamilyTest {
                 ExportEnginePin.create(ExportEngineMode.shadow, profile, clock.zoneId.id,
                     core.checkReadiness(), core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry))
             } else null
-            val ownerSettings = if (pinned == null) settings else settings.copy(
-                executionEnginePin = pinned, executionEngineAuthorityIsFrozen = true,
-            )
+            val ownerSettings = when {
+                pinned != null -> settings.copy(executionEnginePin = pinned, executionEngineAuthorityIsFrozen = true)
+                mode == Mode.PRELOADED -> settings.copy(executionSleepCaptureContext = clock,
+                    executionSleepCaptureAuthorityIsFrozen = true)
+                else -> settings
+            }
             every { core.createSemanticSession(any()) } answers {
                 configurations += firstArg<ByteArray>().copyOf()
                 val session: HealthMdCoreSemanticSession = callOriginal()
@@ -418,6 +445,7 @@ class ForegroundStepFormatFamilyTest {
             assertEquals(pinned, request.suppliedPin)
             assertEquals(AndroidExportProfile.android_frozen_v4, request.profile)
             assertEquals(formats, request.formats)
+            assertEquals(settings.includeMetadata, request.includeMetadata)
             assertTrue(result.isFullSuccess)
             assertEquals(1, result.successCount); assertEquals(1, result.totalCount)
             assertFalse(result.usesDurableFolderJournal)
