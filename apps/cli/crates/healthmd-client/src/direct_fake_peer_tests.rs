@@ -1324,11 +1324,10 @@ async fn synthetic_resume_listener_rejects_port_mismatch_and_reuse() {
         .await;
 }
 
-async fn android_raw_export_peer(
+async fn authenticate_synthetic_android_source(
     stream: TcpStream,
     owner_id: SwiftUuid,
     trust: &FakeMobileTrust,
-    request: &v2::ExportRequest,
 ) -> SecureChannel {
     let (mut channel, reconnect) =
         authenticate_fake_mobile(stream, 2, &trust.display_name, None, Some(trust)).await;
@@ -1350,6 +1349,16 @@ async fn android_raw_export_peer(
         )))
         .await
         .unwrap();
+    channel
+}
+
+async fn android_raw_export_peer(
+    stream: TcpStream,
+    owner_id: SwiftUuid,
+    trust: &FakeMobileTrust,
+    request: &v2::ExportRequest,
+) -> SecureChannel {
+    let mut channel = authenticate_synthetic_android_source(stream, owner_id, trust).await;
     let v2::Message::ExportRequest(received) = channel.receive_v2().await.unwrap().message else {
         panic!("expected the original Android export request");
     };
@@ -2554,9 +2563,24 @@ impl PausedAndroidRawSeal {
     }
 }
 
+#[derive(Clone, Copy)]
+enum InterruptedAndroidJobAction {
+    Resume,
+    Cancel,
+}
+
 #[tokio::test]
-#[allow(clippy::too_many_lines)]
 async fn android_raw_resume_transfers_only_uncommitted_partition_after_disconnect() {
+    check_interrupted_android_raw_job(InterruptedAndroidJobAction::Resume).await;
+}
+
+#[tokio::test]
+async fn android_raw_cancel_purges_interrupted_transfer_only_after_exact_peer_acknowledgement() {
+    check_interrupted_android_raw_job(InterruptedAndroidJobAction::Cancel).await;
+}
+
+#[allow(clippy::too_many_lines)]
+async fn check_interrupted_android_raw_job(action: InterruptedAndroidJobAction) {
     use healthmd_protocol::transfer::sha256_hex;
     use v2::TransferDispositionKind::{AlreadyCommitted, Needed};
 
@@ -2699,6 +2723,16 @@ async fn android_raw_resume_transfers_only_uncommitted_partition_after_disconnec
     let client = test_client_with_credentials(&temporary, credentials.clone());
     assert_eq!(client.identity.installation_id, owner_id);
     assert_eq!(client.v2_job_record(job_id).unwrap(), paused);
+    if matches!(action, InterruptedAndroidJobAction::Cancel) {
+        check_cancelled_interrupted_android_job(&client, &credentials, &trust, &paused).await;
+        assert_eq!(
+            fs::read(sibling.join("sentinel")).unwrap(),
+            b"preserve unrelated synthetic spool"
+        );
+        assert_eq!(fs::read(identity_file).unwrap(), identity_bytes);
+        return;
+    }
+
     let (view, seal) = read_fixed_interrupted_android_raw_job(&client, job_id).unwrap();
     assert_eq!(
         view,
@@ -2851,6 +2885,151 @@ async fn android_raw_resume_transfers_only_uncommitted_partition_after_disconnec
     assert_eq!(fs::read(identity_file).unwrap(), identity_bytes);
     let memory = credentials.0.lock().expect("memory credential lock");
     assert_eq!((memory.reads, memory.writes, memory.deletes), (6, 3, 0));
+}
+
+async fn deliver_synthetic_android_cancellation(
+    client: &DirectClient<MemoryCredentials>,
+    jobs: &V2JobStore,
+    trust: &FakeMobileTrust,
+    job_id: Uuid,
+    acknowledge: bool,
+) -> Result<(), ClientError> {
+    let (listener, stream, port) = bind_synthetic_android_listener().await;
+    let cancel = SYNTHETIC_RESUME_LISTENER.scope(
+        std::cell::RefCell::new(Some(listener)),
+        client.cancel_android_job(
+            job_id,
+            Some(trust.installation_id.0),
+            port,
+            Duration::from_secs(5),
+        ),
+    );
+    let peer = async {
+        let mut channel =
+            authenticate_synthetic_android_source(stream, client.identity.installation_id, trust)
+                .await;
+        assert_eq!(
+            channel.receive_v2().await.unwrap().message,
+            v2::Message::Cancel(v2::JobPayload { job_id })
+        );
+        assert!(jobs.cancellation_requested(job_id));
+        assert_eq!(
+            jobs.load(job_id).unwrap().state,
+            JobState::CancellationPending
+        );
+        if acknowledge {
+            channel
+                .send_v2(&v2::Envelope::new(v2::Message::CancelAcknowledged(
+                    v2::JobPayload { job_id },
+                )))
+                .await
+                .unwrap();
+            assert!(matches!(
+                channel.receive_v2().await,
+                Err(ClientError::Connection(_))
+            ));
+        }
+    };
+    let (result, ()) = tokio::time::timeout(Duration::from_secs(10), async {
+        tokio::join!(cancel, peer)
+    })
+    .await
+    .expect("bounded owned Android cancellation");
+    result
+}
+
+async fn check_cancelled_interrupted_android_job(
+    client: &DirectClient<MemoryCredentials>,
+    credentials: &MemoryCredentials,
+    trust: &FakeMobileTrust,
+    paused: &V2JobRecord,
+) {
+    let job_id = paused.request.job_id;
+    let jobs = V2JobStore::new(client.layout.clone()).unwrap();
+    let spool = client
+        .layout
+        .v2_artifact_spools_dir()
+        .join(job_id.to_string());
+    let journal = spool.join("receiver-journal.json");
+    let first = spool.join("partition-00000000.bin");
+    let pending_partition = spool.join("pending.partition");
+    let response = client
+        .layout
+        .v2_response_spools_dir()
+        .join(job_id.to_string())
+        .join("android-raw-snapshot.json");
+    let directory = client.layout.v2_jobs_dir().join(job_id.to_string());
+    let marker = directory.join("cancellation-requested");
+    let record = directory.join("record.json");
+    let journal_bytes = fs::read(&journal).unwrap();
+    let first_bytes = fs::read(&first).unwrap();
+    let first_metadata = fs::symlink_metadata(&first).unwrap();
+
+    assert!(!marker.try_exists().unwrap());
+    let interrupted =
+        deliver_synthetic_android_cancellation(client, &jobs, trust, job_id, false).await;
+    assert!(matches!(
+        interrupted,
+        Err(ClientError::CancellationPending(found)) if found == job_id
+    ));
+    let pending = jobs.load(job_id).unwrap();
+    assert_eq!(pending.state, JobState::CancellationPending);
+    assert_eq!(
+        pending.message.as_deref(),
+        Some("Cancellation is pending delivery to Android.")
+    );
+    assert_eq!(fs::read(&marker).unwrap(), b"cancel\n");
+    assert_eq!(fs::read(&journal).unwrap(), journal_bytes);
+    assert_unchanged_android_resume_artifact(&first, &first_bytes, &first_metadata);
+    assert_eq!(fs::read(&pending_partition).unwrap(), b"");
+    assert!(!response.try_exists().unwrap());
+
+    let mut unchanged = paused.clone();
+    unchanged.state = pending.state;
+    unchanged.updated_at = pending.updated_at;
+    unchanged.message = pending.message;
+    assert_eq!(jobs.load(job_id).unwrap(), unchanged);
+
+    deliver_synthetic_android_cancellation(client, &jobs, trust, job_id, true)
+        .await
+        .unwrap();
+    let terminal = jobs.load(job_id).unwrap();
+    assert_eq!(terminal.state, JobState::Cancelled);
+    assert_eq!(
+        terminal.message.as_deref(),
+        Some("Android direct export was cancelled.")
+    );
+    unchanged.state = terminal.state;
+    unchanged.updated_at = terminal.updated_at;
+    unchanged.message.clone_from(&terminal.message);
+    assert_eq!(terminal, unchanged);
+    assert!(!marker.try_exists().unwrap());
+    assert!(!spool.try_exists().unwrap());
+    assert!(!response.try_exists().unwrap());
+
+    let counts = || {
+        let memory = credentials.0.lock().expect("memory credential lock");
+        (memory.reads, memory.writes, memory.deletes)
+    };
+    let terminal_counts = counts();
+    let terminal_bytes = fs::read(&record).unwrap();
+    SYNTHETIC_RESUME_LISTENER
+        .scope(
+            std::cell::RefCell::new(None),
+            client.cancel_android_job(
+                job_id,
+                Some(trust.installation_id.0),
+                0,
+                Duration::from_secs(5),
+            ),
+        )
+        .await
+        .unwrap();
+    assert_eq!(counts(), terminal_counts);
+    assert_eq!(fs::read(&record).unwrap(), terminal_bytes);
+    assert!(!marker.try_exists().unwrap());
+    assert!(!spool.try_exists().unwrap());
+    assert!(!response.try_exists().unwrap());
 }
 
 async fn deliver_synthetic_legacy_cancellation(
