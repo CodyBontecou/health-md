@@ -1,3 +1,4 @@
+import { encodeUtf8 } from "../encoding/utf8.js";
 import { listDirectDevices, listUnorderedDirectDevices, DirectDevicesFailure } from "../operations/direct-devices.js";
 import type { NativePairedSourcesFailure, NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../operations/direct-devices.types.js";
 import { writeDesktopJson, type DesktopOutput } from "./json.js";
@@ -5,11 +6,48 @@ import { queryDiscovery } from "./query-discovery.js";
 import { offlineHelpText } from "./offline-help.js";
 import { offlineQueryParseFailure } from "./query-parse-error.js";
 import { runOfflineSchemaCli } from "./schema-host.js";
+import {
+  executePrivatePeriodComparisonQuery, type NativeValidatedPeriodComparisonQueryCapability,
+} from "./private-ios-v3-period-comparison.js";
 
 /** Capabilities are supplied by a qualified native host, never argv/env or a fixture loader. */
 export interface DesktopCapabilities {
   readonly pairedSources?: NativePairedSourcesPort;
   readonly unorderedPairedSources?: NativeUnorderedPairedSourcesPort;
+  readonly periodComparison?: NativeValidatedPeriodComparisonQueryCapability;
+}
+
+// The qualified native owner binds this complete argument vector, including transport selectors.
+const comparisonArgv = [
+  "--json", "--port", "0", "--device", "00000000-0000-4000-8000-00000000A002",
+  "query", "healthmd_compare_periods", "--arguments",
+  JSON.stringify({
+    aggregations: [{ kind: "sum", metric_id: "steps" }],
+    dates: { range: { end_date: "2026-05-02", start_date: "2026-05-01" }, type: "exact" },
+    first: { end_date: "2026-05-01", start_date: "2026-05-01" },
+    metrics: { metric_ids: ["steps"], type: "explicit" },
+    page: { max_bytes: 65536, max_items: 1 },
+    second: { end_date: "2026-05-02", start_date: "2026-05-02" },
+  }),
+  "--timeout", "5", "--wake-timeout", "0", "--no-wake",
+] as const;
+
+async function runBoundPeriodComparison(
+  capabilities: DesktopCapabilities, output: DesktopOutput, argumentsUtf8: Uint8Array,
+): Promise<0 | 1 | undefined> {
+  let result: Awaited<ReturnType<typeof executePrivatePeriodComparisonQuery>>;
+  try {
+    const binding = Object.getOwnPropertyDescriptor(capabilities, "periodComparison");
+    if (binding === undefined) return undefined;
+    if (!Object.hasOwn(binding, "value")) throw new Error();
+    if (binding.value === undefined) return undefined;
+    result = await executePrivatePeriodComparisonQuery(argumentsUtf8, binding.value);
+  } catch {
+    output.stderr.write("healthmd: private native period comparison query unavailable\n");
+    return 1;
+  }
+  output.stdout.write(result.stdout);
+  return result.exitCode;
 }
 
 /** The installed executable and the isolated consumer use this same command handler. */
@@ -36,6 +74,11 @@ export async function runDesktopCli(
       positional.slice(1).every(argument => !argument.startsWith("-"))) {
     writeDesktopJson(queryDiscovery(positional[1]), output);
     return 0;
+  }
+  if (!isTerminal && arguments_.length === comparisonArgv.length &&
+      comparisonArgv.every((argument, index) => arguments_[index] === argument)) {
+    const code = await runBoundPeriodComparison(capabilities, output, encodeUtf8(comparisonArgv[8])!);
+    if (code !== undefined) return code;
   }
   if ((capabilities.pairedSources === undefined && capabilities.unorderedPairedSources === undefined)
       || positional[0] !== "direct" || positional[1] !== "devices"
