@@ -242,8 +242,15 @@ function validateConfig(c: V, semantic: V, s: ExactScalarCodec, operation: 'loca
     if (semanticDays.length === 1 && failures.length === 0) {
       if (t(api, 'date_range_start') !== t(semanticDays[0]!, 'owner_date') ||
           t(api, 'date_range_end') !== t(semanticDays[0]!, 'owner_date')) fail('host_scope_unsupported');
-    } else if (semanticDays.length === 2 && failures.length === 0) {
+    } else if (semanticDays.length === 2 && failures.length <= 1) {
       if (t(c, 'calendar_time_zone') !== 'UTC' || strings(get(c, 'formats')).length !== 1) fail('host_scope_unsupported');
+      const failure = failures[0];
+      if (failure !== undefined) {
+        const target = get(api, 'max_encoded_bytes');
+        if (n(api, 'max_days_per_batch') !== 7 || target.kind !== 'number' || target.lexeme !== '8388608' ||
+            t(failure, 'reason') !== 'no_health_data' || get(failure, 'error_details').kind !== 'null' ||
+            t(failure, 'timestamp') !== t(failure, 'owner_date') + 'T00:00:00Z') fail('host_scope_unsupported');
+      }
       // Complete date coverage belongs to finish, after both ordinary helper artifacts.
     } else if (semanticDays.length === 1 && (failures.length === 1 || failures.length === 2)) {
       if (t(c, 'calendar_time_zone') !== 'UTC' || strings(get(c, 'formats')).length !== 1 ||
@@ -697,10 +704,21 @@ export async function createAndroidFrozenV4Renderer(configBytes: Uint8Array, own
               let outcomes: readonly ApiOutcome[];
               if (successfulDays.length === 2) {
                 const firstDate = t(successfulDays[0]!, 'owner_date'), lastDate = t(successfulDays[1]!, 'owner_date');
-                if (failures.length !== 0 || t(api, 'date_range_start') !== firstDate ||
-                    t(api, 'date_range_end') !== lastDate ||
-                    validateOwnerDate(lastDate) !== validateOwnerDate(firstDate) + 1) fail('invalid_render_config');
-                outcomes = successfulDays.map(value => ({ date: t(value, 'owner_date'), day: value }));
+                if (t(api, 'date_range_start') !== firstDate || t(api, 'date_range_end') !== lastDate) fail('invalid_render_config');
+                const firstDay = validateOwnerDate(firstDate), lastDay = validateOwnerDate(lastDate);
+                const failure = failures[0];
+                if (failure === undefined) {
+                  if (lastDay !== firstDay + 1) fail('invalid_render_config');
+                  outcomes = successfulDays.map(value => ({ date: t(value, 'owner_date'), day: value }));
+                } else {
+                  const failureDate = t(failure, 'owner_date');
+                  if (lastDay !== firstDay + 2 || validateOwnerDate(failureDate) !== firstDay + 1) fail('invalid_render_config');
+                  outcomes = [
+                    { date: firstDate, day: successfulDays[0]! },
+                    { date: failureDate, day: null },
+                    { date: lastDate, day: successfulDays[1]! },
+                  ];
+                }
               } else {
                 const successDate = t(day!, 'owner_date'), failureDate = t(failures[0]!, 'owner_date');
                 if (failures.length !== 1 || t(api, 'date_range_start') !== successDate ||
