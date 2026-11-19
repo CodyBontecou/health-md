@@ -23,6 +23,7 @@ import com.healthmd.domain.distribution.DistributionPolicy
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.DailyAggregateExportIdSource
 import com.healthmd.domain.exportengine.DailyAggregateTypeScriptCandidatePlanner
+import com.healthmd.domain.exportengine.ExportEngineMode
 import com.healthmd.domain.exportengine.ExportEnginePinCodec
 import com.healthmd.domain.exportengine.ExportEnginePinPlanner
 import com.healthmd.domain.exportengine.ShadowComparisonDiagnostic
@@ -190,8 +191,16 @@ class DirectFreshAppendPreparationCharacterizationTest {
         characterizePreparation(false, FreshOwnerCase.REFUSED_UPDATE_OVERWRITE, PreparationCorpus.UPDATE, CaptureCase.UPDATE_BODY)
     }
 
+    @Test
+    fun freshSavedDeviceMixedBodyOverwriteRetainsNativePinAndRefusesTypeScript(): Unit = runBlocking {
+        characterizePreparation(
+            false, FreshOwnerCase.REFUSED_OVERWRITE_BODY, PreparationCorpus.OVERWRITE, CaptureCase.OVERWRITE_BODY,
+        )
+    }
+
     private enum class FreshOwnerCase {
-        SUCCESS, FAIL_FIRST_EXECUTE, FAIL_AFTER_OPEN, DISABLED, REFUSED_UPDATE, REFUSED_UPDATE_OVERWRITE, REFUSED_OVERWRITE, REFUSED_BODY,
+        SUCCESS, FAIL_FIRST_EXECUTE, FAIL_AFTER_OPEN, DISABLED, REFUSED_UPDATE,
+        REFUSED_UPDATE_OVERWRITE, REFUSED_OVERWRITE, REFUSED_BODY, REFUSED_OVERWRITE_BODY,
     }
 
     private enum class PreparationCorpus(
@@ -222,6 +231,8 @@ class DirectFreshAppendPreparationCharacterizationTest {
             PreparationCorpus.APPEND to "de010ac00b2578364c2f014f362600389adac9b42537c31a7e79b00819bc3b91"),
         UPDATE_BODY("steps-body-bmi", "ecef8fe32c4927ad6abf4ad5d140ca4308b1aae0160348bd1b3c5c48fbbb8103",
             PreparationCorpus.UPDATE to "8013a4ede933c9b1c3472bb0bea3a55059e116252feac7e3ac08ad29954fd174"),
+        OVERWRITE_BODY("steps-body-bmi", "ecef8fe32c4927ad6abf4ad5d140ca4308b1aae0160348bd1b3c5c48fbbb8103",
+            PreparationCorpus.OVERWRITE to "8886f0e5a0a6d7e53107e88fbcf85445d8985fc530bf212ecc508fb3dd176f99"),
     }
 
     private suspend fun characterizePreparation(
@@ -340,6 +351,10 @@ class DirectFreshAppendPreparationCharacterizationTest {
             FreshOwnerProbe(it, sample, capture, directory, pending, journalFile, output, corpus, expectedRenderer)
         }
         val freshConfiguration = ownerProbe?.configuration()
+        if (ownerCase == FreshOwnerCase.REFUSED_OVERWRITE_BODY) {
+            assertEquals(ExportEngineMode.shadow, requireNotNull(expectedRendererPin).engine)
+            assertEquals(DirectLocalShadowWriteMode.OVERWRITE, requireNotNull(freshConfiguration).localWriteMode)
+        }
         val diagnostics = mutableListOf<ShadowExportDiagnostic>()
         val producer = if (ownerProbe == null) DirectGeneratedFilesProducer(health, MarkdownExporter(), JsonExporter(), CsvExporter(),
             ObsidianBasesExporter()) else DirectGeneratedFilesProducer(health, MarkdownExporter(), JsonExporter(), CsvExporter(),
@@ -638,7 +653,8 @@ class DirectFreshAppendPreparationCharacterizationTest {
         fun assertFinished() {
             if (scenario == FreshOwnerCase.DISABLED || scenario == FreshOwnerCase.REFUSED_UPDATE ||
                 scenario == FreshOwnerCase.REFUSED_UPDATE_OVERWRITE ||
-                scenario == FreshOwnerCase.REFUSED_OVERWRITE || scenario == FreshOwnerCase.REFUSED_BODY) {
+                scenario == FreshOwnerCase.REFUSED_OVERWRITE || scenario == FreshOwnerCase.REFUSED_BODY ||
+                scenario == FreshOwnerCase.REFUSED_OVERWRITE_BODY) {
                 assertEquals(0, ids)
                 assertEquals(0, observations)
                 assertEquals(0, candidates)
