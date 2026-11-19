@@ -14,6 +14,13 @@ struct ColdFile {
     sha256: String,
 }
 
+#[derive(Clone, Copy, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum ColdPeerDisposition {
+    Confirm,
+    Disconnect,
+}
+
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ColdRoot {
@@ -23,6 +30,7 @@ struct ColdRoot {
     dev: u64,
     ino: u64,
     evidence: String,
+    disposition: ColdPeerDisposition,
     files: Vec<ColdFile>,
 }
 
@@ -42,8 +50,8 @@ fn cold_refused(evidence: &Dir, outcome: &str) {
     }));
 }
 
-fn cold_files_match(root: &Dir, files: &[ColdFile]) -> bool {
-    files.iter().all(|file| {
+fn cold_files_match<'a>(root: &Dir, mut files: impl Iterator<Item = &'a ColdFile>) -> bool {
+    files.all(|file| {
         let mut held = open_sealed_regular(root, &file.name);
         let info = held.metadata().unwrap();
         let modified = info.modified().unwrap().into_std()
@@ -87,7 +95,7 @@ pub async fn run() {
         cold_refused(&evidence, "seal_refused");
         return;
     }
-    if !cold_files_match(&root, &pin.files) {
+    if !cold_files_match(&root, pin.files.iter()) {
         cold_refused(&evidence, "seal_refused");
         return;
     }
@@ -145,7 +153,7 @@ pub async fn run() {
     let execution = jobs.acquire_execution(job).unwrap();
     assert!(seal.revalidate(&client, &jobs));
     // The same checked preimage must survive the first callback and the native guard.
-    assert!(cold_files_match(&root, &pin.files));
+    assert!(cold_files_match(&root, pin.files.iter()));
     let (listener, peer, port) = bind_synthetic_android_listener().await;
     let resume = SYNTHETIC_RESUME_LISTENER.scope(std::cell::RefCell::new(Some(listener)), async {
         let result = GeneratedAwaitingSeal::resume(&client, record.clone(), jobs.clone(), execution, port).await;
@@ -156,6 +164,11 @@ pub async fn run() {
         let mut channel = android_generated_confirmation_peer(peer, owner_id, &trust, &record.request).await;
         assert!(matches!(jobs.acquire_execution(job), Err(ClientError::JobBusy(found)) if found == job));
         assert_eq!(jobs.load(job).unwrap(), record);
+        if matches!(pin.disposition, ColdPeerDisposition::Disconnect) {
+            // The existing peer helper has received and checked the authenticated request.
+            drop(channel);
+            return;
+        }
         channel.send_v2(&v2::Envelope::new(v2::Message::CompletionConfirmed(v2::JobPayload {
             job_id: job,
         }))).await.unwrap();
@@ -164,6 +177,32 @@ pub async fn run() {
     let (resumed, ()) = tokio::time::timeout(Duration::from_secs(10), async {
         tokio::join!(resume, confirmation)
     }).await.unwrap();
+    if matches!(pin.disposition, ColdPeerDisposition::Disconnect) {
+        assert!(matches!(resumed, Err(ClientError::ExportPaused(paused)) if paused == job));
+        drop(jobs.acquire_execution(job).unwrap());
+        assert_eq!(jobs.load(job).unwrap(), record);
+        assert!(seal.payloads_unchanged());
+        assert!(cold_files_match(&root, pin.files.iter().filter(|file| file.name != record_file)));
+        let mut replaced = open_sealed_regular(&root, &record_file);
+        let updated = replaced.metadata().unwrap();
+        assert_eq!(updated.dev(), record_pin.dev);
+        assert_ne!(updated.ino(), record_pin.ino);
+        assert_eq!(read_held(&mut replaced, 1_048_576), original_record);
+        let counts = credential_counts(&credentials);
+        assert_eq!((counts.1, counts.2), (2, 0));
+        cold_proof(&evidence, json!({
+            "pid": std::process::id(), "outcome": "interrupted", "error": "export_paused",
+            "fixture_root": path, "job_id": job, "dev": pin.dev, "ino": pin.ino,
+            "revalidated_under_guard": true, "guard_reacquired_after_failure": true,
+            "native_continuations": 1, "credential_seeded": true, "credential_counts": counts,
+            "resume_connections": 1, "confirmations": 0, "transfer_frames": 0,
+            "receipt_sha256": sha256_hex(&seal.receipt_bytes), "receipt_bytes": seal.receipt_bytes.len(),
+            "request_fingerprint": v2::request_fingerprint(&record.request).unwrap(),
+            "record_sha256": record_pin.sha256, "old_record_inode": record_pin.ino,
+            "new_record_inode": updated.ino(),
+        }));
+        return;
+    }
     let resumed = resumed.unwrap();
     assert_eq!(resumed.port, port);
     assert!(seal.result_unchanged());

@@ -2,6 +2,7 @@
 """Verify the private installed cold resume of one retained generated Awaiting job."""
 
 import argparse
+from functools import partial
 import hashlib
 import importlib.util
 import json
@@ -26,7 +27,9 @@ spec.loader.exec_module(bridge)
 native = bridge.load_tool("generated_cold_native", "qualify-android-v2-generated-resume-native.py")
 ROOT = bridge.ROOT
 BASE = "bded20d28925e065c1b99ef565d111b206c5c015"
-LANE = ROOT / ".pi/rn-migration/C2-next-stateful-assessment/stage/runs"
+INTERRUPTED_BASE = "5b549314f76f2f0c98a12368a546f9f720fd8797"
+ASSESSMENT = ROOT / ".pi/rn-migration/C2-next-stateful-assessment"
+LANE = ASSESSMENT / "stage/runs"
 TEMPLATE = bridge.HOST / "native-cold-awaiting-retry.rs.txt"
 JOB = bridge.JOB
 PARTITION = f"state/artifact-spools-v2/{JOB}/partition-00000000.bin"
@@ -121,41 +124,57 @@ def capture_abandon(prefix, executable, native_root, run):
     return root, (info.st_dev, info.st_ino), inventory, record, receipt, {pid, child_pid}
 
 
-def bound_pins(prefix, fixture, root, evidence):
+def bound_pins(prefix, fixture, root, evidence, outcome):
     _, (device, inode), inventory, _, _, _ = fixture
     return {"native_cwd": str(prefix / "native"), "parent": str(root.parent), "basename": root.name,
-            "dev": device, "ino": inode, "files": sealed_files(inventory), "evidence": str(evidence)}
+            "dev": device, "ino": inode, "files": sealed_files(inventory), "evidence": str(evidence),
+            "disposition": "disconnect" if outcome == "interrupted" else "confirm"}
 
 
-def stage_cold_graph(out, pins, run):
+def source_manifest(source):
+    return {str(path.relative_to(source)): bridge.sha(path)
+            for path in sorted(source.rglob("*")) if path.is_file()}
+
+
+def stage_cold_graph(out, pins, run, *, retry=False):
     graph = out / "cold-native"
-    native.stage(graph)
     source = graph / "source"
     owner = source / native.CLIENT / "src/synthetic_generated_atomic.rs"
-    original = owner.read_text()
-    heading = "#[allow(clippy::too_many_lines)]\npub async fn run() {"
-    assert original.count(heading) == 1
-    original = original[:original.index(heading)]
-    owner.write_text(original + TEMPLATE.read_text())
-    subprocess.run([*RUSTFMT, owner], check=True)
-    bridge.save(owner.with_name("synthetic_generated_cold_roots.json"), pins)
-    manifest = {
-        str(path.relative_to(source)): bridge.sha(path)
-        for path in sorted(source.rglob("*")) if path.is_file()
-    }
-    bridge.save(graph / "cold-source-pins.json", manifest)
+    if retry:
+        base_manifest = load_json(graph / "cold-source-pins.json")
+        assert base_manifest == source_manifest(source)
+    else:
+        native.stage(graph)
+        original = owner.read_text()
+        heading = "#[allow(clippy::too_many_lines)]\npub async fn run() {"
+        assert original.count(heading) == 1
+        original = original[:original.index(heading)]
+        owner.write_text(original + TEMPLATE.read_text())
+        subprocess.run([*RUSTFMT, owner], check=True)
+    pin_table = owner.with_name("synthetic_generated_cold_roots.json")
+    suffix = "-after-interruption" if retry else ""
+    archived_pins = graph / f"preimage-table{suffix}.json"
+    bridge.save(archived_pins, pins)
+    shutil.copyfile(archived_pins, pin_table)
+    manifest_path = graph / f"cold-source-pins{suffix}.json"
+    manifest = source_manifest(source)
+    if retry:
+        pin_name = str(pin_table.relative_to(source))
+        assert manifest == {**base_manifest, pin_name: bridge.sha(archived_pins)}
+    bridge.save(manifest_path, manifest)
     target = ROOT / "apps/cli/target"
     env = {name: os.environ[name] for name in ("PATH", "HOME", "TMPDIR") if name in os.environ}
     env.update(CARGO_TARGET_DIR=str(target), CARGO_NET_OFFLINE="true", CARGO_BUILD_JOBS="2",
                RUSTC_WRAPPER="", RUSTC_WORKSPACE_WRAPPER="",
                HEALTHMD_SYNTHETIC_GENERATED_ATOMIC_UID=str(os.geteuid()))
-    run("cold-build", ["rustup", "run", "1.88.0", "cargo", "build", "--locked", "--offline",
+    run(f"cold-build{suffix}", ["rustup", "run", "1.88.0", "cargo", "build", "--locked", "--offline",
                        "-p", "healthmd-client", "--example", native.NAME],
         source / "apps/cli", env, timeout=600)
-    compiled = graph / "cold-owner"
+    compiled = graph / f"cold-owner{suffix}"
     shutil.copyfile(target / "debug/examples" / native.NAME, compiled)
     compiled.chmod(0o700)
-    return compiled
+    assert source_manifest(source) == load_json(manifest_path)
+    return compiled, manifest_path, archived_pins
 
 
 def mutate_fixture_record(root, record):
@@ -181,6 +200,8 @@ def check_cold(prefix, executable, fixture, candidate, evidence, expectation, na
     seen_original = bridge.inventory(root)
     seen_candidate = bridge.inventory(candidate)
     assert not list(evidence.iterdir())
+    interrupted = expectation == "interrupted"
+    before_record_bytes = (root / RECORD).read_bytes() if interrupted else None
     completed = expectation == "completed"
     stdout, stderr, pid = run(prefix.name + "-cold", [executable, *bridge.ARGV],
                             prefix, SANITIZED, expected=0 if completed else 1)
@@ -199,19 +220,22 @@ def check_cold(prefix, executable, fixture, candidate, evidence, expectation, na
     assert host["awaiting_reads"] == 1
     assert proof["pid"] == child and proof["outcome"] == expectation
     after = bridge.inventory(root)
-    if completed:
+    if completed or interrupted:
         assert candidate == root and seen_original == seen_candidate == before
-        assert host["typescript_accepted"] and host["release_authorized"] and host["child_descriptor_verified"]
-        assert host["control_validated_before_v8"] and host["child_exit"] == host["node_exit"] == 0
-        assert host["resume_calls"] == 1 and host["dispatches"] == 2
-        assert host["staged_bytes"] == len(stdout) == len(expected_output)
-        assert stdout == expected_output and stderr == b""
-        assert host["expected_receipt_sha256"] == proof["receipt_sha256"] == sha(expected_output)
-        assert host["expected_receipt_bytes"] == proof["receipt_bytes"] == len(expected_output)
+        assert host["control_validated_before_v8"] and host["child_descriptor_verified"]
+        assert host["child_exit"] == 0 and host["resume_calls"] == 1 and host["dispatches"] == 2
         assert proof["fixture_root"] == str(root) and (proof["dev"], proof["ino"]) == physical
         assert proof["revalidated_under_guard"] and proof["credential_seeded"]
-        assert proof["native_continuations"] == proof["resume_connections"] == proof["confirmations"] == 1
+        assert proof["native_continuations"] == proof["resume_connections"] == 1
         assert proof["transfer_frames"] == 0 and re.fullmatch(r"[0-9a-f]{64}", proof["request_fingerprint"])
+        assert host["expected_receipt_sha256"] == proof["receipt_sha256"] == sha(expected_output)
+        assert host["expected_receipt_bytes"] == proof["receipt_bytes"] == len(expected_output)
+
+    if completed:
+        assert host["typescript_accepted"] and host["release_authorized"] and host["node_exit"] == 0
+        assert host["staged_bytes"] == len(stdout) == len(expected_output)
+        assert stdout == expected_output and stderr == b""
+        assert proof["confirmations"] == 1
         for name in READ_ONLY:
             assert before[name] == after[name], name
         assert set(before) - set(after) == {name for name in before if name == SPOOL or name.startswith(SPOOL + "/")}
@@ -223,6 +247,27 @@ def check_cold(prefix, executable, fixture, candidate, evidence, expectation, na
         assert changed["message"] == "Android confirmed direct export completion."
         assert changed == {**old_record, "state": changed["state"], "updated_at": changed["updated_at"],
                            "message": changed["message"]}
+    elif interrupted:
+        assert host["node_exit"] == 1 and not host["abandoned"]
+        assert not host["typescript_accepted"] and not host["release_authorized"]
+        assert host["staged_bytes"] == 0 and stdout == b"" and stderr == bridge.FAIL
+        assert proof["error"] == "export_paused" and proof["job_id"] == JOB
+        assert proof["confirmations"] == 0 and proof["guard_reacquired_after_failure"]
+        after_record_bytes = (root / RECORD).read_bytes()
+        assert after_record_bytes == before_record_bytes and load_json(root / RECORD) == old_record
+        assert before[RECORD]["sha256"] == after[RECORD]["sha256"] == proof["record_sha256"] == sha(after_record_bytes)
+        assert before[RECORD]["ino"] == proof["old_record_inode"] != proof["new_record_inode"] == after[RECORD]["ino"]
+        assert set(before) == set(after)
+        # Allow native atomic replacement of this file and its two known bookkeeping directories.
+        allowed_dirs = {str(Path(RECORD).parent), "state/.storage-reservations"}
+        assert all(before[name] == after[name] for name in set(after) - allowed_dirs - {RECORD})
+        for name in allowed_dirs | {RECORD}:
+            ignored = {"mtime_ns", "ino"} if name == RECORD else {"mtime_ns", "size"}
+            assert {key: value for key, value in before[name].items() if key not in ignored} == {
+                key: value for key, value in after[name].items() if key not in ignored
+            }, name
+        (prefix / "record-before-interrupt.json").write_bytes(before_record_bytes)
+        (prefix / "record-after-interrupt.json").write_bytes(after_record_bytes)
     else:
         assert host["dispatches"] == 1 and host["resume_calls"] == host["staged_bytes"] == 0
         assert not host["typescript_accepted"] and not host["release_authorized"]
@@ -236,13 +281,24 @@ def check_cold(prefix, executable, fixture, candidate, evidence, expectation, na
         "host_proof_sha256": bridge.sha(path), "native_proof_sha256": bridge.sha(proof_path),
         "state": load_json(root / RECORD)["state"], "output_bytes": len(stdout),
         "output_sha256": sha(stdout), "inventory": after,
+        "request_fingerprint": proof.get("request_fingerprint"),
     })
+    if interrupted:
+        # All remaining sealed files kept their first-phase physical identity.
+        return root, physical, after, old_record, expected_output, previous_pids | {pid, child}
 
 
-def cold_fixture(out, native_root, build, run, report):
+def cold_fixture(out, native_root, build, run, report, *, post_dispatch=False):
     first = out / "first"
     cohorts = {"a": first, "b": out / "second-abandon", "stale": out / "stale-abandon"}
     first_host = build(first, "abandon")
+    if post_dispatch:
+        stdout, stderr, pid = run("wrong-argv", [first_host, *bridge.ARGV[:-1]],
+                                  first, SANITIZED, expected=1)
+        assert stdout == b"" and stderr == bridge.FAIL
+        wrong = proof_at(first / "proof" / f"host-{pid}.json")
+        assert not wrong["node_initialized"] and not wrong["release_authorized"]
+        assert wrong["spawned"] == wrong["dispatches"] == wrong["staged_bytes"] == 0
     installed = first / "node_modules/@healthmd/typescript-preview/dist/desktop/android-generated-resume-conformance.js"
     fixtures = {}
     for label, prefix in cohorts.items():
@@ -262,37 +318,56 @@ def cold_fixture(out, native_root, build, run, report):
     cases = [
         ("substitute-root", fixtures["a"], substitute, "root_refused"),
         ("stale-record", stale, stale[0], "seal_refused"),
-        ("first-reopen", fixtures["a"], original, "completed"),
-        ("second-reopen", fixtures["b"], fixtures["b"][0], "completed"),
     ]
+    next_outcome = "interrupted" if post_dispatch else "completed"
+    for name, label in (("first", "a"), ("second", "b")):
+        fixture = fixtures[label]
+        cases.append((f"{name}-interrupt" if post_dispatch else f"{name}-reopen",
+                      fixture, fixture[0], next_outcome))
     evidence = out / "cold-proofs"
     evidence.mkdir(mode=0o700)
-    pins = [bound_pins(out / case, fixture, candidate, evidence) for case, fixture, candidate, _ in cases]
-    compiled = stage_cold_graph(out, pins, run)
-    report["cold_binary_sha256"] = bridge.sha(compiled)
-    report["cold_source_pins_sha256"] = bridge.sha(out / "cold-native/cold-source-pins.json")
-    report["cold_preimages_sha256"] = bridge.sha(
-        out / "cold-native/source" / native.CLIENT / "src/synthetic_generated_cold_roots.json"
-    )
-    for case, fixture, candidate, outcome in cases:
-        prefix = out / case
-        host = build(prefix, "valid", installed, child_binary=compiled)
-        # Each proof directory is shared by only these sequential, PID-bound children.
-        # Archive the just-completed child proof before the next case starts.
-        check_cold(prefix, host, fixture, candidate, evidence, outcome, native_root, run, report)
-        (proof,) = evidence.iterdir()
-        proof.rename(prefix / proof.name)
-        bridge.save(out / "receipt.json", report)
+
+    def qualify_cases(cases, *, retry=False):
+        pins = [bound_pins(out / case, fixture, candidate, evidence, outcome)
+                for case, fixture, candidate, outcome in cases]
+        compiled, manifest, preimages = stage_cold_graph(out, pins, run, retry=retry)
+        key = "cold_retry" if retry else "cold"
+        report[f"{key}_binary_sha256"] = bridge.sha(compiled)
+        report[f"{key}_source_pins_sha256"] = bridge.sha(manifest)
+        report[f"{key}_preimages_sha256"] = bridge.sha(preimages)
+        returned = {}
+        for case, fixture, candidate, outcome in cases:
+            prefix = out / case
+            host = build(prefix, "valid", installed, child_binary=compiled)
+            returned[case] = check_cold(prefix, host, fixture, candidate, evidence, outcome,
+                                        native_root, run, report)
+            (proof,) = evidence.iterdir()
+            proof.rename(prefix / proof.name)
+            bridge.save(out / "receipt.json", report)
+        assert bridge.sha(compiled) == report[f"{key}_binary_sha256"]
+        return returned
+
+    interrupted = qualify_cases(cases)
+    if post_dispatch:
+        retries = [(f"{name}-reopen", interrupted[f"{name}-interrupt"],
+                    interrupted[f"{name}-interrupt"][0], "completed") for name in ("first", "second")]
+        qualify_cases(retries, retry=True)
+        by_case = {row["case"]: row for row in report["cold_outcomes"]}
+        for name in ("first", "second"):
+            lost, resumed = by_case[f"{name}-interrupt"], by_case[f"{name}-reopen"]
+            assert lost["request_fingerprint"] == resumed["request_fingerprint"]
+            assert (lost["root"], lost["dev"], lost["ino"]) == (resumed["root"], resumed["dev"], resumed["ino"])
     assert bridge.inventory(substitute) == clone
     assert (stale[0] / RECORD).read_bytes() == edited
-    assert bridge.sha(compiled) == report["cold_binary_sha256"]
 
 
 def qualify(args):
     assert re.fullmatch(r"[a-z0-9][a-z0-9-]{0,29}", args.run_id)
-    subprocess.run(["git", "merge-base", "--is-ancestor", BASE, "HEAD"], cwd=ROOT, check=True)
-    LANE.mkdir(mode=0o700, exist_ok=True)
-    out = LANE / args.run_id
+    baseline = INTERRUPTED_BASE if args.post_dispatch else BASE
+    subprocess.run(["git", "merge-base", "--is-ancestor", baseline, "HEAD"], cwd=ROOT, check=True)
+    lane = ASSESSMENT / "post-dispatch-assessment/stage/runs" if args.post_dispatch else LANE
+    lane.mkdir(mode=0o700, exist_ok=True)
+    out = lane / args.run_id
     assert not os.path.lexists(out)
     assert shutil.disk_usage("/").free >= 100 * 1024**3
     out.mkdir(mode=0o700)
@@ -306,12 +381,13 @@ def qualify(args):
         output=out / "installed", core_go=args.core_go, package=args.package,
         native_build_receipt=seed / "build-receipt.json", native_run_receipt=seed / "runtime/receipt.json",
         node_prefix=args.node_prefix, libuv_prefix=args.libuv_prefix,
-    ), cold_fixture=cold_fixture)
+    ), cold_fixture=partial(cold_fixture, post_dispatch=args.post_dispatch))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-id", required=True)
+    parser.add_argument("--post-dispatch", action="store_true")
     for name in ("core-go", "package", "node-prefix", "libuv-prefix"):
         parser.add_argument("--" + name, required=True, type=Path)
     qualify(parser.parse_args())
