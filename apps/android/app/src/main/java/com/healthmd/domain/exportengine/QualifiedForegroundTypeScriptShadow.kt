@@ -181,7 +181,7 @@ internal object QualifiedForegroundTypeScriptShadow {
                 (admitsSteps(request) || admitsProviderBodySummary(request) ||
                     admitsProviderSleep(request) || admitsProviderWorkout(request))) ||
                 admitsIsoWeekSteps(request) || admitsMarkdownOnlySteps(request) || admitsJournalFilename(request) ||
-                admitsBodySummaryFormatSubset(request)
+                admitsBodySummaryFormatSubset(request, incumbent)
             "America/Los_Angeles" -> request.formats == fourFormats && request.includeMetadata &&
                 request.metricSelection == MetricSelectionState() && admitsFourFormatPaths(request, "health") &&
                 admitsSteps(request)
@@ -272,7 +272,8 @@ internal object QualifiedForegroundTypeScriptShadow {
                 val item = incumbent.items[index]
                 val (length, digest) = expected[index]
                 item.relativePath != request.relativePath(fourFormats[index]) ||
-                    item.mediaType != richFidelityMediaTypes[index] || item.writeMode != ExportArtifactWriteMode.overwrite ||
+                    item.mediaType != artifactMediaTypes.getValue(fourFormats[index]) ||
+                    item.writeMode != ExportArtifactWriteMode.overwrite ||
                     item.byteCount != length || item.sha256 != digest
             }) return false
         if (request.data != richFidelityCapture) return false
@@ -281,8 +282,11 @@ internal object QualifiedForegroundTypeScriptShadow {
             "a480a0987d2cfdc6d22ed2f28a8faf6492f90aafe1acd1ead3200ca6712d9c7b"
     }
 
-    private val richFidelityMediaTypes = listOf(
-        "text/markdown; charset=utf-8", "text/markdown; charset=utf-8", "application/json", "text/csv; charset=utf-8",
+    private val artifactMediaTypes = mapOf(
+        ExportFormat.MARKDOWN to "text/markdown; charset=utf-8",
+        ExportFormat.OBSIDIAN_BASES to "text/markdown; charset=utf-8",
+        ExportFormat.JSON to "application/json",
+        ExportFormat.CSV to "text/csv; charset=utf-8",
     )
     private val richFidelityDefaultArtifacts = listOf(
         490uL to "476772aad2bbd3c79981fa1342df1da6c16cbcda9ded4194b79a136a4fc61f0c",
@@ -318,22 +322,31 @@ internal object QualifiedForegroundTypeScriptShadow {
         return admitsFrozenV4BodySummary(request.data)
     }
 
-    private fun admitsBodySummaryFormatSubset(request: FrozenDailyAggregateExportRequest): Boolean {
+    private fun admitsBodySummaryFormatSubset(
+        request: FrozenDailyAggregateExportRequest,
+        incumbent: ExportArtifactPlan,
+    ): Boolean {
         val formats = request.formats
         if (formats.isEmpty() || formats.size >= fourFormats.size || !fourFormats.containsAll(formats) ||
             !request.includeMetadata || request.metricSelection != MetricSelectionState() ||
             request.captureContext?.exportProfileID != null || request.aggregateSubfolder != "health" ||
             !admitsFrozenV4BodySummary(request.data)) return false
         val date = request.data.date.toString()
-        if (request.baseName != date) return false
-        return formats.all { format ->
+        if (request.baseName != date || incumbent.items.size != formats.size ||
+            incumbent.profile != request.profile || incumbent.requestId != request.ids.requestId ||
+            incumbent.sessionId != request.ids.sessionId) return false
+        return formats.indices.all { index ->
+            val format = formats[index]
             // The existing writer uses the main Markdown path for Bases when no Markdown was selected.
             val suffix = if (format == ExportFormat.OBSIDIAN_BASES && ExportFormat.MARKDOWN !in formats) {
                 ".md"
             } else {
                 fourFormatSuffixes.getValue(format)
             }
-            request.relativePath(format) == "health/$date$suffix"
+            val path = "health/$date$suffix"
+            val item = incumbent.items[index]
+            request.relativePath(format) == path && item.relativePath == path &&
+                item.mediaType == artifactMediaTypes.getValue(format) && item.writeMode == ExportArtifactWriteMode.overwrite
         }
     }
 
