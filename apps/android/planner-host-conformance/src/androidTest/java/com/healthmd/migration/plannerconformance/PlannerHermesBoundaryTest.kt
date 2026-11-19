@@ -154,8 +154,65 @@ class PlannerHermesBoundaryTest {
             expected.getValue("items").jsonArray.map { it.jsonObject.text("byte_count") })
 
         val captured = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
+        val capturedPin = requireNotNull(ExportEnginePinCodec.decodeOrNull(owner.text("native_pin_utf8")))
+        verifyScheduledCapture(context, captured, frozenSettings(sample), expected, capturedPin,
+            verifyExistingCapture = true, verifyHistoricalPin = true,
+            legacyTranscript = owner.getValue("owner_transcripts").jsonArray, legacySample = sample)
+    }
+
+    @Test fun qualifiedBuildObservesFreshScheduledSingletonFamilyThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val owner = readCorpus(context, "android-frozen-scheduled-singleton-family-host-frames-v1.json",
+            33231, "c2df895d814452975dbe32b7a9ee259dec7c5e22d413f3a2ffe152a5fe524a1e")
+        assertEquals("healthmd.synthetic_scheduled_singleton_family_frames", owner.text("schema"))
+        assertEquals("1", owner.text("schema_version"))
+        assertEquals("ff9932d8336c282a072d57de2412e39ba74a56e3", owner.text("source_checkpoint"))
+        assertEquals("4f035a7d00ba1b8e1dbde5f61932e6f132f84bffd2233a7d4f2d34c672eb9f50",
+            owner.text("native_owner_receipt_sha256"))
+        assertEquals("3aa7ab797a30416d1910886f3e792a5ec581b42ed53fa719f97e68aedef8355b",
+            owner.text("settings_snapshot_sha256"))
+        val donorSha = "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92"
+        assertEquals(donorSha, owner.text("immutable_donor_sha256"))
+        val donor = findCase(readCorpus(context, "android-frozen-native-capture-v1.json", 40022, donorSha), "steps-only")
+        val cases = owner.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("2026-03-15", "2026-03-16"), cases.map { it.text("date") })
+        assertEquals(listOf("1234", "2345"), cases.map { it.text("steps") })
+        val pinnedExpectations = requireNotNull(ExportEnginePinCodec.decodeOrNull(owner.text("native_pin_utf8")))
+        val settings = frozenSettings(donor)
+        for (case in cases) {
+            val day = LocalDate.parse(case.text("date"))
+            val data = Json.decodeFromString(HealthData.serializer(), case.text("capture_utf8"))
+            assertEquals(HealthData(day, activity = com.healthmd.domain.model.ActivityData(steps = case.text("steps").toInt())), data)
+            val expected = Json.parseToJsonElement(case.text("artifact_plan_utf8")).jsonObject
+            val items = expected.getValue("items").jsonArray.map { it.jsonObject }
+            assertEquals("378", expected.text("total_byte_count"))
+            assertEquals(listOf("118", "55", "125", "80"), items.map { it.text("byte_count") })
+            assertEquals(listOf(".md", "-bases.md", ".json", ".csv").map { "health/$day$it" },
+                items.map { it.text("relative_path") })
+            val frames = case.getValue("frames").jsonArray.map { it.jsonArray }
+            assertEquals(25, frames.size)
+            verifyScheduledCapture(context, data, settings, expected, pinnedExpectations,
+                verifyExistingCapture = day.dayOfMonth == 16, exactTranscript = frames)
+        }
+    }
+
+    private suspend fun verifyScheduledCapture(
+        context: Context,
+        captured: HealthData,
+        savedSettings: ExportSettings,
+        expected: JsonObject,
+        capturedPin: ExportEnginePin,
+        verifyExistingCapture: Boolean,
+        verifyHistoricalPin: Boolean = false,
+        legacyTranscript: JsonArray? = null,
+        legacySample: JsonObject? = null,
+        exactTranscript: List<JsonArray>? = null,
+    ) {
+        require((legacyTranscript == null) != (exactTranscript == null))
+        require((legacyTranscript == null) == (legacySample == null))
+        require(!verifyHistoricalPin || verifyExistingCapture)
         val captureContext = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
-        val settings = frozenSettings(sample).copy(
+        val settings = savedSettings.copy(
             dataTypes = DataTypeSelection().deselectAll().copy(activity = true),
             executionSleepCaptureContext = captureContext,
             executionEngineAuthorityIsFrozen = true,
@@ -169,19 +226,19 @@ class PlannerHermesBoundaryTest {
         val runtimePin = ExportEnginePin.create(ExportEngineMode.shadow, profile, captureContext.zoneId.id,
             readiness, registry)
         assertEquals(runtimePin, pin)
-        val capturedPin = requireNotNull(ExportEnginePinCodec.decodeOrNull(owner.text("native_pin_utf8")))
         // This produces the live pin from packaged authority. The host witness contributes
         // only pinned expectations. Its core source label may differ across builds.
         assertEquals(capturedPin.copy(coreSourceRevision = readiness.buildInfo.coreSourceRevision), pin)
         val pinned = settings.copy(executionEnginePin = pin)
         val pinJson = ExportEnginePinCodec.encodeCanonical(pin)
-        val operationId = "profile-folder-frozen-schedule-host-2026-03-15"
+        val operationId = "profile-folder-frozen-schedule-host-${captured.date}"
         val dates = listOf(captured.date)
         val ids = DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
 
-        val trace = owner.getValue("owner_transcripts").jsonArray
         val factory = nativeTypeScriptDailyShadowHostFactory(context)
-        val hosts = mutableListOf<OwnerFrameWitness>()
+        val legacyHosts = mutableListOf<OwnerFrameWitness>()
+        val exactHosts = mutableListOf<SubsetFrameWitness>()
+        val expectedPlanCalls = if (verifyExistingCapture) 2 else 1
         val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
         var candidateFactories = 0
         var registryReads = 0
@@ -202,7 +259,8 @@ class PlannerHermesBoundaryTest {
                         core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
                     },
                     TypeScriptDailyShadowHostFactory {
-                        OwnerFrameWitness(factory.create(), trace).also(hosts::add)
+                        if (legacyTranscript != null) OwnerFrameWitness(factory.create(), legacyTranscript).also(legacyHosts::add)
+                        else SubsetFrameWitness(factory.create(), checkNotNull(exactTranscript)).also(exactHosts::add)
                     },
                 )
                 DailyAggregateTypeScriptCandidatePlanner { request ->
@@ -212,8 +270,8 @@ class PlannerHermesBoundaryTest {
                     assertNull(request.suppliedPin)
                     assertEquals(pin, checkNotNull(nativeRequest).suppliedPin)
                     assertEquals(pin, checkNotNull(rustPlan).pin)
-                    assertEquals(2, nativeCalls)
-                    assertEquals(2, rustCalls)
+                    assertEquals(expectedPlanCalls, nativeCalls)
+                    assertEquals(expectedPlanCalls, rustCalls)
                     packaged.plan(request).also { candidatePlan = it }
                 }
             },
@@ -239,8 +297,7 @@ class PlannerHermesBoundaryTest {
             scheduledFolderTypeScriptShadowObserver = observer,
         )
         fun verifyIncumbent(planned: LocalDailyAggregatePlanningResult) {
-            assertTrue(planned is LocalDailyAggregatePlanningResult.Planned)
-            planned as LocalDailyAggregatePlanningResult.Planned
+            check(planned is LocalDailyAggregatePlanningResult.Planned)
             assertEquals(ExportEngineMode.shadow, planned.mode)
             assertSame(nativePlan, planned.plan)
             assertPlan(expected, planned.plan)
@@ -249,37 +306,42 @@ class PlannerHermesBoundaryTest {
         fun assertNoCandidate() {
             assertEquals(0, candidateFactories)
             assertEquals(0, registryReads)
-            assertTrue(hosts.isEmpty())
+            assertTrue(legacyHosts.isEmpty())
+            assertTrue(exactHosts.isEmpty())
             assertTrue(evidence.isEmpty())
             assertNull(candidatePlan)
         }
 
-        // A first worker marker alone cannot prove that the journal was just created.
-        QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(operationId, dates, pinned, true) {
-            verifyIncumbent(planner.plan(captured, pinned))
-        }
-        assertNoCandidate()
-
-        // A structurally valid older registry/revision can be a native pin. This checks
-        // its scheduled comparison admission without executing a store or re-pinning that job.
-        val historicalPin = pin.copy(registrySha256 = ExportEnginePin.HISTORICAL_REGISTRY_SHA256,
-            renderProfileRevision = 1u)
-        assertTrue(ExportEnginePinCodec.isStructurallyValid(historicalPin))
-        assertNotEquals(pin.registrySha256, historicalPin.registrySha256)
-        assertNotEquals(pin.renderProfileRevision, historicalPin.renderProfileRevision)
-        val historical = pinned.copy(executionEnginePin = historicalPin)
-        val historicalRequest = FrozenDailyAggregateExportRequest.capture(
-            captured, historical, profile, ExportEngineMode.shadow, ids)
-        assertEquals(historicalPin, historicalRequest.suppliedPin)
-        QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(operationId, dates, historical, true) {
-            QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture(
-                operationId, captured.date, ExportEnginePinCodec.encodeCanonical(historicalPin), historical,
-            ) {
-                assertNull(historicalRequest.forFreshScheduledFolderShadow())
-                observer.observe(historicalRequest, checkNotNull(nativePlan))
+        if (verifyExistingCapture) {
+            // A first worker marker alone cannot prove that the journal was just created.
+            QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(operationId, dates, pinned, true) {
+                verifyIncumbent(planner.plan(captured, pinned))
             }
+            assertNoCandidate()
         }
-        assertNoCandidate()
+
+        if (verifyHistoricalPin) {
+            // A structurally valid older registry/revision can be a native pin. This checks
+            // its scheduled comparison admission without executing a store or re-pinning that job.
+            val historicalPin = pin.copy(registrySha256 = ExportEnginePin.HISTORICAL_REGISTRY_SHA256,
+                renderProfileRevision = 1u)
+            assertTrue(ExportEnginePinCodec.isStructurallyValid(historicalPin))
+            assertNotEquals(pin.registrySha256, historicalPin.registrySha256)
+            assertNotEquals(pin.renderProfileRevision, historicalPin.renderProfileRevision)
+            val historical = pinned.copy(executionEnginePin = historicalPin)
+            val historicalRequest = FrozenDailyAggregateExportRequest.capture(
+                captured, historical, profile, ExportEngineMode.shadow, ids)
+            assertEquals(historicalPin, historicalRequest.suppliedPin)
+            QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(operationId, dates, historical, true) {
+                QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture(
+                    operationId, captured.date, ExportEnginePinCodec.encodeCanonical(historicalPin), historical,
+                ) {
+                    assertNull(historicalRequest.forFreshScheduledFolderShadow())
+                    observer.observe(historicalRequest, checkNotNull(nativePlan))
+                }
+            }
+            assertNoCandidate()
+        }
 
         // JVM owner evidence proves actual creation. This isolated host joins only the already
         // proved begin and capture scopes to test the packaged planner and transport.
@@ -292,13 +354,19 @@ class PlannerHermesBoundaryTest {
         }
         assertEquals(1, candidateFactories)
         assertEquals(1, registryReads)
-        assertEquals(2, nativeCalls)
-        assertEquals(2, rustCalls)
+        assertEquals(expectedPlanCalls, nativeCalls)
+        assertEquals(expectedPlanCalls, rustCalls)
         val nativePinAfterComparison = checkNotNull(checkNotNull(nativeRequest).suppliedPin)
         assertEquals(pinJson, ExportEnginePinCodec.encodeCanonical(nativePinAfterComparison))
         assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
         assertPlan(expected, checkNotNull(candidatePlan))
-        hosts.single().assertComplete(sample)
+        if (legacyTranscript != null) {
+            assertTrue(exactHosts.isEmpty())
+            legacyHosts.single().assertComplete(checkNotNull(legacySample))
+        } else {
+            assertTrue(legacyHosts.isEmpty())
+            exactHosts.single().assertComplete()
+        }
     }
 
     private class OwnerFrameWitness(
