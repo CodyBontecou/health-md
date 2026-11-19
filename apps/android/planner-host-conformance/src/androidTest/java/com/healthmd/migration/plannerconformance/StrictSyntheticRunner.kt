@@ -32,6 +32,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             FORMAT_SUBSETS_OWNER_SELECTOR,
             QUALIFIED_API_SELECTOR, QUALIFIED_MIXED_API_SELECTOR,
             QUALIFIED_NO_DATA_RANGE_API_SELECTOR, QUALIFIED_NO_DATA_RANGE_CANCEL_SELECTOR, QUALIFIED_TWO_SUCCESS_API_SELECTOR,
+            QUALIFIED_THREE_DAY_INTERIOR_API_SELECTOR,
             LOS_ANGELES_OWNER_SELECTOR,
             PERSISTED_WORKOUT_OWNER_SELECTOR, MIXED_BODY_OWNER_SELECTOR, DIRECT_APPEND_OWNER_SELECTOR, DIRECT_UPDATE_OWNER_SELECTOR,
             DIRECT_OVERWRITE_OWNER_SELECTOR, DIRECT_MIXED_APPEND_OWNER_SELECTOR, DIRECT_MIXED_UPDATE_OWNER_SELECTOR,
@@ -69,6 +70,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val QUALIFIED_NO_DATA_RANGE_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesFreshStepsNoDataManualRangeThroughPackagedHermes"
         const val QUALIFIED_NO_DATA_RANGE_CANCEL_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiRangeCallerCancellationClosesOpenedPackagedHermes"
         const val QUALIFIED_TWO_SUCCESS_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesFreshTwoSuccessManualRangeThroughPackagedHermes"
+        const val QUALIFIED_THREE_DAY_INTERIOR_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesFreshThreeDayInteriorNoDataThroughPackagedHermes"
         const val LOS_ANGELES_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshLosAngelesUntimedOwnerDay"
         const val PERSISTED_WORKOUT_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshPersistedWorkoutOwnerDay"
         const val MIXED_BODY_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshMixedBodyOwnerDay"

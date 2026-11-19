@@ -835,6 +835,144 @@ class PlannerHermesBoundaryTest {
         verifyQualifiedApiRange(twoSuccessfulDays = true)
     }
 
+    @Test fun qualifiedApiPlannerComparesFreshThreeDayInteriorNoDataThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val owner = readCorpus(context, "android-frozen-manual-api-three-day-host-frames-v1.json",
+            19079, "f4b9aace61a9a13dedbd62f365e2cfd0385a4236477bcda593fd1127b45c48c8")
+        assertEquals("healthmd.synthetic_android_api_three_day_host_frames", owner.text("schema"))
+        assertEquals("1", owner.text("schema_version"))
+        assertEquals("ef2a0822f8655f71499f8da5d3727767a5760e01", owner.text("source_checkpoint"))
+        assertEquals("1222bbde1744dd5c6ba3f8b2ab2390fe67658d32c229d199b834494d1c77c774",
+            owner.text("owner_receipt_sha256"))
+        assertEquals("b0ae852ae58c92889a0045366d86b963095eca487fd8af0855b2fb65cdd9c08f",
+            owner.text("reversed_observation_sha256"))
+        val canonicalHash = "0f96af3791b1f3f8be956a923ccd1c73ef18092f112afde137908892e59ebbd5"
+        assertEquals(canonicalHash, owner.text("canonical_sha256"))
+        val canonical = readCorpus(context, "android-frozen-manual-api-three-day-native-capture-v1.json", 26456, canonicalHash)
+        assertEquals("healthmd.migration.android-v4-manual-api-three-day-native", canonical.text("schema"))
+        assertEquals("1", canonical.text("schema_version"))
+        assertEquals("665cb3c62b05421f42fd6e91077c0518f90ee5c5", canonical.text("source_checkpoint"))
+        val row = canonical.getValue("case").jsonObject
+        assertEquals("utc-three-days-interior-no-health-data", row.text("id"))
+        val captured = row.getValue("captured_request").jsonObject
+        val requestedDates = captured.getValue("requested_dates").jsonArray.map { LocalDate.parse(it.jsonPrimitive.content) }
+        assertEquals(listOf("2026-07-10", "2026-07-11", "2026-07-12"), requestedDates.map(LocalDate::toString))
+        val records = captured.getValue("records_utf8").jsonArray.map {
+            Json.decodeFromString(HealthData.serializer(), it.jsonPrimitive.content)
+        }
+        assertEquals(listOf(requestedDates.first(), requestedDates.last()), records.map(HealthData::date))
+        assertEquals(listOf(1, 3), records.map { it.activity.steps })
+        val failed = captured.getValue("failed_date_details").jsonArray.single().jsonObject
+        val failedDate = LocalDate.parse(failed.text("date"))
+        assertEquals(requestedDates[1], failedDate)
+        assertEquals("NO_HEALTH_DATA", failed.text("reason"))
+        assertEquals(JsonNull, failed.getValue("error_details"))
+        val failedDates = listOf(FailedDateDetail(failedDate, ExportFailureReason.NO_HEALTH_DATA))
+        val capture = AndroidCaptureContext(ZoneId.of(captured.text("calendar_time_zone")), SleepDayAttribution.NIGHT_BEGINS)
+        assertEquals(ZoneId.of("UTC"), capture.zoneId)
+        val settings = Json.decodeFromString(ExportSettings.serializer(), captured.text("settings_utf8")).copy(
+            executionSleepCaptureContext = capture,
+            executionSleepCaptureAuthorityIsFrozen = true,
+        )
+        assertEquals(ExportTarget.API_ENDPOINT, settings.exportTarget)
+        assertEquals(DataTypeSelection().deselectAll().copy(activity = true), settings.dataTypes)
+        assertEquals("shadow", captured.text("mode"))
+        assertEquals(JsonNull, captured.getValue("supplied_pin_json"))
+        val policy = ProfileScopedAPIExportEnginePolicyResolver().resolve()
+        assertEquals(ExportEngineMode.shadow, policy.mode)
+        assertTrue(QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild())
+        val ids = APIExportIds(captured.text("request_id"), captured.text("session_id"))
+        val expected = Json.parseToJsonElement(row.text("native_api_plan_utf8")).jsonObject
+        val full = Json.parseToJsonElement(row.text("artifact_plan_utf8")).jsonObject
+        val items = full.getValue("items").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("122", "122", "1446"), items.map { it.text("byte_count") })
+        assertEquals(listOf("overwrite", "overwrite", "api_post"), items.map { it.text("write_mode") })
+        assertEquals("1690", full.text("total_byte_count"))
+        assertEquals("1446", expected.text("total_byte_count"))
+        assertEquals("9178a1b486b80d98b8112c848073f86df99eb2f5e6de09844120720c8b35bd26",
+            sha256(row.text("native_api_body_utf8").encodeToByteArray()))
+        val semantic = row.text("semantic_result_utf8").encodeToByteArray()
+        assertEquals(988, semantic.size)
+        assertEquals("37a8530843903a964f5a9b17d1da0c70ea1f9df3edc1474c11594b36fe440e2d", sha256(semantic))
+        val frames = owner.getValue("frames").jsonArray.map { it.jsonArray }
+        assertEquals(26, frames.size)
+
+        val core = HealthMdCoreService()
+        val native = ProductionAPIExportNativePlanBuilder(APIExportEnvelopeBuilder(JsonExporter()))
+        val rust = HealthMdRustAPIExportPlanner(coreService = core)
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        val hosts = mutableListOf<SubsetFrameWitness>()
+        val evidence = mutableListOf<TypeScriptApiShadowEvidence>()
+        var candidateCreations = 0
+        var registryReads = 0
+        var candidatePlan: ExportArtifactPlan? = null
+        val observer = checkNotNull(QualifiedForegroundApiTypeScriptShadow.observer(
+            enabled = QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild(),
+            candidate = {
+                candidateCreations++
+                val planner = NativeTypeScriptApiShadowPlanner(
+                    TypeScriptApiShadowRegistryProvider { request ->
+                        registryReads++
+                        core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
+                    },
+                    TypeScriptDailyShadowHostFactory {
+                        SubsetFrameWitness(factory.create(), frames, expectedUploads = 5).also(hosts::add)
+                    },
+                )
+                APITypeScriptCandidatePlanner { supplied ->
+                    assertEquals(capture.copy(exportProfileID = supplied.profile.publicProfileId), supplied.captureContext)
+                    assertEquals(records.size, supplied.records.size)
+                    records.zip(supplied.records).forEach { (original, candidate) -> assertSame(original, candidate) }
+                    assertEquals(requestedDates, supplied.requestedDates)
+                    assertEquals(failedDates, supplied.failedDateDetails)
+                    assertEquals(ids, supplied.ids)
+                    assertNull(supplied.suppliedPin)
+                    assertEquals("", supplied.settings.apiEndpointUrl)
+                    assertEquals("", supplied.settings.agentDataGatewayUrl)
+                    planner.plan(supplied).also { candidatePlan = it }
+                }
+            },
+            evidence = TypeScriptApiShadowEvidenceSink(evidence::add),
+        ))
+
+        suspend fun compare(callerDates: List<LocalDate>, admitted: Boolean) {
+            // The runner checks the original order, then normalizes before freezing the native request.
+            val callerEligible = QualifiedForegroundApiTypeScriptShadow.admitsRequestedDates(callerDates, settings)
+            assertEquals(admitted, callerEligible)
+            val request = FrozenAPIExportRequest.capture(
+                requestedDates = callerDates.distinct().sorted(), records = records, failedDateDetails = failedDates,
+                settings = settings, mode = policy.mode, ids = ids, calendarTimeZone = capture.zoneId.id,
+                exportedAt = Instant.parse(captured.text("exported_at")),
+            )
+            assertEquals(requestedDates, request.requestedDates)
+            assertTrue(QualifiedForegroundApiTypeScriptShadow.admits(request))
+            assertEquals(capture, request.captureContext)
+            assertEquals(captured.text("max_days_per_batch").toInt(), request.maxDaysPerBatch)
+            assertEquals(captured.text("max_encoded_bytes_decimal").toULong(), request.maxEncodedBytes)
+            val incumbent = native.plan(request)
+            val retained = rust.plan(request).plan
+            validateAPIPlan(incumbent, request)
+            validateAPIPlan(retained, request)
+            assertPlan(expected, incumbent, artifactCount = 1)
+            assertPlan(expected, retained, artifactCount = 1)
+            if (callerEligible) observer.observe(request, incumbent)
+            assertPlan(expected, incumbent, artifactCount = 1)
+        }
+
+        compare(requestedDates.reversed(), admitted = false)
+        assertEquals(0, candidateCreations)
+        assertEquals(0, registryReads)
+        assertTrue(hosts.isEmpty())
+        assertTrue(evidence.isEmpty())
+        assertNull(candidatePlan)
+        compare(requestedDates, admitted = true)
+        assertEquals(1, candidateCreations)
+        assertEquals(1, registryReads)
+        assertPlan(expected, checkNotNull(candidatePlan), artifactCount = 1)
+        assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
+        hosts.single().assertComplete()
+    }
+
     private suspend fun verifyQualifiedApiRange(
         cancelBeforeRenderBatch: Boolean = false,
         twoSuccessfulDays: Boolean = false,
@@ -1280,6 +1418,7 @@ class PlannerHermesBoundaryTest {
     private class SubsetFrameWitness(
         private val host: TypeScriptDailyShadowHostClient,
         private val frames: List<JsonArray>,
+        private val expectedUploads: Int = 4,
     ) : TypeScriptDailyShadowHostClient by host {
         private val issued = mutableSetOf<String>()
         private var position = 0
@@ -1335,7 +1474,7 @@ class PlannerHermesBoundaryTest {
                 }
                 "disposeSession" -> {
                     assertNull(active)
-                    assertEquals(4, committed)
+                    assertEquals(expectedUploads, committed)
                     disposals++
                 }
             }
@@ -1360,8 +1499,8 @@ class PlannerHermesBoundaryTest {
 
         fun assertComplete() {
             assertEquals(frames.size, position)
-            assertEquals(4, issued.size)
-            assertEquals(4, committed)
+            assertEquals(expectedUploads, issued.size)
+            assertEquals(expectedUploads, committed)
             assertNull(active)
             assertFalse(appended)
             assertEquals(1, disposals)
