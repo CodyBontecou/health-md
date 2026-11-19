@@ -80,6 +80,8 @@ class FrozenDailyAggregateExportRequest private constructor(
     val detail: ExportDetailSelection = ExportDetailSelection.uniform(includeGranularData),
     /** Private foreground comparison proof from the accepted native settings. */
     internal val usesCanonicalIsoWeekFolder: Boolean = false,
+    /** Native proof of the saved literal, independent of another template resolving to the same path. */
+    internal val usesVerifiedJournalFilename: Boolean = false,
 ) {
     val formats: List<ExportFormat> = Collections.unmodifiableList(formats.toList())
     private val storedRelativePaths: Map<ExportFormat, String> =
@@ -122,6 +124,7 @@ class FrozenDailyAggregateExportRequest private constructor(
             captureContext = context.copy(exportProfileID = profile.publicProfileId),
             detail = detail,
             usesCanonicalIsoWeekFolder = usesCanonicalIsoWeekFolder,
+            usesVerifiedJournalFilename = usesVerifiedJournalFilename,
         )
 
     companion object {
@@ -179,6 +182,7 @@ class FrozenDailyAggregateExportRequest private constructor(
                 usesCanonicalIsoWeekFolder = settings.folderStructure == ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE &&
                     settings.folderOrganization == FolderOrganization.FLAT && settings.subfolder == "health" &&
                     settings.filenameFormat == ExportSettings.DEFAULT_FILENAME_FORMAT,
+                usesVerifiedJournalFilename = QualifiedForegroundTypeScriptShadow.usesVerifiedJournalFilename(settings),
             )
         }
     }

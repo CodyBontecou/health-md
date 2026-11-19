@@ -284,7 +284,25 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         val root = qualifiedFourFormatRoot()
         val runs = root.resolve(".pi/rn-migration/M2/android-v4-foreground-filename-next/raw-runs")
         Files.createDirectories(runs)
+        journalFilenameOwner(root, Files.createDirectory(runs.resolve(trial)), JournalFilenameMode.INCUMBENT)
+    }
+
+    @Test fun qualifiedForegroundJournalFilenameComparesBeforeTheSameOwnedOverwrites(): Unit = runBlocking {
+        val trial = System.getenv("HEALTHMD_FOREGROUND_JOURNAL_FILENAME_SHADOW_TRIAL")
+        assumeTrue("Explicit synthetic journal filename shadow only", trial != null)
+        require(requireNotNull(trial).matches(Regex("[a-z0-9][a-z0-9-]{0,63}")))
+        val root = qualifiedFourFormatRoot()
+        val runs = root.resolve(".pi/rn-migration/M2/android-v4-foreground-filename-next/shadow-stage/raw-runs")
+        Files.createDirectories(runs)
         val output = Files.createDirectory(runs.resolve(trial))
+        for (mode in JournalFilenameMode.entries) {
+            journalFilenameOwner(root, Files.createDirectory(output.resolve(mode.name.lowercase())), mode)
+        }
+    }
+
+    private enum class JournalFilenameMode { INCUMBENT, OBSERVED, UNMARKED, LOOKALIKE, PINNED }
+
+    private suspend fun journalFilenameOwner(root: Path, output: Path, mode: JournalFilenameMode) {
         val sample = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-only" }
         assertEquals("28e19ad2595abefa5cf5d36a551f24d79303127048d3c7172913ff2a04b2d5e9",
             sha256Hex(sample.text("artifact_plan_utf8").encodeToByteArray()))
@@ -300,12 +318,14 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             dataTypes = DataTypeSelection().deselectAll().copy(activity = true),
             executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false,
         )
-        val requested = defaultSettings.copy(filenameFormat = "journal-{date}")
+        val filename = if (mode == JournalFilenameMode.LOOKALIKE) "journal-$day" else "journal-{date}"
+        val requested = defaultSettings.copy(filenameFormat = filename)
         val context = ApplicationProvider.getApplicationContext<Context>()
         val settingsRoot = Files.createTempDirectory("healthmd-foreground-filename-settings-")
         val settingsScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val previousZone = TimeZone.getDefault()
         val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true, journalNames = true)
+        val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
         try {
             TimeZone.setDefault(TimeZone.getTimeZone(zone.id))
             val prefs = PreferenceDataStoreFactory.create(scope = settingsScope) {
@@ -365,6 +385,18 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                 HealthConnectDataProvider(HealthConnectManager(sdkContext, sdk))), settings)
 
             val core = HealthMdCoreService()
+            val expectedPin = if (mode == JournalFilenameMode.PINNED) {
+                val profile = AndroidExportProfile.android_frozen_v4
+                ExportEnginePin.create(ExportEngineMode.shadow, profile, zone.id, core.checkReadiness(),
+                    core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry))
+            } else {
+                null
+            }
+            val operationSettings = if (expectedPin != null) {
+                restored.copy(executionEnginePin = expectedPin, executionEngineAuthorityIsFrozen = true)
+            } else {
+                restored
+            }
             val recordedRenderInputs = mutableListOf<ExportRenderInput>()
             val engine = io.mockk.spyk(RustExportEngine(core))
             every { engine.render(any<ExportRenderInput>(), any(), any()) } answers {
@@ -380,15 +412,43 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             val diagnostics = mutableListOf<ShadowExportDiagnostic>()
             var candidateFactories = 0
             var registryReads = 0
-            var hostCreates = 0
             val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
-            val foregroundGuard = QualifiedForegroundTypeScriptShadow.observer(enabled = true, candidate = {
-                candidateFactories++
-                NativeTypeScriptDailyShadowPlanner(
-                    registryProvider = { registryReads++; error("Filename scope must not ask for a TS registry") },
-                    hostFactory = { hostCreates++; error("Filename scope must not create a TS host") },
-                )
-            }, evidence = TypeScriptDailyShadowEvidenceSink(evidence::add))
+            var candidatePlan: ExportArtifactPlan? = null
+            val foregroundGuard = QualifiedForegroundTypeScriptShadow.observer(
+                enabled = mode != JournalFilenameMode.INCUMBENT,
+                candidate = {
+                    candidateFactories++
+                    assertEquals(JournalFilenameMode.OBSERVED, mode)
+                    val candidate = NativeTypeScriptDailyShadowPlanner(
+                        registryProvider = { request ->
+                            registryReads++
+                            core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
+                        },
+                        hostFactory = { TypeScriptDailyShadowProcessHost(root).also(hosts::add) },
+                    )
+                    DailyAggregateTypeScriptCandidatePlanner { request ->
+                        assertTrue(request.usesVerifiedJournalFilename)
+                        assertNull(request.suppliedPin)
+                        assertSame(nativeRequests.single().data, request.data)
+                        assertEquals(capture.copy(exportProfileID = AndroidExportProfile.android_frozen_v4.publicProfileId),
+                            request.captureContext)
+                        assertEquals(sample.ids(), request.ids)
+                        assertEquals(customPaths, request.formats.map(request::relativePath))
+                        assertTrue(provider.outputModes.isEmpty())
+                        assertEquals(beforeIds, provider.outputIdsByPath())
+                        provider.outputBytesByPath().values.forEach {
+                            assertArrayEquals(ForegroundOwnedDocumentsProvider.OLD_TARGET, it)
+                        }
+                        assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, provider.sentinelBytes())
+                        assertTrue(ExportArtifactPlanComparator().compare(nativePlans.single(), rustPlans.single().plan).matches)
+                        candidate.plan(request).also {
+                            assertTrue(provider.outputModes.isEmpty())
+                            candidatePlan = it
+                        }
+                    }
+                },
+                evidence = TypeScriptDailyShadowEvidenceSink(evidence::add),
+            )
             val planner = AndroidDailyAggregateExportPlanner(
                 nativePlanner = DailyAggregateNativePlanBuilder { request ->
                     assertTrue(provider.outputModes.isEmpty())
@@ -414,8 +474,11 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                     assertSame(nativePlans.single(), result.plan)
                     result
                 })
-            val result = withInteractiveRouteConsent {
-                ExportOrchestrator(health, repository).exportDates(listOf(day), restored)
+            val orchestrator = ExportOrchestrator(health, repository)
+            val result = if (mode == JournalFilenameMode.UNMARKED) {
+                orchestrator.exportDates(listOf(day), operationSettings)
+            } else {
+                withInteractiveRouteConsent { orchestrator.exportDates(listOf(day), operationSettings) }
             }
             val afterBodies = provider.outputBytesByPath()
             val retained = buildJsonObject {
@@ -439,7 +502,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                 put("write_modes", JsonArray(provider.outputModes.map(::JsonPrimitive)))
                 put("candidate_factories", candidateFactories)
                 put("registry_reads", registryReads)
-                put("host_creates", hostCreates)
+                put("host_creates", hosts.size)
                 put("provider_events", JsonArray(provider.events.map(::JsonPrimitive)))
             }
             Files.write(output.resolve("native-journal-filename-owner.json"), retained.toString().encodeToByteArray(), CREATE_NEW)
@@ -460,7 +523,10 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             val request = nativeRequests.single()
             assertEquals(sample.text("capture_utf8"), Json.encodeToString(HealthData.serializer(), request.data))
             assertEquals(capture, request.captureContext)
-            assertNull(request.suppliedPin)
+            assertEquals(expectedPin, request.suppliedPin)
+            if (expectedPin != null) assertEquals(expectedPin, rustPlans.single().pin)
+            assertEquals(mode != JournalFilenameMode.LOOKALIKE && mode != JournalFilenameMode.PINNED,
+                request.usesVerifiedJournalFilename)
             assertEquals(customPaths, request.formats.map(request::relativePath))
             assertEquals(sample.ids(), request.ids)
             assertTrue((diagnostics.single() as ShadowComparisonDiagnostic).comparison.matches)
@@ -499,11 +565,38 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             assertEquals(List(4) { "wt" }, provider.outputModes)
             originalPaths.forEach { path -> assertArrayEquals(beforeBodies.getValue(path), afterBodies.getValue(path)) }
             assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, provider.sentinelBytes())
-            assertEquals(0, candidateFactories)
-            assertEquals(0, registryReads)
-            assertEquals(0, hostCreates)
-            assertTrue(evidence.isEmpty())
+            if (mode == JournalFilenameMode.OBSERVED) {
+                assertEquals(1, candidateFactories)
+                assertEquals(1, registryReads)
+                val host = hosts.single()
+                assertEquals(1, host.closeCalls)
+                assertEquals(0, host.cancelCalls)
+                assertEquals(0L, host.diagnosticBytes)
+                assertFalse(host.isProcessAlive)
+                val compared = evidence.single() as TypeScriptDailyShadowEvidence.Compared
+                assertTrue(compared.comparison.matches)
+                val plan = checkNotNull(candidatePlan)
+                TypeScriptDailyShadowTestSupport.assertPlan(oraclePlanJson(native), plan)
+                writeSingleDayCandidateFrames(output.resolve("candidate-journal-filename-owner.json"),
+                    host, plan, listOf("markdown", "obsidian_bases", "json", "csv"))
+                val frames = Json.parseToJsonElement(Files.readAllBytes(
+                    output.resolve("candidate-journal-filename-owner.json")).decodeToString()).jsonObject
+                assertEquals(sample.text("semantic_configuration_utf8"), frames.text("semantic_configuration_utf8"))
+                assertEquals(sample.texts("semantic_batches_utf8"),
+                    frames.getValue("semantic_batches_utf8").jsonArray.map { it.jsonPrimitive.content })
+                assertEquals(sample.text("semantic_result_utf8"), frames.text("semantic_result_utf8"))
+                assertEquals(input.configurationBytes().decodeToString(), frames.text("render_configuration_utf8"))
+                assertEquals(sample.texts("render_batches_utf8"),
+                    frames.getValue("render_batches_utf8").jsonArray.map { it.jsonPrimitive.content })
+            } else {
+                assertEquals(0, candidateFactories)
+                assertEquals(0, registryReads)
+                assertTrue(hosts.isEmpty())
+                assertTrue(evidence.isEmpty())
+                assertNull(candidatePlan)
+            }
         } finally {
+            for (host in hosts) if (host.isProcessAlive) host.close()
             TimeZone.setDefault(previousZone)
             settingsScope.coroutineContext.job.cancelAndJoin()
             controller.shutdown()

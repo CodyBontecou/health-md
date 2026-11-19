@@ -5,9 +5,11 @@ import com.healthmd.BuildConfig
 import com.healthmd.core.HealthMdCoreService
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.BodyData
+import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.ExactSourceTimestamp
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.FolderOrganization
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthData
@@ -40,6 +42,9 @@ internal object QualifiedForegroundTypeScriptShadow {
         ExportFormat.CSV to ".csv",
     )
     private val fourFormats = fourFormatSuffixes.keys.toList()
+    private val journalDay = LocalDate.of(2026, 3, 15)
+    private val journalCapture = HealthData(journalDay, activity = ActivityData(steps = 1_234))
+    private val journalDataTypes = DataTypeSelection().deselectAll().copy(activity = true)
     private val healthConnectId = Regex("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
     private val workoutClientId = Regex("[A-Za-z0-9._-]{1,128}")
     private val healthConnectOrigin = Regex("[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+")
@@ -51,6 +56,14 @@ internal object QualifiedForegroundTypeScriptShadow {
         buildType: String = BuildConfig.BUILD_TYPE,
         configuredFrozenV4: String = BuildConfig.EXPORT_ENGINE_ANDROID_FROZEN_V4,
     ): Boolean = debug && buildType == "debug" && configuredFrozenV4 == "shadow"
+
+    fun usesVerifiedJournalFilename(settings: ExportSettings): Boolean =
+        settings.filenameFormat == "journal-{date}" && settings.subfolder == "health" &&
+            settings.folderStructure.isEmpty() && settings.folderOrganization == FolderOrganization.FLAT &&
+            settings.dataTypes == journalDataTypes && settings.executionEnginePin == null &&
+            !settings.executionEngineAuthorityIsFrozen && settings.executionProviderCaptureAuthority == null &&
+            !settings.executionProviderCaptureAuthorityIsFrozen &&
+            AndroidDailyAggregateExportPlanner.supportsNonLegacy(settings)
 
     suspend fun <T> withOwnerDay(date: LocalDate, block: suspend () -> T): T =
         withContext(ForegroundOwnerDay(date)) { block() }
@@ -108,7 +121,7 @@ internal object QualifiedForegroundTypeScriptShadow {
             "UTC" -> (admitsArtifacts(request) &&
                 (admitsSteps(request) || admitsProviderBodySummary(request) ||
                     admitsProviderSleep(request) || admitsProviderWorkout(request))) ||
-                admitsIsoWeekSteps(request) || admitsMarkdownOnlySteps(request)
+                admitsIsoWeekSteps(request) || admitsMarkdownOnlySteps(request) || admitsJournalFilename(request)
             "America/Los_Angeles" -> request.formats == fourFormats && request.includeMetadata &&
                 request.metricSelection == MetricSelectionState() && admitsFourFormatPaths(request, "health") &&
                 admitsSteps(request)
@@ -219,12 +232,19 @@ internal object QualifiedForegroundTypeScriptShadow {
         return admitsFourFormatPaths(request, directory)
     }
 
-    private fun admitsFourFormatPaths(request: FrozenDailyAggregateExportRequest, directory: String): Boolean {
-        val date = request.data.date.toString()
-        return request.metricSelection.effectiveNativeDetailMetricIds.isEmpty() &&
-            request.aggregateSubfolder == directory && request.baseName == date &&
-            fourFormatSuffixes.all { (format, suffix) -> request.relativePath(format) == "$directory/$date$suffix" }
-    }
+    private fun admitsJournalFilename(request: FrozenDailyAggregateExportRequest): Boolean =
+        request.usesVerifiedJournalFilename && request.captureContext?.exportProfileID == null &&
+            request.formats == fourFormats && request.includeMetadata && request.metricSelection == MetricSelectionState() &&
+            request.data == journalCapture && admitsFourFormatPaths(request, "health", "journal-$journalDay")
+
+    private fun admitsFourFormatPaths(
+        request: FrozenDailyAggregateExportRequest,
+        directory: String,
+        baseName: String = request.data.date.toString(),
+    ): Boolean =
+        request.metricSelection.effectiveNativeDetailMetricIds.isEmpty() &&
+            request.aggregateSubfolder == directory && request.baseName == baseName &&
+            fourFormatSuffixes.all { (format, suffix) -> request.relativePath(format) == "$directory/$baseName$suffix" }
 
     private class ForegroundOwnerDay(val date: LocalDate) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<ForegroundOwnerDay>
