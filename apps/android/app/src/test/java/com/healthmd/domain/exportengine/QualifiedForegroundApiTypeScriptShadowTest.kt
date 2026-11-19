@@ -125,8 +125,15 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         Unit
     }
 
+    @Test fun manualApiTwoSuccessfulDaysKeepsExactNativePostsWithoutObservation(): Unit = runBlocking {
+        requireOwningGate()
+        upload(Journey.REFUSED_TWO_SUCCESS, statuses = listOf(503, 202))
+        Unit
+    }
+
     private enum class Journey {
         DISABLED, QUALIFIED, FAIL_AFTER_OPEN, CANCEL_CALLER, GENERIC, NO_CONSENT, DUPLICATE, REFUSED_MIXED_BODY,
+        REFUSED_TWO_SUCCESS,
     }
 
     private class CallerCancellationBoundary {
@@ -165,13 +172,21 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         val range = if (noDataRange) TypeScriptMixedApiFixture.cases().single {
             it.text("case_id") == "steps-only-none-default"
         } else null
-        val fixed = range?.request() ?: fixture.request()
-        val data = fixed.records.single()
+        val twoSuccess = if (journey == Journey.REFUSED_TWO_SUCCESS) TypeScriptTwoSuccessApiFixture.cases().single {
+            it.text("case_id") == "steps-only-two-success-default"
+        } else null
+        val rangePlan = range?.value ?: twoSuccess?.value
+        val fixed = range?.request() ?: twoSuccess?.request() ?: fixture.request()
+        val data = fixed.records.first()
         val day = data.date
         val dates = fixed.requestedDates
-        if (range != null) {
+        if (rangePlan != null) {
             assertEquals(listOf(day, day.plusDays(1)), dates)
             assertEquals(2, fixed.maxDaysPerBatch)
+            if (twoSuccess != null) {
+                assertEquals(listOf(data, data.copy(date = dates.last())), fixed.records)
+                assertTrue(fixed.failedDateDetails.isEmpty())
+            }
         }
         // This is the ordinary historical context shape produced by HealthRepositoryImpl.
         val captureContext = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
@@ -214,9 +229,9 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                         health.fetchHealthDataRange(listOf(date), any(), false, captureContext.zoneId, false,
                             captureContext.explicitSleepDayAttributionOverride, ExportDetailSelection())
                     } coAnswers {
-                        events += if (range == null) "capture" else "capture:$date"
-                        // The actual capture source and runner derive NO_HEALTH_DATA from the empty SDK result.
-                        if (date == day) listOf(data) else emptyList()
+                        events += if (rangePlan == null) "capture" else "capture:$date"
+                        // The production source derives NO_HEALTH_DATA when the range has no record for this date.
+                        listOfNotNull(fixed.records.singleOrNull { it.date == date })
                     }
                 }
                 val auth = "Bearer synthetic-foreground-token"
@@ -287,7 +302,7 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                         }
                     }, evidence = TypeScriptApiShadowEvidenceSink { evidence += it },
                 )
-                if (journey == Journey.REFUSED_MIXED_BODY || range != null) assertNotNull(observer)
+                if (journey == Journey.REFUSED_MIXED_BODY || rangePlan != null) assertNotNull(observer)
                 val envelope = APIExportEnvelopeBuilder(JsonExporter())
                 val nativeBuilder = ProductionAPIExportNativePlanBuilder(envelope)
                 val rustBuilder = HealthMdRustAPIExportPlanner(coreService = core)
@@ -393,7 +408,7 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                 assertEquals(202, result.httpStatusCode)
                 assertEquals(dates.mapIndexed { index, date -> Triple(index + 1, dates.size, date.toString()) }, progress)
                 coVerify(exactly = 1) { credentials.requestConfiguration(endpoint) }
-                val expected = (range?.value ?: fixture.variant).getValue("native_api_plan").jsonObject
+                val expected = (rangePlan ?: fixture.variant).getValue("native_api_plan").jsonObject
                 val native = nativeRequests.single()
                 assertSame(native, rustRequests.single())
                 assertEquals(captureContext, native.captureContext)
@@ -412,6 +427,23 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                     val archived = range.value.getValue("rust_native_units_full_plan").jsonObject
                     ApiShadowFixture.assertPlan(apiOnly(archived.toString()), nativePlans.single())
                     assertTrue((rustDiagnostics.single() as ShadowComparisonDiagnostic).comparison.matches)
+                } else if (twoSuccess != null) {
+                    assertFalse(result.wasCancelled)
+                    assertEquals(2, result.successCount)
+                    assertEquals(2, result.totalCount)
+                    assertTrue(result.failedDateDetails.isEmpty())
+                    assertEquals(dates, native.requestedDates)
+                    assertEquals(fixed.records, native.records)
+                    assertTrue(native.failedDateDetails.isEmpty())
+                    assertTrue(QualifiedForegroundApiTypeScriptShadow.admitsRequestedDates(dates))
+                    assertFalse(QualifiedForegroundApiTypeScriptShadow.admits(native))
+                    assertNull(native.suppliedPin)
+                    ApiShadowFixture.assertPlan(expected, rustPlans.single())
+                    val archived = twoSuccess.text("rust_native_units_full_plan")
+                    assertEquals("e26d6d6b2f13ebdc08b73513d0ef95458406427aeaa74d492b7b0697bb14fb64",
+                        sha256Hex(archived.encodeToByteArray()))
+                    ApiShadowFixture.assertPlan(apiOnly(archived), nativePlans.single())
+                    assertTrue((rustDiagnostics.single() as ShadowComparisonDiagnostic).comparison.matches)
                 } else if (isMixedBody) {
                     assertEquals(data, native.records.single())
                     assertNull(native.suppliedPin)
@@ -423,11 +455,12 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                 }
                 val item = nativePlans.single().items.single()
                 val compareEvents = if (observes) listOf("candidate") else emptyList()
-                val captures = if (range == null) listOf("capture") else dates.map { "capture:$it" }
+                val captures = if (rangePlan == null) listOf("capture") else dates.map { "capture:$it" }
                 assertEquals(listOf("credentials", "context") + captures + listOf("kotlin", "rust") +
                     compareEvents + List(statuses.size) { "post" }, events.toList())
                 val expectedBytes = when {
                     range != null -> 972
+                    twoSuccess != null -> 1344
                     isMixedBody -> 1061
                     else -> 864
                 }
