@@ -1017,7 +1017,7 @@ class ScheduledFolderExportDurabilityTest {
     private fun temporaryDirectory(prefix: String): File =
         kotlin.io.path.createTempDirectory(prefix).toFile()
 
-    private class InMemoryDurableDestination(
+    internal class InMemoryDurableDestination(
         var failFirstWriteFor: String? = null,
         var failAfterCreateFor: String? = null,
         val events: MutableList<String> = mutableListOf(),
