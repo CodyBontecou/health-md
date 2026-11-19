@@ -16,9 +16,11 @@ import com.healthmd.direct.QualifiedDirectLocalWriteTypeScriptShadow
 import com.healthmd.direct.protocol.ArtifactFormat
 import com.healthmd.domain.exportengine.*
 import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
+import com.healthmd.domain.model.FailedDateDetail
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.WorkoutRouteAccess
@@ -26,6 +28,7 @@ import com.healthmd.domain.model.WorkoutType
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Base64
 import kotlinx.coroutines.runBlocking
@@ -334,6 +337,117 @@ class PlannerHermesBoundaryTest {
 
     @Test fun qualifiedApiPlannerComparesFreshMixedBodyManualArtifactThroughPackagedHermes() = runBlocking {
         verifyQualifiedApi("steps-body-bmi")
+    }
+
+    @Test fun qualifiedApiPlannerComparesFreshStepsNoDataManualRangeThroughPackagedHermes() = runBlocking {
+        verifyQualifiedNoDataApiRange()
+    }
+
+    private suspend fun verifyQualifiedNoDataApiRange() {
+        val context = isolatedContext()
+        val donor = readCorpus(context, "android-frozen-manual-api-steps-no-data-owner-v1.json", 12000,
+            "2908640144de91679d281e0946c81758249b8d2ff08afd7a88f6d65806ea839f")
+        assertEquals("packages/healthmd-typescript/tests/fixtures/android-frozen-mixed-api-native-capture-v1.json", donor.text("source_path"))
+        assertEquals("683b9c82a49a569c2b260b564faa0b656a6d7f102de1fc3d2e73403daa9df53b", donor.text("source_sha256"))
+        val row = donor.getValue("cases").jsonArray.single().jsonObject
+        assertEquals("steps-only-none-default", row.text("case_id"))
+        assertEquals("steps-only", row.text("source_capture_id"))
+        val captureSha = "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92"
+        assertEquals(captureSha, row.text("source_capture_sha256"))
+        val captures = readCorpus(context, "android-frozen-native-capture-v1.json", 40022, captureSha)
+        val sample = findCase(captures, row.text("source_capture_id"))
+        val record = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
+
+        val archivedRender = row.text("render_configuration_utf8")
+        assertEquals(row.text("archived_render_sha256"), sha256(archivedRender.encodeToByteArray()))
+        val archivedApi = Json.parseToJsonElement(archivedRender).jsonObject.getValue("api").jsonObject
+        assertEquals(2, archivedApi.getValue("max_days_per_batch").jsonPrimitive.int)
+        val archivedFailure = archivedApi.getValue("failed_date_details").jsonArray.single().jsonObject
+        val noDataDate = LocalDate.parse(archivedFailure.text("owner_date"))
+        assertEquals(record.date.plusDays(1), noDataDate)
+        assertEquals("no_health_data", archivedFailure.text("reason"))
+        assertEquals(JsonNull, archivedFailure.getValue("error_details"))
+        val dates = listOf(record.date, noDataDate)
+        val failure = FailedDateDetail(noDataDate, ExportFailureReason.NO_HEALTH_DATA)
+        val capture = AndroidCaptureContext(ZoneId.of(row.text("calendar_time_zone")), SleepDayAttribution.NIGHT_BEGINS)
+        val settings = frozenSettings(sample).copy(
+            exportTarget = ExportTarget.API_ENDPOINT,
+            apiEndpointUrl = "https://synthetic.invalid/fixed-endpoint",
+            agentDataGatewayUrl = "https://synthetic.invalid/fixed-gateway",
+            executionSleepCaptureContext = capture,
+        )
+        val expected = row.getValue("native_api_plan").jsonObject
+        val policy = ProfileScopedAPIExportEnginePolicyResolver().resolve()
+        assertEquals(ExportEngineMode.shadow, policy.mode)
+        fun scopedRequest(failures: List<FailedDateDetail>, maxDays: Int = FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_DAYS) =
+            FrozenAPIExportRequest.capture(
+                requestedDates = dates, records = listOf(record), failedDateDetails = failures,
+                settings = settings, mode = policy.mode,
+                ids = APIExportIds(expected.text("request_id"), expected.text("session_id")),
+                calendarTimeZone = capture.zoneId.id, exportedAt = Instant.parse(row.text("exported_at")),
+                maxDaysPerBatch = maxDays,
+            )
+        val request = scopedRequest(listOf(failure))
+        assertEquals(7, request.maxDaysPerBatch)
+        assertEquals(8_388_608uL, request.maxEncodedBytes)
+        assertTrue(QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild())
+        assertTrue(QualifiedForegroundApiTypeScriptShadow.admitsRequestedDates(dates))
+        assertTrue(QualifiedForegroundApiTypeScriptShadow.admits(request))
+        assertFalse(QualifiedForegroundApiTypeScriptShadow.admits(scopedRequest(listOf(failure), maxDays = 2)))
+        assertFalse(QualifiedForegroundApiTypeScriptShadow.admits(scopedRequest(listOf(failure.copy(errorDetails = "synthetic detail")))))
+        assertNull(request.suppliedPin)
+        assertEquals("", request.settings.apiEndpointUrl)
+        assertEquals("", request.settings.agentDataGatewayUrl)
+
+        val native = ProductionAPIExportNativePlanBuilder(APIExportEnvelopeBuilder(JsonExporter())).plan(request)
+        val rust = HealthMdRustAPIExportPlanner().plan(request).plan
+        validateAPIPlan(native, request)
+        validateAPIPlan(rust, request)
+        assertPlan(expected, native, artifactCount = 1)
+        assertPlan(expected, rust, artifactCount = 1)
+        assertPlan(row.getValue("rust_native_units_api_plan").jsonObject, rust, artifactCount = 1)
+        assertEquals(972uL, native.totalByteCount)
+
+        val core = HealthMdCoreService()
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        val transports = mutableListOf<ObservedHermesTransport>()
+        val evidence = mutableListOf<TypeScriptApiShadowEvidence>()
+        val observer = checkNotNull(QualifiedForegroundApiTypeScriptShadow.observer(
+            enabled = true,
+            candidate = {
+                val planner = NativeTypeScriptApiShadowPlanner(
+                    TypeScriptApiShadowRegistryProvider {
+                        core.getMetricRegistry(it.profile.coreProfile, it.profile.contractVersions.registry)
+                    },
+                    TypeScriptDailyShadowHostFactory {
+                        ObservedHermesTransport(factory.create()).also(transports::add)
+                    },
+                )
+                APITypeScriptCandidatePlanner { supplied ->
+                    assertEquals(capture.copy(exportProfileID = request.profile.publicProfileId), supplied.captureContext)
+                    assertSame(record, supplied.records.single())
+                    assertEquals(dates, supplied.requestedDates)
+                    assertEquals(listOf(failure), supplied.failedDateDetails)
+                    assertEquals(request.ids, supplied.ids)
+                    assertNull(supplied.suppliedPin)
+                    assertEquals("", supplied.settings.apiEndpointUrl)
+                    assertEquals("", supplied.settings.agentDataGatewayUrl)
+                    planner.plan(supplied).also { assertPlan(expected, it, artifactCount = 1) }
+                }
+            },
+            evidence = TypeScriptApiShadowEvidenceSink(evidence::add),
+        ))
+        observer.observe(request, native)
+        val ownerRender = archivedRender.replace(
+            "\"max_days_per_batch\":2,",
+            "\"max_days_per_batch\":${FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_DAYS},",
+        )
+        // These owner values come from two actual JVM processes at the shipped limits.
+        assertEquals(row.text("owner_render_byte_count").toInt(), ownerRender.encodeToByteArray().size)
+        assertEquals(row.text("owner_render_sha256"), sha256(ownerRender.encodeToByteArray()))
+        transports.single().assertExact(row, ownerRender)
+        assertEquals(capture, request.captureContext)
+        assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
     }
 
     private suspend fun verifyQualifiedApi(captureId: String) {
