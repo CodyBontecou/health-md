@@ -1,12 +1,15 @@
 package com.healthmd.domain.exportengine
 
 import com.healthmd.domain.model.ActivityData
+import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepData
+import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.TimestampedSample
 import com.healthmd.domain.model.WriteMode
+import java.nio.file.Files
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CancellationException
@@ -15,11 +18,15 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class QualifiedForegroundTypeScriptShadowTest {
@@ -183,6 +190,72 @@ class QualifiedForegroundTypeScriptShadowTest {
         assertEquals(capture.copy(exportProfileID = AndroidExportProfile.android_frozen_v4.publicProfileId),
             accepted.captureContext)
         assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+    }
+
+    @Test fun persistedRunningSummaryRequiresFreshOwnerAndExactProviderShape() = runBlocking {
+        assumeTrue("Explicit synthetic stored-workout owner comparison only",
+            System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_PROVIDER_WORKOUT") == "1")
+        val root = TypeScriptDailyShadowTestSupport.root()
+        val bytes = Files.readAllBytes(root.resolve(
+            ".pi/rn-migration/M2/foreground-workout-owner-analysis/owner-next/read-side-runs/combined-r2-1/inputs.json"))
+        assertEquals(3005, bytes.size)
+        assertEquals("6835faafb88d7c22b81f9b466cf380fd12de757bc383ca56b19f444cc3d00c71", sha256Hex(bytes))
+        val input = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject
+        val source = Json.decodeFromString(HealthData.serializer(), input.getValue("capture_utf8").jsonPrimitive.content)
+        val fresher = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val options = Json.decodeFromString(ExportSettings.serializer(), input.getValue("settings_utf8").jsonPrimitive.content)
+            .copy(executionSleepCaptureContext = fresher)
+        val workout = source.workouts.single()
+        val identity = requireNotNull(workout.identity)
+        val profile = AndroidExportProfile.android_frozen_v4
+        fun frozen(health: HealthData = source, settings: ExportSettings = options) =
+            FrozenDailyAggregateExportRequest.capture(health, settings, profile, ExportEngineMode.shadow, sample.ids())
+
+        var creations = 0
+        val observed = mutableListOf<FrozenDailyAggregateExportRequest>()
+        val observer = requireNotNull(QualifiedForegroundTypeScriptShadow.observer(true, {
+            creations++
+            DailyAggregateTypeScriptCandidatePlanner { request ->
+                observed += request
+                native.plan(request)
+            }
+        }))
+        val accepted = frozen()
+        val incumbent = native.plan(accepted)
+        observer.observe(accepted, incumbent)
+        QualifiedForegroundTypeScriptShadow.withOwnerDay(source.date.minusDays(1)) {
+            observer.observe(accepted, incumbent)
+        }
+        QualifiedForegroundTypeScriptShadow.withOwnerDay(source.date) {
+            val refusedSettings = listOf(
+                options.copy(includeMetadata = false),
+                options.copy(exportFormats = setOf(ExportFormat.JSON)),
+                options.copy(folderStructure = ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE),
+                options.copy(executionSleepCaptureContext = fresher.copy(exportProfileID = profile.publicProfileId)),
+                options.copy(executionSleepCaptureContext = fresher.copy(zoneId = ZoneId.of("America/Los_Angeles"))),
+            )
+            for (settings in refusedSettings) observer.observe(frozen(settings = settings), incumbent)
+            val refusedWorkouts = listOf(
+                workout.copy(identity = null),
+                workout.copy(identity = identity.copy(nativeId = null, isSynthetic = true, syntheticId = workout.id)),
+                workout.copy(metadata = workout.metadata - "health_connect_id"),
+                workout.copy(metadata = workout.metadata + ("data_origin_provider" to "Synthetic provider")),
+                workout.copy(exactEndTime = null),
+                workout.copy(exactStartTime = requireNotNull(workout.exactStartTime).copy(nano = 1)),
+                workout.copy(distance = 1.0),
+            )
+            for (refused in refusedWorkouts) {
+                observer.observe(frozen(source.copy(workouts = listOf(refused))), incumbent)
+            }
+            observer.observe(frozen(source.copy(activity = ActivityData(steps = 1))), incumbent)
+            observer.observe(frozen(source.copy(workouts = listOf(workout, workout))), incumbent)
+        }
+        assertEquals(0, creations)
+        assertTrue(observed.isEmpty())
+        QualifiedForegroundTypeScriptShadow.withOwnerDay(source.date) { observer.observe(accepted, incumbent) }
+        assertEquals(1, creations)
+        assertSame(source, observed.single().data)
+        assertEquals(fresher.copy(exportProfileID = profile.publicProfileId), observed.single().captureContext)
     }
 
     @Test fun admittedObserverFailuresAndMismatchesPreserveTheNativePlan() = runBlocking {

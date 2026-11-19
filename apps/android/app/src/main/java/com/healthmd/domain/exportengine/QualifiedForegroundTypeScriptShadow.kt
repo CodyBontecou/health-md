@@ -12,6 +12,9 @@ import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.SleepData
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.WorkoutData
+import com.healthmd.domain.model.WorkoutType
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
@@ -33,6 +36,11 @@ internal object QualifiedForegroundTypeScriptShadow {
         ExportFormat.CSV to ".csv",
     )
     private val fourFormats = fourFormatSuffixes.keys.toList()
+    private val healthConnectId = Regex("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+    private val workoutClientId = Regex("[A-Za-z0-9._-]{1,128}")
+    private val healthConnectOrigin = Regex("[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+")
+    // The frozen metadata field is the Health Connect exercise type code, not a localized label.
+    private const val HEALTH_CONNECT_RUNNING_TYPE = "56"
 
     fun isQualifiedBuild(
         debug: Boolean = BuildConfig.DEBUG,
@@ -87,7 +95,8 @@ internal object QualifiedForegroundTypeScriptShadow {
             request.detail.analyticalExpansion || !request.groupByCategory ||
             request.customization != FormatCustomization()) return false
         return when (capture.zoneId.id) {
-            "UTC" -> (admitsArtifacts(request) && (admitsSteps(request) || admitsProviderSleep(request))) ||
+            "UTC" -> (admitsArtifacts(request) &&
+                (admitsSteps(request) || admitsProviderSleep(request) || admitsProviderWorkout(request))) ||
                 admitsIsoWeekSteps(request)
             "America/Los_Angeles" -> request.formats == fourFormats && request.includeMetadata &&
                 request.metricSelection == MetricSelectionState() && admitsFourFormatPaths(request, "health") &&
@@ -130,6 +139,42 @@ internal object QualifiedForegroundTypeScriptShadow {
             lightSleep = sleep.lightSleep, inBedTime = elapsed, sessions = listOf(session),
             sessionStart = start, sessionEnd = end,
         ))
+    }
+
+    private fun admitsProviderWorkout(request: FrozenDailyAggregateExportRequest): Boolean {
+        if (request.formats != fourFormats || !request.includeMetadata ||
+            request.metricSelection != MetricSelectionState() || request.captureContext?.exportProfileID != null) return false
+        val data = request.data
+        val workout = data.workouts.singleOrNull() ?: return false
+        val start = data.date.atStartOfDay()
+        val end = start.plusMinutes(30)
+        val startExact = ExactSourceTimestamp.from(start.toInstant(ZoneOffset.UTC), ZoneOffset.UTC)
+        val endExact = ExactSourceTimestamp.from(end.toInstant(ZoneOffset.UTC), ZoneOffset.UTC)
+        val identity = workout.identity ?: return false
+        val nativeId = identity.nativeId ?: return false
+        val clientId = identity.clientRecordId ?: return false
+        val origin = identity.origin ?: return false
+        val modified = identity.lastModified ?: return false
+        if (!healthConnectId.matches(nativeId) || !workoutClientId.matches(clientId) ||
+            origin.length > 255 || !healthConnectOrigin.matches(origin) || identity.clientRecordVersion != 0L ||
+            identity.isSynthetic || identity.syntheticId != null || modified.offset != null ||
+            modified.epochSecond !in endExact.epochSecond..Instant.MAX.epochSecond ||
+            modified.nano !in 0..999_999_999 || modified.nano % 1_000_000 != 0) return false
+
+        val metadata = mapOf(
+            "exercise_type_raw" to HEALTH_CONNECT_RUNNING_TYPE,
+            "client_record_id" to clientId,
+            "client_record_version" to "0",
+            "health_connect_id" to nativeId,
+            "data_origin_package" to origin,
+            "last_modified_time" to modified.toIso8601(),
+            "recording_method" to "manual_entry",
+        )
+        return data == HealthData(data.date, workouts = listOf(WorkoutData(
+            workoutType = WorkoutType.RUNNING, startTime = start, endTime = end, duration = 30.minutes,
+            id = nativeId, metadata = metadata, exactStartTime = startExact, exactEndTime = endExact,
+            identity = identity,
+        )))
     }
 
     private fun admitsArtifacts(request: FrozenDailyAggregateExportRequest): Boolean {

@@ -709,6 +709,49 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         assertEquals(incumbent, fourFormatWriterCase(root, core, refused, FourFormatWriterMode.REFUSED))
     }
 
+    @Test fun qualifiedForegroundPersistedWorkoutKeepsExactNativeOwnerWrites(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic stored-workout owner comparison only",
+            System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_PROVIDER_WORKOUT") == "1")
+        val root = qualifiedFourFormatRoot()
+        val folder = root.resolve(
+            ".pi/rn-migration/M2/foreground-workout-owner-analysis/owner-next/read-side-runs/combined-r2-1")
+        fun frozen(name: String, bytes: Int, hash: String): String {
+            val raw = Files.readAllBytes(folder.resolve(name))
+            assertEquals(bytes, raw.size)
+            assertEquals(hash, sha256Hex(raw))
+            return TypeScriptDailyShadowTestSupport.strictUtf8(raw)
+        }
+        val input = Json.parseToJsonElement(frozen("inputs.json", 3005,
+            "6835faafb88d7c22b81f9b466cf380fd12de757bc383ca56b19f444cc3d00c71")).jsonObject
+        val plan = frozen("kotlin-plan.json", 3219,
+            "fc2e09e91492c5cd26e7d27d9fc46c6bf9cf5e54bd8653048445e59e4f3c7584")
+        assertEquals(plan, frozen("rust-plan.json", 3219,
+            "fc2e09e91492c5cd26e7d27d9fc46c6bf9cf5e54bd8653048445e59e4f3c7584"))
+        val original = Json.parseToJsonElement(plan).jsonObject
+        val row = buildJsonObject {
+            put("id", "historical-stored-provider-workout")
+            put("capture_utf8", input.text("capture_utf8"))
+            put("settings_utf8", input.text("settings_utf8"))
+            put("artifact_plan_utf8", plan)
+            // The captured-case helper reads only request and session IDs from this field.
+            put("render_configuration_utf8", buildJsonObject {
+                put("request_id", original.text("request_id"))
+                put("session_id", original.text("session_id"))
+            }.toString())
+        }
+        val sample = TypeScriptDailyShadowCapturedCase(row)
+        val data = sample.data()
+        val workout = data.workouts.single()
+        val refusedData = data.copy(workouts = listOf(workout.copy(exactEndTime = null)))
+        val refused = TypeScriptDailyShadowCapturedCase(JsonObject(row +
+            ("capture_utf8" to JsonPrimitive(Json.encodeToString(HealthData.serializer(), refusedData)))))
+        val core = HealthMdCoreService()
+        val incumbent = fourFormatWriterCase(root, core, sample, FourFormatWriterMode.INCUMBENT, workoutCase = true)
+        assertEquals(incumbent, fourFormatWriterCase(root, core, sample, FourFormatWriterMode.FOREGROUND, workoutCase = true))
+        assertEquals(incumbent, fourFormatWriterCase(root, core, sample, FourFormatWriterMode.UNMARKED, workoutCase = true))
+        assertEquals(incumbent, fourFormatWriterCase(root, core, refused, FourFormatWriterMode.REFUSED, workoutCase = true))
+    }
+
     @Test fun qualifiedForegroundIsoWeekUsesExactNestedNativeOwnerWrites(): Unit = runBlocking {
         val root = qualifiedFourFormatRoot()
         val path = root.resolve("packages/healthmd-typescript/tests/fixtures/android-frozen-iso-week-native-capture-v1.json")
@@ -805,6 +848,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         transportCapture: Path? = null,
         isoWeek: Boolean = false,
         captureZone: ZoneId = ZoneId.of("UTC"),
+        workoutCase: Boolean = false,
     ): List<String> {
         require(emptyFollowingDay == null || following == null)
         val data = sample.data()
@@ -822,10 +866,9 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         }, paths)
         val ids = listOfNotNull(sample.ids(), following?.ids).iterator()
         assertEquals(items.size, items.map { it.text("artifact_id") }.toSet().size)
-        // These fixture journeys do not request exercise-route consent.
         val capturedSettings = sample.settings()
         val settings = capturedSettings.copy(
-            dataTypes = capturedSettings.dataTypes.copy(workouts = false),
+            dataTypes = capturedSettings.dataTypes.copy(workouts = workoutCase),
             executionSleepCaptureContext = null,
             executionSleepCaptureAuthorityIsFrozen = false,
         )
@@ -869,9 +912,19 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             val health = mockk<HealthRepository>()
             every { health.isBeforeFirstUnlock() } returns false
             coEvery { health.resolveCaptureContext(any(), any()) } returns freshCapture
+            if (workoutCase) {
+                coEvery { health.authorizeExerciseRouteConsent(any(), any(), any(), any(), any()) } coAnswers {
+                    assertEquals(dates, arg<List<LocalDate>>(0))
+                    assertTrue(arg<DataTypeSelection>(1).workouts)
+                    assertFalse(arg<Boolean>(2))
+                    assertEquals(captureZone, arg<ZoneId>(3))
+                    assertFalse(arg<ExportDetailSelection>(4).any)
+                }
+            }
             coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
                 captures++
                 assertEquals(dates, arg<List<LocalDate>>(0))
+                assertEquals(workoutCase, arg<DataTypeSelection>(1).workouts)
                 assertFalse(arg<Boolean>(2))
                 assertEquals(captureZone, arg<ZoneId>(3))
                 assertFalse(arg<ExportDetailSelection>(6).any)
@@ -946,6 +999,8 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             assertEquals(1, captures)
             coVerify(exactly = 1) { health.resolveCaptureContext(any(), any()) }
             coVerify(exactly = 0) { health.fetchHealthData(any()) }
+            val consentPreflights = if (workoutCase && mode != FourFormatWriterMode.UNMARKED) 1 else 0
+            coVerify(exactly = consentPreflights) { health.authorizeExerciseRouteConsent(any(), any(), any(), any(), any()) }
             coVerify(exactly = successfulDates.size) { preferences.getExportFolderUri() }
             val orderedOutputIds = paths.map { beforeIds.getValue(it) }
             assertEquals(dates.mapIndexed { index, date ->
