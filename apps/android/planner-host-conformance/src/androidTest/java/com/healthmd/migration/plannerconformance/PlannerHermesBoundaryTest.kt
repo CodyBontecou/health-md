@@ -196,6 +196,171 @@ class PlannerHermesBoundaryTest {
         }
     }
 
+    /** Real two-date prepared owner composition; Worker/journal/native destination effects are separate JVM evidence. */
+    @Test fun qualifiedFreshScheduledRangeConsumesBothOriginalDaysThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        // This independently pinned two-runtime fixture exceeds the legacy corpus limit.
+        val corpus = readPinnedCorpus(context, "android-frozen-scheduled-two-day-range-host-frames-v1.json", 142750, "0a91130301e0260df73702c0f93d15e1fa00d1918cf43905941b59a1891b989d")
+        assertEquals("healthmd.synthetic_scheduled_two_day_range_host_frames", corpus.text("schema"))
+        assertEquals(1, corpus.getValue("schema_version").jsonPrimitive.int)
+        assertEquals(2, corpus.getValue("cohort_count").jsonPrimitive.int)
+        assertEquals(2, corpus.getValue("owner_days_per_cohort").jsonPrimitive.int)
+        assertEquals(16, corpus.getValue("artifact_count").jsonPrimitive.int)
+        assertEquals(100, corpus.getValue("exchange_count").jsonPrimitive.int)
+        val cohorts = corpus.getValue("cohorts").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("node24", "node26"), cohorts.map { it.text("id") })
+        val core = HealthMdCoreService()
+        val profile = AndroidExportProfile.android_frozen_v4
+        val readiness = core.checkReadiness()
+        assertTrue(readiness.isReady)
+        val registry = core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+        val pin = ExportEnginePin.create(ExportEngineMode.shadow, profile, "UTC", readiness, registry)
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        var totalExchanges = 0
+        for (cohort in cohorts) {
+            val dates = cohort.getValue("owner_dates").jsonArray.map { LocalDate.parse(it.jsonPrimitive.content) }
+            assertEquals(listOf(LocalDate.of(2026, 3, 15), LocalDate.of(2026, 3, 16)), dates)
+            val days = cohort.getValue("days").jsonArray.map { it.jsonObject }
+            assertEquals(dates.map { it.toString() }, days.map { it.text("owner_date") })
+            val snapshot = AndroidExportSettingsSnapshotCodec.decodeScheduled(cohort.text("settings_snapshot_utf8"))
+            val capturedPin = requireNotNull(ExportEnginePinCodec.decodeOrNull(cohort.text("native_pin_utf8")))
+            assertEquals(capturedPin, snapshot.enginePin)
+            // Same packaged-current-pin rule as existing scheduled helper; immutable fixture
+            // contributes expectations, never authority for an old stored native job.
+            assertEquals(capturedPin.copy(coreSourceRevision = readiness.buildInfo.coreSourceRevision), pin)
+            val settings = snapshot.restoreOnto(ExportSettings()).copy(executionEnginePin = pin)
+            assertEquals(clock, settings.executionSleepCaptureContext)
+            assertTrue(settings.executionEngineAuthorityIsFrozen)
+            assertTrue(settings.executionSleepCaptureAuthorityIsFrozen)
+            val operation = "profile-folder-frozen-range-${cohort.text("id")}"
+            val pinJson = ExportEnginePinCodec.encodeCanonical(pin)
+            val data = days.map { Json.decodeFromString(HealthData.serializer(), it.text("capture_utf8")) }
+            assertEquals(listOf(1234, 2345), data.map { it.activity.steps })
+            val traces = days.map { row ->
+                val raw = row.text("accepted_trace_utf8")
+                assertEquals(row.text("accepted_trace_sha256"), sha256(raw.encodeToByteArray()))
+                Json.parseToJsonElement(raw).jsonObject
+            }
+            val expected = traces.map { it.getValue("native_plan").jsonObject }
+            val requests = data.mapIndexed { i, captured -> FrozenDailyAggregateExportRequest.capture(captured, settings,
+                profile, ExportEngineMode.shadow, DailyAggregateExportIds(expected[i].text("request_id"), expected[i].text("session_id"))) }
+            val native = ProductionDailyAggregateNativePlanBuilder(MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter())
+            val baselinePlans = requests.map(native::plan)
+            baselinePlans.forEachIndexed { i, plan -> assertPlan(expected[i], plan, artifactCount = 4) }
+            val factory = nativeTypeScriptDailyShadowHostFactory(context)
+            val transports = mutableListOf<SubsetFrameWitness>()
+            val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            val candidates = linkedMapOf<LocalDate, ExportArtifactPlan>()
+            val nativePlans = linkedMapOf<LocalDate, ExportArtifactPlan>()
+            val rustPlans = linkedMapOf<LocalDate, DailyAggregateRustPlan>()
+            var factories = 0
+            var registryReads = 0
+            val observer = checkNotNull(QualifiedScheduledFolderTypeScriptShadow.observer(enabled = true,
+                candidate = { acceptedPin ->
+                    factories++
+                    assertEquals(pin, acceptedPin)
+                    DailyAggregateTypeScriptCandidatePlanner { supplied ->
+                        val i = dates.indexOf(supplied.data.date)
+                        assertTrue(i >= 0)
+                        assertSame(data[i], supplied.data)
+                        assertNull(supplied.suppliedPin)
+                        assertEquals(pin, requests[i].suppliedPin)
+                        assertEquals(pin, checkNotNull(rustPlans[dates[i]]).pin)
+                        assertEquals(clock.copy(exportProfileID = profile.publicProfileId), supplied.captureContext)
+                        val trace = traces[i]
+                        assertEquals(expected[i], trace.getValue("candidate_plan"))
+                        val frames = trace.getValue("frames").jsonArray.map { it.jsonObject }
+                        assertEquals(25, frames.size)
+                        val read = frames.single { Json.parseToJsonElement(it.text("control_utf8")).jsonObject.text("op") == "readSemanticResult" }
+                        val bytes = Base64.getDecoder().decode(Json.parseToJsonElement(read.text("response_utf8")).jsonObject
+                            .getValue("result").jsonObject.text("chunkBase64"))
+                        assertArrayEquals(days[i].text("semantic_result_utf8").encodeToByteArray(), bytes)
+                        assertEquals(days[i].text("semantic_result_sha256"), sha256(bytes))
+                        val packaged = NativeTypeScriptDailyShadowPlanner(registryProvider = {
+                            registryReads++
+                            core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+                        }, hostFactory = {
+                            SubsetFrameWitness(factory.create(), appendOwnedHandleTemplates(frames), expectedUploads = 4).also(transports::add)
+                        })
+                        packaged.plan(supplied).also { candidates[dates[i]] = it; totalExchanges += frames.size }
+                    }
+                }, evidence = TypeScriptDailyShadowEvidenceSink(evidence::add)))
+            fun assertNoCandidate() {
+                assertEquals(0, factories); assertEquals(0, registryReads)
+                assertTrue(transports.isEmpty()); assertTrue(evidence.isEmpty()); assertTrue(candidates.isEmpty())
+            }
+            // Existing capture / nonfresh owner cannot confer a CREATED role. No store is
+            // accessed in this isolated test; its actual disposition is proved by Worker JVM.
+            QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(operation, dates, settings, true) {
+                requests.forEachIndexed { i, request ->
+                    assertNull(request.forFreshScheduledFolderShadow())
+                    observer.observe(request, baselinePlans[i])
+                }
+            }
+            QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(operation, dates, settings, false) {
+                for (i in dates.indices) QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture(
+                    operation, dates, dates[i], pinJson, settings) { observer.observe(requests[i], baselinePlans[i]) }
+            }
+            val historicalPin = pin.copy(registrySha256 = ExportEnginePin.HISTORICAL_REGISTRY_SHA256, renderProfileRevision = 1u)
+            assertTrue(ExportEnginePinCodec.isStructurallyValid(historicalPin))
+            val historical = settings.copy(executionEnginePin = historicalPin)
+            QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(operation, dates, historical, true) {
+                for (i in dates.indices) {
+                    val request = FrozenDailyAggregateExportRequest.capture(data[i], historical, profile, ExportEngineMode.shadow, requests[i].ids)
+                    QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture(operation, dates, dates[i],
+                        ExportEnginePinCodec.encodeCanonical(historicalPin), historical) {
+                        assertNull(request.forFreshScheduledFolderShadow())
+                        observer.observe(request, baselinePlans[i])
+                    }
+                }
+            }
+            assertNoCandidate()
+            val rust = HealthMdRustDailyAggregatePlanner(coreService = core,
+                zoneIdProvider = { error("Prepared range supplies accepted native clock") })
+            var idIndex = 0
+            val planner = AndroidDailyAggregateExportPlanner(
+                nativePlanner = DailyAggregateNativePlanBuilder { request -> native.plan(request).also { nativePlans[request.data.date] = it } },
+                rustPlanner = DailyAggregateRustPlanner { request -> rust.plan(request).also { rustPlans[request.data.date] = it } },
+                idSource = DailyAggregateExportIdSource { requests[idIndex++].ids },
+                scheduledFolderTypeScriptShadowObserver = observer,
+            )
+            // ONE fresh scope owns BOTH original dates. Each created day consumes one role;
+            // an invalid smaller scope first must not consume or inherit any role.
+            QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(operation, dates, settings, true) {
+                QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture(operation, listOf(dates.first()), dates.first(), pinJson, settings) {
+                    observer.observe(requests[0], baselinePlans[0])
+                }
+                assertNoCandidate()
+                for (i in dates.indices) {
+                    QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture(operation, dates, dates[i], pinJson, settings) {
+                        val planned = planner.plan(data[i], settings)
+                        check(planned is LocalDailyAggregatePlanningResult.Planned)
+                        assertSame(nativePlans[dates[i]], planned.plan)
+                        assertPlan(expected[i], planned.plan, artifactCount = 4)
+                        assertPlan(expected[i], checkNotNull(rustPlans[dates[i]]).plan, artifactCount = 4)
+                        observer.observe(requests[i], planned.plan) // same role: no second candidate
+                    }
+                    QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture(operation, dates, dates[i], pinJson, settings) {
+                        observer.observe(requests[i], checkNotNull(nativePlans[dates[i]])) // consumed original day
+                    }
+                    assertEquals(i + 1, factories); assertEquals(i + 1, registryReads)
+                }
+            }
+            assertEquals(2, idIndex); assertEquals(dates, nativePlans.keys.toList()); assertEquals(dates, rustPlans.keys.toList())
+            assertEquals(2, factories); assertEquals(2, registryReads); assertEquals(2, transports.size)
+            assertEquals(2, evidence.size); assertTrue(evidence.all { it is TypeScriptDailyShadowEvidence.Compared && it.comparison.matches })
+            for (i in dates.indices) {
+                assertPlan(expected[i], checkNotNull(candidates[dates[i]]), artifactCount = 4)
+                assertPlan(expected[i], checkNotNull(nativePlans[dates[i]]), artifactCount = 4)
+                assertEquals(pin, requests[i].suppliedPin)
+                transports[i].assertComplete() // exact own semantics, all frames/items, dispose/close1/cancel0
+                observer.observe(requests[i], checkNotNull(nativePlans[dates[i]])) // role ended
+            }
+            assertEquals(2, factories); assertEquals(2, transports.size)
+        }
+        assertEquals(100, totalExchanges)
+    }
+
     private suspend fun verifyScheduledCapture(
         context: Context,
         captured: HealthData,
@@ -2665,6 +2830,10 @@ class PlannerHermesBoundaryTest {
 
     private fun readCorpus(context: Context, fixtureName: String, fixtureSize: Int, fixtureSha: String): JsonObject {
         check(fixtureSize in 1..138816)
+        return readPinnedCorpus(context, fixtureName, fixtureSize, fixtureSha)
+    }
+
+    private fun readPinnedCorpus(context: Context, fixtureName: String, fixtureSize: Int, fixtureSha: String): JsonObject {
         val fixture = context.assets.open(fixtureName).use { input ->
             val output = ByteArrayOutputStream()
             val chunk = ByteArray(8192)
