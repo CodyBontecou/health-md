@@ -1,0 +1,101 @@
+// Private copied-source installed fixture ONLY; no production module references this file.
+use super::*;
+use crate::{
+    credentials::CredentialStore,
+    secure_channel::{SecureChannel, SecurePayload},
+};
+use async_trait::async_trait;
+use cap_fs_ext::{DirExt as _, FollowSymlinks, OpenOptionsFollowExt as _};
+use cap_std::{
+    ambient_authority,
+    fs::{Dir, MetadataExt as _, OpenOptions, OpenOptionsExt as _},
+};
+use chrono::Timelike as _;
+use healthmd_protocol::{
+    crypto,
+    transfer::sha256_hex,
+    wire::{PairingRequest, RawProfile, SyncPacket},
+};
+use secrecy::{ExposeSecret as _, SecretString};
+use serde_json::json;
+use std::{
+    collections::HashMap,
+    io::{Read as _, Write as _},
+    os::unix::fs::{DirBuilderExt as _, MetadataExt as _, PermissionsExt as _},
+    path::Path,
+    sync::{Arc, Mutex, OnceLock},
+};
+use tempfile::TempDir;
+use tokio::net::TcpStream;
+
+// Keep directory authority alive through main's ordinary artifact emitter, not merely resume.
+static HELD_FIXTURE_DIRECTORIES: OnceLock<Vec<Dir>> = OnceLock::new();
+fn held_private_directory(path: &Path) -> Dir {
+    let expected_uid: u32 = env!("HEALTHMD_SYNTHETIC_GENERATED_ATOMIC_UID")
+        .parse()
+        .unwrap();
+    let before = fs::symlink_metadata(path).unwrap();
+    assert!(path.is_absolute() && path.canonicalize().unwrap() == path);
+    assert!(before.is_dir() && !before.file_type().is_symlink());
+    assert_eq!(before.uid(), expected_uid);
+    assert_eq!(before.permissions().mode() & 0o777, 0o700);
+    let held = Dir::open_ambient_dir(path, ambient_authority()).unwrap();
+    let info = held.dir_metadata().unwrap();
+    let after = fs::symlink_metadata(path).unwrap();
+    assert_eq!((before.dev(), before.ino()), (info.dev(), info.ino()));
+    assert_eq!((before.dev(), before.ino()), (after.dev(), after.ino()));
+    held
+}
+fn read_regular(root: &Dir, relative: &str, maximum: u64) -> Vec<u8> {
+    let path = Path::new(relative);
+    assert!(!path.is_absolute());
+    let mut parts = path.components().peekable();
+    let mut held = root.try_clone().unwrap();
+    while let Some(part) = parts.next() {
+        let std::path::Component::Normal(name) = part else {
+            panic!("private fixture path")
+        };
+        if parts.peek().is_some() {
+            held = held.open_dir_nofollow(name).unwrap();
+        } else {
+            let before = held.symlink_metadata(name).unwrap();
+            assert!(before.is_file() && !before.file_type().is_symlink());
+            assert!(before.len() <= maximum);
+            let mut options = OpenOptions::new();
+            options
+                .read(true)
+                .follow(FollowSymlinks::No)
+                .custom_flags(rustix::fs::OFlags::NONBLOCK.bits() as i32);
+            let mut file = held.open_with(name, &options).unwrap();
+            let info = file.metadata().unwrap();
+            assert_eq!(
+                (before.dev(), before.ino(), before.len()),
+                (info.dev(), info.ino(), info.len())
+            );
+            let mut bytes = Vec::new();
+            std::io::Read::take(&mut file, maximum + 1)
+                .read_to_end(&mut bytes)
+                .unwrap();
+            let after = file.metadata().unwrap();
+            assert_eq!(u64::try_from(bytes.len()).unwrap(), before.len());
+            assert_eq!(
+                (info.dev(), info.ino(), info.len(), info.modified().ok()),
+                (after.dev(), after.ino(), after.len(), after.modified().ok())
+            );
+            return bytes;
+        }
+    }
+    panic!("private fixture file path")
+}
+fn publish(evidence: &Dir, name: &str, bytes: &[u8]) {
+    assert!(!name.contains('/'));
+    let mut options = OpenOptions::new();
+    options
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .follow(FollowSymlinks::No);
+    let mut file = evidence.open_with(name, &options).unwrap();
+    file.write_all(bytes).unwrap();
+    file.sync_all().unwrap();
+}

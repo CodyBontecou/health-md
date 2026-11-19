@@ -1,0 +1,241 @@
+    let jobs = V2JobStore::new(layout.clone()).unwrap();
+    publish(
+        &evidence,
+        "before-record.json",
+        &serde_json::to_vec(&awaiting).unwrap(),
+    );
+    publish(&evidence, "before-identity.json", &identity_bytes);
+    publish(
+        &evidence,
+        "before-receipt.bin",
+        &read_regular(
+            &held_fixture,
+            &format!("state/response-spools-v2/{job_id}/file-receipt.json"),
+            65536,
+        ),
+    );
+    publish(
+        &evidence,
+        "before-journal.json",
+        &read_regular(
+            &held_fixture,
+            &format!("state/artifact-spools-v2/{job_id}/receiver-journal.json"),
+            1048576,
+        ),
+    );
+    publish(
+        &evidence,
+        "before-partition.bin",
+        &read_regular(
+            &held_fixture,
+            &format!("state/artifact-spools-v2/{job_id}/partition-00000000.bin"),
+            5,
+        ),
+    );
+    publish(
+        &evidence,
+        "before-stage.bin",
+        &read_regular(
+            &held_fixture,
+            &format!(
+                "state/artifact-spools-v2/{job_id}/commit-{}.stage",
+                manifest.artifact_id
+            ),
+            9,
+        ),
+    );
+    let mut seal = GeneratedAwaitingSeal::capture(
+        &fixture_root,
+        &held_fixture,
+        &client,
+        &awaiting,
+        manifest.artifact_id,
+    );
+    assert_eq!(seal.partition, b"fresh");
+    assert_eq!(seal.stage, b"old\nfresh");
+    let before_counts = credential_counts(&credentials);
+    publish_control_frame(&awaiting, &seal.receipt_bytes);
+    let command = read_atomic_command();
+    let mut admission = None;
+    let refusal = if command == b"busy\n" {
+        // A second actual native File/guard contends with the first. This is a same-process
+        // kernel-lock control; separate-process contention is not claimed by this fixture.
+        let holder = jobs.acquire_execution(job_id).unwrap();
+        assert!(
+            matches!(jobs.acquire_execution(job_id),Err(ClientError::JobBusy(found)) if found==job_id)
+        );
+        assert!(seal.revalidate(&client, &jobs));
+        drop(holder);
+        drop(jobs.acquire_execution(job_id).unwrap());
+        Some("job_busy")
+    } else if command.is_empty() {
+        Some("awaiting_eof")
+    } else if command != b"resume\n" && command != b"stale\n" {
+        Some("command_refused")
+    } else {
+        if command == b"stale\n" {
+            // Change one STILL VALID native record after sealing, before admission.
+            // This is an explicit diagnostic mutation, not a product transition.
+            let mut changed = awaiting.clone();
+            changed.message = Some("synthetic stale checkpoint".into());
+            jobs.save(&changed).unwrap();
+        }
+        let after_control_record = seal.record_bytes();
+        let execution = jobs.acquire_execution(job_id).unwrap();
+        assert!(
+            matches!(jobs.acquire_execution(job_id),Err(ClientError::JobBusy(found)) if found==job_id)
+        );
+        let valid = seal.revalidate(&client, &jobs);
+        if command == b"stale\n" {
+            assert!(!valid);
+            assert_eq!(seal.record_bytes(), after_control_record);
+            drop(execution);
+            drop(jobs.acquire_execution(job_id).unwrap());
+            Some("seal_refused")
+        } else {
+            assert!(valid);
+            admission = Some(execution);
+            None
+        }
+    };
+    if let Some(outcome) = refusal {
+        assert_eq!(credential_counts(&credentials), before_counts);
+        assert!(seal.payloads_unchanged());
+        assert_eq!(
+            read_regular(&held_fixture, "state/identity.json", 4096),
+            identity_bytes
+        );
+        let expected_record = if command == b"stale\n" {
+            let mut changed = awaiting.clone();
+            changed.message = Some("synthetic stale checkpoint".into());
+            changed
+        } else {
+            awaiting.clone()
+        };
+        assert_eq!(jobs.load(job_id).unwrap(), expected_record);
+        assert_eq!(
+            fs::read(&destination_sibling).unwrap(),
+            b"unrelated synthetic destination"
+        );
+        assert_eq!(
+            fs::read(spool_sibling.join("sentinel")).unwrap(),
+            b"preserve unrelated spool"
+        );
+        publish(
+            &evidence,
+            "after-record.json",
+            &serde_json::to_vec(&expected_record).unwrap(),
+        );
+        publish(&evidence,"proof.json",&serde_json::to_vec(&json!({
+            "pid":std::process::id(),"fixture_root":fixture_root,"outcome":outcome,
+            "initial_error":"export_paused","initial_state":"awaiting_peer_acknowledgement",
+            "final_state":"awaiting_peer_acknowledgement","committed_bytes":5,"committed_partitions":1,
+            "new_resume_connections":0,"new_resume_transfer_frames":0,"fixed_peer_confirmations":0,
+            "synthetic_valid_record_mutation":command==b"stale\n",
+            "revalidation_under_guard":command==b"stale\n" || command==b"busy\n",
+            "receipt_bytes":receipt_bytes.len(),"receipt_sha256":sha256_hex(&receipt_bytes),
+            "memory_counts_before_control":before_counts,"memory_counts_after_control":credential_counts(&credentials)
+        })).unwrap());
+        assert!(
+            HELD_FIXTURE_DIRECTORIES
+                .set(vec![parent, held_fixture, held_evidence_parent, evidence])
+                .is_ok()
+        );
+        return;
+    }
+    let execution = admission.expect("one admitted execution owner");
+    let (listener, stream, resume_port) = bind_synthetic_android_listener().await;
+    let resume = SYNTHETIC_RESUME_LISTENER.scope(std::cell::RefCell::new(Some(listener)), async {
+        let result = GeneratedAwaitingSeal::resume(
+            &client,
+            seal.record.clone(),
+            jobs.clone(),
+            execution,
+            resume_port,
+        )
+        .await;
+        assert!(SYNTHETIC_RESUME_LISTENER.with(|slot| slot.borrow().is_none()));
+        result
+    });
+    let confirm = async {
+        let mut channel =
+            android_generated_confirmation_peer(stream, owner_id, &trust, &request).await;
+        assert!(
+            matches!(jobs.acquire_execution(job_id),Err(ClientError::JobBusy(found)) if found==job_id)
+        );
+        // The SAME guard transferred after sealed revalidation remains held here.
+        assert_eq!(
+            client.v2_job_record(job_id).unwrap().state,
+            JobState::AwaitingPeerAcknowledgement
+        );
+        channel
+            .send_v2(&v2::Envelope::new(v2::Message::CompletionConfirmed(
+                v2::JobPayload { job_id },
+            )))
+            .await
+            .unwrap();
+        assert!(matches!(
+            channel.receive_v2_payload().await,
+            Err(ClientError::Connection(_))
+        ));
+    };
+    let (result, ()) = tokio::time::timeout(Duration::from_secs(10), async {
+        tokio::join!(resume, confirm)
+    })
+    .await
+    .expect("bounded actual generated atomic continuation");
+    let result = result.unwrap();
+    assert_eq!(result.port, resume_port);
+    assert_eq!(result.receipt.path, receipt_path);
+    assert_eq!(result.receipt.byte_count, descriptor.byte_count);
+    assert_eq!(result.receipt.sha256, descriptor.sha256);
+    assert_eq!(result.receipt.status, "success");
+    // Guard released only after the actual native continuation has returned its verified receipt.
+    drop(jobs.acquire_execution(job_id).unwrap());
+    assert!(seal.result_unchanged());
+    assert_unchanged_android_resume_artifact(&receipt_path, &receipt_bytes, &receipt_metadata);
+    assert_unchanged_android_resume_artifact(&target, b"old\nfresh", &target_metadata);
+    assert!(!spool.try_exists().unwrap());
+    assert_eq!(
+        fs::read(&destination_sibling).unwrap(),
+        b"unrelated synthetic destination"
+    );
+    assert_eq!(
+        fs::read(spool_sibling.join("sentinel")).unwrap(),
+        b"preserve unrelated spool"
+    );
+    assert_eq!(fs::read(layout.identity_path()).unwrap(), identity_bytes);
+    let completed = jobs.load(job_id).unwrap();
+    let mut expected = awaiting.clone();
+    assert!(completed.updated_at >= awaiting.updated_at);
+    expected.state = JobState::Completed;
+    expected.updated_at = completed.updated_at;
+    expected.message = Some("Android confirmed direct export completion.".into());
+    assert_eq!(completed, expected);
+    publish(
+        &evidence,
+        "after-record.json",
+        &serde_json::to_vec(&completed).unwrap(),
+    );
+    publish(&evidence,"proof.json",&serde_json::to_vec(&json!({
+        "pid":std::process::id(),"fixture_root":fixture_root,"outcome":"completed",
+        "initial_error":"export_paused","initial_state":"awaiting_peer_acknowledgement","final_state":"completed",
+        "committed_bytes":5,"committed_partitions":1,"new_resume_connections":1,
+        "new_resume_transfer_frames":0,"fixed_peer_confirmations":1,
+        "revalidation_under_guard":true,"guard_contended_at_confirmation":true,"guard_released_after_result":true,
+        "receipt_bytes":receipt_bytes.len(),"receipt_sha256":sha256_hex(&receipt_bytes),
+        "initial_port":initial_port,"resume_port":resume_port,
+        "memory_counts_before_control":before_counts,"memory_counts_after_control":credential_counts(&credentials)
+    })).unwrap());
+    // Emit bytes from the held native receipt descriptor, not a substituted fixture or caller buffer.
+    let bytes = read_held(&mut seal.receipt, 65536);
+    assert_eq!(sha256_hex(&bytes), descriptor.sha256);
+    assert!(
+        HELD_FIXTURE_DIRECTORIES
+            .set(vec![parent, held_fixture, held_evidence_parent, evidence])
+            .is_ok()
+    );
+    let mut stdout = std::io::stdout().lock();
+    stdout.write_all(&bytes).unwrap();
+    stdout.flush().unwrap();
+}

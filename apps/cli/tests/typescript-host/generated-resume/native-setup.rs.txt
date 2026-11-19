@@ -1,0 +1,17 @@
+    let parent_path = Path::new(env!("HEALTHMD_SYNTHETIC_GENERATED_ATOMIC_ROOT"));
+    let parent = held_private_directory(parent_path);
+    let temporary = tempfile::Builder::new()
+        .prefix("native-generated-")
+        .permissions(fs::Permissions::from_mode(0o700))
+        .tempdir_in(parent_path)
+        .unwrap();
+    let fixture_root = temporary.path().canonicalize().unwrap();
+    let held_fixture = held_private_directory(&fixture_root);
+    let evidence_parent = parent_path.join("evidence");
+    let held_evidence_parent = held_private_directory(&evidence_parent);
+    let evidence_path = evidence_parent.join(std::process::id().to_string());
+    fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&evidence_path)
+        .unwrap();
+    let evidence = held_private_directory(&evidence_path);

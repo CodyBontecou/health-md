@@ -1,0 +1,259 @@
+// Closed synthetic seal: all inputs were produced by the actual public export above.
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct SealedFileIdentity {
+    dev: u64,
+    ino: u64,
+    mode: u32,
+    len: u64,
+    modified: std::time::SystemTime,
+}
+fn file_identity(info: &cap_std::fs::Metadata) -> SealedFileIdentity {
+    SealedFileIdentity {
+        dev: info.dev(),
+        ino: info.ino(),
+        mode: info.mode(),
+        len: info.len(),
+        modified: info.modified().unwrap().into_std(),
+    }
+}
+fn open_sealed_regular(root: &Dir, relative: &str) -> cap_std::fs::File {
+    let mut directory = root.try_clone().unwrap();
+    let path = Path::new(relative);
+    assert!(!path.is_absolute());
+    let mut parts = path.components().peekable();
+    while let Some(part) = parts.next() {
+        let std::path::Component::Normal(name) = part else {
+            panic!("private sealed path")
+        };
+        if parts.peek().is_some() {
+            directory = directory.open_dir_nofollow(name).unwrap();
+        } else {
+            let mut options = OpenOptions::new();
+            options
+                .read(true)
+                .follow(FollowSymlinks::No)
+                .custom_flags(rustix::fs::OFlags::NONBLOCK.bits() as i32);
+            let file = directory.open_with(name, &options).unwrap();
+            let before = directory.symlink_metadata(name).unwrap();
+            let info = file.metadata().unwrap();
+            assert!(before.is_file() && !before.file_type().is_symlink() && info.nlink() == 1);
+            assert_eq!(file_identity(&before), file_identity(&info));
+            return file;
+        }
+    }
+    panic!("private sealed file")
+}
+fn read_held(file: &mut cap_std::fs::File, maximum: u64) -> Vec<u8> {
+    std::io::Seek::seek(file, std::io::SeekFrom::Start(0)).unwrap();
+    let mut bytes = Vec::new();
+    std::io::Read::take(file, maximum + 1)
+        .read_to_end(&mut bytes)
+        .unwrap();
+    assert!(bytes.len() as u64 <= maximum);
+    bytes
+}
+struct GeneratedAwaitingSeal {
+    root_path: std::path::PathBuf,
+    root: Dir,
+    root_identity: (u64, u64),
+    owner: SwiftUuid,
+    record: V2JobRecord,
+    record_bytes: Vec<u8>,
+    identity_bytes: Vec<u8>,
+    journal: Vec<u8>,
+    partition: Vec<u8>,
+    stage: Vec<u8>,
+    receipt: cap_std::fs::File,
+    receipt_name: String,
+    receipt_identity: SealedFileIdentity,
+    receipt_bytes: Vec<u8>,
+    destination: cap_std::fs::File,
+    destination_identity: SealedFileIdentity,
+    destination_bytes: Vec<u8>,
+    artifact_id: Uuid,
+    destination_binding: String,
+}
+impl GeneratedAwaitingSeal {
+    fn capture(
+        root_path: &Path,
+        root: &Dir,
+        client: &DirectClient<MemoryCredentials>,
+        record: &V2JobRecord,
+        artifact_id: Uuid,
+    ) -> Self {
+        assert_eq!(record.version, 2);
+        assert_eq!(record.state, JobState::AwaitingPeerAcknowledgement);
+        assert_eq!(record.committed_partitions, 1);
+        assert_eq!(record.committed_bytes, 5);
+        assert!(record.failure.is_none());
+        assert!(matches!(
+            &record.request.product,
+            v2::ExportProduct::GeneratedFilesV1 {
+                settings_policy: v2::SettingsPolicy::SavedDeviceSettings,
+                profile_reference: None
+            }
+        ));
+        let job = record.request.job_id;
+        let receipt_name = format!("state/response-spools-v2/{job}/file-receipt.json");
+        let mut receipt = open_sealed_regular(root, &receipt_name);
+        let receipt_identity = file_identity(&receipt.metadata().unwrap());
+        let receipt_bytes = read_held(&mut receipt, 65536);
+        let descriptor = record.response_artifact.as_ref().unwrap();
+        assert_eq!(descriptor.product_id, v2::ProductId::GeneratedFilesV1);
+        assert_eq!(descriptor.status, "success");
+        assert_eq!(descriptor.byte_count, receipt_bytes.len() as u64);
+        assert_eq!(descriptor.sha256, sha256_hex(&receipt_bytes));
+        assert_eq!(Path::new(&descriptor.path), root_path.join(&receipt_name));
+        let mut destination = open_sealed_regular(root, "destination/daily.md");
+        let destination_identity = file_identity(&destination.metadata().unwrap());
+        let destination_bytes = read_held(&mut destination, 9);
+        assert_eq!(destination_bytes, b"old\nfresh");
+        let root_info = root.dir_metadata().unwrap();
+        Self {
+            root_path: root_path.to_path_buf(),
+            root: root.try_clone().unwrap(),
+            root_identity: (root_info.dev(), root_info.ino()),
+            owner: client.identity.installation_id,
+            record: record.clone(),
+            record_bytes: read_regular(root, &format!("state/jobs-v2/{job}/record.json"), 1048576),
+            identity_bytes: read_regular(root, "state/identity.json", 4096),
+            journal: read_regular(
+                root,
+                &format!("state/artifact-spools-v2/{job}/receiver-journal.json"),
+                1048576,
+            ),
+            partition: read_regular(
+                root,
+                &format!("state/artifact-spools-v2/{job}/partition-00000000.bin"),
+                5,
+            ),
+            stage: read_regular(
+                root,
+                &format!("state/artifact-spools-v2/{job}/commit-{artifact_id}.stage"),
+                9,
+            ),
+            receipt,
+            receipt_name,
+            receipt_identity,
+            receipt_bytes,
+            destination,
+            destination_identity,
+            destination_bytes,
+            artifact_id,
+            destination_binding: record
+                .request
+                .destination
+                .as_ref()
+                .unwrap()
+                .binding_sha256
+                .clone(),
+        }
+    }
+    fn record_bytes(&self) -> Vec<u8> {
+        read_regular(
+            &self.root,
+            &format!("state/jobs-v2/{}/record.json", self.record.request.job_id),
+            1048576,
+        )
+    }
+    fn payloads_unchanged(&mut self) -> bool {
+        let job = self.record.request.job_id;
+        self.journal
+            == read_regular(
+                &self.root,
+                &format!("state/artifact-spools-v2/{job}/receiver-journal.json"),
+                1048576,
+            )
+            && self.partition
+                == read_regular(
+                    &self.root,
+                    &format!("state/artifact-spools-v2/{job}/partition-00000000.bin"),
+                    5,
+                )
+            && self.stage
+                == read_regular(
+                    &self.root,
+                    &format!(
+                        "state/artifact-spools-v2/{job}/commit-{}.stage",
+                        self.artifact_id
+                    ),
+                    9,
+                )
+            && self.result_unchanged()
+    }
+    fn result_unchanged(&mut self) -> bool {
+        let named_receipt = open_sealed_regular(&self.root, &self.receipt_name);
+        let named_destination = open_sealed_regular(&self.root, "destination/daily.md");
+        file_identity(&named_receipt.metadata().unwrap()) == self.receipt_identity
+            && file_identity(&self.receipt.metadata().unwrap()) == self.receipt_identity
+            && read_held(&mut self.receipt, 65536) == self.receipt_bytes
+            && file_identity(&named_destination.metadata().unwrap()) == self.destination_identity
+            && file_identity(&self.destination.metadata().unwrap()) == self.destination_identity
+            && read_held(&mut self.destination, 9) == self.destination_bytes
+    }
+    fn revalidate(&mut self, client: &DirectClient<MemoryCredentials>, jobs: &V2JobStore) -> bool {
+        let root = held_private_directory(&self.root_path);
+        let info = root.dir_metadata().unwrap();
+        client.layout.root == self.root_path.join("state")
+            && client.identity.installation_id == self.owner
+            && (info.dev(), info.ino()) == self.root_identity
+            && GeneratedDestination::open(&self.root_path.join("destination"))
+                .and_then(|destination| destination.binding_sha256())
+                .is_ok_and(|binding| binding == self.destination_binding)
+            && self.record.request.expires_at > Utc::now()
+            && jobs
+                .load(self.record.request.job_id)
+                .is_ok_and(|record| record == self.record)
+            && self.record_bytes() == self.record_bytes
+            && read_regular(&self.root, "state/identity.json", 4096) == self.identity_bytes
+            && self.payloads_unchanged()
+    }
+    async fn resume(
+        self_client: &DirectClient<MemoryCredentials>,
+        record: V2JobRecord,
+        jobs: V2JobStore,
+        execution: crate::job::JobExecutionGuard,
+        port: u16,
+    ) -> Result<AndroidExportResult, ClientError> {
+        validate_v2_job_time(record.request.created_at, record.request.expires_at)?;
+        let selected = self_client
+            .selected_device_id(Some(record.request.source_installation_id))
+            .await?;
+        self_client
+            .export_android_with_execution(
+                record.request,
+                selected,
+                port,
+                Duration::from_secs(5),
+                jobs,
+                execution,
+            )
+            .await
+    }
+}
+fn credential_counts(credentials: &MemoryCredentials) -> (usize, usize, usize) {
+    let state = credentials.0.lock().expect("memory credential lock");
+    (state.reads, state.writes, state.deletes)
+}
+fn publish_control_frame(record: &V2JobRecord, receipt_bytes: &[u8]) {
+    let value = json!({"version":1,"stage":record.state,"jobRecordVersion":record.version,
+        "jobId":record.request.job_id,"productId":record.request.product.product_id(),
+        "settingsPolicy":"saved_device_settings","writeMode":"append",
+        "committedPartitions":record.committed_partitions,"committedBytes":record.committed_bytes.to_string(),
+        "artifactSchema":"healthmd.generated-files","artifactSchemaMajor":1,
+        "receipt":{"schema":"healthmd.android_direct_file_receipt","version":1,"status":"success",
+            "byteCount":receipt_bytes.len().to_string(),"sha256":sha256_hex(receipt_bytes)}});
+    let mut frame = healthmd_protocol::encoding::canonical_json(&value).unwrap();
+    frame.push(b'\n');
+    assert!(frame.len() <= 1024);
+    let mut out = std::io::stdout().lock();
+    out.write_all(&frame).unwrap();
+    out.flush().unwrap();
+}
+fn read_atomic_command() -> Vec<u8> {
+    let mut command = Vec::new();
+    std::io::Read::take(std::io::stdin().lock(), 17)
+        .read_to_end(&mut command)
+        .unwrap();
+    command
+}
