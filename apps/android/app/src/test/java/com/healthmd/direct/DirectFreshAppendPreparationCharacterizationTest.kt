@@ -1,0 +1,388 @@
+package com.healthmd.direct
+
+import com.healthmd.core.HealthMdCoreService
+import com.healthmd.data.export.CsvExporter
+import com.healthmd.data.export.JsonExporter
+import com.healthmd.data.export.MarkdownExporter
+import com.healthmd.data.export.ObsidianBasesExporter
+import com.healthmd.direct.protocol.ArtifactKind
+import com.healthmd.direct.protocol.ArtifactSchema
+import com.healthmd.direct.protocol.DestinationBinding
+import com.healthmd.direct.protocol.DirectJson
+import com.healthmd.direct.protocol.DirectPacketSendAuthorization
+import com.healthmd.direct.protocol.DirectSecureChannel
+import com.healthmd.direct.protocol.ExportAccepted
+import com.healthmd.direct.protocol.ExportProgress
+import com.healthmd.direct.protocol.ExportRequest
+import com.healthmd.direct.protocol.FileWriteMode
+import com.healthmd.direct.protocol.ProductId
+import com.healthmd.direct.protocol.TransferCapabilities
+import com.healthmd.direct.protocol.TransferSession
+import com.healthmd.direct.protocol.TrustedListener
+import com.healthmd.domain.distribution.DistributionPolicy
+import com.healthmd.domain.exportengine.ExportEnginePinPlanner
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowCapturedCase
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport.string
+import com.healthmd.domain.exportengine.sha256Hex
+import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.ExportDetailSelection
+import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.WriteMode
+import com.healthmd.domain.repository.EntitlementRepository
+import com.healthmd.domain.repository.HealthRepository
+import com.healthmd.domain.repository.SettingsRepository
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import java.io.File
+import java.lang.reflect.InvocationTargetException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardOpenOption.CREATE_NEW
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+import java.util.Base64
+import java.util.TimeZone
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import kotlin.reflect.full.callSuspend
+import kotlin.reflect.full.declaredMemberFunctions
+import kotlin.reflect.full.primaryConstructor
+import kotlin.reflect.jvm.isAccessible
+
+/** Exercises the real fresh and retained dispatcher up to authorized transfer-session publication. */
+class DirectFreshAppendPreparationCharacterizationTest {
+    @get:Rule val privateStorage = TemporaryFolder()
+
+    @Test
+    fun freshSavedDeviceAppendStagesAndReopensWithoutRecapture(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic Direct preparation characterization only",
+            System.getenv("HEALTHMD_CHARACTERIZE_DIRECT_APPEND_PREPARATION") == "1")
+        val library = requireNotNull(System.getenv("HEALTHMD_HOST_CORE_LIBRARY"))
+        require(Files.isRegularFile(Path.of(library))) { "Pinned host core library required" }
+        System.setProperty("uniffi.component.healthmd_core_uniffi.libraryOverride", library)
+        val root = TypeScriptDailyShadowTestSupport.root()
+        val run = requireNotNull(System.getenv("HEALTHMD_DIRECT_APPEND_PREPARATION_RUN"))
+        require(run.matches(Regex("[a-z0-9][a-z0-9-]{0,31}")))
+        val runParent = root.resolve(".pi/rn-migration/M2/v4-direct-owner-next/native-prep-stage/raw-runs")
+        Files.createDirectories(runParent)
+        val output = Files.createDirectory(runParent.resolve(run))
+
+        val file = root.resolve("packages/healthmd-typescript/tests/fixtures/android-frozen-direct-append-native-capture-v1.json")
+        val fixture = Files.readAllBytes(file)
+        assertEquals(48433, fixture.size)
+        assertEquals("e3876f139b5eee0ae761616225b7fb2704ccc99732a169f914fc1271452af98f", sha256Hex(fixture))
+        val sample = TypeScriptDailyShadowCapturedCase(
+            Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(fixture)).jsonObject
+                .getValue("cases").jsonArray.map { it.jsonObject }.single { it.string("id") == "steps-only" })
+        assertEquals("7900943629748b2566700ae694aaac0a8662fcb5855016b96a5a530da0d4dda6",
+            sha256Hex(sample.text("capture_utf8").encodeToByteArray()))
+        assertEquals("3febd12ea58e94629635e7cca9cfeb423745bda840d8e262e23753b6b7a5f43e",
+            sha256Hex(sample.text("artifact_plan_utf8").encodeToByteArray()))
+        val data = sample.data()
+        val zone = ZoneId.of("UTC")
+        val capture = AndroidCaptureContext(zone, SleepDayAttribution.NIGHT_BEGINS)
+        val settings = sample.settings().copy(
+            writeMode = WriteMode.APPEND, executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
+        assertNull(settings.executionEnginePin)
+        assertFalse(settings.executionEngineAuthorityIsFrozen)
+        val settingsCodec = Json { encodeDefaults = true; explicitNulls = false }
+        val settingsHash = DirectJson.sha256Hex(settingsCodec.encodeToString(settings).encodeToByteArray())
+
+        val ownerId = "f0000000-0000-4000-8000-000000000001"
+        val peerId = "f0000000-0000-4000-8000-000000000002"
+        val jobId = "f0000000-0000-4000-8000-000000000003"
+        val now = Instant.now().truncatedTo(ChronoUnit.SECONDS)
+        val request = ExportRequest(
+            jobId = jobId, createdAt = now.toString(), expiresAt = now.plusSeconds(600).toString(),
+            sourceInstallationId = ownerId,
+            dateSelection = buildJsonObject {
+                put("type", "exact")
+                put("start_date", data.date.toString())
+                put("end_date", data.date.toString())
+            },
+            product = buildJsonObject {
+                put("product_id", "generated_files_v1")
+                put("settings_policy", "saved_device_settings")
+            },
+            destination = DestinationBinding("0".repeat(64), "synthetic-binding"),
+        )
+        val owned = privateStorage.newFolder("synthetic-direct")
+        val directory = File(owned, "jobs/$jobId")
+        val pending = File(directory, "pending.json")
+        val journalFile = File(directory, "job.json")
+        val trustedListener = mockk<TrustedListener> { every { installationId } returns peerId }
+        val trust = mockk<DirectCliTrustStore> {
+            every { rootDirectory() } returns owned
+            every { installationId() } returns ownerId
+            every { load() } returns trustedListener
+        }
+        fun reopen() = DirectCliJobStore(trust, Unit) {
+            check(it.canonicalFile.toPath().startsWith(privateStorage.root.canonicalFile.toPath()))
+            true
+        }
+
+        val health = mockk<HealthRepository>()
+        coEvery { health.isAvailable() } returns true
+        coEvery { health.hasPermissions() } returns true
+        every { health.isBeforeFirstUnlock() } returns false
+        coEvery { health.hasHistoricalReadPermission() } returns true
+        coEvery { health.resolveCaptureContext(any(), any()) } coAnswers {
+            assertEquals(zone, firstArg<ZoneId>())
+            capture
+        }
+        coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+            assertEquals(listOf(data.date), arg<List<LocalDate>>(0))
+            assertFalse(arg<Boolean>(2))
+            assertEquals(zone, arg<ZoneId>(3))
+            assertFalse(arg<ExportDetailSelection>(6).any)
+            assertTrue("Pending renderer authority must exist before provider access", pending.isFile)
+            assertFalse(journalFile.exists())
+            listOf(data)
+        }
+        val preferences = mockk<SettingsRepository>()
+        coEvery { preferences.getExportSettings() } returns settings
+        coEvery { preferences.getFreeExportsUsed() } returns 0
+        coEvery { preferences.getFirstHealthPermissionGrantDate() } returns null
+        val entitlement = mockk<EntitlementRepository>()
+        every { entitlement.refresh() } returns Unit
+        coEvery { entitlement.verifyAccess() } returns true
+        val producer = DirectGeneratedFilesProducer(health, MarkdownExporter(), JsonExporter(), CsvExporter(),
+            ObsidianBasesExporter())
+        val engine = ExportEnginePinPlanner()
+        fun coordinator(store: DirectCliJobStore, protocol: AndroidDirectProtocolAuthority) =
+            DirectCliCoordinator(trust, store, mockk(), producer, mockk(), health, preferences, entitlement,
+                DistributionPolicy.play(), mockk(), engine, protocol, mockk(), mockk())
+
+        var freshAccepted: ExportAccepted? = null
+        var resumedAccepted: ExportAccepted? = null
+        var freshSession: TransferSession? = null
+        var resumedSession: TransferSession? = null
+        val freshEvents = mutableListOf<String>()
+        val resumedEvents = mutableListOf<String>()
+        val fresh = channel(freshEvents) { type, payload ->
+            when (type) {
+                "export_accepted" -> {
+                    freshAccepted = payload as ExportAccepted
+                    assertTrue(pending.isFile)
+                    assertFalse(journalFile.exists())
+                    assertTrue(requireNotNull(directory.listFiles()).none { it.name.startsWith("capture-") })
+                    save(output.resolve("pending.json"), pending.readBytes())
+                }
+                "export_progress" -> {
+                    val progress = payload as ExportProgress
+                    assertEquals(jobId, progress.jobId)
+                }
+                "transfer_session" -> freshSession = payload as TransferSession
+            }
+        }
+        val resumed = channel(resumedEvents) { type, payload ->
+            when (type) {
+                "export_accepted" -> {
+                    resumedAccepted = payload as ExportAccepted
+                    assertTrue(journalFile.isFile)
+                    assertFalse(pending.exists())
+                }
+                "transfer_session" -> resumedSession = payload as TransferSession
+                else -> error("Retained operation unexpectedly regenerated artifacts")
+            }
+        }
+
+        val originalZone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        try {
+            val protocol = AndroidDirectProtocolAuthority()
+            assertEquals(AndroidDirectProtocolEngineMode.shadow, protocol.mode)
+            val core = HealthMdCoreService()
+            save(output.resolve("native-compatibility.json"), buildJsonObject {
+                put("build", core.getBuildInfo().toString())
+                put("protocol", core.getDirectProtocolInfo().toString())
+            }.toString().encodeToByteArray())
+            protocol.beginBootstrap()
+            val fingerprint = protocol.requestFingerprint(request)
+            val expectedProtocolPin = requireNotNull(protocol.pinForNewOperation())
+            val negotiate = requireNotNull(protocol.negotiateTransfer(TransferCapabilities()))
+            val store = reopen()
+            assertNull(store.load(jobId, fingerprint))
+            assertFalse(store.hasIncompletePreparation(jobId, fingerprint))
+            handleUntilSession(coordinator(store, protocol), fresh, request, negotiate)
+
+            val journal = requireNotNull(store.load(jobId, fingerprint))
+            save(output.resolve("fresh-journal.json"), journalFile.readBytes())
+            val actual = recordArtifacts(journal, directory)
+            save(output.resolve("staged-artifacts.json"), actual.toString().encodeToByteArray())
+
+            val storedPending = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(
+                Files.readAllBytes(output.resolve("pending.json")))).jsonObject
+            assertEquals(JsonNull, storedPending.getValue("enginePin"))
+            assertEquals(expectedProtocolPin, Json.decodeFromJsonElement(
+                AndroidDirectProtocolPin.serializer(), storedPending.getValue("protocolPin")))
+            assertEquals(fingerprint, storedPending.string("requestFingerprint"))
+            assertEquals(request.expiresAt, storedPending.string("expiresAt"))
+            assertEquals(freshAccepted, journal.transfer.accepted)
+            assertEquals(freshSession, journal.transfer.session)
+            assertEquals(ProductId.GENERATED_FILES_V1, journal.transfer.accepted.productId)
+            assertEquals(settingsHash, journal.transfer.accepted.settingsSnapshotSha256)
+            assertEquals(fingerprint, journal.requestFingerprint)
+            assertEquals(zone.id, journal.transfer.accepted.resolvedRange.timeZoneId)
+            assertEquals(expectedProtocolPin, journal.protocolPin)
+            assertNull(journal.enginePin)
+            assertFalse(journal.accounted)
+            assertFalse(journal.completed)
+            assertEquals(listOf("export_accepted", "export_progress", "export_progress", "transfer_session"), freshEvents)
+
+            val reopened = reopen()
+            val resumedProtocol = AndroidDirectProtocolAuthority()
+            resumedProtocol.beginBootstrap()
+            handleUntilSession(coordinator(reopened, resumedProtocol), resumed, request, negotiate)
+            assertEquals(listOf("export_accepted", "transfer_session"), resumedEvents)
+            assertEquals(freshAccepted, resumedAccepted)
+            assertEquals(freshSession, resumedSession)
+            val retained = requireNotNull(reopened.load(jobId, fingerprint))
+            save(output.resolve("retained-journal.json"), journalFile.readBytes())
+            assertArrayEquals(Files.readAllBytes(output.resolve("fresh-journal.json")), journalFile.readBytes())
+            assertEquals(journal, retained)
+            assertEquals(actual, recordArtifacts(retained, directory))
+            coVerify(exactly = 1) { health.resolveCaptureContext(any(), any()) }
+            coVerify(exactly = 1) { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) }
+            coVerify(exactly = 1) { preferences.getExportSettings() }
+            coVerify(exactly = 0) { preferences.recordFreeExportUseOnce(any()) }
+            coVerify(exactly = 0) { preferences.recordSuccessfulExportOnce(any()) }
+            verify(exactly = 0) { trustedListener.reconnectSecret }
+
+            save(output.resolve("boundary.json"), buildJsonObject {
+                put("fresh", JsonArray(freshEvents.map(::JsonPrimitive)))
+                put("retained", JsonArray(resumedEvents.map(::JsonPrimitive)))
+                put("scope", "stopped_before_destination_or_acknowledgement")
+            }.toString().encodeToByteArray())
+            assertFixture(sample.plan(), actual)
+        } finally {
+            TimeZone.setDefault(originalZone)
+        }
+    }
+
+    private class EndOfPreparation : CancellationException("Synthetic test stops before artifact transfer")
+
+    private fun channel(events: MutableList<String>, inspect: (String, Any) -> Unit): DirectSecureChannel =
+        mockk<DirectSecureChannel>().also { channel ->
+            every { channel.pollV2(any(), any()) } answers {
+                secondArg<() -> Unit>()()
+                Thread.sleep(2)
+                null
+            }
+            every { channel.sendV2<Any>(any(), any(), any(), any()) } answers {
+                val type = firstArg<String>()
+                val payload = thirdArg<Any>()
+                arg<DirectPacketSendAuthorization>(3).authorizeEnqueue {
+                    require(type in setOf("export_accepted", "export_progress", "transfer_session"))
+                    events += type
+                    inspect(type, payload)
+                }
+                if (type == "transfer_session") throw EndOfPreparation()
+            }
+        }
+
+    private suspend fun handleUntilSession(
+        coordinator: DirectCliCoordinator,
+        channel: DirectSecureChannel,
+        request: ExportRequest,
+        negotiation: com.healthmd.direct.protocol.TransferNegotiation,
+    ) {
+        // Test-only access drives the actual production dispatcher, without opening its socket.
+        val scope = DirectCliCoordinator::class.nestedClasses.single { it.simpleName == "NegotiatedTransfer" }
+        val negotiated = requireNotNull(scope.primaryConstructor).apply { isAccessible = true }.call(negotiation, null)
+        val handler = DirectCliCoordinator::class.declaredMemberFunctions.single { it.name == "handleExport" }
+        handler.isAccessible = true
+        try {
+            handler.callSuspend(coordinator, channel, request, negotiated)
+            throw AssertionError("Dispatcher returned before the transfer-session test boundary")
+        } catch (_: EndOfPreparation) {
+            // A retainable interruption. No packets or receiver acknowledgements are invented.
+        } catch (error: InvocationTargetException) {
+            if (error.targetException !is EndOfPreparation) throw error.targetException
+        }
+    }
+
+    private fun recordArtifacts(journal: DirectJobJournal, directory: File): JsonArray {
+        val capture = requireNotNull(directory.listFiles()).single { it.name.startsWith("capture-") }
+        assertEquals(4, UUID.fromString(capture.name.removePrefix("capture-")).version())
+        assertEquals(directory.canonicalFile, capture.canonicalFile.parentFile)
+        val generated = File(capture, "generated").canonicalFile
+        assertEquals(capture.canonicalFile, generated.parentFile)
+        return JsonArray(journal.transfer.manifests.map { item ->
+            assertEquals(journal.transfer.accepted.jobId, item.jobId)
+            assertEquals(ArtifactKind.GENERATED_FILE, item.kind)
+            assertEquals(ArtifactSchema("healthmd.generated-files", 1), item.schema)
+            assertNull(item.scopedNotePolicy)
+            val file = File(journal.transfer.artifactPaths.getValue(item.artifactId)).canonicalFile
+            assertEquals(generated, file.parentFile)
+            val bytes = file.readBytes()
+            assertEquals(bytes.size.toLong(), item.byteCount)
+            assertEquals(sha256Hex(bytes), item.sha256)
+            buildJsonObject {
+                put("transport_id", item.artifactId)
+                put("relative_path", item.relativePath)
+                put("media_type", item.mediaType)
+                put("write_mode", item.writeMode?.name)
+                put("byte_count", bytes.size)
+                put("sha256", sha256Hex(bytes))
+                put("content_base64", Base64.getEncoder().encodeToString(bytes))
+            }
+        })
+    }
+
+    private fun assertFixture(expected: JsonObject, staged: JsonArray) {
+        val items = expected.getValue("items").jsonArray
+        assertEquals(4, staged.size)
+        assertEquals(items.size, staged.size)
+        val ids = staged.map { it.jsonObject.string("transport_id") }
+        assertEquals(ids.size, ids.toSet().size)
+        items.zip(staged).forEach { (frozen, actual) ->
+            val oracle = frozen.jsonObject
+            val file = actual.jsonObject
+            for (key in listOf("relative_path", "byte_count", "sha256", "content_base64")) {
+                assertEquals(oracle.getValue(key), file.getValue(key))
+            }
+            val expectedTransportType = if (oracle.string("relative_path").endsWith("-bases.md")) {
+                // The Direct manifest keeps its historical Bases type for these exact bytes.
+                "application/yaml; charset=utf-8"
+            } else oracle.string("media_type")
+            assertEquals(expectedTransportType, file.string("media_type"))
+            assertEquals("append", oracle.string("write_mode"))
+            assertEquals(FileWriteMode.APPEND.name, file.string("write_mode"))
+            val transportId = file.string("transport_id")
+            assertEquals(4, UUID.fromString(transportId).version())
+            assertNotEquals(oracle.string("artifact_id"), transportId)
+        }
+    }
+
+    private fun save(path: Path, bytes: ByteArray) {
+        Files.write(path, bytes, CREATE_NEW)
+    }
+}
