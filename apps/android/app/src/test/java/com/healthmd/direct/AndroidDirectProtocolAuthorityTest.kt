@@ -7,6 +7,7 @@ import com.healthmd.core.CoreDirectTransferNegotiation
 import com.healthmd.core.HealthMdCoreService
 import com.healthmd.direct.protocol.ArtifactFormat
 import com.healthmd.direct.protocol.ExportRequest
+import com.healthmd.direct.protocol.TransferCapabilities
 import com.healthmd.direct.protocol.V2Codec
 import java.time.Instant
 import org.junit.Test
@@ -85,17 +86,37 @@ class AndroidDirectProtocolAuthorityTest {
     }
 
     @Test
+    fun protocolPinRequiresTheNegotiationCapInsteadOfTheDefaultWindow() {
+        val fake = FakeRustCore()
+        val authority = AndroidDirectProtocolAuthority(
+            AndroidDirectProtocolEngineMode.shadow,
+            lazy { fake },
+        )
+        assertThat(requireNotNull(authority.pinForNewOperation()).engine)
+            .isEqualTo(AndroidDirectProtocolEngineMode.shadow)
+
+        fake.reportedMaximumInFlightChunks = 4u
+        val error = runCatching { authority.pinForNewOperation() }.exceptionOrNull()
+        assertThat(error).isInstanceOf(AndroidDirectProtocolAuthorityException::class.java)
+        assertThat((error as AndroidDirectProtocolAuthorityException).stage)
+            .isEqualTo(AndroidDirectProtocolStage.compatibility)
+    }
+
+    @Test
     fun transferNegotiationMatchesNativeAndRustRecords() {
         val fake = FakeRustCore()
         val authority = AndroidDirectProtocolAuthority(
             AndroidDirectProtocolEngineMode.rust,
             lazy { fake },
         )
-        val negotiated = requireNotNull(authority.negotiateTransfer(com.healthmd.direct.protocol.TransferCapabilities()))
+        val negotiated = requireNotNull(authority.negotiateTransfer(TransferCapabilities()))
         assertThat(negotiated.protocolVersion).isEqualTo(1)
         assertThat(negotiated.binaryFrameVersion).isEqualTo(1)
         assertThat(negotiated.partitionTargetBytes).isEqualTo(48L * 1_024 * 1_024)
         assertThat(negotiated.maximumInFlightChunks).isEqualTo(4)
+        val roomyPeer = TransferCapabilities(maximumInFlightChunks = 12)
+        assertThat(requireNotNull(roomyPeer.negotiatedWith(roomyPeer)).maximumInFlightChunks).isEqualTo(8)
+        assertThat(requireNotNull(TransferCapabilities().negotiatedWith(roomyPeer)).maximumInFlightChunks).isEqualTo(4)
     }
 
     private fun request() = ExportRequest(
@@ -117,6 +138,7 @@ class AndroidDirectProtocolAuthorityTest {
         var canonicalResult = ByteArray(0)
         var frameResult = ByteArray(0)
         var throwCanonical = false
+        var reportedMaximumInFlightChunks = 8u
 
         override fun buildInfo() = AndroidDirectProtocolBuildInfo(
             coreApiVersion = HealthMdCoreService.EXPECTED_CORE_API_VERSION,
@@ -136,7 +158,7 @@ class AndroidDirectProtocolAuthorityTest {
             minimumPartitionBytes = (32L * 1_024 * 1_024).toULong(),
             preferredPartitionBytes = (48L * 1_024 * 1_024).toULong(),
             maximumPartitionBytes = (64L * 1_024 * 1_024).toULong(),
-            maximumInFlightChunks = 4u,
+            maximumInFlightChunks = reportedMaximumInFlightChunks,
             durableJobLifetimeSeconds = (7L * 24 * 60 * 60).toULong(),
         )
 

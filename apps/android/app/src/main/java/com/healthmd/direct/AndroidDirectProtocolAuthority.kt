@@ -13,6 +13,7 @@ import com.healthmd.direct.protocol.DirectProtocolDeterministicCore
 import com.healthmd.direct.protocol.ExportRequest
 import com.healthmd.direct.protocol.JOB_LIFETIME_SECONDS
 import com.healthmd.direct.protocol.MAXIMUM_CHUNK_BYTES
+import com.healthmd.direct.protocol.MAXIMUM_IN_FLIGHT_CHUNKS
 import com.healthmd.direct.protocol.MAXIMUM_PACKET_BYTES
 import com.healthmd.direct.protocol.MAXIMUM_PARTITION_BYTES
 import com.healthmd.direct.protocol.MINIMUM_PARTITION_BYTES
@@ -379,6 +380,5 @@ class AndroidDirectProtocolAuthority internal constructor(
     companion object {
         const val EXPECTED_PROTOCOL_API_REVISION: UInt = 1u
         private const val TRANSFER_FRAME_HEADER_BYTES = 66
-        private const val MAXIMUM_IN_FLIGHT_CHUNKS = 4
     }
 }

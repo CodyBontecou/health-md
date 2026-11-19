@@ -11,6 +11,7 @@ const val SHARED_PAIRING_PROTOCOL_VERSION: Int = 3
 const val ANDROID_APPLICATION_PROTOCOL_VERSION: Int = 2
 const val MAXIMUM_PACKET_BYTES: Int = 2 * 1024 * 1024
 const val MAXIMUM_CHUNK_BYTES: Int = 512 * 1024
+const val MAXIMUM_IN_FLIGHT_CHUNKS: Int = 8
 const val MINIMUM_PARTITION_BYTES: Long = 32L * 1024 * 1024
 const val PREFERRED_PARTITION_BYTES: Long = 48L * 1024 * 1024
 const val MAXIMUM_PARTITION_BYTES: Long = 64L * 1024 * 1024
@@ -62,7 +63,7 @@ data class TransferCapabilities(
             partitionTargetBytes = maxOf(minimum, preferred),
             maximumInFlightChunks = maxOf(
                 1,
-                minOf(maximumInFlightChunks, peer.maximumInFlightChunks, 8),
+                minOf(maximumInFlightChunks, peer.maximumInFlightChunks, MAXIMUM_IN_FLIGHT_CHUNKS),
             ),
         )
     }
