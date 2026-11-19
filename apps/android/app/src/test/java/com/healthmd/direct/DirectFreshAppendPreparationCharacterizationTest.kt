@@ -192,7 +192,17 @@ class DirectFreshAppendPreparationCharacterizationTest {
     }
 
     @Test
-    fun freshSavedDeviceMixedBodyOverwriteRetainsNativePinAndRefusesTypeScript(): Unit = runBlocking {
+    fun freshOwnerMixedBodyOverwriteComparesWithoutReinterpretingTheNativePin(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.SUCCESS, PreparationCorpus.OVERWRITE, CaptureCase.OVERWRITE_BODY)
+    }
+
+    @Test
+    fun freshOwnerMixedBodyOverwriteHostFailurePreservesTheNativePinAndFiles(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.FAIL_AFTER_OPEN, PreparationCorpus.OVERWRITE, CaptureCase.OVERWRITE_BODY)
+    }
+
+    @Test
+    fun freshSavedDeviceMixedBodyOverwriteRetainsNativePinAndRejectsAppendObservation(): Unit = runBlocking {
         characterizePreparation(
             false, FreshOwnerCase.REFUSED_OVERWRITE_BODY, PreparationCorpus.OVERWRITE, CaptureCase.OVERWRITE_BODY,
         )
@@ -351,9 +361,14 @@ class DirectFreshAppendPreparationCharacterizationTest {
             FreshOwnerProbe(it, sample, capture, directory, pending, journalFile, output, corpus, expectedRenderer)
         }
         val freshConfiguration = ownerProbe?.configuration()
-        if (ownerCase == FreshOwnerCase.REFUSED_OVERWRITE_BODY) {
+        if (captureCase == CaptureCase.OVERWRITE_BODY) {
+            val expectedMode = if (ownerCase == FreshOwnerCase.REFUSED_OVERWRITE_BODY) {
+                DirectLocalShadowWriteMode.APPEND
+            } else {
+                DirectLocalShadowWriteMode.OVERWRITE
+            }
             assertEquals(ExportEngineMode.shadow, requireNotNull(expectedRendererPin).engine)
-            assertEquals(DirectLocalShadowWriteMode.OVERWRITE, requireNotNull(freshConfiguration).localWriteMode)
+            assertEquals(expectedMode, requireNotNull(freshConfiguration).localWriteMode)
         }
         val diagnostics = mutableListOf<ShadowExportDiagnostic>()
         val producer = if (ownerProbe == null) DirectGeneratedFilesProducer(health, MarkdownExporter(), JsonExporter(), CsvExporter(),
@@ -536,6 +551,7 @@ class DirectFreshAppendPreparationCharacterizationTest {
     ) {
         private val configuredMode = when {
             scenario == FreshOwnerCase.REFUSED_UPDATE_OVERWRITE -> DirectLocalShadowWriteMode.OVERWRITE
+            scenario == FreshOwnerCase.REFUSED_OVERWRITE_BODY -> DirectLocalShadowWriteMode.APPEND
             corpus == PreparationCorpus.OVERWRITE && scenario != FreshOwnerCase.REFUSED_OVERWRITE ->
                 DirectLocalShadowWriteMode.OVERWRITE
             corpus == PreparationCorpus.UPDATE && scenario != FreshOwnerCase.REFUSED_UPDATE ->

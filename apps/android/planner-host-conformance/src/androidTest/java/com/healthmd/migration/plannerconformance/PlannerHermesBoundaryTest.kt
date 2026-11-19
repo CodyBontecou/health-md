@@ -188,6 +188,12 @@ class PlannerHermesBoundaryTest {
             captureCase = "steps-body-bmi", expectedBytes = 713uL)
     }
 
+    @Test fun qualifiedBuildObservesFreshDirectMixedBodyOverwriteThroughPackagedHermes() = runBlocking {
+        verifyDirectLocalWrite(DirectLocalShadowWriteMode.OVERWRITE, "android-frozen-native-capture-v1.json",
+            40022, "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92",
+            captureCase = "steps-body-bmi", expectedBytes = 713uL)
+    }
+
     private suspend fun verifyDirectLocalWrite(
         mode: DirectLocalShadowWriteMode,
         fixtureName: String,

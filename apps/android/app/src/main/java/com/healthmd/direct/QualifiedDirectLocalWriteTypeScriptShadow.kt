@@ -76,9 +76,7 @@ internal object QualifiedDirectLocalWriteTypeScriptShadow {
         val owner = currentCoroutineContext()[FreshOwnerDay] ?: return false
         val steps = data.activity.steps ?: return false
         val isSteps = steps >= 0 && data == HealthData(data.date, activity = ActivityData(steps = steps))
-        val supportsBodySummary = owner.mode == DirectLocalShadowWriteMode.APPEND ||
-            owner.mode == DirectLocalShadowWriteMode.DIRECT_UPDATE
-        val isQualifiedCapture = isSteps || (supportsBodySummary && admitsFrozenV4BodySummary(data))
+        val isQualifiedCapture = isSteps || admitsFrozenV4BodySummary(data)
         return owner.day == data.date && owner.mode.settingsWriteMode == settings.writeMode &&
             settings.executionEngineAuthorityIsFrozen && settings.executionEnginePin == owner.rendererPin &&
             settings.executionSleepCaptureAuthorityIsFrozen &&
