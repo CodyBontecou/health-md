@@ -17,6 +17,8 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.WorkoutRouteAccess
+import com.healthmd.domain.model.WorkoutType
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.time.Instant
@@ -103,6 +105,37 @@ class PlannerHermesBoundaryTest {
             Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8")))
         verifyQualifiedCapture(context, sample, jsonOnly = false, freshCapture = true,
             captureZone = nativeContext.zoneId, verifyTransport = true)
+    }
+
+    @Test fun qualifiedBuildObservesFreshPersistedWorkoutOwnerDay() = runBlocking {
+        val context = isolatedContext()
+        val corpus = readCorpus(context, "android-frozen-persisted-workout-owner-host-frames-v1.json", 16552,
+            "e9c556d875485ae7a3b59f70aae562525599bfea2c4febd03f21588e313a2ded")
+        val sample = findCase(corpus, "historical-stored-provider-workout")
+        assertEquals("UTC", sample.text("calendar_time_zone"))
+        assertEquals("NIGHT_BEGINS", sample.text("sleep_day_attribution"))
+        val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
+        val source = Json.parseToJsonElement(sample.text("platform_read_provenance_utf8")).jsonObject
+        val workout = data.workouts.single()
+        val identity = requireNotNull(workout.identity)
+        assertEquals(WorkoutType.RUNNING, workout.workoutType)
+        assertEquals(source.text("source_start"), workout.exactStartTime?.instant().toString())
+        assertEquals(source.text("source_end"), workout.exactEndTime?.instant().toString())
+        assertEquals(source.text("source_start_offset"), workout.exactStartTime?.offset)
+        assertEquals(source.text("source_end_offset"), workout.exactEndTime?.offset)
+        assertEquals(source.text("store_id"), workout.id)
+        assertEquals(workout.id, identity.nativeId)
+        assertEquals(source.text("origin"), identity.origin)
+        assertEquals(source.text("last_modified"), identity.lastModified?.instant().toString())
+        assertEquals(source.text("client_record_id"), identity.clientRecordId)
+        assertEquals(source.text("client_record_version").toLong(), identity.clientRecordVersion)
+        assertFalse(identity.isSynthetic)
+        assertNull(identity.syntheticId)
+        assertEquals(WorkoutRouteAccess.NO_DATA, workout.routeAccess)
+        assertTrue(workout.route.isEmpty())
+        assertNull(workout.distance)
+        assertNull(workout.calories)
+        verifyQualifiedCapture(context, sample, jsonOnly = false, freshCapture = true, verifyTransport = true)
     }
 
     @Test fun qualifiedApiPlannerComparesFreshManualArtifactThroughPackagedHermes() = runBlocking {

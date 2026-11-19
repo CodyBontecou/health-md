@@ -25,7 +25,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
     }
     override fun onCreate(arguments: Bundle?) {
         val allowed = setOf(SELECTOR, WEEK_FOLDER_SELECTOR, QUALIFIED_SHADOW_SELECTOR, METADATA_DISABLED_SELECTOR,
-            QUALIFIED_FOUR_FORMAT_SELECTOR, FRESH_CAPTURE_SELECTOR, QUALIFIED_API_SELECTOR, LOS_ANGELES_OWNER_SELECTOR)
+            QUALIFIED_FOUR_FORMAT_SELECTOR, FRESH_CAPTURE_SELECTOR, QUALIFIED_API_SELECTOR, LOS_ANGELES_OWNER_SELECTOR, PERSISTED_WORKOUT_OWNER_SELECTOR)
         check(arguments?.getString("class") in allowed) {
             "Only one named synthetic selector is admitted"
         }
@@ -41,5 +41,6 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val FRESH_CAPTURE_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshUnlabeledHistoricalCapture"
         const val QUALIFIED_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesFreshManualArtifactThroughPackagedHermes"
         const val LOS_ANGELES_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshLosAngelesUntimedOwnerDay"
+        const val PERSISTED_WORKOUT_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshPersistedWorkoutOwnerDay"
     }
 }
