@@ -398,12 +398,16 @@ def qualify(args):
     def save():
         bridge.save(out / "receipt.json", record)
 
-    def run(label, command, *, cwd=out, env=None, expect=0, stdout=None, stderr=None):
+    def run(label, command, *, cwd=out, env=None, expect=0, stdout=None, stderr=None, closed_sink=False):
         args = [str(value) for value in command]
         row = {"label": label, "args": args, "cwd": str(cwd)}
+        if closed_sink:
+            row["stdout_sink"] = "pipe-read-end-closed-before-spawn"
         record["checks"].append(row)
         save()
-        pid, code, actual, errors, timeout = bridge.owned(args, cwd, env or tool_env, timeout=180)
+        pid, code, actual, errors, timeout = bridge.owned(
+            args, cwd, env or tool_env, timeout=180, closed_sink=closed_sink
+        )
         prefix = out / label
         prefix.mkdir(mode=0o700)
         (prefix / "stdout.bin").write_bytes(actual)
@@ -434,18 +438,23 @@ def qualify(args):
         with bridge.queue():
             owned_notes = bridge.inventory(notes)
 
-            def probe(label, host, proof, *, cli=bridge.ARGV, success=False, dispatches=1, spawned=0):
+            def probe(label, host, proof, *, cli=bridge.ARGV, success=False, dispatches=1, spawned=0,
+                      closed_sink=False):
+                assert not closed_sink or (success and cli == bridge.ARGV and spawned == dispatches == 1)
+                deliver = success and not closed_sink
                 prior = bridge.inventory(notes)
                 assert all(prior.get(name) == value for name, value in owned_notes.items())
                 pid = run(
                     label, [host, *cli], cwd=package_root, env=runtime_env,
-                    expect=0 if success else 1, stdout=expected if success else b"",
-                    stderr=b"" if success else UNAVAILABLE,
+                    expect=0 if deliver else 1, stdout=expected if deliver else b"",
+                    stderr=b"" if deliver else UNAVAILABLE, closed_sink=closed_sink,
                 )
                 host_proof = proof / f"host-{pid}.json"
                 result = file_json(host_proof)
                 assert result["node_initialized"] == (cli == bridge.ARGV)
                 assert result["release_authorized"] == success
+                if success:
+                    assert result["typescript_accepted"] and result["node_exit"] == 0
                 assert result["dispatches"] == dispatches
                 assert result["spawned"] == result["reaped"] == spawned
                 following = bridge.inventory(notes)
@@ -456,6 +465,7 @@ def qualify(args):
                     assert set(following) - set(prior) == {child}
                     native = file_json(notes / child)
                     assert native["pid"] == result["child_pid"] and native["state"] == "completed"
+                    record["checks"][-1]["native_pid"] = native["pid"]
                     assert native["wake_calls"] == native["listener_calls"] == 0
                     reads, writes, deletes = native["trust_before_replay"]
                     assert native["trust_after_replay"] == [reads + 1, writes, deletes]
@@ -468,6 +478,7 @@ def qualify(args):
                 assert result["staged_bytes"] == (len(expected) if success or label == "duplicate" else 0)
                 record["checks"][-1]["host_proof_sha256"] = bridge.sha(host_proof)
                 save()
+                return pid, result["child_pid"]
 
             run("node-version", [executable, "--version"], stdout=b"v26.13.0\n", stderr=b"")
             package_root.mkdir(mode=0o700)
@@ -534,8 +545,12 @@ def qualify(args):
             probe("extra-argument", *actual["extra-argument"])
             probe("duplicate", *actual["duplicate"], dispatches=2, spawned=1)
             probe("wrong-output", *actual["wrong-output"], spawned=1)
-            probe("first", *actual["valid"], success=True, spawned=1)
-            probe("second", *actual["valid"], success=True, spawned=1)
+            # Use the same installed launcher for a rejected public write and both fresh replays.
+            closed = probe("completed-closed-stdout", *actual["valid"], success=True, spawned=1,
+                           closed_sink=True)
+            first = probe("first", *actual["valid"], success=True, spawned=1)
+            second = probe("second", *actual["valid"], success=True, spawned=1)
+            assert len(set(closed + first + second)) == 6
             assert all(bridge.sha(Path(path)) == expected for path, expected in pins.items())
         record["status"] = "passed"
     except BaseException:
