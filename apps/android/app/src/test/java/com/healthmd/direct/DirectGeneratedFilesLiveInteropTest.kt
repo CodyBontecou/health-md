@@ -1,6 +1,7 @@
 package com.healthmd.direct
 
 import android.app.Application
+import com.healthmd.core.HealthMdCoreService
 import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.JsonExporter
 import com.healthmd.data.export.MarkdownExporter
@@ -8,8 +9,15 @@ import com.healthmd.data.export.ObsidianBasesExporter
 import com.healthmd.direct.protocol.AuthenticatedListener
 import com.healthmd.direct.protocol.TrustedListener
 import com.healthmd.domain.distribution.DistributionPolicy
+import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
+import com.healthmd.domain.exportengine.DailyAggregateExportIdSource
+import com.healthmd.domain.exportengine.DailyAggregateTypeScriptCandidatePlanner
 import com.healthmd.domain.exportengine.ExportEnginePinPlanner
+import com.healthmd.domain.exportengine.NativeTypeScriptDailyShadowPlanner
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowCapturedCase
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowEvidence
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowEvidenceSink
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowProcessHost
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport.string
 import com.healthmd.domain.exportengine.sha256Hex
@@ -54,6 +62,15 @@ class DirectGeneratedFilesLiveInteropTest {
 
     @Test
     fun appPairsAndCompletesGeneratedAppendOnlyAfterDurableReceiverAck(): Unit = runBlocking {
+        exchange(observeTypeScript = false)
+    }
+
+    @Test
+    fun appPairsAndCompletesGeneratedAppendAfterMatchingTypeScriptShadow(): Unit = runBlocking {
+        exchange(observeTypeScript = true)
+    }
+
+    private suspend fun exchange(observeTypeScript: Boolean) {
         val rootArgument = System.getenv("HEALTHMD_LIVE_GENERATED_ROOT")
         assumeTrue("Requires the synthetic Rust generated-file listener", rootArgument != null)
         val listenerRoot = File(requireNotNull(rootArgument))
@@ -139,8 +156,37 @@ class DirectGeneratedFilesLiveInteropTest {
         }
         val protocol = AndroidDirectProtocolAuthority()
         assertEquals(AndroidDirectProtocolEngineMode.shadow, protocol.mode)
-        val producer = DirectGeneratedFilesProducer(health, MarkdownExporter(), JsonExporter(), CsvExporter(),
-            ObsidianBasesExporter())
+        val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+        val comparisons = mutableListOf<TypeScriptDailyShadowEvidence>()
+        val shadow = QualifiedDirectLocalWriteTypeScriptShadow.configuration(
+            enabled = observeTypeScript,
+            ids = DailyAggregateExportIdSource { sample.ids() },
+            candidate = {
+                assertTrue(pending.isFile)
+                assertFalse(journalFile.exists())
+                assertFalse(readyForAck.exists())
+                val planner = NativeTypeScriptDailyShadowPlanner(
+                    registryProvider = { request ->
+                        HealthMdCoreService().getMetricRegistry(request.profile.coreProfile,
+                            request.profile.contractVersions.registry)
+                    },
+                    hostFactory = { TypeScriptDailyShadowProcessHost().also(hosts::add) },
+                )
+                DailyAggregateTypeScriptCandidatePlanner { request ->
+                    assertNull(request.suppliedPin)
+                    planner.planAppend(request).also { TypeScriptDailyShadowTestSupport.assertPlan(sample.plan(), it) }
+                }
+            },
+            evidence = TypeScriptDailyShadowEvidenceSink(comparisons::add),
+            mode = DirectLocalShadowWriteMode.APPEND,
+        )
+        val producer = if (shadow == null) {
+            DirectGeneratedFilesProducer(health, MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter())
+        } else {
+            DirectGeneratedFilesProducer(health, MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(),
+                dailyAggregatePlanner = AndroidDailyAggregateExportPlanner(nativePlanner = TypeScriptDailyShadowTestSupport.nativePlanner()),
+                freshLocalWriteShadows = listOf(shadow))
+        }
         val coordinator = DirectCliCoordinator(trust, store, mockk(), producer,
             RawHealthRepositoryRegistry.healthConnectOnly(mockk()), health, preferences, entitlement,
             DistributionPolicy.play(), mockk(), ExportEnginePinPlanner(), protocol, mockk(), mockk())
@@ -161,6 +207,16 @@ class DirectGeneratedFilesLiveInteropTest {
             TimeZone.setDefault(originalZone)
         }
 
+        if (observeTypeScript) {
+            val comparison = comparisons.single() as TypeScriptDailyShadowEvidence.Compared
+            assertTrue(comparison.comparison.matches)
+            val host = hosts.single()
+            assertEquals(1, host.closeCalls)
+            assertEquals(0, host.cancelCalls)
+            assertEquals(0L, host.diagnosticBytes)
+            assertFalse(host.isProcessAlive)
+            File(listenerRoot, "android-shadow-receipt").writeText("matched\n")
+        }
         val journal = Json.decodeFromString(DirectJobJournal.serializer(), journalFile.readText())
         assertTrue(journal.accounted)
         assertTrue(journal.completed)
