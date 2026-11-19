@@ -7,15 +7,23 @@ import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.BodyData
 import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.ExactSourceTimestamp
+import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FolderOrganization
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.HeartData
 import com.healthmd.domain.model.MetricSelectionState
+import com.healthmd.domain.model.MindfulnessData
+import com.healthmd.domain.model.MobilityData
+import com.healthmd.domain.model.NutritionData
 import com.healthmd.domain.model.SleepData
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.SleepStageEntry
+import com.healthmd.domain.model.TimestampedSample
+import com.healthmd.domain.model.VitalsData
 import com.healthmd.domain.model.WorkoutData
 import com.healthmd.domain.model.WorkoutType
 import java.time.Instant
@@ -29,6 +37,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 
 /** Build-qualified foreground comparisons with no destination authority. */
 internal object QualifiedForegroundTypeScriptShadow {
@@ -108,8 +117,9 @@ internal object QualifiedForegroundTypeScriptShadow {
         if (request.mode != ExportEngineMode.shadow || request.profile != AndroidExportProfile.android_frozen_v4 ||
             request.suppliedPin != null || capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
             (capture.exportProfileID != null && capture.exportProfileID != request.profile.publicProfileId) ||
-            request.includeGranularData || request.detail.any || request.detail.sleepSessionList ||
-            request.detail.analyticalExpansion || !request.groupByCategory) return false
+            !request.groupByCategory) return false
+        if (request.includeGranularData || request.detail.any || request.detail.sleepSessionList ||
+            request.detail.analyticalExpansion) return admitsVerifiedGroupedDetail(request)
 
         if (request.customization != FormatCustomization()) {
             return capture.zoneId.id == "UTC" && request.customization == customDayKey &&
@@ -126,6 +136,66 @@ internal object QualifiedForegroundTypeScriptShadow {
                 request.metricSelection == MetricSelectionState() && admitsFourFormatPaths(request, "health") &&
                 admitsSteps(request)
             else -> false
+        }
+    }
+
+    /** Exact synthetic donor only; broader historical families require a separate cost/parity gate. */
+    private fun admitsVerifiedGroupedDetail(request: FrozenDailyAggregateExportRequest): Boolean {
+        val capture = request.captureContext ?: return false
+        if (!isQualifiedBuild() || capture.zoneId.id != "UTC" || capture.exportProfileID != null ||
+            request.data.date != journalDay || !request.includeGranularData ||
+            request.detail != ExportDetailSelection.UNIFORM_DETAILED ||
+            request.formats != fourFormats || !request.includeMetadata ||
+            request.customization != FormatCustomization() || request.metricSelection != MetricSelectionState() ||
+            !admitsFourFormatPaths(request, "health")) return false
+        val data = request.data
+        if (data.sleep.stages.size != 4 || data.heart.samples.size != 5 || data.heart.hrvSamples.size != 2 ||
+            data.vitals.bloodOxygenSamples.size != 3 || data.vitals.bloodGlucoseSamples.size != 2 ||
+            data.vitals.respiratoryRateSamples.size != 2 || data.workouts.size != 1) return false
+        val samples = listOf(data.heart.samples, data.heart.hrvSamples, data.vitals.bloodOxygenSamples,
+            data.vitals.bloodGlucoseSamples, data.vitals.respiratoryRateSamples)
+        if (samples.any { group -> group.any { it != TimestampedSample(it.time, it.value) } } ||
+            data.sleep.stages.any {
+                it.stage.length > 5 || it.stage !in setOf("deep", "rem", "light", "awake") ||
+                    it != SleepStageEntry(it.startTime, it.endTime, it.stage)
+            }) return false
+        val workout = data.workouts.single()
+        if (workout != WorkoutData(workout.workoutType, workout.startTime, duration = workout.duration,
+                calories = workout.calories, distance = workout.distance)) return false
+        // Construct only the bounded typed shape. All other arrays, source IDs, maps and strings
+        // must be default before serializing; the digest below then fixes the exact donor values.
+        val bounded = HealthData(data.date,
+            sleep = SleepData(data.sleep.totalDuration, data.sleep.deepSleep, data.sleep.remSleep,
+                data.sleep.lightSleep, data.sleep.awakeTime, data.sleep.inBedTime, data.sleep.stages,
+                sessionStart = data.sleep.sessionStart, sessionEnd = data.sleep.sessionEnd),
+            activity = ActivityData(steps = data.activity.steps, activeCalories = data.activity.activeCalories,
+                exerciseMinutes = data.activity.exerciseMinutes, flightsClimbed = data.activity.flightsClimbed,
+                walkingRunningDistance = data.activity.walkingRunningDistance,
+                basalEnergyBurned = data.activity.basalEnergyBurned, cyclingDistance = data.activity.cyclingDistance),
+            heart = HeartData(restingHeartRate = data.heart.restingHeartRate,
+                averageHeartRate = data.heart.averageHeartRate, hrv = data.heart.hrv,
+                heartRateMin = data.heart.heartRateMin, heartRateMax = data.heart.heartRateMax,
+                samples = data.heart.samples, hrvSamples = data.heart.hrvSamples),
+            vitals = VitalsData(respiratoryRateAvg = data.vitals.respiratoryRateAvg,
+                respiratoryRateMin = data.vitals.respiratoryRateMin, respiratoryRateMax = data.vitals.respiratoryRateMax,
+                bloodOxygenAvg = data.vitals.bloodOxygenAvg, bloodOxygenMin = data.vitals.bloodOxygenMin,
+                bloodOxygenMax = data.vitals.bloodOxygenMax, bloodOxygenSamples = data.vitals.bloodOxygenSamples,
+                bloodGlucoseSamples = data.vitals.bloodGlucoseSamples,
+                respiratoryRateSamples = data.vitals.respiratoryRateSamples),
+            body = BodyData(weight = data.body.weight, bodyFatPercentage = data.body.bodyFatPercentage,
+                height = data.body.height, bmi = data.body.bmi),
+            nutrition = NutritionData(dietaryEnergy = data.nutrition.dietaryEnergy, protein = data.nutrition.protein,
+                carbohydrates = data.nutrition.carbohydrates, fat = data.nutrition.fat, fiber = data.nutrition.fiber,
+                sugar = data.nutrition.sugar, water = data.nutrition.water, caffeine = data.nutrition.caffeine),
+            mobility = MobilityData(walkingSpeed = data.mobility.walkingSpeed, vo2Max = data.mobility.vo2Max),
+            mindfulness = MindfulnessData(data.mindfulness.mindfulnessMinutes, data.mindfulness.mindfulSessions),
+            workouts = data.workouts)
+        if (bounded != data) return false
+        return try {
+            sha256Hex(Json.encodeToString(HealthData.serializer(), data).encodeToByteArray()) ==
+                "758afa588a91266c4f1730c07126483c5aef99aba16ae408c8ce436ee4e63684"
+        } catch (_: IllegalArgumentException) {
+            false
         }
     }
 
