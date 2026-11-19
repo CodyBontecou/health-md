@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+python3 apps/android/planner-host-conformance/scripts/filter-owner-jar.py --root . \
+    --owners apps/android/planner-host-conformance/owner-sources.json --check-sources
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
 # The Ubuntu runner already includes this toolchain. LLD avoids repeated slow
 # GNU-linker work across the contract test binaries without reducing coverage.

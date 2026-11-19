@@ -53,12 +53,25 @@ def class_metadata(data):
     return source, enclosing_method, class_name, interfaces
 
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('--input', type=Path, required=True)
-    p.add_argument('--owners', type=Path, required=True); p.add_argument('--root', type=Path, required=True)
-    p.add_argument('--output', type=Path, required=True); a = p.parse_args()
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--root', type=Path, required=True)
+    p.add_argument('--owners', type=Path, required=True)
+    p.add_argument('--input', type=Path)
+    p.add_argument('--output', type=Path)
+    p.add_argument('--check-sources', action='store_true', help='verify reviewed source digests without building the APK')
+    a = p.parse_args()
+    if a.check_sources:
+        if a.input is not None or a.output is not None:
+            p.error('--check-sources takes neither --input nor --output')
+    elif a.input is None or a.output is None:
+        p.error('--input and --output are required when packaging bytecode')
     policy = json.loads(a.owners.read_bytes()); owners = policy['owners']
     for row in owners:
-        assert hashlib.sha256((a.root / row['path']).read_bytes()).hexdigest() == row['sha256']
+        path = a.root / row['path']
+        if hashlib.sha256(path.read_bytes()).hexdigest() != row['sha256']:
+            raise SystemExit(f"Android planner owner source digest mismatch: {row['path']}")
+    if a.check_sources:
+        return
     mapping = {(row['package'].replace('.', '/') + '/', Path(row['path']).name): row['path'] for row in owners}
     selected = {}; found = set()
     with zipfile.ZipFile(a.input) as z:
