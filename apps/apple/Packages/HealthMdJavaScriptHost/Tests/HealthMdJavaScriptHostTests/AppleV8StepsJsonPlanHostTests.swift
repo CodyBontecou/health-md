@@ -24,9 +24,34 @@ private enum AppleV8HashCustodyProbe {
     case interleavedExecution
 }
 
+private enum AppleV8PlanTestRoute {
+    case json
+    case jsonAndMarkdown
+
+    var global: String {
+        switch self {
+        case .json: "HealthMdAppleV8StepsJsonPlanHost"
+        case .jsonAndMarkdown: "HealthMdAppleV8StepsJsonMarkdownPlanHost"
+        }
+    }
+
+    var rejectionMessage: String {
+        switch self {
+        case .json: "apple_daily_plan_request_rejected"
+        case .jsonAndMarkdown: "apple_daily_mixed_plan_request_rejected"
+        }
+    }
+
+    var otherGlobal: String {
+        let other: Self = self == .json ? .jsonAndMarkdown : .json
+        return other.global
+    }
+
+    var hashCount: Int { self == .json ? 2 : 4 }
+}
+
 private struct AppleV8PlanTestHost {
     private static let maximumBytes = 4_096
-    private static let expectedHashCount = 2
 
     struct Result {
         let plan: Data
@@ -36,8 +61,9 @@ private struct AppleV8PlanTestHost {
     private let context: JSContext
     private let host: JSValue
     private let begin: JSValue
+    private let expectedHashCount: Int
 
-    init(script: String) throws {
+    init(script: String, route: AppleV8PlanTestRoute = .json) throws {
         guard let context = JSContext() else { throw AppleV8PlanHostFailure.invalidBundle }
         context.exceptionHandler = { context, exception in
             context?.exception = exception
@@ -46,10 +72,11 @@ private struct AppleV8PlanTestHost {
         guard context.exception == nil,
               context.evaluateScript("""
               (() => {
-                const host = globalThis.HealthMdAppleV8StepsJsonPlanHost;
+                const host = globalThis.\(route.global);
                 return typeof host?.execute === "function" &&
                   typeof host?.takeHashRequest === "function" &&
                   typeof host?.finishHash === "function" &&
+                  typeof globalThis.\(route.otherGlobal) === "undefined" &&
                   typeof globalThis.HealthMdRegistryHost === "undefined" &&
                   typeof globalThis.__healthmdRegistryComplete === "undefined" &&
                   typeof globalThis.fetch === "undefined" &&
@@ -58,39 +85,46 @@ private struct AppleV8PlanTestHost {
                   typeof globalThis.crypto === "undefined";
               })()
               """)?.toBool() == true,
-              let host = context.objectForKeyedSubscript("HealthMdAppleV8StepsJsonPlanHost"),
-              let begin = context.evaluateScript(Self.promiseDriver),
+              let host = context.objectForKeyedSubscript(route.global),
+              let begin = context.evaluateScript(Self.promiseDriver(for: route)),
               context.exception == nil else {
             throw AppleV8PlanHostFailure.invalidBundle
         }
         self.context = context
         self.host = host
         self.begin = begin
+        self.expectedHashCount = route.hashCount
     }
 
     // Only JS owns the Promise and its callbacks. Swift polls using fixed methods.
-    private static let promiseDriver = """
-    ((input, limit) => {
-      const state = { status: "pending" };
-      const promise = globalThis.HealthMdAppleV8StepsJsonPlanHost.execute(input);
-      if (!(promise instanceof Promise)) return { status: "invalid" };
-      promise.then(value => {
-        if (typeof value !== "string") {
-          state.status = "invalid";
-        } else if (value.length > limit) {
-          state.status = "tooLarge";
-        } else {
-          state.value = value;
-          state.status = "fulfilled";
-        }
-      }, error => {
-        state.status = error?.message === "apple_daily_plan_request_rejected" ? "rejected" : "invalid";
-      });
-      return state;
-    })
-    """
+    private static func promiseDriver(for route: AppleV8PlanTestRoute) -> String {
+        """
+        ((input, limit) => {
+          const state = { status: "pending" };
+          const promise = globalThis.\(route.global).execute(input);
+          if (!(promise instanceof Promise)) return { status: "invalid" };
+          promise.then(value => {
+            if (typeof value !== "string") {
+              state.status = "invalid";
+            } else if (value.length > limit) {
+              state.status = "tooLarge";
+            } else {
+              state.value = value;
+              state.status = "fulfilled";
+            }
+          }, error => {
+            state.status = error?.message === "\(route.rejectionMessage)" ? "rejected" : "invalid";
+          });
+          return state;
+        })
+        """
+    }
 
-    func execute(_ request: String, custody: AppleV8HashCustodyProbe? = nil) throws -> Result {
+    func execute(
+        _ request: String,
+        custody: AppleV8HashCustodyProbe? = nil,
+        expectedRejectedHashCount: Int = 0
+    ) throws -> Result {
         guard request.utf8.prefix(Self.maximumBytes + 1).count <= Self.maximumBytes else {
             throw AppleV8PlanHostFailure.requestTooLarge
         }
@@ -112,7 +146,7 @@ private struct AppleV8PlanTestHost {
                     context.evaluateScript("void 0")
                     continue
                 }
-                guard hashedInputs.count < Self.expectedHashCount else {
+                guard hashedInputs.count < expectedHashCount else {
                     throw AppleV8PlanHostFailure.invalidHashExchange
                 }
                 hashedInputs.append(input)
@@ -132,16 +166,21 @@ private struct AppleV8PlanTestHost {
                 host.invokeMethod("finishHash", withArguments: [digest])
                 guard context.exception == nil else { throw AppleV8PlanHostFailure.invalidHashExchange }
             case "rejected":
-                guard try takeHashRequest() == nil else { throw AppleV8PlanHostFailure.invalidHashExchange }
+                guard try takeHashRequest() == nil,
+                      state.objectForKeyedSubscript("value")?.isUndefined == true else {
+                    throw AppleV8PlanHostFailure.invalidHashExchange
+                }
                 if case let .some(.corruptDigest(exchange)) = custody, hashedInputs.count == exchange {
                     throw AppleV8PlanHostFailure.corruptHashRejected(exchange: exchange)
                 }
-                guard hashedInputs.isEmpty else { throw AppleV8PlanHostFailure.invalidHashExchange }
+                guard hashedInputs.count == expectedRejectedHashCount else {
+                    throw AppleV8PlanHostFailure.invalidHashExchange
+                }
                 throw AppleV8PlanHostFailure.promiseRejected
             case "tooLarge":
                 throw AppleV8PlanHostFailure.resultTooLarge
             case "fulfilled":
-                guard hashedInputs.count == Self.expectedHashCount, try takeHashRequest() == nil else {
+                guard hashedInputs.count == expectedHashCount, try takeHashRequest() == nil else {
                     throw AppleV8PlanHostFailure.invalidHashExchange
                 }
                 guard let value = state.objectForKeyedSubscript("value"),
@@ -231,11 +270,18 @@ private struct AppleV8PlanOracle: Decodable {
 
 private struct AppleV8PlanBody: Decodable {
     struct Item: Decodable {
+        let artifact_id: String
+        let relative_path: String
+        let media_type: String
+        let write_mode: String
         let content_base64: String
         let byte_count: Int
         let sha256: String
     }
 
+    let request_id: String
+    let session_id: String
+    let profile: String
     let items: [Item]
     let total_byte_count: Int
 }
@@ -360,4 +406,172 @@ private struct AppleV8IncumbentRegistryWitness: Decodable {
     }
 
     #expect(try registry.evaluateRegistryRequest(registryVector.request_utf8) == registryOutput)
+}
+
+private struct AppleV8MixedPlanOracle: Decodable {
+    struct Document: Codable {
+        let lines: [String]
+        let trailing_newline: Bool
+    }
+
+    struct Actual: Decodable {
+        let semantic_configuration_utf8: String
+        let semantic_batch_utf8: String
+        let request_id: String
+        let folder: String
+        let native_document: Document
+        let expected_plan_utf8: String
+        let expected_plan_sha256: String
+
+        func request(document: Document? = nil, folder: String? = nil, batch: String? = nil) throws -> String {
+            struct Request: Encodable {
+                let config: String
+                let batch: String
+                let requestId: String
+                let folder: String
+                let document: Document
+            }
+
+            let input = Request(config: semantic_configuration_utf8, batch: batch ?? semantic_batch_utf8,
+                                requestId: request_id, folder: folder ?? self.folder,
+                                document: document ?? native_document)
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+            return String(decoding: try encoder.encode(input), as: UTF8.self)
+        }
+    }
+
+    struct Control: Decodable {
+        let native_document: Document
+        let expected_plan_utf8: String
+        let expected_plan_sha256: String
+    }
+
+    let actual: Actual
+    let synthetic_controls: [Control]
+
+    static func load() throws -> (oracle: Self, script: String) {
+        let fixtureURL = try #require(Bundle.module.url(
+            forResource: "apple-v8-steps-json-markdown-plan-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+        ))
+        let scriptURL = try #require(Bundle.module.url(
+            forResource: "apple-v8-steps-json-markdown-plan-host", withExtension: "js", subdirectory: "Fixtures"
+        ))
+        let fixture = try Data(contentsOf: fixtureURL)
+        try #require(sha256Hex(fixture) == "46e8fa8d24bfadc032c1dd2a7f9f84cd19baff36db0e9c3dfa6857b8db5a68e0")
+        let oracle = try JSONDecoder().decode(Self.self, from: fixture)
+        let handle = try FileHandle(forReadingFrom: scriptURL)
+        defer { try? handle.close() }
+        let boundedRead = try handle.read(upToCount: 2_097_153)
+        let bytes = try #require(boundedRead)
+        try #require(bytes.count <= 2_097_152)
+        return (oracle, try #require(String(data: bytes, encoding: .utf8)))
+    }
+}
+
+private func assertAppleV8MixedPlan(
+    _ result: AppleV8PlanTestHost.Result,
+    expected: Data,
+    digest: String
+) throws {
+    #expect(result.plan == expected)
+    #expect(sha256Hex(result.plan) == digest)
+    let plan = try JSONDecoder().decode(AppleV8PlanBody.self, from: expected)
+    try #require(plan.items.count == 2)
+    #expect(plan.items.map(\.relative_path) == ["Health/2026-03-15.json", "Health/2026-03-15.md"])
+    #expect(plan.items.map(\.media_type) == ["application/json", "text/markdown; charset=utf-8"])
+    #expect(plan.items.map(\.write_mode) == ["overwrite", "overwrite"])
+    #expect(plan.total_byte_count == plan.items.reduce(0) { $0 + $1.byte_count })
+
+    var expectedInputs: [Data] = []
+    for item in plan.items {
+        let body = try #require(Data(base64Encoded: item.content_base64))
+        #expect(body.count == item.byte_count)
+        #expect(sha256Hex(body) == item.sha256)
+        var identity = Data("healthmd.artifact_id.v1\0".utf8)
+        for field in [plan.request_id, plan.session_id, plan.profile, item.relative_path,
+                      item.media_type, item.write_mode, item.sha256] {
+            let bytes = Data(field.utf8)
+            var count = UInt64(bytes.count).bigEndian
+            Swift.withUnsafeBytes(of: &count) { identity.append(contentsOf: $0) }
+            identity.append(bytes)
+        }
+        #expect(sha256Hex(identity) == item.artifact_id)
+        expectedInputs.append(contentsOf: [body, identity])
+    }
+    #expect(result.hashedInputs == expectedInputs)
+}
+
+@Test func packagedAppleV8StepsJsonMarkdownPlanMatchesExactNativeAndRustBytes() throws {
+    let (oracle, script) = try AppleV8MixedPlanOracle.load()
+    let request = try oracle.actual.request()
+    try #require((1_025...4_096).contains(request.utf8.count))
+    let expected = Data(oracle.actual.expected_plan_utf8.utf8)
+    let digest = "33243de990d2eb236b66761ed735326b43f3e0e23725b8f90fce76901104248b"
+    try #require(expected.count == 1_897)
+    try #require(oracle.actual.expected_plan_sha256 == digest)
+
+    let first = try AppleV8PlanTestHost(script: script, route: .jsonAndMarkdown)
+    let second = try AppleV8PlanTestHost(script: script, route: .jsonAndMarkdown)
+    for host in [first, second] {
+        let result = try host.execute(request)
+        try assertAppleV8MixedPlan(result, expected: expected, digest: digest)
+        #expect(result.hashedInputs.map(\.count) == [358, 231, 480, 241])
+    }
+    try #require(oracle.synthetic_controls.count == 3)
+    for control in oracle.synthetic_controls {
+        let result = try first.execute(oracle.actual.request(document: control.native_document))
+        try assertAppleV8MixedPlan(result, expected: Data(control.expected_plan_utf8.utf8),
+                                   digest: control.expected_plan_sha256)
+    }
+}
+
+@Test func packagedAppleV8StepsJsonMarkdownPlanRefusesInvalidFramesAndRecoversCustody() throws {
+    let (oracle, script) = try AppleV8MixedPlanOracle.load()
+    let request = try oracle.actual.request()
+    let expected = Data(oracle.actual.expected_plan_utf8.utf8)
+    let host = try AppleV8PlanTestHost(script: script, route: .jsonAndMarkdown)
+    let splitLine = AppleV8MixedPlanOracle.Document(lines: ["not\na single line"], trailing_newline: false)
+    let wrongDocumentType = request.replacingOccurrences(
+        of: "\"document\":{", with: "\"document\":[{"
+    ).replacingOccurrences(of: "\"trailing_newline\":true},", with: "\"trailing_newline\":true}],")
+    let wrongNestedType = request.replacingOccurrences(of: "\"trailing_newline\":true",
+                                                       with: "\"trailing_newline\":\"true\"")
+    let duplicateOuter = request.replacingOccurrences(of: "\"folder\":", with: "\"config\":")
+    let duplicateNested = request.replacingOccurrences(of: "\"trailing_newline\":", with: "\"lines\":")
+    let missingOuter = request.replacingOccurrences(of: ",\"folder\":\"Health\"", with: "")
+    let missingNested = request.replacingOccurrences(of: ",\"trailing_newline\":true", with: "")
+    let extraOuter = "{\"format\":\"json\"," + String(request.dropFirst())
+    let extraNested = request.replacingOccurrences(of: "\"document\":{", with: "\"document\":{\"extra\":1,")
+    let altered = [
+        wrongDocumentType, wrongNestedType, duplicateOuter, duplicateNested,
+        missingOuter, missingNested, extraOuter, extraNested,
+    ]
+    try #require(altered.allSatisfy { $0 != request })
+    let invalid = try ["{", "{}", #"{"config":0,"batch":"","requestId":"","folder":"Health","document":{}}"#,
+                       oracle.actual.request(folder: "../Health"), oracle.actual.request(batch: "{"),
+                       oracle.actual.request(document: splitLine)] + altered
+    for frame in invalid {
+        #expect(throws: AppleV8PlanHostFailure.promiseRejected) { try host.execute(frame) }
+    }
+    for frame in [String(repeating: "x", count: 4_097), String(repeating: "é", count: 2_048) + "x"] {
+        #expect(frame.utf8.count == 4_097)
+        #expect(throws: AppleV8PlanHostFailure.requestTooLarge) { try host.execute(frame) }
+    }
+    let large = AppleV8MixedPlanOracle.Document(lines: [String(repeating: "a", count: 2_200)], trailing_newline: false)
+    let largeRequest = try oracle.actual.request(document: large)
+    try #require(largeRequest.utf8.count <= 4_096)
+    #expect(throws: AppleV8PlanHostFailure.promiseRejected) {
+        try host.execute(largeRequest, expectedRejectedHashCount: 4)
+    }
+    #expect(try host.execute(request).plan == expected)
+
+    for exchange in 1...4 {
+        #expect(throws: AppleV8PlanHostFailure.corruptHashRejected(exchange: exchange)) {
+            try host.execute(request, custody: .corruptDigest(exchange: exchange))
+        }
+        #expect(try host.execute(request).plan == expected)
+    }
+    let overlapped = try host.execute(request, custody: .interleavedExecution)
+    try assertAppleV8MixedPlan(overlapped, expected: expected, digest: oracle.actual.expected_plan_sha256)
 }
