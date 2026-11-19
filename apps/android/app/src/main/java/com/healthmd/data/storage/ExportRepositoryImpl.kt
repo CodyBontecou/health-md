@@ -65,7 +65,6 @@ import java.time.ZoneId
 import java.util.Base64
 import java.util.Collections
 import java.util.UUID
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
@@ -197,9 +196,9 @@ class ExportRepositoryImpl(
         val stage = stagedScheduledFolderOperations[operationId] ?: return false
         if (data.date !in stage.dates || stage.plans.containsKey(data.date)) return false
         val selection = try {
-            if (stage.mayCompareFirstCapture.getAndSet(false)) {
+            if (stage.mayCompareCreatedCapture) {
                 QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture(
-                    operationId, data.date, stage.identity.enginePinJson, settings,
+                    operationId, stage.dates, data.date, stage.identity.enginePinJson, settings,
                 ) { dailyAggregatePlanner.plan(data, settings) }
             } else {
                 dailyAggregatePlanner.plan(data, settings)
@@ -296,7 +295,7 @@ class ExportRepositoryImpl(
         stagedScheduledFolderOperations[identity.operationId] = StagedScheduledFolderOperation(
             identity = identity,
             dates = identity.ownerDates.map(LocalDate::parse),
-            mayCompareFirstCapture = AtomicBoolean(mayCompareFreshCapture && save == ScheduledFolderJournalSave.CREATED),
+            mayCompareCreatedCapture = mayCompareFreshCapture && save == ScheduledFolderJournalSave.CREATED,
         )
         return DurableScheduledFolderOperationStart.New
     }
@@ -1370,7 +1369,7 @@ class ExportRepositoryImpl(
     private data class StagedScheduledFolderOperation(
         val identity: ScheduledFolderOperationIdentity,
         val dates: List<LocalDate>,
-        val mayCompareFirstCapture: AtomicBoolean,
+        val mayCompareCreatedCapture: Boolean,
         val plans: LinkedHashMap<LocalDate, ExportArtifactPlan> = linkedMapOf(),
     )
 

@@ -68,6 +68,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.async
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -136,14 +137,147 @@ class ScheduledProfileHistoricalFolderWorkerTest {
         exercise(ComparisonCase.EXISTING_CAPTURE, singletonNativeDonors().single { it.label == "march16" })
     }
 
-    /** One genuine two-day occurrence; never two singleton operations renamed as a range. */
+    /** Native-only baseline remains separate from the newly admitted diagnostic. */
     @Test
     fun freshTwoDayLookbackKeepsOneNativeJournalAndResumesOnlySecondDay(): Unit = runBlocking {
-        assumeTrue("Explicit synthetic two-day current-pin Worker characterization",
-            System.getenv("HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_CATCHUP") == "1")
+        exerciseTwoDayRange(RangeComparison.NATIVE_ONLY)
+    }
+
+    @Test
+    fun freshTwoDayRangeComparesEachOriginalDayBeforeWriteAndReadyRetry(): Unit = runBlocking {
+        exerciseTwoDayRange(RangeComparison.COMPARE)
+    }
+
+    @Test
+    fun openedFirstDayHostFailureKeepsBothNativePlansAndSecondDayComparison(): Unit = runBlocking {
+        exerciseTwoDayRange(RangeComparison.HOST_FAILURE_FIRST)
+    }
+
+    @Test
+    fun existingTwoDayCapturingNeverCreatesComparisonClaims(): Unit = runBlocking {
+        exerciseTwoDayRange(RangeComparison.EXISTING_CAPTURE)
+    }
+
+    @Test
+    fun actualParentCancelAtFirstRangeHostPreservesCapturingWithoutDestinationAccess(): Unit = runBlocking {
+        exerciseTwoDayRange(RangeComparison.PARENT_CANCEL)
+    }
+
+    /** Pure capability tests: no concurrent native planning or writer safety claim. */
+    @Test
+    fun rangeComparisonClaimsAreOneShotAndNestedRefusalsMaskAncestorAuthority(): Unit = runBlocking {
+        assumeTrue(System.getenv("HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_SHADOW") == "1")
+        assertEquals("shadow", BuildConfig.EXPORT_ENGINE_ANDROID_FROZEN_V4)
+        val donors = singletonNativeDonors()
+        val dates = donors.map { it.data.date }
+        val pin = testPin(ExportEngineMode.shadow).copy(ianaTimeZone = "UTC")
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val settings = donors.first().settings.copy(
+            dataTypes = DataTypeSelection().deselectAll().copy(activity = true),
+            executionEnginePin = pin, executionEngineAuthorityIsFrozen = true,
+            executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true,
+        )
+        val requests = donors.map { FrozenDailyAggregateExportRequest.capture(it.data, settings,
+            AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, it.ids) }
+        val plans = requests.map { TypeScriptDailyShadowTestSupport.nativePlanner().plan(it) }
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        val evidence = java.util.concurrent.CopyOnWriteArrayList<TypeScriptDailyShadowEvidence>()
+        val observer = checkNotNull(QualifiedScheduledFolderTypeScriptShadow.observer(enabled = true,
+            candidate = {
+                calls.incrementAndGet()
+                DailyAggregateTypeScriptCandidatePlanner { supplied -> plans[dates.indexOf(supplied.data.date)] }
+            }, evidence = TypeScriptDailyShadowEvidenceSink(evidence::add)))
+        suspend fun observe(index: Int) { observer.observe(requests[index], plans[index]) }
+        suspend fun created(index: Int, body: suspend () -> Unit) {
+            QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture("profile-folder-pure-range", dates,
+                dates[index], ExportEnginePinCodec.encodeCanonical(pin), settings, body)
+        }
+        QualifiedScheduledFolderTypeScriptShadow.withFreshWorker("profile-folder-pure-range", dates, settings, true) {
+            created(0) {
+                // Invalid inner role must shadow, not inherit, the admitted outer role.
+                QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture("profile-folder-wrong", dates,
+                    dates.first(), ExportEnginePinCodec.encodeCanonical(pin), settings) {
+                    assertFalse(QualifiedScheduledFolderTypeScriptShadow.admitsPinnedRequest(requests[0]))
+                    observe(0)
+                }
+                // A valid-looking nested fresh scope cannot reset original day claims.
+                QualifiedScheduledFolderTypeScriptShadow.withFreshWorker("profile-folder-pure-range", dates, settings, true) {
+                    created(0) {
+                        assertFalse(QualifiedScheduledFolderTypeScriptShadow.admitsPinnedRequest(requests[0]))
+                        observe(0)
+                    }
+                }
+                assertEquals(0, calls.get())
+                // Pure repeated inspection must not consume the actual comparison claim.
+                assertTrue(QualifiedScheduledFolderTypeScriptShadow.admitsPinnedRequest(requests[0]))
+                assertTrue(QualifiedScheduledFolderTypeScriptShadow.admitsPinnedRequest(requests[0]))
+                observe(0); observe(0)
+                assertEquals(1, calls.get())
+            }
+            created(0) { observe(0) } // day attempt cannot be retried after its scope ends
+            assertEquals(1, calls.get())
+            created(1) { observe(1); observe(1) }
+            assertEquals(2, calls.get())
+        }
+        assertEquals(2, evidence.size)
+        assertTrue(evidence.all { it is TypeScriptDailyShadowEvidence.Compared && it.comparison.matches })
+        // Two coroutines share one fresh operation's day-claim object. Only compare eligibility
+        // races here; the production native repository/planner remains sequentially scoped.
+        calls.set(0); evidence.clear()
+        QualifiedScheduledFolderTypeScriptShadow.withFreshWorker("profile-folder-pure-range", dates, settings, true) {
+            kotlinx.coroutines.coroutineScope {
+                val start = kotlinx.coroutines.CompletableDeferred<Unit>()
+                val claims = List(2) {
+                    async(Dispatchers.Default) { start.await(); created(0) { observe(0) } }
+                }
+                start.complete(Unit)
+                claims.forEach { it.await() }
+            }
+            assertEquals(1, calls.get())
+            created(1) { observe(1) }
+            assertEquals(2, calls.get())
+        }
+        assertEquals(2, evidence.size)
+        calls.set(0); evidence.clear()
+        QualifiedScheduledFolderTypeScriptShadow.withFreshWorker("profile-folder-pure-range", dates, settings, true) {
+            try { created(0) { throw IllegalStateException("fixed synthetic pre-comparison abort") } }
+            catch (_: IllegalStateException) { }
+            created(0) { observe(0) }
+            assertEquals(0, calls.get())
+            created(1) { observe(1) }
+            assertEquals(1, calls.get())
+        }
+        val beforeRefusals = calls.get()
+        for (scope in listOf(dates.reversed(), listOf(dates.first(), dates.first()),
+                listOf(dates.first(), dates.last().plusDays(1)), dates + dates.last().plusDays(1))) {
+            QualifiedScheduledFolderTypeScriptShadow.withFreshWorker("profile-folder-pure-range", scope, settings, true) {
+                created(0) { observe(0) }
+            }
+        }
+        QualifiedScheduledFolderTypeScriptShadow.withFreshWorker("profile-folder-pure-range", dates, settings, false) {
+            created(0) { observe(0) }
+        }
+        val oldPin = pin.copy(registrySha256 = ExportEnginePin.HISTORICAL_REGISTRY_SHA256, renderProfileRevision = 1u)
+        val oldSettings = settings.copy(executionEnginePin = oldPin)
+        QualifiedScheduledFolderTypeScriptShadow.withFreshWorker("profile-folder-pure-range", dates, oldSettings, true) {
+            QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture("profile-folder-pure-range", dates,
+                dates.first(), ExportEnginePinCodec.encodeCanonical(oldPin), oldSettings) { observe(0) }
+        }
+        assertEquals(beforeRefusals, calls.get())
+    }
+
+    private enum class RangeComparison { NATIVE_ONLY, COMPARE, HOST_FAILURE_FIRST, EXISTING_CAPTURE, PARENT_CANCEL }
+
+    private suspend fun exerciseTwoDayRange(comparison: RangeComparison) {
+        assumeTrue("Explicit synthetic two-day current-pin Worker comparison",
+            System.getenv(if (comparison == RangeComparison.NATIVE_ONLY) "HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_CATCHUP"
+                else "HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_SHADOW") == "1")
         val outputParent = Path.of(requireNotNull(System.getenv("HEALTHMD_SCHEDULED_TWO_DAY_OUTPUT")))
         require(Files.isDirectory(outputParent))
-        val output = Files.createDirectory(outputParent.resolve("native-two-day"))
+        val output = Files.createDirectory(outputParent.resolve(when (comparison) {
+            RangeComparison.NATIVE_ONLY -> "native-two-day"
+            else -> comparison.name.lowercase().replace('_', '-')
+        }))
         val library = Path.of(requireNotNull(System.getenv("HEALTHMD_HOST_CORE_LIBRARY")))
         require(Files.isRegularFile(library))
         assertEquals("shadow", BuildConfig.EXPORT_ENGINE_ANDROID_FROZEN_V4)
@@ -152,7 +286,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
         val oldZone = TimeZone.getDefault()
         var scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val state = temporary.newFolder("two-day-catchup")
+        val state = temporary.newFolder("two-day-${comparison.name.lowercase()}")
         val preferenceFile = state.resolve("schedule.preferences_pb")
         fun openPreferences() = PreferenceDataStoreFactory.create(scope = scope) { preferenceFile }
         val json = Json { encodeDefaults = true; explicitNulls = true }
@@ -324,6 +458,68 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             val scheduledEvidence = mutableListOf<TypeScriptDailyShadowEvidence>()
             var idCalls = 0
             var candidateCalls = 0
+            var candidateRegistryReads = 0
+            val candidatePlans = linkedMapOf<java.time.LocalDate, ExportArtifactPlan>()
+            val hosts = linkedMapOf<java.time.LocalDate, TypeScriptDailyShadowProcessHost>()
+            val frames = linkedMapOf<java.time.LocalDate, MutableList<JsonObject>>()
+            val openedHost = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val scheduledObserver = QualifiedScheduledFolderTypeScriptShadow.observer(
+                enabled = comparison != RangeComparison.NATIVE_ONLY,
+                candidate = { acceptedPin ->
+                    candidateCalls++
+                    checked { assertEquals(pin, acceptedPin) }
+                    DailyAggregateTypeScriptCandidatePlanner { request ->
+                        checked {
+                            assertTrue(comparison in setOf(RangeComparison.COMPARE, RangeComparison.HOST_FAILURE_FIRST, RangeComparison.PARENT_CANCEL))
+                            assertNull(request.suppliedPin)
+                            assertEquals(AndroidCaptureContext(zone, SleepDayAttribution.NIGHT_BEGINS, profile.publicProfileId), request.captureContext)
+                            assertEquals(requireNotNull(byDate[request.data.date]).data, request.data)
+                            assertEquals(0, destination.totalSuccessfulWrites()); assertTrue(destination.events.isEmpty())
+                            assertEquals(capturing, runBlocking { journal(store, operationId) })
+                            assertNotNull(nativePlans[request.data.date]); assertNotNull(rustPlans[request.data.date])
+                        }
+                        val day = request.data.date
+                        val acceptedFrames = mutableListOf<JsonObject>().also { checked { assertNull(frames.put(day, it)) } }
+                        val candidate = NativeTypeScriptDailyShadowPlanner(
+                            registryProvider = {
+                                candidateRegistryReads++
+                                actualCore.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+                            },
+                            hostFactory = {
+                                val process = TypeScriptDailyShadowProcessHost(TypeScriptDailyShadowTestSupport.root())
+                                checked { assertNull(hosts.put(day, process)) }
+                                object : TypeScriptDailyShadowHostClient by process {
+                                    override fun execute(controlJSON: String, chunkBase64: String): String {
+                                        val ordinal = acceptedFrames.size
+                                        save("candidate-$day-control-$ordinal.json", controlJSON.encodeToByteArray())
+                                        save("candidate-$day-chunk-$ordinal.txt", chunkBase64.encodeToByteArray())
+                                        val response = process.execute(controlJSON, chunkBase64)
+                                        save("candidate-$day-response-$ordinal.json", response.encodeToByteArray())
+                                        acceptedFrames += buildJsonObject {
+                                            put("control_utf8", controlJSON); put("chunk_base64", chunkBase64); put("response_utf8", response)
+                                        }
+                                        if (day == dates.first() && Json.parseToJsonElement(controlJSON).jsonObject
+                                                .getValue("op").jsonPrimitive.content == "beginInput") {
+                                            if (comparison == RangeComparison.HOST_FAILURE_FIRST) {
+                                                throw IllegalStateException("fixed synthetic first-day opened-host failure")
+                                            }
+                                            if (comparison == RangeComparison.PARENT_CANCEL) {
+                                                openedHost.complete(Unit)
+                                                java.util.concurrent.CountDownLatch(1).await()
+                                            }
+                                        }
+                                        return response
+                                    }
+                                }
+                            },
+                        )
+                        candidate.plan(request).also { plan ->
+                            candidatePlans[day] = plan
+                            save("candidate-plan-$day.json", singletonPlanJson(plan).toString().encodeToByteArray())
+                        }
+                    }
+                }, evidence = TypeScriptDailyShadowEvidenceSink(scheduledEvidence::add),
+            )
             val planner = AndroidDailyAggregateExportPlanner(
                 nativePlanner = DailyAggregateNativePlanBuilder { request -> checked {
                     val donor = requireNotNull(byDate[request.data.date])
@@ -347,9 +543,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                 typeScriptShadowObserver = ComparingTypeScriptDailyShadowObserver(
                     candidate = DailyAggregateTypeScriptCandidatePlanner { candidateCalls++; error("Pinned range has no ordinary TS authority") },
                     evidenceSink = TypeScriptDailyShadowEvidenceSink(ordinaryEvidence::add)),
-                scheduledFolderTypeScriptShadowObserver = QualifiedScheduledFolderTypeScriptShadow.observer(
-                    enabled = true, candidate = { candidateCalls++; error("Current scheduled authority is singleton-only") },
-                    evidence = TypeScriptDailyShadowEvidenceSink(scheduledEvidence::add)),
+                scheduledFolderTypeScriptShadowObserver = scheduledObserver,
             )
             val selected = linkedMapOf<java.time.LocalDate, LocalDailyAggregatePlanningResult>()
             val owningPlanner = LocalDailyAggregateExportPlanner { captured, options ->
@@ -402,6 +596,20 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                     .build()
             }
             suspend fun record(name: String, result: ListenableWorker.Result, journalStore: ScheduledFolderExportJournalStore = store) {
+                for ((date, host) in hosts) {
+                    save("candidate-$date-trace.json", buildJsonObject {
+                        put("owner_date", date.toString()); put("frames", JsonArray(frames.getValue(date)))
+                        put("candidate_plan", candidatePlans[date]?.let(::singletonPlanJson) ?: kotlinx.serialization.json.JsonNull)
+                        put("native_plan", singletonPlanJson(checkNotNull(nativePlans[date])))
+                        put("uploads", JsonArray(host.uploads.mapIndexed { index, (kind, bytes) -> buildJsonObject {
+                            put("ordinal", index); put("kind", kind); put("utf8", TypeScriptDailyShadowTestSupport.strictUtf8(bytes))
+                        } }))
+                        put("semantic_reads", JsonArray(host.semanticReads.map { (offset, bytes) -> buildJsonObject {
+                            put("offset", offset); put("chunk_base64", Base64.getEncoder().encodeToString(bytes))
+                        } }))
+                        put("close_calls", host.closeCalls); put("cancel_calls", host.cancelCalls)
+                    }.toString().encodeToByteArray())
+                }
                 val loaded = journalStore.load(operationId)
                 save("$name.json", buildJsonObject {
                     put("operation_id", operationId); put("settings_snapshot_utf8", snapshotJson)
@@ -413,6 +621,12 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                     } }))
                     put("live_folder", folder); put("sdk_dates", JsonArray(sdkDates.map { JsonPrimitive(it.toString()) }))
                     put("native_id_calls", idCalls); put("candidate_calls", candidateCalls)
+                    put("candidate_registry_reads", candidateRegistryReads); put("candidate_hosts", hosts.size)
+                    put("candidate_plans", JsonArray(candidatePlans.values.map(::singletonPlanJson)))
+                    put("candidate_evidence_count", scheduledEvidence.size)
+                    put("candidate_frames", JsonArray(frames.map { (date, values) -> buildJsonObject {
+                        put("owner_date", date.toString()); put("frames", JsonArray(values))
+                    } }))
                     put("native_plans", JsonArray(nativePlans.values.map(::singletonPlanJson)))
                     put("rust_plans", JsonArray(rustPlans.values.map(::singletonPlanJson)))
                     put("native_failure_classes", JsonArray(failures.map { JsonPrimitive(it.javaClass.name) }))
@@ -440,6 +654,53 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                     readyBeforeFirstBind = true
                 }
             }
+            if (comparison == RangeComparison.EXISTING_CAPTURE) {
+                val accepted = requireNotNull(snapshotFactory.restoreForRun(saved, liveSettings, lookbackDays = 2))
+                val prior = repository(ScheduledFolderExportJournalStore(directory),
+                    LocalDailyAggregateExportPlanner { _, _ -> error("Initial CAPTURING owner must not plan") })
+                val started = ProfileFolderAdoptionScope(settings, profiles).withProfileFolder(saved) {
+                    prior.beginDurableScheduledFolderOperation(operationId, dates, accepted, snapshotJson, false)
+                }
+                assertEquals(DurableScheduledFolderOperationStart.New, started)
+                save("existing-capturing.json", json.encodeToString(ScheduledFolderExportJournal.serializer(), journal(store, operationId)).encodeToByteArray())
+            }
+            if (comparison == RangeComparison.PARENT_CANCEL) {
+                kotlinx.coroutines.coroutineScope {
+                    val job = async(Dispatchers.Default) {
+                        worker(profiles, entries, health, repository(store, owningPlanner), 0).doWork()
+                    }
+                    try {
+                        kotlinx.coroutines.withTimeout(20_000) { openedHost.await() }
+                        job.cancel()
+                        try { job.await(); fail("Actual parent cancellation must propagate") }
+                        catch (_: kotlinx.coroutines.CancellationException) { }
+                        assertTrue(job.isCancelled); assertTrue(job.isCompleted)
+                    } finally { job.cancelAndJoin() }
+                }
+                // Actual stage/observer cancellation bypasses the normal finalizeResult path.
+                // This is a characterization of retained CAPTURING, not API frontier-0 or READY replay.
+                val after = store.load(operationId)
+                save("parent-cancel-observation.json", buildJsonObject {
+                    put("candidate_calls", candidateCalls); put("registry_reads", candidateRegistryReads)
+                    put("host_count", hosts.size); put("sdk_calls", sdkDates.size)
+                    put("load_class", after.javaClass.name)
+                    put("journal_utf8", if (after is ScheduledFolderJournalLoad.Found)
+                        json.encodeToString(ScheduledFolderExportJournal.serializer(), after.journal) else null)
+                    put("destination_events", JsonArray(destination.events.map(::JsonPrimitive)))
+                    put("host_close_calls", hosts.values.sumOf { it.closeCalls })
+                    put("host_cancel_calls", hosts.values.sumOf { it.cancelCalls })
+                }.toString().encodeToByteArray())
+                failures.firstOrNull()?.let { throw it }
+                assertEquals(0, destination.totalSuccessfulWrites()); assertTrue(destination.events.isEmpty())
+                assertEquals(1, candidateCalls); assertEquals(1, candidateRegistryReads)
+                val host = hosts.values.single()
+                assertEquals(1, host.closeCalls); assertEquals(1, host.cancelCalls); assertFalse(host.isProcessAlive)
+                assertTrue(candidatePlans.isEmpty()); assertTrue(scheduledEvidence.isEmpty())
+                assertTrue(after is ScheduledFolderJournalLoad.Found)
+                assertEquals(capturing, (after as ScheduledFolderJournalLoad.Found).journal)
+                assertEquals(ScheduledFolderJournalPhase.CAPTURING, after.journal.phase)
+                return
+            }
             val first = worker(profiles, entries, health, repository(store, owningPlanner), 0).doWork()
             record("first-worker", first) // Preserve actual frontier before assertions or callback failures escape isolation.
             failures.firstOrNull()?.let { throw it }
@@ -456,7 +717,36 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             assertEquals(2, diagnostics.size)
             assertTrue(diagnostics.all { it is ShadowComparisonDiagnostic && it.comparison.matches })
             assertEquals(2, ordinaryEvidence.size); assertTrue(ordinaryEvidence.all { it is TypeScriptDailyShadowEvidence.Skipped })
-            assertEquals(0, candidateCalls); assertTrue(scheduledEvidence.isEmpty())
+            val expectedCandidates = if (comparison in setOf(RangeComparison.COMPARE, RangeComparison.HOST_FAILURE_FIRST)) 2 else 0
+            assertEquals(expectedCandidates, candidateCalls); assertEquals(expectedCandidates, candidateRegistryReads)
+            assertEquals(expectedCandidates, hosts.size); assertEquals(expectedCandidates, scheduledEvidence.size)
+            if (expectedCandidates > 0) {
+                for ((date, host) in hosts) {
+                    assertEquals(1, host.closeCalls); assertFalse(host.isProcessAlive); assertEquals(0L, host.diagnosticBytes)
+                    if (comparison == RangeComparison.HOST_FAILURE_FIRST && date == dates.first()) {
+                        assertEquals(1, host.cancelCalls); assertFalse(candidatePlans.containsKey(date))
+                        assertEquals(2, frames.getValue(date).size)
+                        assertEquals(TypeScriptDailyShadowFailureReason.HOST_UNAVAILABLE,
+                            (scheduledEvidence.first() as TypeScriptDailyShadowEvidence.Failed).reason)
+                    } else {
+                        assertEquals(0, host.cancelCalls)
+                        TypeScriptDailyShadowTestSupport.assertPlan(requireNotNull(byDate[date]).plan, checkNotNull(candidatePlans[date]))
+                        val index = dates.indexOf(date)
+                        val input = renderInputs[index]
+                        val uploadBytes = listOf(semanticConfigurations[index], semanticBatches[index], input.configurationBytes()) + input.renderBatches()
+                        assertEquals(listOf("semantic_configuration", "semantic_batch", "render_configuration", "render_batch"), host.uploads.map { it.first })
+                        assertEquals(uploadBytes.size, host.uploads.size)
+                        uploadBytes.zip(host.uploads).forEach { (bytes, upload) -> assertArrayEquals(bytes, upload.second) }
+                        val semanticRead = ByteArrayOutputStream()
+                        host.semanticReads.forEach { (offset, bytes) -> assertEquals(semanticRead.size(), offset); semanticRead.write(bytes) }
+                        assertArrayEquals(input.semanticResultBytes(), semanticRead.toByteArray())
+                        val dailyEvidence = scheduledEvidence[index] as TypeScriptDailyShadowEvidence.Compared
+                        assertTrue(dailyEvidence.comparison.matches)
+                        assertEquals(25, frames.getValue(date).size)
+                    }
+                }
+            }
+
             val partial = journal(store, operationId)
             fun assertTwoDayJournal(value: ScheduledFolderExportJournal, states: List<ScheduledFolderArtifactState>) {
                 assertEquals(ScheduledFolderJournalPhase.READY, value.phase)
@@ -554,7 +844,8 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             assertEquals(4, history.last().fileCount); assertNull(history.last().failureReason)
             assertEquals(dates, sdkDates); assertEquals(2, idCalls); assertEquals(1, rangeCalls)
             assertEquals(2, semanticConfigurations.size); assertEquals(2, renderInputs.size)
-            assertEquals(0, candidateCalls); assertTrue(scheduledEvidence.isEmpty())
+            assertEquals(expectedCandidates, candidateCalls); assertEquals(expectedCandidates, candidateRegistryReads)
+            assertEquals(expectedCandidates, hosts.size); assertEquals(expectedCandidates, scheduledEvidence.size)
             coVerify(exactly = 2) { client.aggregate(any()) }
             coVerify(exactly = 1) { permissions.getGrantedPermissions() }
             coVerify(exactly = 0) { noHealth.hasBackgroundReadPermission() }
@@ -564,7 +855,8 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             val disk = requireNotNull(directory.listFiles { file -> file.extension == "json" }).single()
             save("committed-on-disk.json", disk.readBytes())
             save("passed.json", buildJsonObject {
-                put("status", "native_owner_passed_awaiting_independent_Rust_replay")
+                put("status", if (comparison == RangeComparison.NATIVE_ONLY) "native_owner_passed_awaiting_independent_Rust_replay"
+                    else "range_shadow_owner_passed_awaiting_independent_Rust_replay")
                 put("operation_id", operationId); put("owner_dates", JsonArray(dates.map { JsonPrimitive(it.toString()) }))
                 put("candidate_calls", candidateCalls); put("sdk_calls", sdkDates.size)
                 put("immutable_plan_sha256", completed.planSha256)

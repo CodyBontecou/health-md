@@ -334,7 +334,7 @@ class PlannerHermesBoundaryTest {
             assertEquals(historicalPin, historicalRequest.suppliedPin)
             QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(operationId, dates, historical, true) {
                 QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture(
-                    operationId, captured.date, ExportEnginePinCodec.encodeCanonical(historicalPin), historical,
+                    operationId, dates, captured.date, ExportEnginePinCodec.encodeCanonical(historicalPin), historical,
                 ) {
                     assertNull(historicalRequest.forFreshScheduledFolderShadow())
                     observer.observe(historicalRequest, checkNotNull(nativePlan))
@@ -347,7 +347,7 @@ class PlannerHermesBoundaryTest {
         // proved begin and capture scopes to test the packaged planner and transport.
         QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(operationId, dates, pinned, true) {
             QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture(
-                operationId, captured.date, pinJson, pinned,
+                operationId, dates, captured.date, pinJson, pinned,
             ) {
                 verifyIncumbent(planner.plan(captured, pinned))
             }

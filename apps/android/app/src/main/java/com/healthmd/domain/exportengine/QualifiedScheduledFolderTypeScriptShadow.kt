@@ -17,12 +17,13 @@ import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.SleepDayAttribution
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 
-/** Debug comparison for fresh singleton UTC steps exports. The scheduled journal and output keep their native pin. */
+/** Debug comparison for fresh one/two-day UTC steps exports. The scheduled journal and output keep their native pin. */
 internal object QualifiedScheduledFolderTypeScriptShadow {
     private val capture = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
     private val formats = linkedMapOf(
@@ -43,32 +44,40 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
         isFirstAttempt: Boolean,
         export: suspend () -> T,
     ): T {
-        val day = dates.singleOrNull() ?: return export()
+        val parent = currentCoroutineContext()
+        if (parent[WorkerScope] != null || parent[CaptureScope] != null) return withoutFreshWorker(export)
+        val ownerDates = dates.toList()
+        if (ownerDates.size !in 1..2 ||
+            (ownerDates.size == 2 && ownerDates[1].toEpochDay() - ownerDates[0].toEpochDay() != 1L)) return export()
         val pin = settings.executionEnginePin
         if (!isQualifiedBuild() || !isFirstAttempt ||
             !operationId.startsWith("profile-folder-") || pin == null ||
             !admitsSettings(settings) || !admitsPin(pin)) return export()
-        return withContext(FreshWorker(operationId, day, pin)) { export() }
+        return withContext(FreshWorker(operationId, ownerDates, pin)) { export() }
     }
 
     // The repository calls this only after the lock-held journal save reports a successful
     // first creation. This marker ends before native journal finalization and destination writes.
     suspend fun <T> withCreatedCapture(
         operationId: String,
+        ownerDates: List<LocalDate>,
         ownerDate: LocalDate,
         persistedPinJson: String,
         settings: ExportSettings,
         plan: suspend () -> T,
     ): T {
-        val owner = currentCoroutineContext()[FreshWorker]
-        if (owner == null || owner.operationId != operationId || ownerDate != owner.date ||
+        if (currentCoroutineContext()[CaptureScope] != null) return withoutCreatedCapture(plan)
+        val owner = currentCoroutineContext()[WorkerScope] as? FreshWorker
+        if (owner == null || owner.operationId != operationId || ownerDates != owner.dates || ownerDate !in owner.dates ||
             owner.pin != settings.executionEnginePin || !admitsSettings(settings) ||
-            persistedPinJson != ExportEnginePinCodec.encodeCanonical(owner.pin)) return plan()
-        return withContext(CreatedCapture(owner.date, owner.pin)) { plan() }
+            persistedPinJson != ExportEnginePinCodec.encodeCanonical(owner.pin)) return withoutCreatedCapture(plan)
+        // A day attempt cannot be retried for comparison after failure/cancellation.
+        if (!owner.claimDay(ownerDate)) return withoutCreatedCapture(plan)
+        return withContext(CreatedCapture(ownerDate, owner.pin)) { plan() }
     }
 
     suspend fun admitsPinnedRequest(request: FrozenDailyAggregateExportRequest): Boolean {
-        val owner = currentCoroutineContext()[CreatedCapture] ?: return false
+        val owner = currentCoroutineContext()[CaptureScope] as? CreatedCapture ?: return false
         val steps = request.data.activity.steps ?: return false
         val day = owner.date
         if (steps <= 0 || request.data != HealthData(day, activity = ActivityData(steps = steps))) return false
@@ -107,6 +116,9 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
         if (!enabled) return null
         return DailyAggregateTypeScriptShadowObserver { request, incumbent ->
             val comparisonRequest = request.forFreshScheduledFolderShadow() ?: return@DailyAggregateTypeScriptShadowObserver
+            val owner = currentCoroutineContext()[CaptureScope] as? CreatedCapture ?: return@DailyAggregateTypeScriptShadowObserver
+            // Keep admitsPinnedRequest pure; repeated/reentrant observe cannot allocate twice.
+            if (!owner.comparisonClaim.compareAndSet(false, true)) return@DailyAggregateTypeScriptShadowObserver
             val planner = candidate(checkNotNull(request.suppliedPin)) ?: return@DailyAggregateTypeScriptShadowObserver
             ComparingTypeScriptDailyShadowObserver(planner, evidence).observe(comparisonRequest, incumbent)
         }
@@ -131,12 +143,40 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
             settings.exportDetailSelection() == ExportDetailSelection() && settings.formatCustomization == FormatCustomization() &&
             settings.metricSelection == MetricSelectionState()
 
-    private class FreshWorker(val operationId: String, val date: LocalDate, val pin: ExportEnginePin) :
-        AbstractCoroutineContextElement(Key) {
-        companion object Key : CoroutineContext.Key<FreshWorker>
+    // Denial elements replace inherited authority only for nested/refused calls. Ordinary
+    // top-level native fallbacks keep their original direct callback/cancellation behavior.
+    private suspend fun <T> withoutFreshWorker(export: suspend () -> T): T {
+        val context = currentCoroutineContext()
+        if (context[WorkerScope] == null && context[CaptureScope] == null) return export()
+        return withContext(DeniedWorker + DeniedCapture) { export() }
     }
 
-    private class CreatedCapture(val date: LocalDate, val pin: ExportEnginePin) : AbstractCoroutineContextElement(Key) {
-        companion object Key : CoroutineContext.Key<CreatedCapture>
+    private suspend fun <T> withoutCreatedCapture(plan: suspend () -> T): T {
+        if (currentCoroutineContext()[CaptureScope] == null) return plan()
+        return withContext(DeniedCapture) { plan() }
+    }
+
+    private sealed class WorkerScope : AbstractCoroutineContextElement(Key) {
+        companion object Key : CoroutineContext.Key<WorkerScope>
+    }
+
+    private object DeniedWorker : WorkerScope()
+
+    private class FreshWorker(val operationId: String, val dates: List<LocalDate>, val pin: ExportEnginePin) : WorkerScope() {
+        private val remainingDates = dates.toMutableSet()
+
+        fun claimDay(date: LocalDate): Boolean = synchronized(remainingDates) {
+            remainingDates.remove(date)
+        }
+    }
+
+    private sealed class CaptureScope : AbstractCoroutineContextElement(Key) {
+        companion object Key : CoroutineContext.Key<CaptureScope>
+    }
+
+    private object DeniedCapture : CaptureScope()
+
+    private class CreatedCapture(val date: LocalDate, val pin: ExportEnginePin) : CaptureScope() {
+        val comparisonClaim = AtomicBoolean(false)
     }
 }
