@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "provenance": {
+    "native_source_checkpoint": "8f5a9cdc9a740d018a826a1b8953682838f064bc",
+    "owner_source_sha256": "c39864beaabf104a03238972cf19622c421ec11fcc5cdd955a3f90a398fdebee",
+    "binary_sha256": "855f060d293bafcdff72651b064b13cc3489f0bc4b80dbf9af9cc64daaf76053",
+    "scope": "actual health-free source-built Rust atomic controls; native metadata and canonical receipt bytes; paths preserved without normalization"
+  },
+  "cases": [
+    {
+      "id": "1-resume",
+      "control_utf8": "{\"artifactSchema\":\"healthmd.generated-files\",\"artifactSchemaMajor\":1,\"committedBytes\":\"5\",\"committedPartitions\":1,\"jobId\":\"01234567-89ab-4cde-8012-3456789ac202\",\"jobRecordVersion\":2,\"productId\":\"generated_files_v1\",\"receipt\":{\"byteCount\":\"475\",\"schema\":\"healthmd.android_direct_file_receipt\",\"sha256\":\"ee64c43ad6d44e963e2e53a01e22c92117a1f8ac0ed1955278f7534755d59750\",\"status\":\"success\",\"version\":1},\"settingsPolicy\":\"saved_device_settings\",\"stage\":\"awaiting_peer_acknowledgement\",\"version\":1,\"writeMode\":\"append\"}\n",
+      "control_bytes": 515,
+      "control_sha256": "da011b02e2a7533ad307d1ef51ca6d242dff7102c4b3d846a4007cc103e4ee1b",
+      "receipt_utf8": "{\"destination_path\":\"/Users/codybontecou/dev/health-md/.pi/rn-migration/C2-generated-final-confirmation-audit/atomic-native-stage/build-reviewed/native-roots/native-generated-4fOWjY/destination\",\"files_written\":1,\"job_id\":\"01234567-89ab-4cde-8012-3456789ac202\",\"message\":\"Android export files were committed to the explicit destination.\",\"platform\":\"android\",\"relative_paths\":[\"daily.md\"],\"schema\":\"healthmd.android_direct_file_receipt\",\"schema_version\":1,\"status\":\"success\"}",
+      "receipt_bytes": 475,
+      "receipt_sha256": "ee64c43ad6d44e963e2e53a01e22c92117a1f8ac0ed1955278f7534755d59750"
+    },
+    {
+      "id": "2-resume",
+      "control_utf8": "{\"artifactSchema\":\"healthmd.generated-files\",\"artifactSchemaMajor\":1,\"committedBytes\":\"5\",\"committedPartitions\":1,\"jobId\":\"01234567-89ab-4cde-8012-3456789ac202\",\"jobRecordVersion\":2,\"productId\":\"generated_files_v1\",\"receipt\":{\"byteCount\":\"475\",\"schema\":\"healthmd.android_direct_file_receipt\",\"sha256\":\"db5b2096c148bc24dc1bd5178e5374c9f5ac726cf26eac543c78451749197b60\",\"status\":\"success\",\"version\":1},\"settingsPolicy\":\"saved_device_settings\",\"stage\":\"awaiting_peer_acknowledgement\",\"version\":1,\"writeMode\":\"append\"}\n",
+      "control_bytes": 515,
+      "control_sha256": "25578f1e328ebf07d10a846cb1bdbff8e65a674836aeb038bd402a20653f15b5",
+      "receipt_utf8": "{\"destination_path\":\"/Users/codybontecou/dev/health-md/.pi/rn-migration/C2-generated-final-confirmation-audit/atomic-native-stage/build-reviewed/native-roots/native-generated-rv5KXd/destination\",\"files_written\":1,\"job_id\":\"01234567-89ab-4cde-8012-3456789ac202\",\"message\":\"Android export files were committed to the explicit destination.\",\"platform\":\"android\",\"relative_paths\":[\"daily.md\"],\"schema\":\"healthmd.android_direct_file_receipt\",\"schema_version\":1,\"status\":\"success\"}",
+      "receipt_bytes": 475,
+      "receipt_sha256": "db5b2096c148bc24dc1bd5178e5374c9f5ac726cf26eac543c78451749197b60"
+    }
+  ]
+}
