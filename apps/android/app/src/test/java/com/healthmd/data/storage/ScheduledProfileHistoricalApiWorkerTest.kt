@@ -108,7 +108,11 @@ class ScheduledProfileHistoricalApiWorkerTest {
         exercise(ShadowCase.COOPERATIVE_CANCEL)
     }
 
-    private enum class ShadowCase { INCUMBENT, CREATED, NON_FIRST, ALREADY_PRESENT, RUST_FAILURE, HOST_FAILURE, COOPERATIVE_CANCEL }
+    @Test fun retainedRegistryScheduledApiReplaysNativeBytesWithoutTypeScript(): Unit = runBlocking {
+        exercise(ShadowCase.RETAINED_REGISTRY)
+    }
+
+    private enum class ShadowCase { INCUMBENT, CREATED, NON_FIRST, ALREADY_PRESENT, RUST_FAILURE, HOST_FAILURE, COOPERATIVE_CANCEL, RETAINED_REGISTRY }
     private class InjectedOpenedHostFailure : IllegalStateException("fixed opened scheduled host failure")
     private class InjectedCompletedRustFailure : IllegalStateException("fixed failure after completed native Rust render")
 
@@ -240,7 +244,18 @@ class ScheduledProfileHistoricalApiWorkerTest {
             coEvery { settingsStore.getSleepDayAttribution() } coAnswers { attributionReads++; liveAttribution }
             coEvery { settingsStore.getExportSettings() } coAnswers { liveSettings }
             val snapshotFactory = ScheduledProfileSnapshotFactory(ExportEnginePinPlanner(), settingsStore)
-            val snapshotJson = snapshotFactory.captureFromCurrent(settings, ExportTarget.API_ENDPOINT)
+            val currentSnapshotJson = snapshotFactory.captureFromCurrent(settings, ExportTarget.API_ENDPOINT)
+            val snapshotJson = if (shadowCase == ShadowCase.RETAINED_REGISTRY) {
+                // Newly persisted retained authority, NOT a fabricated old-install snapshot.
+                val current = AndroidExportSettingsSnapshotCodec.decodeScheduled(currentSnapshotJson)
+                val originalPin = checkNotNull(current.enginePin)
+                val retainedPin = originalPin.copy(
+                    registrySha256 = ExportEnginePin.HISTORICAL_REGISTRY_SHA256,
+                    renderProfileRevision = 1u,
+                )
+                bytes("current-accepted-engine-pin.json", ExportEnginePinCodec.encodeCanonical(originalPin).encodeToByteArray())
+                AndroidExportSettingsSnapshotCodec.encodeCanonical(current.copy(enginePin = retainedPin))
+            } else currentSnapshotJson
             val decodedSnapshot = AndroidExportSettingsSnapshotCodec.decodeScheduled(snapshotJson)
             assertEquals(snapshotJson, AndroidExportSettingsSnapshotCodec.encodeCanonical(decodedSnapshot))
             val pin = checkNotNull(decodedSnapshot.enginePin)
@@ -345,8 +360,24 @@ class ScheduledProfileHistoricalApiWorkerTest {
                 APIExportRequestConfiguration(endpoint, null, emptyList(), "a".repeat(64))
             }
             val core = spyk(HealthMdCoreService())
-            assertEquals(ExportEnginePin.create(ExportEngineMode.shadow, AndroidExportProfile.android_frozen_v4,
-                zone.id, core.checkReadiness(), core.getMetricRegistry(AndroidExportProfile.android_frozen_v4.coreProfile)), pin)
+            if (shadowCase == ShadowCase.RETAINED_REGISTRY) {
+                val retainedRegistry = core.getMetricRegistryAtAuthority(
+                    AndroidExportProfile.android_frozen_v4.coreProfile, pin.registryVersion, pin.registrySha256,
+                )
+                assertEquals(ExportEnginePin.HISTORICAL_REGISTRY_SHA256, retainedRegistry.registrySha256)
+                assertEquals(1u, pin.renderProfileRevision)
+                assertTrue(ExportEnginePinValidator().validate(pin, core.checkReadiness(), retainedRegistry).isCompatible)
+                json("retained-authority.json", buildJsonObject {
+                    put("kind", "newly_persisted_retained_registry_not_old_install")
+                    put("registry_sha256", retainedRegistry.registrySha256)
+                    put("registry_version", pin.registryVersion.toInt())
+                    put("render_profile_revision", pin.renderProfileRevision.toInt())
+                    put("core_source_revision", pin.coreSourceRevision)
+                })
+            } else {
+                assertEquals(ExportEnginePin.create(ExportEngineMode.shadow, AndroidExportProfile.android_frozen_v4,
+                    zone.id, core.checkReadiness(), core.getMetricRegistry(AndroidExportProfile.android_frozen_v4.coreProfile)), pin)
+            }
             every { core.createSemanticSession(any()) } answers {
                 bytes("semantic-configuration.json", firstArg<ByteArray>().copyOf())
                 val actual: HealthMdCoreSemanticSession = callOriginal()
