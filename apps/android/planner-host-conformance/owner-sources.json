@@ -310,6 +310,21 @@
       "path": "apps/android/app/src/main/java/com/healthmd/rawexport/RawExportModels.kt",
       "package": "com.healthmd.rawexport",
       "sha256": "e1426f4775a2511cccea5035fbb1e45428e0484990c4077c58308c121507913a"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/data/export/ScheduledAPIExportStore.kt",
+      "package": "com.healthmd.data.export",
+      "sha256": "f4d0f39a2dc22131d533600ba9e1aa4321c1be2a8f0eec8a9488ca2fbbcc5053"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/AndroidExportSettingsSnapshot.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "b6f5bbd823ae2a3590af161022858d83f5d57c7e709add5195f6d9f6136b8fb3"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/data/receivercoverage/ReceiverCoverageSnapshot.kt",
+      "package": "com.healthmd.data.receivercoverage",
+      "sha256": "cb30ab68c9db5da15e3d2d1da1804ae72cc9e58392dc56f3851d64cb8a80c125"
     }
   ],
   "inline_comparators": {
@@ -348,6 +363,14 @@
     "com/healthmd/domain/exportengine/FrozenAPIExportRequest$special$$inlined$sortedBy$2.class": {
       "class": "com/healthmd/domain/exportengine/FrozenAPIExportRequest",
       "method": "<init>"
+    },
+    "com/healthmd/domain/exportengine/AndroidExportSettingsSnapshotKt$immutableSortedBy$$inlined$sortedBy$1.class": {
+      "class": "com/healthmd/domain/exportengine/AndroidExportSettingsSnapshotKt",
+      "method": "immutableSortedBy"
+    },
+    "com/healthmd/domain/exportengine/AndroidExportSettingsSnapshotCodec$canonicalize$$inlined$sortedBy$1.class": {
+      "class": "com/healthmd/domain/exportengine/AndroidExportSettingsSnapshotCodec",
+      "method": "canonicalize"
     }
   }
 }
