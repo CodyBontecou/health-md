@@ -39,15 +39,23 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
 
     override fun onCreate(): Boolean = true
 
-    fun seed(fourFormats: Boolean = false, secondDay: Boolean = false, isoWeek: Boolean = false) {
+    fun seed(
+        fourFormats: Boolean = false,
+        secondDay: Boolean = false,
+        isoWeek: Boolean = false,
+        march8: Boolean = false,
+    ) {
         check(!seeded)
         require(!secondDay || fourFormats)
         require(!isoWeek || (fourFormats && !secondDay))
+        require(!march8 || (fourFormats && !secondDay && !isoWeek))
         this.isoWeek = isoWeek
+        val day = if (march8) "2026-03-08" else "2026-03-15"
+        if (march8) outputs[TARGET_ID] = Output("$day.json", "application/json", target)
         if (fourFormats) {
-            outputs[MARKDOWN_ID] = Output("2026-03-15.md", "text/markdown", File(directory, "markdown.bin"))
-            outputs[BASES_ID] = Output("2026-03-15-bases.md", "text/markdown", File(directory, "bases.bin"))
-            outputs[CSV_ID] = Output("2026-03-15.csv", "text/csv", File(directory, "csv.bin"))
+            outputs[MARKDOWN_ID] = Output("$day.md", "text/markdown", File(directory, "markdown.bin"))
+            outputs[BASES_ID] = Output("$day-bases.md", "text/markdown", File(directory, "bases.bin"))
+            outputs[CSV_ID] = Output("$day.csv", "text/csv", File(directory, "csv.bin"))
         }
         if (secondDay) {
             outputs["owned-next-markdown"] = Output("2026-03-16.md", "text/markdown", File(directory, "next-markdown.bin"))
@@ -202,6 +210,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
             fourFormats: Boolean = false,
             secondDay: Boolean = false,
             isoWeek: Boolean = false,
+            march8: Boolean = false,
         ): ContentProviderController<ForegroundOwnedDocumentsProvider> =
             Robolectric.buildContentProvider(ForegroundOwnedDocumentsProvider::class.java).create(ProviderInfo().apply {
                 val app = ApplicationProvider.getApplicationContext<Context>()
@@ -213,7 +222,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                 grantUriPermissions = true
                 readPermission = "android.permission.MANAGE_DOCUMENTS"
                 writePermission = "android.permission.MANAGE_DOCUMENTS"
-            }).also { it.get().seed(fourFormats, secondDay, isoWeek) }
+            }).also { it.get().seed(fourFormats, secondDay, isoWeek, march8) }
     }
 }
 

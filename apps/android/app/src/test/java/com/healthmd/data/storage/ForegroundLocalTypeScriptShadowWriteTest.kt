@@ -742,6 +742,32 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         assertTrue(health >= 0 && year > health && week > year)
     }
 
+    @Test fun qualifiedForegroundLosAngelesUsesExactOwnedUntimedStepWrites(): Unit = runBlocking {
+        val root = qualifiedFourFormatRoot()
+        val path = root.resolve("packages/healthmd-typescript/tests/fixtures/android-frozen-nonautc-local-native-capture-v1.json")
+        val bytes = Files.readAllBytes(path)
+        assertEquals(18957, bytes.size)
+        assertEquals("11190b0c18dde231e9b57eb1f2c032c6a906588ec62cdcd3b993650e1b338381", sha256Hex(bytes))
+        val fixture = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject
+        val sample = TypeScriptDailyShadowCapturedCase(fixture.getValue("cases").jsonArray.map { it.jsonObject }
+            .single { it.text("id") == "native-local-timezone-los-angeles" })
+        val context = Json.decodeFromString(AndroidCaptureContext.serializer(), sample.text("capture_context_utf8"))
+        assertEquals("America/Los_Angeles", sample.text("calendar_time_zone"))
+        assertEquals(ZoneId.of("America/Los_Angeles"), context.zoneId)
+        assertEquals(SleepDayAttribution.NIGHT_BEGINS, context.sleepDayAttribution)
+        assertEquals(AndroidExportProfile.android_frozen_v4.publicProfileId, context.exportProfileID)
+        assertEquals(HealthData(LocalDate.of(2026, 3, 8), activity = ActivityData(steps = 1234)), sample.data())
+
+        val core = HealthMdCoreService()
+        val baseline = fourFormatWriterCase(root, core, sample, FourFormatWriterMode.INCUMBENT, captureZone = context.zoneId)
+        assertEquals(baseline, fourFormatWriterCase(root, core, sample, FourFormatWriterMode.FOREGROUND,
+            captureZone = context.zoneId))
+        assertEquals(baseline, fourFormatWriterCase(root, core, sample, FourFormatWriterMode.UNMARKED,
+            captureZone = context.zoneId))
+        assertEquals(baseline, fourFormatWriterCase(root, core, sample, FourFormatWriterMode.REFUSED,
+            captureZone = ZoneId.of("US/Pacific")))
+    }
+
     private fun qualifiedFourFormatRoot(): Path {
         assumeTrue("Explicit synthetic four-format writer characterization only",
             System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_FOUR_FORMAT") == "1")
@@ -778,6 +804,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         following: SecondForegroundDay? = null,
         transportCapture: Path? = null,
         isoWeek: Boolean = false,
+        captureZone: ZoneId = ZoneId.of("UTC"),
     ): List<String> {
         require(emptyFollowingDay == null || following == null)
         val data = sample.data()
@@ -802,7 +829,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             executionSleepCaptureContext = null,
             executionSleepCaptureAuthorityIsFrozen = false,
         )
-        val freshCapture = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val freshCapture = AndroidCaptureContext(captureZone, SleepDayAttribution.NIGHT_BEGINS)
         assertNull(freshCapture.exportProfileID)
         assertEquals(ExportTarget.DEVICE_FOLDER, settings.exportTarget)
         assertEquals(WriteMode.OVERWRITE, settings.writeMode)
@@ -810,7 +837,11 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         assertNull(settings.executionEnginePin)
 
         val controller = ForegroundOwnedDocumentsProvider.create(
-            fourFormats = true, secondDay = following != null, isoWeek = isoWeek)
+            fourFormats = true,
+            secondDay = following != null,
+            isoWeek = isoWeek,
+            march8 = data.date == LocalDate.of(2026, 3, 8),
+        )
         val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
         try {
             val provider = controller.get()
@@ -842,7 +873,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                 captures++
                 assertEquals(dates, arg<List<LocalDate>>(0))
                 assertFalse(arg<Boolean>(2))
-                assertEquals("UTC", arg<ZoneId>(3).id)
+                assertEquals(captureZone, arg<ZoneId>(3))
                 assertFalse(arg<ExportDetailSelection>(6).any)
                 listOfNotNull(data, emptyFollowingDay?.let { HealthData(it) }, following?.data)
             }
@@ -850,7 +881,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             coEvery { preferences.getExportFolderUri() } returns ForegroundOwnedDocumentsProvider.TREE_URI
             val nativeBuilder = TypeScriptDailyShadowTestSupport.nativePlanner()
             val rustBuilder = HealthMdRustDailyAggregatePlanner(coreService = core,
-                zoneIdProvider = { ZoneId.of("UTC") })
+                zoneIdProvider = { captureZone })
             val candidate = NativeTypeScriptDailyShadowPlanner(
                 TypeScriptDailyShadowRegistryProvider { request ->
                     registryCalls++
@@ -980,6 +1011,14 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                     TypeScriptDailyShadowTestSupport.assertPlan(expectedPlans[index], candidatePlans[index])
                     assertTrue((evidence[index] as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
                     val host = hosts[index]
+                    val configurations = host.uploads.filter {
+                        it.first == "semantic_configuration" || it.first == "render_configuration"
+                    }
+                    assertEquals(2, configurations.size)
+                    for ((_, bytes) in configurations) {
+                        val config = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject
+                        assertEquals(captureZone.id, config.text("calendar_time_zone"))
+                    }
                     assertEquals(1, host.closeCalls)
                     assertEquals(0, host.cancelCalls)
                     assertFalse(host.isProcessAlive)

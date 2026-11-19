@@ -4,8 +4,11 @@ import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.SleepData
+import com.healthmd.domain.model.TimestampedSample
 import com.healthmd.domain.model.WriteMode
 import java.time.ZoneId
+import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -130,6 +133,55 @@ class QualifiedForegroundTypeScriptShadowTest {
         QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) { observer.observe(request, incumbent) }
         assertEquals(request.formats.map(request::relativePath),
             observed.single().let { accepted -> accepted.formats.map(accepted::relativePath) })
+        assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+    }
+
+    @Test fun losAngelesAdmitsOnlyOneOwnedUntimedFourFormatDay() = runBlocking {
+        val zone = ZoneId.of("America/Los_Angeles")
+        val capture = requireNotNull(sample.settings().executionSleepCaptureContext)
+            .copy(zoneId = zone, exportProfileID = null)
+        val four = sample.settings().copy(executionSleepCaptureContext = capture)
+        var candidates = 0
+        val observed = mutableListOf<FrozenDailyAggregateExportRequest>()
+        val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+        val observer = requireNotNull(QualifiedForegroundTypeScriptShadow.observer(true, {
+            candidates++
+            DailyAggregateTypeScriptCandidatePlanner { request ->
+                observed += request
+                native.plan(request)
+            }
+        }) { evidence += it })
+        fun frozen(settings: ExportSettings = four, input: HealthData = data) =
+            FrozenDailyAggregateExportRequest.capture(
+                input, settings, AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, sample.ids(),
+            )
+        suspend fun observe(request: FrozenDailyAggregateExportRequest) {
+            observer.observe(request, native.plan(request))
+        }
+        val request = frozen()
+        observe(request)
+        QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date.minusDays(1)) { observe(request) }
+        QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) {
+            observe(frozen(four.copy(executionSleepCaptureContext = capture.copy(zoneId = ZoneId.of("US/Pacific")))))
+            observe(frozen(four.copy(exportFormats = setOf(ExportFormat.JSON))))
+            observe(frozen(four.copy(folderStructure = ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE)))
+            observe(frozen(four.copy(includeMetadata = false)))
+            observe(frozen(four.copy(includeGranularData = true)))
+            observe(frozen(four.copy(executionEnginePin = utcShadowPin().copy(ianaTimeZone = zone.id))))
+            observe(frozen(input = data.copy(sleep = SleepData(totalDuration = 1.hours))))
+            val timed = TimestampedSample(data.date.atStartOfDay(), 1.0)
+            observe(frozen(input = data.copy(activity = data.activity.copy(stepSamples = listOf(timed)))))
+        }
+        assertEquals(0, candidates)
+        assertTrue(observed.isEmpty())
+        assertTrue(evidence.isEmpty())
+
+        QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) { observe(request) }
+        assertEquals(1, candidates)
+        val accepted = observed.single()
+        assertSame(request.data, accepted.data)
+        assertEquals(capture.copy(exportProfileID = AndroidExportProfile.android_frozen_v4.publicProfileId),
+            accepted.captureContext)
         assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
     }
 

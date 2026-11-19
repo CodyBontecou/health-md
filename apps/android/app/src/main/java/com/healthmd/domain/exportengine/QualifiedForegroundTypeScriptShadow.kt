@@ -80,15 +80,20 @@ internal object QualifiedForegroundTypeScriptShadow {
 
     private fun admits(request: FrozenDailyAggregateExportRequest): Boolean {
         val capture = request.captureContext ?: return false
-        return request.mode == ExportEngineMode.shadow &&
-            request.profile == AndroidExportProfile.android_frozen_v4 && request.suppliedPin == null &&
-            capture.zoneId.id == "UTC" && capture.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
-            (capture.exportProfileID == null || capture.exportProfileID == request.profile.publicProfileId) &&
-            !request.includeGranularData && !request.detail.any && !request.detail.sleepSessionList &&
-            !request.detail.analyticalExpansion && request.groupByCategory &&
-            request.customization == FormatCustomization() &&
-            ((admitsArtifacts(request) && (admitsSteps(request) || admitsProviderSleep(request))) ||
-                admitsIsoWeekSteps(request))
+        if (request.mode != ExportEngineMode.shadow || request.profile != AndroidExportProfile.android_frozen_v4 ||
+            request.suppliedPin != null || capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
+            (capture.exportProfileID != null && capture.exportProfileID != request.profile.publicProfileId) ||
+            request.includeGranularData || request.detail.any || request.detail.sleepSessionList ||
+            request.detail.analyticalExpansion || !request.groupByCategory ||
+            request.customization != FormatCustomization()) return false
+        return when (capture.zoneId.id) {
+            "UTC" -> (admitsArtifacts(request) && (admitsSteps(request) || admitsProviderSleep(request))) ||
+                admitsIsoWeekSteps(request)
+            "America/Los_Angeles" -> request.formats == fourFormats && request.includeMetadata &&
+                request.metricSelection == MetricSelectionState() && admitsFourFormatPaths(request, "health") &&
+                admitsSteps(request)
+            else -> false
+        }
     }
 
     private fun admitsSteps(request: FrozenDailyAggregateExportRequest): Boolean {
