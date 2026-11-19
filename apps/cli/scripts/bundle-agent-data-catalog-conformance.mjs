@@ -43,6 +43,7 @@ const corpora = {
  'artifacts-boundaries': ['artifact-boundaries-rust-v1.json', '40bb26e3d463238918c52445584ab378d035877b836729984d056a5686bd926c'],
  'artifacts-metadata': ['artifact-metadata-rust-v1.json', '353842108e1acb39ef4519a62364e3c95e16e9ad19ba8c56fcbab20efe2da87f'],
  'record-read-probe': ['record-read-rust-v1.json', '3ba3e414dc8726ec7e2cbd9bdb45082eda318a1cbec440704c3bd1485e758cd8'],
+ 'record-read-archive': ['record-read-archive-rust-v1.json', 'cb40e46113e01a2f298b86da55acabedd9900f192eada1e2f764dbb8d4b64a6e'],
  'record-read': ['record-read-rust-v1.json', '3ba3e414dc8726ec7e2cbd9bdb45082eda318a1cbec440704c3bd1485e758cd8'],
  'record-read-boundaries': ['record-read-boundaries-rust-v1.json', '906d44e996c30ea0fb5a8201382f314eca43d83fa99589bf38e6e8608d52c788'],
 };
@@ -85,10 +86,12 @@ const artifactRead = operation === 'artifacts-boundaries' || operation === 'arti
 const artifactReads = artifactRead && ['read-full-known', 'known-page-2268'].includes(caseId) ? 1 : 0;
 const artifactAttempts = artifactReads + (artifactProfile && caseId === 'corrupt-default' ? 1 : 0);
 const recordRead = operation.startsWith('record-read');
-const recordDenied = caseId === 'empty' || caseId === 'steps-only-absent-id';
+const recordArchive = operation === 'record-read-archive';
+const recordDenied = caseId === 'empty' || caseId === 'steps-only-absent-id' ||
+ (recordArchive && caseId !== 'archive-record-full');
 const hashExpected = eofActive || pureControlProfile ? 0 : fiveTool ? 7 : sharedReads ? 7 : metadataRpcIds ? 5 : metadataSession || sharedRecords ? 4 : recordReadCursor || recordReadAllPages ? 4 : boundaryCursor ? 3 : cursorControls ? 44 : cursorProfile ? 2 : recordRead && !recordDenied && caseId !== 'steps-only-page-2048' ? 1 : 0;
-const hashBytes = fiveTool ? 1290 : sharedReads ? 1147 : sharedRecords ? 1524 : metadataRpcIds ? 726 : metadataSession ? 580 : artifactReadCursor ? 458 : recordReadCursor || recordReadAllPages ? 460 : hashExpected * (artifactsCursor || artifactsAllPages ? 146 : recordsCursor || recordsAllPages ? 304 : cursorProfile ? 144 : 5);
-const [reads, verifiedBytes] = fiveTool ? [6, 7602] : sharedReads ? [4, 652] : sharedRecords ? [2, 6867] : (recordReadCursor || recordReadAllPages || artifactReadCursor) ? [2, 326] : (recordsCursor || recordsAllPages) ? [3, 7113] : (operation === 'catalog' || cursorProfile) ? [0, 0] : artifactProfile ? [artifactReads, artifactReads * 163] : recordRead ? recordDenied ? [0, 0] : [1, 163] : operation === 'records-edges' ? [1, row.setup.mutation.byte_count] : operation === 'records-expansion' ? expansionReads[caseId] ?? [] : [payloadReads, payloadReads * 163];
+const hashBytes = recordArchive ? hashExpected * 181 : fiveTool ? 1290 : sharedReads ? 1147 : sharedRecords ? 1524 : metadataRpcIds ? 726 : metadataSession ? 580 : artifactReadCursor ? 458 : recordReadCursor || recordReadAllPages ? 460 : hashExpected * (artifactsCursor || artifactsAllPages ? 146 : recordsCursor || recordsAllPages ? 304 : cursorProfile ? 144 : 5);
+const [reads, verifiedBytes] = fiveTool ? [6, 7602] : sharedReads ? [4, 652] : sharedRecords ? [2, 6867] : (recordReadCursor || recordReadAllPages || artifactReadCursor) ? [2, 326] : (recordsCursor || recordsAllPages) ? [3, 7113] : (operation === 'catalog' || cursorProfile) ? [0, 0] : artifactProfile ? [artifactReads, artifactReads * 163] : recordRead ? recordDenied ? [0, 0] : [1, recordArchive ? 6704 : 163] : operation === 'records-edges' ? [1, row.setup.mutation.byte_count] : operation === 'records-expansion' ? expansionReads[caseId] ?? [] : [payloadReads, payloadReads * 163];
 const attempts = fiveTool ? 6 : sharedReads ? 4 : sharedRecords ? 2 : recordReadCursor || recordReadAllPages || artifactReadCursor ? 2 : recordsCursor || recordsAllPages ? 3 : (operation === 'catalog' || cursorProfile) ? 0 : artifactProfile ? artifactAttempts : recordRead ? reads : operation === 'records-expansion' || operation === 'records-edges' ? reads : caseId === 'empty' ? 0 : 1;
 if (reads === undefined) throw Error('Unknown expansion scenario');
 mkdirSync(out, { recursive: false, mode: 0o700 });

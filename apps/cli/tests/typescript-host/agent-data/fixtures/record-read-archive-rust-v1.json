@@ -1,0 +1,42 @@
+{
+  "schema": "healthmd.native_archive_record_read_rust/v1",
+  "binary_sha256": "9bf588c498859413e34b06d19b7c780baad6ceb281bcc9e9b3e6cebb8f3c8bdd",
+  "native_receipt_sha256": "199776abb3dea3295b7de3bd24fd33ab0a93bd23067c0b851b276e8d6f9b8ba3",
+  "frozen_inputs_sha256": "6a54afb0cd47fb393c115db9958539dcbf032a29ff54285ce7ce95296ebc590e",
+  "source_database_sha256": "4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f",
+  "cases": [
+    {
+      "case_id": "archive-record-full",
+      "grant_json_utf8": "{\"bulk_download\":true,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\",\"lossless\"],\"metrics\":{\"type\":\"all_available\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}",
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_record_read\",\"arguments\":{\"record_id\":\"40277dc7a3e82356085f9985dbb8aecbc690ab2162e00ad86e36c0b45f8a93e8\"}}}\n",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"items\\\":[{\\\"byte_count\\\":181,\\\"complete\\\":true,\\\"data\\\":\\\"eyJlbmRfZGF0ZSI6IjIwMjYtMDMtMTVUMTI6MDA6MDFaIiwibWV0cmljX2F0dHJpYnV0aW9uIjp7ImRpcmVjdF9tZXRyaWNfaWRzIjpbImhlYXJ0X3JhdGVfYXZnIl19LCJwYXlsb2FkIjp7InZhbHVlIjo3Mn0sInJlY29yZF9raW5kIjoicXVhbnRpdHkiLCJzdGFydF9kYXRlIjoiMjAyNi0wMy0xNVQxMjowMDowMFoifQ\\\",\\\"encoding\\\":\\\"base64\\\",\\\"media_type\\\":\\\"application/json\\\",\\\"offset\\\":0,\\\"record_id\\\":\\\"40277dc7a3e82356085f9985dbb8aecbc690ab2162e00ad86e36c0b45f8a93e8\\\",\\\"sha256\\\":\\\"5bfab127ff8cebd6ff1d33e5415cbf2d477c286f9fd53785e3167f017eb5b441\\\",\\\"total_byte_count\\\":181,\\\"type\\\":\\\"record_chunk\\\"}],\\\"next_cursor\\\":null,\\\"operation\\\":\\\"record_read\\\",\\\"receipt\\\":{\\\"index_revision\\\":\\\"dd0cc6adb5e11e042c993a703b1f1384e5658794373fa22ca7272a5e23811a0f\\\",\\\"policy_enforced\\\":true,\\\"returned_items\\\":1,\\\"source_kind\\\":\\\"database\\\"},\\\"schema\\\":\\\"healthmd.agent_query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "stdout_sha256": "927b92935752ed6d08f55833b6fb8a39ea17cbf69cbd30790523021c0e195b34",
+      "repeat_stdout_sha256": "927b92935752ed6d08f55833b6fb8a39ea17cbf69cbd30790523021c0e195b34",
+      "is_error": false
+    },
+    {
+      "case_id": "archive-record-denied",
+      "grant_json_utf8": "{\"bulk_download\":false,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\"],\"metrics\":{\"metric_ids\":[\"healthmd.health_data#/activity/steps\"],\"type\":\"explicit\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}",
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_record_read\",\"arguments\":{\"record_id\":\"40277dc7a3e82356085f9985dbb8aecbc690ab2162e00ad86e36c0b45f8a93e8\"}}}\n",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_record_unavailable\\\",\\\"message\\\":\\\"The requested Agent Data record is unavailable to this grant.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "stdout_sha256": "3c250897add5b5a142b27219f44d1fb37ae8b5f73e158dc9ce4c2cf9de79a37a",
+      "repeat_stdout_sha256": "3c250897add5b5a142b27219f44d1fb37ae8b5f73e158dc9ce4c2cf9de79a37a",
+      "is_error": true
+    },
+    {
+      "case_id": "record-absent-full",
+      "grant_json_utf8": "{\"bulk_download\":true,\"dates\":{\"type\":\"all_available\"},\"detail_levels\":[\"common\",\"lossless\"],\"metrics\":{\"type\":\"all_available\"},\"schema\":\"healthmd.agent_data_grant\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"},\"times\":{\"type\":\"all_available\"}}",
+      "requests_ndjson_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_data_record_read\",\"arguments\":{\"record_id\":\"0000000000000000000000000000000000000000000000000000000000000000\"}}}\n",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"error\\\":\\\"healthmd_agent_record_unavailable\\\",\\\"message\\\":\\\"The requested Agent Data record is unavailable to this grant.\\\"}\",\"type\":\"text\"}],\"isError\":true}}\n",
+      "stderr_utf8": "",
+      "exit": 0,
+      "stdout_sha256": "3c250897add5b5a142b27219f44d1fb37ae8b5f73e158dc9ce4c2cf9de79a37a",
+      "repeat_stdout_sha256": "3c250897add5b5a142b27219f44d1fb37ae8b5f73e158dc9ce4c2cf9de79a37a",
+      "is_error": true
+    }
+  ]
+}
