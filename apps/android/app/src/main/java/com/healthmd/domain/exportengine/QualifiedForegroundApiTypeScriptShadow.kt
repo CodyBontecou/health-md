@@ -4,8 +4,10 @@ import android.content.Context
 import com.healthmd.BuildConfig
 import com.healthmd.core.HealthMdCoreService
 import com.healthmd.domain.model.ActivityData
+import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.ExportFailureReason
+import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FailedDateDetail
 import com.healthmd.domain.model.FormatCustomization
@@ -55,30 +57,38 @@ internal object QualifiedForegroundApiTypeScriptShadow {
         }
     }
 
+    private val activityOnly = DataTypeSelection().deselectAll().copy(activity = true)
+
     /** Check the original caller's selection before normalization removes duplicates or reorders dates. */
-    fun admitsRequestedDates(dates: List<LocalDate>): Boolean =
-        dates.size == 1 || (dates.size == 2 && dates[1].toEpochDay() - dates[0].toEpochDay() == 1L)
+    fun admitsRequestedDates(dates: List<LocalDate>, settings: ExportSettings? = null): Boolean {
+        val maximumDays = if (settings?.dataTypes == activityOnly) 3 else 2
+        return dates.size in 1..maximumDays && dates.zipWithNext().all { (first, second) ->
+            second.toEpochDay() - first.toEpochDay() == 1L
+        }
+    }
 
     /** Evaluated before the runner retains the incumbent plan for observation. */
     fun admits(request: FrozenAPIExportRequest): Boolean {
         val settings = request.settings
         val context = request.captureContext ?: return false
         val dates = request.requestedDates
-        if (!admitsRequestedDates(dates)) return false
+        if (!admitsRequestedDates(dates, settings)) return false
         val day = dates.first()
         val records = request.records
         val record = records.firstOrNull() ?: return false
         val hasOnlySteps = isStepsOnly(record, day)
         val isDefaultSelection = settings.metricSelection == MetricSelectionState()
-        val isQualifiedOutcome = if (dates.size == 1) {
-            val isQualifiedBodySummary = record.date == day && isDefaultSelection && admitsFrozenV4BodySummary(record)
-            records.size == 1 && request.failedDateDetails.isEmpty() && (hasOnlySteps || isQualifiedBodySummary)
-        } else {
-            isDefaultSelection && hasOnlySteps && when (records.size) {
+        val isQualifiedOutcome = when (dates.size) {
+            1 -> {
+                val isQualifiedBodySummary = record.date == day && isDefaultSelection && admitsFrozenV4BodySummary(record)
+                records.size == 1 && request.failedDateDetails.isEmpty() && (hasOnlySteps || isQualifiedBodySummary)
+            }
+            2 -> isDefaultSelection && hasOnlySteps && when (records.size) {
                 1 -> request.failedDateDetails.singleOrNull() == FailedDateDetail(dates.last(), ExportFailureReason.NO_HEALTH_DATA)
                 2 -> request.failedDateDetails.isEmpty() && isStepsOnly(records.last(), dates.last())
                 else -> false
             }
+            else -> admitsTypeScriptApiThreeDayInteriorFailure(request)
         }
         return request.mode == ExportEngineMode.shadow && request.profile == AndroidExportProfile.android_frozen_v4 &&
             request.envelopeVersion == 1 && request.suppliedPin == null && !settings.executionEngineAuthorityIsFrozen &&

@@ -285,7 +285,7 @@ class APIEndpointExportRunner private constructor(
         foregroundObserver = foregroundTypeScriptShadowObserver?.takeIf {
             // The planner snapshot only keeps the ordinary metric selection.
             coroutineContext.allowsInteractiveRouteConsent() &&
-                QualifiedForegroundApiTypeScriptShadow.admitsRequestedDates(dates) &&
+                QualifiedForegroundApiTypeScriptShadow.admitsRequestedDates(dates, settings) &&
                 settings.metricSelection.effectiveNativeDetailMetricIds.isEmpty()
         },
     ).withNativeMetricDetails(dates, settings, nativeDetailService, expectedDestinationFingerprint = null)
