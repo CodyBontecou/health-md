@@ -241,6 +241,23 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             markdownOnly = true, markdownMetricSelection = stepsOnly))
     }
 
+    @Test fun foregroundCustomDateKeyUsesExactNativeOwnedOverwritesWithoutObservation(): Unit = runBlocking {
+        val root = qualifiedFourFormatRoot()
+        val sample = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-only" }
+        val output = System.getenv("HEALTHMD_FOREGROUND_CUSTOM_DATE_KEY_TRIAL")?.let { trial ->
+            require(trial.matches(Regex("[a-z0-9][a-z0-9-]{0,31}")))
+            val runs = root.resolve(".pi/rn-migration/M2/android-v4-customization-next/raw-runs")
+            Files.createDirectories(runs)
+            Files.createDirectory(runs.resolve(trial))
+        }
+        val core = HealthMdCoreService()
+        val baseline = fourFormatWriterCase(root, core, sample, FourFormatWriterMode.INCUMBENT)
+        assertEquals(baseline, fourFormatWriterCase(root, core, sample, FourFormatWriterMode.REFUSED,
+            customDateKeyDay = true, nativeDateKeyCapture = output))
+        assertEquals(baseline, fourFormatWriterCase(root, core, sample, FourFormatWriterMode.UNMARKED,
+            customDateKeyDay = true))
+    }
+
     @Test fun qualifiedForegroundMixedBodyKeepsExactOwnedOverwrites(): Unit = runBlocking {
         val root = qualifiedFourFormatRoot()
         val sample = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-body-bmi" }
@@ -899,6 +916,8 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         markdownOnly: Boolean = false,
         nativeMarkdownCapture: Path? = null,
         markdownMetricSelection: MetricSelectionState? = null,
+        customDateKeyDay: Boolean = false,
+        nativeDateKeyCapture: Path? = null,
     ): List<String> {
         require(emptyFollowingDay == null || following == null)
         if (markdownOnly) {
@@ -907,6 +926,11 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         }
         require(nativeMarkdownCapture == null || markdownOnly)
         require(markdownMetricSelection == null || markdownOnly)
+        require(nativeDateKeyCapture == null || customDateKeyDay)
+        if (customDateKeyDay) {
+            require(!markdownOnly && !isoWeek && !workoutCase && !mixedBody &&
+                following == null && emptyFollowingDay == null && transportCapture == null && captureZone.id == "UTC")
+        }
         val artifactsPerDay = if (markdownOnly) 1 else 4
         val data = sample.data()
         val dates = if (following != null) ExportOrchestrator.dateRange(data.date, following.data.date)
@@ -934,13 +958,29 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         val capturedSettings = sample.settings()
         val categories = if (mixedBody) DataTypeSelection().deselectAll().copy(activity = true, body = true)
             else capturedSettings.dataTypes.copy(workouts = workoutCase)
-        val settings = capturedSettings.copy(
+        val defaultSettings = capturedSettings.copy(
             exportFormats = if (markdownOnly) setOf(ExportFormat.MARKDOWN) else capturedSettings.exportFormats,
             metricSelection = markdownMetricSelection ?: capturedSettings.metricSelection,
             dataTypes = categories,
             executionSleepCaptureContext = null,
             executionSleepCaptureAuthorityIsFrozen = false,
         )
+        val settings = if (customDateKeyDay) {
+            val original = defaultSettings.formatCustomization
+            assertEquals(FormatCustomization(), original)
+            assertEquals("date", original.frontmatterConfig.customDateKey)
+            assertTrue(original.frontmatterConfig.includeDate)
+            assertTrue(defaultSettings.includeMetadata)
+            defaultSettings.copy(formatCustomization = original.copy(
+                frontmatterConfig = original.frontmatterConfig.copy(customDateKey = "day"),
+            )).also { changed ->
+                val custom = changed.formatCustomization
+                assertEquals("day", custom.frontmatterConfig.customDateKey)
+                assertEquals(defaultSettings, changed.copy(formatCustomization = custom.copy(
+                    frontmatterConfig = custom.frontmatterConfig.copy(customDateKey = "date"),
+                )))
+            }
+        } else defaultSettings
         val freshCapture = AndroidCaptureContext(captureZone, SleepDayAttribution.NIGHT_BEGINS)
         assertNull(freshCapture.exportProfileID)
         assertEquals(ExportTarget.DEVICE_FOLDER, settings.exportTarget)
@@ -1014,7 +1054,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             val nativeBuilder = TypeScriptDailyShadowTestSupport.nativePlanner()
             val nativeRenderInputs = mutableListOf<ExportRenderInput>()
             val rustEngine = RustExportEngine(core)
-            val recordingRustEngine = if (nativeMarkdownCapture == null) rustEngine else
+            val recordingRustEngine = if (nativeMarkdownCapture == null && nativeDateKeyCapture == null) rustEngine else
                 io.mockk.spyk(rustEngine).also { engine ->
                     every { engine.render(any<ExportRenderInput>(), any(), any()) } answers {
                         nativeRenderInputs += firstArg<ExportRenderInput>()
@@ -1074,6 +1114,40 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             val result = if (mode == FourFormatWriterMode.UNMARKED) orchestrator.exportDates(dates, settings, onProgress)
                 else withInteractiveRouteConsent { orchestrator.exportDates(dates, settings, onProgress) }
 
+            if (nativeDateKeyCapture != null) {
+                val raw = buildJsonObject {
+                    put("capture_utf8", sample.text("capture_utf8"))
+                    put("source_settings_utf8", sample.text("settings_utf8"))
+                    put("default_owner_settings_utf8", Json.encodeToString(ExportSettings.serializer(), defaultSettings))
+                    put("owner_settings_utf8", Json.encodeToString(ExportSettings.serializer(), settings))
+                    put("native_kotlin_plan_utf8", nativePlans.singleOrNull()?.let { oraclePlanJson(it).toString() })
+                    put("native_rust_plan_utf8", rustPlans.singleOrNull()?.let { oraclePlanJson(it).toString() })
+                    nativeRenderInputs.singleOrNull()?.let { input ->
+                        put("render_configuration_utf8", TypeScriptDailyShadowTestSupport.strictUtf8(input.configurationBytes()))
+                        put("semantic_result_utf8", TypeScriptDailyShadowTestSupport.strictUtf8(input.semanticResultBytes()))
+                        put("render_batches_utf8", JsonArray(input.renderBatches().map {
+                            JsonPrimitive(TypeScriptDailyShadowTestSupport.strictUtf8(it))
+                        }))
+                    }
+                    put("selected_document_ids", JsonArray(provider.outputDocumentIds.map(::JsonPrimitive)))
+                    put("output_modes", JsonArray(provider.outputModes.map(::JsonPrimitive)))
+                    put("provider_events", JsonArray(provider.events.map(::JsonPrimitive)))
+                }
+                // Retain both real outputs before parity assertions so a red gate remains reproducible.
+                Files.write(nativeDateKeyCapture.resolve("native-custom-date-key-owner.json"),
+                    raw.toString().encodeToByteArray(), CREATE_NEW)
+                val actualFiles = provider.outputBytesByPath()
+                paths.forEachIndexed { index, path ->
+                    Files.write(nativeDateKeyCapture.resolve("document-$index.bin"), actualFiles.getValue(path), CREATE_NEW)
+                }
+                val input = nativeRenderInputs.single()
+                assertEquals(sample.ids().requestId, input.requestId)
+                assertEquals(sample.ids().sessionId, input.sessionId)
+                val render = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(input.configurationBytes()))
+                    .jsonObject
+                assertEquals("day", render.getValue("frontmatter").jsonObject.text("date_key"))
+            }
+
             assertEquals(emptyFollowingDay == null, result.isFullSuccess)
             assertEquals(emptyFollowingDay != null, result.isPartialSuccess)
             assertEquals(successfulDates.size, result.successCount)
@@ -1101,8 +1175,12 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             assertEquals(expectedPlans.size, nativePlans.size)
             assertEquals(expectedPlans.size, rustPlans.size)
             for (index in expectedPlans.indices) {
-                TypeScriptDailyShadowTestSupport.assertPlan(expectedPlans[index], nativePlans[index], artifactsPerDay)
-                TypeScriptDailyShadowTestSupport.assertPlan(expectedPlans[index], rustPlans[index], artifactsPerDay)
+                val expectedPlan = if (customDateKeyDay) {
+                    assertNativeDateKeyDelta(data.date, items, nativePlans[index])
+                    oraclePlanJson(nativePlans[index])
+                } else expectedPlans[index]
+                TypeScriptDailyShadowTestSupport.assertPlan(expectedPlan, nativePlans[index], artifactsPerDay)
+                TypeScriptDailyShadowTestSupport.assertPlan(expectedPlan, rustPlans[index], artifactsPerDay)
                 assertTrue(ExportArtifactPlanComparator().compare(nativePlans[index], rustPlans[index]).matches)
             }
 
@@ -1117,7 +1195,10 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             }
             assertEquals(orderedOutputIds, provider.outputDocumentIds)
             assertEquals(List(paths.size) { "wt" }, provider.outputModes)
-            for (item in items) {
+            val writtenPlanItems = if (customDateKeyDay) {
+                oraclePlanJson(nativePlans.single()).getValue("items").jsonArray.map { it.jsonObject }
+            } else items
+            for (item in writtenPlanItems) {
                 val actual = afterBytes.getValue(item.text("relative_path"))
                 assertArrayEquals(Base64.getDecoder().decode(item.text("content_base64")), actual)
                 assertEquals(item.text("byte_count").toInt(), actual.size)
@@ -1222,6 +1303,28 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         } finally {
             for (host in hosts) if (host.isProcessAlive) host.close()
             controller.shutdown()
+        }
+    }
+
+    private fun assertNativeDateKeyDelta(date: LocalDate, donor: List<JsonObject>, actual: ExportArtifactPlan) {
+        assertEquals(donor.size, actual.items.size)
+        donor.zip(actual.items).forEach { (expected, item) ->
+            assertEquals(expected.text("relative_path"), item.relativePath)
+            assertEquals(expected.text("media_type"), item.mediaType)
+            assertEquals(expected.text("write_mode"), item.writeMode.name)
+            val original = Base64.getDecoder().decode(expected.text("content_base64"))
+            if (item.mediaType == "text/markdown; charset=utf-8") {
+                val text = TypeScriptDailyShadowTestSupport.strictUtf8(item.content)
+                assertEquals(1, text.lineSequence().count { it == "day: $date" })
+                assertFalse(text.lineSequence().any { it == "date: $date" })
+                val normalized = text.replaceFirst("\nday: $date\n", "\ndate: $date\n")
+                assertArrayEquals(original, normalized.encodeToByteArray())
+                assertNotEquals(expected.text("artifact_id"), item.artifactId)
+            } else {
+                assertArrayEquals(original, item.content)
+                assertEquals(expected.text("artifact_id"), item.artifactId)
+                assertEquals(expected.text("sha256"), item.sha256)
+            }
         }
     }
 
