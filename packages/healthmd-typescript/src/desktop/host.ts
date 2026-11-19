@@ -1,6 +1,7 @@
 import { listDirectDevices, listUnorderedDirectDevices, DirectDevicesFailure } from "../operations/direct-devices.js";
 import type { NativePairedSourcesFailure, NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../operations/direct-devices.types.js";
 import { writeDesktopJson, type DesktopOutput } from "./json.js";
+import { queryDiscovery } from "./query-discovery.js";
 import { runOfflineSchemaCli } from "./schema-host.js";
 
 /** Capabilities are supplied by a qualified native host, never argv/env or a fixture loader. */
@@ -14,6 +15,13 @@ export async function runDesktopCli(
   arguments_: readonly string[], output: DesktopOutput, capabilities: DesktopCapabilities = {},
 ): Promise<0 | 1 | 2> {
   const positional = arguments_.filter(argument => argument !== "--json");
+  // Only the incomplete offline query form is admitted; execution remains native-owned.
+  if (positional[0] === "query" && positional.length <= 2 &&
+      arguments_.filter(argument => argument === "--json").length === 1 &&
+      positional.slice(1).every(argument => !argument.startsWith("-"))) {
+    writeDesktopJson(queryDiscovery(positional[1]), output);
+    return 0;
+  }
   if ((capabilities.pairedSources === undefined && capabilities.unorderedPairedSources === undefined)
       || positional[0] !== "direct" || positional[1] !== "devices"
       || arguments_.filter(argument => argument === "--json").length !== 1) {
