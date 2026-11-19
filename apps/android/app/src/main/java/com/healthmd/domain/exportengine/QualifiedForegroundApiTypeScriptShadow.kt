@@ -66,16 +66,19 @@ internal object QualifiedForegroundApiTypeScriptShadow {
         val dates = request.requestedDates
         if (!admitsRequestedDates(dates)) return false
         val day = dates.first()
-        val record = request.records.singleOrNull() ?: return false
-        val steps = record.activity.steps ?: return false
-        val isStepsOnly = steps >= 0 && record == HealthData(day, activity = ActivityData(steps = steps))
+        val records = request.records
+        val record = records.firstOrNull() ?: return false
+        val hasOnlySteps = isStepsOnly(record, day)
         val isDefaultSelection = settings.metricSelection == MetricSelectionState()
         val isQualifiedOutcome = if (dates.size == 1) {
             val isQualifiedBodySummary = record.date == day && isDefaultSelection && admitsFrozenV4BodySummary(record)
-            request.failedDateDetails.isEmpty() && (isStepsOnly || isQualifiedBodySummary)
+            records.size == 1 && request.failedDateDetails.isEmpty() && (hasOnlySteps || isQualifiedBodySummary)
         } else {
-            isStepsOnly && isDefaultSelection &&
-                request.failedDateDetails.singleOrNull() == FailedDateDetail(dates.last(), ExportFailureReason.NO_HEALTH_DATA)
+            isDefaultSelection && hasOnlySteps && when (records.size) {
+                1 -> request.failedDateDetails.singleOrNull() == FailedDateDetail(dates.last(), ExportFailureReason.NO_HEALTH_DATA)
+                2 -> request.failedDateDetails.isEmpty() && isStepsOnly(records.last(), dates.last())
+                else -> false
+            }
         }
         return request.mode == ExportEngineMode.shadow && request.profile == AndroidExportProfile.android_frozen_v4 &&
             request.envelopeVersion == 1 && request.suppliedPin == null && !settings.executionEngineAuthorityIsFrozen &&
@@ -90,6 +93,11 @@ internal object QualifiedForegroundApiTypeScriptShadow {
             settings.formatCustomization.forFrozenApiV4() == FormatCustomization() &&
             !settings.includeGranularData && settings.exportDetailSelection() == ExportDetailSelection() &&
             settings.metricSelection.isEnabled("steps") && isQualifiedOutcome
+    }
+
+    private fun isStepsOnly(record: HealthData, date: LocalDate): Boolean {
+        val steps = record.activity.steps ?: return false
+        return steps >= 0 && record == HealthData(date, activity = ActivityData(steps = steps))
     }
 
     private fun withCandidateCaptureProfile(request: FrozenAPIExportRequest): FrozenAPIExportRequest {

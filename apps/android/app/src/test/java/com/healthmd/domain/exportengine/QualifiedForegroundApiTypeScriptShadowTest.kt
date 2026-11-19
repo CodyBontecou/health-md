@@ -57,6 +57,9 @@ import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 
+private const val NO_DATA_OWNER_RENDER_SHA256 = "b9143c5d7758df6d7fbe0e300ba9839c393651489e8738b1e067c6a11982d5b4"
+private const val TWO_SUCCESS_OWNER_RENDER_SHA256 = "bc05d3c4efd005de6684692b89205c99b2946629da98089e5fa9da3e0b50f9c5"
+
 class QualifiedForegroundApiTypeScriptShadowTest {
     @Test fun onlyAnExplicitApiShadowDebugBuildConstructsAnObserver() {
         assertTrue(QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild(true, "debug", "shadow"))
@@ -125,15 +128,26 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         Unit
     }
 
+    @Test fun manualApiTwoSuccessfulDaysComparesBeforeBothNativePosts(): Unit = runBlocking {
+        requireOwningGate()
+        upload(Journey.QUALIFIED, statuses = listOf(503, 202), twoSuccessfulDays = true)
+        Unit
+    }
+
+    @Test fun manualApiTwoSuccessfulDaysRetainsNativePostsAfterOpenedHostFault(): Unit = runBlocking {
+        requireOwningGate()
+        upload(Journey.FAIL_AFTER_OPEN, statuses = listOf(503, 202), twoSuccessfulDays = true)
+        Unit
+    }
+
     @Test fun manualApiTwoSuccessfulDaysKeepsExactNativePostsWithoutObservation(): Unit = runBlocking {
         requireOwningGate()
-        upload(Journey.REFUSED_TWO_SUCCESS, statuses = listOf(503, 202))
+        upload(Journey.NO_CONSENT, statuses = listOf(503, 202), twoSuccessfulDays = true)
         Unit
     }
 
     private enum class Journey {
         DISABLED, QUALIFIED, FAIL_AFTER_OPEN, CANCEL_CALLER, GENERIC, NO_CONSENT, DUPLICATE, REFUSED_MIXED_BODY,
-        REFUSED_TWO_SUCCESS,
     }
 
     private class CallerCancellationBoundary {
@@ -161,6 +175,7 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         statuses: List<Int>,
         captureId: String = "steps-only",
         noDataRange: Boolean = false,
+        twoSuccessfulDays: Boolean = false,
     ): OwnerOutcome? {
         val fixture = ApiShadowFixture.cases().single {
             it.captured.id == captureId &&
@@ -172,7 +187,7 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         val range = if (noDataRange) TypeScriptMixedApiFixture.cases().single {
             it.text("case_id") == "steps-only-none-default"
         } else null
-        val twoSuccess = if (journey == Journey.REFUSED_TWO_SUCCESS) TypeScriptTwoSuccessApiFixture.cases().single {
+        val twoSuccess = if (twoSuccessfulDays) TypeScriptTwoSuccessApiFixture.cases().single {
             it.text("case_id") == "steps-only-two-success-default"
         } else null
         val rangePlan = range?.value ?: twoSuccess?.value
@@ -382,7 +397,7 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                     assertEquals(1, host.closeCalls)
                     assertFalse(host.isProcessAlive)
                     assertEquals(0L, host.diagnosticBytes)
-                    assertExactRangeFrames(specimen, host, beforeRenderBatch = true)
+                    assertExactRangeFrames(specimen.value, host, NO_DATA_OWNER_RENDER_SHA256, beforeRenderBatch = true)
                     assertNoTransportSecrets(host, listOf(endpoint, auth, header.name, header.value, gateway, fingerprint))
                     return null
                 }
@@ -435,8 +450,7 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                     assertEquals(dates, native.requestedDates)
                     assertEquals(fixed.records, native.records)
                     assertTrue(native.failedDateDetails.isEmpty())
-                    assertTrue(QualifiedForegroundApiTypeScriptShadow.admitsRequestedDates(dates))
-                    assertFalse(QualifiedForegroundApiTypeScriptShadow.admits(native))
+                    assertTwoSuccessfulDaysQualification(native)
                     assertNull(native.suppliedPin)
                     ApiShadowFixture.assertPlan(expected, rustPlans.single())
                     val archived = twoSuccess.text("rust_native_units_full_plan")
@@ -485,7 +499,10 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                     val candidate = candidateRequests.single()
                     assertEquals(listOf(0), requestsBeforeCandidate)
                     assertEquals(captureContext.copy(exportProfileID = native.profile.publicProfileId), candidate.captureContext)
-                    assertSame(native.records.single(), candidate.records.single())
+                    assertEquals(native.records.size, candidate.records.size)
+                    native.records.zip(candidate.records).forEach { (original, supplied) ->
+                        assertSame(original, supplied)
+                    }
                     assertEquals(native.settings.copy(executionSleepCaptureContext = candidate.captureContext), candidate.settings)
                     assertEquals("", candidate.settings.apiEndpointUrl)
                     assertEquals("", candidate.settings.agentDataGatewayUrl)
@@ -514,7 +531,8 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                         .jsonObject.getValue("api").jsonObject
                     assertEquals(7, api.getValue("max_days_per_batch").jsonPrimitive.int)
                     assertEquals(8_388_608, api.getValue("max_encoded_bytes").jsonPrimitive.int)
-                    if (range != null) assertExactRangeFrames(range, host)
+                    if (range != null) assertExactRangeFrames(range.value, host, NO_DATA_OWNER_RENDER_SHA256)
+                    if (twoSuccess != null) assertExactRangeFrames(twoSuccess.value, host, TWO_SUCCESS_OWNER_RENDER_SHA256)
                     if (isMixedBody) {
                         assertEquals(1508, render.size)
                         assertEquals("fc19d24d863ae8b133560f0518cc95195f74bb423c9c9be7e8b9c166299a4c9f",
@@ -565,7 +583,34 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         rejects(failures = listOf(failure.copy(errorDetails = "synthetic detail")))
         rejects(failures = listOf(failure.copy(reason = ExportFailureReason.ACCESS_DENIED)))
         rejects(records = listOf(record.copy(date = second)), failures = listOf(failure.copy(date = first)))
-        rejects(records = listOf(record, record.copy(date = second)), failures = emptyList())
+        rejects(records = listOf(record, record.copy(date = second, activity = record.activity.copy(steps = -1))),
+            failures = emptyList())
+        rejects(settings = request.settings.copy(metricSelection = request.settings.metricSelection.copy(enabledMetrics = setOf("steps"))))
+        rejects(cap = 2)
+    }
+
+    private fun assertTwoSuccessfulDaysQualification(request: FrozenAPIExportRequest) {
+        val dates = request.requestedDates
+        val records = request.records
+        assertTrue(QualifiedForegroundApiTypeScriptShadow.admitsRequestedDates(dates))
+        assertTrue(QualifiedForegroundApiTypeScriptShadow.admits(request))
+
+        fun rejects(
+            changed: List<HealthData> = records,
+            settings: ExportSettings = request.settings,
+            cap: Int = request.maxDaysPerBatch,
+        ) {
+            val refused = FrozenAPIExportRequest.capture(
+                requestedDates = dates, records = changed, failedDateDetails = emptyList(),
+                settings = settings, mode = request.mode, ids = request.ids,
+                calendarTimeZone = request.calendarTimeZone, exportedAt = request.exportedAt,
+                maxDaysPerBatch = cap, maxEncodedBytes = request.maxEncodedBytes,
+            )
+            assertFalse(QualifiedForegroundApiTypeScriptShadow.admits(refused))
+        }
+        val second = records.last()
+        rejects(changed = listOf(records.first(), second.copy(activity = second.activity.copy(steps = -1))))
+        rejects(changed = listOf(records.first(), second.copy(body = second.body.copy(weight = 81.0))))
         rejects(settings = request.settings.copy(metricSelection = request.settings.metricSelection.copy(enabledMetrics = setOf("steps"))))
         rejects(cap = 2)
     }
@@ -578,34 +623,35 @@ class QualifiedForegroundApiTypeScriptShadowTest {
     }
 
     private fun assertExactRangeFrames(
-        fixture: TypeScriptMixedApiFixture,
+        sample: JsonObject,
         host: TypeScriptDailyShadowProcessHost,
+        ownerRenderSha256: String,
         beforeRenderBatch: Boolean = false,
     ) {
-        val expectedPrefix = listOf("semantic_configuration" to fixture.text("semantic_configuration_utf8")) +
-            fixture.texts("semantic_batches_utf8").map { "semantic_batch" to it } +
-            listOf("render_configuration" to fixture.text("render_configuration_utf8"))
+        fun text(key: String) = sample.getValue(key).jsonPrimitive.content
+        fun texts(key: String) = sample.getValue(key).jsonArray.map { it.jsonPrimitive.content }
+
+        // The archived probe used a two-day cap. Independently pinned owner frames use the shipped cap.
+        val ownerRender = text("render_configuration_utf8").replace(
+            "\"max_days_per_batch\":2,",
+            "\"max_days_per_batch\":${FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_DAYS},",
+        )
+        assertEquals(ownerRenderSha256, sha256Hex(ownerRender.encodeToByteArray()))
+        val expectedPrefix = listOf("semantic_configuration" to text("semantic_configuration_utf8")) +
+            texts("semantic_batches_utf8").map { "semantic_batch" to it } +
+            listOf("render_configuration" to ownerRender)
         val expectedInputs = if (beforeRenderBatch) expectedPrefix else
-            expectedPrefix + fixture.texts("render_batches_utf8").map { "render_batch" to it }
+            expectedPrefix + texts("render_batches_utf8").map { "render_batch" to it }
         assertEquals(expectedInputs.map { it.first }, host.uploads.map { it.first })
         for ((index, actual) in host.uploads.withIndex()) {
-            val (kind, archived) = expectedInputs[index]
-            if (kind != "render_configuration") {
-                assertArrayEquals(archived.encodeToByteArray(), actual.second)
-            } else {
-                // Preserve the independently verified frame from the shipped seven-day owner.
-                assertEquals(1631, actual.second.size)
-                assertEquals("b9143c5d7758df6d7fbe0e300ba9839c393651489e8738b1e067c6a11982d5b4",
-                    sha256Hex(actual.second))
-            }
+            assertArrayEquals(expectedInputs[index].second.encodeToByteArray(), actual.second)
         }
         val semantic = ByteArrayOutputStream()
         host.semanticReads.forEach { (offset, bytes) ->
             assertEquals(semantic.size(), offset)
             semantic.write(bytes)
         }
-        val result = semantic.toByteArray()
-        assertArrayEquals(fixture.text("semantic_result_utf8").encodeToByteArray(), result)
+        assertArrayEquals(text("semantic_result_utf8").encodeToByteArray(), semantic.toByteArray())
     }
 
     private fun assertRetainedMixedRustDifference(

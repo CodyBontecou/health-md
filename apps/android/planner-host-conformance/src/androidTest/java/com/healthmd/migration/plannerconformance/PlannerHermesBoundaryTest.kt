@@ -348,21 +348,41 @@ class PlannerHermesBoundaryTest {
     }
 
     @Test fun qualifiedApiPlannerComparesFreshStepsNoDataManualRangeThroughPackagedHermes() = runBlocking {
-        verifyQualifiedNoDataApiRange()
+        verifyQualifiedApiRange()
     }
 
     @Test fun qualifiedApiRangeCallerCancellationClosesOpenedPackagedHermes() = runBlocking {
-        verifyQualifiedNoDataApiRange(cancelBeforeRenderBatch = true)
+        verifyQualifiedApiRange(cancelBeforeRenderBatch = true)
     }
 
-    private suspend fun verifyQualifiedNoDataApiRange(cancelBeforeRenderBatch: Boolean = false) {
+    @Test fun qualifiedApiPlannerComparesFreshTwoSuccessManualRangeThroughPackagedHermes() = runBlocking {
+        verifyQualifiedApiRange(twoSuccessfulDays = true)
+    }
+
+    private suspend fun verifyQualifiedApiRange(
+        cancelBeforeRenderBatch: Boolean = false,
+        twoSuccessfulDays: Boolean = false,
+    ) {
         val context = isolatedContext()
-        val donor = readCorpus(context, "android-frozen-manual-api-steps-no-data-owner-v1.json", 12000,
-            "2908640144de91679d281e0946c81758249b8d2ff08afd7a88f6d65806ea839f")
-        assertEquals("packages/healthmd-typescript/tests/fixtures/android-frozen-mixed-api-native-capture-v1.json", donor.text("source_path"))
-        assertEquals("683b9c82a49a569c2b260b564faa0b656a6d7f102de1fc3d2e73403daa9df53b", donor.text("source_sha256"))
-        val row = donor.getValue("cases").jsonArray.single().jsonObject
-        assertEquals("steps-only-none-default", row.text("case_id"))
+        val row = if (twoSuccessfulDays) {
+            val donor = readCorpus(context, "android-frozen-manual-api-two-success-owner-v1.json", 15253,
+                "84cb5c9365379c1a43f48f6a76be5b82d32146863ed9b9ad089896fe5f35d86c")
+            assertEquals("packages/healthmd-typescript/tests/fixtures/android-frozen-two-success-api-native-capture-v1.json", donor.text("source_path"))
+            assertEquals("fbdabbfb52d74bcbd37f21851c7b989a65398f1c15a92b4aca54ad2cda8275d6", donor.text("source_sha256"))
+            donor.getValue("cases").jsonArray.single().jsonObject.also {
+                assertEquals("steps-only-two-success-default", it.text("case_id"))
+                assertEquals("synthetic copy(date=first+1), not a second SDK capture", it.text("second_day_provenance"))
+            }
+        } else {
+            val donor = readCorpus(context, "android-frozen-manual-api-steps-no-data-owner-v1.json", 12000,
+                "2908640144de91679d281e0946c81758249b8d2ff08afd7a88f6d65806ea839f")
+            assertEquals("packages/healthmd-typescript/tests/fixtures/android-frozen-mixed-api-native-capture-v1.json",
+                donor.text("source_path"))
+            assertEquals("683b9c82a49a569c2b260b564faa0b656a6d7f102de1fc3d2e73403daa9df53b", donor.text("source_sha256"))
+            donor.getValue("cases").jsonArray.single().jsonObject.also {
+                assertEquals("steps-only-none-default", it.text("case_id"))
+            }
+        }
         assertEquals("steps-only", row.text("source_capture_id"))
         val captureSha = "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92"
         assertEquals(captureSha, row.text("source_capture_sha256"))
@@ -374,13 +394,25 @@ class PlannerHermesBoundaryTest {
         assertEquals(row.text("archived_render_sha256"), sha256(archivedRender.encodeToByteArray()))
         val archivedApi = Json.parseToJsonElement(archivedRender).jsonObject.getValue("api").jsonObject
         assertEquals(2, archivedApi.getValue("max_days_per_batch").jsonPrimitive.int)
-        val archivedFailure = archivedApi.getValue("failed_date_details").jsonArray.single().jsonObject
-        val noDataDate = LocalDate.parse(archivedFailure.text("owner_date"))
-        assertEquals(record.date.plusDays(1), noDataDate)
-        assertEquals("no_health_data", archivedFailure.text("reason"))
-        assertEquals(JsonNull, archivedFailure.getValue("error_details"))
-        val dates = listOf(record.date, noDataDate)
-        val failure = FailedDateDetail(noDataDate, ExportFailureReason.NO_HEALTH_DATA)
+        val secondDate = LocalDate.parse(archivedApi.text("date_range_end"))
+        assertEquals(record.date.plusDays(1), secondDate)
+        val dates = listOf(record.date, secondDate)
+        val archivedFailures = archivedApi.getValue("failed_date_details").jsonArray
+        val outcomes = if (twoSuccessfulDays) {
+            assertTrue(archivedFailures.isEmpty())
+            listOf(record, record.copy(date = secondDate))
+        } else {
+            listOf(record)
+        }
+        val failures = if (twoSuccessfulDays) {
+            emptyList()
+        } else {
+            val archivedFailure = archivedFailures.single().jsonObject
+            assertEquals(secondDate, LocalDate.parse(archivedFailure.text("owner_date")))
+            assertEquals("no_health_data", archivedFailure.text("reason"))
+            assertEquals(JsonNull, archivedFailure.getValue("error_details"))
+            listOf(FailedDateDetail(secondDate, ExportFailureReason.NO_HEALTH_DATA))
+        }
         val capture = AndroidCaptureContext(ZoneId.of(row.text("calendar_time_zone")), SleepDayAttribution.NIGHT_BEGINS)
         val settings = frozenSettings(sample).copy(
             exportTarget = ExportTarget.API_ENDPOINT,
@@ -391,22 +423,32 @@ class PlannerHermesBoundaryTest {
         val expected = row.getValue("native_api_plan").jsonObject
         val policy = ProfileScopedAPIExportEnginePolicyResolver().resolve()
         assertEquals(ExportEngineMode.shadow, policy.mode)
-        fun scopedRequest(failures: List<FailedDateDetail>, maxDays: Int = FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_DAYS) =
-            FrozenAPIExportRequest.capture(
-                requestedDates = dates, records = listOf(record), failedDateDetails = failures,
+        fun scopedRequest(
+            inputs: List<HealthData> = outcomes,
+            failed: List<FailedDateDetail> = failures,
+            maxDays: Int = FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_DAYS,
+        ) = FrozenAPIExportRequest.capture(
+                requestedDates = dates, records = inputs, failedDateDetails = failed,
                 settings = settings, mode = policy.mode,
                 ids = APIExportIds(expected.text("request_id"), expected.text("session_id")),
                 calendarTimeZone = capture.zoneId.id, exportedAt = Instant.parse(row.text("exported_at")),
                 maxDaysPerBatch = maxDays,
             )
-        val request = scopedRequest(listOf(failure))
+        val request = scopedRequest()
         assertEquals(7, request.maxDaysPerBatch)
         assertEquals(8_388_608uL, request.maxEncodedBytes)
         assertTrue(QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild())
         assertTrue(QualifiedForegroundApiTypeScriptShadow.admitsRequestedDates(dates))
         assertTrue(QualifiedForegroundApiTypeScriptShadow.admits(request))
-        assertFalse(QualifiedForegroundApiTypeScriptShadow.admits(scopedRequest(listOf(failure), maxDays = 2)))
-        assertFalse(QualifiedForegroundApiTypeScriptShadow.admits(scopedRequest(listOf(failure.copy(errorDetails = "synthetic detail")))))
+        assertFalse(QualifiedForegroundApiTypeScriptShadow.admits(scopedRequest(maxDays = 2)))
+        if (twoSuccessfulDays) {
+            val second = outcomes.last()
+            val extra = second.copy(body = second.body.copy(weight = 81.0))
+            assertFalse(QualifiedForegroundApiTypeScriptShadow.admits(scopedRequest(inputs = listOf(record, extra))))
+        } else {
+            val detailedFailure = failures.single().copy(errorDetails = "synthetic detail")
+            assertFalse(QualifiedForegroundApiTypeScriptShadow.admits(scopedRequest(failed = listOf(detailedFailure))))
+        }
         assertNull(request.suppliedPin)
         assertEquals("", request.settings.apiEndpointUrl)
         assertEquals("", request.settings.agentDataGatewayUrl)
@@ -418,7 +460,7 @@ class PlannerHermesBoundaryTest {
         assertPlan(expected, native, artifactCount = 1)
         assertPlan(expected, rust, artifactCount = 1)
         assertPlan(row.getValue("rust_native_units_api_plan").jsonObject, rust, artifactCount = 1)
-        assertEquals(972uL, native.totalByteCount)
+        assertEquals(if (twoSuccessfulDays) 1344uL else 972uL, native.totalByteCount)
 
         val reachedRenderBatch = CompletableDeferred<Unit>()
         val release = CountDownLatch(1)
@@ -447,9 +489,10 @@ class PlannerHermesBoundaryTest {
                 )
                 APITypeScriptCandidatePlanner { supplied ->
                     assertEquals(capture.copy(exportProfileID = request.profile.publicProfileId), supplied.captureContext)
-                    assertSame(record, supplied.records.single())
+                    assertEquals(outcomes.size, supplied.records.size)
+                    outcomes.zip(supplied.records).forEach { (original, candidate) -> assertSame(original, candidate) }
                     assertEquals(dates, supplied.requestedDates)
-                    assertEquals(listOf(failure), supplied.failedDateDetails)
+                    assertEquals(failures, supplied.failedDateDetails)
                     assertEquals(request.ids, supplied.ids)
                     assertNull(supplied.suppliedPin)
                     assertEquals("", supplied.settings.apiEndpointUrl)
