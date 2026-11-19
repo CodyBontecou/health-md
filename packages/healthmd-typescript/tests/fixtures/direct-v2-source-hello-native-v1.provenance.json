@@ -1,0 +1,22 @@
+{
+  "kind": "immutable actual Kotlin production SourceHello bytes corroborated by Rust canonicalizer",
+  "expected_envelope_file": "direct-v2-source-hello-native-v1.json",
+  "expected_bytes": 775,
+  "expected_sha256": "038237787341353ee13ca696cc92bf9aa9b436c40d7efb9e5fb347b2340c51ea",
+  "original_inputs": [
+    {
+      "path": ".pi/rn-migration/T11-direct-v2-source-hello-next/raw-runs/native-first/kotlin-source-hello.bin",
+      "sha256": "038237787341353ee13ca696cc92bf9aa9b436c40d7efb9e5fb347b2340c51ea"
+    },
+    {
+      "path": ".pi/rn-migration/T11-direct-v2-source-hello-next/raw-runs/native-second/kotlin-source-hello.bin",
+      "sha256": "038237787341353ee13ca696cc92bf9aa9b436c40d7efb9e5fb347b2340c51ea"
+    },
+    {
+      "path": ".pi/rn-migration/T11-direct-v2-source-hello-next/combined-native/receipt.json",
+      "sha256": "0edfe25cd4b180d99e141b0cf3057033887c200af609321867851bcac268ab24"
+    }
+  ],
+  "native_source_commit": "fc40104de7f78dc93a58b1e51251a4f0d3f73310",
+  "input_derivation": "parse frozen expected payload as typed native data; convert only the two artifact_schema.major and three limits known bounded integer fields to decimal strings at private DTO boundary. Expected raw bytes are never reserialized or duplicated."
+}
