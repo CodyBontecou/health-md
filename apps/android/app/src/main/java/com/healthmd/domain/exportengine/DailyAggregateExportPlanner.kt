@@ -84,6 +84,8 @@ class FrozenDailyAggregateExportRequest private constructor(
     internal val usesVerifiedJournalFilename: Boolean = false,
     /** Native proof of the saved flat defaults and both persisted format selectors. */
     internal val usesDefaultFlatStepFormats: Boolean = false,
+    /** Exact saved Markdown/JSON journal pair settings proof, independent of resolved filename. */
+    internal val usesVerifiedJournalPair: Boolean = false,
 ) {
     val formats: List<ExportFormat> = Collections.unmodifiableList(formats.toList())
     private val storedRelativePaths: Map<ExportFormat, String> =
@@ -128,6 +130,7 @@ class FrozenDailyAggregateExportRequest private constructor(
             usesCanonicalIsoWeekFolder = usesCanonicalIsoWeekFolder,
             usesVerifiedJournalFilename = usesVerifiedJournalFilename,
             usesDefaultFlatStepFormats = usesDefaultFlatStepFormats,
+            usesVerifiedJournalPair = usesVerifiedJournalPair,
         )
 
     companion object {
@@ -158,6 +161,8 @@ class FrozenDailyAggregateExportRequest private constructor(
                 "capture and engine clock authority disagree"
             }
             val customization = settings.formatCustomization.frozenCopy()
+            val qualifiedForeground = profile == AndroidExportProfile.android_frozen_v4 &&
+                mode == ExportEngineMode.shadow && QualifiedForegroundTypeScriptShadow.isQualifiedBuild()
             return FrozenDailyAggregateExportRequest(
                 data = if (profile == AndroidExportProfile.android_sleep_v6) data.immutableWakeDateSource() else data,
                 profile = profile,
@@ -186,9 +191,10 @@ class FrozenDailyAggregateExportRequest private constructor(
                     settings.folderOrganization == FolderOrganization.FLAT && settings.subfolder == "health" &&
                     settings.filenameFormat == ExportSettings.DEFAULT_FILENAME_FORMAT,
                 usesVerifiedJournalFilename = QualifiedForegroundTypeScriptShadow.usesVerifiedJournalFilename(settings),
-                usesDefaultFlatStepFormats = profile == AndroidExportProfile.android_frozen_v4 &&
-                    mode == ExportEngineMode.shadow && QualifiedForegroundTypeScriptShadow.isQualifiedBuild() &&
+                usesDefaultFlatStepFormats = qualifiedForeground &&
                     QualifiedForegroundTypeScriptShadow.usesDefaultFlatStepFormats(settings),
+                usesVerifiedJournalPair = qualifiedForeground &&
+                    QualifiedForegroundTypeScriptShadow.usesVerifiedJournalPair(settings),
             )
         }
     }

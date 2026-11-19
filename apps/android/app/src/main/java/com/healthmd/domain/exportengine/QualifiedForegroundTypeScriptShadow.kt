@@ -137,6 +137,17 @@ internal object QualifiedForegroundTypeScriptShadow {
             defaults
     }
 
+    internal fun usesVerifiedJournalPair(settings: ExportSettings): Boolean {
+        val capture = settings.executionSleepCaptureContext ?: return false
+        if (!settings.executionSleepCaptureAuthorityIsFrozen || capture.zoneId.id != "UTC" ||
+            capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || capture.exportProfileID != null ||
+            settings.selectedExportFormats.toList() != markdownAndJson) return false
+        val expected = ExportSettings(exportFormat = ExportFormat.MARKDOWN, exportFormats = markdownAndJson.toSet(),
+            filenameFormat = "journal-{date}", dataTypes = journalDataTypes)
+        return settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false) ==
+            expected
+    }
+
     suspend fun <T> withOwnerDay(date: LocalDate, freshSingleDay: Boolean = false, block: suspend () -> T): T =
         withContext(ForegroundOwnerDay(date, freshSingleDay)) { block() }
 
@@ -252,10 +263,12 @@ internal object QualifiedForegroundTypeScriptShadow {
             !request.groupByCategory) return false
         // For this newly characterized family every mask, including the previously sampled masks,
         // must agree with the actual native plan before a host starts. Other proven routes keep their gates.
-        if (freshSingleDay && request.usesDefaultFlatStepFormats && capture.zoneId.id == "UTC" &&
-            capture.exportProfileID == null && request.data.date.year in 1..9999 &&
+        if (freshSingleDay && (request.usesDefaultFlatStepFormats || request.usesVerifiedJournalPair) &&
+            capture.zoneId.id == "UTC" && capture.exportProfileID == null && request.data.date.year in 1..9999 &&
             (request.data.activity.steps ?: 0) > 0 && admitsSteps(request)) {
-            return matchesDefaultFlatFormats(request, incumbent)
+            val date = request.data.date
+            val baseName = if (request.usesVerifiedJournalPair) "journal-$date" else date.toString()
+            return matchesFlatFormats(request, incumbent, baseName)
         }
         if (request.includeGranularData || request.detail.any || request.detail.sleepSessionList ||
             request.detail.analyticalExpansion) return admitsVerifiedGroupedDetail(request) ||
@@ -420,18 +433,18 @@ internal object QualifiedForegroundTypeScriptShadow {
         val formats = request.formats
         return formats.size < fourFormats.size && request.includeMetadata &&
             request.metricSelection == MetricSelectionState() && request.captureContext?.exportProfileID == null &&
-            admitsFrozenV4BodySummary(request.data) && matchesDefaultFlatFormats(request, incumbent)
+            admitsFrozenV4BodySummary(request.data) && matchesFlatFormats(request, incumbent)
     }
 
-    private fun matchesDefaultFlatFormats(
+    private fun matchesFlatFormats(
         request: FrozenDailyAggregateExportRequest,
         incumbent: ExportArtifactPlan,
+        baseName: String = request.data.date.toString(),
     ): Boolean {
         val formats = request.formats
         if (formats.isEmpty() || formats != fourFormats.filter(formats::contains) ||
             request.aggregateSubfolder != "health") return false
-        val date = request.data.date.toString()
-        if (request.baseName != date || incumbent.items.size != formats.size ||
+        if (request.baseName != baseName || incumbent.items.size != formats.size ||
             incumbent.profile != request.profile || incumbent.requestId != request.ids.requestId ||
             incumbent.sessionId != request.ids.sessionId) return false
         return formats.indices.all { index ->
@@ -442,7 +455,7 @@ internal object QualifiedForegroundTypeScriptShadow {
             } else {
                 fourFormatSuffixes.getValue(format)
             }
-            val path = "health/$date$suffix"
+            val path = "health/$baseName$suffix"
             val item = incumbent.items[index]
             request.relativePath(format) == path && item.relativePath == path &&
                 item.mediaType == artifactMediaTypes.getValue(format) && item.writeMode == ExportArtifactWriteMode.overwrite

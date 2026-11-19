@@ -122,6 +122,12 @@ class ForegroundStepFormatFamilyTest {
         verifyMatrix(compare = false, variant = SettingsVariant.JOURNAL_FILENAME)
     }
 
+    @Test fun qualifiedSavedJournalMarkdownAndJsonMatchBeforeWriteAcrossDates(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic saved journal pair shadow only",
+            System.getenv("HEALTHMD_COMPARE_JOURNAL_FOREGROUND_PAIR") == "1")
+        verifyMatrix(compare = true, variant = SettingsVariant.JOURNAL_FILENAME)
+    }
+
     private enum class SettingsVariant { DEFAULT, METADATA_DISABLED, JOURNAL_FILENAME }
 
     private enum class Mode(val compared: Boolean = false) {
@@ -172,7 +178,12 @@ class ForegroundStepFormatFamilyTest {
         val preferenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val previousZone = TimeZone.getDefault()
         val failures = mutableListOf<String>()
-        val oracle = if (compare) Path.of(requireNotNull(System.getenv("HEALTHMD_FOREGROUND_STEP_FAMILY_ORACLE"))) else null
+        val oracle = if (compare && variant != SettingsVariant.JOURNAL_FILENAME) {
+            Path.of(requireNotNull(System.getenv("HEALTHMD_FOREGROUND_STEP_FAMILY_ORACLE")))
+        } else null
+        val journalOracle = if (compare && variant == SettingsVariant.JOURNAL_FILENAME) {
+            Path.of(requireNotNull(System.getenv("HEALTHMD_JOURNAL_FOREGROUND_PAIR_ORACLE")))
+        } else null
         val metadataOracle = if (compare && metadataDisabled) {
             Path.of(requireNotNull(System.getenv("HEALTHMD_METADATA_DISABLED_FOREGROUND_ORACLE")))
         } else null
@@ -187,6 +198,10 @@ class ForegroundStepFormatFamilyTest {
             settings.setSleepDayAttribution(SleepDayAttribution.NIGHT_BEGINS)
             val cases = selected.map { it to if (compare) Mode.MARKED else Mode.NATIVE }
             val controls = when {
+                journalOracle != null -> {
+                    val thirdDay = selected.single { it.text("case_id") == "2026-03-16/mask-05" }
+                    listOf(Mode.UNMARKED, Mode.PRELOADED, Mode.PINNED, Mode.LOOKALIKE_PATH).map { thirdDay to it }
+                }
                 metadataOracle != null -> {
                     val thirdDay = selected.single { it.text("case_id") == "2026-03-16/mask-05" }
                     val anchorDay = selected.single { it.text("case_id") == "2026-03-15/mask-05" }
@@ -206,14 +221,17 @@ class ForegroundStepFormatFamilyTest {
                 val date = caseId.substringBefore("/")
                 val label = when {
                     variant != SettingsVariant.DEFAULT && mode in listOf(Mode.NATIVE, Mode.MARKED) -> date
-                    metadataDisabled -> "controls/${mode.name.lowercase()}/$date"
+                    variant != SettingsVariant.DEFAULT -> "controls/${mode.name.lowercase()}/$date"
                     mode == Mode.NATIVE || mode.compared -> caseId
                     else -> "controls/${mode.name.lowercase()}/$caseId"
                 }
                 val directory = Files.createDirectories(output.resolve(label))
                 val caseVariant = if (mode == Mode.METADATA_ENABLED_MARKED) SettingsVariant.DEFAULT else variant
-                val expected = if (caseVariant == SettingsVariant.METADATA_DISABLED) metadataOracle?.resolve(date)
-                    else oracle?.resolve(caseId)
+                val expected = when (caseVariant) {
+                    SettingsVariant.DEFAULT -> oracle?.resolve(caseId)
+                    SettingsVariant.METADATA_DISABLED -> metadataOracle?.resolve(date)
+                    SettingsVariant.JOURNAL_FILENAME -> journalOracle?.resolve(date)
+                }
                 try {
                     characterize(row, directory, settings, context, mode, expected, caseVariant,
                         anchor.takeUnless { caseVariant == SettingsVariant.DEFAULT })
@@ -264,7 +282,8 @@ class ForegroundStepFormatFamilyTest {
                 dataTypes = DataTypeSelection().deselectAll().copy(activity = true))
         }
         val savedSettings = when (mode) {
-            Mode.LOOKALIKE_PATH -> requested.copy(filenameFormat = "{year}-{month}-{day}")
+            Mode.LOOKALIKE_PATH -> requested.copy(filenameFormat =
+                if (journal) "journal-${data.date}" else "{year}-{month}-{day}")
             Mode.ALTERNATE_ORDER -> requested.copy(exportFormat = formats.last(), exportFormats = formats.reversed().toSet())
             else -> requested
         }
@@ -485,7 +504,11 @@ class ForegroundStepFormatFamilyTest {
             assertTrue(result.failedDateDetails.isEmpty())
             val kotlin = nativePlans.single()
             val rust = rustPlans.single()
-            if (journal) assertTrue(request.usesVerifiedJournalFilename)
+            if (journal) {
+                val verifiedSettings = mode != Mode.LOOKALIKE_PATH && mode != Mode.PINNED
+                assertEquals(verifiedSettings, request.usesVerifiedJournalFilename)
+                assertEquals(verifiedSettings, request.usesVerifiedJournalPair)
+            }
             if (anchor != null && data.date == LocalDate.of(2026, 3, 15)) {
                 val selected = planJson(kotlin).getValue("items").jsonArray.map { it.jsonObject }
                 assertEquals(paths.map(anchor::getValue), selected)
@@ -545,7 +568,8 @@ class ForegroundStepFormatFamilyTest {
                     assertEquals(1, host.closeCalls); assertEquals(0, host.cancelCalls)
                     assertFalse(host.isProcessAlive); assertEquals(0L, host.diagnosticBytes)
 
-                    if (row.text("case_id") == "2026-03-16/mask-03") {
+                    if (row.text("case_id") == "2026-03-16/mask-03" ||
+                        (journal && row.text("case_id") == "2026-03-16/mask-05")) {
                         val reordered = ExportArtifactPlan(kotlin.schema, kotlin.artifactPlanVersion, kotlin.requestId,
                             kotlin.sessionId, kotlin.profile, kotlin.items.reversed())
                         QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
