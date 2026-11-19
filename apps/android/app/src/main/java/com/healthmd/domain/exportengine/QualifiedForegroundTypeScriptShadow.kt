@@ -131,7 +131,8 @@ internal object QualifiedForegroundTypeScriptShadow {
             "UTC" -> (admitsArtifacts(request) &&
                 (admitsSteps(request) || admitsProviderBodySummary(request) ||
                     admitsProviderSleep(request) || admitsProviderWorkout(request))) ||
-                admitsIsoWeekSteps(request) || admitsMarkdownOnlySteps(request) || admitsJournalFilename(request)
+                admitsIsoWeekSteps(request) || admitsMarkdownOnlySteps(request) || admitsJournalFilename(request) ||
+                admitsBodySummaryFormatSubset(request)
             "America/Los_Angeles" -> request.formats == fourFormats && request.includeMetadata &&
                 request.metricSelection == MetricSelectionState() && admitsFourFormatPaths(request, "health") &&
                 admitsSteps(request)
@@ -217,6 +218,25 @@ internal object QualifiedForegroundTypeScriptShadow {
         if (request.formats != fourFormats || !request.includeMetadata ||
             request.metricSelection != MetricSelectionState() || request.captureContext?.exportProfileID != null) return false
         return admitsFrozenV4BodySummary(request.data)
+    }
+
+    private fun admitsBodySummaryFormatSubset(request: FrozenDailyAggregateExportRequest): Boolean {
+        val formats = request.formats
+        if (formats.isEmpty() || formats.size >= fourFormats.size || !fourFormats.containsAll(formats) ||
+            !request.includeMetadata || request.metricSelection != MetricSelectionState() ||
+            request.captureContext?.exportProfileID != null || request.aggregateSubfolder != "health" ||
+            !admitsFrozenV4BodySummary(request.data)) return false
+        val date = request.data.date.toString()
+        if (request.baseName != date) return false
+        return formats.all { format ->
+            // The existing writer uses the main Markdown path for Bases when no Markdown was selected.
+            val suffix = if (format == ExportFormat.OBSIDIAN_BASES && ExportFormat.MARKDOWN !in formats) {
+                ".md"
+            } else {
+                fourFormatSuffixes.getValue(format)
+            }
+            request.relativePath(format) == "health/$date$suffix"
+        }
     }
 
     private fun admitsProviderSleep(request: FrozenDailyAggregateExportRequest): Boolean {

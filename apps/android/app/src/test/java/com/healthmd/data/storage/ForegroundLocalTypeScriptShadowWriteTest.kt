@@ -1518,13 +1518,24 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         }
     }
 
-    /** One native-owner characterization family; no TypeScript admission or fixture changes. */
+    /** Native baseline remains fifteen operations with no observer or JS authority. */
     @Test fun characterizeAllFifteenMixedBodyFormatSubsetsThroughNativeForegroundWriter(): Unit = runBlocking {
+        formatSubsetForegroundWriterCases(shadow = false)
+    }
+
+    @Test fun qualifiedMixedBodyFormatSubsetsCompareBeforeWritesAndRefuseUnmarkedBases(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic qualified subset owner only",
+            System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_FORMAT_SUBSETS_SHADOW") == "1")
+        formatSubsetForegroundWriterCases(shadow = true)
+    }
+
+    private suspend fun formatSubsetForegroundWriterCases(shadow: Boolean) {
         assumeTrue("Explicit synthetic foreground format-subset characterization only",
             System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_FORMAT_SUBSETS") == "1")
         val root = qualifiedFourFormatRoot()
-        val output = Path.of(requireNotNull(System.getenv("HEALTHMD_FOREGROUND_FORMAT_SUBSETS_OUTPUT")))
-        require(Files.isDirectory(output))
+        val outputRoot = Path.of(requireNotNull(System.getenv("HEALTHMD_FOREGROUND_FORMAT_SUBSETS_OUTPUT")))
+        require(Files.isDirectory(outputRoot))
+        val output = if (shadow) Files.createDirectory(outputRoot.resolve("shadow-owner")) else outputRoot
         val sample = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-body-bmi" }
         assertEquals("ecef8fe32c4927ad6abf4ad5d140ca4308b1aae0160348bd1b3c5c48fbbb8103",
             sha256Hex(sample.text("capture_utf8").encodeToByteArray()))
@@ -1560,8 +1571,13 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         val failures = mutableListOf<String>()
         var totalCaptures = 0
         var totalWrites = 0
-        for (mask in 1 until (1 shl formats.size)) {
-            val caseOutput = Files.createDirectory(output.resolve("mask-${mask.toString().padStart(2, '0')}"))
+        var totalCandidates = 0
+        var totalHosts = 0
+        val operations = (1 until (1 shl formats.size)).map { it to true } +
+            if (shadow) listOf(2 to false) else emptyList()
+        for ((mask, marked) in operations) {
+            val label = "mask-${mask.toString().padStart(2, '0')}" + if (marked) "" else "-unmarked"
+            val caseOutput = Files.createDirectory(output.resolve(label))
             val selected = formats.filterIndexed { index, _ -> (mask and (1 shl index)) != 0 }
             val selectedWires = wires.filterIndexed { index, _ -> (mask and (1 shl index)) != 0 }
             val frozenCase = subsetCases[mask - 1]
@@ -1578,6 +1594,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             val settings = originalSettings.copy(exportFormats = selected.toSet())
             assertEquals(selected, settings.selectedExportFormats.sortedBy(ExportFormat::ordinal))
             val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true)
+            val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
             try {
                 val provider = controller.get()
                 val beforeIds = provider.outputIdsByPath()
@@ -1587,6 +1604,13 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                 var captures = 0
                 var clockReads = 0
                 var idsRead = 0
+                var candidates = 0
+                var registryReads = 0
+                val candidateRequests = mutableListOf<FrozenDailyAggregateExportRequest>()
+                val candidatePlans = mutableListOf<ExportArtifactPlan>()
+                val checkpoints = mutableListOf<ForegroundWriteCheckpoint>()
+                val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+                val acceptedFrames = mutableListOf<JsonObject>()
                 val nativeRequests = mutableListOf<FrozenDailyAggregateExportRequest>()
                 val nativePlans = mutableListOf<ExportArtifactPlan>()
                 val rustPlans = mutableListOf<ExportArtifactPlan>()
@@ -1629,7 +1653,42 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                 val native = TypeScriptDailyShadowTestSupport.nativePlanner()
                 val rust = HealthMdRustDailyAggregatePlanner(coreService = core, rustEngine = engine,
                     zoneIdProvider = { error("Fresh native clock required; no fallback") })
-                // Native characterization only: no observer factory, candidate or JS host exists.
+                // Native baseline creates no observer. Qualified case uses the real private owner gate.
+                val observer = if (shadow) QualifiedForegroundTypeScriptShadow.observer(enabled = true,
+                    candidate = {
+                        candidates++; totalCandidates++
+                        val candidate = NativeTypeScriptDailyShadowPlanner(
+                            TypeScriptDailyShadowRegistryProvider { request ->
+                                registryReads++
+                                core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
+                            },
+                            TypeScriptDailyShadowHostFactory {
+                                totalHosts++
+                                val real = TypeScriptDailyShadowProcessHost(root).also(hosts::add)
+                                object : TypeScriptDailyShadowHostClient {
+                                    override fun execute(controlJSON: String, chunkBase64: String): String {
+                                        val responseJSON = real.execute(controlJSON, chunkBase64)
+                                        val response = Json.parseToJsonElement(responseJSON).jsonObject
+                                        if (response.getValue("ok").jsonPrimitive.boolean) {
+                                            acceptedFrames += buildJsonObject {
+                                                put("controlJSON", controlJSON); put("chunkBase64", chunkBase64)
+                                                put("responseJSON", responseJSON)
+                                            }
+                                        }
+                                        return responseJSON
+                                    }
+                                    override fun cancel() = real.cancel()
+                                    override fun close() = real.close()
+                                }
+                            },
+                        )
+                        DailyAggregateTypeScriptCandidatePlanner { request ->
+                            checkpoints += ForegroundWriteCheckpoint(provider.outputModes.toList(),
+                                provider.outputDocumentIds.toList(), provider.outputBytesByPath(), provider.sentinelBytes())
+                            candidateRequests += request
+                            candidate.plan(request).also(candidatePlans::add)
+                        }
+                    }, evidence = TypeScriptDailyShadowEvidenceSink { evidence += it }) else null
                 val planner = AndroidDailyAggregateExportPlanner(
                     nativePlanner = DailyAggregateNativePlanBuilder { request ->
                         nativeRequests += request
@@ -1641,21 +1700,30 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                         catch (error: Throwable) { boundaryFailures += error; throw error }
                     },
                     idSource = DailyAggregateExportIdSource { idsRead++; sample.ids() },
-                    typeScriptShadowObserver = null,
+                    typeScriptShadowObserver = observer,
                 )
                 val repository = ExportRepositoryImpl(FileExportManager(ApplicationProvider.getApplicationContext()),
                     MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(), preferences,
                     dailyAggregatePlanner = LocalDailyAggregateExportPlanner { captured, operationSettings ->
                         planner.plan(captured, operationSettings).also { selections += it }
                     })
-                val result = withInteractiveRouteConsent {
-                    ExportOrchestrator(health, repository).exportDates(listOf(data.date), settings)
-                }
+                val orchestrator = ExportOrchestrator(health, repository)
+                val result = if (marked) withInteractiveRouteConsent {
+                    orchestrator.exportDates(listOf(data.date), settings)
+                } else orchestrator.exportDates(listOf(data.date), settings)
                 val afterBytes = provider.outputBytesByPath()
                 totalWrites += provider.outputModes.size
                 val observation = buildJsonObject {
                     put("case_id", "steps-body-bmi-mask-$mask"); put("mask", mask)
                     put("formats", JsonArray(selectedWires.map(::JsonPrimitive)))
+                    put("qualified_shadow", shadow); put("marked", marked)
+                    put("candidate_creations", candidates); put("candidate_registry_reads", registryReads)
+                    put("host_creations", hosts.size)
+                    put("candidate_plan_utf8", candidatePlans.singleOrNull()?.let { oraclePlanJson(it).toString() })
+                    put("accepted_frames", JsonArray(acceptedFrames))
+                    put("candidate_uploads", JsonArray(hosts.flatMap { host -> host.uploads.map { upload -> buildJsonObject {
+                        put("kind", upload.first); put("bytes_utf8", TypeScriptDailyShadowTestSupport.strictUtf8(upload.second))
+                    } } }))
                     put("independent_rust_plan_utf8", frozenCase.text("artifact_plan_utf8"))
                     put("source_capture_utf8", sample.text("capture_utf8"))
                     put("source_settings_utf8", sample.text("settings_utf8"))
@@ -1716,16 +1784,62 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                     assertArrayEquals(sample.text("semantic_result_utf8").encodeToByteArray(), renderInputs.single().semanticResultBytes())
                     val render = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(renderInputs.single().configurationBytes())).jsonObject
                     assertEquals(selectedWires, render.getValue("formats").jsonArray.map { it.jsonPrimitive.content })
+                    if (shadow && marked) {
+                        assertEquals(1, candidates); assertEquals(1, registryReads); assertEquals(1, hosts.size)
+                        assertEquals(1, candidateRequests.size); assertEquals(1, candidatePlans.size)
+                        val candidateRequest = candidateRequests.single()
+                        assertSame(nativeRequests.single().data, candidateRequest.data)
+                        assertEquals(sample.ids(), candidateRequest.ids); assertNull(candidateRequest.suppliedPin)
+                        assertEquals(capture.copy(exportProfileID = "android-frozen-v4"), candidateRequest.captureContext)
+                        assertEquals(selected, candidateRequest.formats)
+                        assertEquals(paths, selected.map(candidateRequest::relativePath))
+                        TypeScriptDailyShadowTestSupport.assertPlan(expected, candidatePlans.single(), selected.size)
+                        assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+                        val checkpoint = checkpoints.single()
+                        assertTrue(checkpoint.outputModes.isEmpty()); assertTrue(checkpoint.outputDocumentIds.isEmpty())
+                        assertEquals(beforeBytes.keys, checkpoint.outputBytes.keys)
+                        for ((path, bytes) in beforeBytes) assertArrayEquals(bytes, checkpoint.outputBytes.getValue(path))
+                        assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, checkpoint.sentinelBytes)
+                        val host = hosts.single()
+                        val input = renderInputs.single()
+                        val expectedUploads = listOf(semanticConfigurations.single()) + semanticBatches +
+                            listOf(input.configurationBytes()) + input.renderBatches()
+                        val expectedKinds = listOf("semantic_configuration") + List(semanticBatches.size) { "semantic_batch" } +
+                            listOf("render_configuration") + List(input.renderBatches().size) { "render_batch" }
+                        assertEquals(expectedKinds, host.uploads.map { it.first })
+                        assertEquals(expectedUploads.size, host.uploads.size)
+                        expectedUploads.zip(host.uploads).forEach { (bytes, upload) -> assertArrayEquals(bytes, upload.second) }
+                        assertTrue(host.semanticReads.isNotEmpty())
+                        val semantic = ByteArrayOutputStream()
+                        for ((offset, bytes) in host.semanticReads) {
+                            assertEquals(semantic.size(), offset); semantic.write(bytes)
+                        }
+                        assertArrayEquals(input.semanticResultBytes(), semantic.toByteArray())
+                        assertTrue(acceptedFrames.isNotEmpty())
+                        val ops = acceptedFrames.map { Json.parseToJsonElement(it.text("controlJSON")).jsonObject.text("op") }
+                        assertEquals("open", ops.first()); assertEquals("disposeSession", ops.last())
+                        assertEquals(1, host.closeCalls); assertEquals(0, host.cancelCalls)
+                        assertFalse(host.isProcessAlive); assertEquals(0L, host.diagnosticBytes)
+                    } else {
+                        assertEquals(0, candidates); assertEquals(0, registryReads); assertTrue(hosts.isEmpty())
+                        assertTrue(candidateRequests.isEmpty()); assertTrue(candidatePlans.isEmpty())
+                        assertTrue(checkpoints.isEmpty()); assertTrue(evidence.isEmpty()); assertTrue(acceptedFrames.isEmpty())
+                    }
                     coVerify(exactly = 1) { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) }
                     coVerify(exactly = 0) { health.fetchHealthData(any()) }
                 } catch (error: Throwable) {
                     Files.write(caseOutput.resolve("verification-failure.txt"), error.stackTraceToString().encodeToByteArray(), CREATE_NEW)
-                    failures += "mask-$mask:" + error.javaClass.name
+                    failures += label + ":" + error.javaClass.name
                 }
-            } finally { controller.shutdown() }
+            } finally {
+                hosts.filter { it.isProcessAlive }.forEach { it.close() }
+                controller.shutdown()
+            }
         }
-        assertEquals(15, totalCaptures)
-        assertEquals(32, totalWrites)
+        assertEquals(if (shadow) 16 else 15, totalCaptures)
+        assertEquals(if (shadow) 33 else 32, totalWrites)
+        assertEquals(if (shadow) 15 else 0, totalCandidates)
+        assertEquals(if (shadow) 15 else 0, totalHosts)
         assertTrue("Actual subset divergences retained without changing expected bytes: $failures", failures.isEmpty())
     }
 
