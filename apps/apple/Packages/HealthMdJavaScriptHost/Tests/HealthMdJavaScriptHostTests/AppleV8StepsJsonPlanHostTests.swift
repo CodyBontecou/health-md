@@ -2,6 +2,7 @@ import CryptoKit
 import Foundation
 import JavaScriptCore
 import Testing
+import HealthMdJavaScriptHost
 
 private enum AppleV8PlanHostFailure: Error, Equatable {
     case invalidBundle
@@ -11,10 +12,16 @@ private enum AppleV8PlanHostFailure: Error, Equatable {
     case pendingPromise
     case invalidResponse
     case invalidHashExchange
+    case corruptHashRejected(exchange: Int)
 }
 
 private func sha256Hex(_ data: Data) -> String {
     SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+}
+
+private enum AppleV8HashCustodyProbe {
+    case corruptDigest(exchange: Int)
+    case interleavedExecution
 }
 
 private struct AppleV8PlanTestHost {
@@ -76,14 +83,14 @@ private struct AppleV8PlanTestHost {
           state.value = value;
           state.status = "fulfilled";
         }
-      }, () => {
-        state.status = "rejected";
+      }, error => {
+        state.status = error?.message === "apple_daily_plan_request_rejected" ? "rejected" : "invalid";
       });
       return state;
     })
     """
 
-    func execute(_ request: String) throws -> Result {
+    func execute(_ request: String, custody: AppleV8HashCustodyProbe? = nil) throws -> Result {
         guard request.utf8.prefix(Self.maximumBytes + 1).count <= Self.maximumBytes else {
             throw AppleV8PlanHostFailure.requestTooLarge
         }
@@ -109,12 +116,27 @@ private struct AppleV8PlanTestHost {
                     throw AppleV8PlanHostFailure.invalidHashExchange
                 }
                 hashedInputs.append(input)
-                host.invokeMethod("finishHash", withArguments: [sha256Hex(input)])
-                guard context.exception == nil else { throw AppleV8PlanHostFailure.invalidHashExchange }
-            case "rejected":
-                guard hashedInputs.isEmpty, try takeHashRequest() == nil else {
+                if custody != nil, try takeHashRequest() != nil {
                     throw AppleV8PlanHostFailure.invalidHashExchange
                 }
+                if case .some(.interleavedExecution) = custody, hashedInputs.count == 1 {
+                    try verifyCompetingRequestRejected(request)
+                }
+                let digest: String
+                if case let .some(.corruptDigest(exchange)) = custody, hashedInputs.count == exchange {
+                    // A plausible 64-hex digest plus LF must be rejected as an entire string.
+                    digest = String(repeating: "a", count: 64) + "\n"
+                } else {
+                    digest = sha256Hex(input)
+                }
+                host.invokeMethod("finishHash", withArguments: [digest])
+                guard context.exception == nil else { throw AppleV8PlanHostFailure.invalidHashExchange }
+            case "rejected":
+                guard try takeHashRequest() == nil else { throw AppleV8PlanHostFailure.invalidHashExchange }
+                if case let .some(.corruptDigest(exchange)) = custody, hashedInputs.count == exchange {
+                    throw AppleV8PlanHostFailure.corruptHashRejected(exchange: exchange)
+                }
+                guard hashedInputs.isEmpty else { throw AppleV8PlanHostFailure.invalidHashExchange }
                 throw AppleV8PlanHostFailure.promiseRejected
             case "tooLarge":
                 throw AppleV8PlanHostFailure.resultTooLarge
@@ -132,6 +154,26 @@ private struct AppleV8PlanTestHost {
                 return Result(plan: Data(text.utf8), hashedInputs: hashedInputs)
             default:
                 throw AppleV8PlanHostFailure.invalidResponse
+            }
+        }
+        throw AppleV8PlanHostFailure.pendingPromise
+    }
+
+    private func verifyCompetingRequestRejected(_ request: String) throws {
+        // Enter while the first Promise holds one offered but unfinished hash.
+        guard let competitor = begin.call(withArguments: [request, Self.maximumBytes]),
+              context.exception == nil else { throw AppleV8PlanHostFailure.invalidResponse }
+        for _ in 0..<8 {
+            let status = competitor.objectForKeyedSubscript("status")?.toString()
+            guard context.exception == nil else { throw AppleV8PlanHostFailure.invalidResponse }
+            switch status {
+            case "pending":
+                context.evaluateScript("void 0")
+            case "rejected":
+                guard try takeHashRequest() == nil else { throw AppleV8PlanHostFailure.invalidHashExchange }
+                return
+            default:
+                throw AppleV8PlanHostFailure.invalidHashExchange
             }
         }
         throw AppleV8PlanHostFailure.pendingPromise
@@ -239,4 +281,83 @@ private struct AppleV8PlanBody: Decodable {
     let unsupported = try oracle.request(folder: "../Health")
     #expect(throws: AppleV8PlanHostFailure.promiseRejected) { try first.execute(unsupported) }
     #expect(try first.execute(request).plan == expected)
+}
+
+private struct AppleV8IncumbentRegistryWitness: Decodable {
+    struct Vector: Decodable {
+        let request_utf8: String
+        let response_length: Int
+        let response_sha256: String
+    }
+
+    let cases: [Vector]
+}
+
+@Test func packagedAppleV8StepsJsonPlanFailsClosedOnHashCustodyFaults() throws {
+    let fixtureURL = try #require(Bundle.module.url(
+        forResource: "apple-v8-steps-json-plan-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+    ))
+    let fixture = try Data(contentsOf: fixtureURL)
+    try #require(sha256Hex(fixture) == "6c95b0e44087e1369f53a87c55673e482af21b68a687e49a57425be97bc72761")
+    let oracle = try JSONDecoder().decode(AppleV8PlanOracle.self, from: fixture)
+    let request = try oracle.request()
+    let expected = Data(oracle.expected_plan_utf8.utf8)
+    try #require(expected.count == 953)
+    try #require(sha256Hex(expected) == "3444cc4f2a3f2ad4c6b7fdd22ee2ad75c8e64d3f7e425fc054aa1e1bd142c491")
+    let expectedPlan = try JSONDecoder().decode(AppleV8PlanBody.self, from: expected)
+    let expectedItem = try #require(expectedPlan.items.first)
+    let expectedBody = try #require(Data(base64Encoded: expectedItem.content_base64))
+    try #require(expectedBody.count == 358)
+    try #require(sha256Hex(expectedBody) == "6e717f14acf8291a9f02a1ed8d458bd95e2dd6d27d1a36f60707c00be4cc468d")
+
+    let registryURL = try #require(Bundle.module.url(
+        forResource: "registry-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+    ))
+    let registryFixture = try Data(contentsOf: registryURL)
+    try #require(sha256Hex(registryFixture) == "9192bf9a36229894d14b479e51af9e6e89b31a37e3b53db5003c91ee0049e217")
+    let registryVectors = try JSONDecoder().decode(AppleV8IncumbentRegistryWitness.self, from: registryFixture)
+    let registryVector = try #require(registryVectors.cases.first)
+    let registry = try HealthMdJavaScriptHost()
+    defer { registry.dispose() }
+    let registryOutput = try registry.evaluateRegistryRequest(registryVector.request_utf8)
+    #expect(registryOutput.utf8.count == registryVector.response_length)
+    #expect(sha256Hex(Data(registryOutput.utf8)) == registryVector.response_sha256)
+    #expect(HealthMdJavaScriptHost.maximumRequestBytes == 1_024)
+    #expect(throws: HealthMdJavaScriptHostError.requestTooLarge) {
+        try registry.evaluateRegistryRequest(String(repeating: "x", count: 1_025))
+    }
+
+    let currentURL = try #require(Bundle.module.url(
+        forResource: "apple-v8-steps-json-plan-host", withExtension: "js", subdirectory: "Fixtures"
+    ))
+    var bundles = [(currentURL, "dff26006b28f2686d4153ab532b0dbcb32847e5d46217d3cc93fee9cee9d7f80")]
+    if let path = ProcessInfo.processInfo.environment["HEALTHMD_APPLE_V8_ARCHIVED_PLAN_TEST_ASSET"] {
+        try #require(path.hasPrefix("/") && path.hasSuffix(
+            "/HealthMdJavaScriptHost_HealthMdJavaScriptHostTests.bundle/Contents/Resources/Fixtures/apple-v8-steps-json-plan-host.js"
+        ))
+        bundles.append((URL(fileURLWithPath: path),
+                        "9e589741828f68dd70bbab1299c700f0ec150670f3d02e6bd58074972dec8743"))
+    }
+    for (url, pin) in bundles {
+        let source = try FileHandle(forReadingFrom: url)
+        defer { try? source.close() }
+        let boundedRead = try source.read(upToCount: 2_097_153)
+        let scriptBytes = try #require(boundedRead)
+        try #require(scriptBytes.count <= 2_097_152)
+        try #require(sha256Hex(scriptBytes) == pin)
+        let script = try #require(String(data: scriptBytes, encoding: .utf8))
+        let host = try AppleV8PlanTestHost(script: script)
+        for exchange in [1, 2] {
+            #expect(throws: AppleV8PlanHostFailure.corruptHashRejected(exchange: exchange)) {
+                try host.execute(request, custody: .corruptDigest(exchange: exchange))
+            }
+            #expect(try host.execute(request).plan == expected)
+        }
+        let overlapped = try host.execute(request, custody: .interleavedExecution)
+        #expect(overlapped.plan == expected)
+        #expect(overlapped.hashedInputs.count == 2)
+        #expect(overlapped.hashedInputs.first == expectedBody)
+    }
+
+    #expect(try registry.evaluateRegistryRequest(registryVector.request_utf8) == registryOutput)
 }
