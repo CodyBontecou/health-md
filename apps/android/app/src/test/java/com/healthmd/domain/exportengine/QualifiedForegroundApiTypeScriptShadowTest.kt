@@ -34,8 +34,14 @@ import java.nio.file.Path
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -113,8 +119,19 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         Unit
     }
 
+    @Test fun manualApiRangeCallerCancellationClosesOpenedHostBeforeAnyPost(): Unit = runBlocking {
+        requireOwningGate()
+        upload(Journey.CANCEL_CALLER, statuses = emptyList(), noDataRange = true)
+        Unit
+    }
+
     private enum class Journey {
-        DISABLED, QUALIFIED, FAIL_AFTER_OPEN, GENERIC, NO_CONSENT, DUPLICATE, REFUSED_MIXED_BODY,
+        DISABLED, QUALIFIED, FAIL_AFTER_OPEN, CANCEL_CALLER, GENERIC, NO_CONSENT, DUPLICATE, REFUSED_MIXED_BODY,
+    }
+
+    private class CallerCancellationBoundary {
+        val beforeRenderBatch = CompletableDeferred<Unit>()
+        val release = CountDownLatch(1)
     }
 
     private data class OwnerOutcome(
@@ -137,13 +154,14 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         statuses: List<Int>,
         captureId: String = "steps-only",
         noDataRange: Boolean = false,
-    ): OwnerOutcome {
+    ): OwnerOutcome? {
         val fixture = ApiShadowFixture.cases().single {
             it.captured.id == captureId &&
                 it.text("max_encoded_bytes") == FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_BYTES.toString()
         }
         val isMixedBody = captureId == "steps-body-bmi"
         val observes = journey == Journey.QUALIFIED || journey == Journey.FAIL_AFTER_OPEN
+        val cancellation = if (journey == Journey.CANCEL_CALLER) CallerCancellationBoundary() else null
         val range = if (noDataRange) TypeScriptMixedApiFixture.cases().single {
             it.text("case_id") == "steps-only-none-default"
         } else null
@@ -240,13 +258,21 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                             },
                             TypeScriptDailyShadowHostFactory {
                                 val host = TypeScriptDailyShadowProcessHost().also(hosts::add)
-                                if (journey != Journey.FAIL_AFTER_OPEN) {
+                                if (journey != Journey.FAIL_AFTER_OPEN && cancellation == null) {
                                     host
                                 } else {
                                     object : TypeScriptDailyShadowHostClient by host {
                                         override fun execute(controlJSON: String, chunkBase64: String): String {
-                                            val op = Json.parseToJsonElement(controlJSON).jsonObject.getValue("op").jsonPrimitive.content
-                                            if (op == "beginInput") error("Synthetic opened API host is unavailable")
+                                            val control = Json.parseToJsonElement(controlJSON).jsonObject
+                                            val op = control.getValue("op").jsonPrimitive.content
+                                            if (op == "beginInput") {
+                                                if (journey == Journey.FAIL_AFTER_OPEN) error("Synthetic opened API host is unavailable")
+                                                if (cancellation != null && control.getValue("kind").jsonPrimitive.content == "render_batch") {
+                                                    cancellation.beforeRenderBatch.complete(Unit)
+                                                    check(cancellation.release.await(45, TimeUnit.SECONDS))
+                                                    error("Caller cancellation did not interrupt the opened API host exchange")
+                                                }
+                                            }
                                             return host.execute(controlJSON, chunkBase64)
                                         }
                                     }
@@ -289,6 +315,62 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                 )
                 val progress = mutableListOf<Triple<Int, Int, String>>()
                 val onProgress: (Int, Int, String) -> Unit = { index, total, date -> progress += Triple(index, total, date) }
+                if (cancellation != null) {
+                    coroutineScope {
+                        val caller = launch {
+                            withInteractiveRouteConsent { runner.exportForegroundDates(dates, settings, onProgress) }
+                            error("Cancelled foreground API call unexpectedly returned")
+                        }
+                        try {
+                            withTimeout(30_000) { cancellation.beforeRenderBatch.await() }
+                            assertTrue(hosts.single().isProcessAlive)
+                            assertEquals(0, server.requestCount)
+                            withTimeout(10_000) { caller.cancelAndJoin() }
+                            assertTrue(caller.isCancelled)
+                        } finally {
+                            caller.cancel()
+                            cancellation.release.countDown()
+                        }
+                    }
+
+                    assertEquals(0, server.requestCount)
+                    assertEquals(listOf("credentials", "context") + dates.map { "capture:$it" } +
+                        listOf("kotlin", "rust", "candidate"), events.toList())
+                    assertEquals(dates.mapIndexed { index, date -> Triple(index + 1, dates.size, date.toString()) }, progress)
+                    coVerify(exactly = 1) { credentials.requestConfiguration(endpoint) }
+                    assertEquals(1, candidateCreations)
+                    assertEquals(listOf(0), requestsBeforeCandidate)
+                    assertTrue(candidatePlans.isEmpty())
+                    assertTrue(evidence.isEmpty())
+
+                    val specimen = requireNotNull(range)
+                    val expected = specimen.value.getValue("native_api_plan").jsonObject
+                    val native = nativeRequests.single()
+                    assertSame(native, rustRequests.single())
+                    assertNoDataRangeQualification(native)
+                    assertEquals(7, native.maxDaysPerBatch)
+                    assertEquals(8_388_608uL, native.maxEncodedBytes)
+                    ApiShadowFixture.assertPlan(expected, nativePlans.single())
+                    ApiShadowFixture.assertPlan(expected, rustPlans.single())
+                    assertTrue((rustDiagnostics.single() as ShadowComparisonDiagnostic).comparison.matches)
+
+                    val candidate = candidateRequests.single()
+                    assertEquals(native.ids, candidate.ids)
+                    assertEquals(native.requestedDates, candidate.requestedDates)
+                    assertEquals(native.failedDateDetails, candidate.failedDateDetails)
+                    assertEquals(captureContext.copy(exportProfileID = native.profile.publicProfileId), candidate.captureContext)
+                    assertNull(candidate.suppliedPin)
+                    assertEquals("", candidate.settings.apiEndpointUrl)
+                    assertEquals("", candidate.settings.agentDataGatewayUrl)
+                    val host = hosts.single()
+                    assertEquals(1, host.cancelCalls)
+                    assertEquals(1, host.closeCalls)
+                    assertFalse(host.isProcessAlive)
+                    assertEquals(0L, host.diagnosticBytes)
+                    assertExactRangeFrames(specimen, host, beforeRenderBatch = true)
+                    assertNoTransportSecrets(host, listOf(endpoint, auth, header.name, header.value, gateway, fingerprint))
+                    return null
+                }
                 val result = when (journey) {
                     Journey.GENERIC -> withInteractiveRouteConsent { runner.exportDates(listOf(day), settings, onProgress) }
                     Journey.NO_CONSENT, Journey.REFUSED_MIXED_BODY ->
@@ -393,10 +475,7 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                     assertEquals(0, host.cancelCalls)
                     ApiShadowFixture.assertPlan(expected, candidatePlans.single())
                     assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
-                    val transportInputs = host.uploads.map { TypeScriptDailyShadowTestSupport.strictUtf8(it.second) }
-                    for (sentinel in listOf(endpoint, auth, header.name, header.value, gateway, fingerprint)) {
-                        assertFalse(transportInputs.any { it.contains(sentinel) })
-                    }
+                    assertNoTransportSecrets(host, listOf(endpoint, auth, header.name, header.value, gateway, fingerprint))
                     val render = host.uploads.single { it.first == "render_configuration" }.second
                     val api = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(render))
                         .jsonObject.getValue("api").jsonObject
@@ -458,11 +537,23 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         rejects(cap = 2)
     }
 
-    private fun assertExactRangeFrames(fixture: TypeScriptMixedApiFixture, host: TypeScriptDailyShadowProcessHost) {
-        val expectedInputs = listOf("semantic_configuration" to fixture.text("semantic_configuration_utf8")) +
+    private fun assertNoTransportSecrets(host: TypeScriptDailyShadowProcessHost, sentinels: List<String>) {
+        val transportInputs = host.uploads.map { TypeScriptDailyShadowTestSupport.strictUtf8(it.second) }
+        for (sentinel in sentinels) {
+            assertFalse(transportInputs.any { it.contains(sentinel) })
+        }
+    }
+
+    private fun assertExactRangeFrames(
+        fixture: TypeScriptMixedApiFixture,
+        host: TypeScriptDailyShadowProcessHost,
+        beforeRenderBatch: Boolean = false,
+    ) {
+        val expectedPrefix = listOf("semantic_configuration" to fixture.text("semantic_configuration_utf8")) +
             fixture.texts("semantic_batches_utf8").map { "semantic_batch" to it } +
-            listOf("render_configuration" to fixture.text("render_configuration_utf8")) +
-            fixture.texts("render_batches_utf8").map { "render_batch" to it }
+            listOf("render_configuration" to fixture.text("render_configuration_utf8"))
+        val expectedInputs = if (beforeRenderBatch) expectedPrefix else
+            expectedPrefix + fixture.texts("render_batches_utf8").map { "render_batch" to it }
         assertEquals(expectedInputs.map { it.first }, host.uploads.map { it.first })
         for ((index, actual) in host.uploads.withIndex()) {
             val (kind, archived) = expectedInputs[index]
