@@ -88,6 +88,23 @@ class PlannerHermesBoundaryTest {
         verifyQualifiedCapture(context, findCase(original, "steps-only"), jsonOnly = false, freshCapture = true)
     }
 
+    @Test fun qualifiedBuildObservesFreshLosAngelesUntimedOwnerDay() = runBlocking {
+        val context = isolatedContext()
+        val corpus = readCorpus(context, "android-frozen-nonautc-local-native-capture-v1.json", 18957,
+            "11190b0c18dde231e9b57eb1f2c032c6a906588ec62cdcd3b993650e1b338381")
+        val sample = findCase(corpus, "native-local-timezone-los-angeles")
+        val nativeContext = Json.decodeFromString(AndroidCaptureContext.serializer(), sample.text("capture_context_utf8"))
+        assertEquals("America/Los_Angeles", sample.text("calendar_time_zone"))
+        assertEquals(ZoneId.of("America/Los_Angeles"), nativeContext.zoneId)
+        assertEquals(SleepDayAttribution.NIGHT_BEGINS, nativeContext.sleepDayAttribution)
+        assertEquals(AndroidExportProfile.android_frozen_v4.publicProfileId, nativeContext.exportProfileID)
+        val date = java.time.LocalDate.of(2026, 3, 8)
+        assertEquals(HealthData(date, activity = com.healthmd.domain.model.ActivityData(steps = 1234)),
+            Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8")))
+        verifyQualifiedCapture(context, sample, jsonOnly = false, freshCapture = true,
+            captureZone = nativeContext.zoneId, verifyTransport = true)
+    }
+
     @Test fun qualifiedApiPlannerComparesFreshManualArtifactThroughPackagedHermes() = runBlocking {
         val context = isolatedContext()
         val captures = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
@@ -136,11 +153,17 @@ class PlannerHermesBoundaryTest {
         assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
     }
 
-    private suspend fun verifyQualifiedCapture(context: Context, sample: JsonObject, jsonOnly: Boolean,
-        freshCapture: Boolean = false) {
+    private suspend fun verifyQualifiedCapture(
+        context: Context,
+        sample: JsonObject,
+        jsonOnly: Boolean,
+        freshCapture: Boolean = false,
+        captureZone: ZoneId = ZoneId.of("UTC"),
+        verifyTransport: Boolean = false,
+    ) {
         val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
         val capturedSettings = frozenSettings(sample)
-        val expectedCapture = if (freshCapture) AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val expectedCapture = if (freshCapture) AndroidCaptureContext(captureZone, SleepDayAttribution.NIGHT_BEGINS)
             else requireNotNull(capturedSettings.executionSleepCaptureContext)
         val settings = capturedSettings.copy(
             exportFormats = if (jsonOnly) setOf(ExportFormat.JSON) else capturedSettings.exportFormats,
@@ -163,7 +186,33 @@ class PlannerHermesBoundaryTest {
         val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
         assertTrue("The existing profile build switch must select debug shadow",
             QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
-        val observer = checkNotNull(QualifiedForegroundTypeScriptShadow.productionObserver(context) { evidence.add(it) })
+        val candidateRequests = mutableListOf<FrozenDailyAggregateExportRequest>()
+        val candidatePlans = mutableListOf<ExportArtifactPlan>()
+        val transports = mutableListOf<ObservedHermesTransport>()
+        val observer = if (verifyTransport) {
+            val core = HealthMdCoreService()
+            val factory = nativeTypeScriptDailyShadowHostFactory(context)
+            checkNotNull(QualifiedForegroundTypeScriptShadow.observer(
+                enabled = QualifiedForegroundTypeScriptShadow.isQualifiedBuild(),
+                candidate = {
+                    val candidate = NativeTypeScriptDailyShadowPlanner(
+                        TypeScriptDailyShadowRegistryProvider {
+                            core.getMetricRegistry(it.profile.coreProfile, it.profile.contractVersions.registry)
+                        },
+                        TypeScriptDailyShadowHostFactory {
+                            ObservedHermesTransport(factory.create()).also(transports::add)
+                        },
+                    )
+                    DailyAggregateTypeScriptCandidatePlanner { request ->
+                        candidateRequests += request
+                        candidate.plan(request).also { candidatePlans += it }
+                    }
+                },
+                evidence = TypeScriptDailyShadowEvidenceSink { evidence += it },
+            ))
+        } else {
+            checkNotNull(QualifiedForegroundTypeScriptShadow.productionObserver(context) { evidence += it })
+        }
         val native = ProductionDailyAggregateNativePlanBuilder(
             MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter())
         val retained = HealthMdRustDailyAggregatePlanner()
@@ -187,6 +236,8 @@ class PlannerHermesBoundaryTest {
         )
         val withoutScope = planner.plan(data, settings) as LocalDailyAggregatePlanningResult.Planned
         assertTrue(evidence.isEmpty())
+        assertTrue(transports.isEmpty())
+        assertTrue(candidateRequests.isEmpty())
         assertSame(nativePlan, withoutScope.plan)
         verifyPlan(withoutScope.plan)
         verifyPlan(checkNotNull(rustPlan))
@@ -199,6 +250,82 @@ class PlannerHermesBoundaryTest {
         assertEquals(listOf(expectedCapture, expectedCapture), nativeCaptures)
         assertEquals(listOf(expectedCapture, expectedCapture), rustCaptures)
         assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+        if (verifyTransport) {
+            assertEquals(ExportEngineMode.shadow, insideScope.mode)
+            val candidate = candidateRequests.single()
+            assertSame(data, candidate.data)
+            assertEquals(expectedCapture.copy(exportProfileID = AndroidExportProfile.android_frozen_v4.publicProfileId),
+                candidate.captureContext)
+            verifyPlan(candidatePlans.single())
+            transports.single().assertExact(sample)
+        }
+    }
+
+    private class ObservedHermesTransport(
+        private val host: TypeScriptDailyShadowHostClient,
+    ) : TypeScriptDailyShadowHostClient by host {
+        private var kind: String? = null
+        private val buffer = ByteArrayOutputStream()
+        private val uploads = mutableListOf<Pair<String, ByteArray>>()
+        private val semantic = ByteArrayOutputStream()
+        private var closes = 0
+        private var cancels = 0
+        private var disposals = 0
+
+        override fun execute(controlJSON: String, chunkBase64: String): String {
+            val response = host.execute(controlJSON, chunkBase64)
+            val envelope = Json.parseToJsonElement(response).jsonObject
+            if (envelope.getValue("ok").jsonPrimitive.boolean) {
+                val control = Json.parseToJsonElement(controlJSON).jsonObject
+                when (control.getValue("op").jsonPrimitive.content) {
+                    "beginInput" -> {
+                        assertNull(kind)
+                        kind = control.getValue("kind").jsonPrimitive.content
+                        buffer.reset()
+                    }
+                    "appendInput" -> buffer.write(Base64.getDecoder().decode(chunkBase64))
+                    "commitInput" -> {
+                        uploads += checkNotNull(kind) to buffer.toByteArray()
+                        kind = null
+                    }
+                    "readSemanticResult" -> {
+                        val result = envelope.getValue("result").jsonObject
+                        assertEquals(semantic.size(), result.getValue("offsetDecimal").jsonPrimitive.content.toInt())
+                        semantic.write(Base64.getDecoder().decode(result.getValue("chunkBase64").jsonPrimitive.content))
+                    }
+                    "disposeSession" -> disposals++
+                }
+            }
+            return response
+        }
+
+        override fun close() {
+            closes++
+            host.close()
+        }
+
+        override fun cancel() {
+            cancels++
+            host.cancel()
+        }
+
+        fun assertExact(sample: JsonObject) {
+            val expected = listOf("semantic_configuration" to sample.getValue("semantic_configuration_utf8").jsonPrimitive.content) +
+                sample.getValue("semantic_batches_utf8").jsonArray.map { "semantic_batch" to it.jsonPrimitive.content } +
+                listOf("render_configuration" to sample.getValue("render_configuration_utf8").jsonPrimitive.content) +
+                sample.getValue("render_batches_utf8").jsonArray.map { "render_batch" to it.jsonPrimitive.content }
+            assertEquals(expected.map { it.first }, uploads.map { it.first })
+            for ((index, frame) in expected.withIndex()) {
+                assertArrayEquals("Exact Kotlin adapter input at position $index",
+                    frame.second.encodeToByteArray(), uploads[index].second)
+            }
+            assertArrayEquals(sample.getValue("semantic_result_utf8").jsonPrimitive.content.encodeToByteArray(),
+                semantic.toByteArray())
+            assertNull(kind)
+            assertEquals(1, disposals)
+            assertEquals(1, closes)
+            assertEquals(0, cancels)
+        }
     }
 
     private fun isolatedContext(): Context {
