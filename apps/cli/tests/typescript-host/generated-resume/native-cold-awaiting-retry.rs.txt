@@ -1,0 +1,204 @@
+// Included only after the pinned existing generated owner helpers in a copied test graph.
+const COLD_JOB: u128 = 0x01234567_89ab_4cde_8012_3456789ac202;
+const COLD_ARTIFACT: u128 = 0x01234567_89ab_4cde_8012_3456789ac204;
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ColdFile {
+    name: String,
+    dev: u64,
+    ino: u64,
+    bytes: u64,
+    mode: u32,
+    mtime_ns: u64,
+    sha256: String,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ColdRoot {
+    native_cwd: String,
+    parent: String,
+    basename: String,
+    dev: u64,
+    ino: u64,
+    evidence: String,
+    files: Vec<ColdFile>,
+}
+
+fn cold_proof(evidence: &Dir, value: serde_json::Value) {
+    publish(
+        evidence,
+        &format!("proof-{}.json", std::process::id()),
+        &serde_json::to_vec(&value).unwrap(),
+    );
+}
+
+fn cold_refused(evidence: &Dir, outcome: &str) {
+    cold_proof(evidence, json!({
+        "pid": std::process::id(), "outcome": outcome,
+        "native_continuations": 0, "credential_seeded": false,
+        "resume_connections": 0, "confirmations": 0, "transfer_frames": 0,
+    }));
+}
+
+fn cold_files_match(root: &Dir, files: &[ColdFile]) -> bool {
+    files.iter().all(|file| {
+        let mut held = open_sealed_regular(root, &file.name);
+        let info = held.metadata().unwrap();
+        let modified = info.modified().unwrap().into_std()
+            .duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        (info.dev(), info.ino(), info.len(), info.mode() & 0o777) ==
+            (file.dev, file.ino, file.bytes, file.mode)
+            && modified == u128::from(file.mtime_ns)
+            && sha256_hex(&read_held(&mut held, 1_048_576)) == file.sha256
+    })
+}
+
+pub async fn run() {
+    let cwd = std::env::current_dir().unwrap();
+    let pins: Vec<ColdRoot> =
+        serde_json::from_str(include_str!("synthetic_generated_cold_roots.json")).unwrap();
+    let Some(pin) = pins.iter().find(|pin| Path::new(&pin.native_cwd) == cwd) else {
+        return;
+    };
+    let _native_cwd = held_private_directory(&cwd);
+    let evidence = held_private_directory(Path::new(&pin.evidence));
+    let parent = held_private_directory(Path::new(&pin.parent));
+    let path = Path::new(&pin.parent).join(&pin.basename);
+    let Ok(root) = parent.open_dir_nofollow(&pin.basename) else {
+        cold_refused(&evidence, "root_refused");
+        return;
+    };
+    let metadata = root.dir_metadata().unwrap();
+    if (metadata.dev(), metadata.ino()) != (pin.dev, pin.ino)
+        || metadata.uid() != std::env!("HEALTHMD_SYNTHETIC_GENERATED_ATOMIC_UID").parse::<u32>().unwrap()
+        || metadata.mode() & 0o777 != 0o700
+    {
+        cold_refused(&evidence, "root_refused");
+        return;
+    }
+    let job = Uuid::from_u128(COLD_JOB);
+    let record_file = format!("state/jobs-v2/{job}/record.json");
+    // Check the old record bytes before interpreting a still-valid mutated record.
+    let original_record = read_regular(&root, &record_file, 1_048_576);
+    let record_pin = pin.files.iter().find(|file| file.name == record_file).unwrap();
+    if sha256_hex(&original_record) != record_pin.sha256 {
+        cold_refused(&evidence, "seal_refused");
+        return;
+    }
+    if !cold_files_match(&root, &pin.files) {
+        cold_refused(&evidence, "seal_refused");
+        return;
+    }
+
+    let identity_bytes = read_regular(&root, "state/identity.json", 4096);
+    let identity: ClientIdentity = serde_json::from_slice(&identity_bytes).unwrap();
+    let record: V2JobRecord = serde_json::from_slice(&original_record).unwrap();
+    assert_eq!(record.request.job_id, job);
+    assert_eq!(record.state, JobState::AwaitingPeerAcknowledgement);
+    assert_eq!(record.destination_root.as_deref(), path.join("destination").to_str());
+    assert!(record.request.expires_at > Utc::now());
+    let trust = FakeMobileTrust {
+        installation_id: SwiftUuid(Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789ac201)),
+        display_name: "Synthetic Android generated source".into(),
+        reconnect_secret: vec![0xa7; 32],
+    };
+    assert_eq!(record.request.source_installation_id, trust.installation_id.0);
+    assert_eq!(
+        record.peer_binding,
+        Some(v2::PeerBinding {
+            source_installation_id: trust.installation_id.0,
+            destination_installation_id: identity.installation_id.0,
+        })
+    );
+    let owner_id = identity.installation_id;
+    let credentials = MemoryCredentials::default();
+    let layout = StorageLayout { root: path.join("state") };
+    let client = DirectClient {
+        identity: IdentityStore::new(layout.clone()).load_or_create(Utc::now()).unwrap(),
+        layout: layout.clone(),
+        display_name: "Hermetic test CLI".into(),
+        trust_store: TrustStore::new(credentials.clone()),
+    };
+    assert_eq!(client.identity, identity);
+    let mut state = TrustState::empty(owner_id);
+    state.save_client(TrustedClient {
+        installation_id: trust.installation_id,
+        display_name: trust.display_name.clone(),
+        platform: Some(PeerPlatform::Android),
+        reconnect_secret: trust.reconnect_secret.clone(),
+        paired_at: record.request.created_at,
+        last_connected_at: record.request.created_at,
+        wake: None,
+    }).unwrap();
+    client.trust_store.save(&state).await.unwrap();
+    let mut seal = GeneratedAwaitingSeal::capture(&path, &root, &client, &record, Uuid::from_u128(COLD_ARTIFACT));
+    assert_eq!(seal.record_bytes, original_record);
+    assert_eq!(seal.partition, b"fresh");
+    assert_eq!(seal.stage, b"old\nfresh");
+    let jobs = V2JobStore::new(layout.clone()).unwrap();
+    publish_control_frame(&record, &seal.receipt_bytes);
+    if read_atomic_command() != b"resume\n" {
+        return;
+    }
+    let execution = jobs.acquire_execution(job).unwrap();
+    assert!(seal.revalidate(&client, &jobs));
+    // The same checked preimage must survive the first callback and the native guard.
+    assert!(cold_files_match(&root, &pin.files));
+    let (listener, peer, port) = bind_synthetic_android_listener().await;
+    let resume = SYNTHETIC_RESUME_LISTENER.scope(std::cell::RefCell::new(Some(listener)), async {
+        let result = GeneratedAwaitingSeal::resume(&client, record.clone(), jobs.clone(), execution, port).await;
+        assert!(SYNTHETIC_RESUME_LISTENER.with(|slot| slot.borrow().is_none()));
+        result
+    });
+    let confirmation = async {
+        let mut channel = android_generated_confirmation_peer(peer, owner_id, &trust, &record.request).await;
+        assert!(matches!(jobs.acquire_execution(job), Err(ClientError::JobBusy(found)) if found == job));
+        assert_eq!(jobs.load(job).unwrap(), record);
+        channel.send_v2(&v2::Envelope::new(v2::Message::CompletionConfirmed(v2::JobPayload {
+            job_id: job,
+        }))).await.unwrap();
+        assert!(matches!(channel.receive_v2_payload().await, Err(ClientError::Connection(_))));
+    };
+    let (resumed, ()) = tokio::time::timeout(Duration::from_secs(10), async {
+        tokio::join!(resume, confirmation)
+    }).await.unwrap();
+    let resumed = resumed.unwrap();
+    assert_eq!(resumed.port, port);
+    assert!(seal.result_unchanged());
+    assert_eq!(
+        resumed.receipt.path,
+        path.join(format!("state/response-spools-v2/{job}/file-receipt.json"))
+    );
+    assert_eq!(resumed.receipt.byte_count, seal.receipt_bytes.len() as u64);
+    assert_eq!(resumed.receipt.sha256, sha256_hex(&seal.receipt_bytes));
+    assert_eq!(resumed.receipt.status, "success");
+    assert_eq!(resumed.receipt.product_id, v2::ProductId::GeneratedFilesV1);
+    assert_eq!(read_regular(&root, "state/identity.json", 4096), identity_bytes);
+    assert!(!layout.v2_artifact_spools_dir().join(job.to_string()).exists());
+    drop(jobs.acquire_execution(job).unwrap());
+    let completed = jobs.load(job).unwrap();
+    let mut expected = record.clone();
+    assert!(completed.updated_at >= expected.updated_at);
+    expected.state = JobState::Completed;
+    expected.updated_at = completed.updated_at;
+    expected.message = Some("Android confirmed direct export completion.".into());
+    assert_eq!(completed, expected);
+    let counts = credential_counts(&credentials);
+    assert_eq!((counts.1, counts.2), (2, 0));
+    cold_proof(&evidence, json!({
+        "pid": std::process::id(), "outcome": "completed", "fixture_root": path,
+        "dev": pin.dev, "ino": pin.ino, "revalidated_under_guard": true,
+        "native_continuations": 1, "credential_seeded": true, "credential_counts": counts,
+        "resume_connections": 1, "confirmations": 1, "transfer_frames": 0,
+        "receipt_sha256": sha256_hex(&seal.receipt_bytes), "receipt_bytes": seal.receipt_bytes.len(),
+        "request_fingerprint": v2::request_fingerprint(&record.request).unwrap()
+    }));
+    let output = read_held(&mut seal.receipt, 65536);
+    assert_eq!(output, seal.receipt_bytes);
+    assert!(HELD_FIXTURE_DIRECTORIES.set(vec![parent, root, evidence]).is_ok());
+    let mut stdout = std::io::stdout().lock();
+    stdout.write_all(&output).unwrap();
+    stdout.flush().unwrap();
+}

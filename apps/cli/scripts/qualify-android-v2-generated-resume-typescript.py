@@ -132,7 +132,7 @@ def owned(command, cwd, env, timeout=120, closed_sink=False):
                 os.close(write_fd)
 
 
-def execute(args):
+def execute(args, *, cold_fixture=None):
     assert platform.system() == "Darwin" and platform.machine() == "arm64"
     out = args.output.resolve()
     assert LANE in out.parents and not out.exists()
@@ -263,13 +263,13 @@ def execute(args):
             inventory(Path(path)) == value for path, value in protected_evidence.items()
         )
 
-    def run(label, command, cwd=out, runtime_env=None, expected=0, sink=False):
+    def run(label, command, cwd=out, runtime_env=None, expected=0, sink=False, timeout=120):
         check_inputs()
         row = {"label": label, "command": [str(x) for x in command], "cwd": str(cwd)}
         report["checks"].append(row)
         save(out / "receipt.json", report)
         pid, code, stdout, stderr, timed_out = owned(
-            command, cwd, env if runtime_env is None else runtime_env, closed_sink=sink
+            command, cwd, env if runtime_env is None else runtime_env, timeout=timeout, closed_sink=sink
         )
         folder = out / f"{len(report['checks']):02d}-{label}"
         folder.mkdir(mode=0o700)
@@ -290,16 +290,17 @@ def execute(args):
 
     compiler = ROOT / "packages/healthmd-typescript/node_modules/typescript/bin/tsc"
 
-    def build(prefix, mode, installed=None):
+    def build(prefix, mode, installed=None, *, child_binary=None):
         prefix.mkdir(mode=0o700)
         for name in ["native", "proof", "include", "bootstrap"]:
             (prefix / name).mkdir(mode=0o700)
-        package_root = prefix if installed is None else out / "first"
+        package_root = prefix if installed is None or child_binary is not None else out / "first"
         child = package_root / "native/healthmd-generated-atomic-owner"
-        if installed is None:
-            shutil.copyfile(native, child)
+        source_binary = native if child_binary is None else child_binary
+        if package_root == prefix:
+            shutil.copyfile(source_binary, child)
             child.chmod(0o700)
-        assert sha(child) == sha(native)
+        assert sha(child) == sha(source_binary)
         if installed is None:
             save(prefix / "package.json", {"private": True, "type": "module"})
             run(
@@ -382,7 +383,7 @@ def execute(args):
         header = prefix / "include/android-generated-resume-conformance-config.h"
         values = {
             "healthmd_android_generated_resume_package_root": str(package_root),
-            "healthmd_android_generated_resume_oracle_sha256": sha(native),
+            "healthmd_android_generated_resume_oracle_sha256": sha(source_binary),
             "healthmd_android_generated_resume_proof_root": str(prefix / "proof"),
         }
         header.write_text(
@@ -583,6 +584,10 @@ def execute(args):
                 ],
             )
             run("control-test", [test])
+            if cold_fixture is not None:
+                cold_fixture(out, native_root, build, run, report)
+                report["status"] = "passed"
+                return
             first = out / "first"
             one = build(first, "valid")
             probe(first, one, False, False, argv=ARGV[:-1])
