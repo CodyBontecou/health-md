@@ -2852,3 +2852,228 @@ async fn android_raw_resume_transfers_only_uncommitted_partition_after_disconnec
     let memory = credentials.0.lock().expect("memory credential lock");
     assert_eq!((memory.reads, memory.writes, memory.deletes), (6, 3, 0));
 }
+
+async fn deliver_synthetic_legacy_cancellation(
+    client: &DirectClient<MemoryCredentials>,
+    jobs: &JobStore,
+    trust: &FakeMobileTrust,
+    job_id: Uuid,
+    acknowledge: bool,
+) -> Result<(), ClientError> {
+    // This existing test helper only binds 127.0.0.1:0 and connects while owned.
+    let (listener, stream, port) = bind_synthetic_android_listener().await;
+    let cancel = SYNTHETIC_RESUME_LISTENER.scope(
+        std::cell::RefCell::new(Some(listener)),
+        client.cancel_job(
+            job_id,
+            Some(trust.installation_id.0),
+            port,
+            Duration::from_secs(5),
+        ),
+    );
+    let peer = async {
+        let (mut channel, reconnect) =
+            authenticate_fake_mobile(stream, 1, &trust.display_name, None, Some(trust)).await;
+        assert_eq!(
+            channel.peer_installation_id,
+            client.identity.installation_id.0
+        );
+        channel
+            .send(&DirectMessage::Hello(Unlabeled::from(mobile_capabilities(
+                &reconnect,
+                PeerPlatform::Ios,
+                vec![1, 3],
+                Some(DirectQueryCapabilities::current()),
+            ))))
+            .await
+            .unwrap();
+        let hello = receive_cli_hello(&mut channel).await;
+        assert_eq!(hello.installation_id, client.identity.installation_id);
+        let SecurePayload::Message(message) = channel.receive().await.unwrap() else {
+            panic!("expected one legacy cancellation request");
+        };
+        assert!(matches!(*message, DirectMessage::Cancel(payload) if payload.job_id.0 == job_id));
+        assert!(jobs.cancellation_requested(job_id));
+        assert_eq!(
+            jobs.load(job_id).unwrap().state,
+            JobState::CancellationPending
+        );
+        if acknowledge {
+            channel
+                .send(&DirectMessage::CancelAcknowledged(JobIdPayload {
+                    job_id: SwiftUuid(job_id),
+                }))
+                .await
+                .unwrap();
+            assert!(matches!(
+                channel.receive().await,
+                Err(ClientError::Connection(_))
+            ));
+        }
+    };
+    let (result, ()) = tokio::time::timeout(Duration::from_secs(10), async {
+        tokio::join!(cancel, peer)
+    })
+    .await
+    .expect("bounded owned legacy cancellation");
+    result
+}
+
+#[tokio::test]
+#[allow(clippy::too_many_lines)]
+async fn legacy_v1_cancel_stays_pending_until_exact_peer_acknowledgement() {
+    let temporary = TempDir::new().unwrap();
+    let credentials = MemoryCredentials::default();
+    let client = test_client_with_credentials(&temporary, credentials.clone());
+    let owner = client.identity.installation_id;
+    let identity_path = client.layout.identity_path();
+    let identity = fs::read(&identity_path).unwrap();
+    let now = Utc::now().with_nanosecond(0).unwrap();
+    let trust = FakeMobileTrust {
+        installation_id: SwiftUuid(Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789ac001)),
+        display_name: "Synthetic legacy iOS source".into(),
+        reconnect_secret: vec![0x6d; 32],
+    };
+    let mut state = TrustState::empty(owner);
+    state
+        .save_client(TrustedClient {
+            installation_id: trust.installation_id,
+            display_name: trust.display_name.clone(),
+            platform: Some(PeerPlatform::Ios),
+            reconnect_secret: trust.reconnect_secret.clone(),
+            paired_at: now,
+            last_connected_at: now,
+            wake: None,
+        })
+        .unwrap();
+    client.trust_store.save(&state).await.unwrap();
+
+    let job_id = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789ac002);
+    let request = ExportRequest {
+        protocol_version: 1,
+        job_id: SwiftUuid(job_id),
+        created_at: now,
+        date_selection: DateSelection::AllAvailable(Empty {}),
+        settings_policy: SettingsPolicy::RequestedDatesOnly,
+        profile_reference: None,
+        response_mode: healthmd_protocol::models::ResponseMode::RawJson,
+        raw_profile: Some(RawProfile::CanonicalSourceRecordsV1),
+        canonical_selection: None,
+        destination: None,
+    };
+    let mut original = JobRecord::new(request);
+    original.state = JobState::Paused;
+    original.peer_binding = Some(PeerBinding {
+        source_installation_id: trust.installation_id,
+        destination_installation_id: owner,
+    });
+    original.session_id = Some(SwiftUuid(Uuid::from_u128(
+        0x01234567_89ab_4cde_8012_3456789ac003,
+    )));
+    original.request_fingerprint =
+        Some(healthmd_protocol::transfer::request_fingerprint(&original.request).unwrap());
+    let jobs = JobStore::new(client.layout.clone()).unwrap();
+    jobs.save(&original).unwrap();
+    original = jobs.load(job_id).unwrap();
+    assert_eq!(original.state, JobState::Paused);
+    assert_eq!(
+        original.expires_at - original.created_at,
+        chrono::Duration::seconds(JOB_LIFETIME_SECONDS)
+    );
+    assert!(matches!(
+        client.v2_job_record(job_id),
+        Err(ClientError::JobNotFound)
+    ));
+
+    let directory = client.layout.jobs_dir().join(job_id.to_string());
+    let marker = directory.join("cancellation-requested");
+    let record_path = directory.join("record.json");
+    let sentinels = [
+        client.layout.corpus_sessions_dir().join(job_id.to_string()),
+        client.layout.response_spools_dir().join(job_id.to_string()),
+    ];
+    for directory in &sentinels {
+        fs::create_dir(directory).unwrap();
+        fs::write(
+            directory.join("sentinel"),
+            b"preserve legacy synthetic state",
+        )
+        .unwrap();
+    }
+    let counts = || {
+        let memory = credentials.0.lock().expect("memory credential lock");
+        (memory.reads, memory.writes, memory.deletes)
+    };
+    assert_eq!(counts(), (0, 1, 0));
+    assert!(!marker.try_exists().unwrap());
+    client
+        .request_job_cancellation(job_id, Some(trust.installation_id.0))
+        .unwrap();
+    assert_eq!(
+        jobs.load(job_id).unwrap().state,
+        JobState::CancellationPending
+    );
+    assert_eq!(fs::read(&marker).unwrap(), b"cancel\n");
+    assert_eq!(counts(), (0, 1, 0));
+
+    let interrupted =
+        deliver_synthetic_legacy_cancellation(&client, &jobs, &trust, job_id, false).await;
+    assert!(matches!(interrupted, Err(ClientError::CancellationPending(found)) if found == job_id));
+    let pending = jobs.load(job_id).unwrap();
+    assert_eq!(pending.state, JobState::CancellationPending);
+    assert_eq!(
+        pending.message.as_deref(),
+        Some("Cancellation is pending delivery to the paired iPhone.")
+    );
+    assert_eq!(fs::read(&marker).unwrap(), b"cancel\n");
+    assert_eq!(counts(), (1, 2, 0));
+    let mut same = original.clone();
+    same.state = pending.state;
+    same.updated_at = pending.updated_at;
+    same.message = pending.message.clone();
+    assert_eq!(pending, same);
+
+    drop(client);
+    let client = test_client_with_credentials(&temporary, credentials.clone());
+    assert_eq!(client.identity.installation_id, owner);
+    assert_eq!(client.job_record(job_id).unwrap(), pending);
+    deliver_synthetic_legacy_cancellation(&client, &jobs, &trust, job_id, true)
+        .await
+        .unwrap();
+    let terminal = jobs.load(job_id).unwrap();
+    assert_eq!(terminal.state, JobState::Cancelled);
+    assert_eq!(
+        terminal.message.as_deref(),
+        Some("Direct export cancelled by the CLI.")
+    );
+    same.state = terminal.state;
+    same.updated_at = terminal.updated_at;
+    same.message = terminal.message.clone();
+    assert_eq!(terminal, same);
+    assert!(!marker.try_exists().unwrap());
+    assert_eq!(counts(), (2, 3, 0));
+
+    let terminal_bytes = fs::read(&record_path).unwrap();
+    SYNTHETIC_RESUME_LISTENER
+        .scope(
+            std::cell::RefCell::new(None),
+            client.cancel_job(
+                job_id,
+                Some(trust.installation_id.0),
+                0,
+                Duration::from_secs(5),
+            ),
+        )
+        .await
+        .unwrap();
+    assert_eq!(fs::read(&record_path).unwrap(), terminal_bytes);
+    assert!(!marker.try_exists().unwrap());
+    assert_eq!(counts(), (2, 3, 0));
+    for directory in sentinels {
+        assert_eq!(
+            fs::read(directory.join("sentinel")).unwrap(),
+            b"preserve legacy synthetic state"
+        );
+    }
+    assert_eq!(fs::read(identity_path).unwrap(), identity);
+}
