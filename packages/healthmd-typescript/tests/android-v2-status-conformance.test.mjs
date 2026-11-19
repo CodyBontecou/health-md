@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   PrivateBoundAndroidV2StatusScope,
   readBoundAndroidV2Status,
+  readBoundGeneratedAndroidV2Status,
 } from '../dist/desktop/android-v2-status-conformance.js';
 
 // Raw status and exact native clock strings from two independently installed Rust stores.
@@ -215,4 +216,60 @@ test('refuses an unexpected capability, altered promise, thenable or native erro
   }), closed);
   assert.equal(calls, 0);
   assert.equal(gets, 0);
+});
+
+const generatedView = Object.freeze({
+  version: 2,
+  jobId: '01234567-89ab-4cde-8012-3456789acf01',
+  productId: 'generated_files_v1',
+  state: 'completed',
+  createdAt: '2026-11-19T05:53:40Z',
+  updatedAt: '2026-11-19T05:53:40.098765432Z',
+  expiresAt: '2026-11-26T05:53:40Z',
+  committedBytes: '5',
+  committedPartitions: '1',
+  destination: '/private/synthetic-e\u0301-📁/destination',
+  failure: null,
+});
+const generatedPort = reply => ({ async readBoundGeneratedAndroidV2Status() { return reply; } });
+
+test('projects completed generated status, preserving the destination spelling and transfer counts', async () => {
+  const result = await readBoundGeneratedAndroidV2Status(generatedPort(generatedView));
+  const stdout = `{
+  "application_protocol_version": 2,
+  "committed_bytes": 5,
+  "committed_partitions": 1,
+  "created_at": "2026-11-19T05:53:40Z",
+  "destination_path": "/private/synthetic-e\u0301-📁/destination",
+  "expires_at": "2026-11-26T05:53:40Z",
+  "failure": null,
+  "job_id": "01234567-89ab-4cde-8012-3456789acf01",
+  "message": "Direct export completed.",
+  "platform": "android",
+  "product_id": "generated_files_v1",
+  "resumable": false,
+  "status": "completed",
+  "updated_at": "2026-11-19T05:53:40Z"
+}
+`;
+  assert.deepEqual(result, { stdout, stderr: '', exitCode: 0 });
+});
+
+test('keeps the generated status authority closed to its own completed job and destination text', async () => {
+  const rejected = [
+    fixtures[0].view,
+    { ...generatedView, jobId: fixtures[0].view.jobId },
+    { ...generatedView, state: 'awaiting_peer_acknowledgement' },
+    { ...generatedView, destination: null },
+    { ...generatedView, destination: 'synthetic-relative' },
+    { ...generatedView, destination: '/private/synthetic\npath' },
+    { ...generatedView, destination: '/private/synthetic\ud800path' },
+    { ...generatedView, destination: '/' + 'x'.repeat(512) },
+    { ...generatedView, receipt: 'private receipt body' },
+  ];
+  for (const reply of rejected) {
+    await assert.rejects(readBoundGeneratedAndroidV2Status(generatedPort(reply)), closed);
+  }
+  await assert.rejects(readBoundAndroidV2Status(portFor(generatedView)), closed);
+  await assert.rejects(readBoundGeneratedAndroidV2Status(portFor(generatedView)), closed);
 });

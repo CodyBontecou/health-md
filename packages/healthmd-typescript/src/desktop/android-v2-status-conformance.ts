@@ -1,10 +1,14 @@
-/** Private projection of two states of the bound Android v2 raw snapshot job. */
+/** Private status projections for the bound Android v2 raw and generated-file fixtures. */
 import { formatAgentDataUtcInstant, parseAgentDataGrantInstant } from '../domain/agent-data-time.js';
 import { exactScalars } from '../encoding/numbers.js';
 import { writeDesktopJson } from './json.js';
 
 export interface NativeBoundAndroidV2StatusPort {
   readBoundAndroidV2Status(): Promise<unknown>;
+}
+
+export interface NativeBoundGeneratedAndroidV2StatusPort {
+  readBoundGeneratedAndroidV2Status(): Promise<unknown>;
 }
 
 export class PrivateBoundAndroidV2StatusScope extends Error {
@@ -16,6 +20,8 @@ export class PrivateBoundAndroidV2StatusScope extends Error {
 
 const jobId = '01234567-89ab-4cde-8012-3456789abcee';
 const rawProduct = 'android_provider_native_snapshot_v1';
+const generatedJobId = '01234567-89ab-4cde-8012-3456789acf01';
+const generatedProduct = 'generated_files_v1';
 const unavailable = (): never => { throw new PrivateBoundAndroidV2StatusScope(); };
 
 function ownData(value: unknown, keys: readonly string[]): readonly unknown[] {
@@ -45,11 +51,22 @@ function count(value: unknown, max: bigint): number {
   return Number(exact); // The native job limits are below 2^53.
 }
 
-export async function readBoundAndroidV2Status(port: NativeBoundAndroidV2StatusPort): Promise<Readonly<{
+export function readBoundAndroidV2Status(port: NativeBoundAndroidV2StatusPort) {
+  return readPrivateStatus(port, 'readBoundAndroidV2Status');
+}
+
+export function readBoundGeneratedAndroidV2Status(port: NativeBoundGeneratedAndroidV2StatusPort) {
+  return readPrivateStatus(port, 'readBoundGeneratedAndroidV2Status');
+}
+
+async function readPrivateStatus(
+  port: NativeBoundAndroidV2StatusPort | NativeBoundGeneratedAndroidV2StatusPort,
+  method: keyof NativeBoundAndroidV2StatusPort | keyof NativeBoundGeneratedAndroidV2StatusPort,
+): Promise<Readonly<{
   stdout: string; stderr: ''; exitCode: 0;
 }>> {
   try {
-    const [read] = ownData(port, ['readBoundAndroidV2Status']);
+    const [read] = ownData(port, [method]);
     if (typeof read !== 'function') return unavailable();
     const reply: unknown = Reflect.apply(read, port, []);
     if (reply === null || typeof reply !== 'object' ||
@@ -61,9 +78,20 @@ export async function readBoundAndroidV2Status(port: NativeBoundAndroidV2StatusP
       'version', 'jobId', 'productId', 'state', 'createdAt', 'updatedAt', 'expiresAt', 'committedBytes',
       'committedPartitions', 'destination', 'failure',
     ]);
-    if (version !== 2 || retainedId !== jobId || product !== rawProduct ||
-        destination !== null || failure !== null ||
-        (state !== 'cancellation_pending' && state !== 'cancelled')) return unavailable();
+    if (version !== 2 || failure !== null) return unavailable();
+    let message: string;
+    if (method === 'readBoundGeneratedAndroidV2Status') {
+      if (retainedId !== generatedJobId || product !== generatedProduct || state !== 'completed' ||
+          typeof destination !== 'string' || !destination.startsWith('/') || destination.length > 512 ||
+          /[\u0000-\u001f\u007f-\u009f\ud800-\udfff]/u.test(destination)) return unavailable();
+      message = 'Direct export completed.';
+    } else {
+      if (retainedId !== jobId || product !== rawProduct || destination !== null ||
+          (state !== 'cancellation_pending' && state !== 'cancelled')) return unavailable();
+      message = state === 'cancellation_pending'
+        ? 'Direct export cancellation is pending acknowledgement.'
+        : 'Direct export was cancelled.';
+    }
     const created = canonicalInstant(createdAt);
     const updated = canonicalInstant(updatedAt);
     const expires = canonicalInstant(expiresAt);
@@ -83,10 +111,8 @@ export async function readBoundAndroidV2Status(port: NativeBoundAndroidV2StatusP
       expires_at: expires.text,
       committed_partitions: count(committedPartitions, 16_384n),
       committed_bytes: count(committedBytes, 68_719_476_736n),
-      message: state === 'cancellation_pending'
-        ? 'Direct export cancellation is pending acknowledgement.'
-        : 'Direct export was cancelled.',
-      destination_path: null,
+      message,
+      destination_path: destination,
       failure: null,
       resumable: false,
     }, { stdout: { write(text) { stdout += text; } }, stderr: { write() { return unavailable(); } } });
