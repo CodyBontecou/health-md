@@ -1,0 +1,130 @@
+{
+  "schema": "healthmd.migration.android-v4-foreground-format-subsets",
+  "schema_version": 1,
+  "donor_id": "steps-body-bmi",
+  "donor_fixture_sha256": "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92",
+  "cases": [
+    {
+      "mask": 1,
+      "formats": [
+        "markdown"
+      ],
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"a17f7ce352da728d9f58a37f168964bde75678a2f788bcbc9e45345846661d9f\",\"relative_path\":\"health/2026-03-15.md\",\"media_type\":\"text/markdown; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"LS0tCmRhdGU6IDIwMjYtMDMtMTUKdHlwZTogaGVhbHRoLWRhdGEKc3RlcHM6IDEyMzQKd2VpZ2h0X2tnOiA4MS4wCmhlaWdodF9tOiAxODAuMApibWk6IDI1LjAKLS0tCgojIEhlYWx0aCBEYXRhIOKAlCAyMDI2LTAzLTE1CgojIyBBY3Rpdml0eQoKLSAqKlN0ZXBzOioqIDEsMjM0CgojIyBCb2R5CgotICoqV2VpZ2h0OioqIDgxLjAga2cKLSAqKkhlaWdodDoqKiAxODAuMCBjbQotICoqQk1JOioqIDI1LjAK\",\"byte_count\":231,\"sha256\":\"ac900bb86ecf1f370c725d57918511958ea17edbbc404b8b359da0c238cbf4aa\"}],\"total_byte_count\":231}"
+    },
+    {
+      "mask": 2,
+      "formats": [
+        "obsidian_bases"
+      ],
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"bf75d0898c7651c69502493b3d4ffbf35ade82a75dd91c5c63b2c19fae005ed8\",\"relative_path\":\"health/2026-03-15.md\",\"media_type\":\"text/markdown; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"LS0tCmRhdGU6IDIwMjYtMDMtMTUKdHlwZTogaGVhbHRoLWRhdGEKc3RlcHM6IDEyMzQKd2VpZ2h0X2tnOiA4MS4wCmhlaWdodF9tOiAxODAuMApibWk6IDI1LjAKLS0tCg==\",\"byte_count\":97,\"sha256\":\"b9c1d64f95b1e351ff5267b526d7c87f18620e7e8e9f881e87b0116b9c6b9e02\"}],\"total_byte_count\":97}"
+    },
+    {
+      "mask": 3,
+      "formats": [
+        "markdown",
+        "obsidian_bases"
+      ],
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"a17f7ce352da728d9f58a37f168964bde75678a2f788bcbc9e45345846661d9f\",\"relative_path\":\"health/2026-03-15.md\",\"media_type\":\"text/markdown; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"LS0tCmRhdGU6IDIwMjYtMDMtMTUKdHlwZTogaGVhbHRoLWRhdGEKc3RlcHM6IDEyMzQKd2VpZ2h0X2tnOiA4MS4wCmhlaWdodF9tOiAxODAuMApibWk6IDI1LjAKLS0tCgojIEhlYWx0aCBEYXRhIOKAlCAyMDI2LTAzLTE1CgojIyBBY3Rpdml0eQoKLSAqKlN0ZXBzOioqIDEsMjM0CgojIyBCb2R5CgotICoqV2VpZ2h0OioqIDgxLjAga2cKLSAqKkhlaWdodDoqKiAxODAuMCBjbQotICoqQk1JOioqIDI1LjAK\",\"byte_count\":231,\"sha256\":\"ac900bb86ecf1f370c725d57918511958ea17edbbc404b8b359da0c238cbf4aa\"},{\"artifact_id\":\"7f901330fe4bf2fd18513b4e4ace6f52e9b7726395f76ce0b041e2a5a4d03219\",\"relative_path\":\"health/2026-03-15-bases.md\",\"media_type\":\"text/markdown; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"LS0tCmRhdGU6IDIwMjYtMDMtMTUKdHlwZTogaGVhbHRoLWRhdGEKc3RlcHM6IDEyMzQKd2VpZ2h0X2tnOiA4MS4wCmhlaWdodF9tOiAxODAuMApibWk6IDI1LjAKLS0tCg==\",\"byte_count\":97,\"sha256\":\"b9c1d64f95b1e351ff5267b526d7c87f18620e7e8e9f881e87b0116b9c6b9e02\"}],\"total_byte_count\":328}"
+    },
+    {
+      "mask": 4,
+      "formats": [
+        "json"
+      ],
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"}],\"total_byte_count\":213}"
+    },
+    {
+      "mask": 5,
+      "formats": [
+        "markdown",
+        "json"
+      ],
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"a17f7ce352da728d9f58a37f168964bde75678a2f788bcbc9e45345846661d9f\",\"relative_path\":\"health/2026-03-15.md\",\"media_type\":\"text/markdown; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"LS0tCmRhdGU6IDIwMjYtMDMtMTUKdHlwZTogaGVhbHRoLWRhdGEKc3RlcHM6IDEyMzQKd2VpZ2h0X2tnOiA4MS4wCmhlaWdodF9tOiAxODAuMApibWk6IDI1LjAKLS0tCgojIEhlYWx0aCBEYXRhIOKAlCAyMDI2LTAzLTE1CgojIyBBY3Rpdml0eQoKLSAqKlN0ZXBzOioqIDEsMjM0CgojIyBCb2R5CgotICoqV2VpZ2h0OioqIDgxLjAga2cKLSAqKkhlaWdodDoqKiAxODAuMCBjbQotICoqQk1JOioqIDI1LjAK\",\"byte_count\":231,\"sha256\":\"ac900bb86ecf1f370c725d57918511958ea17edbbc404b8b359da0c238cbf4aa\"},{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"}],\"total_byte_count\":444}"
+    },
+    {
+      "mask": 6,
+      "formats": [
+        "obsidian_bases",
+        "json"
+      ],
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"bf75d0898c7651c69502493b3d4ffbf35ade82a75dd91c5c63b2c19fae005ed8\",\"relative_path\":\"health/2026-03-15.md\",\"media_type\":\"text/markdown; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"LS0tCmRhdGU6IDIwMjYtMDMtMTUKdHlwZTogaGVhbHRoLWRhdGEKc3RlcHM6IDEyMzQKd2VpZ2h0X2tnOiA4MS4wCmhlaWdodF9tOiAxODAuMApibWk6IDI1LjAKLS0tCg==\",\"byte_count\":97,\"sha256\":\"b9c1d64f95b1e351ff5267b526d7c87f18620e7e8e9f881e87b0116b9c6b9e02\"},{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"}],\"total_byte_count\":310}"
+    },
+    {
+      "mask": 7,
+      "formats": [
+        "markdown",
+        "obsidian_bases",
+        "json"
+      ],
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"a17f7ce352da728d9f58a37f168964bde75678a2f788bcbc9e45345846661d9f\",\"relative_path\":\"health/2026-03-15.md\",\"media_type\":\"text/markdown; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"LS0tCmRhdGU6IDIwMjYtMDMtMTUKdHlwZTogaGVhbHRoLWRhdGEKc3RlcHM6IDEyMzQKd2VpZ2h0X2tnOiA4MS4wCmhlaWdodF9tOiAxODAuMApibWk6IDI1LjAKLS0tCgojIEhlYWx0aCBEYXRhIOKAlCAyMDI2LTAzLTE1CgojIyBBY3Rpdml0eQoKLSAqKlN0ZXBzOioqIDEsMjM0CgojIyBCb2R5CgotICoqV2VpZ2h0OioqIDgxLjAga2cKLSAqKkhlaWdodDoqKiAxODAuMCBjbQotICoqQk1JOioqIDI1LjAK\",\"byte_count\":231,\"sha256\":\"ac900bb86ecf1f370c725d57918511958ea17edbbc404b8b359da0c238cbf4aa\"},{\"artifact_id\":\"7f901330fe4bf2fd18513b4e4ace6f52e9b7726395f76ce0b041e2a5a4d03219\",\"relative_path\":\"health/2026-03-15-bases.md\",\"media_type\":\"text/markdown; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"LS0tCmRhdGU6IDIwMjYtMDMtMTUKdHlwZTogaGVhbHRoLWRhdGEKc3RlcHM6IDEyMzQKd2VpZ2h0X2tnOiA4MS4wCmhlaWdodF9tOiAxODAuMApibWk6IDI1LjAKLS0tCg==\",\"byte_count\":97,\"sha256\":\"b9c1d64f95b1e351ff5267b526d7c87f18620e7e8e9f881e87b0116b9c6b9e02\"},{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"}],\"total_byte_count\":541}"
+    },
+    {
+      "mask": 8,
+      "formats": [
+        "csv"
+      ],
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"b78c18e0427dc235802e6680b9b6a262f4b5d131be931d9e2b689594ef90d611\",\"relative_path\":\"health/2026-03-15.csv\",\"media_type\":\"text/csv; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"RGF0ZSxDYXRlZ29yeSxNZXRyaWMsVmFsdWUsVW5pdCxUaW1lc3RhbXAKMjAyNi0wMy0xNSxBY3Rpdml0eSxTdGVwcywxMjM0LGNvdW50LAoyMDI2LTAzLTE1LEJvZHksV2VpZ2h0LDgxLjAsa2csCjIwMjYtMDMtMTUsQm9keSxIZWlnaHQsMTgwLjAsY20sCjIwMjYtMDMtMTUsQm9keSxCTUksMjUuMCwsCg==\",\"byte_count\":172,\"sha256\":\"c362ee2ba07a78dd88631e4b91797fb67aa01cdd0edb0725d3a0e552668aa286\"}],\"total_byte_count\":172}"
+    },
+    {
+      "mask": 9,
+      "formats": [
+        "markdown",
+        "csv"
+      ],
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"a17f7ce352da728d9f58a37f168964bde75678a2f788bcbc9e45345846661d9f\",\"relative_path\":\"health/2026-03-15.md\",\"media_type\":\"text/markdown; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"LS0tCmRhdGU6IDIwMjYtMDMtMTUKdHlwZTogaGVhbHRoLWRhdGEKc3RlcHM6IDEyMzQKd2VpZ2h0X2tnOiA4MS4wCmhlaWdodF9tOiAxODAuMApibWk6IDI1LjAKLS0tCgojIEhlYWx0aCBEYXRhIOKAlCAyMDI2LTAzLTE1CgojIyBBY3Rpdml0eQoKLSAqKlN0ZXBzOioqIDEsMjM0CgojIyBCb2R5CgotICoqV2VpZ2h0OioqIDgxLjAga2cKLSAqKkhlaWdodDoqKiAxODAuMCBjbQotICoqQk1JOioqIDI1LjAK\",\"byte_count\":231,\"sha256\":\"ac900bb86ecf1f370c725d57918511958ea17edbbc404b8b359da0c238cbf4aa\"},{\"artifact_id\":\"b78c18e0427dc235802e6680b9b6a262f4b5d131be931d9e2b689594ef90d611\",\"relative_path\":\"health/2026-03-15.csv\",\"media_type\":\"text/csv; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"RGF0ZSxDYXRlZ29yeSxNZXRyaWMsVmFsdWUsVW5pdCxUaW1lc3RhbXAKMjAyNi0wMy0xNSxBY3Rpdml0eSxTdGVwcywxMjM0LGNvdW50LAoyMDI2LTAzLTE1LEJvZHksV2VpZ2h0LDgxLjAsa2csCjIwMjYtMDMtMTUsQm9keSxIZWlnaHQsMTgwLjAsY20sCjIwMjYtMDMtMTUsQm9keSxCTUksMjUuMCwsCg==\",\"byte_count\":172,\"sha256\":\"c362ee2ba07a78dd88631e4b91797fb67aa01cdd0edb0725d3a0e552668aa286\"}],\"total_byte_count\":403}"
+    },
+    {
+      "mask": 10,
+      "formats": [
+        "obsidian_bases",
+        "csv"
+      ],
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"bf75d0898c7651c69502493b3d4ffbf35ade82a75dd91c5c63b2c19fae005ed8\",\"relative_path\":\"health/2026-03-15.md\",\"media_type\":\"text/markdown; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"LS0tCmRhdGU6IDIwMjYtMDMtMTUKdHlwZTogaGVhbHRoLWRhdGEKc3RlcHM6IDEyMzQKd2VpZ2h0X2tnOiA4MS4wCmhlaWdodF9tOiAxODAuMApibWk6IDI1LjAKLS0tCg==\",\"byte_count\":97,\"sha256\":\"b9c1d64f95b1e351ff5267b526d7c87f18620e7e8e9f881e87b0116b9c6b9e02\"},{\"artifact_id\":\"b78c18e0427dc235802e6680b9b6a262f4b5d131be931d9e2b689594ef90d611\",\"relative_path\":\"health/2026-03-15.csv\",\"media_type\":\"text/csv; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"RGF0ZSxDYXRlZ29yeSxNZXRyaWMsVmFsdWUsVW5pdCxUaW1lc3RhbXAKMjAyNi0wMy0xNSxBY3Rpdml0eSxTdGVwcywxMjM0LGNvdW50LAoyMDI2LTAzLTE1LEJvZHksV2VpZ2h0LDgxLjAsa2csCjIwMjYtMDMtMTUsQm9keSxIZWlnaHQsMTgwLjAsY20sCjIwMjYtMDMtMTUsQm9keSxCTUksMjUuMCwsCg==\",\"byte_count\":172,\"sha256\":\"c362ee2ba07a78dd88631e4b91797fb67aa01cdd0edb0725d3a0e552668aa286\"}],\"total_byte_count\":269}"
+    },
+    {
+      "mask": 11,
+      "formats": [
+        "markdown",
+        "obsidian_bases",
+        "csv"
+      ],
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"a17f7ce352da728d9f58a37f168964bde75678a2f788bcbc9e45345846661d9f\",\"relative_path\":\"health/2026-03-15.md\",\"media_type\":\"text/markdown; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"LS0tCmRhdGU6IDIwMjYtMDMtMTUKdHlwZTogaGVhbHRoLWRhdGEKc3RlcHM6IDEyMzQKd2VpZ2h0X2tnOiA4MS4wCmhlaWdodF9tOiAxODAuMApibWk6IDI1LjAKLS0tCgojIEhlYWx0aCBEYXRhIOKAlCAyMDI2LTAzLTE1CgojIyBBY3Rpdml0eQoKLSAqKlN0ZXBzOioqIDEsMjM0CgojIyBCb2R5CgotICoqV2VpZ2h0OioqIDgxLjAga2cKLSAqKkhlaWdodDoqKiAxODAuMCBjbQotICoqQk1JOioqIDI1LjAK\",\"byte_count\":231,\"sha256\":\"ac900bb86ecf1f370c725d57918511958ea17edbbc404b8b359da0c238cbf4aa\"},{\"artifact_id\":\"7f901330fe4bf2fd18513b4e4ace6f52e9b7726395f76ce0b041e2a5a4d03219\",\"relative_path\":\"health/2026-03-15-bases.md\",\"media_type\":\"text/markdown; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"LS0tCmRhdGU6IDIwMjYtMDMtMTUKdHlwZTogaGVhbHRoLWRhdGEKc3RlcHM6IDEyMzQKd2VpZ2h0X2tnOiA4MS4wCmhlaWdodF9tOiAxODAuMApibWk6IDI1LjAKLS0tCg==\",\"byte_count\":97,\"sha256\":\"b9c1d64f95b1e351ff5267b526d7c87f18620e7e8e9f881e87b0116b9c6b9e02\"},{\"artifact_id\":\"b78c18e0427dc235802e6680b9b6a262f4b5d131be931d9e2b689594ef90d611\",\"relative_path\":\"health/2026-03-15.csv\",\"media_type\":\"text/csv; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"RGF0ZSxDYXRlZ29yeSxNZXRyaWMsVmFsdWUsVW5pdCxUaW1lc3RhbXAKMjAyNi0wMy0xNSxBY3Rpdml0eSxTdGVwcywxMjM0LGNvdW50LAoyMDI2LTAzLTE1LEJvZHksV2VpZ2h0LDgxLjAsa2csCjIwMjYtMDMtMTUsQm9keSxIZWlnaHQsMTgwLjAsY20sCjIwMjYtMDMtMTUsQm9keSxCTUksMjUuMCwsCg==\",\"byte_count\":172,\"sha256\":\"c362ee2ba07a78dd88631e4b91797fb67aa01cdd0edb0725d3a0e552668aa286\"}],\"total_byte_count\":500}"
+    },
+    {
+      "mask": 12,
+      "formats": [
+        "json",
+        "csv"
+      ],
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"},{\"artifact_id\":\"b78c18e0427dc235802e6680b9b6a262f4b5d131be931d9e2b689594ef90d611\",\"relative_path\":\"health/2026-03-15.csv\",\"media_type\":\"text/csv; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"RGF0ZSxDYXRlZ29yeSxNZXRyaWMsVmFsdWUsVW5pdCxUaW1lc3RhbXAKMjAyNi0wMy0xNSxBY3Rpdml0eSxTdGVwcywxMjM0LGNvdW50LAoyMDI2LTAzLTE1LEJvZHksV2VpZ2h0LDgxLjAsa2csCjIwMjYtMDMtMTUsQm9keSxIZWlnaHQsMTgwLjAsY20sCjIwMjYtMDMtMTUsQm9keSxCTUksMjUuMCwsCg==\",\"byte_count\":172,\"sha256\":\"c362ee2ba07a78dd88631e4b91797fb67aa01cdd0edb0725d3a0e552668aa286\"}],\"total_byte_count\":385}"
+    },
+    {
+      "mask": 13,
+      "formats": [
+        "markdown",
+        "json",
+        "csv"
+      ],
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"a17f7ce352da728d9f58a37f168964bde75678a2f788bcbc9e45345846661d9f\",\"relative_path\":\"health/2026-03-15.md\",\"media_type\":\"text/markdown; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"LS0tCmRhdGU6IDIwMjYtMDMtMTUKdHlwZTogaGVhbHRoLWRhdGEKc3RlcHM6IDEyMzQKd2VpZ2h0X2tnOiA4MS4wCmhlaWdodF9tOiAxODAuMApibWk6IDI1LjAKLS0tCgojIEhlYWx0aCBEYXRhIOKAlCAyMDI2LTAzLTE1CgojIyBBY3Rpdml0eQoKLSAqKlN0ZXBzOioqIDEsMjM0CgojIyBCb2R5CgotICoqV2VpZ2h0OioqIDgxLjAga2cKLSAqKkhlaWdodDoqKiAxODAuMCBjbQotICoqQk1JOioqIDI1LjAK\",\"byte_count\":231,\"sha256\":\"ac900bb86ecf1f370c725d57918511958ea17edbbc404b8b359da0c238cbf4aa\"},{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"},{\"artifact_id\":\"b78c18e0427dc235802e6680b9b6a262f4b5d131be931d9e2b689594ef90d611\",\"relative_path\":\"health/2026-03-15.csv\",\"media_type\":\"text/csv; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"RGF0ZSxDYXRlZ29yeSxNZXRyaWMsVmFsdWUsVW5pdCxUaW1lc3RhbXAKMjAyNi0wMy0xNSxBY3Rpdml0eSxTdGVwcywxMjM0LGNvdW50LAoyMDI2LTAzLTE1LEJvZHksV2VpZ2h0LDgxLjAsa2csCjIwMjYtMDMtMTUsQm9keSxIZWlnaHQsMTgwLjAsY20sCjIwMjYtMDMtMTUsQm9keSxCTUksMjUuMCwsCg==\",\"byte_count\":172,\"sha256\":\"c362ee2ba07a78dd88631e4b91797fb67aa01cdd0edb0725d3a0e552668aa286\"}],\"total_byte_count\":616}"
+    },
+    {
+      "mask": 14,
+      "formats": [
+        "obsidian_bases",
+        "json",
+        "csv"
+      ],
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"bf75d0898c7651c69502493b3d4ffbf35ade82a75dd91c5c63b2c19fae005ed8\",\"relative_path\":\"health/2026-03-15.md\",\"media_type\":\"text/markdown; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"LS0tCmRhdGU6IDIwMjYtMDMtMTUKdHlwZTogaGVhbHRoLWRhdGEKc3RlcHM6IDEyMzQKd2VpZ2h0X2tnOiA4MS4wCmhlaWdodF9tOiAxODAuMApibWk6IDI1LjAKLS0tCg==\",\"byte_count\":97,\"sha256\":\"b9c1d64f95b1e351ff5267b526d7c87f18620e7e8e9f881e87b0116b9c6b9e02\"},{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"},{\"artifact_id\":\"b78c18e0427dc235802e6680b9b6a262f4b5d131be931d9e2b689594ef90d611\",\"relative_path\":\"health/2026-03-15.csv\",\"media_type\":\"text/csv; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"RGF0ZSxDYXRlZ29yeSxNZXRyaWMsVmFsdWUsVW5pdCxUaW1lc3RhbXAKMjAyNi0wMy0xNSxBY3Rpdml0eSxTdGVwcywxMjM0LGNvdW50LAoyMDI2LTAzLTE1LEJvZHksV2VpZ2h0LDgxLjAsa2csCjIwMjYtMDMtMTUsQm9keSxIZWlnaHQsMTgwLjAsY20sCjIwMjYtMDMtMTUsQm9keSxCTUksMjUuMCwsCg==\",\"byte_count\":172,\"sha256\":\"c362ee2ba07a78dd88631e4b91797fb67aa01cdd0edb0725d3a0e552668aa286\"}],\"total_byte_count\":482}"
+    },
+    {
+      "mask": 15,
+      "formats": [
+        "markdown",
+        "obsidian_bases",
+        "json",
+        "csv"
+      ],
+      "artifact_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"migration-steps-body-bmi-request\",\"session_id\":\"migration-steps-body-bmi-session\",\"profile\":\"android_frozen_v4\",\"items\":[{\"artifact_id\":\"a17f7ce352da728d9f58a37f168964bde75678a2f788bcbc9e45345846661d9f\",\"relative_path\":\"health/2026-03-15.md\",\"media_type\":\"text/markdown; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"LS0tCmRhdGU6IDIwMjYtMDMtMTUKdHlwZTogaGVhbHRoLWRhdGEKc3RlcHM6IDEyMzQKd2VpZ2h0X2tnOiA4MS4wCmhlaWdodF9tOiAxODAuMApibWk6IDI1LjAKLS0tCgojIEhlYWx0aCBEYXRhIOKAlCAyMDI2LTAzLTE1CgojIyBBY3Rpdml0eQoKLSAqKlN0ZXBzOioqIDEsMjM0CgojIyBCb2R5CgotICoqV2VpZ2h0OioqIDgxLjAga2cKLSAqKkhlaWdodDoqKiAxODAuMCBjbQotICoqQk1JOioqIDI1LjAK\",\"byte_count\":231,\"sha256\":\"ac900bb86ecf1f370c725d57918511958ea17edbbc404b8b359da0c238cbf4aa\"},{\"artifact_id\":\"7f901330fe4bf2fd18513b4e4ace6f52e9b7726395f76ce0b041e2a5a4d03219\",\"relative_path\":\"health/2026-03-15-bases.md\",\"media_type\":\"text/markdown; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"LS0tCmRhdGU6IDIwMjYtMDMtMTUKdHlwZTogaGVhbHRoLWRhdGEKc3RlcHM6IDEyMzQKd2VpZ2h0X2tnOiA4MS4wCmhlaWdodF9tOiAxODAuMApibWk6IDI1LjAKLS0tCg==\",\"byte_count\":97,\"sha256\":\"b9c1d64f95b1e351ff5267b526d7c87f18620e7e8e9f881e87b0116b9c6b9e02\"},{\"artifact_id\":\"03ae26285bc72fdf4a8a37f54f2081e8ad211d37fcbfb572832613a214ffca66\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAibWV0cmljIiwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9LAogICAgImJvZHkiOiB7CiAgICAgICAgIndlaWdodCI6IDgxLjAsCiAgICAgICAgImhlaWdodCI6IDEuOCwKICAgICAgICAiYm1pIjogMjUuMAogICAgfQp9\",\"byte_count\":213,\"sha256\":\"d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea\"},{\"artifact_id\":\"b78c18e0427dc235802e6680b9b6a262f4b5d131be931d9e2b689594ef90d611\",\"relative_path\":\"health/2026-03-15.csv\",\"media_type\":\"text/csv; charset=utf-8\",\"write_mode\":\"overwrite\",\"content_base64\":\"RGF0ZSxDYXRlZ29yeSxNZXRyaWMsVmFsdWUsVW5pdCxUaW1lc3RhbXAKMjAyNi0wMy0xNSxBY3Rpdml0eSxTdGVwcywxMjM0LGNvdW50LAoyMDI2LTAzLTE1LEJvZHksV2VpZ2h0LDgxLjAsa2csCjIwMjYtMDMtMTUsQm9keSxIZWlnaHQsMTgwLjAsY20sCjIwMjYtMDMtMTUsQm9keSxCTUksMjUuMCwsCg==\",\"byte_count\":172,\"sha256\":\"c362ee2ba07a78dd88631e4b91797fb67aa01cdd0edb0725d3a0e552668aa286\"}],\"total_byte_count\":713}"
+    }
+  ]
+}

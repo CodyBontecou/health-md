@@ -1518,6 +1518,217 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         }
     }
 
+    /** One native-owner characterization family; no TypeScript admission or fixture changes. */
+    @Test fun characterizeAllFifteenMixedBodyFormatSubsetsThroughNativeForegroundWriter(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic foreground format-subset characterization only",
+            System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_FORMAT_SUBSETS") == "1")
+        val root = qualifiedFourFormatRoot()
+        val output = Path.of(requireNotNull(System.getenv("HEALTHMD_FOREGROUND_FORMAT_SUBSETS_OUTPUT")))
+        require(Files.isDirectory(output))
+        val sample = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-body-bmi" }
+        assertEquals("ecef8fe32c4927ad6abf4ad5d140ca4308b1aae0160348bd1b3c5c48fbbb8103",
+            sha256Hex(sample.text("capture_utf8").encodeToByteArray()))
+        assertEquals("8886f0e5a0a6d7e53107e88fbcf85445d8985fc530bf212ecc508fb3dd176f99",
+            sha256Hex(sample.text("artifact_plan_utf8").encodeToByteArray()))
+        val subsetFixture = Files.readAllBytes(root.resolve(
+            "packages/healthmd-typescript/tests/fixtures/android-frozen-foreground-format-subsets-v1.json"))
+        assertEquals(23923, subsetFixture.size)
+        assertEquals("5f4ecf42f2b829ef7997eb5732bf169fd263721cb03b673861cd24609c0a4af3", sha256Hex(subsetFixture))
+        val subsetCorpus = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(subsetFixture)).jsonObject
+        assertEquals("healthmd.migration.android-v4-foreground-format-subsets", subsetCorpus.text("schema"))
+        assertEquals("1", subsetCorpus.text("schema_version"))
+        assertEquals("steps-body-bmi", subsetCorpus.text("donor_id"))
+        assertEquals("43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92", subsetCorpus.text("donor_fixture_sha256"))
+        val subsetCases = subsetCorpus.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals((1..15).toList(), subsetCases.map { it.text("mask").toInt() })
+        val data = sample.data()
+        val originalSettings = Json.decodeFromString(ExportSettings.serializer(), sample.text("settings_utf8"))
+        assertEquals(ExportTarget.DEVICE_FOLDER, originalSettings.exportTarget)
+        assertEquals(WriteMode.OVERWRITE, originalSettings.writeMode)
+        assertTrue(originalSettings.includeMetadata)
+        assertNull(originalSettings.executionEnginePin)
+        assertNull(originalSettings.executionSleepCaptureContext)
+        assertFalse(originalSettings.executionEngineAuthorityIsFrozen)
+        assertFalse(originalSettings.executionSleepCaptureAuthorityIsFrozen)
+        val formats = listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
+        val wires = listOf("markdown", "obsidian_bases", "json", "csv")
+        val fullPlan = sample.plan()
+        val fullItems = fullPlan.getValue("items").jsonArray.map { it.jsonObject }
+        assertEquals(4, fullItems.size)
+        val allPaths = fullItems.map { it.text("relative_path") }
+        val capture = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val failures = mutableListOf<String>()
+        var totalCaptures = 0
+        var totalWrites = 0
+        for (mask in 1 until (1 shl formats.size)) {
+            val caseOutput = Files.createDirectory(output.resolve("mask-${mask.toString().padStart(2, '0')}"))
+            val selected = formats.filterIndexed { index, _ -> (mask and (1 shl index)) != 0 }
+            val selectedWires = wires.filterIndexed { index, _ -> (mask and (1 shl index)) != 0 }
+            val frozenCase = subsetCases[mask - 1]
+            assertEquals(mask, frozenCase.text("mask").toInt())
+            assertEquals(selectedWires, frozenCase.getValue("formats").jsonArray.map { it.jsonPrimitive.content })
+            // Expected plans are verbatim independently replayed Rust output, never a path/ID splice.
+            val expected = Json.parseToJsonElement(frozenCase.text("artifact_plan_utf8")).jsonObject
+            val items = expected.getValue("items").jsonArray.map { it.jsonObject }
+            val paths = items.map { it.text("relative_path") }
+            assertEquals(selected.size, items.size)
+            assertEquals(paths.size, paths.toSet().size)
+            assertTrue(allPaths.containsAll(paths))
+            if (mask == 15) assertEquals(fullPlan, expected)
+            val settings = originalSettings.copy(exportFormats = selected.toSet())
+            assertEquals(selected, settings.selectedExportFormats.sortedBy(ExportFormat::ordinal))
+            val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true)
+            try {
+                val provider = controller.get()
+                val beforeIds = provider.outputIdsByPath()
+                val beforeBytes = provider.outputBytesByPath()
+                assertEquals(allPaths.toSet(), beforeIds.keys)
+                assertEquals(4, beforeIds.values.toSet().size)
+                var captures = 0
+                var clockReads = 0
+                var idsRead = 0
+                val nativeRequests = mutableListOf<FrozenDailyAggregateExportRequest>()
+                val nativePlans = mutableListOf<ExportArtifactPlan>()
+                val rustPlans = mutableListOf<ExportArtifactPlan>()
+                val selections = mutableListOf<LocalDailyAggregatePlanningResult>()
+                val boundaryFailures = mutableListOf<Throwable>()
+                val semanticConfigurations = mutableListOf<ByteArray>()
+                val semanticBatches = mutableListOf<ByteArray>()
+                val renderInputs = mutableListOf<ExportRenderInput>()
+                val health = mockk<HealthRepository>()
+                every { health.isBeforeFirstUnlock() } returns false
+                coEvery { health.resolveCaptureContext(any(), any()) } coAnswers { clockReads++; capture }
+                coEvery { health.authorizeExerciseRouteConsent(any(), any(), any(), any(), any()) } returns Unit
+                coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+                    captures++; totalCaptures++
+                    assertEquals(listOf(data.date), arg<List<LocalDate>>(0))
+                    assertEquals(settings.dataTypes, arg<DataTypeSelection>(1))
+                    assertFalse(arg<Boolean>(2))
+                    assertEquals(capture.zoneId, arg<ZoneId>(3))
+                    assertFalse(arg<ExportDetailSelection>(6).any)
+                    listOf(data)
+                }
+                val preferences = mockk<SettingsRepository>()
+                coEvery { preferences.getExportFolderUri() } returns ForegroundOwnedDocumentsProvider.TREE_URI
+                val core = io.mockk.spyk(HealthMdCoreService())
+                every { core.createSemanticSession(any()) } answers {
+                    semanticConfigurations += firstArg<ByteArray>().copyOf()
+                    val actual: com.healthmd.core.HealthMdCoreSemanticSession = callOriginal()
+                    io.mockk.spyk(actual).also { session ->
+                        every { session.processBatch(any()) } answers {
+                            semanticBatches += firstArg<ByteArray>().copyOf()
+                            callOriginal()
+                        }
+                    }
+                }
+                val engine = io.mockk.spyk(RustExportEngine(core))
+                every { engine.render(any<ExportRenderInput>(), any(), any()) } answers {
+                    renderInputs += firstArg<ExportRenderInput>()
+                    callOriginal()
+                }
+                val native = TypeScriptDailyShadowTestSupport.nativePlanner()
+                val rust = HealthMdRustDailyAggregatePlanner(coreService = core, rustEngine = engine,
+                    zoneIdProvider = { error("Fresh native clock required; no fallback") })
+                // Native characterization only: no observer factory, candidate or JS host exists.
+                val planner = AndroidDailyAggregateExportPlanner(
+                    nativePlanner = DailyAggregateNativePlanBuilder { request ->
+                        nativeRequests += request
+                        try { native.plan(request).also { nativePlans += it } }
+                        catch (error: Throwable) { boundaryFailures += error; throw error }
+                    },
+                    rustPlanner = DailyAggregateRustPlanner { request ->
+                        try { rust.plan(request).also { rustPlans += it.plan } }
+                        catch (error: Throwable) { boundaryFailures += error; throw error }
+                    },
+                    idSource = DailyAggregateExportIdSource { idsRead++; sample.ids() },
+                    typeScriptShadowObserver = null,
+                )
+                val repository = ExportRepositoryImpl(FileExportManager(ApplicationProvider.getApplicationContext()),
+                    MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(), preferences,
+                    dailyAggregatePlanner = LocalDailyAggregateExportPlanner { captured, operationSettings ->
+                        planner.plan(captured, operationSettings).also { selections += it }
+                    })
+                val result = withInteractiveRouteConsent {
+                    ExportOrchestrator(health, repository).exportDates(listOf(data.date), settings)
+                }
+                val afterBytes = provider.outputBytesByPath()
+                totalWrites += provider.outputModes.size
+                val observation = buildJsonObject {
+                    put("case_id", "steps-body-bmi-mask-$mask"); put("mask", mask)
+                    put("formats", JsonArray(selectedWires.map(::JsonPrimitive)))
+                    put("independent_rust_plan_utf8", frozenCase.text("artifact_plan_utf8"))
+                    put("source_capture_utf8", sample.text("capture_utf8"))
+                    put("source_settings_utf8", sample.text("settings_utf8"))
+                    put("owner_settings_utf8", Json.encodeToString(ExportSettings.serializer(), settings))
+                    put("actual_capture_utf8", nativeRequests.singleOrNull()?.let { Json.encodeToString(HealthData.serializer(), it.data) })
+                    put("capture_calls", captures); put("clock_reads", clockReads); put("id_reads", idsRead)
+                    put("native_plan_utf8", nativePlans.singleOrNull()?.let { oraclePlanJson(it).toString() })
+                    put("rust_plan_utf8", rustPlans.singleOrNull()?.let { oraclePlanJson(it).toString() })
+                    put("semantic_configurations_utf8", JsonArray(semanticConfigurations.map { JsonPrimitive(TypeScriptDailyShadowTestSupport.strictUtf8(it)) }))
+                    put("semantic_batches_utf8", JsonArray(semanticBatches.map { JsonPrimitive(TypeScriptDailyShadowTestSupport.strictUtf8(it)) }))
+                    put("render_inputs", JsonArray(renderInputs.map { input -> buildJsonObject {
+                        put("render_configuration_utf8", TypeScriptDailyShadowTestSupport.strictUtf8(input.configurationBytes()))
+                        put("semantic_result_utf8", TypeScriptDailyShadowTestSupport.strictUtf8(input.semanticResultBytes()))
+                        put("render_batches_utf8", JsonArray(input.renderBatches().map { JsonPrimitive(TypeScriptDailyShadowTestSupport.strictUtf8(it)) }))
+                    } }))
+                    put("result_full_success", result.isFullSuccess)
+                    put("boundary_failure_classes", JsonArray(boundaryFailures.map { JsonPrimitive(it.javaClass.name) }))
+                    put("selected_document_ids", JsonArray(provider.outputDocumentIds.map(::JsonPrimitive)))
+                    put("output_modes", JsonArray(provider.outputModes.map(::JsonPrimitive)))
+                    put("provider_events", JsonArray(provider.events.map(::JsonPrimitive)))
+                }
+                Files.write(caseOutput.resolve("actual-owner.json"), observation.toString().encodeToByteArray(), CREATE_NEW)
+                allPaths.forEachIndexed { index, path ->
+                    Files.write(caseOutput.resolve("document-$index.bin"), afterBytes.getValue(path), CREATE_NEW)
+                }
+                try {
+                    boundaryFailures.firstOrNull()?.let { throw it }
+                    assertTrue(result.isFullSuccess); assertEquals(1, result.successCount); assertEquals(1, result.totalCount)
+                    assertTrue(result.failedDateDetails.isEmpty()); assertFalse(result.wasCancelled)
+                    assertFalse(result.usesDurableFolderJournal)
+                    assertEquals(1, captures); assertEquals(1, clockReads); assertEquals(1, idsRead)
+                    assertEquals(1, nativeRequests.size); assertEquals(data, nativeRequests.single().data)
+                    assertEquals(capture, nativeRequests.single().captureContext)
+                    assertEquals(selected, nativeRequests.single().formats)
+                    assertEquals(1, nativePlans.size); assertEquals(1, rustPlans.size)
+                    val chosen = selections.single() as LocalDailyAggregatePlanningResult.Planned
+                    assertEquals(ExportEngineMode.shadow, chosen.mode); assertSame(nativePlans.single(), chosen.plan)
+                    TypeScriptDailyShadowTestSupport.assertPlan(expected, nativePlans.single(), selected.size)
+                    TypeScriptDailyShadowTestSupport.assertPlan(expected, rustPlans.single(), selected.size)
+                    assertTrue(ExportArtifactPlanComparator().compare(nativePlans.single(), rustPlans.single()).matches)
+                    assertEquals(beforeIds, provider.outputIdsByPath())
+                    assertEquals(paths.map(beforeIds::getValue), provider.outputDocumentIds)
+                    assertEquals(List(selected.size) { "wt" }, provider.outputModes)
+                    for (item in items) {
+                        val actual = afterBytes.getValue(item.text("relative_path"))
+                        assertArrayEquals(Base64.getDecoder().decode(item.text("content_base64")), actual)
+                        assertEquals(item.text("byte_count").toInt(), actual.size)
+                        assertEquals(item.text("sha256"), sha256Hex(actual))
+                    }
+                    for (path in allPaths - paths.toSet()) {
+                        assertArrayEquals(ForegroundOwnedDocumentsProvider.OLD_TARGET, beforeBytes.getValue(path))
+                        assertArrayEquals(beforeBytes.getValue(path), afterBytes.getValue(path))
+                    }
+                    assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, provider.sentinelBytes())
+                    assertEquals(1, semanticConfigurations.size); assertEquals(1, renderInputs.size)
+                    assertArrayEquals(sample.text("semantic_configuration_utf8").encodeToByteArray(), semanticConfigurations.single())
+                    assertEquals(sample.texts("semantic_batches_utf8"), semanticBatches.map(TypeScriptDailyShadowTestSupport::strictUtf8))
+                    assertArrayEquals(sample.text("semantic_result_utf8").encodeToByteArray(), renderInputs.single().semanticResultBytes())
+                    val render = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(renderInputs.single().configurationBytes())).jsonObject
+                    assertEquals(selectedWires, render.getValue("formats").jsonArray.map { it.jsonPrimitive.content })
+                    coVerify(exactly = 1) { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) }
+                    coVerify(exactly = 0) { health.fetchHealthData(any()) }
+                } catch (error: Throwable) {
+                    Files.write(caseOutput.resolve("verification-failure.txt"), error.stackTraceToString().encodeToByteArray(), CREATE_NEW)
+                    failures += "mask-$mask:" + error.javaClass.name
+                }
+            } finally { controller.shutdown() }
+        }
+        assertEquals(15, totalCaptures)
+        assertEquals(32, totalWrites)
+        assertTrue("Actual subset divergences retained without changing expected bytes: $failures", failures.isEmpty())
+    }
+
     private fun qualifiedFourFormatRoot(): Path {
         assumeTrue("Explicit synthetic four-format writer characterization only",
             System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_FOUR_FORMAT") == "1")
