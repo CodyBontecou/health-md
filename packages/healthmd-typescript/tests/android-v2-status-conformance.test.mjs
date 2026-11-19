@@ -1,0 +1,218 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import test from 'node:test';
+import {
+  PrivateBoundAndroidV2StatusScope,
+  readBoundAndroidV2Status,
+} from '../dist/desktop/android-v2-status-conformance.js';
+
+// Raw status and exact native clock strings from two independently installed Rust stores.
+const fixtures = [
+  {
+    view: {
+      "version": 2,
+      "jobId": "01234567-89ab-4cde-8012-3456789abcee",
+      "productId": "android_provider_native_snapshot_v1",
+      "state": "cancellation_pending",
+      "createdAt": "2026-11-19T04:24:09Z",
+      "updatedAt": "2026-11-19T04:24:10.116068Z",
+      "expiresAt": "2026-11-26T04:24:09Z",
+      "committedBytes": "621",
+      "committedPartitions": "1",
+      "destination": null,
+      "failure": null
+    },
+    length: 523,
+    sha256: '0e17b42b639960f80a21a5d8c01a566f57fd1c40fc4456672492fe480bc53369',
+    stdout: `{
+  "application_protocol_version": 2,
+  "committed_bytes": 621,
+  "committed_partitions": 1,
+  "created_at": "2026-11-19T04:24:09Z",
+  "destination_path": null,
+  "expires_at": "2026-11-26T04:24:09Z",
+  "failure": null,
+  "job_id": "01234567-89ab-4cde-8012-3456789abcee",
+  "message": "Direct export cancellation is pending acknowledgement.",
+  "platform": "android",
+  "product_id": "android_provider_native_snapshot_v1",
+  "resumable": false,
+  "status": "cancellation_pending",
+  "updated_at": "2026-11-19T04:24:10Z"
+}
+`,
+  },
+  {
+    view: {
+      "version": 2,
+      "jobId": "01234567-89ab-4cde-8012-3456789abcee",
+      "productId": "android_provider_native_snapshot_v1",
+      "state": "cancelled",
+      "createdAt": "2026-11-19T04:24:09Z",
+      "updatedAt": "2026-11-19T04:24:10.190002Z",
+      "expiresAt": "2026-11-26T04:24:09Z",
+      "committedBytes": "621",
+      "committedPartitions": "1",
+      "destination": null,
+      "failure": null
+    },
+    length: 486,
+    sha256: '90b1899c19d6017e04e81f4a508cafbdd7006b00fc90a5bd49cc1ed63abcf8e3',
+    stdout: `{
+  "application_protocol_version": 2,
+  "committed_bytes": 621,
+  "committed_partitions": 1,
+  "created_at": "2026-11-19T04:24:09Z",
+  "destination_path": null,
+  "expires_at": "2026-11-26T04:24:09Z",
+  "failure": null,
+  "job_id": "01234567-89ab-4cde-8012-3456789abcee",
+  "message": "Direct export was cancelled.",
+  "platform": "android",
+  "product_id": "android_provider_native_snapshot_v1",
+  "resumable": false,
+  "status": "cancelled",
+  "updated_at": "2026-11-19T04:24:10Z"
+}
+`,
+  },
+  {
+    view: {
+      "version": 2,
+      "jobId": "01234567-89ab-4cde-8012-3456789abcee",
+      "productId": "android_provider_native_snapshot_v1",
+      "state": "cancellation_pending",
+      "createdAt": "2026-11-19T04:25:06Z",
+      "updatedAt": "2026-11-19T04:25:06.975116Z",
+      "expiresAt": "2026-11-26T04:25:06Z",
+      "committedBytes": "621",
+      "committedPartitions": "1",
+      "destination": null,
+      "failure": null
+    },
+    length: 523,
+    sha256: '707d89090c75a662113dd8e6fcf54d8fd1e08c8b6b1fd3e8e12efa9ef85a03a2',
+    stdout: `{
+  "application_protocol_version": 2,
+  "committed_bytes": 621,
+  "committed_partitions": 1,
+  "created_at": "2026-11-19T04:25:06Z",
+  "destination_path": null,
+  "expires_at": "2026-11-26T04:25:06Z",
+  "failure": null,
+  "job_id": "01234567-89ab-4cde-8012-3456789abcee",
+  "message": "Direct export cancellation is pending acknowledgement.",
+  "platform": "android",
+  "product_id": "android_provider_native_snapshot_v1",
+  "resumable": false,
+  "status": "cancellation_pending",
+  "updated_at": "2026-11-19T04:25:06Z"
+}
+`,
+  },
+  {
+    view: {
+      "version": 2,
+      "jobId": "01234567-89ab-4cde-8012-3456789abcee",
+      "productId": "android_provider_native_snapshot_v1",
+      "state": "cancelled",
+      "createdAt": "2026-11-19T04:25:06Z",
+      "updatedAt": "2026-11-19T04:25:07.061415Z",
+      "expiresAt": "2026-11-26T04:25:06Z",
+      "committedBytes": "621",
+      "committedPartitions": "1",
+      "destination": null,
+      "failure": null
+    },
+    length: 486,
+    sha256: 'bc50ddcfc405fcddb68691c50ec36788b80db4f2af2034890d73aed818f5376b',
+    stdout: `{
+  "application_protocol_version": 2,
+  "committed_bytes": 621,
+  "committed_partitions": 1,
+  "created_at": "2026-11-19T04:25:06Z",
+  "destination_path": null,
+  "expires_at": "2026-11-26T04:25:06Z",
+  "failure": null,
+  "job_id": "01234567-89ab-4cde-8012-3456789abcee",
+  "message": "Direct export was cancelled.",
+  "platform": "android",
+  "product_id": "android_provider_native_snapshot_v1",
+  "resumable": false,
+  "status": "cancelled",
+  "updated_at": "2026-11-19T04:25:07Z"
+}
+`,
+  },
+];
+
+function closed(error) {
+  assert.ok(error instanceof PrivateBoundAndroidV2StatusScope);
+  assert.equal(error.message, 'Private Android job status unavailable.');
+  assert.equal(Object.hasOwn(error, 'cause'), false);
+  return true;
+}
+const portFor = reply => ({ async readBoundAndroidV2Status() { return reply; } });
+
+test('projects both real native status captures in each of two independent stores', async () => {
+  for (const { view, stdout, length, sha256 } of fixtures) {
+    let calls = 0;
+    const port = Object.freeze({
+      async readBoundAndroidV2Status(...args) {
+        calls++;
+        assert.deepEqual(args, []);
+        assert.equal(this, port);
+        return Object.freeze(view);
+      },
+    });
+    const result = await readBoundAndroidV2Status(port);
+    assert.deepEqual(result, { stdout, stderr: '', exitCode: 0 });
+    assert.ok(Object.isFrozen(result));
+    assert.equal(Buffer.byteLength(result.stdout), length);
+    assert.equal(createHash('sha256').update(result.stdout).digest('hex'), sha256);
+    assert.equal(calls, 1);
+  }
+});
+
+test('closes on wrong product, state, identity or persisted data before releasing output', async () => {
+  const { view } = fixtures[0];
+  let gets = 0;
+  const rejected = [
+    { ...view, version: 1 },
+    { ...view, jobId: '01234567-89ab-4cde-8012-3456789ac002' },
+    { ...view, productId: 'generated_files_v1' },
+    { ...view, state: 'paused' },
+    { ...view, destination: 'private synthetic destination' },
+    { ...view, failure: { message: 'private native detail' } },
+    { ...view, committedBytes: '68719476737' },
+    { ...view, committedBytes: '0621' },
+    { ...view, committedPartitions: '16385' },
+    { ...view, updatedAt: '2020-01-01T00:00:00Z' },
+    { ...view, createdAt: view.createdAt.replace(/Z$/u, '+00:00') },
+    { ...view, expiresAt: view.createdAt },
+    { ...view, get updatedAt() { gets++; return view.updatedAt; } },
+    { ...view, [Symbol('extra')]: 'hidden' },
+    Object.create(view),
+  ];
+  for (const reply of rejected) await assert.rejects(readBoundAndroidV2Status(portFor(reply)), closed);
+  assert.equal(gets, 0);
+});
+
+test('refuses an unexpected capability, altered promise, thenable or native error', async () => {
+  let calls = 0;
+  let gets = 0;
+  const native = async () => { calls++; return fixtures[0].view; };
+  await assert.rejects(readBoundAndroidV2Status({ readBoundAndroidV2Status: native, readFile: native }), closed);
+  await assert.rejects(readBoundAndroidV2Status({ get readBoundAndroidV2Status() { gets++; return native; } }), closed);
+  await assert.rejects(readBoundAndroidV2Status({
+    readBoundAndroidV2Status() { return { get then() { gets++; throw Error('private'); } }; },
+  }), closed);
+  await assert.rejects(readBoundAndroidV2Status({
+    readBoundAndroidV2Status() { return Object.create(Promise.prototype); },
+  }), closed);
+  await assert.rejects(readBoundAndroidV2Status({
+    async readBoundAndroidV2Status() { throw Error('private native detail'); },
+  }), closed);
+  assert.equal(calls, 0);
+  assert.equal(gets, 0);
+});
