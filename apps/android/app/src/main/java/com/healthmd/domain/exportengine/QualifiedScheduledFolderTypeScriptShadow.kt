@@ -22,16 +22,14 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 
-/** Debug comparison for one frozen donor. The scheduled journal and output keep their native pin. */
+/** Debug comparison for fresh singleton UTC steps exports. The scheduled journal and output keep their native pin. */
 internal object QualifiedScheduledFolderTypeScriptShadow {
-    private val day = LocalDate.parse("2026-03-15")
     private val capture = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
-    private val data = HealthData(day, activity = ActivityData(steps = 1_234))
     private val formats = linkedMapOf(
-        ExportFormat.MARKDOWN to "health/$day.md",
-        ExportFormat.OBSIDIAN_BASES to "health/$day-bases.md",
-        ExportFormat.JSON to "health/$day.json",
-        ExportFormat.CSV to "health/$day.csv",
+        ExportFormat.MARKDOWN to ".md",
+        ExportFormat.OBSIDIAN_BASES to "-bases.md",
+        ExportFormat.JSON to ".json",
+        ExportFormat.CSV to ".csv",
     )
     private val activityOnly = DataTypeSelection().deselectAll().copy(activity = true)
 
@@ -45,11 +43,12 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
         isFirstAttempt: Boolean,
         export: suspend () -> T,
     ): T {
+        val day = dates.singleOrNull() ?: return export()
         val pin = settings.executionEnginePin
-        if (!isQualifiedBuild() || !isFirstAttempt || dates.singleOrNull() != day ||
+        if (!isQualifiedBuild() || !isFirstAttempt ||
             !operationId.startsWith("profile-folder-") || pin == null ||
             !admitsSettings(settings) || !admitsPin(pin)) return export()
-        return withContext(FreshWorker(operationId, pin)) { export() }
+        return withContext(FreshWorker(operationId, day, pin)) { export() }
     }
 
     // The repository calls this only after the lock-held journal save reports a successful
@@ -62,17 +61,21 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
         plan: suspend () -> T,
     ): T {
         val owner = currentCoroutineContext()[FreshWorker]
-        if (owner == null || owner.operationId != operationId || ownerDate != day ||
+        if (owner == null || owner.operationId != operationId || ownerDate != owner.date ||
             owner.pin != settings.executionEnginePin || !admitsSettings(settings) ||
             persistedPinJson != ExportEnginePinCodec.encodeCanonical(owner.pin)) return plan()
-        return withContext(CreatedCapture(owner.pin)) { plan() }
+        return withContext(CreatedCapture(owner.date, owner.pin)) { plan() }
     }
 
     suspend fun admitsPinnedRequest(request: FrozenDailyAggregateExportRequest): Boolean {
         val owner = currentCoroutineContext()[CreatedCapture] ?: return false
+        val steps = request.data.activity.steps ?: return false
+        val day = owner.date
+        if (steps <= 0 || request.data != HealthData(day, activity = ActivityData(steps = steps))) return false
         return request.suppliedPin == owner.pin && request.profile == owner.pin.profile &&
-            request.mode == owner.pin.engine && request.captureContext == capture && request.data == data &&
-            request.formats == formats.keys.toList() && formats.all { (format, path) -> request.relativePath(format) == path } &&
+            request.mode == owner.pin.engine && request.captureContext == capture &&
+            request.formats == formats.keys.toList() &&
+            formats.all { (format, suffix) -> request.relativePath(format) == "health/$day$suffix" } &&
             request.includeMetadata && request.groupByCategory && request.aggregateSubfolder == "health" &&
             request.baseName == day.toString() && !request.includeGranularData && request.detail == ExportDetailSelection() &&
             request.customization == FormatCustomization() && request.metricSelection == MetricSelectionState()
@@ -128,12 +131,12 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
             settings.exportDetailSelection() == ExportDetailSelection() && settings.formatCustomization == FormatCustomization() &&
             settings.metricSelection == MetricSelectionState()
 
-    private class FreshWorker(val operationId: String, val pin: ExportEnginePin) :
+    private class FreshWorker(val operationId: String, val date: LocalDate, val pin: ExportEnginePin) :
         AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<FreshWorker>
     }
 
-    private class CreatedCapture(val pin: ExportEnginePin) : AbstractCoroutineContextElement(Key) {
+    private class CreatedCapture(val date: LocalDate, val pin: ExportEnginePin) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<CreatedCapture>
     }
 }
