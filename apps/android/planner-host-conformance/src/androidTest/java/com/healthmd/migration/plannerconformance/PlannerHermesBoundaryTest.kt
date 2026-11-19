@@ -10,6 +10,10 @@ import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.JsonExporter
 import com.healthmd.data.export.MarkdownExporter
 import com.healthmd.data.export.ObsidianBasesExporter
+import com.healthmd.direct.DirectLocalWriteShadowArtifact
+import com.healthmd.direct.QualifiedDirectAppendTypeScriptShadow
+import com.healthmd.direct.protocol.ArtifactFormat
+import com.healthmd.direct.protocol.FileWriteMode
 import com.healthmd.domain.exportengine.*
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
@@ -19,6 +23,7 @@ import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.WorkoutRouteAccess
 import com.healthmd.domain.model.WorkoutType
+import com.healthmd.domain.model.WriteMode
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.time.Instant
@@ -155,6 +160,77 @@ class PlannerHermesBoundaryTest {
         assertEquals(1.8.toRawBits(), requireNotNull(data.body.height).toRawBits())
         assertEquals(25.0.toRawBits(), requireNotNull(data.body.bmi).toRawBits())
         verifyQualifiedCapture(context, sample, jsonOnly = false, freshCapture = true, verifyTransport = true)
+    }
+
+    @Test fun qualifiedBuildObservesFreshDirectAppendThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val corpus = readCorpus(context, "android-frozen-direct-append-native-capture-v1.json", 48433,
+            "e3876f139b5eee0ae761616225b7fb2704ccc99732a169f914fc1271452af98f")
+        val sample = findCase(corpus, "steps-only")
+        val captured = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
+        val settings = Json.decodeFromString(ExportSettings.serializer(), sample.text("settings_utf8"))
+            .copy(writeMode = WriteMode.APPEND)
+        val nativeContext = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val frozen = settings.copy(executionEngineAuthorityIsFrozen = true,
+            executionSleepCaptureContext = nativeContext, executionSleepCaptureAuthorityIsFrozen = true)
+        val expected = Json.parseToJsonElement(sample.text("artifact_plan_utf8")).jsonObject
+        val ids = DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
+        val request = FrozenDailyAggregateExportRequest.capture(captured, frozen,
+            AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, ids)
+        val native = ProductionDailyAggregateNativePlanBuilder(
+            MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter()).plan(request)
+        val incumbent = native.items.zip(request.formats).map { (item, format) ->
+            DirectLocalWriteShadowArtifact(item.relativePath, ArtifactFormat.valueOf(format.name),
+                FileWriteMode.APPEND, item.content)
+        }
+        assertEquals(378uL, native.totalByteCount)
+        assertNull(request.captureContext?.exportProfileID)
+        assertTrue(QualifiedDirectAppendTypeScriptShadow.admitsNativePaths(captured.date,
+            incumbent.map { it.format to it.relativePath }))
+        assertFalse(QualifiedDirectAppendTypeScriptShadow.admitsCurrentOwner(captured, frozen))
+        QualifiedDirectAppendTypeScriptShadow.withFreshPreparation(
+            false, listOf(captured.date), settings, nativeContext, null,
+        ) {
+            assertFalse(QualifiedDirectAppendTypeScriptShadow.admitsCurrentOwner(captured, frozen))
+        }
+
+        val core = HealthMdCoreService()
+        val realHost = nativeTypeScriptDailyShadowHostFactory(context)
+        val transports = mutableListOf<ObservedHermesTransport>()
+        val comparisons = mutableListOf<TypeScriptDailyShadowEvidence>()
+        val results = mutableListOf<ExportArtifactPlan>()
+        var registryReads = 0
+        val planner = NativeTypeScriptDailyShadowPlanner(
+            registryProvider = { supplied ->
+                registryReads++
+                core.getMetricRegistry(supplied.profile.coreProfile, supplied.profile.contractVersions.registry)
+            },
+            hostFactory = { ObservedHermesTransport(realHost.create()).also(transports::add) },
+        )
+        val config = requireNotNull(QualifiedDirectAppendTypeScriptShadow.configuration(
+            enabled = true,
+            ids = DailyAggregateExportIdSource { ids },
+            candidate = { DailyAggregateTypeScriptCandidatePlanner { supplied ->
+                assertSame(captured, supplied.data)
+                assertEquals(nativeContext.copy(exportProfileID = "android-frozen-v4"), supplied.captureContext)
+                assertNull(supplied.suppliedPin)
+                planner.planAppend(supplied).also(results::add)
+            } },
+            evidence = TypeScriptDailyShadowEvidenceSink(comparisons::add),
+        ))
+        QualifiedDirectAppendTypeScriptShadow.withFreshPreparation(
+            true, listOf(captured.date), settings, nativeContext, null,
+        ) {
+            assertTrue("The packaged debug build contains its actual Direct owner gate",
+                QualifiedDirectAppendTypeScriptShadow.admitsCurrentOwner(captured, frozen))
+            config.observer.observe(request.forFreshForegroundShadow(), incumbent)
+        }
+        assertFalse(QualifiedDirectAppendTypeScriptShadow.admitsCurrentOwner(captured, frozen))
+        assertNull(nativeContext.exportProfileID)
+        assertEquals(1, registryReads)
+        assertPlan(expected, results.single())
+        assertTrue((comparisons.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+        transports.single().assertExact(sample)
     }
 
     @Test fun qualifiedApiPlannerComparesFreshManualArtifactThroughPackagedHermes() = runBlocking {

@@ -52,6 +52,16 @@
       "sha256": "de5e158f276451c6b20781ce6d5b407698e9aca36a503cd70fff74a8637913c6"
     },
     {
+      "path": "apps/android/app/src/main/java/com/healthmd/direct/DirectLocalWriteShadowObserver.kt",
+      "package": "com.healthmd.direct",
+      "sha256": "b87129baa43aa5e305e38397ead3b9a3578274121dfa81ef92a7bdae3bc8a20a"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/direct/QualifiedDirectAppendTypeScriptShadow.kt",
+      "package": "com.healthmd.direct",
+      "sha256": "f3928381a4e0aee514f97e3d7983a7a71a98007960ab11e2fe1ecec865d414a5"
+    },
+    {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/APIExportEnginePlanner.kt",
       "package": "com.healthmd.domain.exportengine",
       "sha256": "7534fcd3a777fefed1268ea126b762cf20d3c26db149a30908009c12f8cc0b73"
