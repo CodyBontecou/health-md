@@ -1,0 +1,32 @@
+{
+  "schema": "healthmd.private_query_rejected_native/v1",
+  "native_receipt_sha256": "cde33b66cf32853ab48c6d239749053e3aea4d5e1a0436b5a5f0ff9d675240f8",
+  "native_source": "a86c68905b21ca874a8309463629392e2d0fdbb3",
+  "native_binary_sha256": "3deb0c6be74e46bdd9b78268d9f9f8f0b0f5e950a8966cbc664818a99f47c786",
+  "cases": [
+    {
+      "case_id": "first",
+      "arguments_utf8": "{\"dates\":{\"type\":\"all_available\"},\"metrics\":{\"type\":\"all_available\"}}",
+      "query_json_utf8": "{\"dates\":{\"type\":\"all_available\"},\"metrics\":{\"type\":\"all_available\"},\"operation\":{\"type\":\"coverage\"},\"page\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"schema\":\"healthmd.query_request\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"}}",
+      "rejection_json_utf8": "{\"code\":\"query_unavailable\",\"message\":\"The iPhone could not complete the direct query.\",\"requestID\":\"7483004E-A8C9-4115-92A5-CABEC673F169\",\"retryable\":true}",
+      "request_wire_utf8": "{\"queryRequest\":{\"_0\":{\"createdAt\":\"2026-11-19T18:59:21Z\",\"detailLevel\":\"summary\",\"protocolVersion\":3,\"query\":{\"dates\":{\"type\":\"all_available\"},\"metrics\":{\"type\":\"all_available\"},\"operation\":{\"type\":\"coverage\"},\"page\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"schema\":\"healthmd.query_request\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"}},\"requestID\":\"7483004E-A8C9-4115-92A5-CABEC673F169\"}}}",
+      "rejection_wire_utf8": "{\"queryRejected\":{\"_0\":{\"code\":\"query_unavailable\",\"message\":\"The iPhone could not complete the direct query.\",\"requestID\":\"7483004E-A8C9-4115-92A5-CABEC673F169\",\"retryable\":true}}}",
+      "stdout_utf8": "{\n  \"command\": \"healthmd query\",\n  \"error\": \"healthmd_query_failed\",\n  \"help_command\": \"healthmd query --help\",\n  \"message\": \"The iPhone rejected the bounded query. Check dates, metrics, and readiness.\",\n  \"next_actions\": [\n    {\n      \"action\": \"Keep Health.md open in the foreground on the paired mobile source.\"\n    },\n    {\n      \"command\": \"healthmd status\",\n      \"description\": \"Check pairing, transport, protected-data, and source readiness.\"\n    },\n    {\n      \"command\": \"healthmd direct devices\",\n      \"description\": \"Inspect local pairing and select a device explicitly when needed.\"\n    }\n  ],\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+      "stderr_utf8": "",
+      "exit": 1,
+      "stdout_sha256": "2b967e7681f3ab3b6b01765b4e754c2b9b111180ebaf3f1c3d4178386a2485ac"
+    },
+    {
+      "case_id": "repeat",
+      "arguments_utf8": "{\"dates\":{\"type\":\"all_available\"},\"metrics\":{\"type\":\"all_available\"}}",
+      "query_json_utf8": "{\"dates\":{\"type\":\"all_available\"},\"metrics\":{\"type\":\"all_available\"},\"operation\":{\"type\":\"coverage\"},\"page\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"schema\":\"healthmd.query_request\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"}}",
+      "rejection_json_utf8": "{\"code\":\"query_unavailable\",\"message\":\"The iPhone could not complete the direct query.\",\"requestID\":\"50DD78ED-FE31-49D1-9F33-6E1CDC7C83AB\",\"retryable\":true}",
+      "request_wire_utf8": "{\"queryRequest\":{\"_0\":{\"createdAt\":\"2026-11-19T18:59:21Z\",\"detailLevel\":\"summary\",\"protocolVersion\":3,\"query\":{\"dates\":{\"type\":\"all_available\"},\"metrics\":{\"type\":\"all_available\"},\"operation\":{\"type\":\"coverage\"},\"page\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"schema\":\"healthmd.query_request\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"}},\"requestID\":\"50DD78ED-FE31-49D1-9F33-6E1CDC7C83AB\"}}}",
+      "rejection_wire_utf8": "{\"queryRejected\":{\"_0\":{\"code\":\"query_unavailable\",\"message\":\"The iPhone could not complete the direct query.\",\"requestID\":\"50DD78ED-FE31-49D1-9F33-6E1CDC7C83AB\",\"retryable\":true}}}",
+      "stdout_utf8": "{\n  \"command\": \"healthmd query\",\n  \"error\": \"healthmd_query_failed\",\n  \"help_command\": \"healthmd query --help\",\n  \"message\": \"The iPhone rejected the bounded query. Check dates, metrics, and readiness.\",\n  \"next_actions\": [\n    {\n      \"action\": \"Keep Health.md open in the foreground on the paired mobile source.\"\n    },\n    {\n      \"command\": \"healthmd status\",\n      \"description\": \"Check pairing, transport, protected-data, and source readiness.\"\n    },\n    {\n      \"command\": \"healthmd direct devices\",\n      \"description\": \"Inspect local pairing and select a device explicitly when needed.\"\n    }\n  ],\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+      "stderr_utf8": "",
+      "exit": 1,
+      "stdout_sha256": "2b967e7681f3ab3b6b01765b4e754c2b9b111180ebaf3f1c3d4178386a2485ac"
+    }
+  ]
+}
