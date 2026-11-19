@@ -20,8 +20,17 @@ import com.healthmd.direct.protocol.TransferCapabilities
 import com.healthmd.direct.protocol.TransferSession
 import com.healthmd.direct.protocol.TrustedListener
 import com.healthmd.domain.distribution.DistributionPolicy
+import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
+import com.healthmd.domain.exportengine.DailyAggregateExportIdSource
+import com.healthmd.domain.exportengine.DailyAggregateTypeScriptCandidatePlanner
 import com.healthmd.domain.exportengine.ExportEnginePinPlanner
+import com.healthmd.domain.exportengine.NativeTypeScriptDailyShadowPlanner
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowCapturedCase
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowEvidence
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowEvidenceSink
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowFailureReason
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostClient
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowProcessHost
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport.string
 import com.healthmd.domain.exportengine.sha256Hex
@@ -37,6 +46,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.lang.reflect.InvocationTargetException
 import java.nio.file.Files
@@ -90,7 +100,29 @@ class DirectFreshAppendPreparationCharacterizationTest {
         characterizePreparation(resumeLegacyInShadow = true)
     }
 
-    private suspend fun characterizePreparation(resumeLegacyInShadow: Boolean) {
+    @Test
+    fun freshOwnerAppendRunsActualCandidateBeforeStagingAndReplaysWithoutNewStartup(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.SUCCESS)
+    }
+
+    @Test
+    fun freshOwnerOpenedHostFailureKeepsNativeAppendAndRetainedReplay(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.FAIL_FIRST_EXECUTE)
+    }
+
+    @Test
+    fun freshOwnerExecuteFailureAfterOpenKeepsNativeAppendAndRetainedReplay(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.FAIL_AFTER_OPEN)
+    }
+
+    @Test
+    fun disabledFreshOwnerKeepsNativeAppendWithoutCandidateAllocation(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.DISABLED)
+    }
+
+    private enum class FreshOwnerCase { SUCCESS, FAIL_FIRST_EXECUTE, FAIL_AFTER_OPEN, DISABLED }
+
+    private suspend fun characterizePreparation(resumeLegacyInShadow: Boolean, ownerCase: FreshOwnerCase? = null) {
         assumeTrue("Explicit synthetic Direct preparation characterization only",
             System.getenv("HEALTHMD_CHARACTERIZE_DIRECT_APPEND_PREPARATION") == "1")
         if (!resumeLegacyInShadow) {
@@ -103,7 +135,8 @@ class DirectFreshAppendPreparationCharacterizationTest {
         require(run.matches(Regex("[a-z0-9][a-z0-9-]{0,31}")))
         val runParent = root.resolve(".pi/rn-migration/M2/v4-direct-owner-next/native-prep-stage/raw-runs")
         Files.createDirectories(runParent)
-        val output = Files.createDirectory(runParent.resolve(run))
+        val output = Files.createDirectory(runParent.resolve(
+            if (ownerCase == null) run else "$run-${ownerCase.name.lowercase()}"))
 
         val file = root.resolve("packages/healthmd-typescript/tests/fixtures/android-frozen-direct-append-native-capture-v1.json")
         val fixture = Files.readAllBytes(file)
@@ -184,8 +217,14 @@ class DirectFreshAppendPreparationCharacterizationTest {
         val entitlement = mockk<EntitlementRepository>()
         every { entitlement.refresh() } returns Unit
         coEvery { entitlement.verifyAccess() } returns true
-        val producer = DirectGeneratedFilesProducer(health, MarkdownExporter(), JsonExporter(), CsvExporter(),
-            ObsidianBasesExporter())
+        val ownerProbe = ownerCase?.let {
+            FreshOwnerProbe(it, sample, capture, directory, pending, journalFile, output)
+        }
+        val freshConfiguration = ownerProbe?.configuration()
+        val producer = if (ownerProbe == null) DirectGeneratedFilesProducer(health, MarkdownExporter(), JsonExporter(), CsvExporter(),
+            ObsidianBasesExporter()) else DirectGeneratedFilesProducer(health, MarkdownExporter(), JsonExporter(), CsvExporter(),
+            ObsidianBasesExporter(), dailyAggregatePlanner = AndroidDailyAggregateExportPlanner(
+                nativePlanner = TypeScriptDailyShadowTestSupport.nativePlanner()), freshAppendShadow = freshConfiguration)
         val engine = ExportEnginePinPlanner()
         fun coordinator(store: DirectCliJobStore, protocol: AndroidDirectProtocolAuthority) =
             DirectCliCoordinator(trust, store, mockk(), producer, mockk(), health, preferences, entitlement,
@@ -274,6 +313,8 @@ class DirectFreshAppendPreparationCharacterizationTest {
             assertFalse(journal.completed)
             assertEquals(listOf("export_accepted", "export_progress", "export_progress", "transfer_session"), freshEvents)
 
+            ownerProbe?.assertFinished()
+            val ownerFiles = ownerProbe?.let { jobContents(directory) }
             val authorityFiles = if (resumeLegacyInShadow) jobContents(directory) else emptyMap()
             val reopened = reopen()
             var rustLoads = 0
@@ -305,6 +346,13 @@ class DirectFreshAppendPreparationCharacterizationTest {
                 coVerify(exactly = 1) { preferences.getFirstHealthPermissionGrantDate() }
                 coVerify(exactly = 1) { preferences.getFreeExportsUsed() }
             }
+            if (ownerProbe != null) {
+                assertEquals(ownerFiles, jobContents(directory))
+                assertFalse(pending.exists())
+                assertFalse(reopened.hasIncompletePreparation(jobId, fingerprint))
+                ownerProbe.assertFinished()
+                ownerProbe.saveEvidence()
+            }
             assertEquals(listOf("export_accepted", "transfer_session"), resumedEvents)
             assertEquals(freshAccepted, resumedAccepted)
             assertEquals(freshSession, resumedSession)
@@ -328,6 +376,183 @@ class DirectFreshAppendPreparationCharacterizationTest {
             assertFixture(sample.plan(), actual)
         } finally {
             TimeZone.setDefault(originalZone)
+        }
+    }
+
+    /** Delegates every successful byte to the actual controller and native registry. */
+    private inner class FreshOwnerProbe(
+        private val scenario: FreshOwnerCase,
+        private val sample: TypeScriptDailyShadowCapturedCase,
+        private val originalCapture: AndroidCaptureContext,
+        private val directory: File,
+        private val pending: File,
+        private val journal: File,
+        private val output: Path,
+    ) {
+        private var ids = 0
+        private var observations = 0
+        private var candidates = 0
+        private var registryReads = 0
+        private var hostStarts = 0
+        private var pendingBytes: ByteArray? = null
+        private val clients = mutableListOf<TypeScriptDailyShadowProcessHost>()
+        private val hostOperations = mutableListOf<String>()
+        private val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+
+        private fun beforeStage() {
+            assertNull("Native captured context remains unlabelled", originalCapture.exportProfileID)
+            assertEquals("UTC", originalCapture.zoneId.id)
+            assertTrue("Native pending authority precedes comparison", pending.isFile)
+            assertFalse("Comparison precedes accepted journal publication", journal.exists())
+            assertEquals(1, directory.listFiles().orEmpty().count { it.name == "pending.json" })
+            val bytes = pending.readBytes()
+            pendingBytes?.let { assertArrayEquals(it, bytes) } ?: run { pendingBytes = bytes }
+            assertArrayEquals(Files.readAllBytes(output.resolve("pending.json")), bytes)
+            val value = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject
+            assertEquals(JsonNull, value.getValue("enginePin"))
+            assertTrue("Fresh native protocol pin remains canonical and independent", value.getValue("protocolPin") is JsonObject)
+            val captures = directory.listFiles().orEmpty().filter { it.name.startsWith("capture-") }
+            assertEquals(1, captures.size)
+            val generated = File(captures.single(), "generated")
+            assertTrue(generated.isDirectory)
+            assertTrue("No generated bytes exist before observation", generated.listFiles().orEmpty().isEmpty())
+        }
+
+        fun configuration(): DirectLocalWriteShadowConfiguration? {
+            val selected = QualifiedDirectAppendTypeScriptShadow.configuration(
+                enabled = scenario != FreshOwnerCase.DISABLED,
+                ids = DailyAggregateExportIdSource { beforeStage(); ids++; sample.ids() },
+                candidate = {
+                    beforeStage()
+                    candidates++
+                    val native = NativeTypeScriptDailyShadowPlanner(
+                        registryProvider = { request ->
+                            beforeStage()
+                            registryReads++
+                            assertEquals(sample.data(), request.data)
+                            assertEquals("UTC", request.captureContext?.zoneId?.id)
+                            assertEquals("android-frozen-v4", request.captureContext?.exportProfileID)
+                            assertNull(request.suppliedPin)
+                            val registry = HealthMdCoreService().getMetricRegistry(request.profile.coreProfile,
+                                request.profile.contractVersions.registry)
+                            assertEquals(Json.parseToJsonElement(sample.text("render_configuration_utf8")).jsonObject
+                                .string("registry_sha256"), registry.registrySha256)
+                            registry
+                        },
+                        hostFactory = {
+                            beforeStage()
+                            hostStarts++
+                            val client = TypeScriptDailyShadowProcessHost().also(clients::add)
+                            object : TypeScriptDailyShadowHostClient {
+                                override fun execute(controlJSON: String, chunkBase64: String): String {
+                                    val op = Json.parseToJsonElement(controlJSON).jsonObject.string("op")
+                                    hostOperations += op
+                                    if (scenario == FreshOwnerCase.FAIL_FIRST_EXECUTE ||
+                                        (scenario == FreshOwnerCase.FAIL_AFTER_OPEN && op == "beginInput")) {
+                                        throw IllegalStateException("Synthetic opened host exchange unavailable")
+                                    }
+                                    return client.execute(controlJSON, chunkBase64)
+                                }
+                                override fun cancel() = client.cancel()
+                                override fun close() = client.close()
+                            }
+                        },
+                    )
+                    DailyAggregateTypeScriptCandidatePlanner { request ->
+                        val plan = native.planAppend(request)
+                        TypeScriptDailyShadowTestSupport.assertPlan(sample.plan(), plan)
+                        plan
+                    }
+                },
+                evidence = TypeScriptDailyShadowEvidenceSink(evidence::add),
+            ) ?: return null
+            return selected.copy(observer = DirectLocalWriteShadowObserver { request, incumbent ->
+                beforeStage()
+                observations++
+                assertEquals(WriteMode.APPEND, selected.localWriteMode.settingsWriteMode)
+                assertEquals(sample.data(), request.data)
+                assertEquals(sample.ids(), request.ids)
+                assertEquals("Private observer label is explicit", "android-frozen-v4", request.captureContext?.exportProfileID)
+                val items = sample.plan().getValue("items").jsonArray
+                assertEquals(4, incumbent.size)
+                assertEquals(listOf(com.healthmd.direct.protocol.ArtifactFormat.MARKDOWN,
+                    com.healthmd.direct.protocol.ArtifactFormat.OBSIDIAN_BASES,
+                    com.healthmd.direct.protocol.ArtifactFormat.JSON,
+                    com.healthmd.direct.protocol.ArtifactFormat.CSV), incumbent.map { it.format })
+                items.zip(incumbent).forEach { (element, native) ->
+                    val expected = element.jsonObject
+                    assertEquals(expected.string("relative_path"), native.relativePath)
+                    assertEquals(FileWriteMode.APPEND, native.writeMode)
+                    assertArrayEquals(Base64.getDecoder().decode(expected.string("content_base64")), native.bytes)
+                    assertEquals(expected.string("sha256"), native.sha256)
+                    assertEquals(expected.string("byte_count").toULong(), native.byteCount)
+                }
+                selected.observer.observe(request, incumbent)
+            })
+        }
+
+        fun assertFinished() {
+            if (scenario == FreshOwnerCase.DISABLED) {
+                assertEquals(0, ids)
+                assertEquals(0, observations)
+                assertEquals(0, candidates)
+                assertEquals(0, registryReads)
+                assertEquals(0, hostStarts)
+                assertTrue(clients.isEmpty())
+                assertTrue(evidence.isEmpty())
+                return
+            }
+            assertEquals(1, ids)
+            assertEquals(1, observations)
+            assertEquals(1, candidates)
+            assertEquals(1, registryReads)
+            assertEquals(1, hostStarts)
+            val client = clients.single()
+            assertEquals(1, client.closeCalls)
+            assertFalse(client.isProcessAlive)
+            assertEquals(0L, client.diagnosticBytes)
+            if (scenario == FreshOwnerCase.SUCCESS) {
+                assertEquals(0, client.cancelCalls)
+                val comparison = evidence.single() as TypeScriptDailyShadowEvidence.Compared
+                assertTrue(comparison.comparison.matches)
+                assertEquals(0, comparison.comparison.mismatches.size)
+                val uploads = listOf("semantic_configuration" to sample.text("semantic_configuration_utf8")) +
+                    sample.texts("semantic_batches_utf8").map { "semantic_batch" to it } +
+                    listOf("render_configuration" to sample.text("render_configuration_utf8")) +
+                    sample.texts("render_batches_utf8").map { "render_batch" to it }
+                assertEquals(uploads.size, client.uploads.size)
+                uploads.zip(client.uploads).forEach { (expected, actual) ->
+                    assertEquals(expected.first, actual.first)
+                    assertArrayEquals(expected.second.encodeToByteArray(), actual.second)
+                }
+                val semantic = ByteArrayOutputStream()
+                client.semanticReads.forEach { (offset, bytes) -> assertEquals(semantic.size(), offset); semantic.write(bytes) }
+                assertArrayEquals(sample.text("semantic_result_utf8").encodeToByteArray(), semantic.toByteArray())
+                assertEquals("disposeSession", hostOperations.last())
+            } else {
+                assertEquals(1, client.cancelCalls)
+                val failure = evidence.single() as TypeScriptDailyShadowEvidence.Failed
+                assertEquals(TypeScriptDailyShadowFailureReason.HOST_UNAVAILABLE, failure.reason)
+                assertTrue(client.uploads.isEmpty())
+                assertTrue(client.semanticReads.isEmpty())
+                assertEquals(if (scenario == FreshOwnerCase.FAIL_FIRST_EXECUTE) listOf("open")
+                    else listOf("open", "beginInput"), hostOperations)
+            }
+        }
+
+        fun saveEvidence() {
+            save(output.resolve("fresh-owner.json"), buildJsonObject {
+                put("scenario", scenario.name)
+                put("ids", ids)
+                put("observations", observations)
+                put("candidate_dispatches", candidates)
+                put("registry_reads", registryReads)
+                put("host_starts", hostStarts)
+                put("host_close", clients.sumOf { it.closeCalls })
+                put("host_cancel", clients.sumOf { it.cancelCalls })
+                put("operations", JsonArray(hostOperations.map(::JsonPrimitive)))
+                put("scope", "synthetic_fresh_preparation_and_actual_retained_replay_only")
+            }.toString().encodeToByteArray())
         }
     }
 

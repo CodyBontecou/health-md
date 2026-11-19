@@ -834,32 +834,42 @@ class DirectCliCoordinator @Inject constructor(
                 )) to mapOf(artifactId to file)
             }
             ProductId.GENERATED_FILES_V1 -> {
-                val generated = generatedProducer.produce(
-                    jobDirectory = jobDirectory,
+                val capturedContext = requireNotNull(captureContext)
+                val generated = QualifiedDirectAppendTypeScriptShadow.withFreshPreparation(
+                    savedDeviceExactSelection = request.product["settings_policy"]?.jsonPrimitive?.content == "saved_device_settings" &&
+                        request.dateSelection["type"]?.jsonPrimitive?.content == "exact",
                     dates = dates,
-                    settings = settings.copy(
-                        executionEnginePin = enginePin,
-                        executionEngineAuthorityIsFrozen = true,
-                        executionSleepCaptureContext = captureContext,
-                        executionSleepCaptureAuthorityIsFrozen = true,
-                        exportTarget = ExportTarget.DEVICE_FOLDER,
-                    ),
-                    captureContext = requireNotNull(captureContext),
-                    scopedNoteVersion = scopedNoteVersion,
-                ) { completed, total ->
-                    channel.sendV2(
-                        "export_progress",
-                        ExportProgress.serializer(),
-                        ExportProgress(
-                            jobId = request.jobId,
-                            phase = ExportPhase.READING,
-                            completedUnits = completed.toLong(),
-                            totalUnits = total.toLong(),
-                            committedBytes = 0,
-                            message = "Generating Android export files.",
+                    originalSettings = settings,
+                    captureContext = capturedContext,
+                    rendererPin = enginePin,
+                ) {
+                    generatedProducer.produce(
+                        jobDirectory = jobDirectory,
+                        dates = dates,
+                        settings = settings.copy(
+                            executionEnginePin = enginePin,
+                            executionEngineAuthorityIsFrozen = true,
+                            executionSleepCaptureContext = captureContext,
+                            executionSleepCaptureAuthorityIsFrozen = true,
+                            exportTarget = ExportTarget.DEVICE_FOLDER,
                         ),
-                        preparationSendAuthorization,
-                    )
+                        captureContext = capturedContext,
+                        scopedNoteVersion = scopedNoteVersion,
+                    ) { completed, total ->
+                        channel.sendV2(
+                            "export_progress",
+                            ExportProgress.serializer(),
+                            ExportProgress(
+                                jobId = request.jobId,
+                                phase = ExportPhase.READING,
+                                completedUnits = completed.toLong(),
+                                totalUnits = total.toLong(),
+                                committedBytes = 0,
+                                message = "Generating Android export files.",
+                            ),
+                            preparationSendAuthorization,
+                        )
+                    }
                 }
                 generated.map { item ->
                     ArtifactManifest(

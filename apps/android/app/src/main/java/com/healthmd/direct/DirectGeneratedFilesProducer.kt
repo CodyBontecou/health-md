@@ -1,5 +1,6 @@
 package com.healthmd.direct
 
+import android.content.Context
 import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.ScopedNightPatchInput
 import com.healthmd.data.export.DailyNoteInjector
@@ -28,6 +29,7 @@ import com.healthmd.domain.exportengine.FrozenDailyAggregateExportRequest
 import com.healthmd.domain.exportengine.isFatalExportEngineFailure
 import com.healthmd.domain.model.CompatibilitySchemaProfile
 import com.healthmd.rawexport.ExportMode
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Collections
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
@@ -83,8 +85,28 @@ class DirectGeneratedFilesProducer private constructor(
     private val localWriteShadow: DirectLocalWriteShadowConfiguration? = null,
     private val scopedNightPatchShadow: DirectScopedNightPatchShadowObserver? = null,
     private val weightEntryShadow: DirectWeightEntryShadowConfiguration? = null,
+    private val freshDirectAppendShadow: DirectLocalWriteShadowConfiguration? = null,
 ) {
     @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        healthRepository: HealthRepository,
+        markdownExporter: MarkdownExporter,
+        jsonExporter: JsonExporter,
+        csvExporter: CsvExporter,
+        obsidianBasesExporter: ObsidianBasesExporter,
+        diagnosticSink: ShadowExportDiagnosticSink,
+    ) : this(
+        healthRepository = healthRepository,
+        markdownExporter = markdownExporter,
+        jsonExporter = jsonExporter,
+        csvExporter = csvExporter,
+        obsidianBasesExporter = obsidianBasesExporter,
+        dailyAggregatePlanner = nativeDailyPlanner(markdownExporter, jsonExporter, csvExporter, obsidianBasesExporter,
+            diagnosticSink),
+        freshDirectAppendShadow = QualifiedDirectAppendTypeScriptShadow.productionConfiguration(context),
+    )
+
     constructor(
         healthRepository: HealthRepository,
         markdownExporter: MarkdownExporter,
@@ -98,15 +120,9 @@ class DirectGeneratedFilesProducer private constructor(
         jsonExporter = jsonExporter,
         csvExporter = csvExporter,
         obsidianBasesExporter = obsidianBasesExporter,
-        dailyAggregatePlanner = AndroidDailyAggregateExportPlanner(
-            nativePlanner = ProductionDailyAggregateNativePlanBuilder(
-                markdownExporter = markdownExporter,
-                jsonExporter = jsonExporter,
-                csvExporter = csvExporter,
-                obsidianBasesExporter = obsidianBasesExporter,
-            ),
-            diagnosticSink = diagnosticSink,
-        ),
+        dailyAggregatePlanner = nativeDailyPlanner(markdownExporter, jsonExporter, csvExporter, obsidianBasesExporter,
+            diagnosticSink),
+        freshDirectAppendShadow = null,
     )
 
     internal constructor(
@@ -120,6 +136,7 @@ class DirectGeneratedFilesProducer private constructor(
         localWriteShadow: DirectLocalWriteShadowConfiguration? = null,
         scopedNightPatchShadow: DirectScopedNightPatchShadowObserver? = null,
         weightEntryShadow: DirectWeightEntryShadowConfiguration? = null,
+        freshAppendShadow: DirectLocalWriteShadowConfiguration? = null,
     ) : this(
         healthRepository = healthRepository,
         markdownExporter = markdownExporter,
@@ -130,6 +147,7 @@ class DirectGeneratedFilesProducer private constructor(
         localWriteShadow = localWriteShadow,
         scopedNightPatchShadow = scopedNightPatchShadow,
         weightEntryShadow = weightEntryShadow,
+        freshDirectAppendShadow = freshAppendShadow,
     )
     private val dailyNoteInjector = DailyNoteInjector()
     private val individualEntryExporter = IndividualEntryExporter()
@@ -224,8 +242,17 @@ class DirectGeneratedFilesProducer private constructor(
         aggregates: List<PlannedContent>,
         singleRequestedDay: Boolean,
     ) {
-        val configuration = localWriteShadow ?: return
+        val fresh = freshDirectAppendShadow?.takeIf {
+            singleRequestedDay && QualifiedDirectAppendTypeScriptShadow.admitsCurrentOwner(data, settings) &&
+                QualifiedDirectAppendTypeScriptShadow.admitsNativePaths(data.date, aggregates.map { it.format to it.relativePath })
+        }
+        val configuration = fresh ?: localWriteShadow ?: return
         val context = settings.executionSleepCaptureContext ?: return
+        val compatibleCapture = if (fresh != null) {
+            settings.executionEngineAuthorityIsFrozen && context.exportProfileID == null
+        } else {
+            !settings.executionEngineAuthorityIsFrozen && context.exportProfileID == "android-frozen-v4"
+        }
         val detail = settings.exportDetailSelection()
         val summaryOnly = !settings.includeGranularData && !detail.any &&
             !detail.sleepSessionList && !detail.analyticalExpansion
@@ -235,9 +262,9 @@ class DirectGeneratedFilesProducer private constructor(
                 settings.metricSelection.isEnabled("steps"),
             )
         if (!singleRequestedDay || settings.writeMode != configuration.localWriteMode.settingsWriteMode || settings.exportMode != ExportMode.COMPATIBILITY ||
-            settings.executionEnginePin != null || settings.executionEngineAuthorityIsFrozen ||
+            settings.executionEnginePin != null || !compatibleCapture ||
             settings.formatCustomization.compatibilitySchemaProfile != CompatibilitySchemaProfile.IOS_V4_FROZEN ||
-            context.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || context.exportProfileID != "android-frozen-v4" ||
+            context.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
             settings.dailyNoteInjection.enabled || settings.individualTracking.globalEnabled || !supportedDetail ||
             settings.selectedExportFormats.isEmpty() ||
             settings.selectedExportFormats.size > 4 || aggregates.size != settings.selectedExportFormats.size ||
@@ -249,7 +276,7 @@ class DirectGeneratedFilesProducer private constructor(
             val incumbent = Collections.unmodifiableList(aggregates.map { item ->
                 DirectLocalWriteShadowArtifact(item.relativePath, item.format, item.writeMode, item.bytes)
             })
-            configuration.observer.observe(request, incumbent)
+            configuration.observer.observe(if (fresh != null) request.forFreshForegroundShadow() else request, incumbent)
             currentCoroutineContext().ensureActive()
         } catch (error: Throwable) {
             if (error.isFatalExportEngineFailure()) throw error
@@ -551,3 +578,19 @@ class DirectGeneratedFilesProducer private constructor(
         const val MAXIMUM_GENERATED_ARTIFACTS = 4_096
     }
 }
+
+private fun nativeDailyPlanner(
+    markdownExporter: MarkdownExporter,
+    jsonExporter: JsonExporter,
+    csvExporter: CsvExporter,
+    obsidianBasesExporter: ObsidianBasesExporter,
+    diagnosticSink: ShadowExportDiagnosticSink,
+): AndroidDailyAggregateExportPlanner = AndroidDailyAggregateExportPlanner(
+    nativePlanner = ProductionDailyAggregateNativePlanBuilder(
+        markdownExporter = markdownExporter,
+        jsonExporter = jsonExporter,
+        csvExporter = csvExporter,
+        obsidianBasesExporter = obsidianBasesExporter,
+    ),
+    diagnosticSink = diagnosticSink,
+)
