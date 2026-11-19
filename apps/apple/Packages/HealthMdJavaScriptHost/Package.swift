@@ -8,7 +8,10 @@ let package = Package(
         .library(name: "HealthMdJavaScriptHost", targets: ["HealthMdJavaScriptHost"])
     ],
     targets: [
-        .target(name: "HealthMdJavaScriptHost", resources: [.copy("Resources/registry-host.js")]),
+        .target(name: "HealthMdJavaScriptHost", resources: [
+            .copy("Resources/registry-host.js"),
+            .copy("Resources/apple-v8-steps-json-plan-host.js"),
+        ]),
         .testTarget(
             name: "HealthMdJavaScriptHostTests",
             dependencies: ["HealthMdJavaScriptHost"],

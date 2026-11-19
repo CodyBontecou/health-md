@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 import JavaScriptCore
 import Testing
-import HealthMdJavaScriptHost
+@testable import HealthMdJavaScriptHost
 
 private enum AppleV8PlanHostFailure: Error, Equatable {
     case invalidBundle
@@ -290,9 +290,7 @@ private struct AppleV8PlanBody: Decodable {
     let fixtureURL = try #require(Bundle.module.url(
         forResource: "apple-v8-steps-json-plan-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
     ))
-    let scriptURL = try #require(Bundle.module.url(
-        forResource: "apple-v8-steps-json-plan-host", withExtension: "js", subdirectory: "Fixtures"
-    ))
+    let scriptURL = try #require(HealthMdAppleV8StepsJSONShadowHost.packagedBundleURL)
     let fixture = try Data(contentsOf: fixtureURL)
     try #require(sha256Hex(fixture) == "6c95b0e44087e1369f53a87c55673e482af21b68a687e49a57425be97bc72761")
     let oracle = try JSONDecoder().decode(AppleV8PlanOracle.self, from: fixture)
@@ -373,9 +371,7 @@ private struct AppleV8IncumbentRegistryWitness: Decodable {
         try registry.evaluateRegistryRequest(String(repeating: "x", count: 1_025))
     }
 
-    let currentURL = try #require(Bundle.module.url(
-        forResource: "apple-v8-steps-json-plan-host", withExtension: "js", subdirectory: "Fixtures"
-    ))
+    let currentURL = try #require(HealthMdAppleV8StepsJSONShadowHost.packagedBundleURL)
     var bundles = [(currentURL, "4379d902e6cfcfe0a059c3d87e44a815bbb7870e87f2eef380ef981ca201946e")]
     if let path = ProcessInfo.processInfo.environment["HEALTHMD_APPLE_V8_ARCHIVED_PLAN_TEST_ASSET"] {
         try #require(path.hasPrefix("/") && path.hasSuffix(
