@@ -1,0 +1,39 @@
+{
+  "schema": "healthmd.private_ios_v3_coverage_native_oracle/v1",
+  "native_source_commit": "067682eba70a249aa888bc85155b54e96b715b84",
+  "native_binary_sha256": "ca7bb2a2a4c393fb0be587afce00e14f1eacbb8324ffbacc6cd4dafb06c28947",
+  "native_receipt_sha256": "575a4184f7716c6540e996f665606fe80c1df0b8f9bca2a572ad853bcd4ec695",
+  "response_profile": "summary all_available complete_empty onepage",
+  "cases": [
+    {
+      "case_id": "first",
+      "arguments_utf8": "{\"dates\":{\"type\":\"all_available\"},\"metrics\":{\"type\":\"all_available\"}}",
+      "query_json_utf8": "{\"dates\":{\"type\":\"all_available\"},\"metrics\":{\"type\":\"all_available\"},\"operation\":{\"type\":\"coverage\"},\"page\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"schema\":\"healthmd.query_request\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"}}",
+      "query_json_sha256": "db4d34ff270ef0687089736af0398dc617f56aac1e0f6c4aa3b7049bfc2b610e",
+      "response_json_utf8": "{\"coverage\":{\"days_considered\":0,\"days_with_values\":0,\"missing\":[],\"status\":\"complete_empty\"},\"evidence\":[],\"items\":[],\"limitations\":[],\"metadata\":{},\"next_cursor\":null,\"packet\":null,\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"sources\":[]}",
+      "response_json_sha256": "73f80a8c59cf8868f99872380de93ef06988eaa76a6852ab4dc76e5a5390cd76",
+      "stdout_utf8": "{\n  \"coverage\": {\n    \"days_considered\": 0,\n    \"days_with_values\": 0,\n    \"missing\": [],\n    \"status\": \"complete_empty\"\n  },\n  \"evidence\": [],\n  \"items\": [],\n  \"limitations\": [],\n  \"metadata\": {},\n  \"next_cursor\": null,\n  \"packet\": null,\n  \"schema\": \"healthmd.query_response\",\n  \"schema_version\": 1,\n  \"sources\": []\n}\n",
+      "stdout_sha256": "1c0f24e4eb23b50459b2367c48f155c24715058c05c337c754b4e81477488d9e",
+      "stdout_length": 319,
+      "stderr_utf8": "",
+      "exit": 0,
+      "actual_wire_request_sha256": "051dc5576e1e292b7322e9addee7593ef86572dc09f3ede76a1942cfb4e25b7f",
+      "actual_wire_response_sha256": "d165097d4433b9d541feb529c6f5efde4f328f989bbdeaba8614b79dc2f51a84"
+    },
+    {
+      "case_id": "repeat",
+      "arguments_utf8": "{\"dates\":{\"type\":\"all_available\"},\"metrics\":{\"type\":\"all_available\"}}",
+      "query_json_utf8": "{\"dates\":{\"type\":\"all_available\"},\"metrics\":{\"type\":\"all_available\"},\"operation\":{\"type\":\"coverage\"},\"page\":{\"cursor\":null,\"max_bytes\":262144,\"max_items\":250},\"schema\":\"healthmd.query_request\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"}}",
+      "query_json_sha256": "db4d34ff270ef0687089736af0398dc617f56aac1e0f6c4aa3b7049bfc2b610e",
+      "response_json_utf8": "{\"coverage\":{\"days_considered\":0,\"days_with_values\":0,\"missing\":[],\"status\":\"complete_empty\"},\"evidence\":[],\"items\":[],\"limitations\":[],\"metadata\":{},\"next_cursor\":null,\"packet\":null,\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"sources\":[]}",
+      "response_json_sha256": "73f80a8c59cf8868f99872380de93ef06988eaa76a6852ab4dc76e5a5390cd76",
+      "stdout_utf8": "{\n  \"coverage\": {\n    \"days_considered\": 0,\n    \"days_with_values\": 0,\n    \"missing\": [],\n    \"status\": \"complete_empty\"\n  },\n  \"evidence\": [],\n  \"items\": [],\n  \"limitations\": [],\n  \"metadata\": {},\n  \"next_cursor\": null,\n  \"packet\": null,\n  \"schema\": \"healthmd.query_response\",\n  \"schema_version\": 1,\n  \"sources\": []\n}\n",
+      "stdout_sha256": "1c0f24e4eb23b50459b2367c48f155c24715058c05c337c754b4e81477488d9e",
+      "stdout_length": 319,
+      "stderr_utf8": "",
+      "exit": 0,
+      "actual_wire_request_sha256": "cd8332d49842e975432032760c194f86f4e19f24b76336421109b1c531088d9e",
+      "actual_wire_response_sha256": "cfde12ccf70162dfd16abe668c8d8c83a563327f24cf8ac6eb70ff0b24471c6c"
+    }
+  ]
+}
