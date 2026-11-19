@@ -181,7 +181,7 @@ class PlannerHermesBoundaryTest {
 
         val trace = owner.getValue("owner_transcripts").jsonArray
         val factory = nativeTypeScriptDailyShadowHostFactory(context)
-        val hosts = mutableListOf<ScheduledFrameWitness>()
+        val hosts = mutableListOf<OwnerFrameWitness>()
         val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
         var candidateFactories = 0
         var registryReads = 0
@@ -202,7 +202,7 @@ class PlannerHermesBoundaryTest {
                         core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
                     },
                     TypeScriptDailyShadowHostFactory {
-                        ScheduledFrameWitness(factory.create(), trace).also(hosts::add)
+                        OwnerFrameWitness(factory.create(), trace).also(hosts::add)
                     },
                 )
                 DailyAggregateTypeScriptCandidatePlanner { request ->
@@ -301,7 +301,7 @@ class PlannerHermesBoundaryTest {
         hosts.single().assertComplete(sample)
     }
 
-    private class ScheduledFrameWitness(
+    private class OwnerFrameWitness(
         private val host: TypeScriptDailyShadowHostClient,
         private val trace: JsonArray,
     ) : TypeScriptDailyShadowHostClient {
@@ -378,11 +378,39 @@ class PlannerHermesBoundaryTest {
             observed.assertExact(sample)
             try {
                 host.execute(checkNotNull(openControl), "")
-                fail("Closed scheduled Hermes host accepted another operation")
+                fail("Closed owner Hermes host accepted another operation")
             } catch (error: HealthMdDailyShadowHost.HostException) {
                 assertEquals("host_disposed", error.code)
             }
         }
+    }
+
+    @Test fun qualifiedBuildObservesSavedJournalFilenameThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val owner = readCorpus(context, "android-frozen-foreground-journal-filename-host-frames-v1.json",
+            19058, "0d86942273e59bad68dadbb619b5c47ac42360e080fb5a31e47b563d8d3dec7b")
+        assertEquals("healthmd.synthetic_foreground_journal_filename_frames", owner.text("schema"))
+        assertEquals("1", owner.text("schema_version"))
+        assertEquals("f8d3907d7783482039203fd6b155dd6efc6aa755", owner.text("source_checkpoint"))
+        assertEquals("d8ce489beb0bb9c1865897400004acecac57f8f9611810a55e36f9531cd519de", owner.text("native_owner_sha256"))
+        assertEquals("a52f3def647a6507dbe615f58edec3d9a4879b452593d31984a603180e1b1b40", owner.text("source_candidate_sha256"))
+        assertEquals("244980d6a69a33c9af7031416047a52e61c1365814ec7a14f4a329fdfd817198", owner.text("scheduled_wire_fixture_sha256"))
+        val sample = findCase(owner, "foreground-steps-journal-filename")
+        val settings = frozenSettings(sample)
+        assertEquals("journal-{date}", settings.filenameFormat)
+        assertNull(settings.executionEnginePin)
+        assertTrue(settings.includeMetadata && settings.groupByCategory)
+        val text = sample.text("artifact_plan_utf8")
+        assertEquals("cd5160db68faeee40dd45c8daa2f56e12da77f447af312b3e1af1b42086ef17f", sha256(text.encodeToByteArray()))
+        val plan = Json.parseToJsonElement(text).jsonObject
+        val items = plan.getValue("items").jsonArray.map { it.jsonObject }
+        assertEquals("378", plan.text("total_byte_count"))
+        assertEquals(listOf("118", "55", "125", "80"), items.map { it.text("byte_count") })
+        assertEquals(listOf("health/journal-2026-03-15.md", "health/journal-2026-03-15-bases.md",
+            "health/journal-2026-03-15.json", "health/journal-2026-03-15.csv"),
+            items.map { it.text("relative_path") })
+        verifyQualifiedCapture(context, sample, jsonOnly = false, freshCapture = true,
+            verifyTransport = true, ownerTranscript = owner.getValue("owner_transcript").jsonArray)
     }
 
     @Test fun qualifiedBuildObservesFreshUnlabeledHistoricalCapture() = runBlocking {
@@ -947,7 +975,9 @@ class PlannerHermesBoundaryTest {
         captureZone: ZoneId = ZoneId.of("UTC"),
         verifyTransport: Boolean = false,
         expectedArtifactCount: Int = 4,
+        ownerTranscript: JsonArray? = null,
     ) {
+        require(ownerTranscript == null || verifyTransport)
         val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
         val capturedSettings = frozenSettings(sample)
         val expectedCapture = if (freshCapture) AndroidCaptureContext(captureZone, SleepDayAttribution.NIGHT_BEGINS)
@@ -976,6 +1006,8 @@ class PlannerHermesBoundaryTest {
         val candidateRequests = mutableListOf<FrozenDailyAggregateExportRequest>()
         val candidatePlans = mutableListOf<ExportArtifactPlan>()
         val transports = mutableListOf<ObservedHermesTransport>()
+        val ownerWires = mutableListOf<OwnerFrameWitness>()
+        var registryReads = 0
         val observer = if (verifyTransport) {
             val core = HealthMdCoreService()
             val factory = nativeTypeScriptDailyShadowHostFactory(context)
@@ -984,10 +1016,13 @@ class PlannerHermesBoundaryTest {
                 candidate = {
                     val candidate = NativeTypeScriptDailyShadowPlanner(
                         TypeScriptDailyShadowRegistryProvider {
+                            registryReads++
                             core.getMetricRegistry(it.profile.coreProfile, it.profile.contractVersions.registry)
                         },
                         TypeScriptDailyShadowHostFactory {
-                            ObservedHermesTransport(factory.create()).also(transports::add)
+                            val host = factory.create()
+                            if (ownerTranscript == null) ObservedHermesTransport(host).also(transports::add)
+                            else OwnerFrameWitness(host, ownerTranscript).also(ownerWires::add)
                         },
                     )
                     DailyAggregateTypeScriptCandidatePlanner { request ->
@@ -1024,6 +1059,8 @@ class PlannerHermesBoundaryTest {
         val withoutScope = planner.plan(data, settings) as LocalDailyAggregatePlanningResult.Planned
         assertTrue(evidence.isEmpty())
         assertTrue(transports.isEmpty())
+        assertTrue(ownerWires.isEmpty())
+        assertEquals(0, registryReads)
         assertTrue(candidateRequests.isEmpty())
         assertSame(nativePlan, withoutScope.plan)
         verifyPlan(withoutScope.plan)
@@ -1044,7 +1081,15 @@ class PlannerHermesBoundaryTest {
             assertEquals(expectedCapture.copy(exportProfileID = AndroidExportProfile.android_frozen_v4.publicProfileId),
                 candidate.captureContext)
             verifyPlan(candidatePlans.single())
-            transports.single().assertExact(sample)
+            if (ownerTranscript == null) {
+                transports.single().assertExact(sample)
+            } else {
+                assertTrue(candidate.usesVerifiedJournalFilename)
+                assertNull(candidate.suppliedPin)
+                assertEquals(1, registryReads)
+                assertTrue(transports.isEmpty())
+                ownerWires.single().assertComplete(sample)
+            }
         }
     }
 
