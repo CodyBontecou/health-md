@@ -574,6 +574,56 @@ class PlannerHermesBoundaryTest {
         }
     }
 
+    @Test fun qualifiedBuildObservesFreshRichAliasesThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val corpus = readCorpus(context, "android-frozen-foreground-rich-aliases-host-frames-v1.json",
+            76459, "27d955c93dd304c28af2137c199ea2523d5329c5e774363304fff692a51dd870")
+        assertEquals("healthmd.synthetic_foreground_rich_alias_frames", corpus.text("schema"))
+        assertEquals("1", corpus.text("schema_version"))
+        assertEquals("a2c594108c65821b4d9e4d310d85eb9317f31ea6", corpus.text("source_checkpoint"))
+        assertEquals("57dc0037757bb4edb18f79069aad0fa5275e1cbb6b931a777b17d88999967d7b", corpus.text("stable_owner_receipt_sha256"))
+        assertEquals("9eb66f60df9826c594ae2db2565abd920366a66c81226af9086b27f8501560d1",
+            corpus.text("canonical_sha256"))
+        val capture = corpus.text("capture_utf8")
+        assertEquals("a480a0987d2cfdc6d22ed2f28a8faf6492f90aafe1acd1ead3200ca6712d9c7b",
+            sha256(capture.encodeToByteArray()))
+
+        val rows = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("fidelity-default", "fidelity-android-aliases"), rows.map { it.text("id") })
+        val lengths = listOf(listOf("490", "97", "2853", "378"), listOf("531", "97", "3368", "422"))
+        val totalLengths = listOf("3818", "4418")
+        val planHashes = listOf("299e38c2f43bbfa25642cd3fa22540d43dc65a982fd8d5262cd12169e70f5f51",
+            "a3f79ba279f2aee1af34dd0560750099b7fb1d7d519701be7da49c52d5dc4eda")
+        val paths = listOf("health/2026-03-15.md", "health/2026-03-15-bases.md",
+            "health/2026-03-15.json", "health/2026-03-15.csv")
+        for ((index, row) in rows.withIndex()) {
+            val planText = row.text("artifact_plan_utf8")
+            assertEquals(planHashes[index], sha256(planText.encodeToByteArray()))
+            val plan = Json.parseToJsonElement(planText).jsonObject
+            assertEquals(totalLengths[index], plan.text("total_byte_count"))
+            val items = plan.getValue("items").jsonArray.map { it.jsonObject }
+            assertEquals(lengths[index], items.map { it.text("byte_count") })
+            assertEquals(paths, items.map { it.text("relative_path") })
+            val sample = buildJsonObject {
+                put("capture_utf8", capture)
+                put("settings_utf8", row.text("settings_utf8"))
+                put("artifact_plan_utf8", planText)
+            }
+            val settings = frozenSettings(sample)
+            assertTrue(settings.includeMetadata && settings.groupByCategory && settings.includeGranularData)
+            assertEquals(ExportTarget.DEVICE_FOLDER, settings.exportTarget)
+            assertNull(settings.executionEnginePin)
+            assertFalse(settings.executionEngineAuthorityIsFrozen)
+            val aliases = index == 1
+            assertEquals(aliases, settings.formatCustomization.includeLegacyAndroidAliases)
+            assertEquals(aliases, settings.formatCustomization.includeAndroidNativeFields)
+            val frames = row.getValue("frames").jsonArray.map { it.jsonArray }
+            assertEquals(25, frames.size)
+            verifyQualifiedCapture(context, sample, jsonOnly = false, freshCapture = true, verifyTransport = true,
+                subsetTranscript = frames, verifyUnmarked = true)
+        }
+    }
+
     @Test fun qualifiedBuildObservesFreshUnlabeledHistoricalCapture() = runBlocking {
         val context = isolatedContext()
         val original = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
