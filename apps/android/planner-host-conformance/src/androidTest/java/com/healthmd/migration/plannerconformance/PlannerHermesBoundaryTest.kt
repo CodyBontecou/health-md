@@ -1279,6 +1279,123 @@ class PlannerHermesBoundaryTest {
         assertEquals(6, totalArtifacts)
     }
 
+
+    /** Raw generated payload comparison only; native UPDATE writer/custody is JVM-qualified separately. */
+    @Test fun qualifiedFreshForegroundUpdateComparesOnlyGeneratedPayloadsThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val corpus = readCorpus(context, "android-frozen-foreground-update-payload-host-frames-v1.json", 80575, "73550c1bee1aaa211fa58232fcf6a29c0332a96a7c981846052fa93a8acd279c")
+        assertEquals("healthmd.synthetic_foreground_update_generated_payload_host_frames", corpus.text("schema"))
+        assertEquals(1, corpus.getValue("schema_version").jsonPrimitive.int)
+        assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
+        val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("node24-first-native-update", "node26-first-native-update"), cases.map { it.text("id") })
+        for (row in cases) {
+            val traceUtf8 = row.text("accepted_trace_utf8")
+            assertEquals(row.text("accepted_trace_sha256"), sha256(traceUtf8.encodeToByteArray()))
+            val trace = Json.parseToJsonElement(traceUtf8).jsonObject
+            assertEquals("new_generated_payloads_only", trace.text("role"))
+            assertEquals("UPDATE", trace.text("native_destination_mode"))
+            assertEquals(25, trace.getValue("packet_count").jsonPrimitive.int)
+            val data = Json.decodeFromString(HealthData.serializer(), row.text("capture_utf8"))
+            val initial = Json.decodeFromString(ExportSettings.serializer(), row.text("initial_settings_utf8"))
+            assertNull(initial.executionSleepCaptureContext)
+            assertFalse(initial.executionSleepCaptureAuthorityIsFrozen)
+            assertNull(initial.executionEnginePin)
+            assertEquals(com.healthmd.domain.model.WriteMode.UPDATE, initial.writeMode)
+            val formats = listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
+            assertEquals(formats, initial.exportFormats.toList())
+            val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+            val accepted = initial.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+            val expected = trace.getValue("native_raw_plan").jsonObject
+            assertEquals(expected, trace.getValue("candidate_plan"))
+            val ids = DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
+            val request = FrozenDailyAggregateExportRequest.capture(data, accepted,
+                AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, ids)
+            // Exact same native exporter calls as the repository's raw contentForFormat.
+            // No repository, destination, old content, URI, provider or journal is loaded.
+            val payloads = listOf(
+                MarkdownExporter().export(data, accepted.includeMetadata, accepted.groupByCategory,
+                    accepted.formatCustomization, accepted.includeGranularData, accepted.exportDetailSelection()),
+                ObsidianBasesExporter().export(data, accepted.formatCustomization),
+                JsonExporter().export(data, customization = accepted.formatCustomization,
+                    includeGranularData = accepted.includeGranularData, detail = accepted.exportDetailSelection()),
+                CsvExporter().export(data, accepted.formatCustomization, accepted.includeGranularData,
+                    accepted.exportDetailSelection()),
+            ).map { it.encodeToByteArray() }
+            assertEquals(listOf(231, 97, 213, 172), payloads.map { it.size })
+            val media = listOf("text/markdown; charset=utf-8", "text/markdown; charset=utf-8", "application/json", "text/csv; charset=utf-8")
+            val native = ExportArtifactPlan(ExportArtifactPlan.SCHEMA, ExportArtifactPlan.VERSION,
+                ids.requestId, ids.sessionId, request.profile, payloads.mapIndexed { index, bytes ->
+                    val path = request.relativePath(formats[index])
+                    val digest = sha256Hex(bytes)
+                    ExportArtifactPlanItem(artifactIdHex(ids.requestId, ids.sessionId, request.profile, path,
+                        media[index], ExportArtifactWriteMode.overwrite, digest), path, media[index],
+                        ExportArtifactWriteMode.overwrite, bytes, sha256 = digest)
+                })
+            assertPlan(expected, native, artifactCount = 4)
+            val rawFrames = trace.getValue("frames").jsonArray.map { it.jsonObject }
+            // The immutable raw trace stays verbatim; only the runtime-issued ownership field
+            // is rebound locally by the existing witness. No cross-case handle normalization.
+            val frames = appendOwnedHandleTemplates(rawFrames)
+            assertEquals(25, frames.size)
+            var candidates = 0
+            var registryReads = 0
+            var preparedCalls = 0
+            var selected: ExportArtifactPlan? = null
+            val transports = mutableListOf<SubsetFrameWitness>()
+            val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            val factory = nativeTypeScriptDailyShadowHostFactory(context)
+            val observer = checkNotNull(QualifiedForegroundTypeScriptShadow.updatePayloadObserver(
+                enabled = QualifiedForegroundTypeScriptShadow.isQualifiedBuild(), candidate = {
+                    candidates++
+                    val core = HealthMdCoreService()
+                    val planner = NativeTypeScriptDailyShadowPlanner(registryProvider = {
+                        registryReads++
+                        core.getMetricRegistry(it.profile.coreProfile, it.profile.contractVersions.registry)
+                    }, hostFactory = { SubsetFrameWitness(factory.create(), frames, expectedUploads = 4).also(transports::add) })
+                    DailyAggregateTypeScriptCandidatePlanner { supplied ->
+                        assertEquals(data, supplied.data)
+                        assertEquals(clock.copy(exportProfileID = supplied.profile.publicProfileId), supplied.captureContext)
+                        planner.plan(supplied).also { selected = it }
+                    }
+                }, evidence = TypeScriptDailyShadowEvidenceSink(evidence::add),
+            ))
+            fun assertNoAllocation() {
+                assertEquals(0, candidates); assertEquals(0, registryReads); assertEquals(0, preparedCalls)
+                assertTrue(transports.isEmpty()); assertTrue(evidence.isEmpty()); assertNull(selected)
+            }
+            observer.observe(request, native)
+            QualifiedForegroundTypeScriptShadow.withGeneratedUpdatePayloads(data, accepted) { preparedCalls++ }
+            assertNoAllocation()
+            QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) {
+                QualifiedForegroundTypeScriptShadow.withGeneratedUpdatePayloads(data, accepted) { preparedCalls++ }
+                observer.observe(request, native)
+            }
+            assertNoAllocation()
+            // A fresh owner mark alone must not fabricate the private prepared payload role.
+            QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
+                observer.observe(request, native)
+            }
+            assertNoAllocation()
+            QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
+                QualifiedForegroundTypeScriptShadow.withGeneratedUpdatePayloads(data, accepted) {
+                    preparedCalls++
+                    observer.observe(request, native)
+                }
+            }
+            assertEquals(1, candidates); assertEquals(1, registryReads); assertEquals(1, preparedCalls)
+            assertPlan(expected, checkNotNull(selected), artifactCount = 4)
+            assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+            transports.single().assertComplete() // every exact own semantic chunk, full header/item bytes, dispose/close1/cancel0
+            assertEquals(clock, request.captureContext)
+            assertPlan(expected, native, artifactCount = 4)
+            QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
+                observer.observe(request, native)
+            }
+            assertEquals(1, candidates); assertEquals(1, transports.size); assertEquals(1, evidence.size)
+        }
+    }
+
     @Test fun qualifiedFreshForegroundAppendOwnerComparesOnlyPayloadThroughPackagedHermes() = runBlocking {
         val context = isolatedContext()
         val owner = readCorpus(context, "android-frozen-foreground-append-host-frames-v1.json", 22622, "06908696f652910733ef830db500369d16ba7df2eae544f9a58a6be3a129e101")

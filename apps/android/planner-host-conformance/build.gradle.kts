@@ -28,6 +28,7 @@ val prepareOwnerJar = tasks.register<Exec>("prepareProductionPlannerOwnerJar") {
 }
 val fixtureDirectory = rootProject.layout.projectDirectory.dir("../../packages/healthmd-typescript/tests/fixtures")
 val fixtures = listOf(
+    Triple("android-frozen-foreground-update-payload-host-frames-v1.json", 80575, "73550c1bee1aaa211fa58232fcf6a29c0332a96a7c981846052fa93a8acd279c"),
     Triple("android-frozen-direct-update-native-capture-v1.json", 48613, "c6cf17252a5e92df301e11c1ccbda251b7c73c321630e08b3a4c9fa44faf9588"),
     Triple("android-frozen-direct-append-native-capture-v1.json", 48433, "e3876f139b5eee0ae761616225b7fb2704ccc99732a169f914fc1271452af98f"),
     Triple("android-frozen-native-capture-v1.json", 40022, "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92"),
