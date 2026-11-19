@@ -26,6 +26,7 @@ import com.healthmd.domain.exportengine.ExportArtifactPlanItem
 import com.healthmd.domain.exportengine.ExportArtifactWriteMode
 import com.healthmd.domain.exportengine.ExportEngineMode
 import com.healthmd.domain.exportengine.LocalDailyAggregateExportPlanner
+import com.healthmd.domain.exportengine.QualifiedScheduledFolderTypeScriptShadow
 import com.healthmd.domain.exportengine.LocalDailyAggregatePlanningResult
 import com.healthmd.domain.exportengine.artifactIdHex
 import com.healthmd.domain.exportengine.sha256Hex as artifactSha256Hex
@@ -84,6 +85,9 @@ class ScheduledFolderExportDurabilityTest {
             planSha256 = scheduledFolderImmutablePlanSha256(unsignedJournal),
         )
 
+        assertThat(store.saveWithDisposition(journal)).isEqualTo(ScheduledFolderJournalSave.CREATED)
+        assertThat(ScheduledFolderExportJournalStore(directory).saveWithDisposition(journal))
+            .isEqualTo(ScheduledFolderJournalSave.UPDATED)
         assertThat(store.save(journal)).isTrue()
         assertThat(store.load(journal.operationId)).isEqualTo(ScheduledFolderJournalLoad.Found(journal))
 
@@ -265,6 +269,7 @@ class ScheduledFolderExportDurabilityTest {
         var rustRenders = 0
         var registryReads = 0
         var hostCreates = 0
+        var scheduledCandidateStarts = 0
         var chosenNative: ExportArtifactPlan? = null
         var observedPlanningFailure: Throwable? = null
         val candidate = NativeTypeScriptDailyShadowPlanner(
@@ -306,6 +311,10 @@ class ScheduledFolderExportDurabilityTest {
             diagnosticSink = ShadowExportDiagnosticSink(diagnostics::add),
             typeScriptShadowObserver = ComparingTypeScriptDailyShadowObserver(candidate,
                 TypeScriptDailyShadowEvidenceSink(evidence::add)),
+            scheduledFolderTypeScriptShadowObserver = QualifiedScheduledFolderTypeScriptShadow.observer(
+                enabled = true,
+                candidate = { scheduledCandidateStarts++; error("Historic job cannot start scheduled comparison") },
+            ),
         )
         var readyBeforeBind = false
         destination.onBind = {
@@ -378,6 +387,7 @@ class ScheduledFolderExportDurabilityTest {
         assertThat(evidence).hasSize(1)
         assertThat(registryReads).isEqualTo(0)
         assertThat(hostCreates).isEqualTo(0)
+        assertThat(scheduledCandidateStarts).isEqualTo(0)
         verify(exactly = 0) { unavailableHealth.isBeforeFirstUnlock() }
         coVerify(exactly = 0) { unavailableHealth.resolveCaptureContext(any(), any()) }
         coVerify(exactly = 0) { unavailableHealth.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) }
@@ -871,8 +881,14 @@ class ScheduledFolderExportDurabilityTest {
             val snapshot = AndroidExportSettingsSnapshot.capture(accepted, pin, context.zoneId)
             val snapshotFile = File(root, "snapshot.json")
             snapshotFile.writeText(AndroidExportSettingsSnapshotCodec.encodeCanonical(snapshot))
+            var scheduledCandidateStarts = 0
+            val scheduledObserver = QualifiedScheduledFolderTypeScriptShadow.observer(
+                enabled = true,
+                candidate = { scheduledCandidateStarts++; error("Successor cannot start scheduled comparison") },
+            )
             fun output(store: ScheduledFolderExportJournalStore) = ExportRepositoryImpl(destination.manager, MarkdownExporter(),
-                JsonExporter(), CsvExporter(), ObsidianBasesExporter(), outputSettings, store)
+                JsonExporter(), CsvExporter(), ObsidianBasesExporter(), outputSettings, store,
+                scheduledFolderTypeScriptShadowObserver = scheduledObserver)
             val day = LocalDate.of(2026, 3, 15)
             val store = ScheduledFolderExportJournalStore(directory)
             assertThat(output(store).beginDurableScheduledFolderOperation(OPERATION_ID, listOf(day), accepted,
@@ -898,6 +914,7 @@ class ScheduledFolderExportDurabilityTest {
             assertThat(String(file.content, Charsets.UTF_8)).contains("morning_ends")
             assertThat(String(file.content, Charsets.UTF_8)).doesNotContain("providerCaptureAuthority")
             assertThat(snapshotFile.readText()).isEqualTo(AndroidExportSettingsSnapshotCodec.encodeCanonical(decoded))
+            assertThat(scheduledCandidateStarts).isEqualTo(0)
         } finally { root.deleteRecursively() }
     }
 

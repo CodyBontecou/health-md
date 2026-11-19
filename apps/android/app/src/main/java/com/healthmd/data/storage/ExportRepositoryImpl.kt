@@ -29,6 +29,7 @@ import com.healthmd.domain.exportengine.ExportArtifactWriteMode
 import com.healthmd.domain.exportengine.ExportCommitBarrier
 import com.healthmd.domain.exportengine.LocalDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.LocalDailyAggregatePlanningResult
+import com.healthmd.domain.exportengine.QualifiedScheduledFolderTypeScriptShadow
 import com.healthmd.domain.exportengine.ExportEngineMode
 import com.healthmd.domain.exportengine.ExportEnginePinCodec
 import com.healthmd.domain.exportengine.ExportEnginePinPlanner
@@ -63,6 +64,7 @@ import java.time.ZoneId
 import java.util.Base64
 import java.util.Collections
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
@@ -79,6 +81,7 @@ class ExportRepositoryImpl(
     private val scheduledFolderJournalStore: ScheduledFolderExportJournalStore? = null,
     private val diagnosticSink: ShadowExportDiagnosticSink = ShadowExportDiagnosticSink { },
     typeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
+    scheduledFolderTypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     private val dailyAggregatePlanner: LocalDailyAggregateExportPlanner =
         AndroidDailyAggregateExportPlanner(
             nativePlanner = ProductionDailyAggregateNativePlanBuilder(
@@ -89,6 +92,7 @@ class ExportRepositoryImpl(
             ),
             diagnosticSink = diagnosticSink,
             typeScriptShadowObserver = typeScriptShadowObserver,
+            scheduledFolderTypeScriptShadowObserver = scheduledFolderTypeScriptShadowObserver,
         ),
     /** Evidence only; absent by default and never selects a destination write plan. */
     private val legacyForegroundShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
@@ -143,7 +147,7 @@ class ExportRepositoryImpl(
             ScheduledFolderJournalLoad.Missing -> if (requireExistingJournal) {
                 DurableScheduledFolderOperationStart.Failed
             } else {
-                startCapturing(store, identity)
+                startCapturing(store, identity, mayCompareFreshCapture = true)
             }
             is ScheduledFolderJournalLoad.Found -> {
                 if (!identity.matches(loaded.journal) ||
@@ -152,7 +156,7 @@ class ExportRepositoryImpl(
                 ) {
                     DurableScheduledFolderOperationStart.Failed
                 } else if (loaded.journal.phase == ScheduledFolderJournalPhase.CAPTURING) {
-                    startCapturing(store, identity)
+                    startCapturing(store, identity, mayCompareFreshCapture = false)
                 } else {
                     DurableScheduledFolderOperationStart.Resumed(
                         executeDurableJournal(store, loaded.journal, dates),
@@ -185,7 +189,13 @@ class ExportRepositoryImpl(
         val stage = stagedScheduledFolderOperations[operationId] ?: return false
         if (data.date !in stage.dates || stage.plans.containsKey(data.date)) return false
         val selection = try {
-            dailyAggregatePlanner.plan(data, settings)
+            if (stage.mayCompareFirstCapture.getAndSet(false)) {
+                QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture(
+                    operationId, data.date, stage.identity.enginePinJson, settings,
+                ) { dailyAggregatePlanner.plan(data, settings) }
+            } else {
+                dailyAggregatePlanner.plan(data, settings)
+            }
         } catch (error: Throwable) {
             rethrowCancellationOrFatal(error)
             return false
@@ -270,12 +280,15 @@ class ExportRepositoryImpl(
     private suspend fun startCapturing(
         store: ScheduledFolderExportJournalStore,
         identity: ScheduledFolderOperationIdentity,
+        mayCompareFreshCapture: Boolean,
     ): DurableScheduledFolderOperationStart {
         val header = identity.toJournal(phase = ScheduledFolderJournalPhase.CAPTURING)
-        if (!store.save(header)) return DurableScheduledFolderOperationStart.Failed
+        val save = store.saveWithDisposition(header)
+        if (save == ScheduledFolderJournalSave.FAILED) return DurableScheduledFolderOperationStart.Failed
         stagedScheduledFolderOperations[identity.operationId] = StagedScheduledFolderOperation(
             identity = identity,
             dates = identity.ownerDates.map(LocalDate::parse),
+            mayCompareFirstCapture = AtomicBoolean(mayCompareFreshCapture && save == ScheduledFolderJournalSave.CREATED),
         )
         return DurableScheduledFolderOperationStart.New
     }
@@ -1295,6 +1308,7 @@ class ExportRepositoryImpl(
     private data class StagedScheduledFolderOperation(
         val identity: ScheduledFolderOperationIdentity,
         val dates: List<LocalDate>,
+        val mayCompareFirstCapture: AtomicBoolean,
         val plans: LinkedHashMap<LocalDate, ExportArtifactPlan> = linkedMapOf(),
     )
 

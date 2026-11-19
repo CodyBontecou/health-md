@@ -46,6 +46,7 @@ import com.healthmd.data.settings.ExportProfileRepository
 import com.healthmd.domain.distribution.DistributionPolicy
 import com.healthmd.domain.exportengine.*
 import com.healthmd.domain.model.*
+import com.healthmd.domain.repository.DurableScheduledFolderOperationStart
 import com.healthmd.domain.repository.ExportHistoryRepository
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
@@ -55,6 +56,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
@@ -68,8 +70,12 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -88,7 +94,34 @@ class ScheduledProfileHistoricalFolderWorkerTest {
 
     @Test
     fun freshFrozenV4WorkerResumesItsOwnReadyJournal(): Unit = runBlocking {
-        val trial = System.getenv("HEALTHMD_FRESH_SCHEDULED_V4_TRIAL")
+        exercise(ComparisonCase.INCUMBENT)
+    }
+
+    @Test
+    fun freshFrozenV4WorkerComparesPackagedCandidateBeforeNativeWrite(): Unit = runBlocking {
+        exercise(ComparisonCase.FRESH)
+    }
+
+    @Test
+    fun firstWorkerOverExistingCurrentPinCapturingNeverStartsCandidate(): Unit = runBlocking {
+        exercise(ComparisonCase.EXISTING_CAPTURE)
+    }
+
+    @Test
+    fun freshWorkerWithUnavailableRustOracleNeverStartsCandidate(): Unit = runBlocking {
+        exercise(ComparisonCase.RUST_FAILURE)
+    }
+
+    private enum class ComparisonCase {
+        INCUMBENT, FRESH, EXISTING_CAPTURE, RUST_FAILURE,
+    }
+
+    private suspend fun exercise(comparison: ComparisonCase) {
+        val trial = System.getenv(if (comparison == ComparisonCase.INCUMBENT) {
+            "HEALTHMD_FRESH_SCHEDULED_V4_TRIAL"
+        } else {
+            "HEALTHMD_SCHEDULED_V4_SHADOW_TRIAL"
+        })
         assumeTrue("Explicit synthetic fresh scheduled v4 characterization", trial != null)
         require(requireNotNull(trial).matches(Regex("[a-z0-9][a-z0-9-]{0,63}")))
         val library = Path.of(requireNotNull(System.getenv("HEALTHMD_HOST_CORE_LIBRARY")))
@@ -223,6 +256,51 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                 zoneIdProvider = { error("Scheduled export must use the accepted clock") })
             var nativePlan: ExportArtifactPlan? = null
             var rustPlan: ExportArtifactPlan? = null
+            var candidatePlan: ExportArtifactPlan? = null
+            var candidateCalls = 0
+            var registryReads = 0
+            val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+            val attempts = mutableListOf<JsonObject>()
+            val scheduledEvidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            val scheduledObserver = QualifiedScheduledFolderTypeScriptShadow.observer(
+                enabled = comparison != ComparisonCase.INCUMBENT,
+                candidate = { acceptedPin ->
+                    candidateCalls++
+                    assertEquals(ComparisonCase.FRESH, comparison)
+                    assertEquals(pin, acceptedPin)
+                    NativeTypeScriptDailyShadowPlanner(
+                        registryProvider = {
+                            registryReads++
+                            core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+                        },
+                        hostFactory = {
+                            val host = TypeScriptDailyShadowProcessHost(root).also(hosts::add)
+                            object : TypeScriptDailyShadowHostClient by host {
+                                override fun execute(controlJSON: String, chunkBase64: String): String {
+                                    attempts += buildJsonObject {
+                                        put("control_utf8", controlJSON)
+                                        put("chunk_base64", chunkBase64)
+                                    }
+                                    return host.execute(controlJSON, chunkBase64)
+                                }
+                            }
+                        },
+                    ).let { candidate ->
+                        DailyAggregateTypeScriptCandidatePlanner { request ->
+                            assertNull(request.suppliedPin)
+                            assertEquals(profile.publicProfileId, request.captureContext?.exportProfileID)
+                            assertEquals(sample.ids(), request.ids)
+                            assertEquals(0, destination.totalSuccessfulWrites())
+                            assertTrue(destination.events.isEmpty())
+                            assertEquals(checkNotNull(capturing), journal(store, operationId))
+                            assertNotNull(nativePlan)
+                            assertNotNull(rustPlan)
+                            candidate.plan(request).also { candidatePlan = it }
+                        }
+                    }
+                },
+                evidence = TypeScriptDailyShadowEvidenceSink(scheduledEvidence::add),
+            )
             val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
             val planner = AndroidDailyAggregateExportPlanner(
                 nativePlanner = DailyAggregateNativePlanBuilder { request ->
@@ -233,6 +311,9 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                 },
                 rustPlanner = DailyAggregateRustPlanner { request ->
                     assertNull(rustPlan)
+                    if (comparison == ComparisonCase.RUST_FAILURE) {
+                        error("Synthetic Rust comparison failure")
+                    }
                     rust.plan(request).also {
                         assertEquals(pin, it.pin)
                         rustPlan = it.plan
@@ -244,6 +325,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                     candidate = DailyAggregateTypeScriptCandidatePlanner { error("Scheduled pin cannot use TypeScript") },
                     evidenceSink = TypeScriptDailyShadowEvidenceSink(evidence::add),
                 ),
+                scheduledFolderTypeScriptShadowObserver = scheduledObserver,
             )
             val history = mutableListOf<ExportHistoryEntry>()
             val historyRepository = mockk<ExportHistoryRepository>()
@@ -288,14 +370,52 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                     .build()
             }
 
+            if (comparison == ComparisonCase.EXISTING_CAPTURE) {
+                val admitted = requireNotNull(factory.restoreForRun(saved, liveSettings, lookbackDays = 1))
+                val previousStore = ScheduledFolderExportJournalStore(directory)
+                val previousOwner = repository(previousStore,
+                    LocalDailyAggregateExportPlanner { _, _ -> error("CAPTURING admission must not render") })
+                val started = ProfileFolderAdoptionScope(settings, profiles).withProfileFolder(saved) {
+                    previousOwner.beginDurableScheduledFolderOperation(
+                        operationId, listOf(date), admitted, snapshotJson, requireExistingJournal = false,
+                    )
+                }
+                assertEquals(DurableScheduledFolderOperationStart.New, started)
+                val header = journal(previousStore, operationId)
+                assertEquals(ExportEnginePinCodec.encodeCanonical(pin), header.enginePinJson)
+                assertEquals(PROFILE_FOLDER, header.folderUri)
+                assertEquals(LIVE_FOLDER, folder)
+                assertEquals(ScheduledFolderJournalPhase.CAPTURING, header.phase)
+            }
             assertEquals(ListenableWorker.Result.retry(),
                 worker(profiles, entries, health, repository(store, planner), 0).doWork())
             assertEquals(LIVE_FOLDER, folder)
             assertNotNull(capturing)
             TypeScriptDailyShadowTestSupport.assertPlan(sample.plan(), checkNotNull(nativePlan))
-            TypeScriptDailyShadowTestSupport.assertPlan(sample.plan(), checkNotNull(rustPlan))
-            assertTrue((diagnostics.single() as ShadowComparisonDiagnostic).comparison.matches)
+            if (comparison == ComparisonCase.RUST_FAILURE) {
+                assertNull(rustPlan)
+                assertTrue(diagnostics.single() is ShadowRustFailureDiagnostic)
+            } else {
+                TypeScriptDailyShadowTestSupport.assertPlan(sample.plan(), checkNotNull(rustPlan))
+                assertTrue((diagnostics.single() as ShadowComparisonDiagnostic).comparison.matches)
+            }
             assertTrue(evidence.single() is TypeScriptDailyShadowEvidence.Skipped)
+            val expectedCandidates = if (comparison == ComparisonCase.FRESH) 1 else 0
+            assertEquals(expectedCandidates, candidateCalls)
+            assertEquals(expectedCandidates, registryReads)
+            assertEquals(expectedCandidates, hosts.size)
+            if (comparison == ComparisonCase.FRESH) {
+                TypeScriptDailyShadowTestSupport.assertPlan(sample.plan(), checkNotNull(candidatePlan))
+                val compared = scheduledEvidence.single() as TypeScriptDailyShadowEvidence.Compared
+                assertTrue(compared.comparison.matches)
+                val host = hosts.single()
+                assertEquals(1, host.closeCalls)
+                assertEquals(0, host.cancelCalls)
+                assertFalse(host.isProcessAlive)
+                assertExactCandidateFrames(sample, host)
+            } else {
+                assertTrue(scheduledEvidence.isEmpty() && attempts.isEmpty())
+            }
 
             val partial = journal(store, operationId)
             val pendingEntry = checkNotNull(entries.entry(saved.id))
@@ -355,8 +475,17 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             coVerify(exactly = 1) { permissions.getGrantedPermissions() }
             coVerify(exactly = 0) { noHealth.hasBackgroundReadPermission() }
             coVerify(exactly = 2) { scheduler.reconcile() }
+            assertEquals(expectedCandidates, candidateCalls)
+            assertEquals(expectedCandidates, registryReads)
+            assertEquals(expectedCandidates, hosts.size)
+            assertEquals(expectedCandidates, scheduledEvidence.size)
 
-            val base = root.resolve(".pi/rn-migration/M2/android-v4-scheduled-fresh-next/raw-runs")
+            val lane = if (comparison == ComparisonCase.INCUMBENT) {
+                "android-v4-scheduled-fresh-next"
+            } else {
+                "android-v4-scheduled-fresh-shadow-next"
+            }
+            val base = root.resolve(".pi/rn-migration/M2/$lane/raw-runs")
             Files.createDirectories(base)
             val output = Files.createDirectory(base.resolve(trial))
             Files.write(output.resolve("settings-snapshot.json"), snapshotJson.encodeToByteArray())
@@ -369,12 +498,45 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             }
             val diskJournal = requireNotNull(directory.listFiles { file -> file.extension == "json" }).single()
             diskJournal.copyTo(output.resolve("committed-on-disk.json").toFile())
+            if (comparison != ComparisonCase.INCUMBENT) {
+                Files.write(output.resolve("candidate-transport.json"),
+                    JsonArray(attempts).toString().encodeToByteArray())
+                val result = buildJsonObject {
+                    put("case", comparison.name)
+                    put("candidate_calls", candidateCalls)
+                    put("registry_reads", registryReads)
+                    put("hosts", hosts.size)
+                    put("closed_hosts", hosts.count { it.closeCalls == 1 && !it.isProcessAlive })
+                    put("exact_matches", scheduledEvidence.count {
+                        it is TypeScriptDailyShadowEvidence.Compared && it.comparison.matches
+                    })
+                }
+                Files.write(output.resolve("candidate-evidence.json"), result.toString().encodeToByteArray())
+            }
         } finally {
             dataScope.coroutineContext.job.cancelAndJoin()
             TimeZone.setDefault(previousZone)
             if (previousLibrary == null) System.clearProperty(libraryKey) else System.setProperty(libraryKey, previousLibrary)
             ScheduledExportCancellationCoordinator.resetForTests()
         }
+    }
+
+    private fun assertExactCandidateFrames(sample: TypeScriptDailyShadowCapturedCase, host: TypeScriptDailyShadowProcessHost) {
+        val inputs = listOf("semantic_configuration" to sample.text("semantic_configuration_utf8")) +
+            sample.texts("semantic_batches_utf8").map { "semantic_batch" to it } +
+            listOf("render_configuration" to sample.text("render_configuration_utf8")) +
+            sample.texts("render_batches_utf8").map { "render_batch" to it }
+        assertEquals(inputs.size, host.uploads.size)
+        inputs.zip(host.uploads).forEach { (expected, actual) ->
+            assertEquals(expected.first, actual.first)
+            assertArrayEquals(expected.second.encodeToByteArray(), actual.second)
+        }
+        val result = ByteArrayOutputStream()
+        host.semanticReads.forEach { (offset, bytes) ->
+            assertEquals(result.size(), offset)
+            result.write(bytes)
+        }
+        assertArrayEquals(sample.text("semantic_result_utf8").encodeToByteArray(), result.toByteArray())
     }
 
     private fun requestField(request: AggregateRequest, name: String): Any =

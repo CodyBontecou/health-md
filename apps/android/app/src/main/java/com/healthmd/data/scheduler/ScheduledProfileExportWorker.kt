@@ -47,6 +47,7 @@ import com.healthmd.domain.repository.EntitlementRepository
 import com.healthmd.domain.repository.ExportHistoryRepository
 import com.healthmd.domain.repository.ExportRepository
 import com.healthmd.domain.repository.HealthRepository
+import com.healthmd.domain.exportengine.QualifiedScheduledFolderTypeScriptShadow
 import com.healthmd.domain.repository.forCaptureOperation
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.presentation.MainActivity
@@ -420,19 +421,26 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                             if (settings.exportMode == ExportMode.RAW_SNAPSHOT) {
                                 exportRawDates(dates, settings, target)
                             } else if (useDurableFolder) {
-                                ExportOrchestrator(healthRepository, exportRepository, rawSnapshotExportRunner)
-                                    .exportDatesDurably(
-                                        dates = dates,
-                                        settings = settings,
-                                        durableFolderOperationId = durableOperationId,
-                                        durableSettingsSnapshotJson = snapshotJson,
-                                        onProgress = exportProgress,
-                                        requireExistingJournal = shouldRequireExistingProfileFolderJournal(
-                                            pendingOperationId = pendingOperationId,
-                                            isPendingResidual = due.pendingExport != null,
-                                            runAttemptCount = runAttemptCount,
-                                        ),
-                                    )
+                                QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(
+                                    operationId = durableOperationId,
+                                    dates = dates,
+                                    settings = settings,
+                                    isFirstAttempt = runAttemptCount == 0 && due.pendingExport == null,
+                                ) {
+                                    ExportOrchestrator(healthRepository, exportRepository, rawSnapshotExportRunner)
+                                        .exportDatesDurably(
+                                            dates = dates,
+                                            settings = settings,
+                                            durableFolderOperationId = durableOperationId,
+                                            durableSettingsSnapshotJson = snapshotJson,
+                                            onProgress = exportProgress,
+                                            requireExistingJournal = shouldRequireExistingProfileFolderJournal(
+                                                pendingOperationId = pendingOperationId,
+                                                isPendingResidual = due.pendingExport != null,
+                                                runAttemptCount = runAttemptCount,
+                                            ),
+                                        )
+                                }
                             } else {
                                 ExportOrchestrator(healthRepository, exportRepository, rawSnapshotExportRunner)
                                     .exportDates(dates, settings, onProgress = exportProgress)

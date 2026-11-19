@@ -92,6 +92,10 @@ internal sealed interface ScheduledFolderJournalLoad {
     data class Found(val journal: ScheduledFolderExportJournal) : ScheduledFolderJournalLoad
 }
 
+internal enum class ScheduledFolderJournalSave {
+    CREATED, UPDATED, FAILED,
+}
+
 @Singleton
 class ScheduledFolderExportJournalStore private constructor(
     private val directory: File,
@@ -131,27 +135,30 @@ class ScheduledFolderExportJournalStore private constructor(
         }
 
     internal suspend fun save(journal: ScheduledFolderExportJournal): Boolean =
+        saveWithDisposition(journal) != ScheduledFolderJournalSave.FAILED
+
+    internal suspend fun saveWithDisposition(journal: ScheduledFolderExportJournal): ScheduledFolderJournalSave =
         withContext(Dispatchers.IO) {
             try {
                 withJournalLock {
-                    if (!isStructurallyValid(journal)) return@withJournalLock false
+                    if (!isStructurallyValid(journal)) return@withJournalLock ScheduledFolderJournalSave.FAILED
                     val existing = loadLocked(journal.operationId)
-                    if (existing == ScheduledFolderJournalLoad.Corrupt) return@withJournalLock false
+                    if (existing == ScheduledFolderJournalLoad.Corrupt) return@withJournalLock ScheduledFolderJournalSave.FAILED
                     if (existing is ScheduledFolderJournalLoad.Found &&
                         !preservesAuthority(existing.journal, journal)
-                    ) return@withJournalLock false
+                    ) return@withJournalLock ScheduledFolderJournalSave.FAILED
                     val targetDirectory = if (existing is ScheduledFolderJournalLoad.Found) {
                         // Preserve a draft journal's original location; do not migrate its bytes.
                         journalDirectories.single { fileFor(journal.operationId, it).exists() }
                     } else {
-                        val pin = ExportEnginePinCodec.decodeOrNull(journal.enginePinJson) ?: return@withJournalLock false
+                        val pin = ExportEnginePinCodec.decodeOrNull(journal.enginePinJson) ?: return@withJournalLock ScheduledFolderJournalSave.FAILED
                         if (pin.profile == AndroidExportProfile.android_sleep_v6) successorDirectory else directory
                     }
-                    if (!targetDirectory.exists() && !targetDirectory.mkdirs()) return@withJournalLock false
+                    if (!targetDirectory.exists() && !targetDirectory.mkdirs()) return@withJournalLock ScheduledFolderJournalSave.FAILED
                     // The new directory name must be durable before its first accepted job.
                     // Repeat on retry even if mkdir succeeded before a previous sync failed.
-                    val parent = targetDirectory.parentFile ?: return@withJournalLock false
-                    if (!directorySync(parent)) return@withJournalLock false
+                    val parent = targetDirectory.parentFile ?: return@withJournalLock ScheduledFolderJournalSave.FAILED
+                    if (!directorySync(parent)) return@withJournalLock ScheduledFolderJournalSave.FAILED
                     purgeTemporaryFiles(targetDirectory)
                     val target = fileFor(journal.operationId, targetDirectory)
                     val temporary = File(targetDirectory, ".${target.name}.${System.nanoTime()}.tmp")
@@ -179,9 +186,10 @@ class ScheduledFolderExportJournalStore private constructor(
                             )
                         }
                         check(directorySync(targetDirectory))
-                        true
+                        if (existing == ScheduledFolderJournalLoad.Missing) ScheduledFolderJournalSave.CREATED
+                        else ScheduledFolderJournalSave.UPDATED
                     } catch (_: Exception) {
-                        false
+                        ScheduledFolderJournalSave.FAILED
                     } finally {
                         if (temporary.exists()) temporary.delete()
                     }
@@ -189,7 +197,7 @@ class ScheduledFolderExportJournalStore private constructor(
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                false
+                ScheduledFolderJournalSave.FAILED
             }
         }
 

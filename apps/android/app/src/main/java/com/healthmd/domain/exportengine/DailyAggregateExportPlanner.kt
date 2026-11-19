@@ -95,7 +95,16 @@ class FrozenDailyAggregateExportRequest private constructor(
             suppliedPin == null && context.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS)
         // The planner already selected the historical profile. Only its private candidate needs
         // an explicit label for the otherwise unchanged captured clock.
-        return FrozenDailyAggregateExportRequest(
+        return copyForShadow(context)
+    }
+
+    internal suspend fun forFreshScheduledFolderShadow(): FrozenDailyAggregateExportRequest? {
+        if (!QualifiedScheduledFolderTypeScriptShadow.admitsPinnedRequest(this)) return null
+        return copyForShadow(checkNotNull(captureContext))
+    }
+
+    private fun copyForShadow(context: AndroidCaptureContext): FrozenDailyAggregateExportRequest =
+        FrozenDailyAggregateExportRequest(
             data = data,
             profile = profile,
             mode = mode,
@@ -109,12 +118,11 @@ class FrozenDailyAggregateExportRequest private constructor(
             customization = customization,
             metricSelection = metricSelection,
             includeGranularData = includeGranularData,
-            suppliedPin = suppliedPin,
+            suppliedPin = null,
             captureContext = context.copy(exportProfileID = profile.publicProfileId),
             detail = detail,
             usesCanonicalIsoWeekFolder = usesCanonicalIsoWeekFolder,
         )
-    }
 
     companion object {
         fun capture(
@@ -441,6 +449,7 @@ class AndroidDailyAggregateExportPlanner(
         )
     },
     private val typeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
+    private val scheduledFolderTypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
 ) : LocalDailyAggregateExportPlanner {
     override suspend fun plan(
         data: HealthData,
@@ -557,15 +566,16 @@ class AndroidDailyAggregateExportPlanner(
                 val shadowNativePlan = checkNotNull(nativePlan) {
                     "shadow native plan was not captured"
                 }
+                val comparison = comparator.compare(shadowNativePlan, rust.plan)
                 emitSafely(
                     ShadowComparisonDiagnostic(
                         profile = selectedProfile,
                         semanticProfileRevision = rust.pin.semanticProfileRevision,
                         renderProfileRevision = rust.pin.renderProfileRevision,
-                        comparison = comparator.compare(shadowNativePlan, rust.plan),
+                        comparison = comparison,
                     ),
                 )
-                observedPlan(request, shadowNativePlan)
+                observedPlan(request, shadowNativePlan, scheduledIncumbentsMatch = comparison.matches)
             }
         }
     }
@@ -573,19 +583,29 @@ class AndroidDailyAggregateExportPlanner(
     private suspend fun observedPlan(
         request: FrozenDailyAggregateExportRequest,
         incumbentPlan: ExportArtifactPlan,
+        scheduledIncumbentsMatch: Boolean = false,
     ): LocalDailyAggregatePlanningResult.Planned {
-        if (typeScriptShadowObserver != null) {
-            currentCoroutineContext().ensureActive()
-            try {
-                typeScriptShadowObserver.observe(request, incumbentPlan)
-            } catch (error: Throwable) {
-                if (error.isFatalExportEngineFailure()) throw error
-                // A candidate's own CancellationException is diagnostic while this job is active.
-                currentCoroutineContext().ensureActive()
-            }
-            currentCoroutineContext().ensureActive()
+        typeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
+        if (scheduledIncumbentsMatch) {
+            scheduledFolderTypeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
         }
         return planned(request.mode, incumbentPlan, request.formats)
+    }
+
+    private suspend fun observeSafely(
+        observer: DailyAggregateTypeScriptShadowObserver,
+        request: FrozenDailyAggregateExportRequest,
+        incumbentPlan: ExportArtifactPlan,
+    ) {
+        currentCoroutineContext().ensureActive()
+        try {
+            observer.observe(request, incumbentPlan)
+        } catch (error: Throwable) {
+            if (error.isFatalExportEngineFailure()) throw error
+            // A candidate's own CancellationException is diagnostic while this job is active.
+            currentCoroutineContext().ensureActive()
+        }
+        currentCoroutineContext().ensureActive()
     }
 
     private fun emitSafely(diagnostic: ShadowExportDiagnostic) {
