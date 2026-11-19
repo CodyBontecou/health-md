@@ -194,6 +194,31 @@ const documents = inventories as unknown as readonly {
   sha256: string;
   document: RegistryDocument;
 }[];
+function validateEightDayApiScope(c: V, semantic: V, s: ExactScalarCodec): void {
+  const api = get(c, 'api'), target = get(api, 'max_encoded_bytes'), paths = get(c, 'paths');
+  if (t(c, 'calendar_time_zone') !== 'UTC' || strings(get(c, 'formats')).length !== 1 ||
+      t(c, 'unit_system') !== 'metric' || !b(c, 'include_metadata') || !b(c, 'group_by_category') ||
+      b(c, 'include_platform_extensions') || t(c, 'raw_capture_status') !== 'not_requested' ||
+      fields(get(c, 'custom_frontmatter')).length || a(c, 'placeholder_frontmatter').length ||
+      a(c, 'disabled_frontmatter_keys').length ||
+      t(paths, 'base_directory') !== 'health' || t(paths, 'filename_template') !== '{date}' ||
+      t(paths, 'folder_template') !== '' || t(get(paths, 'format_folders'), 'json') !== '' ||
+      n(api, 'max_days_per_batch') !== 7 || target.kind !== 'number' || target.lexeme !== '8388608' ||
+      a(api, 'failed_date_details').length || a(semantic, 'retained_extensions').length ||
+      n(semantic, 'records_accepted') !== 8 || n(semantic, 'records_filtered') !== 0) fail('host_scope_unsupported');
+  for (const day of a(semantic, 'days')) {
+    const values = a(day, 'values'), value = values[0];
+    if (values.length !== 1 || value === undefined || t(value, 'output_key') !== 'steps' ||
+        t(value, 'semantic_id') !== 'steps' || t(value, 'aggregation') !== 'pass_through' ||
+        a(value, 'source_record_ids').length !== 1) fail('host_scope_unsupported');
+    const measured = get(value, 'value');
+    if (t(measured, 'value_type') !== 'number' || t(get(measured, 'unit'), 'id') !== 'count') fail('host_scope_unsupported');
+    const number = get(measured, 'number');
+    if (t(number, 'representation') !== 'signed_integer') fail('host_scope_unsupported');
+    const count = s.parseI64(t(number, 'decimal'));
+    if (count === undefined || count <= 0n || count > 2147483647n) fail('host_scope_unsupported');
+  }
+}
 function validateConfig(c: V, semantic: V, s: ExactScalarCodec, operation: 'local_overwrite' | 'local_append' | 'local_direct_update' | 'local_weight_entry' | 'api_v1'): Map<string, Set<string>> {
   const successor = ['apple_health_data_v11', 'android_sleep_v6'].includes(t(c, 'profile'));
   if (n(c, 'render_input_version') !== (successor ? 2 : 1)) fail('unsupported_render_input_version');
@@ -252,6 +277,8 @@ function validateConfig(c: V, semantic: V, s: ExactScalarCodec, operation: 'loca
             t(failure, 'timestamp') !== t(failure, 'owner_date') + 'T00:00:00Z') fail('host_scope_unsupported');
       }
       // Complete date coverage belongs to finish, after both ordinary helper artifacts.
+    } else if (semanticDays.length === 8) {
+      validateEightDayApiScope(c, semantic, s);
     } else if (semanticDays.length === 1 && (failures.length === 1 || failures.length === 2)) {
       if (t(c, 'calendar_time_zone') !== 'UTC' || strings(get(c, 'formats')).length !== 1 ||
           failures.length === 2 && t(failures[0]!, 'owner_date') !== t(failures[1]!, 'owner_date') ||
@@ -348,6 +375,25 @@ async function validateOrdered(v: V, deps: AndroidFrozenV4RenderDependencies, de
       await validateOrdered(get(entry, 'value'), deps, depth + 1);
     }
   }
+}
+function matchesEightDayApiDocument(day: V, root: V, count: string): boolean {
+  const metric = a(day, 'metrics')[0]!;
+  const [category, field] = strings(get(metric, 'json_path'));
+  if (category !== 'activity' || field !== 'steps' || a(metric, 'json_path').length !== 2 ||
+      t(metric, 'unit') !== 'count' || root.kind === 'null' || t(root, 'value_type') !== 'object') return false;
+  const entries = a(root, 'entries');
+  if (entries.length !== 4) return false;
+  const expected = [['date', t(day, 'owner_date')], ['type', 'health-data'], ['units', 'metric']];
+  if (!expected.every(([key, value], index) => {
+    const entry = entries[index]!, scalar = get(entry, 'value');
+    return t(entry, 'key') === key && t(scalar, 'value_type') === 'string' && t(scalar, 'value') === value;
+  })) return false;
+  const activity = entries[3]!, value = get(activity, 'value');
+  if (t(activity, 'key') !== 'activity' || t(value, 'value_type') !== 'object') return false;
+  const fields = a(value, 'entries'), steps = fields[0];
+  if (fields.length !== 1 || steps === undefined || t(steps, 'key') !== 'steps') return false;
+  const number = get(steps, 'value');
+  return t(number, 'value_type') === 'number' && t(number, 'decimal') === count;
 }
 async function validateDay(day: V, c: V, semantic: V, categories: Map<string, Set<string>>, deps: AndroidFrozenV4RenderDependencies): Promise<void> {
   const s = deps.scalars,
@@ -452,6 +498,10 @@ async function validateDay(day: V, c: V, semantic: V, categories: Map<string, Se
   }
   const json = get(docs, 'json_root');
   if (json.kind !== 'null') await validateOrdered(json, deps);
+  if (deps.operation === 'api_v1' && a(semantic, 'days').length === 8) {
+    const steps = t(get(accepted.get('steps')!, 'number'), 'decimal');
+    if (markdown.kind !== 'null' || csv.kind !== 'null' || !matchesEightDayApiDocument(day, json, steps)) fail('render_presentation_mismatch');
+  }
   if (deps.operation === 'local_weight_entry') {
     if (entries.length > 1 || get(day, 'daily_note').kind !== 'null') fail('host_scope_unsupported');
     for (const entry of entries) {
@@ -698,11 +748,16 @@ export async function createAndroidFrozenV4Renderer(configBytes: Uint8Array, own
             const successfulDays = [...days.values()].sort((left, right) => deps.scalars.compareStrings(t(left, 'owner_date'), t(right, 'owner_date')));
             const day = successfulDays[0] ?? null;
             const batches: { config: V; days: readonly V[] }[] = [];
-            if (successfulDays.length === 2 || day !== null && failures.length) {
+            if (successfulDays.length === 8 || successfulDays.length === 2 || day !== null && failures.length) {
               // Helpers have completed. Coverage validation and greedy batching retain
               // their existing source frontier; there are no new cancellation probes.
               let outcomes: readonly ApiOutcome[];
-              if (successfulDays.length === 2) {
+              if (successfulDays.length === 8) {
+                outcomes = successfulDays.map(value => ({ date: t(value, 'owner_date'), day: value }));
+                const start = validateOwnerDate(outcomes[0]!.date);
+                if (t(api, 'date_range_start') !== outcomes[0]!.date || t(api, 'date_range_end') !== outcomes[7]!.date ||
+                    outcomes.some((entry, index) => validateOwnerDate(entry.date) !== start + index)) fail('invalid_render_config');
+              } else if (successfulDays.length === 2) {
                 const firstDate = t(successfulDays[0]!, 'owner_date'), lastDate = t(successfulDays[1]!, 'owner_date');
                 if (t(api, 'date_range_start') !== firstDate || t(api, 'date_range_end') !== lastDate) fail('invalid_render_config');
                 const firstDay = validateOwnerDate(firstDate), lastDay = validateOwnerDate(lastDate);
