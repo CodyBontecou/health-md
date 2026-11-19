@@ -37,6 +37,10 @@ BASE = "8f5a9cdc9a740d018a826a1b8953682838f064bc"
 CLIENT = Path("apps/cli/crates/healthmd-client")
 OWNER_SHA = "c39864beaabf104a03238972cf19622c421ec11fcc5cdd955a3f90a398fdebee"
 OVERWRITE_OWNER_SHA = "06024cf58a6df5b2916b1883b2b49959c9268867d21d6fa8268a563b0f8f9035"
+MERGE_OWNER_SHA = "2870da93ad55e7b85b679cfa242e512685bd580ece47fb68f1dbbf6c56651066"
+MERGE_BEFORE = b"---\nnote: keep\nlabel: before\n---\n# Old\n## Activity\nprevious\n## Journal\npersonal\n"
+MERGE_INCOMING = b"---\nlabel: after\nsource: generated\n---\n# New report\n## Activity\nfresh replacement\n## Sleep\nadded\n"
+MERGE_COMMITTED = b"---\nnote: keep\nlabel: after\nsource: generated\n---\n# New report\n## Activity\nfresh replacement\n## Journal\npersonal\n\n## Sleep\nadded\n\n"
 NAME = "healthmd-private-generated-atomic-owner"
 ARCHIVE = [
     "apps/cli/Cargo.toml",
@@ -244,6 +248,57 @@ def render_overwrite_owner(append_owner):
     return format_owner(owner)
 
 
+def render_merge_markdown_owner(overwrite_owner):
+    assert digest(overwrite_owner.encode()) == OVERWRITE_OWNER_SHA
+    owner = overwrite_owner
+    for name, body in [
+        ("MERGE_BEFORE", MERGE_BEFORE),
+        ("MERGE_INCOMING", MERGE_INCOMING),
+        ("MERGE_COMMITTED", MERGE_COMMITTED),
+    ]:
+        owner = f"const {name}: &[u8] = b{json.dumps(body.decode('ascii'))};\n" + owner
+    for before, after in [
+        ('"writeMode":"overwrite"', '"writeMode":"merge_markdown"'),
+        ('"overwrite-wire-proof.json"', '"merge-markdown-wire-proof.json"'),
+        ("write_mode: Some(v2::FileWriteMode::Overwrite),",
+         "write_mode: Some(v2::FileWriteMode::MergeMarkdown),"),
+        ('let payload = b"fresh";', "let payload = MERGE_INCOMING;"),
+        ('assert_eq!(seal.partition, b"fresh");', "assert_eq!(seal.partition, MERGE_INCOMING);"),
+        ("let installed_bytes = read_held(&mut installed, 5);",
+         "let installed_bytes = read_held(&mut installed, 130);"),
+        ("read_held(&mut destination, 9)", "read_held(&mut destination, 130)"),
+        ("read_held(&mut self.destination, 9)", "read_held(&mut self.destination, 130)"),
+        ("assert_eq!(record.committed_bytes, 5);", "assert_eq!(record.committed_bytes, 97);"),
+        ("assert_eq!(awaiting.committed_bytes, 5);", "assert_eq!(awaiting.committed_bytes, 97);"),
+        ("assert_eq!(ack.total_bytes, 5);", "assert_eq!(ack.total_bytes, 97);"),
+        ("total_bytes: 5,", "total_bytes: 97,"),
+        ("read_held(&mut unchanged, 8)", "read_held(&mut unchanged, 80)"),
+    ]:
+        owner = exact(owner, before, after)
+    for before, after, count in [
+        ('b"obsolete"', "MERGE_BEFORE", 2),
+        ('b"fresh"', "MERGE_COMMITTED", 5),
+        ("read_held(&mut original, 8)", "read_held(&mut original, 80)", 2),
+        ("byte_count: 5,", "byte_count: 97,", 2),
+        ('"committed_bytes":5', '"committed_bytes":97', 2),
+    ]:
+        assert owner.count(before) == count, before
+        owner = owner.replace(before, after)
+    # These six reads are only the held partition/stage byte bounds, never a timeout.
+    for indentation in (12, 16, 20):
+        for before, after in [(5, 97), (9, 130)]:
+            spacing = "\n" + " " * indentation
+            owner = exact(owner, spacing + f"{before},\n", spacing + f"{after},\n")
+    return format_owner(owner)
+
+
+def owner_source_sha(overwrite, merge_markdown):
+    assert not (overwrite and merge_markdown)
+    if merge_markdown:
+        return MERGE_OWNER_SHA
+    return OVERWRITE_OWNER_SHA if overwrite else OWNER_SHA
+
+
 def render_direct(source):
     source = exact(
         source,
@@ -295,7 +350,7 @@ def example_source():
 """
 
 
-def stage(output, *, overwrite=False):
+def stage(output, *, overwrite=False, merge_markdown=False):
     assert not output.exists()
     output.mkdir(mode=0o700)
     source = output / "source"
@@ -316,10 +371,12 @@ def stage(output, *, overwrite=False):
     }
     owner = source / CLIENT / "src/synthetic_generated_atomic.rs"
     owner_source = render_owner((source / CLIENT / "src/direct_fake_peer_tests.rs").read_text())
-    if overwrite:
+    owner_sha = owner_source_sha(overwrite, merge_markdown)
+    if overwrite or merge_markdown:
         owner_source = render_overwrite_owner(owner_source)
+    if merge_markdown:
+        owner_source = render_merge_markdown_owner(owner_source)
     owner.write_text(owner_source)
-    owner_sha = OVERWRITE_OWNER_SHA if overwrite else OWNER_SHA
     direct = source / CLIENT / "src/direct.rs"
     direct.write_text(render_direct(direct.read_text()))
     example = source / CLIENT / "examples" / f"{NAME}.rs"
@@ -379,9 +436,9 @@ def stage(output, *, overwrite=False):
     )
 
 
-def check_source(output, *, overwrite=False):
+def check_source(output, *, overwrite=False, merge_markdown=False):
     expected = json.loads((output / "source-pins.json").read_text())
-    owner_sha = OVERWRITE_OWNER_SHA if overwrite else OWNER_SHA
+    owner_sha = owner_source_sha(overwrite, merge_markdown)
     assert expected["owner_source_sha256"] == owner_sha
     source = output / "source"
     assert sha(source / CLIENT / "src/synthetic_generated_atomic.rs") == owner_sha
@@ -403,8 +460,8 @@ def queue():
     return module.build_lock(common / "healthmd-native-verification.lock", 900)
 
 
-def build_existing(output, *, overwrite=False):
-    pins = check_source(output, overwrite=overwrite)
+def build_existing(output, *, overwrite=False, merge_markdown=False):
+    pins = check_source(output, overwrite=overwrite, merge_markdown=merge_markdown)
     native = output / "native-roots"
     native.mkdir(mode=0o700)
     (native / "evidence").mkdir(mode=0o700)
@@ -442,7 +499,7 @@ def build_existing(output, *, overwrite=False):
     receipt = {
         "status": "pending",
         "source_pins_sha256": pins,
-        "owner_source_sha256": OVERWRITE_OWNER_SHA if overwrite else OWNER_SHA,
+        "owner_source_sha256": owner_source_sha(overwrite, merge_markdown),
         "native_root": str(native),
         "uid": os.getuid(),
         "command": command,
@@ -479,7 +536,7 @@ def build_existing(output, *, overwrite=False):
                         raise
                     receipt["exit"] = child.returncode
                     assert child.returncode == 0
-            check_source(output, overwrite=overwrite)
+            check_source(output, overwrite=overwrite, merge_markdown=merge_markdown)
             binary = output / "retained-oracle"
             shutil.copy2(ROOT / "apps/cli/target/debug/examples" / NAME, binary)
         receipt.update(status="passed", binary=str(binary), binary_sha256=sha(binary))
@@ -514,7 +571,13 @@ def inventory(root):
     return rows
 
 
-def one(binary, native, case, label, command, *, overwrite=False):
+def one(binary, native, case, label, command, *, overwrite=False, merge_markdown=False):
+    assert not (overwrite and merge_markdown)
+    if merge_markdown:
+        write_mode, payload_bytes, expected_target = "merge_markdown", len(MERGE_INCOMING), MERGE_COMMITTED
+    else:
+        write_mode = "overwrite" if overwrite else "append"
+        payload_bytes, expected_target = 5, b"fresh" if overwrite else b"old\nfresh"
     case.mkdir(mode=0o700)
     before = set(p.name for p in native.iterdir())
     frame = b""
@@ -553,11 +616,11 @@ def one(binary, native, case, label, command, *, overwrite=False):
                 )
                 assert (
                     view["jobId"] == "01234567-89ab-4cde-8012-3456789ac202"
-                    and view["committedBytes"] == "5"
+                    and view["committedBytes"] == str(payload_bytes)
                     and view["committedPartitions"] == 1
                 )
                 assert (
-                    view["writeMode"] == ("overwrite" if overwrite else "append")
+                    view["writeMode"] == write_mode
                     and view["receipt"]["status"] == "success"
                 )
                 fresh = set(p.name for p in native.iterdir()) - before
@@ -599,15 +662,36 @@ def one(binary, native, case, label, command, *, overwrite=False):
                 old = json.loads((evidence / "before-record.json").read_bytes())
                 new = json.loads((evidence / "after-record.json").read_bytes())
                 assert (
-                    proof["committed_bytes"] == 5
+                    proof["committed_bytes"] == payload_bytes
                     and proof["committed_partitions"] == 1
                     and proof["new_resume_transfer_frames"] == 0
                 )
                 target = "destination/daily.md"
-                assert (fixture / target).read_bytes() == (b"fresh" if overwrite else b"old\nfresh")
+                assert (fixture / target).read_bytes() == expected_target
                 if overwrite:
                     result["overwrite_wire_proof_sha256"] = verify_overwrite_wire(
                         evidence, view, expected, before_tree, after_tree, child.pid,
+                    )
+                if merge_markdown:
+                    receipt_value = {
+                        "destination_path": str(fixture / "destination"),
+                        "files_written": 1,
+                        "job_id": view["jobId"],
+                        "message": "Android export files were committed to the explicit destination.",
+                        "platform": "android",
+                        "relative_paths": ["daily.md"],
+                        "schema": "healthmd.android_direct_file_receipt",
+                        "schema_version": 1,
+                        "status": "success",
+                    }
+                    assert expected == json.dumps(
+                        receipt_value, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                    ).encode("utf-8")
+                    verify_merge_control(frame, expected)
+                    result["merge_markdown_wire_proof_sha256"] = verify_generated_write(
+                        evidence / "merge-markdown-wire-proof.json", view, expected, before_tree,
+                        after_tree, child.pid, "merge_markdown", MERGE_BEFORE, MERGE_INCOMING,
+                        MERGE_COMMITTED,
                     )
                 assert (fixture / "state/identity.json").read_bytes() == (
                     evidence / "before-identity.json"
@@ -713,13 +797,43 @@ def one(binary, native, case, label, command, *, overwrite=False):
     return result
 
 
+def verify_merge_control(frame, receipt):
+    expected = {
+        "artifactSchema": "healthmd.generated-files",
+        "artifactSchemaMajor": 1,
+        "committedBytes": "97",
+        "committedPartitions": 1,
+        "jobId": "01234567-89ab-4cde-8012-3456789ac202",
+        "jobRecordVersion": 2,
+        "productId": "generated_files_v1",
+        "receipt": {
+            "byteCount": str(len(receipt)),
+            "schema": "healthmd.android_direct_file_receipt",
+            "sha256": digest(receipt),
+            "status": "success",
+            "version": 1,
+        },
+        "settingsPolicy": "saved_device_settings",
+        "stage": "awaiting_peer_acknowledgement",
+        "version": 1,
+        "writeMode": "merge_markdown",
+    }
+    assert frame == json.dumps(expected, sort_keys=True, separators=(",", ":")).encode() + b"\n"
+
+
 def verify_overwrite_wire(evidence, control, receipt, before, after, pid):
-    path = evidence / "overwrite-wire-proof.json"
+    return verify_generated_write(
+        evidence / "overwrite-wire-proof.json", control, receipt, before, after, pid,
+        "overwrite", b"obsolete", b"fresh", b"fresh",
+    )
+
+
+def verify_generated_write(path, control, receipt, before, after, pid, mode, original, incoming, committed):
     wire = json.loads(path.read_bytes())
-    stage = (evidence / "before-stage.bin").read_bytes()
-    partition = (evidence / "before-partition.bin").read_bytes()
+    stage = (path.parent / "before-stage.bin").read_bytes()
+    partition = (path.parent / "before-partition.bin").read_bytes()
     target = "destination/daily.md"
-    assert wire["pid"] == pid and stage == partition == b"fresh"
+    assert wire["pid"] == pid and stage == committed and partition == incoming
     assert before[target] == after[target]
     assert before["destination"] == after["destination"]
     installed = before[target]
@@ -727,16 +841,16 @@ def verify_overwrite_wire(evidence, control, receipt, before, after, pid):
         assert wire["installed"][key] == installed[key]
     old = wire["preimage"]
     assert old["dev"] == installed["dev"] and old["ino"] != installed["ino"]
-    assert old["bytes"] == 8 and old["sha256"] == digest(b"obsolete")
-    assert installed["bytes"] == 5 and installed["sha256"] == digest(b"fresh")
+    assert old["bytes"] == len(original) and old["sha256"] == digest(original)
+    assert installed["bytes"] == len(committed) and installed["sha256"] == digest(committed)
     assert (wire["destination_dev"], wire["destination_ino"]) == (
         before["destination"]["dev"], before["destination"]["ino"],
     )
     manifest = wire["manifest"]
-    assert manifest["relative_path"] == "daily.md" and manifest["write_mode"] == "overwrite"
+    assert manifest["relative_path"] == "daily.md" and manifest["write_mode"] == mode
     assert manifest["byte_count"] == len(partition) and manifest["sha256"] == digest(partition)
     assert manifest["job_id"] == control["jobId"]
-    journal = json.loads((evidence / "before-journal.json").read_bytes())
+    journal = json.loads((path.parent / "before-journal.json").read_bytes())
     artifact = manifest["artifact_id"]
     assert journal["manifests"] == {artifact: manifest}
     assert journal["accepted"]["request_fingerprint"] == journal["session"]["request_fingerprint"] == wire["request_fingerprint"]
@@ -753,11 +867,11 @@ def verify_overwrite_wire(evidence, control, receipt, before, after, pid):
     return sha(path)
 
 
-def capture_existing(output, *, overwrite=False):
+def capture_existing(output, *, overwrite=False, merge_markdown=False):
     receipt = json.loads((output / "build-receipt.json").read_text())
-    owner_sha = OVERWRITE_OWNER_SHA if overwrite else OWNER_SHA
+    owner_sha = owner_source_sha(overwrite, merge_markdown)
     assert receipt["status"] == "passed" and receipt["owner_source_sha256"] == owner_sha
-    assert receipt["source_pins_sha256"] == check_source(output, overwrite=overwrite)
+    assert receipt["source_pins_sha256"] == check_source(output, overwrite=overwrite, merge_markdown=merge_markdown)
     binary = Path(receipt["binary"])
     assert binary.parent == output and sha(binary) == receipt["binary_sha256"]
     native = Path(receipt["native_root"])
@@ -781,10 +895,13 @@ def capture_existing(output, *, overwrite=False):
             ]:
                 case = capture / f"{repeat}-{label}"
                 with queue():
-                    check_source(output, overwrite=overwrite)
+                    check_source(output, overwrite=overwrite, merge_markdown=merge_markdown)
                     assert sha(binary) == receipt["binary_sha256"]
-                    result = one(binary, native, case, label, command, overwrite=overwrite)
-                    check_source(output, overwrite=overwrite)
+                    result = one(
+                        binary, native, case, label, command,
+                        overwrite=overwrite, merge_markdown=merge_markdown,
+                    )
+                    check_source(output, overwrite=overwrite, merge_markdown=merge_markdown)
                 report["cases"].append(result)
                 save(capture / "receipt.json", report)
         report["status"] = "passed"
@@ -798,20 +915,27 @@ def capture_existing(output, *, overwrite=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--overwrite", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--overwrite", action="store_true")
+    mode.add_argument("--merge-markdown", action="store_true")
     group = parser.add_mutually_exclusive_group(required=True)
     for name in ["stage-only", "build-existing", "capture-existing"]:
         group.add_argument("--" + name, action="store_true")
     args = parser.parse_args()
     output = args.output.resolve()
     assert ROOT / ".pi/rn-migration" in output.parents, "task-owned output only"
-    if args.overwrite:
-        lane = ROOT / ".pi/rn-migration/C2-next-stateful-assessment/overwrite-assessment/stage/runs"
+    if args.overwrite or args.merge_markdown:
+        assessment = ROOT / ".pi/rn-migration/C2-next-stateful-assessment"
+        lane = assessment / (
+            "merge-markdown-assessment/seed-stage/runs" if args.merge_markdown
+            else "overwrite-assessment/stage/runs"
+        )
         assert output.parent == lane
         lane.mkdir(mode=0o700, exist_ok=True)
     if args.stage_only:
-        stage(output, overwrite=args.overwrite)
+        action = stage
     elif args.build_existing:
-        build_existing(output, overwrite=args.overwrite)
+        action = build_existing
     else:
-        capture_existing(output, overwrite=args.overwrite)
+        action = capture_existing
+    action(output, overwrite=args.overwrite, merge_markdown=args.merge_markdown)
