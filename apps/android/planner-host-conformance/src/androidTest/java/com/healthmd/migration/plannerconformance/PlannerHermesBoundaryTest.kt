@@ -1132,6 +1132,153 @@ class PlannerHermesBoundaryTest {
         assertEquals(8, totalArtifacts)
     }
 
+    @Test fun qualifiedFreshJournalMarkdownAndJsonMatchThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val corpus = readCorpus(context, "android-frozen-foreground-journal-pair-host-frames-v1.json", 58994, "49fe92f9b202494929fb568514330477d5f6e75fba84e4c52f3d6bf1d953eedb")
+        assertEquals("healthmd.synthetic_foreground_journal_pair_host_frames", corpus.text("schema"))
+        assertEquals(1, corpus.getValue("schema_version").jsonPrimitive.int)
+        assertEquals("25c198a3c0ce957632e9f1f4797459e7347fd608157030231ae7363ca371d976", corpus.text("owner_receipt_sha256"))
+        val provenance = corpus.getValue("source_provenance").jsonObject
+        assertEquals("6fb9c847468a81f7b42c72f32e352bad9fdb46f6", provenance.text("actual_source_base"))
+        assertEquals("3fe3b5591d2be945229dc0df655e0e6375c8d217235f2e70570d1a3b52063009", provenance.text("combined_source_sha256"))
+        assertEquals("0bec7c07e42b5e0bbf9f24249d38f06725357e41", provenance.text("integrated_checkpoint"))
+        assertEquals("b477dc6c27ae0304492b21358ab786c96d6a92fbd19bd042f7c560830b30eeb3", provenance.text("integration_receipt_sha256"))
+        assertEquals(3, corpus.getValue("case_count").jsonPrimitive.int)
+        assertEquals(6, corpus.getValue("artifact_count").jsonPrimitive.int)
+        assertEquals(63, corpus.getValue("exchange_count").jsonPrimitive.int)
+        assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
+
+        val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("2026-03-08", "2026-03-15", "2026-03-16"), cases.map { it.text("id") })
+        val core = HealthMdCoreService()
+        val nativeBuilder = ProductionDailyAggregateNativePlanBuilder(
+            MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter())
+        val rustBuilder = HealthMdRustDailyAggregatePlanner(coreService = core,
+            zoneIdProvider = { error("Frozen request supplies its native clock") })
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        val formats = listOf(ExportFormat.MARKDOWN, ExportFormat.JSON)
+        var totalHosts = 0
+        var totalFrames = 0
+        var totalArtifacts = 0
+        for (row in cases) {
+            val data = Json.decodeFromString(HealthData.serializer(), row.text("capture_utf8"))
+            assertEquals(row.text("id"), data.date.toString())
+            val initial = Json.decodeFromString(ExportSettings.serializer(), row.text("initial_settings_utf8"))
+            assertTrue(initial.includeMetadata)
+            assertEquals("journal-{date}", initial.filenameFormat)
+            assertEquals(ExportFormat.MARKDOWN, initial.exportFormat)
+            assertEquals(formats, initial.exportFormats.toList())
+            assertNull(initial.executionSleepCaptureContext)
+            assertNull(initial.executionEnginePin)
+            assertFalse(initial.executionSleepCaptureAuthorityIsFrozen)
+            val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+            val settings = initial.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+            val expected = Json.parseToJsonElement(row.text("native_plan_utf8")).jsonObject
+            assertEquals(expected, Json.parseToJsonElement(row.text("standalone_rust_plan_utf8")))
+            val ids = DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
+            val request = FrozenDailyAggregateExportRequest.capture(data, settings,
+                AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, ids)
+            assertFalse(request.usesDefaultFlatStepFormats)
+            assertTrue(request.usesVerifiedJournalFilename)
+            assertTrue(request.usesVerifiedJournalPair)
+            assertTrue(request.includeMetadata)
+            assertEquals(formats, request.formats)
+            assertEquals(listOf("health/journal-${data.date}.md", "health/journal-${data.date}.json"),
+                formats.map(request::relativePath))
+            assertNull(request.captureContext?.exportProfileID)
+            val native = nativeBuilder.plan(request)
+            val rust = rustBuilder.plan(request).plan
+            assertPlan(expected, native, artifactCount = 2)
+            assertPlan(expected, rust, artifactCount = 2)
+            assertTrue(ExportArtifactPlanComparator().compare(native, rust).matches)
+            val rawFrames = row.getValue("accepted_candidate_frames").jsonArray.map { it.jsonObject }
+            val frames = appendOwnedHandleTemplates(rawFrames)
+            assertEquals(21, frames.size)
+            val semanticFrame = rawFrames.single {
+                Json.parseToJsonElement(it.text("control_utf8")).jsonObject.text("op") == "readSemanticResult"
+            }
+            val semanticRead = Json.parseToJsonElement(semanticFrame.text("response_utf8")).jsonObject
+                .getValue("result").jsonObject
+            assertArrayEquals(row.text("semantic_result_utf8").encodeToByteArray(),
+                Base64.getDecoder().decode(semanticRead.text("chunkBase64")))
+            var candidates = 0
+            var registryReads = 0
+            var selected: ExportArtifactPlan? = null
+            val transports = mutableListOf<SubsetFrameWitness>()
+            val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            val observer = checkNotNull(QualifiedForegroundTypeScriptShadow.observer(
+                enabled = true,
+                candidate = {
+                    candidates++
+                    val planner = NativeTypeScriptDailyShadowPlanner(
+                        registryProvider = {
+                            registryReads++
+                            core.getMetricRegistry(it.profile.coreProfile, it.profile.contractVersions.registry)
+                        },
+                        hostFactory = { SubsetFrameWitness(factory.create(), frames, expectedUploads = 4).also(transports::add) },
+                    )
+                    DailyAggregateTypeScriptCandidatePlanner { supplied ->
+                        assertTrue(supplied.usesVerifiedJournalPair)
+                        assertTrue(supplied.includeMetadata)
+                        assertEquals(data, supplied.data)
+                        assertEquals(clock.copy(exportProfileID = supplied.profile.publicProfileId), supplied.captureContext)
+                        planner.plan(supplied).also { selected = it }
+                    }
+                },
+                evidence = TypeScriptDailyShadowEvidenceSink(evidence::add),
+            ))
+            observer.observe(request, native)
+            QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) { observer.observe(request, native) }
+            if (row.text("id") == "2026-03-16") {
+                val lookalikeSettings = settings.copy(filenameFormat = "journal-${data.date}")
+                val lookalike = FrozenDailyAggregateExportRequest.capture(data, lookalikeSettings,
+                    request.profile, request.mode, ids)
+                assertFalse(lookalike.usesVerifiedJournalFilename)
+                assertFalse(lookalike.usesVerifiedJournalPair)
+                assertEquals(formats.map(request::relativePath), formats.map(lookalike::relativePath))
+                val pin = ExportEnginePin.create(request.mode, request.profile, clock.zoneId.id,
+                    core.checkReadiness(), core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry))
+                val pinnedSettings = settings.copy(executionEnginePin = pin, executionEngineAuthorityIsFrozen = true)
+                val pinned = FrozenDailyAggregateExportRequest.capture(data, pinnedSettings,
+                    request.profile, request.mode, ids)
+                assertEquals(pin, pinned.suppliedPin)
+                assertFalse(pinned.usesVerifiedJournalFilename)
+                assertFalse(pinned.usesVerifiedJournalPair)
+                for (refused in listOf(lookalike, pinned)) {
+                    val refusedNative = nativeBuilder.plan(refused)
+                    assertPlan(expected, refusedNative, artifactCount = 2)
+                    assertPlan(expected, rustBuilder.plan(refused).plan, artifactCount = 2)
+                    QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
+                        observer.observe(refused, refusedNative)
+                    }
+                }
+            }
+            assertEquals(0, candidates)
+            assertEquals(0, registryReads)
+            assertTrue(transports.isEmpty())
+            assertTrue(evidence.isEmpty())
+            assertNull(selected)
+            QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
+                observer.observe(request, native)
+            }
+            assertEquals(1, candidates)
+            assertEquals(1, registryReads)
+            assertPlan(expected, checkNotNull(selected), artifactCount = 2)
+            assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+            transports.single().assertComplete()
+            assertEquals(clock, request.captureContext)
+            assertTrue(request.includeMetadata)
+            assertTrue(request.usesVerifiedJournalPair)
+            assertPlan(expected, native, artifactCount = 2)
+            totalHosts += transports.size
+            totalFrames += frames.size
+            totalArtifacts += native.items.size
+        }
+        assertEquals(3, totalHosts)
+        assertEquals(63, totalFrames)
+        assertEquals(6, totalArtifacts)
+    }
+
     @Test fun qualifiedFreshForegroundAppendOwnerComparesOnlyPayloadThroughPackagedHermes() = runBlocking {
         val context = isolatedContext()
         val owner = readCorpus(context, "android-frozen-foreground-append-host-frames-v1.json", 22622, "06908696f652910733ef830db500369d16ba7df2eae544f9a58a6be3a129e101")
