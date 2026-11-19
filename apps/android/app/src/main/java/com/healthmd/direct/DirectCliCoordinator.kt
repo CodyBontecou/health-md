@@ -835,7 +835,7 @@ class DirectCliCoordinator @Inject constructor(
             }
             ProductId.GENERATED_FILES_V1 -> {
                 val capturedContext = requireNotNull(captureContext)
-                val generated = QualifiedDirectAppendTypeScriptShadow.withFreshPreparation(
+                val generated = QualifiedDirectLocalWriteTypeScriptShadow.withFreshPreparation(
                     savedDeviceExactSelection = request.product["settings_policy"]?.jsonPrimitive?.content == "saved_device_settings" &&
                         request.dateSelection["type"]?.jsonPrimitive?.content == "exact",
                     dates = dates,

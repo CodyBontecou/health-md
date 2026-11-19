@@ -125,6 +125,16 @@ class DirectFreshAppendPreparationCharacterizationTest {
         characterizePreparation(false, FreshOwnerCase.REFUSED_UPDATE, PreparationCorpus.UPDATE)
     }
 
+    @Test
+    fun freshOwnerUpdateComparesExactModesAndReplaysWithoutNewStartup(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.SUCCESS, PreparationCorpus.UPDATE)
+    }
+
+    @Test
+    fun freshOwnerUpdateHostFailureKeepsNativeMergeAndOverwrites(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.FAIL_AFTER_OPEN, PreparationCorpus.UPDATE)
+    }
+
     private enum class FreshOwnerCase { SUCCESS, FAIL_FIRST_EXECUTE, FAIL_AFTER_OPEN, DISABLED, REFUSED_UPDATE }
 
     private enum class PreparationCorpus(
@@ -241,13 +251,15 @@ class DirectFreshAppendPreparationCharacterizationTest {
         every { entitlement.refresh() } returns Unit
         coEvery { entitlement.verifyAccess() } returns true
         val ownerProbe = ownerCase?.let {
-            FreshOwnerProbe(it, sample, capture, directory, pending, journalFile, output)
+            FreshOwnerProbe(it, sample, capture, directory, pending, journalFile, output, corpus)
         }
         val freshConfiguration = ownerProbe?.configuration()
         val producer = if (ownerProbe == null) DirectGeneratedFilesProducer(health, MarkdownExporter(), JsonExporter(), CsvExporter(),
             ObsidianBasesExporter()) else DirectGeneratedFilesProducer(health, MarkdownExporter(), JsonExporter(), CsvExporter(),
             ObsidianBasesExporter(), dailyAggregatePlanner = AndroidDailyAggregateExportPlanner(
-                nativePlanner = TypeScriptDailyShadowTestSupport.nativePlanner()), freshAppendShadow = freshConfiguration)
+                nativePlanner = TypeScriptDailyShadowTestSupport.nativePlanner()),
+            freshAppendShadow = freshConfiguration?.takeIf { it.localWriteMode == DirectLocalShadowWriteMode.APPEND },
+            freshUpdateShadow = freshConfiguration?.takeIf { it.localWriteMode == DirectLocalShadowWriteMode.DIRECT_UPDATE })
         val engine = ExportEnginePinPlanner()
         fun coordinator(store: DirectCliJobStore, protocol: AndroidDirectProtocolAuthority) =
             DirectCliCoordinator(trust, store, mockk(), producer, mockk(), health, preferences, entitlement,
@@ -411,7 +423,13 @@ class DirectFreshAppendPreparationCharacterizationTest {
         private val pending: File,
         private val journal: File,
         private val output: Path,
+        private val corpus: PreparationCorpus,
     ) {
+        private val configuredMode = if (corpus == PreparationCorpus.UPDATE && scenario != FreshOwnerCase.REFUSED_UPDATE) {
+            DirectLocalShadowWriteMode.DIRECT_UPDATE
+        } else {
+            DirectLocalShadowWriteMode.APPEND
+        }
         private var ids = 0
         private var observations = 0
         private var candidates = 0
@@ -442,7 +460,7 @@ class DirectFreshAppendPreparationCharacterizationTest {
         }
 
         fun configuration(): DirectLocalWriteShadowConfiguration? {
-            val selected = QualifiedDirectAppendTypeScriptShadow.configuration(
+            val selected = QualifiedDirectLocalWriteTypeScriptShadow.configuration(
                 enabled = scenario != FreshOwnerCase.DISABLED,
                 ids = DailyAggregateExportIdSource { beforeStage(); ids++; sample.ids() },
                 candidate = {
@@ -482,17 +500,21 @@ class DirectFreshAppendPreparationCharacterizationTest {
                         },
                     )
                     DailyAggregateTypeScriptCandidatePlanner { request ->
-                        val plan = native.planAppend(request)
+                        val plan = when (configuredMode) {
+                            DirectLocalShadowWriteMode.APPEND -> native.planAppend(request)
+                            DirectLocalShadowWriteMode.DIRECT_UPDATE -> native.planDirectUpdate(request)
+                        }
                         TypeScriptDailyShadowTestSupport.assertPlan(sample.plan(), plan)
                         plan
                     }
                 },
                 evidence = TypeScriptDailyShadowEvidenceSink(evidence::add),
+                mode = configuredMode,
             ) ?: return null
             return selected.copy(observer = DirectLocalWriteShadowObserver { request, incumbent ->
                 beforeStage()
                 observations++
-                assertEquals(WriteMode.APPEND, selected.localWriteMode.settingsWriteMode)
+                assertEquals(corpus.writeMode, selected.localWriteMode.settingsWriteMode)
                 assertEquals(sample.data(), request.data)
                 assertEquals(sample.ids(), request.ids)
                 assertEquals("Private observer label is explicit", "android-frozen-v4", request.captureContext?.exportProfileID)
@@ -505,7 +527,7 @@ class DirectFreshAppendPreparationCharacterizationTest {
                 items.zip(incumbent).forEach { (element, native) ->
                     val expected = element.jsonObject
                     assertEquals(expected.string("relative_path"), native.relativePath)
-                    assertEquals(FileWriteMode.APPEND, native.writeMode)
+                    assertEquals(frozenProtocolMode(expected.string("write_mode")), native.writeMode)
                     assertArrayEquals(Base64.getDecoder().decode(expected.string("content_base64")), native.bytes)
                     assertEquals(expected.string("sha256"), native.sha256)
                     assertEquals(expected.string("byte_count").toULong(), native.byteCount)
@@ -672,17 +694,19 @@ class DirectFreshAppendPreparationCharacterizationTest {
                 "application/yaml; charset=utf-8"
             } else oracle.string("media_type")
             assertEquals(expectedTransportType, file.string("media_type"))
-            val nativeMode = when (oracle.string("write_mode")) {
-                "append" -> FileWriteMode.APPEND
-                "markdown_merge" -> FileWriteMode.MERGE_MARKDOWN
-                "overwrite" -> FileWriteMode.OVERWRITE
-                else -> error("Unexpected frozen fixture write mode")
-            }
+            val nativeMode = frozenProtocolMode(oracle.string("write_mode"))
             assertEquals(nativeMode.name, file.string("write_mode"))
             val transportId = file.string("transport_id")
             assertEquals(4, UUID.fromString(transportId).version())
             assertNotEquals(oracle.string("artifact_id"), transportId)
         }
+    }
+
+    private fun frozenProtocolMode(mode: String): FileWriteMode = when (mode) {
+        "append" -> FileWriteMode.APPEND
+        "markdown_merge" -> FileWriteMode.MERGE_MARKDOWN
+        "overwrite" -> FileWriteMode.OVERWRITE
+        else -> error("Unexpected frozen fixture write mode")
     }
 
     private fun save(path: Path, bytes: ByteArray) {

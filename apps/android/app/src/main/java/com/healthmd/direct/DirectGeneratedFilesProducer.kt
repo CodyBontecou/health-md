@@ -85,7 +85,7 @@ class DirectGeneratedFilesProducer private constructor(
     private val localWriteShadow: DirectLocalWriteShadowConfiguration? = null,
     private val scopedNightPatchShadow: DirectScopedNightPatchShadowObserver? = null,
     private val weightEntryShadow: DirectWeightEntryShadowConfiguration? = null,
-    private val freshDirectAppendShadow: DirectLocalWriteShadowConfiguration? = null,
+    private val freshLocalWriteShadow: Map<WriteMode, DirectLocalWriteShadowConfiguration> = emptyMap(),
 ) {
     @Inject
     constructor(
@@ -104,7 +104,7 @@ class DirectGeneratedFilesProducer private constructor(
         obsidianBasesExporter = obsidianBasesExporter,
         dailyAggregatePlanner = nativeDailyPlanner(markdownExporter, jsonExporter, csvExporter, obsidianBasesExporter,
             diagnosticSink),
-        freshDirectAppendShadow = QualifiedDirectAppendTypeScriptShadow.productionConfiguration(context),
+        freshLocalWriteShadow = QualifiedDirectLocalWriteTypeScriptShadow.productionConfigurations(context),
     )
 
     constructor(
@@ -122,7 +122,7 @@ class DirectGeneratedFilesProducer private constructor(
         obsidianBasesExporter = obsidianBasesExporter,
         dailyAggregatePlanner = nativeDailyPlanner(markdownExporter, jsonExporter, csvExporter, obsidianBasesExporter,
             diagnosticSink),
-        freshDirectAppendShadow = null,
+        freshLocalWriteShadow = emptyMap(),
     )
 
     internal constructor(
@@ -137,6 +137,7 @@ class DirectGeneratedFilesProducer private constructor(
         scopedNightPatchShadow: DirectScopedNightPatchShadowObserver? = null,
         weightEntryShadow: DirectWeightEntryShadowConfiguration? = null,
         freshAppendShadow: DirectLocalWriteShadowConfiguration? = null,
+        freshUpdateShadow: DirectLocalWriteShadowConfiguration? = null,
     ) : this(
         healthRepository = healthRepository,
         markdownExporter = markdownExporter,
@@ -147,7 +148,8 @@ class DirectGeneratedFilesProducer private constructor(
         localWriteShadow = localWriteShadow,
         scopedNightPatchShadow = scopedNightPatchShadow,
         weightEntryShadow = weightEntryShadow,
-        freshDirectAppendShadow = freshAppendShadow,
+        freshLocalWriteShadow = listOfNotNull(freshAppendShadow, freshUpdateShadow)
+            .associateBy { it.localWriteMode.settingsWriteMode },
     )
     private val dailyNoteInjector = DailyNoteInjector()
     private val individualEntryExporter = IndividualEntryExporter()
@@ -242,9 +244,9 @@ class DirectGeneratedFilesProducer private constructor(
         aggregates: List<PlannedContent>,
         singleRequestedDay: Boolean,
     ) {
-        val fresh = freshDirectAppendShadow?.takeIf {
-            singleRequestedDay && QualifiedDirectAppendTypeScriptShadow.admitsCurrentOwner(data, settings) &&
-                QualifiedDirectAppendTypeScriptShadow.admitsNativePaths(data.date, aggregates.map { it.format to it.relativePath })
+        val fresh = freshLocalWriteShadow[settings.writeMode]?.takeIf {
+            singleRequestedDay && QualifiedDirectLocalWriteTypeScriptShadow.admitsCurrentOwner(data, settings) &&
+                QualifiedDirectLocalWriteTypeScriptShadow.admitsNativePaths(data.date, aggregates.map { it.format to it.relativePath })
         }
         val configuration = fresh ?: localWriteShadow ?: return
         val context = settings.executionSleepCaptureContext ?: return

@@ -4,6 +4,7 @@ import android.content.Context
 import com.healthmd.BuildConfig
 import com.healthmd.core.HealthMdCoreService
 import com.healthmd.direct.protocol.ArtifactFormat
+import com.healthmd.direct.protocol.FileWriteMode
 import com.healthmd.domain.exportengine.ComparingTypeScriptDailyShadowObserver
 import com.healthmd.domain.exportengine.DailyAggregateExportIdSource
 import com.healthmd.domain.exportengine.DailyAggregateExportIds
@@ -34,9 +35,14 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 
-/** Observation of one actual fresh Direct APPEND before its native artifact stage. */
-internal object QualifiedDirectAppendTypeScriptShadow {
+/** Observation of one fresh Direct saved-device export before native artifact staging. */
+internal object QualifiedDirectLocalWriteTypeScriptShadow {
     private val formats = setOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
+
+    private val supportedModes = mapOf(
+        WriteMode.APPEND to DirectLocalShadowWriteMode.APPEND,
+        WriteMode.UPDATE to DirectLocalShadowWriteMode.DIRECT_UPDATE,
+    )
 
     private fun isQualifiedBuild(): Boolean = BuildConfig.DEBUG && BuildConfig.BUILD_TYPE == "debug" &&
         BuildConfig.EXPORT_ENGINE_ANDROID_FROZEN_V4 == "shadow"
@@ -50,17 +56,19 @@ internal object QualifiedDirectAppendTypeScriptShadow {
         produce: suspend () -> T,
     ): T {
         val day = dates.singleOrNull()
-        if (!isQualifiedBuild() || !savedDeviceExactSelection || day == null || rendererPin != null ||
+        val mode = supportedModes[originalSettings.writeMode]
+        if (!isQualifiedBuild() || !savedDeviceExactSelection || day == null || mode == null || rendererPin != null ||
             originalSettings.executionEnginePin != null || originalSettings.executionEngineAuthorityIsFrozen ||
             originalSettings.executionSleepCaptureContext != null || originalSettings.executionSleepCaptureAuthorityIsFrozen ||
             originalSettings.executionProviderCaptureAuthority != null || originalSettings.executionProviderCaptureAuthorityIsFrozen ||
             !admitsSettings(originalSettings) || !admitsCapture(captureContext)) return produce()
-        return withContext(FreshOwnerDay(day)) { produce() }
+        return withContext(FreshOwnerDay(day, mode)) { produce() }
     }
 
     suspend fun admitsCurrentOwner(data: HealthData, settings: ExportSettings): Boolean {
         val steps = data.activity.steps ?: return false
-        return currentCoroutineContext()[FreshOwnerDay]?.day == data.date &&
+        val owner = currentCoroutineContext()[FreshOwnerDay] ?: return false
+        return owner.day == data.date && owner.mode.settingsWriteMode == settings.writeMode &&
             settings.executionEngineAuthorityIsFrozen && settings.executionEnginePin == null &&
             settings.executionSleepCaptureAuthorityIsFrozen &&
             settings.executionSleepCaptureContext?.let(::admitsCapture) == true &&
@@ -75,28 +83,41 @@ internal object QualifiedDirectAppendTypeScriptShadow {
             ArtifactFormat.CSV to "health/$day.csv",
         )
 
-    fun productionConfiguration(context: Context): DirectLocalWriteShadowConfiguration? = configuration(
-        enabled = isQualifiedBuild(),
-        ids = DailyAggregateExportIdSource {
-            DailyAggregateExportIds(UUID.randomUUID().toString(), UUID.randomUUID().toString())
-        },
-        candidate = {
-            val core = HealthMdCoreService()
-            val planner = NativeTypeScriptDailyShadowPlanner(
-                registryProvider = { request ->
-                    core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
+    fun productionConfigurations(context: Context): Map<WriteMode, DirectLocalWriteShadowConfiguration> {
+        if (!isQualifiedBuild()) return emptyMap()
+        val hostFactory = nativeTypeScriptDailyShadowHostFactory(context)
+        return supportedModes.mapValues { (_, mode) ->
+            checkNotNull(configuration(
+                enabled = true,
+                ids = DailyAggregateExportIdSource {
+                    DailyAggregateExportIds(UUID.randomUUID().toString(), UUID.randomUUID().toString())
                 },
-                hostFactory = nativeTypeScriptDailyShadowHostFactory(context),
-            )
-            DailyAggregateTypeScriptCandidatePlanner { request -> planner.planAppend(request) }
-        },
-    )
+                candidate = {
+                    val core = HealthMdCoreService()
+                    val planner = NativeTypeScriptDailyShadowPlanner(
+                        registryProvider = { request ->
+                            core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
+                        },
+                        hostFactory = hostFactory,
+                    )
+                    DailyAggregateTypeScriptCandidatePlanner { request ->
+                        when (mode) {
+                            DirectLocalShadowWriteMode.APPEND -> planner.planAppend(request)
+                            DirectLocalShadowWriteMode.DIRECT_UPDATE -> planner.planDirectUpdate(request)
+                        }
+                    }
+                },
+                mode = mode,
+            ))
+        }
+    }
 
     fun configuration(
         enabled: Boolean,
         ids: DailyAggregateExportIdSource,
         candidate: () -> DailyAggregateTypeScriptCandidatePlanner,
         evidence: TypeScriptDailyShadowEvidenceSink = TypeScriptDailyShadowEvidenceSink { },
+        mode: DirectLocalShadowWriteMode = DirectLocalShadowWriteMode.APPEND,
     ): DirectLocalWriteShadowConfiguration? {
         if (!enabled) return null
         val comparing = ComparingTypeScriptDailyShadowObserver(
@@ -104,8 +125,9 @@ internal object QualifiedDirectAppendTypeScriptShadow {
             evidenceSink = evidence,
         )
         return DirectLocalWriteShadowConfiguration(ids, DirectLocalWriteShadowObserver { request, incumbent ->
+            check(incumbent.all { it.writeMode == mode.protocolMode(it.format) })
             comparing.observe(request, portablePlan(request, incumbent))
-        })
+        }, mode)
     }
 
     private fun portablePlan(
@@ -123,9 +145,14 @@ internal object QualifiedDirectAppendTypeScriptShadow {
                 ArtifactFormat.MARKDOWN, ArtifactFormat.OBSIDIAN_BASES -> "text/markdown; charset=utf-8"
                 ArtifactFormat.JSON -> "application/json"
                 ArtifactFormat.CSV -> "text/csv; charset=utf-8"
-                ArtifactFormat.NDJSON -> error("Unsupported Direct APPEND comparison format")
+                ArtifactFormat.NDJSON -> error("Unsupported Direct local comparison format")
             }
-            val mode = ExportArtifactWriteMode.append
+            val mode = when (native.writeMode) {
+                FileWriteMode.APPEND -> ExportArtifactWriteMode.append
+                FileWriteMode.MERGE_MARKDOWN -> ExportArtifactWriteMode.markdown_merge
+                FileWriteMode.OVERWRITE -> ExportArtifactWriteMode.overwrite
+                FileWriteMode.MERGE_MARKDOWN_PRESERVING_PREAMBLE -> error("Scoped note is outside Direct local comparison")
+            }
             ExportArtifactPlanItem(
                 artifactId = artifactIdHex(request.ids.requestId, request.ids.sessionId, request.profile,
                     native.relativePath, mediaType, mode, native.sha256),
@@ -145,7 +172,7 @@ internal object QualifiedDirectAppendTypeScriptShadow {
 
     private fun admitsSettings(settings: ExportSettings): Boolean {
         val detail = settings.exportDetailSelection()
-        return settings.writeMode == WriteMode.APPEND && settings.exportMode == ExportMode.COMPATIBILITY &&
+        return settings.exportMode == ExportMode.COMPATIBILITY &&
             settings.selectedExportFormats == formats && settings.includeMetadata && settings.groupByCategory &&
             settings.filenameFormat == ExportSettings.DEFAULT_FILENAME_FORMAT && settings.folderStructure.isEmpty() &&
             settings.subfolder == "health" && settings.formatCustomization == FormatCustomization() &&
@@ -154,7 +181,10 @@ internal object QualifiedDirectAppendTypeScriptShadow {
             !settings.includeGranularData && !detail.any && !detail.sleepSessionList && !detail.analyticalExpansion
     }
 
-    private class FreshOwnerDay(val day: LocalDate) : AbstractCoroutineContextElement(Key) {
+    private class FreshOwnerDay(
+        val day: LocalDate,
+        val mode: DirectLocalShadowWriteMode,
+    ) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<FreshOwnerDay>
     }
 }
