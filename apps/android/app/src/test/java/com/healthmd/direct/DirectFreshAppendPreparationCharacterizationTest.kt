@@ -41,6 +41,8 @@ import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport.string
 import com.healthmd.domain.exportengine.sha256Hex
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportDetailSelection
+import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.FolderOrganization
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.WriteMode
 import com.healthmd.domain.repository.EntitlementRepository
@@ -208,9 +210,22 @@ class DirectFreshAppendPreparationCharacterizationTest {
         )
     }
 
+    @Test
+    fun freshSavedDeviceIsoWeekOverwriteRetainsNativePinAndRefusesTypeScript(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.REFUSED_ISO_WEEK, PreparationCorpus.ISO_WEEK, CaptureCase.ISO_WEEK)
+    }
+
+    @Test
+    fun freshSavedDeviceLiteralIsoWeekOverwriteRetainsNativePinAndRefusesTypeScript(): Unit = runBlocking {
+        characterizePreparation(
+            false, FreshOwnerCase.REFUSED_ISO_WEEK_LITERAL, PreparationCorpus.ISO_WEEK, CaptureCase.ISO_WEEK,
+        )
+    }
+
     private enum class FreshOwnerCase {
         SUCCESS, FAIL_FIRST_EXECUTE, FAIL_AFTER_OPEN, DISABLED, REFUSED_UPDATE,
         REFUSED_UPDATE_OVERWRITE, REFUSED_OVERWRITE, REFUSED_BODY, REFUSED_OVERWRITE_BODY,
+        REFUSED_ISO_WEEK, REFUSED_ISO_WEEK_LITERAL,
     }
 
     private enum class PreparationCorpus(
@@ -229,6 +244,9 @@ class DirectFreshAppendPreparationCharacterizationTest {
         OVERWRITE("android-frozen-native-capture-v1.json", 40022,
             "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92",
             "28e19ad2595abefa5cf5d36a551f24d79303127048d3c7172913ff2a04b2d5e9", WriteMode.OVERWRITE),
+        ISO_WEEK("android-frozen-iso-week-native-capture-v1.json", 9268,
+            "41b3a3263a0bf2a747cd35d4c3011a9159cb940b3138b293cf9d8d836831c67d",
+            "0a8f4a84da71dacb7dddcbf6d1475f2729072c4a1554aada5bf5d8ac5ef9bc42", WriteMode.OVERWRITE),
     }
 
     private enum class CaptureCase(
@@ -243,6 +261,7 @@ class DirectFreshAppendPreparationCharacterizationTest {
             PreparationCorpus.UPDATE to "8013a4ede933c9b1c3472bb0bea3a55059e116252feac7e3ac08ad29954fd174"),
         OVERWRITE_BODY("steps-body-bmi", "ecef8fe32c4927ad6abf4ad5d140ca4308b1aae0160348bd1b3c5c48fbbb8103",
             PreparationCorpus.OVERWRITE to "8886f0e5a0a6d7e53107e88fbcf85445d8985fc530bf212ecc508fb3dd176f99"),
+        ISO_WEEK("steps-iso-week", "7900943629748b2566700ae694aaac0a8662fcb5855016b96a5a530da0d4dda6"),
     }
 
     private suspend fun characterizePreparation(
@@ -280,12 +299,17 @@ class DirectFreshAppendPreparationCharacterizationTest {
         val data = sample.data()
         val zone = ZoneId.of("UTC")
         val capture = AndroidCaptureContext(zone, SleepDayAttribution.NIGHT_BEGINS)
-        val settings = sample.settings().copy(
+        val savedSettings = sample.settings().copy(
             writeMode = corpus.writeMode, executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
+        val settings = if (ownerCase == FreshOwnerCase.REFUSED_ISO_WEEK_LITERAL) {
+            savedSettings.copy(folderStructure = "2026/Week 11")
+        } else {
+            savedSettings
+        }
         assertNull(settings.executionEnginePin)
         assertFalse(settings.executionEngineAuthorityIsFrozen)
         val engine = ExportEnginePinPlanner()
-        val expectedRendererPin = if (corpus == PreparationCorpus.OVERWRITE) requireNotNull(
+        val expectedRendererPin = if (corpus.writeMode == WriteMode.OVERWRITE) requireNotNull(
             engine.forDirectGeneratedFiles(settings.copy(executionSleepCaptureContext = capture,
                 executionSleepCaptureAuthorityIsFrozen = true), zone),
         ) else null
@@ -294,6 +318,28 @@ class DirectFreshAppendPreparationCharacterizationTest {
         } ?: JsonNull
         val settingsCodec = Json { encodeDefaults = true; explicitNulls = false }
         val settingsHash = DirectJson.sha256Hex(settingsCodec.encodeToString(settings).encodeToByteArray())
+        if (corpus == PreparationCorpus.ISO_WEEK) {
+            assertEquals("241e7ccaaa53ae32597f6d5ceef961458951ece68a4c564e77218ffb6befc71a", sha256Hex(sample.text("settings_utf8").encodeToByteArray()))
+            assertEquals(ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE, savedSettings.folderStructure)
+            assertEquals(FolderOrganization.FLAT, settings.folderOrganization)
+            assertEquals(ExportSettings.DEFAULT_FILENAME_FORMAT, settings.filenameFormat)
+            assertEquals("health", settings.subfolder)
+            assertTrue(settings.includeMetadata)
+            val presetHash = DirectJson.sha256Hex(settingsCodec.encodeToString(savedSettings).encodeToByteArray())
+            if (ownerCase == FreshOwnerCase.REFUSED_ISO_WEEK_LITERAL) {
+                assertEquals("2026/Week 11", settings.folderStructure)
+                assertNotEquals(presetHash, settingsHash)
+            } else {
+                assertEquals(presetHash, settingsHash)
+            }
+            assertEquals("health/2026/Week 11", settings.aggregateSubfolderPath(data.date))
+            assertEquals(savedSettings.aggregateSubfolderPath(data.date), settings.aggregateSubfolderPath(data.date))
+            save(output.resolve("settings-layout.json"), buildJsonObject {
+                put("folder_structure", settings.folderStructure)
+                put("settings_snapshot_sha256", settingsHash)
+                put("preset_settings_snapshot_sha256", presetHash)
+            }.toString().encodeToByteArray())
+        }
 
         val ownerId = "f0000000-0000-4000-8000-000000000001"
         val peerId = "f0000000-0000-4000-8000-000000000002"
@@ -361,7 +407,7 @@ class DirectFreshAppendPreparationCharacterizationTest {
             FreshOwnerProbe(it, sample, capture, directory, pending, journalFile, output, corpus, expectedRenderer)
         }
         val freshConfiguration = ownerProbe?.configuration()
-        if (captureCase == CaptureCase.OVERWRITE_BODY) {
+        if (captureCase == CaptureCase.OVERWRITE_BODY || corpus == PreparationCorpus.ISO_WEEK) {
             val expectedMode = if (ownerCase == FreshOwnerCase.REFUSED_OVERWRITE_BODY) {
                 DirectLocalShadowWriteMode.APPEND
             } else {
@@ -552,7 +598,7 @@ class DirectFreshAppendPreparationCharacterizationTest {
         private val configuredMode = when {
             scenario == FreshOwnerCase.REFUSED_UPDATE_OVERWRITE -> DirectLocalShadowWriteMode.OVERWRITE
             scenario == FreshOwnerCase.REFUSED_OVERWRITE_BODY -> DirectLocalShadowWriteMode.APPEND
-            corpus == PreparationCorpus.OVERWRITE && scenario != FreshOwnerCase.REFUSED_OVERWRITE ->
+            corpus.writeMode == WriteMode.OVERWRITE && scenario != FreshOwnerCase.REFUSED_OVERWRITE ->
                 DirectLocalShadowWriteMode.OVERWRITE
             corpus == PreparationCorpus.UPDATE && scenario != FreshOwnerCase.REFUSED_UPDATE ->
                 DirectLocalShadowWriteMode.DIRECT_UPDATE
@@ -670,7 +716,8 @@ class DirectFreshAppendPreparationCharacterizationTest {
             if (scenario == FreshOwnerCase.DISABLED || scenario == FreshOwnerCase.REFUSED_UPDATE ||
                 scenario == FreshOwnerCase.REFUSED_UPDATE_OVERWRITE ||
                 scenario == FreshOwnerCase.REFUSED_OVERWRITE || scenario == FreshOwnerCase.REFUSED_BODY ||
-                scenario == FreshOwnerCase.REFUSED_OVERWRITE_BODY) {
+                scenario == FreshOwnerCase.REFUSED_OVERWRITE_BODY || scenario == FreshOwnerCase.REFUSED_ISO_WEEK ||
+                scenario == FreshOwnerCase.REFUSED_ISO_WEEK_LITERAL) {
                 assertEquals(0, ids)
                 assertEquals(0, observations)
                 assertEquals(0, candidates)
