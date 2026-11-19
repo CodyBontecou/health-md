@@ -31,7 +31,10 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.Dns
@@ -68,7 +71,13 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         }
     }
 
-    private enum class Journey { DISABLED, QUALIFIED, GENERIC, NO_CONSENT, DUPLICATE }
+    @Test fun manualMixedBodyApiKeepsExactIncumbentPostWithoutObservation(): Unit = runBlocking {
+        requireOwningGate()
+        upload(Journey.REFUSED_MIXED_BODY, statuses = listOf(503, 202), captureId = "steps-body-bmi")
+        Unit
+    }
+
+    private enum class Journey { DISABLED, QUALIFIED, GENERIC, NO_CONSENT, DUPLICATE, REFUSED_MIXED_BODY }
 
     private data class OwnerOutcome(
         val result: ExportResult,
@@ -85,9 +94,9 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         assertEquals(ExportEngineMode.shadow, ProfileScopedAPIExportEnginePolicyResolver().resolve().mode)
     }
 
-    private suspend fun upload(journey: Journey, statuses: List<Int>): OwnerOutcome {
+    private suspend fun upload(journey: Journey, statuses: List<Int>, captureId: String = "steps-only"): OwnerOutcome {
         val fixture = ApiShadowFixture.cases().single {
-            it.captured.id == "steps-only" &&
+            it.captured.id == captureId &&
                 it.text("max_encoded_bytes") == FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_BYTES.toString()
         }
         val fixed = fixture.request()
@@ -163,9 +172,12 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                 val rustPlans = mutableListOf<ExportArtifactPlan>()
                 val candidatePlans = mutableListOf<ExportArtifactPlan>()
                 val requestsBeforeCandidate = mutableListOf<Int>()
+                val rustDiagnostics = mutableListOf<ShadowExportDiagnostic>()
+                var candidateCreations = 0
                 val observer = QualifiedForegroundApiTypeScriptShadow.observer(
                     enabled = journey != Journey.DISABLED && QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild(),
                     candidate = {
+                        candidateCreations++
                         val planner = NativeTypeScriptApiShadowPlanner(
                             TypeScriptApiShadowRegistryProvider { request ->
                                 core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
@@ -180,6 +192,7 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                         }
                     }, evidence = TypeScriptApiShadowEvidenceSink { evidence += it },
                 )
+                if (journey == Journey.REFUSED_MIXED_BODY) assertNotNull(observer)
                 val envelope = APIExportEnvelopeBuilder(JsonExporter())
                 val nativeBuilder = ProductionAPIExportNativePlanBuilder(envelope)
                 val rustBuilder = HealthMdRustAPIExportPlanner(coreService = core)
@@ -199,6 +212,7 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                         rustRequests += request
                         rustBuilder.plan(request).also { rustPlans += it.plan }
                     },
+                    diagnosticSink = ShadowExportDiagnosticSink(rustDiagnostics::add),
                     idSource = APIExportIdSource { fixed.ids },
                     clock = { fixed.exportedAt },
                     zoneIdProvider = { captureContext.zoneId },
@@ -227,7 +241,14 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                 assertEquals(7, native.maxDaysPerBatch)
                 assertEquals(8_388_608uL, native.maxEncodedBytes)
                 ApiShadowFixture.assertPlan(expected, nativePlans.single())
-                ApiShadowFixture.assertPlan(expected, rustPlans.single())
+                if (journey == Journey.REFUSED_MIXED_BODY) {
+                    assertEquals(data, native.records.single())
+                    assertNull(native.suppliedPin)
+                    assertFalse(QualifiedForegroundApiTypeScriptShadow.admits(native))
+                    assertRetainedMixedRustDifference(fixture, nativePlans.single(), rustPlans.single(), rustDiagnostics)
+                } else {
+                    ApiShadowFixture.assertPlan(expected, rustPlans.single())
+                }
                 val item = nativePlans.single().items.single()
                 val compareEvents = if (journey == Journey.QUALIFIED) listOf("candidate") else emptyList()
                 assertEquals(listOf("credentials", "context", "capture", "kotlin", "rust") +
@@ -244,11 +265,12 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                     assertEquals(header.value, post.getHeader(header.name))
                     val bytes = post.body.readByteArray()
                     assertArrayEquals(item.content, bytes)
-                    assertEquals(864, bytes.size)
+                    assertEquals(if (journey == Journey.REFUSED_MIXED_BODY) 1061 else 864, bytes.size)
                     assertEquals(item.sha256, sha256Hex(bytes))
                 }
 
                 if (journey == Journey.QUALIFIED) {
+                    assertEquals(1, candidateCreations)
                     val candidate = candidateRequests.single()
                     assertEquals(listOf(0), requestsBeforeCandidate)
                     assertEquals(captureContext.copy(exportProfileID = native.profile.publicProfileId), candidate.captureContext)
@@ -274,6 +296,7 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                     assertEquals(7, api.getValue("max_days_per_batch").jsonPrimitive.int)
                     assertEquals(8_388_608, api.getValue("max_encoded_bytes").jsonPrimitive.int)
                 } else {
+                    assertEquals(0, candidateCreations)
                     assertTrue(candidateRequests.isEmpty())
                     assertTrue(candidatePlans.isEmpty())
                     assertTrue(hosts.isEmpty())
@@ -285,5 +308,37 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                 client.connectionPool.evictAll()
             }
         }
+    }
+
+    private fun assertRetainedMixedRustDifference(
+        fixture: ApiShadowFixture,
+        native: ExportArtifactPlan,
+        rust: ExportArtifactPlan,
+        diagnostics: List<ShadowExportDiagnostic>,
+    ) {
+        // The shipped Rust planner keeps the old API-unit policy; the standalone archive
+        // also contains the opt-in native-unit oracle that matches Kotlin.
+        val historical = fixture.text("original_default_false_rust_plan_utf8")
+        assertEquals("4023b2707d31bfe724a5d7c4cf0ca8fcd41fd339b5ff04b1323fb64b66d4cea2", sha256Hex(historical.encodeToByteArray()))
+        val nativeUnits = fixture.text("full_rust_artifact_plan_utf8")
+        assertEquals("58416b0b917309a7d08e22ad28701944d2e0928917c80cfed9c8db5b941ac52f", sha256Hex(nativeUnits.encodeToByteArray()))
+        ApiShadowFixture.assertPlan(apiOnly(historical), rust)
+        ApiShadowFixture.assertPlan(apiOnly(nativeUnits), native)
+        assertEquals(1096uL, rust.totalByteCount)
+        val diagnostic = diagnostics.single() as ShadowComparisonDiagnostic
+        assertEquals(AndroidExportProfile.android_frozen_v4, diagnostic.profile)
+        assertEquals(setOf(ExportArtifactMismatchDimension.ARTIFACT_ID, ExportArtifactMismatchDimension.BYTE_LENGTH,
+            ExportArtifactMismatchDimension.SHA256, ExportArtifactMismatchDimension.BYTES), diagnostic.comparison.dimensions)
+    }
+
+    private fun apiOnly(archivedPlan: String): JsonObject {
+        val plan = Json.parseToJsonElement(archivedPlan).jsonObject
+        val api = plan.getValue("items").jsonArray.single {
+            it.jsonObject.getValue("write_mode").jsonPrimitive.content == "api_post"
+        }
+        return JsonObject(plan + mapOf(
+            "items" to JsonArray(listOf(api)),
+            "total_byte_count" to api.jsonObject.getValue("byte_count"),
+        ))
     }
 }
