@@ -15,6 +15,8 @@ import tarfile
 BASE = "02b782efe7fd177da45d9c1a4d7b7fdc9ddc8233"
 CLIENT = Path("apps/cli/crates/healthmd-client")
 EXAMPLE = "healthmd-private-interrupted-resume-owner"
+BUSY_ORACLE = "healthmd-private-interrupted-resume-busy-oracle"
+LEASE_HOLDER = "healthmd-private-interrupted-resume-lease-holder"
 SUPPORT = Path("apps/cli/scripts/qualify-android-v2-raw-resume-oracle.py")
 PINS = {
     CLIENT / "src/direct.rs": "4fce39e7c84e8e6c5cf9ab04db5fe8f21af617fb30cb6c19a8210f7cb10456cf",
@@ -26,6 +28,8 @@ PINS = {
     Path("apps/cli/Cargo.lock"): "104bfcb3bc5dabfe303aaef81b6d94c8e5289e938bb7fd5ba2371ef10007dda8",
 }
 SUPPORT_SHA256 = "ec368d54a75285e14f30f5eb5a7e5acbc654b110ae1f76e9c25195f79896ec70"
+# The bounded native and installed proof used these exact generated sources.
+ATOMIC_SOURCE_PINS_SHA256 = "7643cbb94a8954b8ccd7651fd8eaae737019d2087d96ee377e772e1215f86462"
 ARTIFACT_BYTES = 1242
 ARTIFACT_HASH = "549c33f82103a799e92bfdaeac6f25970633994fcc3f3a2cf19b1ff3b2a275e8"
 TEMPLATE = Path(__file__).resolve().parents[1] / "tests/typescript-host/android-raw-interrupted-owner.rs.txt"
@@ -77,6 +81,24 @@ def expose_private_transport(client, support):
     TcpListener::bind(("0.0.0.0", port))
         .await
         .map_err(connection_error)''', '''    }).map_err(|_| ClientError::Connection("private resume listener scope required".into()))?''')
+    # Leave the archived public preflight in order and share its native transfer
+    # continuation with the private owner that already holds the execution guard.
+    source = support.replace_exact(source, '''        let _execution = jobs.acquire_execution(request.job_id)?;
+        let mut record = jobs.load(request.job_id)?;''', '''        let execution = jobs.acquire_execution(request.job_id)?;
+        self.export_android_with_execution(request, selected, port, timeout, jobs, execution)
+            .await
+    }
+
+    async fn export_android_with_execution(
+        &self,
+        request: v2::ExportRequest,
+        selected: Uuid,
+        port: u16,
+        timeout: Duration,
+        jobs: V2JobStore,
+        _execution: crate::job::JobExecutionGuard,
+    ) -> Result<AndroidExportResult, ClientError> {
+        let mut record = jobs.load(request.job_id)?;''')
     direct.write_text(support.replace_exact(source, original, private) + '''
 #[path = "synthetic_installed_interrupted_resume.rs"]
 pub mod synthetic_installed_interrupted_resume;
@@ -116,10 +138,30 @@ def materialize_owner(client, support):
         ("async fn open_android_raw_session(", "#[tokio::test]"),
     ]
     helpers = "\n".join(support.between(source, first, last).rstrip() for first, last in ranges)
+    helpers = support.replace_exact(helpers, '''        port: u16,
+    ) -> Result<AndroidExportResult, ClientError> {
+        self.revalidate(client)?;
+        client
+            .resume_android(
+                self.record.request.job_id,
+                Some(self.record.request.source_installation_id),
+                port,
+                Duration::from_secs(5),
+            )
+            .await''', '''        port: u16,
+        jobs: V2JobStore,
+        execution: crate::job::JobExecutionGuard,
+    ) -> Result<AndroidExportResult, ClientError> {
+        let request = self.record.request.clone();
+        validate_v2_job_time(request.created_at, request.expires_at)?;
+        let selected = client.selected_device_id(Some(request.source_installation_id)).await?;
+        client.export_android_with_execution(
+            request, selected, port, Duration::from_secs(5), jobs, execution,
+        ).await''')
     assert source.count(journey_start) == 1
     assert source.endswith("\n}\n")
     journey = source[source.index(journey_start):]
-    journey = support.replace_exact(journey, journey_start, "pub async fn run() -> Result<(), ()> {")
+    journey = support.replace_exact(journey, journey_start, "pub async fn run(characterize_incumbent: bool) -> Result<(), ()> {")
     journey = support.replace_exact(journey, "let temporary = TempDir::new().unwrap();", "let temporary = new_private_root();")
     control = support.between(
         journey, "    // Change only a valid synthetic retained transfer identity.",
@@ -130,25 +172,71 @@ def materialize_owner(client, support):
     fs::write(temporary.path().join("before-identity.json"), &identity_bytes).unwrap();
     assert_eq!(before_counts, (3, 2, 0));
 
+    let jobs = V2JobStore::new(client.layout.clone()).unwrap();
     let command = publish_pause(&view).and_then(|()| read_command());
+    let assert_unchanged_pause = || {
+        assert_eq!(fs::read(&record_path).unwrap(), before_record);
+        assert_eq!(fs::read(&journal_path).unwrap(), before_journal);
+        assert_eq!(fs::read(&pending).unwrap(), b"");
+        assert!(!artifact.try_exists().unwrap());
+        assert_unchanged_android_resume_artifact(&first_path, first_bytes, &metadata);
+    };
+    if characterize_incumbent && command == Ok(true) {
+        let native = SYNTHETIC_RESUME_LISTENER.scope(
+            std::cell::RefCell::new(None),
+            client.resume_android(job_id, Some(trust.installation_id.0), 0, Duration::from_secs(5)),
+        ).await;
+        assert!(matches!(native, Err(ClientError::JobBusy(found)) if found == job_id));
+        let counts = read_counts();
+        assert_eq!(counts, (4, 2, 0));
+        assert_unchanged_pause();
+        finish_private_owner(temporary, "incumbent_job_busy", 1, counts);
+        return Err(());
+    }
+    let admission = if command == Ok(true) {
+        match jobs.acquire_execution(job_id) {
+            Ok(guard) => Some(guard),
+            Err(ClientError::JobBusy(found)) if found == job_id => {
+                assert_eq!(read_counts(), before_counts);
+                assert_unchanged_pause();
+                finish_private_owner(temporary, "job_busy", 0, before_counts);
+                return Err(());
+            }
+            Err(_) => return Err(()),
+        }
+    } else {
+        None
+    };
+    if admission.is_some() {
+        assert!(matches!(jobs.acquire_execution(job_id), Err(ClientError::JobBusy(found)) if found == job_id));
+    }
     if seal.revalidate(&client).is_err() {
+        if admission.is_some() {
+            assert!(matches!(jobs.acquire_execution(job_id), Err(ClientError::JobBusy(found)) if found == job_id));
+        }
         assert_eq!(read_counts(), before_counts);
         finish_private_owner(temporary, "seal_refused", 0, before_counts);
         return Err(());
     }
     if command != Ok(true) {
         assert_eq!(read_counts(), before_counts);
-        assert_eq!(fs::read(&record_path).unwrap(), before_record);
-        assert_eq!(fs::read(&journal_path).unwrap(), before_journal);
-        assert_eq!(fs::read(&pending).unwrap(), b"");
-        assert!(!artifact.try_exists().unwrap());
-        assert_unchanged_android_resume_artifact(&first_path, first_bytes, &metadata);
+        assert_unchanged_pause();
         let outcome = if command == Ok(false) { "paused_eof" } else { "command_refused" };
         finish_private_owner(temporary, outcome, 0, before_counts);
         return command.map(|_| ());
     }
 
 ''')
+    journey = support.replace_exact(journey, "        seal.resume(&client, port),",
+                                    "        seal.resume(&client, port, jobs.clone(), admission.ok_or(())?),")
+    journey = support.replace_exact(journey, '''        let reopened = client.v2_job_record(job_id).unwrap();
+        assert_eq!(reopened.state, JobState::Preparing);''', '''        let reopened = client.v2_job_record(job_id).unwrap();
+        assert!(matches!(jobs.acquire_execution(job_id), Err(ClientError::JobBusy(found)) if found == job_id));
+        assert_eq!(reopened.state, JobState::Preparing);''')
+    journey = support.replace_exact(journey, '''    let result = result.unwrap();
+    assert_eq!(result.port, port);''', '''    let result = result.unwrap();
+    drop(jobs.acquire_execution(job_id).unwrap());
+    assert_eq!(result.port, port);''')
     tail = '''    let memory = credentials.0.lock().expect("memory credential lock");
     assert_eq!((memory.reads, memory.writes, memory.deletes), (6, 3, 0));
 }
@@ -167,7 +255,7 @@ def materialize_owner(client, support):
     (client / "src/synthetic_installed_interrupted_resume.rs").write_text(template)
     examples = client / "examples"
     examples.mkdir(exist_ok=True)
-    (examples / f"{EXAMPLE}.rs").write_text('''use std::process::ExitCode;
+    example = '''use std::process::ExitCode;
 
 fn main() -> ExitCode {
     const ERROR: &str = "healthmd: private interrupted Android raw resume unavailable";
@@ -178,12 +266,28 @@ fn main() -> ExitCode {
     std::panic::set_hook(Box::new(|_| {}));
     let result = std::panic::catch_unwind(|| {
         let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|_| ())?;
-        runtime.block_on(healthmd_client::direct::synthetic_installed_interrupted_resume::run())
+        runtime.block_on(healthmd_client::direct::synthetic_installed_interrupted_resume::run(false))
     });
     if matches!(result, Ok(Ok(()))) {
         return ExitCode::SUCCESS;
     }
     eprintln!("{ERROR}");
+    ExitCode::FAILURE
+}
+'''
+    (examples / f"{EXAMPLE}.rs").write_text(example)
+    (examples / f"{BUSY_ORACLE}.rs").write_text(
+        support.replace_exact(example, "::run(false)", "::run(true)")
+    )
+    (examples / f"{LEASE_HOLDER}.rs").write_text('''use std::process::ExitCode;
+
+fn main() -> ExitCode {
+    if std::env::args_os().nth(1).is_none()
+        && healthmd_client::direct::synthetic_installed_interrupted_resume::hold_execution_lease().is_ok()
+    {
+        return ExitCode::SUCCESS;
+    }
+    eprintln!("healthmd: private interrupted resume lease unavailable");
     ExitCode::FAILURE
 }
 ''')
@@ -225,6 +329,7 @@ def main():
     generated = {str(path.relative_to(snapshot)): support.sha(path)
                  for path in sorted(snapshot.rglob("*")) if path.is_file()}
     support.json_file(output / "source-pins.json", generated)
+    assert support.sha(output / "source-pins.json") == ATOMIC_SOURCE_PINS_SHA256, "verified atomic source drift"
     support.json_file(output / "receipt.json", {
         "status": "staged_only", "base": BASE, "stage_sha256": support.sha(Path(__file__)),
         "template_sha256": support.sha(TEMPLATE), "source_pins_sha256": support.sha(output / "source-pins.json"),

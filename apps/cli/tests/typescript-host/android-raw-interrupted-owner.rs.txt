@@ -28,15 +28,19 @@ use crate::{
 const PRIVATE_COMMAND: &[u8] = b"resume\n";
 const MAXIMUM_DTO_BYTES: usize = 512;
 
-fn new_private_root() -> TempDir {
+fn private_parent() -> &'static Path {
     let parent = Path::new(env!("HEALTHMD_SYNTHETIC_INTERRUPTED_RESUME_ROOT"));
     let info = fs::symlink_metadata(parent).unwrap();
     assert!(parent.is_absolute() && parent.canonicalize().unwrap() == parent);
     assert!(info.is_dir() && info.permissions().mode() & 0o777 == 0o700);
+    parent
+}
+
+fn new_private_root() -> TempDir {
     tempfile::Builder::new()
         .prefix("native-interrupted-")
         .permissions(fs::Permissions::from_mode(0o700))
-        .tempdir_in(parent)
+        .tempdir_in(private_parent())
         .unwrap()
 }
 
@@ -91,6 +95,25 @@ fn finish_private_owner(
     proof.write_all(b"\n").unwrap();
     proof.sync_all().unwrap();
     let _retained = temporary.keep();
+}
+
+// Separate private diagnostic executable. Only one owned fixture may be active.
+pub fn hold_execution_lease() -> Result<(), ()> {
+    let mut children = fs::read_dir(private_parent()).map_err(|_| ())?;
+    let root = children.next().ok_or(())?.map_err(|_| ())?;
+    if children.next().is_some() || !root.file_type().map_err(|_| ())?.is_dir()
+        || !root.file_name().to_string_lossy().starts_with("native-interrupted-")
+    {
+        return Err(());
+    }
+    let jobs = V2JobStore::new(StorageLayout { root: root.path().join("state") }).map_err(|_| ())?;
+    let job_id = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcee);
+    let _execution = jobs.acquire_execution(job_id).map_err(|_| ())?;
+    {
+        let mut output = io::stdout().lock();
+        output.write_all(b"lease-held\n").and_then(|()| output.flush()).map_err(|_| ())?;
+    }
+    if read_command() == Ok(false) { Ok(()) } else { Err(()) }
 }
 
 // @pinned-native-helpers@
