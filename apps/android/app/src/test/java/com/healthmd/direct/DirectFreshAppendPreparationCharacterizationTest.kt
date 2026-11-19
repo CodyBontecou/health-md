@@ -120,9 +120,33 @@ class DirectFreshAppendPreparationCharacterizationTest {
         characterizePreparation(false, FreshOwnerCase.DISABLED)
     }
 
-    private enum class FreshOwnerCase { SUCCESS, FAIL_FIRST_EXECUTE, FAIL_AFTER_OPEN, DISABLED }
+    @Test
+    fun freshSavedDeviceUpdatePreservesNativeModesAndReopensWithoutAppendObservation(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.REFUSED_UPDATE, PreparationCorpus.UPDATE)
+    }
 
-    private suspend fun characterizePreparation(resumeLegacyInShadow: Boolean, ownerCase: FreshOwnerCase? = null) {
+    private enum class FreshOwnerCase { SUCCESS, FAIL_FIRST_EXECUTE, FAIL_AFTER_OPEN, DISABLED, REFUSED_UPDATE }
+
+    private enum class PreparationCorpus(
+        val fixture: String,
+        val length: Int,
+        val sha256: String,
+        val planSha256: String,
+        val writeMode: WriteMode,
+    ) {
+        APPEND("android-frozen-direct-append-native-capture-v1.json", 48433,
+            "e3876f139b5eee0ae761616225b7fb2704ccc99732a169f914fc1271452af98f",
+            "3febd12ea58e94629635e7cca9cfeb423745bda840d8e262e23753b6b7a5f43e", WriteMode.APPEND),
+        UPDATE("android-frozen-direct-update-native-capture-v1.json", 48613,
+            "c6cf17252a5e92df301e11c1ccbda251b7c73c321630e08b3a4c9fa44faf9588",
+            "dea168c82f94ee3ee4893efed628d7358d75b0d81227894c90b47280e4287e94", WriteMode.UPDATE),
+    }
+
+    private suspend fun characterizePreparation(
+        resumeLegacyInShadow: Boolean,
+        ownerCase: FreshOwnerCase? = null,
+        corpus: PreparationCorpus = PreparationCorpus.APPEND,
+    ) {
         assumeTrue("Explicit synthetic Direct preparation characterization only",
             System.getenv("HEALTHMD_CHARACTERIZE_DIRECT_APPEND_PREPARATION") == "1")
         if (!resumeLegacyInShadow) {
@@ -138,22 +162,21 @@ class DirectFreshAppendPreparationCharacterizationTest {
         val output = Files.createDirectory(runParent.resolve(
             if (ownerCase == null) run else "$run-${ownerCase.name.lowercase()}"))
 
-        val file = root.resolve("packages/healthmd-typescript/tests/fixtures/android-frozen-direct-append-native-capture-v1.json")
+        val file = root.resolve("packages/healthmd-typescript/tests/fixtures").resolve(corpus.fixture)
         val fixture = Files.readAllBytes(file)
-        assertEquals(48433, fixture.size)
-        assertEquals("e3876f139b5eee0ae761616225b7fb2704ccc99732a169f914fc1271452af98f", sha256Hex(fixture))
+        assertEquals(corpus.length, fixture.size)
+        assertEquals(corpus.sha256, sha256Hex(fixture))
         val sample = TypeScriptDailyShadowCapturedCase(
             Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(fixture)).jsonObject
                 .getValue("cases").jsonArray.map { it.jsonObject }.single { it.string("id") == "steps-only" })
         assertEquals("7900943629748b2566700ae694aaac0a8662fcb5855016b96a5a530da0d4dda6",
             sha256Hex(sample.text("capture_utf8").encodeToByteArray()))
-        assertEquals("3febd12ea58e94629635e7cca9cfeb423745bda840d8e262e23753b6b7a5f43e",
-            sha256Hex(sample.text("artifact_plan_utf8").encodeToByteArray()))
+        assertEquals(corpus.planSha256, sha256Hex(sample.text("artifact_plan_utf8").encodeToByteArray()))
         val data = sample.data()
         val zone = ZoneId.of("UTC")
         val capture = AndroidCaptureContext(zone, SleepDayAttribution.NIGHT_BEGINS)
         val settings = sample.settings().copy(
-            writeMode = WriteMode.APPEND, executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
+            writeMode = corpus.writeMode, executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
         assertNull(settings.executionEnginePin)
         assertFalse(settings.executionEngineAuthorityIsFrozen)
         val settingsCodec = Json { encodeDefaults = true; explicitNulls = false }
@@ -492,7 +515,7 @@ class DirectFreshAppendPreparationCharacterizationTest {
         }
 
         fun assertFinished() {
-            if (scenario == FreshOwnerCase.DISABLED) {
+            if (scenario == FreshOwnerCase.DISABLED || scenario == FreshOwnerCase.REFUSED_UPDATE) {
                 assertEquals(0, ids)
                 assertEquals(0, observations)
                 assertEquals(0, candidates)
@@ -649,8 +672,13 @@ class DirectFreshAppendPreparationCharacterizationTest {
                 "application/yaml; charset=utf-8"
             } else oracle.string("media_type")
             assertEquals(expectedTransportType, file.string("media_type"))
-            assertEquals("append", oracle.string("write_mode"))
-            assertEquals(FileWriteMode.APPEND.name, file.string("write_mode"))
+            val nativeMode = when (oracle.string("write_mode")) {
+                "append" -> FileWriteMode.APPEND
+                "markdown_merge" -> FileWriteMode.MERGE_MARKDOWN
+                "overwrite" -> FileWriteMode.OVERWRITE
+                else -> error("Unexpected frozen fixture write mode")
+            }
+            assertEquals(nativeMode.name, file.string("write_mode"))
             val transportId = file.string("transport_id")
             assertEquals(4, UUID.fromString(transportId).version())
             assertNotEquals(oracle.string("artifact_id"), transportId)
