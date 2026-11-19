@@ -36,6 +36,7 @@ TEMPLATES = (
 BASE = "8f5a9cdc9a740d018a826a1b8953682838f064bc"
 CLIENT = Path("apps/cli/crates/healthmd-client")
 OWNER_SHA = "c39864beaabf104a03238972cf19622c421ec11fcc5cdd955a3f90a398fdebee"
+OVERWRITE_OWNER_SHA = "06024cf58a6df5b2916b1883b2b49959c9268867d21d6fa8268a563b0f8f9035"
 NAME = "healthmd-private-generated-atomic-owner"
 ARCHIVE = [
     "apps/cli/Cargo.toml",
@@ -149,8 +150,16 @@ def render_owner(peer):
         + body
         + (TEMPLATES / "native-controls.rs.txt").read_text()
     )
+    result = format_owner(source)
+    assert digest(result.encode()) == OWNER_SHA, (
+        "owner differs from independently passed native source"
+    )
+    return result
+
+
+def format_owner(source):
     # Explicit source formatter, no cargo/native code execution.
-    result = subprocess.run(
+    return subprocess.run(
         [
             "rustup",
             "run",
@@ -168,10 +177,71 @@ def render_owner(peer):
         capture_output=True,
         check=True,
     ).stdout
-    assert digest(result.encode()) == OWNER_SHA, (
-        "owner differs from independently passed native source"
+
+
+def render_overwrite_owner(append_owner):
+    assert digest(append_owner.encode()) == OWNER_SHA
+    owner = exact(
+        append_owner,
+        '    fs::write(&target, b"old").unwrap();',
+        '''    fs::write(&target, b"obsolete").unwrap();
+    let initial_root = held_fixture.open_dir_nofollow("destination").unwrap();
+    let initial_root_info = initial_root.dir_metadata().unwrap();
+    let mut original = open_sealed_regular(&held_fixture, "destination/daily.md");
+    let original_info = file_identity(&original.metadata().unwrap());
+    let original_bytes = read_held(&mut original, 8);
+    assert_eq!(original_bytes, b"obsolete");''',
     )
-    return result
+    owner = exact(owner, "write_mode: Some(v2::FileWriteMode::Append),",
+                  "write_mode: Some(v2::FileWriteMode::Overwrite),")
+    owner = exact(owner, '"writeMode":"append"', '"writeMode":"overwrite"')
+    append_bytes = r'b"old\nfresh"'
+    assert owner.count(append_bytes) == 4
+    owner = owner.replace(append_bytes, 'b"fresh"')
+    owner = exact(
+        owner,
+        "        send_android_raw_partition_chunk(&mut channel, &session, &partition, payload).await;",
+        '''        send_android_raw_partition_chunk(&mut channel, &session, &partition, payload).await;
+        let mut unchanged = open_sealed_regular(&held_fixture, "destination/daily.md");
+        assert_eq!(file_identity(&unchanged.metadata().unwrap()), original_info);
+        assert_eq!(read_held(&mut unchanged, 8), original_bytes);
+        assert!(!fixture_root.join(format!("state/response-spools-v2/{job_id}/file-receipt.json")).exists());''',
+    )
+    owner = exact(
+        owner,
+        "    let target_metadata = fs::symlink_metadata(&target).unwrap();",
+        '''    let target_metadata = fs::symlink_metadata(&target).unwrap();
+    let mut installed = open_sealed_regular(&held_fixture, "destination/daily.md");
+    let installed_info = file_identity(&installed.metadata().unwrap());
+    assert_eq!(installed_info.dev, original_info.dev);
+    assert_ne!(installed_info.ino, original_info.ino);
+    assert_eq!(read_held(&mut original, 8), original_bytes);
+    let installed_bytes = read_held(&mut installed, 5);
+    assert_eq!(installed_bytes, b"fresh");
+    let named_root = held_fixture.open_dir_nofollow("destination").unwrap();
+    let named_root_info = named_root.dir_metadata().unwrap();
+    assert_eq!(
+        (named_root_info.dev(), named_root_info.ino()),
+        (initial_root_info.dev(), initial_root_info.ino())
+    );
+    let journal: serde_json::Value = serde_json::from_slice(&read_regular(
+        &held_fixture,
+        &format!("state/artifact-spools-v2/{job_id}/receiver-journal.json"),
+        1048576,
+    )).unwrap();
+    let manifest_bytes = serde_json::to_value(&manifest).unwrap();
+    assert_eq!(journal["manifests"][manifest.artifact_id.to_string().as_str()], manifest_bytes);
+    publish(&evidence, "overwrite-wire-proof.json", &serde_json::to_vec(&json!({
+        "pid":std::process::id(),"manifest":manifest_bytes,"ack":ack,
+        "request_fingerprint":v2::request_fingerprint(&request).unwrap(),
+        "destination_dev":named_root_info.dev(),"destination_ino":named_root_info.ino(),
+        "preimage":{"dev":original_info.dev,"ino":original_info.ino,
+            "bytes":original_bytes.len(),"sha256":sha256_hex(&original_bytes)},
+        "installed":{"dev":installed_info.dev,"ino":installed_info.ino,
+            "bytes":installed_bytes.len(),"sha256":sha256_hex(&installed_bytes)}
+    })).unwrap());''',
+    )
+    return format_owner(owner)
 
 
 def render_direct(source):
@@ -225,7 +295,7 @@ def example_source():
 """
 
 
-def stage(output):
+def stage(output, *, overwrite=False):
     assert not output.exists()
     output.mkdir(mode=0o700)
     source = output / "source"
@@ -245,9 +315,11 @@ def stage(output):
         str(p.relative_to(source)): sha(p) for p in source.rglob("*") if p.is_file()
     }
     owner = source / CLIENT / "src/synthetic_generated_atomic.rs"
-    owner.write_text(
-        render_owner((source / CLIENT / "src/direct_fake_peer_tests.rs").read_text())
-    )
+    owner_source = render_owner((source / CLIENT / "src/direct_fake_peer_tests.rs").read_text())
+    if overwrite:
+        owner_source = render_overwrite_owner(owner_source)
+    owner.write_text(owner_source)
+    owner_sha = OVERWRITE_OWNER_SHA if overwrite else OWNER_SHA
     direct = source / CLIENT / "src/direct.rs"
     direct.write_text(render_direct(direct.read_text()))
     example = source / CLIENT / "examples" / f"{NAME}.rs"
@@ -269,7 +341,7 @@ def stage(output):
         ],
         check=True,
     )
-    assert sha(owner) == OWNER_SHA
+    assert sha(owner) == owner_sha
     after = {
         str(p.relative_to(source)): sha(p) for p in source.rglob("*") if p.is_file()
     }
@@ -292,7 +364,7 @@ def stage(output):
             "baseline": BASE,
             "before": before,
             "after": after,
-            "owner_source_sha256": OWNER_SHA,
+            "owner_source_sha256": owner_sha,
             "modified": changed,
         },
     )
@@ -301,16 +373,18 @@ def stage(output):
         {
             "status": "staged",
             "source_pins_sha256": sha(output / "source-pins.json"),
-            "owner_source_sha256": OWNER_SHA,
+            "owner_source_sha256": owner_sha,
             "modified": changed,
         },
     )
 
 
-def check_source(output):
+def check_source(output, *, overwrite=False):
     expected = json.loads((output / "source-pins.json").read_text())
-    assert expected["owner_source_sha256"] == OWNER_SHA
+    owner_sha = OVERWRITE_OWNER_SHA if overwrite else OWNER_SHA
+    assert expected["owner_source_sha256"] == owner_sha
     source = output / "source"
+    assert sha(source / CLIENT / "src/synthetic_generated_atomic.rs") == owner_sha
     assert expected["after"] == {
         str(p.relative_to(source)): sha(p) for p in source.rglob("*") if p.is_file()
     }
@@ -329,8 +403,8 @@ def queue():
     return module.build_lock(common / "healthmd-native-verification.lock", 900)
 
 
-def build_existing(output):
-    pins = check_source(output)
+def build_existing(output, *, overwrite=False):
+    pins = check_source(output, overwrite=overwrite)
     native = output / "native-roots"
     native.mkdir(mode=0o700)
     (native / "evidence").mkdir(mode=0o700)
@@ -368,7 +442,7 @@ def build_existing(output):
     receipt = {
         "status": "pending",
         "source_pins_sha256": pins,
-        "owner_source_sha256": OWNER_SHA,
+        "owner_source_sha256": OVERWRITE_OWNER_SHA if overwrite else OWNER_SHA,
         "native_root": str(native),
         "uid": os.getuid(),
         "command": command,
@@ -405,7 +479,7 @@ def build_existing(output):
                         raise
                     receipt["exit"] = child.returncode
                     assert child.returncode == 0
-            check_source(output)
+            check_source(output, overwrite=overwrite)
             binary = output / "retained-oracle"
             shutil.copy2(ROOT / "apps/cli/target/debug/examples" / NAME, binary)
         receipt.update(status="passed", binary=str(binary), binary_sha256=sha(binary))
@@ -440,7 +514,7 @@ def inventory(root):
     return rows
 
 
-def one(binary, native, case, label, command):
+def one(binary, native, case, label, command, *, overwrite=False):
     case.mkdir(mode=0o700)
     before = set(p.name for p in native.iterdir())
     frame = b""
@@ -483,7 +557,7 @@ def one(binary, native, case, label, command):
                     and view["committedPartitions"] == 1
                 )
                 assert (
-                    view["writeMode"] == "append"
+                    view["writeMode"] == ("overwrite" if overwrite else "append")
                     and view["receipt"]["status"] == "success"
                 )
                 fresh = set(p.name for p in native.iterdir()) - before
@@ -529,7 +603,12 @@ def one(binary, native, case, label, command):
                     and proof["committed_partitions"] == 1
                     and proof["new_resume_transfer_frames"] == 0
                 )
-                assert (fixture / "destination/daily.md").read_bytes() == b"old\nfresh"
+                target = "destination/daily.md"
+                assert (fixture / target).read_bytes() == (b"fresh" if overwrite else b"old\nfresh")
+                if overwrite:
+                    result["overwrite_wire_proof_sha256"] = verify_overwrite_wire(
+                        evidence, view, expected, before_tree, after_tree, child.pid,
+                    )
                 assert (fixture / "state/identity.json").read_bytes() == (
                     evidence / "before-identity.json"
                 ).read_bytes()
@@ -634,10 +713,51 @@ def one(binary, native, case, label, command):
     return result
 
 
-def capture_existing(output):
+def verify_overwrite_wire(evidence, control, receipt, before, after, pid):
+    path = evidence / "overwrite-wire-proof.json"
+    wire = json.loads(path.read_bytes())
+    stage = (evidence / "before-stage.bin").read_bytes()
+    partition = (evidence / "before-partition.bin").read_bytes()
+    target = "destination/daily.md"
+    assert wire["pid"] == pid and stage == partition == b"fresh"
+    assert before[target] == after[target]
+    assert before["destination"] == after["destination"]
+    installed = before[target]
+    for key in ("dev", "ino", "bytes", "sha256"):
+        assert wire["installed"][key] == installed[key]
+    old = wire["preimage"]
+    assert old["dev"] == installed["dev"] and old["ino"] != installed["ino"]
+    assert old["bytes"] == 8 and old["sha256"] == digest(b"obsolete")
+    assert installed["bytes"] == 5 and installed["sha256"] == digest(b"fresh")
+    assert (wire["destination_dev"], wire["destination_ino"]) == (
+        before["destination"]["dev"], before["destination"]["ino"],
+    )
+    manifest = wire["manifest"]
+    assert manifest["relative_path"] == "daily.md" and manifest["write_mode"] == "overwrite"
+    assert manifest["byte_count"] == len(partition) and manifest["sha256"] == digest(partition)
+    assert manifest["job_id"] == control["jobId"]
+    journal = json.loads((evidence / "before-journal.json").read_bytes())
+    artifact = manifest["artifact_id"]
+    assert journal["manifests"] == {artifact: manifest}
+    assert journal["accepted"]["request_fingerprint"] == journal["session"]["request_fingerprint"] == wire["request_fingerprint"]
+    assert list(journal["commit_plans"]) == [artifact]
+    plan = journal["commit_plans"][artifact]
+    assert plan["committed"] and plan["relative_path"] == target.removeprefix("destination/")
+    assert plan["before_sha256"] == old["sha256"] and plan["after_sha256"] == installed["sha256"]
+    ack = wire["ack"]
+    assert ack["accepted"] and ack["job_id"] == control["jobId"]
+    assert ack["session_id"] == journal["session"]["session_id"]
+    assert ack["total_partitions"] == 1 and ack["total_bytes"] == len(partition)
+    assert ack["final_partition_sha256"] == digest(partition)
+    assert ack["response_byte_count"] == len(receipt) and ack["response_sha256"] == digest(receipt)
+    return sha(path)
+
+
+def capture_existing(output, *, overwrite=False):
     receipt = json.loads((output / "build-receipt.json").read_text())
-    assert receipt["status"] == "passed" and receipt["owner_source_sha256"] == OWNER_SHA
-    assert receipt["source_pins_sha256"] == check_source(output)
+    owner_sha = OVERWRITE_OWNER_SHA if overwrite else OWNER_SHA
+    assert receipt["status"] == "passed" and receipt["owner_source_sha256"] == owner_sha
+    assert receipt["source_pins_sha256"] == check_source(output, overwrite=overwrite)
     binary = Path(receipt["binary"])
     assert binary.parent == output and sha(binary) == receipt["binary_sha256"]
     native = Path(receipt["native_root"])
@@ -646,7 +766,7 @@ def capture_existing(output):
     capture.mkdir(mode=0o700)
     report = {
         "status": "pending",
-        "owner_source_sha256": OWNER_SHA,
+        "owner_source_sha256": owner_sha,
         "build_receipt_sha256": sha(output / "build-receipt.json"),
         "cases": [],
     }
@@ -661,10 +781,10 @@ def capture_existing(output):
             ]:
                 case = capture / f"{repeat}-{label}"
                 with queue():
-                    check_source(output)
+                    check_source(output, overwrite=overwrite)
                     assert sha(binary) == receipt["binary_sha256"]
-                    result = one(binary, native, case, label, command)
-                    check_source(output)
+                    result = one(binary, native, case, label, command, overwrite=overwrite)
+                    check_source(output, overwrite=overwrite)
                 report["cases"].append(result)
                 save(capture / "receipt.json", report)
         report["status"] = "passed"
@@ -678,15 +798,20 @@ def capture_existing(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--overwrite", action="store_true")
     group = parser.add_mutually_exclusive_group(required=True)
     for name in ["stage-only", "build-existing", "capture-existing"]:
         group.add_argument("--" + name, action="store_true")
     args = parser.parse_args()
     output = args.output.resolve()
     assert ROOT / ".pi/rn-migration" in output.parents, "task-owned output only"
+    if args.overwrite:
+        lane = ROOT / ".pi/rn-migration/C2-next-stateful-assessment/overwrite-assessment/stage/runs"
+        assert output.parent == lane
+        lane.mkdir(mode=0o700, exist_ok=True)
     if args.stage_only:
-        stage(output)
+        stage(output, overwrite=args.overwrite)
     elif args.build_existing:
-        build_existing(output)
+        build_existing(output, overwrite=args.overwrite)
     else:
-        capture_existing(output)
+        capture_existing(output, overwrite=args.overwrite)
