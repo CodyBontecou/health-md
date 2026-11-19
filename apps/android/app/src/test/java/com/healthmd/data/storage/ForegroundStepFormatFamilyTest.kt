@@ -109,23 +109,33 @@ class ForegroundStepFormatFamilyTest {
     }
 
     @Test fun metadataDisabledMarkdownAndJsonMatchNativeWriter(): Unit = runBlocking {
-        verifyMatrix(compare = false, metadataDisabled = true)
+        verifyMatrix(compare = false, variant = SettingsVariant.METADATA_DISABLED)
     }
 
     @Test fun qualifiedMetadataDisabledMarkdownAndJsonMatchBeforeWrite(): Unit = runBlocking {
         assumeTrue("Explicit synthetic metadata-disabled foreground shadow only",
             System.getenv("HEALTHMD_COMPARE_METADATA_DISABLED_FOREGROUND") == "1")
-        verifyMatrix(compare = true, metadataDisabled = true)
+        verifyMatrix(compare = true, variant = SettingsVariant.METADATA_DISABLED)
     }
+
+    @Test fun savedJournalMarkdownAndJsonMatchNativeWriterAcrossDates(): Unit = runBlocking {
+        verifyMatrix(compare = false, variant = SettingsVariant.JOURNAL_FILENAME)
+    }
+
+    private enum class SettingsVariant { DEFAULT, METADATA_DISABLED, JOURNAL_FILENAME }
 
     private enum class Mode(val compared: Boolean = false) {
         NATIVE, MARKED(true), UNMARKED, LOOKALIKE_PATH, ALTERNATE_ORDER, PINNED, PRELOADED,
         METADATA_ENABLED_MARKED(true),
     }
 
-    private suspend fun verifyMatrix(compare: Boolean, metadataDisabled: Boolean = false) {
-        val optIn = if (metadataDisabled) "HEALTHMD_CHARACTERIZE_METADATA_DISABLED_FOREGROUND"
-            else "HEALTHMD_CHARACTERIZE_FOREGROUND_STEP_FORMAT_FAMILY"
+    private suspend fun verifyMatrix(compare: Boolean, variant: SettingsVariant = SettingsVariant.DEFAULT) {
+        val metadataDisabled = variant == SettingsVariant.METADATA_DISABLED
+        val optIn = when (variant) {
+            SettingsVariant.DEFAULT -> "HEALTHMD_CHARACTERIZE_FOREGROUND_STEP_FORMAT_FAMILY"
+            SettingsVariant.METADATA_DISABLED -> "HEALTHMD_CHARACTERIZE_METADATA_DISABLED_FOREGROUND"
+            SettingsVariant.JOURNAL_FILENAME -> "HEALTHMD_CHARACTERIZE_JOURNAL_FOREGROUND_PAIR"
+        }
         assumeTrue("Explicit synthetic foreground family characterization only", System.getenv(optIn) == "1")
         assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
         val library = Path.of(requireNotNull(System.getenv("HEALTHMD_HOST_CORE_LIBRARY")))
@@ -140,10 +150,21 @@ class ForegroundStepFormatFamilyTest {
         }
         assertEquals(dateMasks, rows.map { it.text("case_id") })
 
-        val selected = if (metadataDisabled) rows.filter { it.text("mask") == "5" } else rows
-        val metadataAnchor = if (metadataDisabled) readMetadataDisabledAnchor(selected[1].text("capture_utf8")) else null
-        val outputVariable = if (metadataDisabled) "HEALTHMD_METADATA_DISABLED_FOREGROUND_OUTPUT"
-            else "HEALTHMD_FOREGROUND_STEP_FAMILY_OUTPUT"
+        val selected = if (variant == SettingsVariant.DEFAULT) rows else rows.filter { it.text("mask") == "5" }
+        val anchor = when (variant) {
+            SettingsVariant.DEFAULT -> null
+            SettingsVariant.METADATA_DISABLED -> readPairAnchor(selected[1].text("capture_utf8"),
+                "android-frozen-metadata-disabled-native-capture-v1.json",
+                "c0a003b5bb43b252d22b308966e89d19944dad146ebc6a884693f47b96cc54f7")
+            SettingsVariant.JOURNAL_FILENAME -> readPairAnchor(selected[1].text("capture_utf8"),
+                "android-frozen-foreground-journal-filename-host-frames-v1.json",
+                "0d86942273e59bad68dadbb619b5c47ac42360e080fb5a31e47b563d8d3dec7b")
+        }
+        val outputVariable = when (variant) {
+            SettingsVariant.DEFAULT -> "HEALTHMD_FOREGROUND_STEP_FAMILY_OUTPUT"
+            SettingsVariant.METADATA_DISABLED -> "HEALTHMD_METADATA_DISABLED_FOREGROUND_OUTPUT"
+            SettingsVariant.JOURNAL_FILENAME -> "HEALTHMD_JOURNAL_FOREGROUND_PAIR_OUTPUT"
+        }
         val output = Path.of(requireNotNull(System.getenv(outputVariable)))
         require(Files.isDirectory(output) && Files.list(output).use { it.findAny().isEmpty })
         val context = ApplicationProvider.getApplicationContext<Application>()
@@ -184,17 +205,18 @@ class ForegroundStepFormatFamilyTest {
                 val caseId = row.text("case_id")
                 val date = caseId.substringBefore("/")
                 val label = when {
-                    metadataDisabled && mode in listOf(Mode.NATIVE, Mode.MARKED) -> date
+                    variant != SettingsVariant.DEFAULT && mode in listOf(Mode.NATIVE, Mode.MARKED) -> date
                     metadataDisabled -> "controls/${mode.name.lowercase()}/$date"
                     mode == Mode.NATIVE || mode.compared -> caseId
                     else -> "controls/${mode.name.lowercase()}/$caseId"
                 }
                 val directory = Files.createDirectories(output.resolve(label))
-                val usesMetadataAnchor = metadataDisabled && mode != Mode.METADATA_ENABLED_MARKED
-                val expected = if (usesMetadataAnchor) metadataOracle?.resolve(date) else oracle?.resolve(caseId)
+                val caseVariant = if (mode == Mode.METADATA_ENABLED_MARKED) SettingsVariant.DEFAULT else variant
+                val expected = if (caseVariant == SettingsVariant.METADATA_DISABLED) metadataOracle?.resolve(date)
+                    else oracle?.resolve(caseId)
                 try {
-                    characterize(row, directory, settings, context, mode, expected,
-                        metadataAnchor.takeIf { usesMetadataAnchor })
+                    characterize(row, directory, settings, context, mode, expected, caseVariant,
+                        anchor.takeUnless { caseVariant == SettingsVariant.DEFAULT })
                 } catch (error: AssertionError) {
                     recordFailure(directory, label, error, failures)
                 } catch (error: Exception) {
@@ -210,11 +232,11 @@ class ForegroundStepFormatFamilyTest {
         assertTrue("Retained marked foreground divergences: $failures", failures.isEmpty())
     }
 
-    private fun readMetadataDisabledAnchor(expectedCapture: String): Map<String, JsonObject> {
+    private fun readPairAnchor(expectedCapture: String, fixture: String, digest: String): Map<String, JsonObject> {
         val root = TypeScriptDailyShadowTestSupport.root()
-        val path = root.resolve("packages/healthmd-typescript/tests/fixtures/android-frozen-metadata-disabled-native-capture-v1.json")
+        val path = root.resolve("packages/healthmd-typescript/tests/fixtures").resolve(fixture)
         val raw = Files.readAllBytes(path)
-        assertEquals("c0a003b5bb43b252d22b308966e89d19944dad146ebc6a884693f47b96cc54f7", sha256Hex(raw))
+        assertEquals(digest, sha256Hex(raw))
         val prior = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(raw)).jsonObject
             .getValue("cases").jsonArray.single().jsonObject
         assertEquals(expectedCapture, prior.text("capture_utf8"))
@@ -223,7 +245,8 @@ class ForegroundStepFormatFamilyTest {
     }
 
     private suspend fun characterize(row: JsonObject, output: Path, preferences: SettingsRepositoryImpl,
-        context: Application, mode: Mode, oracle: Path?, metadataAnchor: Map<String, JsonObject>? = null) {
+        context: Application, mode: Mode, oracle: Path?, variant: SettingsVariant,
+        anchor: Map<String, JsonObject>?) {
         val rawCapture = row.text("capture_utf8")
         val data = Json.decodeFromString(HealthData.serializer(), rawCapture)
         assertEquals(row.text("capture_sha256"), sha256Hex(rawCapture.encodeToByteArray()))
@@ -233,7 +256,13 @@ class ForegroundStepFormatFamilyTest {
         val donorSettings = Json.decodeFromString(ExportSettings.serializer(), row.getValue("settings").toString())
         val formats = donorSettings.selectedExportFormats.sortedBy(ExportFormat::ordinal)
         assertEquals(ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet()), donorSettings)
-        val requested = if (metadataAnchor == null) donorSettings else donorSettings.copy(includeMetadata = false)
+        val journal = variant == SettingsVariant.JOURNAL_FILENAME
+        val requested = when (variant) {
+            SettingsVariant.DEFAULT -> donorSettings
+            SettingsVariant.METADATA_DISABLED -> donorSettings.copy(includeMetadata = false)
+            SettingsVariant.JOURNAL_FILENAME -> donorSettings.copy(filenameFormat = "journal-{date}",
+                dataTypes = DataTypeSelection().deselectAll().copy(activity = true))
+        }
         val savedSettings = when (mode) {
             Mode.LOOKALIKE_PATH -> requested.copy(filenameFormat = "{year}-{month}-{day}")
             Mode.ALTERNATE_ORDER -> requested.copy(exportFormat = formats.last(), exportFormats = formats.reversed().toSet())
@@ -247,13 +276,16 @@ class ForegroundStepFormatFamilyTest {
         assertNull(settings.executionSleepCaptureContext)
         assertFalse(settings.executionEngineAuthorityIsFrozen)
         assertFalse(settings.executionSleepCaptureAuthorityIsFrozen)
-        val paths = row.strings("expected_artifact_paths")
+        val defaultPaths = row.strings("expected_artifact_paths")
+        val paths = if (journal) defaultPaths.map { "health/journal-${it.substringAfterLast('/')}" } else defaultPaths
         assertEquals(paths, formats.map { settings.aggregateRelativePath(data.date, it) })
         val ids = row.getValue("ids").jsonObject.let { DailyAggregateExportIds(it.text("request_id"), it.text("session_id")) }
         val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
         val seed = row.text("provider_seed")
+        val originalJournalSeed = journal && seed == "usual"
         val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true,
-            secondDay = seed == "secondDay", march8 = seed == "march8")
+            secondDay = seed == "secondDay", march8 = seed == "march8", journalNames = originalJournalSeed,
+            journalPairDate = data.date.toString().takeIf { journal && !originalJournalSeed })
         val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
         try {
             val destination = controller.get()
@@ -453,9 +485,10 @@ class ForegroundStepFormatFamilyTest {
             assertTrue(result.failedDateDetails.isEmpty())
             val kotlin = nativePlans.single()
             val rust = rustPlans.single()
-            if (metadataAnchor != null && data.date == LocalDate.of(2026, 3, 15)) {
+            if (journal) assertTrue(request.usesVerifiedJournalFilename)
+            if (anchor != null && data.date == LocalDate.of(2026, 3, 15)) {
                 val selected = planJson(kotlin).getValue("items").jsonArray.map { it.jsonObject }
-                assertEquals(paths.map(metadataAnchor::getValue), selected)
+                assertEquals(paths.map(anchor::getValue), selected)
             }
             val winner = selections.single() as LocalDailyAggregatePlanningResult.Planned
             assertEquals(ExportEngineMode.shadow, winner.mode)
