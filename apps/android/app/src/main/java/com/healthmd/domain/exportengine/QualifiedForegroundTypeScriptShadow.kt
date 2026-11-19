@@ -30,6 +30,7 @@ import kotlinx.coroutines.withContext
 /** Build-qualified foreground comparisons with no destination authority. */
 internal object QualifiedForegroundTypeScriptShadow {
     private val jsonOnly = listOf(ExportFormat.JSON)
+    private val markdownOnly = listOf(ExportFormat.MARKDOWN)
     private val fourFormatSuffixes = linkedMapOf(
         ExportFormat.MARKDOWN to ".md",
         ExportFormat.OBSIDIAN_BASES to "-bases.md",
@@ -99,7 +100,7 @@ internal object QualifiedForegroundTypeScriptShadow {
             "UTC" -> (admitsArtifacts(request) &&
                 (admitsSteps(request) || admitsProviderBodySummary(request) ||
                     admitsProviderSleep(request) || admitsProviderWorkout(request))) ||
-                admitsIsoWeekSteps(request)
+                admitsIsoWeekSteps(request) || admitsMarkdownOnlySteps(request)
             "America/Los_Angeles" -> request.formats == fourFormats && request.includeMetadata &&
                 request.metricSelection == MetricSelectionState() && admitsFourFormatPaths(request, "health") &&
                 admitsSteps(request)
@@ -111,6 +112,14 @@ internal object QualifiedForegroundTypeScriptShadow {
         val steps = request.data.activity.steps ?: return false
         return request.metricSelection.isEnabled("steps") && steps >= 0 &&
             request.data == HealthData(request.data.date, activity = ActivityData(steps = steps))
+    }
+
+    private fun admitsMarkdownOnlySteps(request: FrozenDailyAggregateExportRequest): Boolean {
+        val date = request.data.date.toString()
+        return request.formats == markdownOnly && request.includeMetadata &&
+            request.metricSelection == MetricSelectionState() && request.aggregateSubfolder == "health" &&
+            request.baseName == date && request.relativePath(ExportFormat.MARKDOWN) == "health/$date.md" &&
+            admitsSteps(request)
     }
 
     private fun admitsProviderBodySummary(request: FrozenDailyAggregateExportRequest): Boolean {
