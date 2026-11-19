@@ -220,6 +220,31 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         }
     }
 
+    @Test fun qualifiedForegroundMixedBodyKeepsExactOwnedOverwrites(): Unit = runBlocking {
+        val root = qualifiedFourFormatRoot()
+        val sample = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-body-bmi" }
+        assertEquals("ecef8fe32c4927ad6abf4ad5d140ca4308b1aae0160348bd1b3c5c48fbbb8103",
+            sha256Hex(sample.text("capture_utf8").encodeToByteArray()))
+        assertEquals("8886f0e5a0a6d7e53107e88fbcf85445d8985fc530bf212ecc508fb3dd176f99",
+            sha256Hex(sample.text("artifact_plan_utf8").encodeToByteArray()))
+        val data = sample.data()
+        val weight = requireNotNull(data.body.weight)
+        val detailed = data.copy(body = data.body.copy(weightSamples =
+            listOf(TimestampedSample(data.date.atTime(12, 0), weight))))
+        val refused = TypeScriptDailyShadowCapturedCase(buildJsonObject {
+            put("id", sample.id)
+            put("capture_utf8", Json.encodeToString(HealthData.serializer(), detailed))
+            put("settings_utf8", sample.text("settings_utf8"))
+            put("render_configuration_utf8", sample.text("render_configuration_utf8"))
+            put("artifact_plan_utf8", sample.text("artifact_plan_utf8"))
+        })
+        val core = HealthMdCoreService()
+        val baseline = fourFormatWriterCase(root, core, sample, FourFormatWriterMode.INCUMBENT, mixedBody = true)
+        assertEquals(baseline, fourFormatWriterCase(root, core, sample, FourFormatWriterMode.FOREGROUND, mixedBody = true))
+        assertEquals(baseline, fourFormatWriterCase(root, core, sample, FourFormatWriterMode.UNMARKED, mixedBody = true))
+        assertEquals(baseline, fourFormatWriterCase(root, core, refused, FourFormatWriterMode.REFUSED, mixedBody = true))
+    }
+
     @Test fun twoDayForegroundNoDataKeepsIncumbentWritesAndSkipsCandidate(): Unit = runBlocking {
         val root = qualifiedFourFormatRoot()
         val sample = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-only" }
@@ -849,6 +874,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         isoWeek: Boolean = false,
         captureZone: ZoneId = ZoneId.of("UTC"),
         workoutCase: Boolean = false,
+        mixedBody: Boolean = false,
     ): List<String> {
         require(emptyFollowingDay == null || following == null)
         val data = sample.data()
@@ -867,8 +893,10 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         val ids = listOfNotNull(sample.ids(), following?.ids).iterator()
         assertEquals(items.size, items.map { it.text("artifact_id") }.toSet().size)
         val capturedSettings = sample.settings()
+        val categories = if (mixedBody) DataTypeSelection().deselectAll().copy(activity = true, body = true)
+            else capturedSettings.dataTypes.copy(workouts = workoutCase)
         val settings = capturedSettings.copy(
-            dataTypes = capturedSettings.dataTypes.copy(workouts = workoutCase),
+            dataTypes = categories,
             executionSleepCaptureContext = null,
             executionSleepCaptureAuthorityIsFrozen = false,
         )
@@ -924,7 +952,9 @@ class ForegroundLocalTypeScriptShadowWriteTest {
             coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
                 captures++
                 assertEquals(dates, arg<List<LocalDate>>(0))
-                assertEquals(workoutCase, arg<DataTypeSelection>(1).workouts)
+                val selection = arg<DataTypeSelection>(1)
+                assertEquals(workoutCase, selection.workouts)
+                if (mixedBody) assertEquals(categories, selection)
                 assertFalse(arg<Boolean>(2))
                 assertEquals(captureZone, arg<ZoneId>(3))
                 assertFalse(arg<ExportDetailSelection>(6).any)

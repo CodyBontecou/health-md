@@ -258,6 +258,73 @@ class QualifiedForegroundTypeScriptShadowTest {
         assertEquals(fresher.copy(exportProfileID = profile.publicProfileId), observed.single().captureContext)
     }
 
+    @Test fun mixedBodySummaryRequiresFreshOwnerAndExactNumericShape() = runBlocking {
+        val mixed = TypeScriptDailyShadowTestSupport.cases().single { it.id == "steps-body-bmi" }
+        val data = mixed.data()
+        val original = mixed.settings()
+        val fresh = requireNotNull(original.executionSleepCaptureContext).copy(exportProfileID = null)
+        val settings = original.copy(executionSleepCaptureContext = fresh)
+        val profile = AndroidExportProfile.android_frozen_v4
+        fun frozen(record: HealthData = data, options: ExportSettings = settings) =
+            FrozenDailyAggregateExportRequest.capture(record, options, profile, ExportEngineMode.shadow, mixed.ids())
+        var candidates = 0
+        val observed = mutableListOf<FrozenDailyAggregateExportRequest>()
+        val observer = requireNotNull(QualifiedForegroundTypeScriptShadow.observer(true, {
+            candidates++
+            DailyAggregateTypeScriptCandidatePlanner { request ->
+                observed += request
+                native.plan(request)
+            }
+        }))
+        val admitted = frozen()
+        val incumbent = native.plan(admitted)
+        observer.observe(admitted, incumbent)
+        QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date.minusDays(1)) {
+            observer.observe(admitted, incumbent)
+        }
+        QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) {
+            val refusedSettings = listOf(
+                original,
+                settings.copy(includeMetadata = false),
+                settings.copy(exportFormats = setOf(ExportFormat.JSON)),
+                settings.copy(folderStructure = ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE),
+                settings.copy(executionSleepCaptureContext = fresh.copy(zoneId = ZoneId.of("America/Los_Angeles"))),
+            )
+            for (refused in refusedSettings) observer.observe(frozen(options = refused), incumbent)
+            val refusedBodies = listOf(
+                data.body.copy(weight = null),
+                data.body.copy(height = null),
+                data.body.copy(bmi = null),
+                data.body.copy(bmi = Math.nextUp(requireNotNull(data.body.bmi))),
+                data.body.copy(bmi = Double.NaN),
+                data.body.copy(weight = Double.POSITIVE_INFINITY),
+                data.body.copy(height = 1.81),
+                data.body.copy(weight = 80.5),
+                data.body.copy(weight = 50.0, height = 2.0, bmi = 12.5),
+                data.body.copy(height = -0.0),
+                data.body.copy(bodyFatPercentage = 0.2),
+                data.body.copy(weightSamples = listOf(TimestampedSample(data.date.atStartOfDay(), 81.0))),
+            )
+            for (refused in refusedBodies) observer.observe(frozen(data.copy(body = refused)), incumbent)
+            observer.observe(frozen(data.copy(activity = ActivityData(steps = -1))), incumbent)
+            observer.observe(frozen(data.copy(sleep = SleepData(totalDuration = 1.hours))), incumbent)
+        }
+        assertEquals(0, candidates)
+        assertTrue(observed.isEmpty())
+
+        QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) { observer.observe(admitted, incumbent) }
+        assertSame(data, observed.single().data)
+        assertEquals(fresh.copy(exportProfileID = profile.publicProfileId), observed.single().captureContext)
+        val other = data.copy(activity = ActivityData(steps = 42),
+            body = data.body.copy(weight = 72.0, height = 2.0, bmi = 18.0))
+        val alternate = frozen(other)
+        QualifiedForegroundTypeScriptShadow.withOwnerDay(other.date) {
+            observer.observe(alternate, native.plan(alternate))
+        }
+        assertEquals(2, candidates)
+        assertSame(other, observed.last().data)
+    }
+
     @Test fun admittedObserverFailuresAndMismatchesPreserveTheNativePlan() = runBlocking {
         val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
         for (candidate in listOf<DailyAggregateTypeScriptCandidatePlanner>(

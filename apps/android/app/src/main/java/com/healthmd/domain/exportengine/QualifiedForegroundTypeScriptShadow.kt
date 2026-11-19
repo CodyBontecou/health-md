@@ -4,6 +4,7 @@ import android.content.Context
 import com.healthmd.BuildConfig
 import com.healthmd.core.HealthMdCoreService
 import com.healthmd.domain.model.ActivityData
+import com.healthmd.domain.model.BodyData
 import com.healthmd.domain.model.ExactSourceTimestamp
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
@@ -96,7 +97,8 @@ internal object QualifiedForegroundTypeScriptShadow {
             request.customization != FormatCustomization()) return false
         return when (capture.zoneId.id) {
             "UTC" -> (admitsArtifacts(request) &&
-                (admitsSteps(request) || admitsProviderSleep(request) || admitsProviderWorkout(request))) ||
+                (admitsSteps(request) || admitsProviderBodySummary(request) ||
+                    admitsProviderSleep(request) || admitsProviderWorkout(request))) ||
                 admitsIsoWeekSteps(request)
             "America/Los_Angeles" -> request.formats == fourFormats && request.includeMetadata &&
                 request.metricSelection == MetricSelectionState() && admitsFourFormatPaths(request, "health") &&
@@ -109,6 +111,25 @@ internal object QualifiedForegroundTypeScriptShadow {
         val steps = request.data.activity.steps ?: return false
         return request.metricSelection.isEnabled("steps") && steps >= 0 &&
             request.data == HealthData(request.data.date, activity = ActivityData(steps = steps))
+    }
+
+    private fun admitsProviderBodySummary(request: FrozenDailyAggregateExportRequest): Boolean {
+        if (request.formats != fourFormats || !request.includeMetadata ||
+            request.metricSelection != MetricSelectionState() || request.captureContext?.exportProfileID != null) return false
+        val data = request.data
+        val steps = data.activity.steps ?: return false
+        val weight = data.body.weight ?: return false
+        val height = data.body.height ?: return false
+        val bmi = data.body.bmi ?: return false
+        // Keep the displayed kg, cm, and BMI values exactly integral in the qualified summary.
+        if (steps < 0 || weight !in 1.0..1_000.0 || weight != weight.toInt().toDouble() ||
+            height !in 0.1..3.0 || bmi !in 1.0..1_000.0 || bmi != bmi.toInt().toDouble()) return false
+        val decimetres = (height * 10).toInt()
+        if (height.toRawBits() != (decimetres / 10.0).toRawBits() ||
+            height * 100 != (decimetres * 10).toDouble() ||
+            bmi.toRawBits() != (weight / (height * height)).toRawBits()) return false
+        return data == HealthData(data.date, activity = ActivityData(steps = steps),
+            body = BodyData(weight = weight, height = height, bmi = bmi))
     }
 
     private fun admitsProviderSleep(request: FrozenDailyAggregateExportRequest): Boolean {
