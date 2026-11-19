@@ -26,31 +26,34 @@ const definitions = operationNames.map(name => {
   return { name, title: tool.title, description: tool.description };
 });
 
+/** Local catalog guidance, also embedded in the native parser failure. */
+export function queryCatalogGuidance() {
+  return {
+    schema: 'healthmd.cli_guidance', schema_version: 1, status: 'guidance', command: 'healthmd query',
+    recognized_operation: false,
+    message: 'Choose one fixed typed query operation. No device was contacted.',
+    request_sent: false,
+    platform_note: 'Typed query execution currently requires a compatible foreground iPhone; operation discovery is local and works without pairing.',
+    required: [
+      {argument: '<OPERATION>', description: 'One fixed operation name from available_operations.'},
+      {argument: '--arguments <JSON>', description: "One JSON object satisfying that operation's input schema. Omit it after selecting an operation to inspect the exact schema and examples."},
+    ],
+    available_operations: definitions.map(value => ({...value,
+      inspect_command: `healthmd query ${value.name}`,
+      schema_command: `healthmd mcp schema ${value.name}`,
+    })),
+    next_actions: [
+      {command: 'healthmd query healthmd_sleep_sessions', description: "Inspect the sleep operation's required arguments, full schema, and examples."},
+      {command: 'healthmd mcp schema', description: 'Print the complete fixed operation catalog.'},
+      {command: 'healthmd query --help', description: 'Read CLI quoting and timeout guidance.'},
+    ],
+  };
+}
+
 /** Local guidance only. The caller must not admit --arguments through this path. */
 export function queryDiscovery(requestedOperation?: string): unknown {
   const operation = definitions.find(candidate => candidate.name === requestedOperation);
-  if (operation === undefined) {
-    return {
-      schema: 'healthmd.cli_guidance', schema_version: 1, status: 'guidance', command: 'healthmd query',
-      recognized_operation: false,
-      message: 'Choose one fixed typed query operation. No device was contacted.',
-      request_sent: false,
-      platform_note: 'Typed query execution currently requires a compatible foreground iPhone; operation discovery is local and works without pairing.',
-      required: [
-        {argument: '<OPERATION>', description: 'One fixed operation name from available_operations.'},
-        {argument: '--arguments <JSON>', description: "One JSON object satisfying that operation's input schema. Omit it after selecting an operation to inspect the exact schema and examples."},
-      ],
-      available_operations: definitions.map(value => ({...value,
-        inspect_command: `healthmd query ${value.name}`,
-        schema_command: `healthmd mcp schema ${value.name}`,
-      })),
-      next_actions: [
-        {command: 'healthmd query healthmd_sleep_sessions', description: "Inspect the sleep operation's required arguments, full schema, and examples."},
-        {command: 'healthmd mcp schema', description: 'Print the complete fixed operation catalog.'},
-        {command: 'healthmd query --help', description: 'Read CLI quoting and timeout guidance.'},
-      ],
-    };
-  }
+  if (operation === undefined) return queryCatalogGuidance();
   // Rust intentionally looks up LocalDirect here, even for Agent Data query names.
   // Those definitions therefore receive the generic object fallback, not DataReadOnly schemas.
   const tools: readonly Readonly<{name: string; inputSchema: Readonly<Record<string, unknown>>}>[] = directCatalog;

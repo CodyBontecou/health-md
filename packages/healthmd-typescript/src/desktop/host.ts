@@ -3,6 +3,7 @@ import type { NativePairedSourcesFailure, NativePairedSourcesPort, NativeUnorder
 import { writeDesktopJson, type DesktopOutput } from "./json.js";
 import { queryDiscovery } from "./query-discovery.js";
 import { offlineHelpText } from "./offline-help.js";
+import { offlineQueryParseFailure } from "./query-parse-error.js";
 import { runOfflineSchemaCli } from "./schema-host.js";
 
 /** Capabilities are supplied by a qualified native host, never argv/env or a fixture loader. */
@@ -21,6 +22,12 @@ export async function runDesktopCli(
   if (help !== undefined && !isTerminal) {
     output.stdout.write(help);
     return 0;
+  }
+  // Only the captured pipe/explicit-JSON missing-value form, before native authority.
+  const queryFailure = !isTerminal ? offlineQueryParseFailure(arguments_) : undefined;
+  if (queryFailure !== undefined) {
+    writeDesktopJson(queryFailure, output);
+    return 2;
   }
   const positional = arguments_.filter(argument => argument !== "--json");
   // Only the incomplete offline query form is admitted; execution remains native-owned.
