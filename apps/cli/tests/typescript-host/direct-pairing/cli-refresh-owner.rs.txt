@@ -1,0 +1,296 @@
+// Included only in the isolated copied CLI workspace.
+use super::*;
+use crate::credentials::CredentialStore;
+use async_trait::async_trait;
+use cap_fs_ext::{DirExt as _, FollowSymlinks, OpenOptionsFollowExt as _};
+use cap_std::{
+    ambient_authority,
+    fs::{Dir, MetadataExt as _, OpenOptions, OpenOptionsExt as _},
+};
+use healthmd_protocol::{
+    crypto,
+    transfer::sha256_hex,
+    wire::{PairingRequest, RawProfile, SyncPacket},
+};
+use secrecy::{ExposeSecret as _, SecretString};
+use serde_json::json;
+use std::sync::{Arc, Mutex};
+use std::{
+    collections::HashMap,
+    future::Future,
+    io::{Read as _, Write as _},
+    os::unix::fs::{MetadataExt as _, PermissionsExt as _},
+    path::Path,
+};
+use tokio::{
+    io::{AsyncReadExt as _, AsyncWriteExt as _},
+    net::TcpStream,
+};
+
+// @generated-custody@
+// @memory-credentials@
+// @existing-peer-helpers@
+
+const SHARED: &str = "@shared@";
+const BEFORE_NAME: &str = "Synthetic iPhone before refresh";
+const AFTER_NAME: &str = "Synthetic iPhone refreshed";
+const PEER_ID: u128 = 0x0123_4567_89ab_4cde_8012_3456_789a_c301;
+const SIBLING_ID: u128 = 0x0123_4567_89ab_4cde_8012_3456_789a_c302;
+const DENIAL: &[u8] = br#"{"pairingRejected":{"_0":{"reason":"direct authentication failed"}}}"#;
+
+fn counts(state: &MemoryCredentialState) -> (usize, usize, usize) {
+    (state.reads, state.writes, state.deletes)
+}
+
+fn request(public: &[u8; 32], nonce: &[u8; 32], code: &str) -> SyncPacket {
+    let installation_id = SwiftUuid(Uuid::from_u128(PEER_ID));
+    SyncPacket::PairingRequest(Unlabeled::from(PairingRequest {
+        protocol_version: 3,
+        device_name: AFTER_NAME.into(),
+        client_public_key: public.to_vec(),
+        client_nonce: nonce.to_vec(),
+        code_verifier: crypto::shared_pairing_verifier(code, installation_id.0, public, nonce)
+            .to_vec(),
+        client_installation_id: Some(installation_id),
+        trusted_verifier: None,
+    }))
+}
+
+async fn expect_wrong_proof(mut stream: TcpStream) -> String {
+    let (_, public) = crypto::ephemeral_key_pair().unwrap();
+    let nonce = crypto::random_bytes::<32>().unwrap();
+    let wrong = serde_json::to_vec(&request(&public, &nonce, "00000000000000000000")).unwrap();
+    stream
+        .write_all(&(wrong.len() as u64).to_be_bytes())
+        .await
+        .unwrap();
+    stream.write_all(&wrong).await.unwrap();
+    let mut prefix = [0; 8];
+    stream.read_exact(&mut prefix).await.unwrap();
+    assert_eq!(u64::from_be_bytes(prefix), DENIAL.len() as u64);
+    let mut payload = vec![0; DENIAL.len()];
+    stream.read_exact(&mut payload).await.unwrap();
+    assert!(payload == DENIAL, "unexpected generic pairing denial");
+    assert_eq!(stream.read(&mut [0; 1]).await.unwrap(), 0);
+    sha256_hex(&[prefix.as_slice(), &payload].concat())
+}
+
+async fn complete_correct_proof(address: std::net::SocketAddr, owner: SwiftUuid) -> Vec<u8> {
+    assert!(address.ip().is_loopback() && address.port() != 0);
+    let installation_id = SwiftUuid(Uuid::from_u128(PEER_ID));
+    let (private, public) = crypto::ephemeral_key_pair().unwrap();
+    let nonce = crypto::random_bytes::<32>().unwrap();
+    let mut packet = PacketConnection::new(TcpStream::connect(address).await.unwrap());
+    packet
+        .send(&request(&public, &nonce, SHARED))
+        .await
+        .unwrap();
+    let SyncPacket::PairingResponse(Unlabeled { value: response }) =
+        packet.receive().await.unwrap()
+    else {
+        panic!("expected selector-3 response");
+    };
+    assert_eq!(response.protocol_version, 3);
+    assert_eq!(response.mac_installation_id, Some(owner));
+    let sealed = response.sealed_reconnect_secret.as_ref().unwrap();
+    let expected = crypto::shared_pairing_server_verifier(
+        SHARED,
+        installation_id.0,
+        &public,
+        &nonce,
+        owner.0,
+        &response.server_public_key,
+        &response.server_nonce,
+        sealed,
+    );
+    assert!(
+        crypto::constant_time_equal(
+            response.authentication_verifier.as_ref().unwrap(),
+            &expected
+        ),
+        "unexpected selector-3 server verifier"
+    );
+    let agreement = crypto::x25519_shared_secret(&private, &response.server_public_key).unwrap();
+    let session_key = crypto::session_key(&agreement, &nonce, &response.server_nonce);
+    let reconnect_secret = crypto::open(sealed, &session_key).unwrap();
+    assert_eq!(reconnect_secret.len(), 32);
+    let mut channel = SecureChannel::new(packet, session_key, owner.0, response.mac_name);
+    let trust = FakeMobileTrust {
+        installation_id,
+        display_name: AFTER_NAME.into(),
+        reconnect_secret: reconnect_secret.clone(),
+    };
+    channel
+        .send(&DirectMessage::Hello(Unlabeled::from(mobile_capabilities(
+            &trust,
+            PeerPlatform::Ios,
+            vec![1, 3],
+            Some(DirectQueryCapabilities::current()),
+        ))))
+        .await
+        .unwrap();
+    let hello = receive_cli_hello(&mut channel).await;
+    assert_eq!(hello.platform, PeerPlatform::Cli);
+    assert_eq!(hello.installation_id, owner);
+    reconnect_secret
+}
+
+pub async fn run<F, Fut>(requested_port: u16, callback: F) -> Result<PairingResult, ClientError>
+where
+    F: FnOnce(DirectClient<MemoryCredentials>, u16) -> Fut,
+    Fut: Future<Output = Result<PairingResult, ClientError>>,
+{
+    assert_eq!(requested_port, 0);
+    let parent_path = Path::new(env!("HEALTHMD_PRIVATE_CLI_PAIR_PARENT"));
+    let parent = held_private_directory(parent_path);
+    let temporary = tempfile::Builder::new()
+        .prefix("pair-refresh-")
+        .permissions(fs::Permissions::from_mode(0o700))
+        .tempdir_in(parent_path)
+        .unwrap();
+    let fixture = temporary.keep();
+    let held = parent
+        .open_dir_nofollow(fixture.file_name().unwrap())
+        .unwrap();
+    let credentials = MemoryCredentials::default();
+    let layout = StorageLayout {
+        root: fixture.join("state"),
+    };
+    let client = DirectClient::with_credentials(layout.clone(), credentials.clone())?;
+    let owner = client.identity.installation_id;
+    let identity_path = layout.identity_path();
+    let identity = read_regular(&held, "state/identity.json", 4096);
+    let physical = fs::symlink_metadata(&identity_path).unwrap();
+    assert!(physical.is_file() && !physical.file_type().is_symlink() && physical.nlink() == 1);
+    let old_paired_at = chrono::DateTime::from_timestamp(1_750_000_000, 0).unwrap();
+    let known = TrustedClient {
+        installation_id: SwiftUuid(Uuid::from_u128(PEER_ID)),
+        display_name: BEFORE_NAME.into(),
+        platform: Some(PeerPlatform::Ios),
+        reconnect_secret: vec![0xa7; 32],
+        paired_at: old_paired_at,
+        last_connected_at: old_paired_at,
+        wake: None,
+    };
+    let sibling = TrustedClient {
+        installation_id: SwiftUuid(Uuid::from_u128(SIBLING_ID)),
+        display_name: "Unrelated synthetic source".into(),
+        platform: Some(PeerPlatform::Android),
+        reconnect_secret: vec![0x6d; 32],
+        paired_at: old_paired_at,
+        last_connected_at: old_paired_at,
+        wake: None,
+    };
+    let mut seed = TrustState::empty(owner);
+    seed.save_client(sibling.clone())?;
+    seed.save_client(known.clone())?;
+    client.trust_store.save(&seed).await?;
+
+    let baseline = credentials.0.lock().unwrap().values.clone();
+    assert_eq!(counts(&credentials.0.lock().unwrap()), (0, 1, 0));
+    let (listener, wrong, port) = bind_synthetic_pair_listener().await;
+    let address = listener.local_addr().unwrap();
+    let pair = SYNTHETIC_RESUME_LISTENER.scope(
+        std::cell::RefCell::new(Some(listener)),
+        callback(client, port),
+    );
+    let peer = async {
+        let rejected_frame_sha256 = expect_wrong_proof(wrong).await;
+        {
+            let state = credentials.0.lock().unwrap();
+            assert_eq!(counts(&state), (1, 1, 0));
+            assert!(
+                state.values == baseline,
+                "rejected proof changed private trust"
+            );
+        }
+        let reconnect_secret = complete_correct_proof(address, owner).await;
+        (rejected_frame_sha256, reconnect_secret)
+    };
+    let (paired, (denial_sha256, rotated)) =
+        tokio::time::timeout(Duration::from_secs(12), async { tokio::join!(pair, peer) })
+            .await
+            .expect("bounded private pairing");
+    let paired = paired?;
+    assert_eq!(paired.port, port);
+    assert_eq!(paired.source, SourceKind::Ios);
+    assert_eq!(paired.device.installation_id, known.installation_id);
+    assert_eq!(paired.device.display_name, AFTER_NAME);
+
+    let state = credentials.0.lock().unwrap();
+    assert_eq!(counts(&state), (3, 2, 0));
+    let mut values = state.values.values();
+    let raw = values.next().unwrap();
+    assert!(
+        values.next().is_none(),
+        "unexpected synthetic credential account"
+    );
+    let stored: TrustState = serde_json::from_str(raw).expect("valid synthetic trust");
+    let mut expected = seed;
+    let mut replacement = known;
+    replacement.display_name = AFTER_NAME.into();
+    replacement.last_connected_at = paired.device.last_connected_at;
+    assert!(replacement.last_connected_at > old_paired_at);
+    assert!(
+        !crypto::constant_time_equal(&replacement.reconnect_secret, &rotated),
+        "code refresh preserved the previous synthetic secret"
+    );
+    replacement.reconnect_secret = rotated;
+    assert!(
+        paired.device == replacement,
+        "pair result disagrees with peer replacement"
+    );
+    expected.save_client(replacement)?;
+    let serialization = serde_json::to_string(&expected).unwrap();
+    assert!(raw == &serialization, "native trust bytes diverged");
+    assert!(
+        stored.client(sibling.installation_id.0) == Some(&sibling),
+        "sibling trust changed"
+    );
+    drop(state);
+
+    let after = fs::symlink_metadata(&identity_path).unwrap();
+    assert_eq!(
+        (
+            physical.dev(),
+            physical.ino(),
+            physical.mode(),
+            physical.mtime(),
+            physical.mtime_nsec()
+        ),
+        (
+            after.dev(),
+            after.ino(),
+            after.mode(),
+            after.mtime(),
+            after.mtime_nsec()
+        )
+    );
+    assert_eq!(read_regular(&held, "state/identity.json", 4096), identity);
+    for directory in [
+        layout.jobs_dir(),
+        layout.v2_jobs_dir(),
+        layout.v2_artifact_spools_dir(),
+    ] {
+        assert_eq!(fs::read_dir(directory).unwrap().count(), 0);
+    }
+    publish(
+        &parent,
+        &format!("proof-{}.json", std::process::id()),
+        &serde_json::to_vec(&json!({
+            "pid": std::process::id(),
+            "fixture": fixture,
+            "port": port,
+            "selector": 3,
+            "peer_connection_count": 2,
+            "rejected_frame_bytes": 8 + DENIAL.len(),
+            "rejected_frame_sha256": denial_sha256,
+            "credentials_before": [0, 1, 0],
+            "credentials_after_rejection": [1, 1, 0],
+            "credentials_after_refresh": [3, 2, 0],
+            "identity_sha256": sha256_hex(&identity),
+        }))
+        .unwrap(),
+    );
+    Ok(paired)
+}
