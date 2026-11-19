@@ -23,7 +23,11 @@ import com.healthmd.domain.distribution.DistributionPolicy
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.DailyAggregateExportIdSource
 import com.healthmd.domain.exportengine.DailyAggregateTypeScriptCandidatePlanner
+import com.healthmd.domain.exportengine.ExportEnginePinCodec
 import com.healthmd.domain.exportengine.ExportEnginePinPlanner
+import com.healthmd.domain.exportengine.ShadowComparisonDiagnostic
+import com.healthmd.domain.exportengine.ShadowExportDiagnostic
+import com.healthmd.domain.exportengine.ShadowExportDiagnosticSink
 import com.healthmd.domain.exportengine.NativeTypeScriptDailyShadowPlanner
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowCapturedCase
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowEvidence
@@ -135,7 +139,12 @@ class DirectFreshAppendPreparationCharacterizationTest {
         characterizePreparation(false, FreshOwnerCase.FAIL_AFTER_OPEN, PreparationCorpus.UPDATE)
     }
 
-    private enum class FreshOwnerCase { SUCCESS, FAIL_FIRST_EXECUTE, FAIL_AFTER_OPEN, DISABLED, REFUSED_UPDATE }
+    @Test
+    fun freshSavedDeviceOverwriteRetainsTheNativeRendererPinThroughReplay(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.REFUSED_OVERWRITE, PreparationCorpus.OVERWRITE)
+    }
+
+    private enum class FreshOwnerCase { SUCCESS, FAIL_FIRST_EXECUTE, FAIL_AFTER_OPEN, DISABLED, REFUSED_UPDATE, REFUSED_OVERWRITE }
 
     private enum class PreparationCorpus(
         val fixture: String,
@@ -150,6 +159,9 @@ class DirectFreshAppendPreparationCharacterizationTest {
         UPDATE("android-frozen-direct-update-native-capture-v1.json", 48613,
             "c6cf17252a5e92df301e11c1ccbda251b7c73c321630e08b3a4c9fa44faf9588",
             "dea168c82f94ee3ee4893efed628d7358d75b0d81227894c90b47280e4287e94", WriteMode.UPDATE),
+        OVERWRITE("android-frozen-native-capture-v1.json", 40022,
+            "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92",
+            "28e19ad2595abefa5cf5d36a551f24d79303127048d3c7172913ff2a04b2d5e9", WriteMode.OVERWRITE),
     }
 
     private suspend fun characterizePreparation(
@@ -189,6 +201,14 @@ class DirectFreshAppendPreparationCharacterizationTest {
             writeMode = corpus.writeMode, executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
         assertNull(settings.executionEnginePin)
         assertFalse(settings.executionEngineAuthorityIsFrozen)
+        val engine = ExportEnginePinPlanner()
+        val expectedRendererPin = if (corpus == PreparationCorpus.OVERWRITE) requireNotNull(
+            engine.forDirectGeneratedFiles(settings.copy(executionSleepCaptureContext = capture,
+                executionSleepCaptureAuthorityIsFrozen = true), zone),
+        ) else null
+        val expectedRenderer = expectedRendererPin?.let {
+            Json.parseToJsonElement(ExportEnginePinCodec.encodeCanonical(it))
+        } ?: JsonNull
         val settingsCodec = Json { encodeDefaults = true; explicitNulls = false }
         val settingsHash = DirectJson.sha256Hex(settingsCodec.encodeToString(settings).encodeToByteArray())
 
@@ -240,6 +260,10 @@ class DirectFreshAppendPreparationCharacterizationTest {
             assertEquals(zone, arg<ZoneId>(3))
             assertFalse(arg<ExportDetailSelection>(6).any)
             assertTrue("Pending renderer authority must exist before provider access", pending.isFile)
+            if (expectedRendererPin != null) {
+                val admitted = Json.parseToJsonElement(pending.readText()).jsonObject
+                assertEquals(expectedRenderer, admitted.getValue("enginePin"))
+            }
             assertFalse(journalFile.exists())
             listOf(data)
         }
@@ -254,13 +278,14 @@ class DirectFreshAppendPreparationCharacterizationTest {
             FreshOwnerProbe(it, sample, capture, directory, pending, journalFile, output, corpus)
         }
         val freshConfiguration = ownerProbe?.configuration()
+        val diagnostics = mutableListOf<ShadowExportDiagnostic>()
         val producer = if (ownerProbe == null) DirectGeneratedFilesProducer(health, MarkdownExporter(), JsonExporter(), CsvExporter(),
             ObsidianBasesExporter()) else DirectGeneratedFilesProducer(health, MarkdownExporter(), JsonExporter(), CsvExporter(),
             ObsidianBasesExporter(), dailyAggregatePlanner = AndroidDailyAggregateExportPlanner(
-                nativePlanner = TypeScriptDailyShadowTestSupport.nativePlanner()),
+                nativePlanner = TypeScriptDailyShadowTestSupport.nativePlanner(),
+                diagnosticSink = ShadowExportDiagnosticSink(diagnostics::add)),
             freshAppendShadow = freshConfiguration?.takeIf { it.localWriteMode == DirectLocalShadowWriteMode.APPEND },
             freshUpdateShadow = freshConfiguration?.takeIf { it.localWriteMode == DirectLocalShadowWriteMode.DIRECT_UPDATE })
-        val engine = ExportEnginePinPlanner()
         fun coordinator(store: DirectCliJobStore, protocol: AndroidDirectProtocolAuthority) =
             DirectCliCoordinator(trust, store, mockk(), producer, mockk(), health, preferences, entitlement,
                 DistributionPolicy.play(), mockk(), engine, protocol, mockk(), mockk())
@@ -329,7 +354,7 @@ class DirectFreshAppendPreparationCharacterizationTest {
 
             val storedPending = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(
                 Files.readAllBytes(output.resolve("pending.json")))).jsonObject
-            assertEquals(JsonNull, storedPending.getValue("enginePin"))
+            assertEquals(expectedRenderer, storedPending.getValue("enginePin"))
             val storedProtocolPin = storedPending.getValue("protocolPin")
             if (expectedProtocolPin == null) assertEquals(JsonNull, storedProtocolPin)
             else assertEquals(expectedProtocolPin,
@@ -343,7 +368,10 @@ class DirectFreshAppendPreparationCharacterizationTest {
             assertEquals(fingerprint, journal.requestFingerprint)
             assertEquals(zone.id, journal.transfer.accepted.resolvedRange.timeZoneId)
             assertEquals(expectedProtocolPin, journal.protocolPin)
-            assertNull(journal.enginePin)
+            assertEquals(expectedRendererPin, journal.enginePin)
+            if (expectedRendererPin != null) {
+                assertTrue((diagnostics.single() as ShadowComparisonDiagnostic).comparison.matches)
+            }
             assertFalse(journal.accounted)
             assertFalse(journal.completed)
             assertEquals(listOf("export_accepted", "export_progress", "export_progress", "transfer_session"), freshEvents)
@@ -386,6 +414,10 @@ class DirectFreshAppendPreparationCharacterizationTest {
                 assertFalse(pending.exists())
                 assertFalse(reopened.hasIncompletePreparation(jobId, fingerprint))
                 ownerProbe.assertFinished()
+                if (expectedRendererPin != null) {
+                    assertEquals(1, diagnostics.size)
+                    assertEquals(expectedRendererPin, reopened.load(jobId, fingerprint)?.enginePin)
+                }
                 ownerProbe.saveEvidence()
             }
             assertEquals(listOf("export_accepted", "transfer_session"), resumedEvents)
@@ -537,7 +569,8 @@ class DirectFreshAppendPreparationCharacterizationTest {
         }
 
         fun assertFinished() {
-            if (scenario == FreshOwnerCase.DISABLED || scenario == FreshOwnerCase.REFUSED_UPDATE) {
+            if (scenario == FreshOwnerCase.DISABLED || scenario == FreshOwnerCase.REFUSED_UPDATE ||
+                scenario == FreshOwnerCase.REFUSED_OVERWRITE) {
                 assertEquals(0, ids)
                 assertEquals(0, observations)
                 assertEquals(0, candidates)
