@@ -102,6 +102,11 @@ class ExportRepositoryImpl(
     },
     /** APPEND-only evidence; does not activate the existing overwrite diagnostic seam. */
     private val legacyForegroundAppendShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
+    /** Raw generated payload comparison; ordinary UPDATE remains exclusively native-owned. */
+    private val legacyForegroundUpdatePayloadShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
+    private val legacyForegroundUpdatePayloadShadowIds: DailyAggregateExportIdSource = DailyAggregateExportIdSource {
+        DailyAggregateExportIds(UUID.randomUUID().toString(), UUID.randomUUID().toString())
+    },
 ) : ExportRepository {
 
     private val dailyNoteInjector = DailyNoteInjector()
@@ -825,6 +830,7 @@ class ExportRepositoryImpl(
         val writeMode = settings.writeMode.toFileWriteMode()
         val aggregateFiles = buildAggregateFiles(data, settings)
         if (aggregateFiles.isEmpty()) return false
+        observeLegacyGeneratedUpdatePayloads(data, settings, aggregateFiles)
         val sideEffects = buildSideEffects(folderUri, data, settings)
         if (sideEffects.any { it.action == ExportPreviewSideEffectAction.DAILY_NOTE_FAILED }) return false
         if (sideEffects.any { it.scopedNoteBaseline != null }) {
@@ -865,6 +871,51 @@ class ExportRepositoryImpl(
         }
 
         return aggregateSuccess && sideEffectSuccess
+    }
+
+    /** Observe only already-generated payloads, before side-effect inspection or destination reads. */
+    private suspend fun observeLegacyGeneratedUpdatePayloads(
+        data: HealthData,
+        settings: ExportSettings,
+        files: List<PlannedAggregateFile>,
+    ) {
+        val observer = legacyForegroundUpdatePayloadShadowObserver ?: return
+        if (settings.writeMode != SettingsWriteMode.UPDATE ||
+            !coroutineContext.allowsInteractiveRouteConsent()) return
+        coroutineContext.ensureActive()
+        try {
+            QualifiedForegroundTypeScriptShadow.withGeneratedUpdatePayloads(data, settings) compare@{
+                val formats = listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
+                if (files.map { it.format } != formats || files.any { it.content.length > 8192 }) return@compare
+                val expectedPaths = listOf("health/${data.date}.md", "health/${data.date}-bases.md",
+                    "health/${data.date}.json", "health/${data.date}.csv")
+                if (files.map { it.relativePath } != expectedPaths) return@compare
+                val contents = files.map { it.content.encodeToByteArray() }
+                if (contents.any { it.size > 8192 } || contents.sumOf { it.size } > 32768) return@compare
+                val request = FrozenDailyAggregateExportRequest.capture(data, settings,
+                    AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow,
+                    legacyForegroundUpdatePayloadShadowIds.next())
+                val media = listOf("text/markdown; charset=utf-8", "text/markdown; charset=utf-8",
+                    "application/json", "text/csv; charset=utf-8")
+                val items = files.mapIndexed { index, file ->
+                    val content = contents[index]
+                    val digest = shadowArtifactSha256Hex(content)
+                    ExportArtifactPlanItem(
+                        artifactId = artifactIdHex(request.ids.requestId, request.ids.sessionId, request.profile,
+                            file.relativePath, media[index], ExportArtifactWriteMode.overwrite, digest),
+                        relativePath = file.relativePath, mediaType = media[index],
+                        writeMode = ExportArtifactWriteMode.overwrite, content = content, sha256 = digest,
+                    )
+                }
+                val generated = ExportArtifactPlan(ExportArtifactPlan.SCHEMA, ExportArtifactPlan.VERSION,
+                    request.ids.requestId, request.ids.sessionId, request.profile, items)
+                observer.observe(request, generated)
+            }
+        } catch (error: Throwable) {
+            if (error.isFatalExportEngineFailure()) throw error
+            coroutineContext.ensureActive()
+        }
+        coroutineContext.ensureActive()
     }
 
     /** Observe the already-rendered native JSON once. No capture, exporter or writer capability. */

@@ -170,6 +170,73 @@ internal object QualifiedForegroundTypeScriptShadow {
             executionSleepCaptureAuthorityIsFrozen = false) == defaults
     }
 
+    private val updatePayloadCapture = HealthData(journalDay,
+        activity = ActivityData(steps = 1_234), body = BodyData(weight = 81.0, height = 1.8, bmi = 25.0))
+
+    /** Actual native settings and owner proof for NEW payloads, never destination UPDATE effects. */
+    internal suspend fun withGeneratedUpdatePayloads(
+        data: HealthData,
+        settings: ExportSettings,
+        compare: suspend () -> Unit,
+    ) {
+        val owner = currentCoroutineContext()[ForegroundOwnerDay] ?: return
+        val clock = settings.executionSleepCaptureContext ?: return
+        if (!isQualifiedBuild() || !owner.freshSingleDay || owner.date != data.date ||
+            data != updatePayloadCapture || !settings.executionSleepCaptureAuthorityIsFrozen ||
+            clock.zoneId.id != "UTC" || clock.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
+            clock.exportProfileID != null || settings.exportFormats.toList() != fourFormats) return
+        val defaults = ExportSettings(exportFormat = ExportFormat.MARKDOWN,
+            exportFormats = fourFormats.toSet(), writeMode = WriteMode.UPDATE)
+        if (settings.copy(executionSleepCaptureContext = null,
+                executionSleepCaptureAuthorityIsFrozen = false) != defaults) return
+        // Rechecked at the already-rendered boundary; the block has no path/settings lookup.
+        withContext(GeneratedUpdatePayloadOwner(data.date)) { compare() }
+    }
+
+    fun productionUpdatePayloadObserver(context: Context): DailyAggregateTypeScriptShadowObserver? =
+        updatePayloadObserver(enabled = isQualifiedBuild(), candidate = {
+            val core = HealthMdCoreService()
+            NativeTypeScriptDailyShadowPlanner(
+                registryProvider = { request ->
+                    core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
+                },
+                hostFactory = nativeTypeScriptDailyShadowHostFactory(context),
+            )
+        })
+
+    fun updatePayloadObserver(
+        enabled: Boolean,
+        candidate: () -> DailyAggregateTypeScriptCandidatePlanner,
+        evidence: TypeScriptDailyShadowEvidenceSink = TypeScriptDailyShadowEvidenceSink { },
+    ): DailyAggregateTypeScriptShadowObserver? {
+        if (!enabled) return null
+        val comparing = ComparingTypeScriptDailyShadowObserver(
+            candidate = { request -> candidate().plan(request) }, evidenceSink = evidence,
+        )
+        return DailyAggregateTypeScriptShadowObserver { request, incumbent ->
+            val context = currentCoroutineContext()
+            val owner = context[ForegroundOwnerDay]
+            val prepared = context[GeneratedUpdatePayloadOwner]
+            val clock = request.captureContext
+            if (isQualifiedBuild() && owner?.freshSingleDay == true && owner.date == request.data.date &&
+                prepared?.date == request.data.date && request.data == updatePayloadCapture &&
+                request.profile == AndroidExportProfile.android_frozen_v4 && request.mode == ExportEngineMode.shadow &&
+                request.suppliedPin == null && clock?.zoneId?.id == "UTC" &&
+                clock.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS && clock.exportProfileID == null &&
+                request.formats == fourFormats && request.includeMetadata && request.groupByCategory &&
+                !request.includeGranularData && request.detail == ExportDetailSelection() &&
+                request.metricSelection == MetricSelectionState() && request.customization == FormatCustomization() &&
+                matchesFlatFormats(request, incumbent, request.data.date.toString())) {
+                // OVERWRITE is the diagnostic role for raw newly-generated payloads only.
+                comparing.observe(request.forFreshForegroundShadow(), incumbent)
+            }
+        }
+    }
+
+    private class GeneratedUpdatePayloadOwner(val date: LocalDate) : AbstractCoroutineContextElement(Key) {
+        companion object Key : CoroutineContext.Key<GeneratedUpdatePayloadOwner>
+    }
+
     fun productionAppendObserver(context: Context): DailyAggregateTypeScriptShadowObserver? = appendObserver(
         enabled = isQualifiedBuild(),
         candidate = {

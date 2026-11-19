@@ -147,6 +147,7 @@ object ExportModule {
         diagnosticSink = diagnosticSink,
         typeScriptShadowObserver = QualifiedForegroundTypeScriptShadow.productionObserver(context),
         legacyForegroundAppendShadowObserver = QualifiedForegroundTypeScriptShadow.productionAppendObserver(context),
+        legacyForegroundUpdatePayloadShadowObserver = QualifiedForegroundTypeScriptShadow.productionUpdatePayloadObserver(context),
         scheduledFolderTypeScriptShadowObserver = QualifiedScheduledFolderTypeScriptShadow.productionObserver(context),
     )
 }
