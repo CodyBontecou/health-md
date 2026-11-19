@@ -16,6 +16,7 @@ import com.healthmd.direct.QualifiedDirectLocalWriteTypeScriptShadow
 import com.healthmd.direct.protocol.ArtifactFormat
 import com.healthmd.domain.exportengine.*
 import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
@@ -129,6 +130,259 @@ class PlannerHermesBoundaryTest {
         val items = plan.getValue("items").jsonArray.map { it.jsonObject }
         assertEquals(listOf("117", "54", "125", "80"), items.map { it.text("byte_count") })
         verifyQualifiedCapture(context, sample, jsonOnly = false, freshCapture = true, verifyTransport = true)
+    }
+
+    @Test fun qualifiedBuildObservesFirstScheduledCaptureThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val owner = readCorpus(context, "android-frozen-scheduled-first-capture-host-frames-v1.json",
+            11203, "244980d6a69a33c9af7031416047a52e61c1365814ec7a14f4a329fdfd817198")
+        assertEquals("healthmd.synthetic_scheduled_first_capture_frames", owner.text("schema"))
+        assertEquals("1", owner.text("schema_version"))
+        assertEquals("ff95452711985c74ad78bd0de756b96836234480", owner.text("source_checkpoint"))
+        assertEquals("3aa7ab797a30416d1910886f3e792a5ec581b42ed53fa719f97e68aedef8355b",
+            owner.text("settings_snapshot_sha256"))
+        val corpus = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
+            "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92")
+        assertEquals("43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92",
+            owner.text("immutable_donor_sha256"))
+        val sample = findCase(corpus, "steps-only")
+        val planText = sample.text("artifact_plan_utf8")
+        assertEquals(owner.text("artifact_plan_sha256"), sha256(planText.encodeToByteArray()))
+        val expected = Json.parseToJsonElement(planText).jsonObject
+        assertEquals("378", expected.text("total_byte_count"))
+        assertEquals(listOf("118", "55", "125", "80"),
+            expected.getValue("items").jsonArray.map { it.jsonObject.text("byte_count") })
+
+        val captured = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
+        val captureContext = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val settings = frozenSettings(sample).copy(
+            dataTypes = DataTypeSelection().deselectAll().copy(activity = true),
+            executionSleepCaptureContext = captureContext,
+            executionEngineAuthorityIsFrozen = true,
+        )
+        val profile = AndroidExportProfile.android_frozen_v4
+        val pin = requireNotNull(ExportEnginePinPlanner().forScheduledExport(
+            settings, ExportTarget.DEVICE_FOLDER, captureContext.zoneId))
+        val core = HealthMdCoreService()
+        val readiness = core.checkReadiness()
+        val registry = core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+        val runtimePin = ExportEnginePin.create(ExportEngineMode.shadow, profile, captureContext.zoneId.id,
+            readiness, registry)
+        assertEquals(runtimePin, pin)
+        val capturedPin = requireNotNull(ExportEnginePinCodec.decodeOrNull(owner.text("native_pin_utf8")))
+        // This produces the live pin from packaged authority. The host witness contributes
+        // only pinned expectations. Its core source label may differ across builds.
+        assertEquals(capturedPin.copy(coreSourceRevision = readiness.buildInfo.coreSourceRevision), pin)
+        val pinned = settings.copy(executionEnginePin = pin)
+        val pinJson = ExportEnginePinCodec.encodeCanonical(pin)
+        val operationId = "profile-folder-frozen-schedule-host-2026-03-15"
+        val dates = listOf(captured.date)
+        val ids = DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
+
+        val trace = owner.getValue("owner_transcripts").jsonArray
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        val hosts = mutableListOf<ScheduledFrameWitness>()
+        val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+        var candidateFactories = 0
+        var registryReads = 0
+        var candidatePlan: ExportArtifactPlan? = null
+        var nativeRequest: FrozenDailyAggregateExportRequest? = null
+        var nativePlan: ExportArtifactPlan? = null
+        var rustPlan: DailyAggregateRustPlan? = null
+        var nativeCalls = 0
+        var rustCalls = 0
+        val observer = checkNotNull(QualifiedScheduledFolderTypeScriptShadow.observer(
+            enabled = true,
+            candidate = { accepted ->
+                candidateFactories++
+                assertEquals(pin, accepted)
+                val packaged = NativeTypeScriptDailyShadowPlanner(
+                    TypeScriptDailyShadowRegistryProvider {
+                        registryReads++
+                        core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+                    },
+                    TypeScriptDailyShadowHostFactory {
+                        ScheduledFrameWitness(factory.create(), trace).also(hosts::add)
+                    },
+                )
+                DailyAggregateTypeScriptCandidatePlanner { request ->
+                    assertSame(captured, request.data)
+                    assertEquals(ids, request.ids)
+                    assertEquals(captureContext.copy(exportProfileID = profile.publicProfileId), request.captureContext)
+                    assertNull(request.suppliedPin)
+                    assertEquals(pin, checkNotNull(nativeRequest).suppliedPin)
+                    assertEquals(pin, checkNotNull(rustPlan).pin)
+                    assertEquals(2, nativeCalls)
+                    assertEquals(2, rustCalls)
+                    packaged.plan(request).also { candidatePlan = it }
+                }
+            },
+            evidence = TypeScriptDailyShadowEvidenceSink(evidence::add),
+        ))
+        val native = ProductionDailyAggregateNativePlanBuilder(
+            MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter())
+        val rust = HealthMdRustDailyAggregatePlanner(coreService = core,
+            zoneIdProvider = { error("Accepted scheduled capture must supply its native clock") })
+        val planner = AndroidDailyAggregateExportPlanner(
+            nativePlanner = DailyAggregateNativePlanBuilder { request ->
+                nativeCalls++
+                nativeRequest = request
+                assertEquals(pin, request.suppliedPin)
+                native.plan(request).also { nativePlan = it }
+            },
+            rustPlanner = DailyAggregateRustPlanner { request ->
+                rustCalls++
+                assertEquals(pin, request.suppliedPin)
+                rust.plan(request).also { rustPlan = it }
+            },
+            idSource = DailyAggregateExportIdSource { ids },
+            scheduledFolderTypeScriptShadowObserver = observer,
+        )
+        fun verifyIncumbent(planned: LocalDailyAggregatePlanningResult) {
+            assertTrue(planned is LocalDailyAggregatePlanningResult.Planned)
+            planned as LocalDailyAggregatePlanningResult.Planned
+            assertEquals(ExportEngineMode.shadow, planned.mode)
+            assertSame(nativePlan, planned.plan)
+            assertPlan(expected, planned.plan)
+            assertPlan(expected, checkNotNull(rustPlan).plan)
+        }
+        fun assertNoCandidate() {
+            assertEquals(0, candidateFactories)
+            assertEquals(0, registryReads)
+            assertTrue(hosts.isEmpty())
+            assertTrue(evidence.isEmpty())
+            assertNull(candidatePlan)
+        }
+
+        // A first worker marker alone cannot prove that the journal was just created.
+        QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(operationId, dates, pinned, true) {
+            verifyIncumbent(planner.plan(captured, pinned))
+        }
+        assertNoCandidate()
+
+        // A structurally valid older registry/revision can be a native pin. This checks
+        // its scheduled comparison admission without executing a store or re-pinning that job.
+        val historicalPin = pin.copy(registrySha256 = ExportEnginePin.HISTORICAL_REGISTRY_SHA256,
+            renderProfileRevision = 1u)
+        assertTrue(ExportEnginePinCodec.isStructurallyValid(historicalPin))
+        assertNotEquals(pin.registrySha256, historicalPin.registrySha256)
+        assertNotEquals(pin.renderProfileRevision, historicalPin.renderProfileRevision)
+        val historical = pinned.copy(executionEnginePin = historicalPin)
+        val historicalRequest = FrozenDailyAggregateExportRequest.capture(
+            captured, historical, profile, ExportEngineMode.shadow, ids)
+        assertEquals(historicalPin, historicalRequest.suppliedPin)
+        QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(operationId, dates, historical, true) {
+            QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture(
+                operationId, captured.date, ExportEnginePinCodec.encodeCanonical(historicalPin), historical,
+            ) {
+                assertNull(historicalRequest.forFreshScheduledFolderShadow())
+                observer.observe(historicalRequest, checkNotNull(nativePlan))
+            }
+        }
+        assertNoCandidate()
+
+        // JVM owner evidence proves actual creation. This isolated host joins only the already
+        // proved begin and capture scopes to test the packaged planner and transport.
+        QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(operationId, dates, pinned, true) {
+            QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture(
+                operationId, captured.date, pinJson, pinned,
+            ) {
+                verifyIncumbent(planner.plan(captured, pinned))
+            }
+        }
+        assertEquals(1, candidateFactories)
+        assertEquals(1, registryReads)
+        assertEquals(2, nativeCalls)
+        assertEquals(2, rustCalls)
+        val nativePinAfterComparison = checkNotNull(checkNotNull(nativeRequest).suppliedPin)
+        assertEquals(pinJson, ExportEnginePinCodec.encodeCanonical(nativePinAfterComparison))
+        assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+        assertPlan(expected, checkNotNull(candidatePlan))
+        hosts.single().assertComplete(sample)
+    }
+
+    private class ScheduledFrameWitness(
+        private val host: TypeScriptDailyShadowHostClient,
+        private val trace: JsonArray,
+    ) : TypeScriptDailyShadowHostClient {
+        private val observed = ObservedHermesTransport(host)
+        private val consumed = mutableSetOf<String>()
+        private var position = 0
+        private var active: String? = null
+        private var appended = false
+        private var openControl: String? = null
+
+        override fun execute(controlJSON: String, chunkBase64: String): String {
+            val frame = trace[position++].jsonArray
+            assertEquals(2, frame.size)
+            val template = frame[0].jsonPrimitive.content
+            assertEquals(frame[1].jsonPrimitive.content, chunkBase64)
+            val operation = Json.parseToJsonElement(controlJSON).jsonObject.getValue("op").jsonPrimitive.content
+            val expected = if (operation == "appendInput" || operation == "commitInput") {
+                val placeholder = "\"opened-upload-${consumed.size}\""
+                check(template.indexOf(placeholder) >= 0 && template.indexOf(placeholder) == template.lastIndexOf(placeholder))
+                template.replace(placeholder, "\"${checkNotNull(active)}\"")
+            } else {
+                template
+            }
+            assertEquals(expected, controlJSON)
+            val response = observed.execute(controlJSON, chunkBase64)
+            val envelope = Json.parseToJsonElement(response).jsonObject
+            assertTrue(envelope.getValue("ok").jsonPrimitive.boolean)
+            when (operation) {
+                "open" -> {
+                    assertNull(openControl)
+                    openControl = controlJSON
+                }
+                "beginInput" -> {
+                    assertNull(active)
+                    assertFalse(appended)
+                    val begun = envelope.getValue("result").jsonObject
+                    assertEquals("0", begun.getValue("acceptedOffsetDecimal").jsonPrimitive.content)
+                    val handle = begun.getValue("upload").jsonPrimitive.content
+                    assertTrue(Regex("[0-9a-f]{64}").matches(handle))
+                    assertFalse(handle in consumed)
+                    active = handle
+                }
+                "appendInput" -> {
+                    assertFalse(appended)
+                    val appendedBytes = Base64.getDecoder().decode(chunkBase64).size
+                    val result = envelope.getValue("result").jsonObject
+                    assertEquals(appendedBytes.toString(), result.getValue("acceptedOffsetDecimal").jsonPrimitive.content)
+                    appended = true
+                }
+                "commitInput" -> {
+                    assertTrue(appended)
+                    assertTrue(consumed.add(checkNotNull(active)))
+                    active = null
+                    appended = false
+                }
+                "disposeSession" -> {
+                    assertNull(active)
+                    assertEquals(4, consumed.size)
+                }
+            }
+            return response
+        }
+
+        override fun cancel() = observed.cancel()
+
+        override fun close() = observed.close()
+
+        fun assertComplete(sample: JsonObject) {
+            assertEquals(25, trace.size)
+            assertEquals(trace.size, position)
+            assertEquals(4, consumed.size)
+            assertNull(active)
+            assertFalse(appended)
+            observed.assertExact(sample)
+            try {
+                host.execute(checkNotNull(openControl), "")
+                fail("Closed scheduled Hermes host accepted another operation")
+            } catch (error: HealthMdDailyShadowHost.HostException) {
+                assertEquals("host_disposed", error.code)
+            }
+        }
     }
 
     @Test fun qualifiedBuildObservesFreshUnlabeledHistoricalCapture() = runBlocking {
