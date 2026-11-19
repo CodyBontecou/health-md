@@ -12,6 +12,7 @@ import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
+import com.healthmd.domain.model.FolderOrganization
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthData
@@ -77,6 +78,8 @@ class FrozenDailyAggregateExportRequest private constructor(
     val captureContext: AndroidCaptureContext?,
     /** Per-group detail written by this operation; defaults to the historical Boolean projection. */
     val detail: ExportDetailSelection = ExportDetailSelection.uniform(includeGranularData),
+    /** Private foreground comparison proof from the accepted native settings. */
+    internal val usesCanonicalIsoWeekFolder: Boolean = false,
 ) {
     val formats: List<ExportFormat> = Collections.unmodifiableList(formats.toList())
     private val storedRelativePaths: Map<ExportFormat, String> =
@@ -109,6 +112,7 @@ class FrozenDailyAggregateExportRequest private constructor(
             suppliedPin = suppliedPin,
             captureContext = context.copy(exportProfileID = profile.publicProfileId),
             detail = detail,
+            usesCanonicalIsoWeekFolder = usesCanonicalIsoWeekFolder,
         )
     }
 
@@ -164,6 +168,9 @@ class FrozenDailyAggregateExportRequest private constructor(
                 suppliedPin = settings.executionEnginePin,
                 captureContext = context,
                 detail = settings.exportDetailSelection(),
+                usesCanonicalIsoWeekFolder = settings.folderStructure == ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE &&
+                    settings.folderOrganization == FolderOrganization.FLAT && settings.subfolder == "health" &&
+                    settings.filenameFormat == ExportSettings.DEFAULT_FILENAME_FORMAT,
             )
         }
     }

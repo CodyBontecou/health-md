@@ -6,6 +6,7 @@ import com.healthmd.core.HealthMdCoreService
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.ExactSourceTimestamp
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.MetricSelectionState
@@ -85,8 +86,9 @@ internal object QualifiedForegroundTypeScriptShadow {
             (capture.exportProfileID == null || capture.exportProfileID == request.profile.publicProfileId) &&
             !request.includeGranularData && !request.detail.any && !request.detail.sleepSessionList &&
             !request.detail.analyticalExpansion && request.groupByCategory &&
-            request.customization == FormatCustomization() && admitsArtifacts(request) &&
-            (admitsSteps(request) || admitsProviderSleep(request))
+            request.customization == FormatCustomization() &&
+            ((admitsArtifacts(request) && (admitsSteps(request) || admitsProviderSleep(request))) ||
+                admitsIsoWeekSteps(request))
     }
 
     private fun admitsSteps(request: FrozenDailyAggregateExportRequest): Boolean {
@@ -129,11 +131,24 @@ internal object QualifiedForegroundTypeScriptShadow {
         val base = "health/${request.data.date}"
         return when (request.formats) {
             jsonOnly -> request.includeMetadata && request.relativePath(ExportFormat.JSON) == "$base.json"
-            fourFormats -> request.metricSelection.effectiveNativeDetailMetricIds.isEmpty() &&
-                request.aggregateSubfolder == "health" && request.baseName == request.data.date.toString() &&
-                fourFormatSuffixes.all { (format, suffix) -> request.relativePath(format) == base + suffix }
+            fourFormats -> admitsFourFormatPaths(request, "health")
             else -> false
         }
+    }
+
+    private fun admitsIsoWeekSteps(request: FrozenDailyAggregateExportRequest): Boolean {
+        if (!request.usesCanonicalIsoWeekFolder || !request.includeMetadata || request.formats != fourFormats ||
+            request.metricSelection != MetricSelectionState() || !admitsSteps(request)) return false
+        val preset = ExportSettings(folderStructure = ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE)
+        val directory = preset.aggregateSubfolderPath(request.data.date) ?: return false
+        return admitsFourFormatPaths(request, directory)
+    }
+
+    private fun admitsFourFormatPaths(request: FrozenDailyAggregateExportRequest, directory: String): Boolean {
+        val date = request.data.date.toString()
+        return request.metricSelection.effectiveNativeDetailMetricIds.isEmpty() &&
+            request.aggregateSubfolder == directory && request.baseName == date &&
+            fourFormatSuffixes.all { (format, suffix) -> request.relativePath(format) == "$directory/$date$suffix" }
     }
 
     private class ForegroundOwnerDay(val date: LocalDate) : AbstractCoroutineContextElement(Key) {

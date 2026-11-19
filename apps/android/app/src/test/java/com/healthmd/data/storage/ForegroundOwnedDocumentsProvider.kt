@@ -30,15 +30,20 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         TARGET_ID to Output("2026-03-15.json", "application/json", target),
     )
     private var seeded = false
+    private var isoWeek = false
+    private val outputFolderPath: String
+        get() = if (isoWeek) "health/2026/Week 11" else "health"
     val events = mutableListOf<String>()
     val outputModes = mutableListOf<String>()
     val outputDocumentIds = mutableListOf<String>()
 
     override fun onCreate(): Boolean = true
 
-    fun seed(fourFormats: Boolean = false, secondDay: Boolean = false) {
+    fun seed(fourFormats: Boolean = false, secondDay: Boolean = false, isoWeek: Boolean = false) {
         check(!seeded)
         require(!secondDay || fourFormats)
+        require(!isoWeek || (fourFormats && !secondDay))
+        this.isoWeek = isoWeek
         if (fourFormats) {
             outputs[MARKDOWN_ID] = Output("2026-03-15.md", "text/markdown", File(directory, "markdown.bin"))
             outputs[BASES_ID] = Output("2026-03-15-bases.md", "text/markdown", File(directory, "bases.bin"))
@@ -60,11 +65,11 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     fun targetDocumentId(): String = TARGET_ID
 
     fun outputIdsByPath(): Map<String, String> = outputs.entries.associate { (id, output) ->
-        "health/${output.name}" to id
+        "$outputFolderPath/${output.name}" to id
     }
 
     fun outputBytesByPath(): Map<String, ByteArray> = outputs.values.associate { output ->
-        "health/${output.name}" to output.file.readBytes()
+        "$outputFolderPath/${output.name}" to output.file.readBytes()
     }
 
     override fun queryRoots(projection: Array<out String>?): Cursor {
@@ -87,9 +92,12 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     }
 
     override fun queryChildDocuments(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?): Cursor {
+        requireKnown(parentDocumentId)
         val ids = when (parentDocumentId) {
             ROOT_ID -> listOf(HEALTH_ID, SENTINEL_ID)
-            HEALTH_ID -> outputs.keys.toList()
+            HEALTH_ID -> if (isoWeek) listOf(ISO_YEAR_ID) else outputs.keys.toList()
+            ISO_YEAR_ID -> listOf(ISO_WEEK_ID)
+            ISO_WEEK_ID -> outputs.keys.toList()
             else -> throw FileNotFoundException("Synthetic folder unavailable")
         }
         events += "query-children:$parentDocumentId"
@@ -97,8 +105,11 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     }
 
     override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean = when (parentDocumentId) {
-        ROOT_ID -> documentId == HEALTH_ID || documentId == SENTINEL_ID || documentId in outputs
-        HEALTH_ID -> documentId in outputs
+        ROOT_ID -> documentId == HEALTH_ID || documentId == SENTINEL_ID || documentId in outputs ||
+            (isoWeek && (documentId == ISO_YEAR_ID || documentId == ISO_WEEK_ID))
+        HEALTH_ID -> documentId in outputs || (isoWeek && (documentId == ISO_YEAR_ID || documentId == ISO_WEEK_ID))
+        ISO_YEAR_ID -> isoWeek && (documentId == ISO_WEEK_ID || documentId in outputs)
+        ISO_WEEK_ID -> isoWeek && documentId in outputs
         else -> false
     }
 
@@ -135,7 +146,8 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     }
 
     private fun requireKnown(id: String) {
-        if (id !in outputs && id !in setOf(ROOT_ID, HEALTH_ID, SENTINEL_ID)) {
+        if (id !in outputs && id !in setOf(ROOT_ID, HEALTH_ID, SENTINEL_ID) &&
+            !(isoWeek && (id == ISO_YEAR_ID || id == ISO_WEEK_ID))) {
             throw FileNotFoundException("Synthetic document unavailable")
         }
     }
@@ -150,10 +162,12 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                 DocumentsContract.Document.COLUMN_DISPLAY_NAME -> when (id) {
                     ROOT_ID -> "Synthetic root"
                     HEALTH_ID -> "health"
+                    ISO_YEAR_ID -> "2026"
+                    ISO_WEEK_ID -> "Week 11"
                     else -> outputs[id]?.name ?: "unrelated.txt"
                 }
                 DocumentsContract.Document.COLUMN_MIME_TYPE -> when (id) {
-                    ROOT_ID, HEALTH_ID -> DocumentsContract.Document.MIME_TYPE_DIR
+                    ROOT_ID, HEALTH_ID, ISO_YEAR_ID, ISO_WEEK_ID -> DocumentsContract.Document.MIME_TYPE_DIR
                     else -> outputs[id]?.mimeType ?: "text/plain"
                 }
                 DocumentsContract.Document.COLUMN_FLAGS -> if (id in outputs) DocumentsContract.Document.FLAG_SUPPORTS_WRITE else 0
@@ -173,6 +187,8 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         const val AUTHORITY = "com.healthmd.migration.foreground.documents"
         const val ROOT_ID = "owned-root"
         const val HEALTH_ID = "owned-health-directory"
+        const val ISO_YEAR_ID = "owned-iso-year-directory"
+        const val ISO_WEEK_ID = "owned-iso-week-directory"
         const val TARGET_ID = "owned-target-json"
         private const val MARKDOWN_ID = "owned-target-markdown"
         private const val BASES_ID = "owned-target-bases"
@@ -185,6 +201,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         fun create(
             fourFormats: Boolean = false,
             secondDay: Boolean = false,
+            isoWeek: Boolean = false,
         ): ContentProviderController<ForegroundOwnedDocumentsProvider> =
             Robolectric.buildContentProvider(ForegroundOwnedDocumentsProvider::class.java).create(ProviderInfo().apply {
                 val app = ApplicationProvider.getApplicationContext<Context>()
@@ -196,7 +213,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                 grantUriPermissions = true
                 readPermission = "android.permission.MANAGE_DOCUMENTS"
                 writePermission = "android.permission.MANAGE_DOCUMENTS"
-            }).also { it.get().seed(fourFormats, secondDay) }
+            }).also { it.get().seed(fourFormats, secondDay, isoWeek) }
     }
 }
 

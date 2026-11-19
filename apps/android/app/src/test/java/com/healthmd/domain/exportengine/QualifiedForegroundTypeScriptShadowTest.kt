@@ -70,7 +70,10 @@ class QualifiedForegroundTypeScriptShadowTest {
             observe(settings.copy(includeMetadata = false))
             observe(settings.copy(exportFormats = setOf(ExportFormat.CSV)))
             observe(settings.copy(folderStructure = ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE))
-            observe(sample.settings().copy(folderStructure = ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE))
+            observe(sample.settings().copy(
+                folderStructure = ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE, includeMetadata = false,
+            ))
+            observe(sample.settings().copy(folderStructure = "2026/Week 11"))
             observe(sample.settings().copy(filenameFormat = "custom-{date}"))
             observe(sample.settings().copy(subfolder = "other"))
             observe(sample.settings().copy(exportFormats = setOf(ExportFormat.JSON, ExportFormat.MARKDOWN)))
@@ -105,6 +108,29 @@ class QualifiedForegroundTypeScriptShadowTest {
         assertEquals(listOf(true, false), observedMetadata)
         assertEquals(2, evidence.size)
         assertTrue(evidence.all { (it as TypeScriptDailyShadowEvidence.Compared).comparison.matches })
+    }
+
+    @Test fun admitsExactSavedIsoWeekPresetUsingOwnedArtifactPaths() = runBlocking {
+        val isoWeek = sample.settings().copy(folderStructure = ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE)
+        val request = FrozenDailyAggregateExportRequest.capture(
+            data, isoWeek, AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, sample.ids(),
+        )
+        val incumbent = native.plan(request)
+        assertEquals("health/2026/Week 11", request.aggregateSubfolder)
+        val observed = mutableListOf<FrozenDailyAggregateExportRequest>()
+        val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+        val observer = requireNotNull(QualifiedForegroundTypeScriptShadow.observer(true, {
+            DailyAggregateTypeScriptCandidatePlanner { candidate ->
+                observed += candidate
+                native.plan(candidate)
+            }
+        }) { evidence += it })
+        observer.observe(request, incumbent)
+        assertTrue(observed.isEmpty())
+        QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) { observer.observe(request, incumbent) }
+        assertEquals(request.formats.map(request::relativePath),
+            observed.single().let { accepted -> accepted.formats.map(accepted::relativePath) })
+        assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
     }
 
     @Test fun admittedObserverFailuresAndMismatchesPreserveTheNativePlan() = runBlocking {

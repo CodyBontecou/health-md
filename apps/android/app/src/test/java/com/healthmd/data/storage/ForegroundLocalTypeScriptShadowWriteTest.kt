@@ -709,6 +709,39 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         assertEquals(incumbent, fourFormatWriterCase(root, core, refused, FourFormatWriterMode.REFUSED))
     }
 
+    @Test fun qualifiedForegroundIsoWeekUsesExactNestedNativeOwnerWrites(): Unit = runBlocking {
+        val root = qualifiedFourFormatRoot()
+        val path = root.resolve("packages/healthmd-typescript/tests/fixtures/android-frozen-iso-week-native-capture-v1.json")
+        val bytes = Files.readAllBytes(path)
+        assertEquals(9268, bytes.size)
+        assertEquals("41b3a3263a0bf2a747cd35d4c3011a9159cb940b3138b293cf9d8d836831c67d", sha256Hex(bytes))
+        val fixture = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject
+        val row = fixture.getValue("cases").jsonArray.single().jsonObject
+        val sample = TypeScriptDailyShadowCapturedCase(row)
+        assertEquals("steps-iso-week", sample.id)
+        val settings = sample.settings()
+        assertEquals(ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE, settings.folderStructure)
+        assertTrue(settings.includeMetadata)
+        val day = sample.data().date
+        val literal = settings.copy(folderStructure = "2026/Week 11")
+        assertEquals(settings.aggregateSubfolderPath(day), literal.aggregateSubfolderPath(day))
+        val refused = TypeScriptDailyShadowCapturedCase(JsonObject(row + (
+            "settings_utf8" to JsonPrimitive(Json.encodeToString(ExportSettings.serializer(), literal)))))
+        val core = HealthMdCoreService()
+        val incumbent = fourFormatWriterCase(root, core, sample, FourFormatWriterMode.INCUMBENT, isoWeek = true)
+        assertEquals(incumbent, fourFormatWriterCase(root, core, sample, FourFormatWriterMode.FOREGROUND, isoWeek = true))
+        assertEquals(incumbent, fourFormatWriterCase(root, core, sample, FourFormatWriterMode.UNMARKED, isoWeek = true))
+        assertEquals(incumbent, fourFormatWriterCase(root, core, refused, FourFormatWriterMode.REFUSED, isoWeek = true))
+
+        val firstWrite = incumbent.indexOfFirst { it.startsWith("open:") && it.endsWith(":wt") }
+        assertTrue(firstWrite > 0)
+        val firstLookup = incumbent.take(firstWrite)
+        val health = firstLookup.indexOf("query-children:${ForegroundOwnedDocumentsProvider.HEALTH_ID}")
+        val year = firstLookup.indexOf("query-children:${ForegroundOwnedDocumentsProvider.ISO_YEAR_ID}")
+        val week = firstLookup.indexOf("query-children:${ForegroundOwnedDocumentsProvider.ISO_WEEK_ID}")
+        assertTrue(health >= 0 && year > health && week > year)
+    }
+
     private fun qualifiedFourFormatRoot(): Path {
         assumeTrue("Explicit synthetic four-format writer characterization only",
             System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_FOUR_FORMAT") == "1")
@@ -744,6 +777,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         emptyFollowingDay: LocalDate? = null,
         following: SecondForegroundDay? = null,
         transportCapture: Path? = null,
+        isoWeek: Boolean = false,
     ): List<String> {
         require(emptyFollowingDay == null || following == null)
         val data = sample.data()
@@ -754,8 +788,10 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         val items = expectedPlans.flatMap { plan -> plan.getValue("items").jsonArray.map { it.jsonObject } }
         val paths = items.map { it.text("relative_path") }
         val successfulDates = listOfNotNull(data.date, following?.data?.date)
+        val outputDirectory = if (isoWeek) "health/2026/Week 11" else "health"
         assertEquals(successfulDates.flatMap { day ->
-            listOf("health/$day.md", "health/$day-bases.md", "health/$day.json", "health/$day.csv")
+            listOf("$outputDirectory/$day.md", "$outputDirectory/$day-bases.md",
+                "$outputDirectory/$day.json", "$outputDirectory/$day.csv")
         }, paths)
         val ids = listOfNotNull(sample.ids(), following?.ids).iterator()
         assertEquals(items.size, items.map { it.text("artifact_id") }.toSet().size)
@@ -773,7 +809,8 @@ class ForegroundLocalTypeScriptShadowWriteTest {
         assertFalse(settings.executionEngineAuthorityIsFrozen)
         assertNull(settings.executionEnginePin)
 
-        val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true, secondDay = following != null)
+        val controller = ForegroundOwnedDocumentsProvider.create(
+            fourFormats = true, secondDay = following != null, isoWeek = isoWeek)
         val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
         try {
             val provider = controller.get()
@@ -921,6 +958,7 @@ class ForegroundLocalTypeScriptShadowWriteTest {
                     val request = candidateRequests[index]
                     val ownerPaths = paths.drop(index * 4).take(4)
                     assertEquals(settings.includeMetadata, request.includeMetadata)
+                    assertEquals(isoWeek, request.usesCanonicalIsoWeekFolder)
                     assertEquals(freshCapture.copy(exportProfileID = "android-frozen-v4"), request.captureContext)
                     assertEquals(ownerPaths, request.formats.map(request::relativePath))
 
