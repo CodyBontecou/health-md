@@ -74,7 +74,7 @@
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/ComparingTypeScriptApiShadowObserver.kt",
       "package": "com.healthmd.domain.exportengine",
-      "sha256": "3170e7580806593b5317a65d0ad4333f29b806c8ca9ce69e067c7f22776edd12"
+      "sha256": "71e944d31183085d1bfe82073a3af9c8d59f9d6a7b34addbffb4a84ced9ddbc9"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/ComparingTypeScriptDailyShadowObserver.kt",
@@ -119,7 +119,7 @@
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeTypeScriptApiShadowPlanner.kt",
       "package": "com.healthmd.domain.exportengine",
-      "sha256": "47dc731b589f1b511e7a3abde44306e5e2159180649ff48d8012222923a7d96f"
+      "sha256": "eeec2126265c6c69ebc4e16547a61d5a48cfea52921d6b6cc21f73599e5daf4e"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeTypeScriptDailyShadowPlanner.kt",

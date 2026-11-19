@@ -1,7 +1,16 @@
 package com.healthmd.domain.exportengine
 
 import com.healthmd.data.export.APIExportEnvelopeBuilder
+import com.healthmd.domain.model.ActivityData
+import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.ExportFailureReason
+import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportTarget
+import com.healthmd.domain.model.FailedDateDetail
+import com.healthmd.domain.model.FormatCustomization
+import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.MetricSelectionState
+import com.healthmd.rawexport.ExportMode
 import com.healthmd.core.CoreMetricRegistrySnapshot
 import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.HEALTHMD_CORE_REGISTRY_SHA256
@@ -37,6 +46,34 @@ internal fun admitsTypeScriptApiTwoSuccessfulDays(request: FrozenAPIExportReques
         request.records.map { it.date } == request.requestedDates &&
         request.requestedDates.last() == request.requestedDates.first().plusDays(1)
 
+/**
+ * Captured default API policy: two positive steps days surrounding one empty UTC day.
+ * The caller still verifies profile/capture authority before using this predicate.
+ */
+internal fun admitsTypeScriptApiThreeDayInteriorFailure(request: FrozenAPIExportRequest): Boolean {
+    val settings = request.settings
+    val dates = request.requestedDates
+    if (request.mode != ExportEngineMode.shadow || request.suppliedPin != null ||
+        request.calendarTimeZone != "UTC" || dates.size != 3 ||
+        dates.zipWithNext().any { (left, right) -> right.toEpochDay() - left.toEpochDay() != 1L } ||
+        request.records.map { it.date } != listOf(dates.first(), dates.last()) ||
+        request.failedDateDetails != listOf(FailedDateDetail(dates[1], ExportFailureReason.NO_HEALTH_DATA)) ||
+        request.maxDaysPerBatch != FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_DAYS ||
+        request.maxEncodedBytes != FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_BYTES) return false
+    if (settings.executionEngineAuthorityIsFrozen || settings.executionProviderCaptureAuthority != null ||
+        settings.executionProviderCaptureAuthorityIsFrozen || settings.exportMode != ExportMode.COMPATIBILITY ||
+        settings.exportTarget != ExportTarget.API_ENDPOINT || !settings.includeMetadata || !settings.groupByCategory ||
+        settings.includeGranularData || settings.exportDetailSelection() != ExportDetailSelection() ||
+        settings.formatCustomization.forFrozenApiV4() != FormatCustomization() ||
+        settings.metricSelection != MetricSelectionState() ||
+        settings.dataTypes != DataTypeSelection().deselectAll().copy(activity = true) ||
+        settings.selectedExportFormats != setOf(ExportFormat.MARKDOWN)) return false
+    return request.records.all { record ->
+        val steps = record.activity.steps
+        steps != null && steps > 0 && record == HealthData(record.date, activity = ActivityData(steps = steps))
+    }
+}
+
 /** Two observed historical Berlin sleep record policies, under the incumbent's shadow authority. */
 internal fun usesTypeScriptBerlinApiSleepProjection(request: FrozenAPIExportRequest): Boolean {
     if (request.mode != ExportEngineMode.shadow || request.calendarTimeZone != "Europe/Berlin" ||
@@ -58,7 +95,7 @@ class NativeTypeScriptApiShadowPlanner(
     private val hostFactory: TypeScriptDailyShadowHostFactory,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : APITypeScriptCandidatePlanner {
-    private enum class Outcome { SUCCESSFUL_DAY, FAILURE_ONLY_DAY, MIXED_ADJACENT_DAYS, TWO_SUCCESSFUL_ADJACENT_DAYS }
+    private enum class Outcome { SUCCESSFUL_DAY, FAILURE_ONLY_DAY, MIXED_ADJACENT_DAYS, TWO_SUCCESSFUL_ADJACENT_DAYS, THREE_DAY_INTERIOR_FAILURE }
     override suspend fun plan(request: FrozenAPIExportRequest): ExportArtifactPlan =
         runInterruptible(dispatcher) {
             val outcome = admit(request)
@@ -113,7 +150,7 @@ class NativeTypeScriptApiShadowPlanner(
                 exactNumber(semanticRoot.getValue("profile_revision"), 1)
                 exactNumber(semanticRoot.getValue("next_batch_index"), batches.size)
                 val days = semanticRoot["days"] as? JsonArray ?: invalid()
-                if (outcome == Outcome.TWO_SUCCESSFUL_ADJACENT_DAYS) {
+                if (outcome == Outcome.TWO_SUCCESSFUL_ADJACENT_DAYS || outcome == Outcome.THREE_DAY_INTERIOR_FAILURE) {
                     if (days.map { (it as? JsonObject)?.text("owner_date") } != request.records.map { it.date.toString() }) invalid()
                 } else if (outcome != Outcome.FAILURE_ONLY_DAY) {
                     if (days.size != 1 || (days.single() as? JsonObject)?.text("owner_date") != request.records.single().date.toString()) invalid()
@@ -140,7 +177,7 @@ class NativeTypeScriptApiShadowPlanner(
                 exactNumber(header.getValue("artifactPlanVersion"), 1)
                 val firstApiIndex = when (outcome) {
                     Outcome.FAILURE_ONLY_DAY -> 0
-                    Outcome.TWO_SUCCESSFUL_ADJACENT_DAYS -> 2
+                    Outcome.TWO_SUCCESSFUL_ADJACENT_DAYS, Outcome.THREE_DAY_INTERIOR_FAILURE -> 2
                     else -> 1
                 }
                 val artifactCountValue = header.getValue("artifactCount")
@@ -252,6 +289,7 @@ class NativeTypeScriptApiShadowPlanner(
             if (request.requestedDates.size == 1 && request.records.size == 1 && request.failedDateDetails.isEmpty() &&
                 request.records.single().date == request.requestedDates.single()) return Outcome.SUCCESSFUL_DAY
             if (admitsTypeScriptApiTwoSuccessfulDays(request)) return Outcome.TWO_SUCCESSFUL_ADJACENT_DAYS
+            if (admitsTypeScriptApiThreeDayInteriorFailure(request)) return Outcome.THREE_DAY_INTERIOR_FAILURE
             val failedDay = request.failedDateDetails.singleOrNull()
             if (request.requestedDates.size == 1 && request.records.isEmpty() && failedDay != null && request.calendarTimeZone == "UTC" &&
                 failedDay.date == request.requestedDates.single() &&
