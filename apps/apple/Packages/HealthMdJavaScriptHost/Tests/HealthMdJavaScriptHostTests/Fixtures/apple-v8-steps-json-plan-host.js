@@ -2021,6 +2021,113 @@ async function renderAppleV8DailyJsonShadow(request) {
 
 return Object.freeze(exports);
 })();
+modules["render/apple-v8-steps-markdown.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+case "../encoding/numbers.js": return modules["encoding/numbers.js"];
+case "../encoding/utf8.js": return modules["encoding/utf8.js"];
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.AppleV8StepsMarkdownFailure = void 0;
+exports.prepareAppleV8StepsMarkdownBody = prepareAppleV8StepsMarkdownBody;
+exports.renderAppleV8StepsMarkdown = renderAppleV8StepsMarkdown;
+const numbers_js_1 = require("../encoding/numbers.js");
+const utf8_js_1 = require("../encoding/utf8.js");
+const maximumBytes = 4_096;
+class AppleV8StepsMarkdownFailure extends Error {
+    code;
+    constructor(code) {
+        super(code);
+        this.code = code;
+        this.name = 'AppleV8StepsMarkdownFailure';
+    }
+}
+exports.AppleV8StepsMarkdownFailure = AppleV8StepsMarkdownFailure;
+/** Own the native body before crossing an asynchronous semantic or hash boundary. */
+function prepareAppleV8StepsMarkdownBody(document) {
+    if (typeof document !== 'object' || document === null) {
+        throw new AppleV8StepsMarkdownFailure('invalid_request');
+    }
+    const fields = Object.keys(document);
+    const { lines: sourceLines, trailing_newline: trailing } = document;
+    if (fields.length !== 2 || !fields.includes('lines') || !fields.includes('trailing_newline') ||
+        !Array.isArray(sourceLines) || typeof trailing !== 'boolean') {
+        throw new AppleV8StepsMarkdownFailure('invalid_request');
+    }
+    const count = sourceLines.length;
+    let size = Math.max(0, count - 1) + Number(trailing);
+    if (size > maximumBytes)
+        throw new AppleV8StepsMarkdownFailure('request_too_large');
+    const lines = [];
+    for (let index = 0; index < count; index++) {
+        const line = sourceLines[index];
+        if (typeof line !== 'string')
+            throw new AppleV8StepsMarkdownFailure('invalid_request');
+        if (line.length > maximumBytes - size)
+            throw new AppleV8StepsMarkdownFailure('request_too_large');
+        const bytes = (0, utf8_js_1.encodeUtf8)(line);
+        if (bytes === undefined || line.includes('\n') || line.includes('\0')) {
+            throw new AppleV8StepsMarkdownFailure('invalid_request');
+        }
+        size += bytes.length;
+        if (size > maximumBytes)
+            throw new AppleV8StepsMarkdownFailure('request_too_large');
+        lines.push(bytes);
+    }
+    const body = new Uint8Array(size);
+    let offset = 0;
+    for (const [index, line] of lines.entries()) {
+        if (index > 0)
+            body[offset++] = 10;
+        body.set(line, offset);
+        offset += line.byteLength;
+    }
+    if (trailing)
+        body[offset] = 10;
+    return body;
+}
+/** Render the bounded historical v8 steps witness with default metadata in UTC. */
+function renderAppleV8StepsMarkdown(ownerDate, steps, body) {
+    const count = typeof steps === 'string' && steps.length <= 19 ? numbers_js_1.exactScalars.parseI64(steps) : undefined;
+    if (ownerDate !== '2026-03-15' || count === undefined || count < 0n || count.toString() !== steps) {
+        throw new AppleV8StepsMarkdownFailure('invalid_request');
+    }
+    const header = [
+        '---',
+        'schema: healthmd.health_data',
+        'schema_version: 8',
+        'time_context:',
+        '  calendar_timezone: UTC',
+        '  timestamp_timezone: UTC',
+        `date: ${ownerDate}`,
+        'type: health-data',
+        'raw_capture_status: not_requested',
+        'raw_record_count: 0',
+        'raw_query_failure_count: 0',
+        'raw_integrity_warning_count: 0',
+        `steps: ${steps}`,
+        'units:',
+        '  raw_integrity_warning_count: warnings',
+        '  raw_query_failure_count: queries',
+        '  raw_record_count: records',
+        '  steps: steps',
+        '---',
+        '',
+        '',
+    ].join('\n');
+    const size = header.length + body.byteLength;
+    if (size > maximumBytes)
+        throw new AppleV8StepsMarkdownFailure('request_too_large');
+    const output = new Uint8Array(size);
+    output.set((0, utf8_js_1.encodeUtf8)(header));
+    output.set(body, header.length);
+    return output;
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/apple-v8-steps-json-plan.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -2030,20 +2137,24 @@ case "../encoding/json.js": return modules["encoding/json.js"];
 case "../encoding/numbers.js": return modules["encoding/numbers.js"];
 case "../encoding/utf8.js": return modules["encoding/utf8.js"];
 case "../render/apple-v8-daily-json-shadow.js": return modules["render/apple-v8-daily-json-shadow.js"];
+case "../render/apple-v8-steps-markdown.js": return modules["render/apple-v8-steps-markdown.js"];
 default: throw new Error("host_unavailable");
 } }
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AppleV8StepsJsonPlanFailure = void 0;
 exports.planAppleV8StepsJson = planAppleV8StepsJson;
+exports.planAppleV8StepsJsonAndMarkdown = planAppleV8StepsJsonAndMarkdown;
 const android_frozen_sdk_js_1 = require("../domain/android-frozen-sdk.js");
 const json_pointer_js_1 = require("../encoding/json-pointer.js");
 const json_js_1 = require("../encoding/json.js");
 const numbers_js_1 = require("../encoding/numbers.js");
 const utf8_js_1 = require("../encoding/utf8.js");
 const apple_v8_daily_json_shadow_js_1 = require("../render/apple-v8-daily-json-shadow.js");
+const apple_v8_steps_markdown_js_1 = require("../render/apple-v8-steps-markdown.js");
 const profile = 'apple_health_data_v8';
-const mediaType = 'application/json';
+const jsonMediaType = 'application/json';
+const markdownMediaType = 'text/markdown; charset=utf-8';
 const writeMode = 'overwrite';
 const maximumCaptureBytes = 4_096;
 const dependencies = { json: json_js_1.losslessJson, scalars: numbers_js_1.exactScalars, yieldToHost: async () => { } };
@@ -2097,8 +2208,7 @@ async function digest(sha256, chunks) {
     }
     throw new AppleV8StepsJsonPlanFailure('hash_unavailable');
 }
-/** Create one inline historical Apple v8 plan with no destination or persisted authority. */
-async function planAppleV8StepsJson(configBytes, batchBytes, requestId, folder, sha256) {
+async function prepareSteps(configBytes, batchBytes, requestId, folder) {
     if (folder !== 'Health')
         throw new AppleV8StepsJsonPlanFailure('invalid_request');
     const requestIdBytes = identifier(requestId, 'invalid_request');
@@ -2142,10 +2252,12 @@ async function planAppleV8StepsJson(configBytes, batchBytes, requestId, folder, 
         }),
     };
     const artifactBytes = await (0, apple_v8_daily_json_shadow_js_1.renderAppleV8DailyJsonShadow)((0, utf8_js_1.encodeUtf8)(JSON.stringify(request)));
-    const relativePath = `${folder}/${date}.json`;
-    const contentDigest = await digest(sha256, [new Uint8Array(artifactBytes)]);
+    return { requestIdBytes, sessionId, sessionIdBytes, date, steps, artifactBytes };
+}
+async function planArtifact(requestId, sessionId, relativePath, mediaType, bytes, sha256) {
+    const contentDigest = await digest(sha256, [new Uint8Array(bytes)]);
     const identity = [(0, utf8_js_1.encodeUtf8)('healthmd.artifact_id.v1\0')];
-    const fields = [requestIdBytes, sessionIdBytes,
+    const fields = [requestId, sessionId,
         ...[profile, relativePath, mediaType, writeMode, contentDigest].map(field => (0, utf8_js_1.encodeUtf8)(field))];
     for (const field of fields) {
         const length = new Uint8Array(8);
@@ -2154,25 +2266,45 @@ async function planAppleV8StepsJson(configBytes, batchBytes, requestId, folder, 
         identity.push(length, field);
     }
     const artifactId = await digest(sha256, identity);
-    const byteCount = artifactBytes.byteLength;
     return {
-        plan: {
-            schema: 'healthmd.artifact_plan',
-            artifact_plan_version: 1,
-            request_id: requestId,
-            session_id: sessionId,
-            profile,
-            items: [{
-                    artifact_id: artifactId,
-                    relative_path: relativePath,
-                    media_type: mediaType,
-                    write_mode: writeMode,
-                    byte_count: byteCount,
-                    sha256: contentDigest,
-                }],
-            total_byte_count: byteCount,
-        },
-        artifactBytes,
+        artifact_id: artifactId,
+        relative_path: relativePath,
+        media_type: mediaType,
+        write_mode: writeMode,
+        byte_count: bytes.byteLength,
+        sha256: contentDigest,
+    };
+}
+function planHeader(requestId, sessionId) {
+    return {
+        schema: 'healthmd.artifact_plan',
+        artifact_plan_version: 1,
+        request_id: requestId,
+        session_id: sessionId,
+        profile,
+    };
+}
+/** Create one inline historical Apple v8 plan with no destination or persisted authority. */
+async function planAppleV8StepsJson(configBytes, batchBytes, requestId, folder, sha256) {
+    const prepared = await prepareSteps(configBytes, batchBytes, requestId, folder);
+    const item = await planArtifact(prepared.requestIdBytes, prepared.sessionIdBytes, `${folder}/${prepared.date}.json`, jsonMediaType, prepared.artifactBytes, sha256);
+    return {
+        plan: { ...planHeader(requestId, prepared.sessionId), items: [item], total_byte_count: item.byte_count },
+        artifactBytes: prepared.artifactBytes,
+    };
+}
+/** Build the fixed v8 JSON and Markdown plan from one captured semantic day and its native body. */
+async function planAppleV8StepsJsonAndMarkdown(configBytes, batchBytes, requestId, folder, document, sha256) {
+    const nativeBody = (0, apple_v8_steps_markdown_js_1.prepareAppleV8StepsMarkdownBody)(document);
+    const prepared = await prepareSteps(configBytes, batchBytes, requestId, folder);
+    const markdownBytes = (0, apple_v8_steps_markdown_js_1.renderAppleV8StepsMarkdown)(prepared.date, prepared.steps, nativeBody);
+    const basePath = `${folder}/${prepared.date}`;
+    const json = await planArtifact(prepared.requestIdBytes, prepared.sessionIdBytes, basePath + '.json', jsonMediaType, prepared.artifactBytes, sha256);
+    const markdown = await planArtifact(prepared.requestIdBytes, prepared.sessionIdBytes, basePath + '.md', markdownMediaType, markdownBytes, sha256);
+    return {
+        plan: { ...planHeader(requestId, prepared.sessionId), items: [json, markdown],
+            total_byte_count: json.byte_count + markdown.byte_count },
+        artifactBytes: [prepared.artifactBytes, markdownBytes],
     };
 }
 

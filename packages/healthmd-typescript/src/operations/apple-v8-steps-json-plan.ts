@@ -5,9 +5,15 @@ import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
 import { encodeUtf8 } from '../encoding/utf8.js';
 import { renderAppleV8DailyJsonShadow } from '../render/apple-v8-daily-json-shadow.js';
+import {
+  prepareAppleV8StepsMarkdownBody,
+  renderAppleV8StepsMarkdown,
+  type AppleV8StepsMarkdownDocument,
+} from '../render/apple-v8-steps-markdown.js';
 
 const profile = 'apple_health_data_v8';
-const mediaType = 'application/json';
+const jsonMediaType = 'application/json';
+const markdownMediaType = 'text/markdown; charset=utf-8';
 const writeMode = 'overwrite';
 const maximumCaptureBytes = 4_096;
 const dependencies = { json: losslessJson, scalars: exactScalars, yieldToHost: async () => {} };
@@ -19,16 +25,22 @@ export interface AppleV8StepsJsonPlan {
   readonly request_id: string;
   readonly session_id: string;
   readonly profile: typeof profile;
-  readonly items: readonly [{
-    readonly artifact_id: string;
-    readonly relative_path: string;
-    readonly media_type: typeof mediaType;
-    readonly write_mode: typeof writeMode;
-    readonly byte_count: number;
-    readonly sha256: string;
-  }];
+  readonly items: readonly [AppleV8StepsArtifact<typeof jsonMediaType>];
   readonly total_byte_count: number;
 }
+
+interface AppleV8StepsArtifact<MediaType extends string> {
+  readonly artifact_id: string;
+  readonly relative_path: string;
+  readonly media_type: MediaType;
+  readonly write_mode: typeof writeMode;
+  readonly byte_count: number;
+  readonly sha256: string;
+}
+
+type AppleV8StepsJsonMarkdownPlan = Omit<AppleV8StepsJsonPlan, 'items'> & {
+  readonly items: readonly [AppleV8StepsArtifact<typeof jsonMediaType>, AppleV8StepsArtifact<typeof markdownMediaType>];
+};
 
 type FailureCode = 'invalid_request' | 'request_too_large' | 'invalid_semantic_result' | 'hash_unavailable';
 
@@ -89,14 +101,7 @@ async function digest(sha256: Sha256, chunks: readonly Uint8Array[]): Promise<st
   throw new AppleV8StepsJsonPlanFailure('hash_unavailable');
 }
 
-/** Create one inline historical Apple v8 plan with no destination or persisted authority. */
-export async function planAppleV8StepsJson(
-  configBytes: Uint8Array,
-  batchBytes: Uint8Array,
-  requestId: string,
-  folder: string,
-  sha256: Sha256,
-): Promise<{ readonly plan: AppleV8StepsJsonPlan; readonly artifactBytes: Uint8Array }> {
+async function prepareSteps(configBytes: Uint8Array, batchBytes: Uint8Array, requestId: string, folder: string) {
   if (folder !== 'Health') throw new AppleV8StepsJsonPlanFailure('invalid_request');
   const requestIdBytes = identifier(requestId, 'invalid_request');
 
@@ -141,11 +146,20 @@ export async function planAppleV8StepsJson(
     }),
   };
   const artifactBytes = await renderAppleV8DailyJsonShadow(encodeUtf8(JSON.stringify(request))!);
-  const relativePath = `${folder}/${date}.json`;
-  const contentDigest = await digest(sha256, [new Uint8Array(artifactBytes)]);
+  return { requestIdBytes, sessionId, sessionIdBytes, date, steps, artifactBytes };
+}
 
+async function planArtifact<MediaType extends string>(
+  requestId: Uint8Array,
+  sessionId: Uint8Array,
+  relativePath: string,
+  mediaType: MediaType,
+  bytes: Uint8Array,
+  sha256: Sha256,
+): Promise<AppleV8StepsArtifact<MediaType>> {
+  const contentDigest = await digest(sha256, [new Uint8Array(bytes)]);
   const identity = [encodeUtf8('healthmd.artifact_id.v1\0')!];
-  const fields = [requestIdBytes, sessionIdBytes,
+  const fields = [requestId, sessionId,
     ...[profile, relativePath, mediaType, writeMode, contentDigest].map(field => encodeUtf8(field)!)];
   for (const field of fields) {
     const length = new Uint8Array(8);
@@ -154,24 +168,66 @@ export async function planAppleV8StepsJson(
     identity.push(length, field);
   }
   const artifactId = await digest(sha256, identity);
-  const byteCount = artifactBytes.byteLength;
   return {
-    plan: {
-      schema: 'healthmd.artifact_plan',
-      artifact_plan_version: 1,
-      request_id: requestId,
-      session_id: sessionId,
-      profile,
-      items: [{
-        artifact_id: artifactId,
-        relative_path: relativePath,
-        media_type: mediaType,
-        write_mode: writeMode,
-        byte_count: byteCount,
-        sha256: contentDigest,
-      }],
-      total_byte_count: byteCount,
-    },
-    artifactBytes,
+    artifact_id: artifactId,
+    relative_path: relativePath,
+    media_type: mediaType,
+    write_mode: writeMode,
+    byte_count: bytes.byteLength,
+    sha256: contentDigest,
+  };
+}
+
+function planHeader(requestId: string, sessionId: string) {
+  return {
+    schema: 'healthmd.artifact_plan',
+    artifact_plan_version: 1,
+    request_id: requestId,
+    session_id: sessionId,
+    profile,
+  } as const;
+}
+
+/** Create one inline historical Apple v8 plan with no destination or persisted authority. */
+export async function planAppleV8StepsJson(
+  configBytes: Uint8Array,
+  batchBytes: Uint8Array,
+  requestId: string,
+  folder: string,
+  sha256: Sha256,
+): Promise<{ readonly plan: AppleV8StepsJsonPlan; readonly artifactBytes: Uint8Array }> {
+  const prepared = await prepareSteps(configBytes, batchBytes, requestId, folder);
+  const item = await planArtifact(prepared.requestIdBytes, prepared.sessionIdBytes,
+    `${folder}/${prepared.date}.json`, jsonMediaType, prepared.artifactBytes, sha256);
+  return {
+    plan: { ...planHeader(requestId, prepared.sessionId), items: [item], total_byte_count: item.byte_count },
+    artifactBytes: prepared.artifactBytes,
+  };
+}
+
+/** Build the fixed v8 JSON and Markdown plan from one captured semantic day and its native body. */
+export async function planAppleV8StepsJsonAndMarkdown(
+  configBytes: Uint8Array,
+  batchBytes: Uint8Array,
+  requestId: string,
+  folder: string,
+  document: AppleV8StepsMarkdownDocument,
+  sha256: Sha256,
+): Promise<{
+  readonly plan: AppleV8StepsJsonMarkdownPlan;
+  readonly artifactBytes: readonly [Uint8Array, Uint8Array];
+}> {
+  const nativeBody = prepareAppleV8StepsMarkdownBody(document);
+  const prepared = await prepareSteps(configBytes, batchBytes, requestId, folder);
+  const markdownBytes = renderAppleV8StepsMarkdown(prepared.date, prepared.steps, nativeBody);
+  const basePath = `${folder}/${prepared.date}`;
+  const json = await planArtifact(prepared.requestIdBytes, prepared.sessionIdBytes,
+    basePath + '.json', jsonMediaType, prepared.artifactBytes, sha256);
+  const markdown = await planArtifact(prepared.requestIdBytes, prepared.sessionIdBytes,
+    basePath + '.md', markdownMediaType, markdownBytes, sha256);
+  return {
+    plan: { ...planHeader(requestId, prepared.sessionId), items: [json, markdown],
+      total_byte_count: json.byte_count + markdown.byte_count },
+    artifactBytes: [prepared.artifactBytes, markdownBytes],
   };
 }

@@ -330,7 +330,7 @@ private struct AppleV8IncumbentRegistryWitness: Decodable {
     let currentURL = try #require(Bundle.module.url(
         forResource: "apple-v8-steps-json-plan-host", withExtension: "js", subdirectory: "Fixtures"
     ))
-    var bundles = [(currentURL, "dff26006b28f2686d4153ab532b0dbcb32847e5d46217d3cc93fee9cee9d7f80")]
+    var bundles = [(currentURL, "4379d902e6cfcfe0a059c3d87e44a815bbb7870e87f2eef380ef981ca201946e")]
     if let path = ProcessInfo.processInfo.environment["HEALTHMD_APPLE_V8_ARCHIVED_PLAN_TEST_ASSET"] {
         try #require(path.hasPrefix("/") && path.hasSuffix(
             "/HealthMdJavaScriptHost_HealthMdJavaScriptHostTests.bundle/Contents/Resources/Fixtures/apple-v8-steps-json-plan-host.js"
