@@ -973,6 +973,139 @@ class PlannerHermesBoundaryTest {
         hosts.single().assertComplete()
     }
 
+    @Test fun qualifiedApiPlannerComparesFreshEightDayDefaultSplitThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val owner = readCorpus(context, "android-frozen-manual-api-eight-day-host-frames-v1.json",
+            47156, "6132790241682fa1ba8a84e55926023162b375c7245ad7d76eb70f805334e46f")
+        assertEquals("healthmd.synthetic_android_api_eight_day_host_frames", owner.text("schema"))
+        assertEquals("1", owner.text("schema_version"))
+        assertEquals("c6ff3a477ccfd9dcc5e5cffcc3bb92d25a7e0931", owner.text("source_checkpoint"))
+        assertEquals("c372a459834b112d6555c21326994d61718a7d1c7b94364457b4ab71e021e6d6",
+            owner.text("owner_receipt_sha256"))
+        assertEquals("b07849771d548114ee2dd84b298f77379c3fa92408b704afa6a6113bc99a470c",
+            owner.text("reversed_observation_sha256"))
+        val canonicalHash = "f0f2dea27360dce566ecdd2fe90e0f67579deafec922a39eaf6eb6d6f080f6c2"
+        assertEquals(canonicalHash, owner.text("canonical_sha256"))
+        val canonical = readCorpus(context, "android-frozen-manual-api-eight-day-native-capture-v1.json", 46371, canonicalHash)
+        assertEquals("healthmd.migration.android-v4-manual-api-eight-day-native", canonical.text("schema"))
+        assertEquals("1", canonical.text("schema_version"))
+        assertEquals("e41dfa4b300c65ab72103d0299a71861e68456e8", canonical.text("source_checkpoint"))
+        val row = canonical.getValue("case").jsonObject
+        assertEquals("eight-utc-days-default-seven-plus-one", row.text("id"))
+        val captured = row.getValue("captured_request").jsonObject
+        val dates = captured.getValue("dates").jsonArray.map { LocalDate.parse(it.jsonPrimitive.content) }
+        assertEquals((0L until 8L).map(LocalDate.of(2026, 7, 27)::plusDays), dates)
+        val records = captured.getValue("records_utf8").jsonArray.map { Json.decodeFromString(HealthData.serializer(), it.jsonPrimitive.content) }
+        assertEquals(dates, records.map(HealthData::date))
+        assertEquals((1..8).map { it * 11 }, records.map { it.activity.steps })
+        assertEquals("0", captured.text("failure_count"))
+        assertEquals(JsonNull, captured.getValue("supplied_pin"))
+        val capture = AndroidCaptureContext(ZoneId.of(captured.text("clock_zone")), SleepDayAttribution.NIGHT_BEGINS)
+        assertEquals(ZoneId.of("UTC"), capture.zoneId)
+        val settings = Json.decodeFromString(ExportSettings.serializer(), captured.text("settings_utf8")).copy(
+            executionSleepCaptureContext = capture, executionSleepCaptureAuthorityIsFrozen = true,
+        )
+        assertEquals(ExportTarget.API_ENDPOINT, settings.exportTarget)
+        assertEquals(DataTypeSelection().deselectAll().copy(activity = true), settings.dataTypes)
+        val policy = ProfileScopedAPIExportEnginePolicyResolver().resolve()
+        assertEquals(ExportEngineMode.shadow, policy.mode)
+        assertTrue(QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild())
+        val ids = APIExportIds(captured.text("request_id"), captured.text("session_id"))
+        val expected = Json.parseToJsonElement(row.text("native_api_plan_utf8")).jsonObject
+        val full = Json.parseToJsonElement(row.text("artifact_plan_utf8")).jsonObject
+        val items = full.getValue("items").jsonArray.map { it.jsonObject }
+        assertEquals(List(8) { "123" } + listOf("3730", "862"), items.map { it.text("byte_count") })
+        assertEquals(List(8) { "overwrite" } + listOf("api_post", "api_post"), items.map { it.text("write_mode") })
+        assertEquals("5576", full.text("total_byte_count"))
+        assertEquals("4592", expected.text("total_byte_count"))
+        assertEquals(items.drop(8), expected.getValue("items").jsonArray.map { it.jsonObject })
+        val semantic = row.text("semantic_result_utf8").encodeToByteArray()
+        assertEquals(2682, semantic.size)
+        assertEquals("5398800d509e6e6e4b683293da0f8ceb4afd903ff16287d4d7fccaaee4249372", sha256(semantic))
+        val frames = owner.getValue("frames").jsonArray.map { it.jsonArray }
+        assertEquals(58, frames.size)
+
+        val core = HealthMdCoreService()
+        val native = ProductionAPIExportNativePlanBuilder(APIExportEnvelopeBuilder(JsonExporter()))
+        val rust = HealthMdRustAPIExportPlanner(coreService = core)
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        val hosts = mutableListOf<SubsetFrameWitness>()
+        val evidence = mutableListOf<TypeScriptApiShadowEvidence>()
+        var candidates = 0
+        var registryReads = 0
+        var candidatePlan: ExportArtifactPlan? = null
+        val observer = checkNotNull(QualifiedForegroundApiTypeScriptShadow.observer(
+            enabled = QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild(),
+            candidate = {
+                candidates++
+                val planner = NativeTypeScriptApiShadowPlanner(
+                    TypeScriptApiShadowRegistryProvider { request ->
+                        registryReads++
+                        core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
+                    },
+                    TypeScriptDailyShadowHostFactory {
+                        SubsetFrameWitness(factory.create(), frames, expectedUploads = 11).also(hosts::add)
+                    },
+                )
+                APITypeScriptCandidatePlanner { supplied ->
+                    assertEquals(capture.copy(exportProfileID = supplied.profile.publicProfileId), supplied.captureContext)
+                    assertEquals(records.size, supplied.records.size)
+                    records.zip(supplied.records).forEach { (sample, candidate) -> assertSame(sample, candidate) }
+                    assertEquals(dates, supplied.requestedDates)
+                    assertTrue(supplied.failedDateDetails.isEmpty())
+                    assertEquals(ids, supplied.ids)
+                    assertNull(supplied.suppliedPin)
+                    assertEquals("", supplied.settings.apiEndpointUrl)
+                    assertEquals("", supplied.settings.agentDataGatewayUrl)
+                    planner.plan(supplied).also { candidatePlan = it }
+                }
+            },
+            evidence = TypeScriptApiShadowEvidenceSink(evidence::add),
+        ))
+
+        suspend fun compare(callerDates: List<LocalDate>, admitted: Boolean) {
+            // The native runner checks original date admission before creating its sorted snapshot.
+            val callerEligible = QualifiedForegroundApiTypeScriptShadow.admitsRequestedDates(callerDates, settings)
+            assertEquals(admitted, callerEligible)
+            val request = FrozenAPIExportRequest.capture(
+                requestedDates = callerDates.distinct().sorted(), records = records, failedDateDetails = emptyList(),
+                settings = settings, mode = policy.mode, ids = ids, calendarTimeZone = capture.zoneId.id,
+                exportedAt = Instant.parse(captured.text("exported_at")),
+            )
+            assertEquals(dates, request.requestedDates)
+            assertEquals(capture, request.captureContext)
+            assertEquals(captured.text("max_days_per_batch").toInt(), request.maxDaysPerBatch)
+            assertEquals(captured.text("max_encoded_bytes_decimal").toULong(), request.maxEncodedBytes)
+            assertTrue(QualifiedForegroundApiTypeScriptShadow.admits(request))
+            val incumbent = native.plan(request)
+            val retained = rust.plan(request).plan
+            validateAPIPlan(incumbent, request)
+            validateAPIPlan(retained, request)
+            assertPlan(expected, incumbent, artifactCount = 2)
+            assertPlan(expected, retained, artifactCount = 2)
+            assertTrue(ExportArtifactPlanComparator().compare(incumbent, retained).matches)
+            if (callerEligible) observer.observe(request, incumbent)
+            assertPlan(expected, incumbent, artifactCount = 2)
+        }
+
+        compare(dates.reversed(), admitted = false)
+        assertEquals(0, candidates)
+        assertEquals(0, registryReads)
+        assertTrue(hosts.isEmpty())
+        assertTrue(evidence.isEmpty())
+        assertNull(candidatePlan)
+        compare(dates, admitted = true)
+        assertEquals(1, candidates)
+        assertEquals(1, registryReads)
+        val selected = checkNotNull(candidatePlan)
+        assertPlan(expected, selected, artifactCount = 2)
+        row.getValue("native_api_bodies_utf8").jsonArray.zip(selected.items).forEach { (body, artifact) ->
+            assertArrayEquals(body.jsonPrimitive.content.encodeToByteArray(), artifact.content)
+        }
+        assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
+        hosts.single().assertComplete()
+    }
+
     private suspend fun verifyQualifiedApiRange(
         cancelBeforeRenderBatch: Boolean = false,
         twoSuccessfulDays: Boolean = false,
