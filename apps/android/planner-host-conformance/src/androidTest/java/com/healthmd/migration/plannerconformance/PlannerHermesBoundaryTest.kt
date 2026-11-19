@@ -865,6 +865,133 @@ class PlannerHermesBoundaryTest {
         transports.single().assertExact(sample)
     }
 
+    @Test fun qualifiedFreshStepFormatFamilyMatchesAllFortyFiveNativePlansThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val input = context.assets.open("android-frozen-foreground-step-format-family-host-frames-v1.json").use { stream ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            while (true) {
+                val count = stream.read(buffer)
+                if (count < 0) break
+                check(output.size() + count <= 838178)
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
+        }
+        assertEquals(838178, input.size)
+        assertEquals("0c050af6d221df66209b1f4a836e69f394789cdc0c234e5e27d07345c1030171", sha256(input))
+        val corpus = Json.parseToJsonElement(input.decodeToString(throwOnInvalidSequence = true)).jsonObject
+        assertEquals("healthmd.synthetic_foreground_step_format_family_host_frames", corpus.text("schema"))
+        assertEquals("e8e66ff5b169841183f5d78b11f9b90fa2d52c767250e79012dd96b897006d44", corpus.text("owner_receipt_sha256"))
+        val provenance = corpus.getValue("source_provenance").jsonObject
+        assertEquals("67e94066c677885bff03cc634b0591b3a20f40bd", provenance.text("actual_source_base"))
+        assertEquals("d2d04194e48f9ea311a998b19a35faf5fd31460a", provenance.text("integrated_checkpoint"))
+        assertEquals("64752f3a77d05e8d80784627a3a28e02a7d9c41fa8072f0a5ebb15d29646995e", provenance.text("integration_receipt_sha256"))
+        assertEquals(45, corpus.getValue("case_count").jsonPrimitive.int)
+        assertEquals(96, corpus.getValue("artifact_count").jsonPrimitive.int)
+        assertEquals(957, corpus.getValue("exchange_count").jsonPrimitive.int)
+        assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
+        val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(45, cases.size)
+        val core = HealthMdCoreService()
+        val nativeBuilder = ProductionDailyAggregateNativePlanBuilder(
+            MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter())
+        val rustBuilder = HealthMdRustDailyAggregatePlanner(coreService = core,
+            zoneIdProvider = { error("Frozen request supplies its native clock") })
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        var totalHosts = 0
+        var totalFrames = 0
+        var totalArtifacts = 0
+        val seen = mutableSetOf<String>()
+        for (row in cases) {
+            assertTrue(seen.add(row.text("id")))
+            val data = Json.decodeFromString(HealthData.serializer(), row.text("capture_utf8"))
+            val mask = row.getValue("mask").jsonPrimitive.int
+            assertTrue(mask in 1..15)
+            val initial = Json.decodeFromString(ExportSettings.serializer(), row.text("initial_settings_utf8"))
+            assertNull(initial.executionSleepCaptureContext)
+            assertFalse(initial.executionSleepCaptureAuthorityIsFrozen)
+            val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+            val settings = initial.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+            val expected = Json.parseToJsonElement(row.text("native_plan_utf8")).jsonObject
+            assertEquals(expected, Json.parseToJsonElement(row.text("standalone_rust_plan_utf8")))
+            val ids = DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
+            val request = FrozenDailyAggregateExportRequest.capture(data, settings,
+                AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, ids)
+            assertTrue(request.usesDefaultFlatStepFormats)
+            val formats = listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
+                .filterIndexed { index, _ -> mask and (1 shl index) != 0 }
+            assertEquals(formats, request.formats)
+            assertEquals(formats.first(), initial.exportFormat)
+            assertEquals(formats, initial.exportFormats.toList())
+            assertNull(request.captureContext?.exportProfileID)
+            val native = nativeBuilder.plan(request)
+            val rust = rustBuilder.plan(request).plan
+            assertPlan(expected, native, artifactCount = formats.size)
+            assertPlan(expected, rust, artifactCount = formats.size)
+            assertTrue(ExportArtifactPlanComparator().compare(native, rust).matches)
+            val rawFrames = row.getValue("accepted_candidate_frames").jsonArray.map { it.jsonObject }
+            val frames = appendOwnedHandleTemplates(rawFrames)
+            val semantic = row.text("semantic_result_utf8").encodeToByteArray()
+            val semanticFrame = rawFrames.single {
+                Json.parseToJsonElement(it.text("control_utf8")).jsonObject.text("op") == "readSemanticResult"
+            }
+            val read = Json.parseToJsonElement(semanticFrame.text("response_utf8")).jsonObject.getValue("result").jsonObject
+            assertArrayEquals(semantic, Base64.getDecoder().decode(read.text("chunkBase64")))
+            var candidates = 0
+            var registryReads = 0
+            var selected: ExportArtifactPlan? = null
+            val transports = mutableListOf<SubsetFrameWitness>()
+            val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            val observer = checkNotNull(QualifiedForegroundTypeScriptShadow.observer(
+                enabled = true,
+                candidate = {
+                    candidates++
+                    val planner = NativeTypeScriptDailyShadowPlanner(
+                        registryProvider = {
+                            registryReads++
+                            core.getMetricRegistry(it.profile.coreProfile, it.profile.contractVersions.registry)
+                        },
+                        hostFactory = { SubsetFrameWitness(factory.create(), frames, expectedUploads = 4).also(transports::add) },
+                    )
+                    DailyAggregateTypeScriptCandidatePlanner { supplied ->
+                        assertTrue(supplied.usesDefaultFlatStepFormats)
+                        assertEquals(data, supplied.data)
+                        assertEquals(clock.copy(exportProfileID = supplied.profile.publicProfileId), supplied.captureContext)
+                        planner.plan(supplied).also { selected = it }
+                    }
+                },
+                evidence = TypeScriptDailyShadowEvidenceSink(evidence::add),
+            ))
+            // The new Bases-only mask requires the actual fresh singleton mark. Older previously
+            // qualified overlapping Markdown/JSON/all-four paths deliberately keep their own gates.
+            if (mask == 2) {
+                QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) { observer.observe(request, native) }
+                assertEquals(0, candidates); assertEquals(0, registryReads)
+                assertTrue(transports.isEmpty()); assertTrue(evidence.isEmpty()); assertNull(selected)
+            }
+            observer.observe(request, native)
+            assertEquals(0, candidates); assertEquals(0, registryReads)
+            assertTrue(transports.isEmpty()); assertTrue(evidence.isEmpty())
+            QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
+                observer.observe(request, native)
+            }
+            assertEquals(1, candidates); assertEquals(1, registryReads)
+            assertPlan(expected, checkNotNull(selected), artifactCount = formats.size)
+            assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+            transports.single().assertComplete()
+            assertEquals(clock, request.captureContext)
+            assertTrue(request.usesDefaultFlatStepFormats)
+            assertPlan(expected, native, artifactCount = formats.size)
+            totalHosts += transports.size
+            totalFrames += frames.size
+            totalArtifacts += native.items.size
+        }
+        assertEquals(45, totalHosts)
+        assertEquals(957, totalFrames)
+        assertEquals(96, totalArtifacts)
+    }
+
     @Test fun qualifiedFreshForegroundAppendOwnerComparesOnlyPayloadThroughPackagedHermes() = runBlocking {
         val context = isolatedContext()
         val owner = readCorpus(context, "android-frozen-foreground-append-host-frames-v1.json", 22622, "06908696f652910733ef830db500369d16ba7df2eae544f9a58a6be3a129e101")
