@@ -3256,3 +3256,359 @@ async fn legacy_v1_cancel_stays_pending_until_exact_peer_acknowledgement() {
     }
     assert_eq!(fs::read(identity_path).unwrap(), identity);
 }
+
+// This generated-capable peer is confined to the existing cfg(test) fake-peer module.
+async fn android_generated_confirmation_peer(
+    stream: TcpStream,
+    owner_id: SwiftUuid,
+    trust: &FakeMobileTrust,
+    request: &v2::ExportRequest,
+) -> SecureChannel {
+    let (mut channel, reconnect) =
+        authenticate_fake_mobile(stream, 2, &trust.display_name, None, Some(trust)).await;
+    assert_eq!(channel.peer_installation_id, owner_id.0);
+    channel
+        .send(&DirectMessage::Hello(Unlabeled::from(mobile_capabilities(
+            &reconnect,
+            PeerPlatform::Android,
+            vec![2],
+            None,
+        ))))
+        .await
+        .unwrap();
+    assert_eq!(
+        receive_cli_hello(&mut channel).await.installation_id,
+        owner_id
+    );
+    let mut source = android_source_hello(&reconnect);
+    source.products.push(v2::ProductCapability {
+        product_id: v2::ProductId::GeneratedFilesV1,
+        artifact_schema: v2::ArtifactSchema {
+            id: "healthmd.generated-files".into(),
+            major: 1,
+        },
+        formats: vec![v2::ArtifactFormat::Markdown],
+        providers: vec![],
+        settings_policies: vec![v2::SettingsPolicy::SavedDeviceSettings],
+        supports_resume: true,
+    });
+    channel
+        .send_v2(&v2::Envelope::new(v2::Message::SourceHello(source)))
+        .await
+        .unwrap();
+    let v2::Message::ExportRequest(received) = channel.receive_v2().await.unwrap().message else {
+        panic!("expected the original generated-file export request");
+    };
+    assert_eq!(&received, request);
+    assert_eq!(
+        v2::request_fingerprint(&received).unwrap(),
+        v2::request_fingerprint(request).unwrap()
+    );
+    channel
+}
+
+/// Public client recovery after ACK delivery but before source completion confirmation.
+#[tokio::test]
+#[allow(clippy::too_many_lines)]
+async fn android_generated_resume_reconciles_retained_final_acknowledgement() {
+    use healthmd_protocol::transfer::sha256_hex;
+
+    let temporary = TempDir::new().unwrap();
+    let credentials = MemoryCredentials::default();
+    let client = test_client_with_credentials(&temporary, credentials);
+    let now = Utc::now().with_nanosecond(0).unwrap();
+    let trust = FakeMobileTrust {
+        installation_id: SwiftUuid(Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789ac201)),
+        display_name: "Synthetic Android generated source".into(),
+        reconnect_secret: vec![0xa7; 32],
+    };
+    let mut trusted = TrustState::empty(client.identity.installation_id);
+    trusted
+        .save_client(TrustedClient {
+            installation_id: trust.installation_id,
+            display_name: trust.display_name.clone(),
+            platform: Some(PeerPlatform::Android),
+            reconnect_secret: trust.reconnect_secret.clone(),
+            paired_at: now,
+            last_connected_at: now,
+            wake: None,
+        })
+        .unwrap();
+    client.trust_store.save(&trusted).await.unwrap();
+    let owner_id = client.identity.installation_id;
+    let identity_bytes = fs::read(client.layout.identity_path()).unwrap();
+    let destination_path = temporary.path().join("destination");
+    fs::create_dir(&destination_path).unwrap();
+    let destination = GeneratedDestination::open(&destination_path).unwrap();
+    let destination_path = destination.root().to_path_buf();
+    let target = destination_path.join("daily.md");
+    // Original non-scoped receiver fixture: five source bytes, nine committed bytes.
+    fs::write(&target, b"old").unwrap();
+    let destination_sibling = destination_path.join("untouched.txt");
+    fs::write(&destination_sibling, b"unrelated synthetic destination").unwrap();
+    let job_id = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789ac202);
+    let request = v2::ExportRequest {
+        job_id,
+        created_at: now,
+        expires_at: now + chrono::Duration::days(7),
+        source_installation_id: trust.installation_id.0,
+        date_selection: v2::DateSelection::Exact {
+            start_date: "2026-07-23".into(),
+            end_date: "2026-07-23".into(),
+        },
+        product: v2::ExportProduct::GeneratedFilesV1 {
+            settings_policy: v2::SettingsPolicy::SavedDeviceSettings,
+            profile_reference: None,
+        },
+        destination: Some(v2::DestinationBinding {
+            binding_sha256: destination.binding_sha256().unwrap(),
+            display_name: "Synthetic vault".into(),
+        }),
+    };
+    let fingerprint = v2::request_fingerprint(&request).unwrap();
+    let binding = v2::PeerBinding {
+        source_installation_id: trust.installation_id.0,
+        destination_installation_id: owner_id.0,
+    };
+    let accepted = v2::ExportAccepted {
+        job_id,
+        accepted_at: now,
+        peer_binding: binding.clone(),
+        product_id: v2::ProductId::GeneratedFilesV1,
+        resolved_range: v2::ResolvedRange {
+            start_date: "2026-07-23".into(),
+            end_date: "2026-07-23".into(),
+            time_zone_id: "UTC".into(),
+        },
+        provider_id: None,
+        settings_snapshot_sha256: Some("2".repeat(64)),
+        request_fingerprint: fingerprint.clone(),
+    };
+    let session = v2::TransferSession {
+        session_id: Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789ac203),
+        job_id,
+        request_fingerprint: fingerprint.clone(),
+        peer_binding: binding,
+        partition_target_bytes: 32 * 1024 * 1024,
+        created_at: now,
+    };
+    let payload = b"fresh";
+    let digest = sha256_hex(payload);
+    let manifest = v2::ArtifactManifest {
+        job_id,
+        artifact_id: Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789ac204),
+        kind: v2::ArtifactKind::GeneratedFile,
+        schema: v2::ArtifactSchema {
+            id: "healthmd.generated-files".into(),
+            major: 1,
+        },
+        media_type: "text/markdown; charset=utf-8".into(),
+        byte_count: 5,
+        sha256: digest.clone(),
+        logical_checksum_sha256: None,
+        relative_path: Some("daily.md".into()),
+        write_mode: Some(v2::FileWriteMode::Append),
+        scoped_note_policy: None,
+        snapshot_status: None,
+        provider_id: None,
+    };
+    let partition = v2::TransferPartition {
+        index: 0,
+        transfer_id: Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789ac205),
+        artifact_id: manifest.artifact_id,
+        artifact_offset: 0,
+        byte_count: 5,
+        chunk_count: 1,
+        sha256: digest.clone(),
+        previous_sha256: None,
+    };
+    let finalize = v2::TransferFinalize {
+        session_id: session.session_id,
+        job_id,
+        request_fingerprint: fingerprint,
+        total_partitions: 1,
+        total_bytes: 5,
+        final_partition_sha256: Some(digest),
+    };
+    let spool = client
+        .layout
+        .v2_artifact_spools_dir()
+        .join(job_id.to_string());
+    let spool_sibling = client
+        .layout
+        .v2_artifact_spools_dir()
+        .join("unrelated-synthetic");
+    fs::create_dir_all(&spool_sibling).unwrap();
+    fs::write(spool_sibling.join("sentinel"), b"preserve unrelated spool").unwrap();
+    assert!(matches!(
+        client.v2_job_record(job_id),
+        Err(ClientError::JobNotFound)
+    ));
+
+    let (listener, stream, initial_port) = bind_synthetic_android_listener().await;
+    let export = SYNTHETIC_RESUME_LISTENER.scope(
+        std::cell::RefCell::new(Some(listener)),
+        client.export_android(
+            request.clone(),
+            Some(destination_path.clone()),
+            Some(trust.installation_id.0),
+            initial_port,
+            Duration::from_secs(5),
+        ),
+    );
+    let disconnect = async {
+        let mut channel =
+            android_generated_confirmation_peer(stream, owner_id, &trust, &request).await;
+        // These existing helpers send only typed session/manifest/partition messages;
+        // no raw snapshot metadata is introduced into the generated-file transfer.
+        open_android_raw_session(&mut channel, &accepted, &session, &manifest).await;
+        offer_android_raw_partition(
+            &mut channel,
+            &session,
+            &partition,
+            v2::TransferDispositionKind::Needed,
+        )
+        .await;
+        send_android_raw_partition_chunk(&mut channel, &session, &partition, payload).await;
+        channel
+            .send_v2(&v2::Envelope::new(v2::Message::TransferFinalize(
+                finalize.clone(),
+            )))
+            .await
+            .unwrap();
+        let v2::Message::TransferFinalAcknowledgement(ack) =
+            channel.receive_v2().await.unwrap().message
+        else {
+            panic!("expected actual generated-file final acknowledgement");
+        };
+        assert!(ack.accepted);
+        assert_eq!(ack.job_id, job_id);
+        assert_eq!(ack.session_id, session.session_id);
+        assert_eq!(ack.total_partitions, 1);
+        assert_eq!(ack.total_bytes, 5);
+        assert_eq!(ack.final_partition_sha256, finalize.final_partition_sha256);
+        assert_eq!(
+            client.v2_job_record(job_id).unwrap().state,
+            JobState::AwaitingPeerAcknowledgement
+        );
+        assert_eq!(fs::read(&target).unwrap(), b"old\nfresh");
+        // ACK reception is the barrier. Do not send CompletionConfirmed.
+        drop(channel);
+        ack
+    };
+    let (result, ack) = tokio::time::timeout(Duration::from_secs(10), async {
+        tokio::join!(export, disconnect)
+    })
+    .await
+    .expect("bounded initial generated-file public transfer");
+    assert!(matches!(result, Err(ClientError::ExportPaused(id)) if id == job_id));
+    let awaiting = client.v2_job_record(job_id).unwrap();
+    assert_eq!(awaiting.state, JobState::AwaitingPeerAcknowledgement);
+    assert_eq!(awaiting.request, request);
+    assert_eq!(
+        awaiting.destination_root.as_deref(),
+        destination_path.to_str()
+    );
+    assert_eq!(awaiting.peer_binding.as_ref(), Some(&session.peer_binding));
+    assert_eq!(awaiting.session_id, Some(session.session_id));
+    assert_eq!(awaiting.committed_partitions, 1);
+    assert_eq!(awaiting.committed_bytes, 5);
+    assert!(awaiting.failure.is_none());
+    let descriptor = awaiting.response_artifact.as_ref().unwrap();
+    assert_eq!(descriptor.product_id, v2::ProductId::GeneratedFilesV1);
+    assert_eq!(descriptor.status, "success");
+    let receipt_path = client
+        .layout
+        .v2_response_spools_dir()
+        .join(job_id.to_string())
+        .join("file-receipt.json");
+    assert_eq!(descriptor.path, receipt_path.to_str().unwrap());
+    let receipt_bytes = fs::read(&receipt_path).unwrap();
+    assert_eq!(
+        descriptor.byte_count,
+        u64::try_from(receipt_bytes.len()).unwrap()
+    );
+    assert_eq!(descriptor.sha256, sha256_hex(&receipt_bytes));
+    assert_eq!(ack.response_byte_count, Some(descriptor.byte_count));
+    assert_eq!(ack.response_sha256.as_ref(), Some(&descriptor.sha256));
+    let receipt: serde_json::Value = serde_json::from_slice(&receipt_bytes).unwrap();
+    assert_eq!(
+        receipt,
+        json!({
+            "schema": "healthmd.android_direct_file_receipt", "schema_version": 1,
+            "platform": "android", "job_id": job_id, "status": "success",
+            "destination_path": destination_path, "files_written": 1,
+            "relative_paths": ["daily.md"],
+            "message": "Android export files were committed to the explicit destination."
+        })
+    );
+    let receipt_metadata = fs::symlink_metadata(&receipt_path).unwrap();
+    let target_metadata = fs::symlink_metadata(&target).unwrap();
+    assert!(spool.join("partition-00000000.bin").is_file());
+    assert!(spool.join("receiver-journal.json").is_file());
+    assert!(
+        spool
+            .join(format!("commit-{}.stage", manifest.artifact_id))
+            .is_file()
+    );
+
+    let (listener, stream, resume_port) = bind_synthetic_android_listener().await;
+    let resume = SYNTHETIC_RESUME_LISTENER.scope(
+        std::cell::RefCell::new(Some(listener)),
+        client.resume_android(
+            job_id,
+            Some(trust.installation_id.0),
+            resume_port,
+            Duration::from_secs(5),
+        ),
+    );
+    let confirm = async {
+        let mut channel =
+            android_generated_confirmation_peer(stream, owner_id, &trust, &request).await;
+        // Send no acceptance, session, manifest, partition or finalize on this connection.
+        channel
+            .send_v2(&v2::Envelope::new(v2::Message::CompletionConfirmed(
+                v2::JobPayload { job_id },
+            )))
+            .await
+            .unwrap();
+        assert!(matches!(
+            channel.receive_v2_payload().await,
+            Err(ClientError::Connection(_))
+        ));
+    };
+    let (result, ()) = tokio::time::timeout(Duration::from_secs(10), async {
+        tokio::join!(resume, confirm)
+    })
+    .await
+    .expect("bounded public generated-file confirmation-only resume");
+    let result = result.unwrap();
+    assert_eq!(result.port, resume_port);
+    assert_eq!(result.receipt.path, receipt_path);
+    assert_eq!(result.receipt.byte_count, descriptor.byte_count);
+    assert_eq!(result.receipt.sha256, descriptor.sha256);
+    assert_eq!(result.receipt.product_id, descriptor.product_id);
+    assert_eq!(result.receipt.status, descriptor.status);
+    assert_unchanged_android_resume_artifact(&receipt_path, &receipt_bytes, &receipt_metadata);
+    assert_unchanged_android_resume_artifact(&target, b"old\nfresh", &target_metadata);
+    assert_eq!(
+        fs::read(&destination_sibling).unwrap(),
+        b"unrelated synthetic destination"
+    );
+    assert_eq!(
+        fs::read(spool_sibling.join("sentinel")).unwrap(),
+        b"preserve unrelated spool"
+    );
+    assert!(!spool.try_exists().unwrap());
+    assert_eq!(
+        fs::read(client.layout.identity_path()).unwrap(),
+        identity_bytes
+    );
+    let completed = client.v2_job_record(job_id).unwrap();
+    let mut expected = awaiting.clone();
+    assert!(completed.updated_at >= awaiting.updated_at);
+    expected.state = JobState::Completed;
+    expected.updated_at = completed.updated_at;
+    expected.message = Some("Android confirmed direct export completion.".into());
+    assert_eq!(completed, expected);
+}
