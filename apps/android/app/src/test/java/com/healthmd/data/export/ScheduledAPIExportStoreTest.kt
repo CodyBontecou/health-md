@@ -3,12 +3,18 @@ package com.healthmd.data.export
 import android.content.Context
 import com.google.common.truth.Truth.assertThat
 import com.healthmd.domain.exportengine.ExportEngineMode
+import com.healthmd.domain.exportengine.sha256Hex
 import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.FailedDateDetail
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.attribute.BasicFileAttributes
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import java.time.LocalDate
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -88,6 +94,84 @@ class ScheduledAPIExportStoreTest {
             root.deleteRecursively()
         }
     }
+
+    @Test
+    fun concreteDispositionPreservesExistingFrontierBytesAndRejectsConflictsOrCorruption() = runTest {
+        val root = Files.createTempDirectory("scheduled-api-create-disposition").toFile()
+        try {
+            val context = mockk<Context> { every { noBackupFilesDir } returns root }
+            val store = FileAPIExportOperationStore(context)
+            val input = operation()
+            assertThat(store.createWithDisposition(input)).isEqualTo(APIExportCreationDisposition.CREATED)
+            assertThat(store.load(input.operationId)!!.acknowledgedBatchCount).isEqualTo(0)
+            store.acknowledge(input.operationId, expectedFrontier = 0)
+            val before = fileState(root)
+            // Original input still has frontier0. Idempotent create cannot reset the stored1.
+            assertThat(store.createWithDisposition(input)).isEqualTo(APIExportCreationDisposition.ALREADY_PRESENT)
+            assertThat(store.load(input.operationId)!!.acknowledgedBatchCount).isEqualTo(1)
+            assertThat(fileState(root)).isEqualTo(before)
+            // Sequential recreation uses the installed journal, never a new-create promise.
+            val reopened = FileAPIExportOperationStore(context)
+            assertThat(reopened.createWithDisposition(input)).isEqualTo(APIExportCreationDisposition.ALREADY_PRESENT)
+            assertThat(reopened.load(input.operationId)!!.acknowledgedBatchCount).isEqualTo(1)
+            assertThat(fileState(root)).isEqualTo(before)
+            var conflict: Throwable? = null
+            try { store.createWithDisposition(operation(bytes = "changed".encodeToByteArray())) }
+            catch (error: Throwable) { conflict = error }
+            assertThat(conflict).isInstanceOf(IllegalArgumentException::class.java)
+            assertThat(fileState(root)).isEqualTo(before)
+
+            root.walkTopDown().first { it.isFile && it.name.startsWith("body-") }
+                .writeBytes("tampered".encodeToByteArray())
+            val corrupt = fileState(root)
+            var failure: Throwable? = null
+            try { store.createWithDisposition(input) }
+            catch (error: Throwable) { failure = error }
+            assertThat(failure).isInstanceOf(IllegalArgumentException::class.java)
+            assertThat(fileState(root)).isEqualTo(corrupt)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun concurrentCreatesOnSameConcreteOwnerReportOnlyOneCreation() = runTest {
+        val root = Files.createTempDirectory("scheduled-api-create-concurrent").toFile()
+        try {
+            val context = mockk<Context> { every { noBackupFilesDir } returns root }
+            val store = FileAPIExportOperationStore(context)
+            val input = operation()
+            val start = CompletableDeferred<Unit>()
+            val requests = List(2) {
+                async(Dispatchers.Default) { start.await(); store.createWithDisposition(input) }
+            }
+            start.complete(Unit)
+            assertThat(requests.awaitAll()).containsExactly(
+                APIExportCreationDisposition.CREATED, APIExportCreationDisposition.ALREADY_PRESENT,
+            )
+            val loaded = store.load(input.operationId)!!
+            assertThat(loaded.acknowledgedBatchCount).isEqualTo(0)
+            assertThat(loaded.immutableContentEquals(input)).isTrue()
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    private data class StoredFileState(
+        val bytes: Long,
+        val sha256: String,
+        val modified: java.nio.file.attribute.FileTime,
+        val key: Any?,
+    )
+
+    // Access time is intentionally excluded; idempotent create validates existing bytes by reading.
+    private fun fileState(root: File): Map<String, StoredFileState> = root.walkTopDown()
+        .filter { it.isFile }.associate { file ->
+            val attributes = Files.readAttributes(file.toPath(), BasicFileAttributes::class.java)
+            file.relativeTo(root).invariantSeparatorsPath to StoredFileState(
+                attributes.size(), sha256Hex(file.readBytes()), attributes.lastModifiedTime(), attributes.fileKey(),
+            )
+        }
 
     private fun operation(bytes: ByteArray = "Café 🫀".encodeToByteArray()) =
         DurableAPIExportOperation(

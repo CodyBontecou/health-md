@@ -88,6 +88,12 @@ internal interface APIExportOperationStore {
     suspend fun delete(operationId: String)
 }
 
+/** Result from the concrete store's existing lock-held create path.
+ * CREATED follows body/metadata sync, installation and the existing best-effort parent sync.
+ * It does not attest power-loss durability or exclusion across store instances/processes.
+ */
+internal enum class APIExportCreationDisposition { CREATED, ALREADY_PRESENT }
+
 /**
  * App-private, no-backup journal. Bodies are written and fsynced before metadata becomes visible;
  * frontier replacement is atomic. Unknown/corrupt state fails closed and is never logged.
@@ -108,36 +114,46 @@ internal class FileAPIExportOperationStore @Inject constructor(
     override suspend fun load(operationId: String): DurableAPIExportOperation? =
         withContext(ioDispatcher) { synchronized(lock) { loadLocked(operationId) } }
 
-    override suspend fun create(operation: DurableAPIExportOperation) = withContext(ioDispatcher) {
-        synchronized(lock) {
-            val existing = loadLocked(operation.operationId)
-            if (existing != null) {
-                require(existing.immutableContentEquals(operation)) {
-                    "Durable API export operation conflicts with existing state."
+    override suspend fun create(operation: DurableAPIExportOperation) {
+        createWithDisposition(operation)
+    }
+
+    /**
+     * Optional native capability; generic stores retain the Unit interface and cannot claim it.
+     * The app's injected singleton serializes this decision with its own create/acknowledge calls.
+     */
+    internal suspend fun createWithDisposition(operation: DurableAPIExportOperation): APIExportCreationDisposition =
+        withContext(ioDispatcher) {
+            synchronized(lock) {
+                val existing = loadLocked(operation.operationId)
+                if (existing != null) {
+                    require(existing.immutableContentEquals(operation)) {
+                        "Durable API export operation conflicts with existing state."
+                    }
+                    return@synchronized APIExportCreationDisposition.ALREADY_PRESENT
                 }
-                return@synchronized
-            }
-            check(root.mkdirs() || root.isDirectory)
-            val target = operationDirectory(operation.operationId)
-            val temporary = File(root, ".${target.name}.${System.nanoTime()}.tmp")
-            check(temporary.mkdirs())
-            try {
-                operation.batches.forEach { batch ->
-                    durableWrite(File(temporary, bodyName(batch.index)), batch.bytes)
+                check(root.mkdirs() || root.isDirectory)
+                val target = operationDirectory(operation.operationId)
+                val temporary = File(root, ".${target.name}.${System.nanoTime()}.tmp")
+                check(temporary.mkdirs())
+                try {
+                    operation.batches.forEach { batch ->
+                        durableWrite(File(temporary, bodyName(batch.index)), batch.bytes)
+                    }
+                    durableWrite(
+                        File(temporary, METADATA_FILE),
+                        json.encodeToString(operation.toMetadata()).encodeToByteArray(),
+                    )
+                    check(!target.exists())
+                    moveAtomically(temporary, target)
+                    syncDirectory(root)
+                    APIExportCreationDisposition.CREATED
+                } catch (error: Throwable) {
+                    temporary.deleteRecursively()
+                    throw error
                 }
-                durableWrite(
-                    File(temporary, METADATA_FILE),
-                    json.encodeToString(operation.toMetadata()).encodeToByteArray(),
-                )
-                check(!target.exists())
-                moveAtomically(temporary, target)
-                syncDirectory(root)
-            } catch (error: Throwable) {
-                temporary.deleteRecursively()
-                throw error
             }
         }
-    }
 
     override suspend fun acknowledge(operationId: String, expectedFrontier: Int) =
         withContext(ioDispatcher) {

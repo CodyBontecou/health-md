@@ -3,11 +3,14 @@ package com.healthmd.domain.exportengine
 import android.content.Context
 import com.healthmd.BuildConfig
 import com.healthmd.core.HealthMdCoreService
+import com.healthmd.core.CoreMetricRegistrySnapshot
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.DataTypeSelection
+import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.HEALTHMD_CORE_REGISTRY_SHA256
 import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.ExportFailureReason
-import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FailedDateDetail
 import com.healthmd.domain.model.FormatCustomization
@@ -16,6 +19,11 @@ import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.rawexport.ExportMode
 import java.time.LocalDate
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 /** Build- and request-qualified evidence for a fresh manual API upload. */
 internal object QualifiedForegroundApiTypeScriptShadow {
@@ -133,5 +141,125 @@ internal object QualifiedForegroundApiTypeScriptShadow {
             maxDaysPerBatch = request.maxDaysPerBatch,
             maxEncodedBytes = request.maxEncodedBytes,
         )
+    }
+}
+
+/** Additional evidence only after one native scheduled API journal was actually created. */
+internal object QualifiedScheduledApiTypeScriptShadow {
+    private val activityOnly = DataTypeSelection().deselectAll().copy(activity = true)
+
+    private fun isQualifiedBuild(): Boolean = QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild()
+
+    fun freshWorker(
+        operationId: String,
+        dates: List<LocalDate>,
+        settings: ExportSettings,
+        snapshotJson: String,
+        isFirstAttempt: Boolean,
+    ): FreshWorker? {
+        val pin = settings.executionEnginePin
+        if (!isQualifiedBuild() || !isFirstAttempt || !operationId.startsWith("profile-api-") ||
+            dates.size != 8 || dates.zipWithNext().any { (a, b) -> b.toEpochDay() - a.toEpochDay() != 1L } ||
+            pin == null || !admitsPin(pin) || !admitsSettings(settings)) return null
+        val accepted = AndroidExportSettingsSnapshotCodec.decodeScheduledOrNull(snapshotJson) ?: return null
+        if (accepted.enginePin != pin || accepted.ianaTimeZone != "UTC") return null
+        return FreshWorker(operationId, dates.toList(), pin, snapshotJson)
+    }
+
+    fun admitsNativeRequest(
+        owner: FreshWorker,
+        request: FrozenAPIExportRequest,
+        operationId: String,
+        snapshotJson: String?,
+    ): Boolean {
+        return owner.operationId == operationId && owner.snapshotJson == snapshotJson &&
+            request.suppliedPin == owner.pin && request.requestedDates == owner.dates &&
+            request.mode == ExportEngineMode.shadow && request.profile == AndroidExportProfile.android_frozen_v4 &&
+            request.envelopeVersion == 1 && request.calendarTimeZone == "UTC" &&
+            request.maxDaysPerBatch == FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_DAYS &&
+            request.maxEncodedBytes == FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_BYTES &&
+            admitsSettings(request.settings) && request.failedDateDetails.isEmpty() &&
+            request.records.map { it.date } == owner.dates && request.records.all { record ->
+                val steps = record.activity.steps
+                steps != null && steps > 0 && record == HealthData(record.date, activity = ActivityData(steps = steps))
+            }
+    }
+
+    // Only the runner calls this AFTER concrete CREATED returned, outside the native store lock.
+    suspend fun withCreatedJournal(
+        owner: FreshWorker,
+        operationId: String,
+        snapshotJson: String?,
+        pinJson: String?,
+        observe: suspend () -> Unit,
+    ) {
+        if (owner.operationId != operationId || owner.snapshotJson != snapshotJson ||
+            pinJson != ExportEnginePinCodec.encodeCanonical(owner.pin)) return
+        withContext(CreatedJournal(owner)) { observe() }
+    }
+
+    fun productionObserver(context: Context): APITypeScriptShadowObserver? = observer(
+        enabled = isQualifiedBuild(),
+        candidate = { _, registry -> NativeTypeScriptApiShadowPlanner(
+            registryProvider = { registry }, hostFactory = nativeTypeScriptDailyShadowHostFactory(context),
+        ) },
+    )
+
+    fun observer(
+        enabled: Boolean,
+        candidate: suspend (ExportEnginePin, CoreMetricRegistrySnapshot) -> APITypeScriptCandidatePlanner?,
+        evidence: TypeScriptApiShadowEvidenceSink = TypeScriptApiShadowEvidenceSink { },
+    ): APITypeScriptShadowObserver? {
+        if (!enabled) return null
+        return APITypeScriptShadowObserver { original, incumbent ->
+            val created = currentCoroutineContext()[CreatedJournal] ?: return@APITypeScriptShadowObserver
+            val owner = created.owner
+            if (!admitsNativeRequest(owner, original, owner.operationId, owner.snapshotJson)) return@APITypeScriptShadowObserver
+            currentCoroutineContext().ensureActive()
+            val core = HealthMdCoreService()
+            val ready = core.checkReadiness()
+            if (!ready.isReady || ready.buildInfo.coreSourceRevision != owner.pin.coreSourceRevision) return@APITypeScriptShadowObserver
+            val registry = core.getMetricRegistry(owner.pin.profile.coreProfile, owner.pin.registryVersion)
+            if (ExportEnginePin.create(ExportEngineMode.shadow, owner.pin.profile, "UTC", ready, registry) != owner.pin) return@APITypeScriptShadowObserver
+            currentCoroutineContext().ensureActive()
+            val copy = FrozenAPIExportRequest.capture(original.requestedDates, original.records, original.failedDateDetails,
+                original.settings.copy(executionEnginePin = null, executionEngineAuthorityIsFrozen = false,
+                    executionSleepCaptureContext = checkNotNull(original.captureContext).copy(exportProfileID = original.profile.publicProfileId)),
+                original.mode, original.ids, original.calendarTimeZone, original.exportedAt,
+                original.maxDaysPerBatch, original.maxEncodedBytes)
+            if (!admitsTypeScriptApiEightDayDefaultSplit(copy)) return@APITypeScriptShadowObserver
+            val planner = candidate(owner.pin, registry) ?: return@APITypeScriptShadowObserver
+            ComparingTypeScriptApiShadowObserver(planner, evidence).observe(copy, incumbent)
+        }
+    }
+
+    private fun admitsPin(pin: ExportEnginePin): Boolean = pin.engine == ExportEngineMode.shadow &&
+        pin.profile == AndroidExportProfile.android_frozen_v4 && pin.ianaTimeZone == "UTC" &&
+        pin.registrySha256 == HEALTHMD_CORE_REGISTRY_SHA256 &&
+        pin.registryVersion == pin.profile.contractVersions.registry &&
+        pin.semanticProfileRevision == ExportEnginePin.EXPECTED_SEMANTIC_PROFILE_REVISION &&
+        pin.coreApiVersion == HealthMdCoreService.EXPECTED_CORE_API_VERSION &&
+        pin.renderProfileRevision == HealthMdCoreService.EXPECTED_RENDER_PROFILE_REVISION && ExportEnginePinCodec.isStructurallyValid(pin)
+
+    private fun admitsSettings(settings: ExportSettings): Boolean =
+        settings.executionEngineAuthorityIsFrozen && settings.executionSleepCaptureAuthorityIsFrozen &&
+            settings.executionSleepCaptureContext?.zoneId?.id == "UTC" &&
+            settings.executionSleepCaptureContext?.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
+            settings.executionSleepCaptureContext?.exportProfileID == null &&
+            settings.executionProviderCaptureAuthority == null && !settings.executionProviderCaptureAuthorityIsFrozen &&
+            settings.exportMode == ExportMode.COMPATIBILITY && settings.exportTarget == ExportTarget.API_ENDPOINT &&
+            settings.dataTypes == activityOnly && settings.selectedExportFormats == setOf(ExportFormat.MARKDOWN) &&
+            settings.includeMetadata && settings.groupByCategory && !settings.includeGranularData &&
+            settings.exportDetailSelection() == ExportDetailSelection() && settings.metricSelection == MetricSelectionState() &&
+            settings.formatCustomization.forFrozenApiV4() == FormatCustomization()
+
+    class FreshWorker(
+        val operationId: String,
+        val dates: List<LocalDate>,
+        val pin: ExportEnginePin,
+        val snapshotJson: String,
+    )
+    private class CreatedJournal(val owner: FreshWorker) : AbstractCoroutineContextElement(Key) {
+        companion object Key : CoroutineContext.Key<CreatedJournal>
     }
 }

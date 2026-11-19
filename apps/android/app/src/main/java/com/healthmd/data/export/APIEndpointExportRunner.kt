@@ -24,6 +24,7 @@ import com.healthmd.domain.exportengine.HealthMdRustAPIExportPlanner
 import com.healthmd.domain.exportengine.ProductionAPIExportNativePlanBuilder
 import com.healthmd.domain.exportengine.ProfileScopedAPIExportEnginePolicyResolver
 import com.healthmd.domain.exportengine.QualifiedForegroundApiTypeScriptShadow
+import com.healthmd.domain.exportengine.QualifiedScheduledApiTypeScriptShadow
 import com.healthmd.domain.exportengine.ShadowComparisonDiagnostic
 import com.healthmd.domain.exportengine.ShadowExportDiagnostic
 import com.healthmd.domain.exportengine.ShadowExportDiagnosticSink
@@ -167,6 +168,7 @@ class APIEndpointExportRunner private constructor(
     private val operationStore: APIExportOperationStore?,
     private val typeScriptShadowObserver: APITypeScriptShadowObserver? = null,
     private val foregroundTypeScriptShadowObserver: APITypeScriptShadowObserver? = null,
+    private val scheduledTypeScriptShadowObserver: APITypeScriptShadowObserver? = null,
 ) {
     /** Source-compatible constructor for focused tests and non-Dagger callers. */
     constructor(
@@ -227,6 +229,7 @@ class APIEndpointExportRunner private constructor(
         nonLegacyUploadAttempts = DEFAULT_NON_LEGACY_UPLOAD_ATTEMPTS,
         operationStore = operationStore,
         foregroundTypeScriptShadowObserver = QualifiedForegroundApiTypeScriptShadow.productionObserver(context),
+        scheduledTypeScriptShadowObserver = QualifiedScheduledApiTypeScriptShadow.productionObserver(context),
     ) {
         nativeDetailService = rawSnapshotService
     }
@@ -252,6 +255,7 @@ class APIEndpointExportRunner private constructor(
         @Suppress("UNUSED_PARAMETER") testSeam: Unit = Unit,
         typeScriptShadowObserver: APITypeScriptShadowObserver? = null,
         foregroundTypeScriptShadowObserver: APITypeScriptShadowObserver? = null,
+        scheduledTypeScriptShadowObserver: APITypeScriptShadowObserver? = null,
     ) : this(
         captureSource = captureSource,
         envelopeBuilder = envelopeBuilder,
@@ -271,6 +275,7 @@ class APIEndpointExportRunner private constructor(
         operationStore = operationStore,
         typeScriptShadowObserver = typeScriptShadowObserver,
         foregroundTypeScriptShadowObserver = foregroundTypeScriptShadowObserver,
+        scheduledTypeScriptShadowObserver = scheduledTypeScriptShadowObserver,
     )
 
     /** Fresh compatibility upload from the manual Export action. */
@@ -308,6 +313,22 @@ class APIEndpointExportRunner private constructor(
         requireExistingDurableOperation,
     ).withNativeMetricDetails(dates, settings, nativeDetailService, expectedDestinationFingerprint)
 
+    internal suspend fun exportFreshScheduledDates(
+        dates: List<LocalDate>,
+        settings: ExportSettings,
+        onProgress: ((current: Int, total: Int, dateString: String) -> Unit)?,
+        expectedDestinationFingerprint: String?,
+        owner: QualifiedScheduledApiTypeScriptShadow.FreshWorker,
+    ): ExportResult = exportDatesWithoutNativeDetails(
+        dates = dates,
+        settings = settings,
+        onProgress = onProgress,
+        expectedDestinationFingerprint = expectedDestinationFingerprint,
+        durableOperationId = owner.operationId,
+        durableSettingsSnapshotJson = owner.snapshotJson,
+        scheduledOwner = owner,
+    ).withNativeMetricDetails(dates, settings, nativeDetailService, expectedDestinationFingerprint)
+
     private suspend fun exportDatesWithoutNativeDetails(
         dates: List<LocalDate>,
         settings: ExportSettings,
@@ -317,6 +338,7 @@ class APIEndpointExportRunner private constructor(
         durableSettingsSnapshotJson: String? = null,
         requireExistingDurableOperation: Boolean = false,
         foregroundObserver: APITypeScriptShadowObserver? = null,
+        scheduledOwner: QualifiedScheduledApiTypeScriptShadow.FreshWorker? = null,
     ): ExportResult {
         val normalizedDates = dates.distinct().sorted()
         if (normalizedDates.isEmpty()) {
@@ -427,7 +449,14 @@ class APIEndpointExportRunner private constructor(
         }
         val observer = foregroundObserver?.takeIf { QualifiedForegroundApiTypeScriptShadow.admits(request) }
             ?: typeScriptShadowObserver
-        val prepared = prepare(request, retainForObserver = observer != null)
+        val scheduledObserver = scheduledTypeScriptShadowObserver?.takeIf {
+            scheduledOwner != null && durableOperationId != null && !requireExistingDurableOperation &&
+                operationStore is FileAPIExportOperationStore &&
+                QualifiedScheduledApiTypeScriptShadow.admitsNativeRequest(
+                    scheduledOwner, request, durableOperationId, durableSettingsSnapshotJson,
+                )
+        }
+        val prepared = prepare(request, retainForObserver = observer != null || scheduledObserver != null)
             ?: return preparationFailure(normalizedDates)
         val validated = try {
             validatePreparedPlan(prepared, request)
@@ -439,6 +468,7 @@ class APIEndpointExportRunner private constructor(
         observePreparedPlanSafely(request, prepared, observer)
         if (durableOperationId != null) {
             val store = operationStore ?: return preparationFailure(normalizedDates)
+            var created: APIExportCreationDisposition? = null
             val durable = try {
                 DurableAPIExportOperation(
                     operationId = durableOperationId,
@@ -457,12 +487,28 @@ class APIEndpointExportRunner private constructor(
                             bytes = body.bytes,
                         )
                     },
-                ).also { store.create(it) }
+                ).also {
+                    if (scheduledObserver != null && prepared.nativeShadowMatched && store is FileAPIExportOperationStore) {
+                        created = store.createWithDisposition(it)
+                    } else {
+                        store.create(it)
+                    }
+                }
             } catch (error: Throwable) {
                 rethrowCancellationOrFatal(error)
                 return preparationFailure(normalizedDates)
             }
-            return commitDurable(durable, requestConfiguration, normalizedDates)
+            val compareBeforeFirstPost: (suspend () -> Unit)? =
+                if (created == APIExportCreationDisposition.CREATED && scheduledObserver != null && scheduledOwner != null) {
+                    {
+                        QualifiedScheduledApiTypeScriptShadow.withCreatedJournal(
+                            scheduledOwner, durableOperationId, durableSettingsSnapshotJson, durable.enginePinJson,
+                        ) {
+                            observePreparedPlanSafely(request, prepared, scheduledObserver)
+                        }
+                    }
+                } else null
+            return commitDurable(durable, requestConfiguration, normalizedDates, compareBeforeFirstPost)
         }
 
         return commit(
@@ -821,16 +867,18 @@ class APIEndpointExportRunner private constructor(
                 val shadowNativePlan = checkNotNull(nativePlan) {
                     "shadow native API plan was not captured"
                 }
+                val comparison = comparator.compare(shadowNativePlan, rust.plan)
                 emitSafely(
                     ShadowComparisonDiagnostic(
                         profile = request.profile,
                         semanticProfileRevision = rust.pin.semanticProfileRevision,
                         renderProfileRevision = rust.pin.renderProfileRevision,
-                        comparison = comparator.compare(shadowNativePlan, rust.plan),
+                        comparison = comparison,
                     ),
                 )
                 PreparedAPIPlan.fromArtifactPlan(
                     request.mode, shadowNativePlan, retainForObserver = retainForObserver,
+                    nativeShadowMatched = comparison.matches && rust.pin == request.suppliedPin,
                 )
             }
         }
@@ -840,11 +888,14 @@ class APIEndpointExportRunner private constructor(
         operation: DurableAPIExportOperation,
         requestConfiguration: APIExportRequestConfiguration,
         invocationDates: List<LocalDate>,
+        beforeFirstPost: (suspend () -> Unit)? = null,
     ): ExportResult {
         val store = operationStore ?: return preparationFailure(operation.requestedDates)
         var frontier = operation.acknowledgedBatchCount
         var lastStatusCode: Int? = null
         try {
+            // Cancellation after native creation preserves this journal ID and frontier.
+            beforeFirstPost?.invoke()
             while (frontier < operation.batches.size) {
                 coroutineContext.ensureActive()
                 val batch = operation.batches[frontier]
@@ -1272,6 +1323,7 @@ class APIEndpointExportRunner private constructor(
         val mode: ExportEngineMode,
         bodies: List<PreparedAPIBody>,
         val observerPlan: ExportArtifactPlan? = null,
+        val nativeShadowMatched: Boolean = false,
     ) {
         val bodies: List<PreparedAPIBody> = Collections.unmodifiableList(bodies.toList())
 
@@ -1284,12 +1336,14 @@ class APIEndpointExportRunner private constructor(
                 mode: ExportEngineMode,
                 plan: ExportArtifactPlan,
                 retainForObserver: Boolean = false,
+                nativeShadowMatched: Boolean = false,
             ): PreparedAPIPlan = PreparedAPIPlan(
                 mode = mode,
                 bodies = plan.items.map { item ->
                     PreparedAPIBody(item.relativePath, item.content)
                 },
                 observerPlan = plan.takeIf { retainForObserver },
+                nativeShadowMatched = nativeShadowMatched,
             )
         }
     }

@@ -56,6 +56,11 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Base64
 import java.util.TimeZone
+import java.util.concurrent.CountDownLatch
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -76,9 +81,50 @@ import org.robolectric.annotation.Config
 @Config(manifest = Config.NONE, application = Application::class, sdk = [35])
 class ScheduledProfileHistoricalApiWorkerTest {
     @Test fun scheduledApiWorkerPersistsResidualAndReconcilesRoomHistoryAfterColdRetry(): Unit = runBlocking {
-        assumeTrue("Explicit synthetic native characterization only",
-            System.getenv("HEALTHMD_CHARACTERIZE_SCHEDULED_API_FILE_WORKER") == "1")
-        val output = Path.of(requireNotNull(System.getenv("HEALTHMD_SCHEDULED_API_FILE_WORKER_OUTPUT")))
+        exercise(ShadowCase.INCUMBENT)
+    }
+
+    @Test fun freshCreatedScheduledApiComparesBeforePostAndNeverOnColdReopen(): Unit = runBlocking {
+        exercise(ShadowCase.CREATED)
+    }
+
+    @Test fun nonFirstWorkerRetainsBothNativeBodiesWithoutScheduledCandidate(): Unit = runBlocking {
+        exercise(ShadowCase.NON_FIRST)
+    }
+
+    @Test fun equivalentJournalInstalledDuringPreparationNeverStartsScheduledCandidate(): Unit = runBlocking {
+        exercise(ShadowCase.ALREADY_PRESENT)
+    }
+
+    @Test fun rustPlannerFailureAfterActualRenderKeepsNativeBodiesWithoutScheduledCandidate(): Unit = runBlocking {
+        exercise(ShadowCase.RUST_FAILURE)
+    }
+
+    @Test fun openedScheduledHostFailurePreservesCreatedJournalAndNativeRetry(): Unit = runBlocking {
+        exercise(ShadowCase.HOST_FAILURE)
+    }
+
+    @Test fun cooperativeCancelAfterCreatedKeepsSameDurableIdAndColdReplaysBothBodies(): Unit = runBlocking {
+        exercise(ShadowCase.COOPERATIVE_CANCEL)
+    }
+
+    private enum class ShadowCase { INCUMBENT, CREATED, NON_FIRST, ALREADY_PRESENT, RUST_FAILURE, HOST_FAILURE, COOPERATIVE_CANCEL }
+    private class InjectedOpenedHostFailure : IllegalStateException("fixed opened scheduled host failure")
+    private class InjectedCompletedRustFailure : IllegalStateException("fixed failure after completed native Rust render")
+
+    private suspend fun exercise(shadowCase: ShadowCase) {
+        val observing = shadowCase != ShadowCase.INCUMBENT
+        val cooperativeCancel = shadowCase == ShadowCase.COOPERATIVE_CANCEL
+        val enteredOpenedHost = CompletableDeferred<Unit>()
+        var openedResponseSeen = false
+        var injectedOpenedFailure = false
+        var cooperativeWorkerReturned = false
+        assumeTrue("Explicit synthetic scheduled API qualification only",
+            System.getenv(if (observing) "HEALTHMD_CHARACTERIZE_SCHEDULED_API_CREATED_SHADOW"
+                else "HEALTHMD_CHARACTERIZE_SCHEDULED_API_FILE_WORKER") == "1")
+        val parent = Path.of(requireNotNull(System.getenv(if (observing) "HEALTHMD_SCHEDULED_API_CREATED_SHADOW_OUTPUT"
+            else "HEALTHMD_SCHEDULED_API_FILE_WORKER_OUTPUT")))
+        val output = if (observing) Files.createDirectory(parent.resolve(shadowCase.name.lowercase())) else parent
         require(Files.isDirectory(output) && Files.list(output).use { !it.findAny().isPresent })
         val library = Path.of(requireNotNull(System.getenv("HEALTHMD_HOST_CORE_LIBRARY")))
         require(Files.isRegularFile(library))
@@ -112,6 +158,15 @@ class ScheduledProfileHistoricalApiWorkerTest {
         var zoneReads = 0
         var idReads = 0
         var candidateCreations = 0
+        var scheduledCandidates = 0
+        var scheduledRegistryReads = 0
+        var scheduledHosts = 0
+        var scheduledPlan: ExportArtifactPlan? = null
+        var scheduledHost: TypeScriptDailyShadowProcessHost? = null
+        val scheduledEvidence = mutableListOf<TypeScriptApiShadowEvidence>()
+        val frames = mutableListOf<JsonObject>()
+        var frameOrdinal = 0
+        var duplicateInstalled = false
         var resumeCaptureCalls = 0
         var resumeNativeCalls = 0
         var resumeRustCalls = 0
@@ -336,6 +391,25 @@ class ScheduledProfileHistoricalApiWorkerTest {
                         assertArrayEquals(checkNotNull(nativePlan).items[index].content, body)
                         assertArrayEquals(checkNotNull(filteredRustPlan).items[index].content, body)
                         assertEquals(0, candidateCreations)
+                        if (shadowCase == ShadowCase.CREATED) {
+                            assertEquals(listOf(1, 1, 1), listOf(scheduledCandidates, scheduledRegistryReads, scheduledHosts))
+                            assertTrue((scheduledEvidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
+                            assertEquals(checkNotNull(nativePlan), checkNotNull(scheduledPlan))
+                            assertEquals(1, checkNotNull(scheduledHost).closeCalls)
+                            assertEquals(0, checkNotNull(scheduledHost).cancelCalls)
+                            assertFalse(checkNotNull(scheduledHost).isProcessAlive)
+                        } else if (shadowCase == ShadowCase.HOST_FAILURE) {
+                            assertTrue(injectedOpenedFailure); assertTrue(openedResponseSeen)
+                            assertEquals(listOf(1, 1, 1), listOf(scheduledCandidates, scheduledRegistryReads, scheduledHosts))
+                            val failure = scheduledEvidence.single() as TypeScriptApiShadowEvidence.Failed
+                            assertEquals(TypeScriptDailyShadowFailureReason.HOST_UNAVAILABLE, failure.reason)
+                            assertEquals(1, checkNotNull(scheduledHost).closeCalls); assertEquals(1, checkNotNull(scheduledHost).cancelCalls)
+                            assertFalse(checkNotNull(scheduledHost).isProcessAlive); assertNull(scheduledPlan)
+                        } else {
+                            assertFalse(cooperativeCancel) // No uploader call is permitted before cooperative recovery.
+                            assertEquals(listOf(0, 0, 0), listOf(scheduledCandidates, scheduledRegistryReads, scheduledHosts))
+                            assertTrue(scheduledEvidence.isEmpty()); assertTrue(frames.isEmpty())
+                        }
                         val held = checkNotNull(FileAPIExportOperationStore(journalContext).load(operationId))
                         json("journal-before-upload-${ordinal(index)}.json", journalJson(held))
                         assertEquals(index, held.acknowledgedBatchCount)
@@ -364,6 +438,72 @@ class ScheduledProfileHistoricalApiWorkerTest {
                 enabled = true, candidate = { candidateCreations++; error("Eight-date owner cannot construct a candidate") },
                 evidence = TypeScriptApiShadowEvidenceSink(evidence::add),
             ))
+            val scheduledObserver = QualifiedScheduledApiTypeScriptShadow.observer(
+                enabled = observing,
+                candidate = { actualPin, nativeRegistry ->
+                    scheduledCandidates++
+                    assertEquals(pin, actualPin)
+                    assertTrue(payloads.isEmpty())
+                    val installed = checkNotNull(FileAPIExportOperationStore(journalContext).load(operationId))
+                    assertEquals(0, installed.acknowledgedBatchCount)
+                    assertEquals(pinJson, installed.enginePinJson); assertEquals(snapshotJson, installed.settingsSnapshotJson)
+                    val planner = NativeTypeScriptApiShadowPlanner(
+                        registryProvider = { request ->
+                            scheduledRegistryReads++
+                            assertNull(request.suppliedPin); assertFalse(request.settings.executionEngineAuthorityIsFrozen)
+                            assertEquals("android-frozen-v4", request.captureContext?.exportProfileID)
+                            assertEquals(requests.first().records, request.records)
+                            assertEquals(requests.first().ids, request.ids)
+                            nativeRegistry
+                        },
+                        hostFactory = {
+                            scheduledHosts++
+                            val process = TypeScriptDailyShadowProcessHost().also { scheduledHost = it }
+                            object : TypeScriptDailyShadowHostClient {
+                                override fun execute(controlJSON: String, chunkBase64: String): String {
+                                    val index = frameOrdinal++
+                                    val tag = ordinal(index)
+                                    bytes("host-control-$tag.json", controlJSON.encodeToByteArray())
+                                    bytes("host-chunk-$tag.txt", chunkBase64.encodeToByteArray())
+                                    val response = process.execute(controlJSON, chunkBase64)
+                                    bytes("host-response-$tag.json", response.encodeToByteArray())
+                                    frames += buildJsonObject {
+                                        put("ordinal", index); put("control_utf8", controlJSON)
+                                        put("chunk_base64", chunkBase64); put("response_utf8", response)
+                                    }
+                                    val command = Json.parseToJsonElement(controlJSON).jsonObject
+                                    val op = command.getValue("op").jsonPrimitive.content
+                                    if (op == "open") {
+                                        openedResponseSeen = Json.parseToJsonElement(response).jsonObject.getValue("ok").jsonPrimitive.boolean
+                                    }
+                                    if (op == "beginInput" && openedResponseSeen &&
+                                        (shadowCase == ShadowCase.HOST_FAILURE || cooperativeCancel)) {
+                                        assertTrue(Json.parseToJsonElement(response).jsonObject.getValue("ok").jsonPrimitive.boolean)
+                                        json("opened-host-edge.json", buildJsonObject {
+                                            put("phase", "after_real_open_and_begin_input_before_return")
+                                            put("kind", if (cooperativeCancel) "notification_child_cancellation" else "ordinary_failure")
+                                            put("packet_ordinal", index)
+                                        })
+                                        if (cooperativeCancel) {
+                                            enteredOpenedHost.complete(Unit)
+                                            // Actual runInterruptible worker is interrupted by the real child Job cancellation.
+                                            CountDownLatch(1).await()
+                                            error("Cancellation barrier unexpectedly returned")
+                                        }
+                                        injectedOpenedFailure = true
+                                        throw InjectedOpenedHostFailure()
+                                    }
+                                    return response
+                                }
+                                override fun cancel() = process.cancel()
+                                override fun close() = process.close()
+                            }
+                        },
+                    )
+                    APITypeScriptCandidatePlanner { request -> planner.plan(request).also { scheduledPlan = it } }
+                },
+                evidence = TypeScriptApiShadowEvidenceSink(scheduledEvidence::add),
+            )
             val runner = APIEndpointExportRunner(
                 captureSource = apiExportCaptureSource(health), envelopeBuilder = envelope, uploader = uploader,
                 credentialStore = credentials, policyResolver = policy,
@@ -389,17 +529,51 @@ class ScheduledProfileHistoricalApiWorkerTest {
                 },
                 rustPlanner = APIExportRustPlanner { request ->
                     requests += request
-                    try { rust.plan(request).also { filteredRustPlan = it.plan; json("rust-plan.json", planJson(it.plan)) } }
-                    catch (error: Throwable) { boundaryFailures += error; throw error }
+                    try { rust.plan(request).also { result ->
+                        filteredRustPlan = result.plan; json("rust-plan.json", planJson(result.plan))
+                        if (shadowCase == ShadowCase.ALREADY_PRESENT) {
+                            val nativeItems = checkNotNull(nativePlan).items
+                            store.create(DurableAPIExportOperation(operationId, "a".repeat(64), request.mode,
+                                pinJson, snapshotJson, dates, dates.toSet(), emptyList(), nativeItems.mapIndexed { index, item ->
+                                    DurableAPIExportBatch(index, item.relativePath,
+                                        if (index == 0) dates.take(7) else dates.takeLast(1), item.content)
+                                }))
+                            duplicateInstalled = true
+                            json("equivalent-installed-during-prepare.json", journalJson(checkNotNull(store.load(operationId))))
+                        }
+                        if (shadowCase == ShadowCase.RUST_FAILURE) throw InjectedCompletedRustFailure()
+                    } }
+                    catch (error: Throwable) {
+                        if (error !is InjectedCompletedRustFailure) boundaryFailures += error
+                        throw error
+                    }
                 },
                 diagnosticSink = ShadowExportDiagnosticSink(diagnostics::add), idSource = APIExportIdSource { idReads++; ids },
                 clock = { clockReads++; exportedAt }, zoneIdProvider = { zoneReads++; zone },
                 nonLegacyUploadAttempts = 1, operationStore = store,
                 foregroundTypeScriptShadowObserver = observer,
+                scheduledTypeScriptShadowObserver = scheduledObserver,
             )
-            val firstWorker = worker(profiles, entries, health, runner, checkNotNull(room), 0).doWork()
+            val owner = worker(profiles, entries, health, runner, checkNotNull(room),
+                if (shadowCase == ShadowCase.NON_FIRST) 1 else 0)
+            val firstWorker = if (cooperativeCancel) coroutineScope {
+                val work = async(Dispatchers.Default) { owner.doWork() }
+                withTimeout(10_000) { enteredOpenedHost.await() }
+                val installed = checkNotNull(FileAPIExportOperationStore(journalContext).load(operationId))
+                json("journal-before-cooperative-cancel.json", journalJson(installed))
+                assertEquals(0, installed.acknowledgedBatchCount); assertTrue(payloads.isEmpty())
+                assertEquals(pinJson, installed.enginePinJson); assertEquals(snapshotJson, installed.settingsSnapshotJson)
+                assertEquals(2, installed.batches.size)
+                assertTrue(work.isActive)
+                // Notification action cancels ONLY the registered exporter child, never the Worker parent.
+                assertTrue(ScheduledExportCancellationCoordinator.requestCancellation(owner.id))
+                val completed = withTimeout(10_000) { work.await() }
+                assertFalse(work.isCancelled)
+                cooperativeWorkerReturned = true
+                completed
+            } else owner.doWork()
             json("worker-first-result.json", buildJsonObject { put("class", firstWorker.javaClass.name) })
-            assertEquals(ListenableWorker.Result.retry(), firstWorker)
+            assertEquals(if (cooperativeCancel) ListenableWorker.Result.success() else ListenableWorker.Result.retry(), firstWorker)
             boundaryFailures.firstOrNull()?.let { throw it }
             assertEquals(dates, sdkDates)
             assertEquals(dates, exerciseDates)
@@ -423,20 +597,25 @@ class ScheduledProfileHistoricalApiWorkerTest {
             assertEquals(Json.parseToJsonElement(fixture.getValue("native_api_plan_utf8").jsonPrimitive.content), planJson(selected))
             assertEquals(Json.parseToJsonElement(fixture.getValue("artifact_plan_utf8").jsonPrimitive.content), planJson(checkNotNull(fullRustPlan)))
             assertTrue(ExportArtifactPlanComparator().compare(selected, retained).matches)
-            assertTrue((diagnostics.single() as ShadowComparisonDiagnostic).comparison.matches)
+            if (shadowCase == ShadowCase.RUST_FAILURE) {
+                assertTrue(diagnostics.single() is ShadowRustFailureDiagnostic)
+            } else {
+                assertTrue((diagnostics.single() as ShadowComparisonDiagnostic).comparison.matches)
+            }
             assertEquals(0, candidateCreations)
             assertTrue(evidence.isEmpty())
             val batchDates = listOf(dates.take(7), dates.takeLast(1))
             assertEquals(2, selected.items.size)
-            assertEquals(2, payloads.size)
+            assertEquals(if (cooperativeCancel) 0 else 2, payloads.size)
             for ((index, ownerDates) in batchDates.withIndex()) {
                 val item = selected.items[index]
                 assertEquals("api/${ids.requestId}-${index.toString().padStart(4, '0')}.json", item.relativePath)
                 assertEquals(ExportArtifactWriteMode.api_post, item.writeMode)
                 assertEquals("application/json", item.mediaType)
-                assertArrayEquals(item.content, payloads[index])
-                assertArrayEquals(fixture.getValue("native_api_bodies_utf8").jsonArray[index].jsonPrimitive.content.encodeToByteArray(), payloads[index])
-                val body = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(payloads[index])).jsonObject
+                val observedBody = if (cooperativeCancel) item.content else payloads[index]
+                assertArrayEquals(item.content, observedBody)
+                assertArrayEquals(fixture.getValue("native_api_bodies_utf8").jsonArray[index].jsonPrimitive.content.encodeToByteArray(), observedBody)
+                val body = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(observedBody)).jsonObject
                 assertEquals(ownerDates.size, body.getValue("record_count").jsonPrimitive.int)
                 val range = body.getValue("date_range").jsonObject
                 assertEquals(ownerDates.first().toString(), range.getValue("start").jsonPrimitive.content)
@@ -452,28 +631,80 @@ class ScheduledProfileHistoricalApiWorkerTest {
             val heldJournal = checkNotNull(FileAPIExportOperationStore(journalContext).load(operationId))
             json("journal-after-partial.json", journalJson(heldJournal))
             json("journal-files-after-partial.json", fileInventory(privateRoot))
-            assertEquals(1, heldJournal.acknowledgedBatchCount)
+            val initialFrontier = if (cooperativeCancel) 0 else 1
+            assertEquals(initialFrontier, heldJournal.acknowledgedBatchCount)
             assertEquals(snapshotJson, heldJournal.settingsSnapshotJson); assertEquals(pinJson, heldJournal.enginePinJson)
             assertEquals(dates.toSet(), heldJournal.recordDates); assertTrue(heldJournal.captureFailures.isEmpty())
+            if (shadowCase == ShadowCase.CREATED) {
+                val process = checkNotNull(scheduledHost)
+                val expected = listOf("semantic_configuration" to fixture.getValue("semantic_configuration_utf8").jsonPrimitive.content) +
+                    fixture.getValue("semantic_batches_utf8").jsonArray.map { "semantic_batch" to it.jsonPrimitive.content } +
+                    listOf("render_configuration" to fixture.getValue("render_configuration_utf8").jsonPrimitive.content) +
+                    fixture.getValue("render_batches_utf8").jsonArray.map { "render_batch" to it.jsonPrimitive.content }
+                assertEquals(expected.size, process.uploads.size)
+                expected.zip(process.uploads).forEach { (input, upload) ->
+                    assertEquals(input.first, upload.first); assertArrayEquals(input.second.encodeToByteArray(), upload.second)
+                    assertFalse(TypeScriptDailyShadowTestSupport.strictUtf8(upload.second).contains(endpoint))
+                }
+                val semantic = ByteArray(fixture.getValue("semantic_result_utf8").jsonPrimitive.content.encodeToByteArray().size)
+                var next = 0
+                process.semanticReads.forEach { (offset, content) ->
+                    assertEquals(next, offset); content.copyInto(semantic, offset); next += content.size
+                }
+                assertEquals(semantic.size, next)
+                assertArrayEquals(fixture.getValue("semantic_result_utf8").jsonPrimitive.content.encodeToByteArray(), semantic)
+                assertEquals("5398800d509e6e6e4b683293da0f8ceb4afd903ff16287d4d7fccaaee4249372", sha256Hex(semantic))
+                assertEquals(frameOrdinal, frames.size)
+                frames.forEachIndexed { index, frame -> assertEquals(index, frame.getValue("ordinal").jsonPrimitive.int) }
+                assertEquals(1, process.closeCalls); assertEquals(0, process.cancelCalls); assertEquals(0L, process.diagnosticBytes)
+                json("accepted-host-trace.json", buildJsonObject { put("observed_packet_count", frames.size); put("frames", JsonArray(frames)) })
+            }
+            if (shadowCase == ShadowCase.HOST_FAILURE || cooperativeCancel) {
+                val process = checkNotNull(scheduledHost)
+                assertTrue(openedResponseSeen)
+                assertEquals(listOf(1, 1, 1), listOf(scheduledCandidates, scheduledRegistryReads, scheduledHosts))
+                assertEquals(1, process.closeCalls); assertEquals(1, process.cancelCalls)
+                assertFalse(process.isProcessAlive); assertEquals(0L, process.diagnosticBytes)
+                assertNull(scheduledPlan)
+                assertEquals(listOf("open", "beginInput"), frames.map {
+                    Json.parseToJsonElement(it.getValue("control_utf8").jsonPrimitive.content).jsonObject.getValue("op").jsonPrimitive.content
+                })
+                if (cooperativeCancel) {
+                    assertTrue(cooperativeWorkerReturned); assertTrue(scheduledEvidence.isEmpty())
+                } else {
+                    assertTrue(injectedOpenedFailure)
+                    assertEquals(TypeScriptDailyShadowFailureReason.HOST_UNAVAILABLE,
+                        (scheduledEvidence.single() as TypeScriptApiShadowEvidence.Failed).reason)
+                }
+                json("failed-host-prefix.json", buildJsonObject { put("frames", JsonArray(frames)) })
+            }
+            assertEquals(shadowCase == ShadowCase.ALREADY_PRESENT, duplicateInstalled)
+            val candidatesBeforeCold = listOf(scheduledCandidates, scheduledRegistryReads, scheduledHosts, frames.size)
             val pendingEntry = checkNotNull(entries.entry(profile.id))
+            bytes("pending-entry-observed.json", Json.encodeToString(ScheduledProfileEntry.serializer(), pendingEntry).encodeToByteArray())
             val pending = pendingEntry.pendingExports.single()
             assertEquals(fire, pendingEntry.lastSuccessEpochMillis)
-            assertEquals(listOf(dates.last().toEpochDay()), pending.ownerEpochDays)
+            assertEquals((if (cooperativeCancel) dates else dates.takeLast(1)).map(LocalDate::toEpochDay), pending.ownerEpochDays)
             assertEquals(operationId, pending.durableOperationId)
             assertEquals(snapshotJson, pending.settingsSnapshotJson)
             assertEquals(endpoint, pending.apiEndpointUrl); assertEquals(ExportTarget.API_ENDPOINT, pending.target)
             bytes("pending-entry-after-partial.json", Json.encodeToString(ScheduledProfileEntry.serializer(), pendingEntry).encodeToByteArray())
             val partialHistory = checkNotNull(room).exportHistoryDao().getAllEntries().first().map { it.toDomain() }
             json("history-after-partial.json", historyJson(partialHistory))
-            assertEquals(1, partialHistory.size)
-            assertEquals(7, partialHistory.single().successCount); assertEquals(8, partialHistory.single().totalCount)
-            assertEquals("profile-$operationId", partialHistory.single().reconciliationKey)
-            assertEquals(ExportFailureReason.NETWORK_ERROR, partialHistory.single().failureReason)
-            assertEquals(listOf(FailedDateDetail(dates.last(), ExportFailureReason.NETWORK_ERROR, "HTTP 503")),
-                partialHistory.single().failedDateDetails)
-            assertEquals(dates.first(), partialHistory.single().dateRangeStart)
-            assertEquals(dates.last(), partialHistory.single().dateRangeEnd)
-            assertEquals(7, partialHistory.single().fileCount)
+            if (cooperativeCancel) {
+                // No successful POST means Worker cancellation records no success history.
+                assertTrue(partialHistory.isEmpty())
+            } else {
+                assertEquals(1, partialHistory.size)
+                assertEquals(7, partialHistory.single().successCount); assertEquals(8, partialHistory.single().totalCount)
+                assertEquals("profile-$operationId", partialHistory.single().reconciliationKey)
+                assertEquals(ExportFailureReason.NETWORK_ERROR, partialHistory.single().failureReason)
+                assertEquals(listOf(FailedDateDetail(dates.last(), ExportFailureReason.NETWORK_ERROR, "HTTP 503")),
+                    partialHistory.single().failedDateDetails)
+                assertEquals(dates.first(), partialHistory.single().dateRangeStart)
+                assertEquals(dates.last(), partialHistory.single().dateRangeEnd)
+                assertEquals(7, partialHistory.single().fileCount)
+            }
             val changedLive = settings.copy(includeMetadata = false, groupByCategory = false,
                 metricSelection = MetricSelectionState(emptySet()), exportFormats = setOf(ExportFormat.CSV))
             val editedSnapshot = snapshotFactory.captureFromCurrent(changedLive, ExportTarget.API_ENDPOINT)
@@ -510,9 +741,9 @@ class ScheduledProfileHistoricalApiWorkerTest {
                         resumedPayloads += body
                         bytes("resumed-upload-${ordinal(resumedPayloads.lastIndex)}.json", body)
                         assertEquals(endpoint, endpointUrl); assertNull(authorizationHeader); assertTrue(requestHeaders.isEmpty())
-                        assertArrayEquals(heldJournal.batches[1].bytes, body)
+                        assertArrayEquals(heldJournal.batches[initialFrontier + resumedPayloads.lastIndex].bytes, body)
                         val beforeAck = checkNotNull(FileAPIExportOperationStore(journalContext).load(operationId))
-                        assertEquals(1, beforeAck.acknowledgedBatchCount)
+                        assertEquals(initialFrontier + resumedPayloads.lastIndex, beforeAck.acknowledgedBatchCount)
                         assertEquals(pinJson, beforeAck.enginePinJson); assertEquals(snapshotJson, beforeAck.settingsSnapshotJson)
                         return APIExportUploadResult(202)
                     }
@@ -526,11 +757,13 @@ class ScheduledProfileHistoricalApiWorkerTest {
                 nonLegacyUploadAttempts = 1, operationStore = reopenedStore,
                 typeScriptShadowObserver = APITypeScriptShadowObserver { _, _ -> resumeObserverCalls++; error("Cold replay cannot observe") },
                 foregroundTypeScriptShadowObserver = observer,
+                scheduledTypeScriptShadowObserver = scheduledObserver,
             )
             val secondWorker = worker(reopenedProfiles, reopenedEntries, noHealth, resumed, checkNotNull(room), 1).doWork()
             json("worker-second-result.json", buildJsonObject { put("class", secondWorker.javaClass.name) })
             assertEquals(ListenableWorker.Result.success(), secondWorker)
-            assertEquals(1, resumedPayloads.size); assertArrayEquals(payloads[1], resumedPayloads.single())
+            assertEquals(2 - initialFrontier, resumedPayloads.size)
+            heldJournal.batches.drop(initialFrontier).zip(resumedPayloads).forEach { (batch, body) -> assertArrayEquals(batch.bytes, body) }
             assertEquals(List(7) { 0 }, listOf(resumeCaptureCalls, resumeNativeCalls, resumeRustCalls,
                 resumeClockCalls, resumeIdCalls, resumePolicyCalls, resumeObserverCalls))
             val complete = checkNotNull(FileAPIExportOperationStore(journalContext).load(operationId))
@@ -546,12 +779,13 @@ class ScheduledProfileHistoricalApiWorkerTest {
             json("history-after-success.json", historyJson(finalHistory))
             assertEquals(1, finalHistory.size) // UNIQUE reconciliationKey + INSERT REPLACE, not two rows.
             assertEquals("profile-$operationId", finalHistory.single().reconciliationKey)
-            assertEquals(1, finalHistory.single().successCount); assertEquals(1, finalHistory.single().totalCount)
-            assertEquals(dates.last(), finalHistory.single().dateRangeStart)
+            assertEquals(if (cooperativeCancel) 8 else 1, finalHistory.single().successCount)
+            assertEquals(if (cooperativeCancel) 8 else 1, finalHistory.single().totalCount)
+            assertEquals(if (cooperativeCancel) dates.first() else dates.last(), finalHistory.single().dateRangeStart)
             assertEquals(dates.last(), finalHistory.single().dateRangeEnd)
             assertNull(finalHistory.single().failureReason)
             assertTrue(finalHistory.single().failedDateDetails.isEmpty())
-            assertEquals(1, finalHistory.single().fileCount)
+            assertEquals(if (cooperativeCancel) 8 else 1, finalHistory.single().fileCount)
             assertEquals(attributionBeforeCold, attributionReads); assertEquals(providerBeforeCold, providerReads)
             coVerify(exactly = 0) { noHealth.hasBackgroundReadPermission() }
             coVerify(exactly = 2) { scheduler.reconcile() }
@@ -560,6 +794,7 @@ class ScheduledProfileHistoricalApiWorkerTest {
             val coldHistory = checkNotNull(room).exportHistoryDao().getAllEntries().first().map { it.toDomain() }
             assertEquals(finalHistory, coldHistory)
             json("history-cold-readback.json", historyJson(coldHistory))
+            assertEquals(candidatesBeforeCold, listOf(scheduledCandidates, scheduledRegistryReads, scheduledHosts, frames.size))
             assertEquals(2, configurationReads)
             assertEquals(0, candidateCreations); assertTrue(evidence.isEmpty())
             assertEquals(dates, sdkDates); assertEquals(dates, exerciseDates)
