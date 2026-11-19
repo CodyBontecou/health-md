@@ -751,6 +751,31 @@ final class HealthMdConnectionCoreTests: XCTestCase {
         XCTAssertNil(state.provisionalTrustedMac)
     }
 
+    func testLegacyPairedTrustRestoresTheExactActivePeer() throws {
+        // Captured with the native Codable writer at 7eb81dea2 using sorted object keys.
+        let payload = #"{"ownerInstallationID":"10000000-0000-4000-8000-000000000001","trustedClients":"# +
+            #"[{"displayName":"Synthetic old client","installationID":"10000000-0000-4000-8000-000000000003","lastConnectedAt":201,"pairedAt":200,"reconnectSecret":"Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs="}],"trustedMac":"# +
+            #"{"displayName":"Synthetic old CLI","host":"fixture.invalid","installationID":"10000000-0000-4000-8000-000000000002","pairedAt":100,"port":17647,"reconnectSecret":"ampqampqampqampqampqampqampqampqampqampqamo="}}"#
+        let state = try JSONDecoder().decode(ManualIPTrustState.self, from: Data(payload.utf8))
+        let owner = try XCTUnwrap(UUID(uuidString: "10000000-0000-4000-8000-000000000001"))
+        let clientID = try XCTUnwrap(UUID(uuidString: "10000000-0000-4000-8000-000000000003"))
+        XCTAssertEqual(state.ownerInstallationID, owner)
+        XCTAssertNil(state.provisionalTrustedMac)
+        let oldClient = try XCTUnwrap(state.trustedClient(installationID: clientID))
+        XCTAssertEqual(oldClient.reconnectSecret, Data(repeating: 0x3b, count: 32))
+        XCTAssertEqual(oldClient.lastConnectedAt, Date(timeIntervalSinceReferenceDate: 201))
+        let client = DirectManualIPClient(
+            installationID: owner,
+            displayName: "Synthetic host",
+            trustStore: InMemoryDirectTrustStore(state: state)
+        )
+        let peer = try XCTUnwrap(client.savedServer())
+        XCTAssertEqual(peer.installationID.uuidString, "10000000-0000-4000-8000-000000000002")
+        XCTAssertEqual(peer.host, "fixture.invalid")
+        XCTAssertEqual(peer.port, 17_647)
+        XCTAssertEqual(peer.reconnectSecret, Data(repeating: 0x6a, count: 32))
+    }
+
     func testProvisionalDirectTrustIsIgnoredUntilPeerHelloCommitsIt() throws {
         let installationID = UUID()
         let provisional = ManualIPTrustedMac(
