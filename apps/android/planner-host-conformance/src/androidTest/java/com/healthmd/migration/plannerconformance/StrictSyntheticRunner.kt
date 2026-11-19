@@ -27,7 +27,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         val allowed = setOf(SELECTOR, WEEK_FOLDER_SELECTOR, QUALIFIED_SHADOW_SELECTOR, METADATA_DISABLED_SELECTOR,
             QUALIFIED_FOUR_FORMAT_SELECTOR, FRESH_CAPTURE_SELECTOR, QUALIFIED_API_SELECTOR, LOS_ANGELES_OWNER_SELECTOR,
             PERSISTED_WORKOUT_OWNER_SELECTOR, MIXED_BODY_OWNER_SELECTOR, DIRECT_APPEND_OWNER_SELECTOR, DIRECT_UPDATE_OWNER_SELECTOR,
-            DIRECT_OVERWRITE_OWNER_SELECTOR, DIRECT_MIXED_APPEND_OWNER_SELECTOR)
+            DIRECT_OVERWRITE_OWNER_SELECTOR, DIRECT_MIXED_APPEND_OWNER_SELECTOR, DIRECT_MIXED_UPDATE_OWNER_SELECTOR)
         check(arguments?.getString("class") in allowed) {
             "Only one named synthetic selector is admitted"
         }
@@ -49,5 +49,6 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val DIRECT_UPDATE_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshDirectUpdateThroughPackagedHermes"
         const val DIRECT_OVERWRITE_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshDirectOverwriteThroughPackagedHermes"
         const val DIRECT_MIXED_APPEND_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshDirectMixedBodyAppendThroughPackagedHermes"
+        const val DIRECT_MIXED_UPDATE_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshDirectMixedBodyUpdateThroughPackagedHermes"
     }
 }

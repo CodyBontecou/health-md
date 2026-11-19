@@ -170,7 +170,29 @@ class DirectFreshAppendPreparationCharacterizationTest {
         characterizePreparation(false, FreshOwnerCase.FAIL_AFTER_OPEN, captureCase = CaptureCase.APPEND_BODY)
     }
 
-    private enum class FreshOwnerCase { SUCCESS, FAIL_FIRST_EXECUTE, FAIL_AFTER_OPEN, DISABLED, REFUSED_UPDATE, REFUSED_OVERWRITE, REFUSED_BODY }
+    @Test
+    fun freshOwnerMixedBodyUpdateComparesExactModesAndReplays(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.SUCCESS, PreparationCorpus.UPDATE, CaptureCase.UPDATE_BODY)
+    }
+
+    @Test
+    fun freshOwnerMixedBodyUpdateHostFailureKeepsNativeStage(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.FAIL_AFTER_OPEN, PreparationCorpus.UPDATE, CaptureCase.UPDATE_BODY)
+    }
+
+    @Test
+    fun freshSavedDeviceMixedBodyUpdateRejectsAppendObservation(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.REFUSED_UPDATE, PreparationCorpus.UPDATE, CaptureCase.UPDATE_BODY)
+    }
+
+    @Test
+    fun freshSavedDeviceMixedBodyUpdateRejectsOverwriteObservation(): Unit = runBlocking {
+        characterizePreparation(false, FreshOwnerCase.REFUSED_UPDATE_OVERWRITE, PreparationCorpus.UPDATE, CaptureCase.UPDATE_BODY)
+    }
+
+    private enum class FreshOwnerCase {
+        SUCCESS, FAIL_FIRST_EXECUTE, FAIL_AFTER_OPEN, DISABLED, REFUSED_UPDATE, REFUSED_UPDATE_OVERWRITE, REFUSED_OVERWRITE, REFUSED_BODY,
+    }
 
     private enum class PreparationCorpus(
         val fixture: String,
@@ -190,10 +212,16 @@ class DirectFreshAppendPreparationCharacterizationTest {
             "28e19ad2595abefa5cf5d36a551f24d79303127048d3c7172913ff2a04b2d5e9", WriteMode.OVERWRITE),
     }
 
-    private enum class CaptureCase(val id: String, val sha256: String, val appendPlanSha256: String? = null) {
+    private enum class CaptureCase(
+        val id: String,
+        val sha256: String,
+        val mixedPlan: Pair<PreparationCorpus, String>? = null,
+    ) {
         STEPS("steps-only", "7900943629748b2566700ae694aaac0a8662fcb5855016b96a5a530da0d4dda6"),
         APPEND_BODY("steps-body-bmi", "ecef8fe32c4927ad6abf4ad5d140ca4308b1aae0160348bd1b3c5c48fbbb8103",
-            "de010ac00b2578364c2f014f362600389adac9b42537c31a7e79b00819bc3b91"),
+            PreparationCorpus.APPEND to "de010ac00b2578364c2f014f362600389adac9b42537c31a7e79b00819bc3b91"),
+        UPDATE_BODY("steps-body-bmi", "ecef8fe32c4927ad6abf4ad5d140ca4308b1aae0160348bd1b3c5c48fbbb8103",
+            PreparationCorpus.UPDATE to "8013a4ede933c9b1c3472bb0bea3a55059e116252feac7e3ac08ad29954fd174"),
     }
 
     private suspend fun characterizePreparation(
@@ -217,8 +245,8 @@ class DirectFreshAppendPreparationCharacterizationTest {
         val output = Files.createDirectory(runParent.resolve(
             if (ownerCase == null) run else "$run-${ownerCase.name.lowercase()}"))
 
-        val appendPlanSha256 = captureCase.appendPlanSha256
-        require(appendPlanSha256 == null || corpus == PreparationCorpus.APPEND)
+        val mixedPlan = captureCase.mixedPlan
+        require(mixedPlan == null || corpus == mixedPlan.first)
         val file = root.resolve("packages/healthmd-typescript/tests/fixtures").resolve(corpus.fixture)
         val fixture = Files.readAllBytes(file)
         assertEquals(corpus.length, fixture.size)
@@ -227,7 +255,7 @@ class DirectFreshAppendPreparationCharacterizationTest {
             Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(fixture)).jsonObject
                 .getValue("cases").jsonArray.map { it.jsonObject }.single { it.string("id") == captureCase.id })
         assertEquals(captureCase.sha256, sha256Hex(sample.text("capture_utf8").encodeToByteArray()))
-        assertEquals(appendPlanSha256 ?: corpus.planSha256, sha256Hex(sample.text("artifact_plan_utf8").encodeToByteArray()))
+        assertEquals(mixedPlan?.second ?: corpus.planSha256, sha256Hex(sample.text("artifact_plan_utf8").encodeToByteArray()))
         val data = sample.data()
         val zone = ZoneId.of("UTC")
         val capture = AndroidCaptureContext(zone, SleepDayAttribution.NIGHT_BEGINS)
@@ -492,6 +520,7 @@ class DirectFreshAppendPreparationCharacterizationTest {
         private val renderer: JsonElement,
     ) {
         private val configuredMode = when {
+            scenario == FreshOwnerCase.REFUSED_UPDATE_OVERWRITE -> DirectLocalShadowWriteMode.OVERWRITE
             corpus == PreparationCorpus.OVERWRITE && scenario != FreshOwnerCase.REFUSED_OVERWRITE ->
                 DirectLocalShadowWriteMode.OVERWRITE
             corpus == PreparationCorpus.UPDATE && scenario != FreshOwnerCase.REFUSED_UPDATE ->
@@ -608,6 +637,7 @@ class DirectFreshAppendPreparationCharacterizationTest {
 
         fun assertFinished() {
             if (scenario == FreshOwnerCase.DISABLED || scenario == FreshOwnerCase.REFUSED_UPDATE ||
+                scenario == FreshOwnerCase.REFUSED_UPDATE_OVERWRITE ||
                 scenario == FreshOwnerCase.REFUSED_OVERWRITE || scenario == FreshOwnerCase.REFUSED_BODY) {
                 assertEquals(0, ids)
                 assertEquals(0, observations)
