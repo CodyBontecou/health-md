@@ -3309,8 +3309,43 @@ async fn android_generated_confirmation_peer(
 
 /// Public client recovery after ACK delivery but before source completion confirmation.
 #[tokio::test]
-#[allow(clippy::too_many_lines)]
 async fn android_generated_resume_reconciles_retained_final_acknowledgement() {
+    assert_android_generated_resume_preserves_committed_file(
+        v2::FileWriteMode::Append,
+        b"old",
+        b"fresh",
+        b"old\nfresh",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn android_generated_markdown_update_reconciles_retained_final_acknowledgement() {
+    // The historical UPDATE mode replaces the title and matching section, while
+    // keeping unrelated user YAML and sections. Freeze its exact LF output.
+    const BEFORE: &[u8] =
+        b"---\nnote: keep\nlabel: before\n---\n# Old\n## Activity\nprevious\n## Journal\npersonal\n";
+    const INCOMING: &[u8] =
+        b"---\nlabel: after\nsource: generated\n---\n# New report\n## Activity\nfresh replacement\n## Sleep\nadded\n";
+    const MERGED: &[u8] =
+        b"---\nnote: keep\nlabel: after\nsource: generated\n---\n# New report\n## Activity\nfresh replacement\n## Journal\npersonal\n\n## Sleep\nadded\n\n";
+
+    assert_android_generated_resume_preserves_committed_file(
+        v2::FileWriteMode::MergeMarkdown,
+        BEFORE,
+        INCOMING,
+        MERGED,
+    )
+    .await;
+}
+
+#[allow(clippy::too_many_lines)]
+async fn assert_android_generated_resume_preserves_committed_file(
+    write_mode: v2::FileWriteMode,
+    before: &[u8],
+    payload: &[u8],
+    committed: &[u8],
+) {
     use healthmd_protocol::transfer::sha256_hex;
 
     let temporary = TempDir::new().unwrap();
@@ -3342,8 +3377,10 @@ async fn android_generated_resume_reconciles_retained_final_acknowledgement() {
     let destination = GeneratedDestination::open(&destination_path).unwrap();
     let destination_path = destination.root().to_path_buf();
     let target = destination_path.join("daily.md");
-    // Original non-scoped receiver fixture: five source bytes, nine committed bytes.
-    fs::write(&target, b"old").unwrap();
+    fs::write(&target, before).unwrap();
+    let target_before = fs::symlink_metadata(&target).unwrap();
+    #[cfg(unix)]
+    let mut original_target = fs::File::open(&target).unwrap();
     let destination_sibling = destination_path.join("untouched.txt");
     fs::write(&destination_sibling, b"unrelated synthetic destination").unwrap();
     let job_id = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789ac202);
@@ -3392,7 +3429,7 @@ async fn android_generated_resume_reconciles_retained_final_acknowledgement() {
         partition_target_bytes: 32 * 1024 * 1024,
         created_at: now,
     };
-    let payload = b"fresh";
+    let payload_bytes = u64::try_from(payload.len()).unwrap();
     let digest = sha256_hex(payload);
     let manifest = v2::ArtifactManifest {
         job_id,
@@ -3403,11 +3440,11 @@ async fn android_generated_resume_reconciles_retained_final_acknowledgement() {
             major: 1,
         },
         media_type: "text/markdown; charset=utf-8".into(),
-        byte_count: 5,
+        byte_count: payload_bytes,
         sha256: digest.clone(),
         logical_checksum_sha256: None,
         relative_path: Some("daily.md".into()),
-        write_mode: Some(v2::FileWriteMode::Append),
+        write_mode: Some(write_mode),
         scoped_note_policy: None,
         snapshot_status: None,
         provider_id: None,
@@ -3417,7 +3454,7 @@ async fn android_generated_resume_reconciles_retained_final_acknowledgement() {
         transfer_id: Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789ac205),
         artifact_id: manifest.artifact_id,
         artifact_offset: 0,
-        byte_count: 5,
+        byte_count: payload_bytes,
         chunk_count: 1,
         sha256: digest.clone(),
         previous_sha256: None,
@@ -3427,7 +3464,7 @@ async fn android_generated_resume_reconciles_retained_final_acknowledgement() {
         job_id,
         request_fingerprint: fingerprint,
         total_partitions: 1,
-        total_bytes: 5,
+        total_bytes: payload_bytes,
         final_partition_sha256: Some(digest),
     };
     let spool = client
@@ -3470,6 +3507,7 @@ async fn android_generated_resume_reconciles_retained_final_acknowledgement() {
         )
         .await;
         send_android_raw_partition_chunk(&mut channel, &session, &partition, payload).await;
+        assert_unchanged_android_resume_artifact(&target, before, &target_before);
         channel
             .send_v2(&v2::Envelope::new(v2::Message::TransferFinalize(
                 finalize.clone(),
@@ -3485,13 +3523,13 @@ async fn android_generated_resume_reconciles_retained_final_acknowledgement() {
         assert_eq!(ack.job_id, job_id);
         assert_eq!(ack.session_id, session.session_id);
         assert_eq!(ack.total_partitions, 1);
-        assert_eq!(ack.total_bytes, 5);
+        assert_eq!(ack.total_bytes, payload_bytes);
         assert_eq!(ack.final_partition_sha256, finalize.final_partition_sha256);
         assert_eq!(
             client.v2_job_record(job_id).unwrap().state,
             JobState::AwaitingPeerAcknowledgement
         );
-        assert_eq!(fs::read(&target).unwrap(), b"old\nfresh");
+        assert_eq!(fs::read(&target).unwrap(), committed);
         // ACK reception is the barrier. Do not send CompletionConfirmed.
         drop(channel);
         ack
@@ -3512,7 +3550,7 @@ async fn android_generated_resume_reconciles_retained_final_acknowledgement() {
     assert_eq!(awaiting.peer_binding.as_ref(), Some(&session.peer_binding));
     assert_eq!(awaiting.session_id, Some(session.session_id));
     assert_eq!(awaiting.committed_partitions, 1);
-    assert_eq!(awaiting.committed_bytes, 5);
+    assert_eq!(awaiting.committed_bytes, payload_bytes);
     assert!(awaiting.failure.is_none());
     let descriptor = awaiting.response_artifact.as_ref().unwrap();
     assert_eq!(descriptor.product_id, v2::ProductId::GeneratedFilesV1);
@@ -3542,14 +3580,56 @@ async fn android_generated_resume_reconciles_retained_final_acknowledgement() {
             "message": "Android export files were committed to the explicit destination."
         })
     );
+    let exact_receipt = format!(
+        concat!(
+            "{{\"destination_path\":{},\"files_written\":1,\"job_id\":\"{}\",",
+            "\"message\":\"Android export files were committed to the explicit destination.\",",
+            "\"platform\":\"android\",\"relative_paths\":[\"daily.md\"],",
+            "\"schema\":\"healthmd.android_direct_file_receipt\",\"schema_version\":1,",
+            "\"status\":\"success\"}}"
+        ),
+        serde_json::to_string(&destination_path).unwrap(),
+        job_id,
+    );
+    assert_eq!(receipt_bytes, exact_receipt.as_bytes());
     let receipt_metadata = fs::symlink_metadata(&receipt_path).unwrap();
     let target_metadata = fs::symlink_metadata(&target).unwrap();
+    #[cfg(unix)]
+    {
+        use std::{io::Read as _, os::unix::fs::MetadataExt as _};
+
+        let mut prior = Vec::new();
+        original_target.read_to_end(&mut prior).unwrap();
+        assert_eq!(prior, before);
+        assert_eq!(target_metadata.dev(), target_before.dev());
+        assert_ne!(target_metadata.ino(), target_before.ino());
+    }
     assert!(spool.join("partition-00000000.bin").is_file());
     assert!(spool.join("receiver-journal.json").is_file());
-    assert!(
-        spool
-            .join(format!("commit-{}.stage", manifest.artifact_id))
-            .is_file()
+    let stage = spool.join(format!("commit-{}.stage", manifest.artifact_id));
+    assert!(stage.is_file());
+    assert_eq!(fs::read(&stage).unwrap(), committed);
+    assert_eq!(
+        fs::read(spool.join("partition-00000000.bin")).unwrap(),
+        payload
+    );
+    let journal: serde_json::Value =
+        serde_json::from_slice(&fs::read(spool.join("receiver-journal.json")).unwrap()).unwrap();
+    let artifact_id = manifest.artifact_id.to_string();
+    assert_eq!(journal["manifests"][&artifact_id], json!(manifest));
+    assert_eq!(journal["session"], json!(session));
+    assert_eq!(journal["committed_partitions"], json!([partition]));
+    assert!(journal.get("scoped_daily_note_version").is_none());
+    assert_eq!(
+        journal["commit_plans"][&artifact_id],
+        json!({
+            "artifact_id": manifest.artifact_id,
+            "relative_path": "daily.md",
+            "before_sha256": sha256_hex(before),
+            "after_sha256": sha256_hex(committed),
+            "stage_path": stage,
+            "committed": true,
+        })
     );
 
     let (listener, stream, resume_port) = bind_synthetic_android_listener().await;
@@ -3590,7 +3670,7 @@ async fn android_generated_resume_reconciles_retained_final_acknowledgement() {
     assert_eq!(result.receipt.product_id, descriptor.product_id);
     assert_eq!(result.receipt.status, descriptor.status);
     assert_unchanged_android_resume_artifact(&receipt_path, &receipt_bytes, &receipt_metadata);
-    assert_unchanged_android_resume_artifact(&target, b"old\nfresh", &target_metadata);
+    assert_unchanged_android_resume_artifact(&target, committed, &target_metadata);
     assert_eq!(
         fs::read(&destination_sibling).unwrap(),
         b"unrelated synthetic destination"
