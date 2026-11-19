@@ -2180,7 +2180,7 @@ return Object.freeze(exports);
 })();
 
 return (() => {
-// Loaded only in the closed SwiftPM conformance bundle.
+// Loaded only in the closed SwiftPM and iOS conformance bundles.
 const planner = modules["operations/apple-v8-steps-json-plan.js"];
 const {losslessJson} = modules["encoding/json.js"];
 const {encodeUtf8} = modules["encoding/utf8.js"];
@@ -2212,7 +2212,11 @@ async function decodeRequest(request) {
   return {configBytes, batchBytes, requestId, folder};
 }
 
-function sha256(chunks) {
+function isDigest(digest) {
+  return typeof digest === "string" && digest.length === 64 && /^[0-9a-f]{64}$/.test(digest);
+}
+
+function sha256(chunks, hashInHost) {
   if (!running || pending !== null || exchanges >= 2) rejectRequest();
   let count = 0;
   let hex = "";
@@ -2223,6 +2227,11 @@ function sha256(chunks) {
   }
   if (count === 0) rejectRequest();
   exchanges++;
+  if (hashInHost !== undefined) {
+    const digest = hashInHost(hex);
+    if (!isDigest(digest)) rejectRequest();
+    return Promise.resolve(digest);
+  }
   return new Promise((resolve, reject) => {
     pending = {hex, offered: false, resolve, reject};
   });
@@ -2238,7 +2247,7 @@ function finishHash(digest) {
   if (pending === null || !pending.offered) rejectRequest();
   const request = pending;
   pending = null;
-  if (typeof digest !== "string" || !/^[0-9a-f]{64}$/.test(digest) || digest.length !== 64) {
+  if (!isDigest(digest)) {
     request.reject(new Error("apple_daily_plan_hash_rejected"));
     return;
   }
@@ -2260,14 +2269,14 @@ function base64(bytes) {
   return encoded;
 }
 
-async function execute(request) {
-  if (running) rejectRequest();
+async function execute(request, hashInHost) {
+  if (running || (hashInHost !== undefined && typeof hashInHost !== "function")) rejectRequest();
   running = true;
   exchanges = 0;
   try {
     const input = await decodeRequest(request);
     const {plan, artifactBytes} = await planner.planAppleV8StepsJson(
-      input.configBytes, input.batchBytes, input.requestId, input.folder, sha256,
+      input.configBytes, input.batchBytes, input.requestId, input.folder, chunks => sha256(chunks, hashInHost),
     );
     if (exchanges !== 2 || pending !== null || artifactBytes.length > maximumBytes) rejectRequest();
     const [{byte_count, sha256: digest, ...identity}] = plan.items;

@@ -1,5 +1,7 @@
 #import "HMDTypeScriptRegistryHost.h"
 
+#import <CommonCrypto/CommonDigest.h>
+
 #import <React-RCTAppDelegate/RCTDefaultReactNativeFactoryDelegate.h>
 #import <React/RCTJavaScriptLoader.h>
 #import <React-RCTAppDelegate/RCTReactNativeFactory.h>
@@ -8,6 +10,7 @@
 #import <ReactCommon/TurboModule.h>
 #import <jsi/jsi.h>
 
+#include <array>
 #include <memory>
 #include <string>
 
@@ -24,6 +27,30 @@ static const NSUInteger HMDAppleV8MaximumMessageBytes = 4096;
 static const NSUInteger HMDMaximumBundleBytes = 8 * 1024 * 1024;
 // Operational bound, not a measured runtime performance qualification threshold.
 static const int64_t HMDTimeoutSeconds = 30;
+static const NSUInteger HMDAppleV8PlanHashCount = 2;
+
+typedef NS_ENUM(NSUInteger, HMDConformanceOperation) {
+  HMDConformanceOperationRegistry,
+  HMDConformanceOperationAppleV8DailyJson,
+  HMDConformanceOperationAppleV8StepsJsonPlan,
+};
+
+static int HMDLowerHexDigit(unsigned char c)
+{
+  if (c >= '0' && c <= '9') return c - '0';
+  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+  return -1;
+}
+
+static NSString *_Nullable HMDFixedRuntimeToken(facebook::jsi::Runtime &rt, const facebook::jsi::Value &arg)
+{
+  if (!arg.isString()) return nil;
+  auto token = arg.getString(rt);
+  if (token.length(rt) > 64) return nil;
+  std::string utf8 = token.utf8(rt);
+  return utf8.size() <= 64
+      ? [[NSString alloc] initWithBytes:utf8.data() length:utf8.size() encoding:NSUTF8StringEncoding] : nil;
+}
 
 static NSError *HMDError(NSString *code)
 {
@@ -55,7 +82,8 @@ protected:
 /// Preserve the official factory's process-wide stable feature flags and native-module providers.
 /// RCTReactNativeFactory does not forward didInitializeRuntime to its delegate in RN 0.86.3.
 @interface HMDRegistryFactory : RCTReactNativeFactory
-@property(nonatomic) BOOL appleV8Conformance;
+@property(nonatomic) HMDConformanceOperation operation;
+@property(nonatomic, copy) BOOL (^claimPlanHash)(NSString *token);
 @property(nonatomic, copy) void (^deliver)(NSString *token, NSString *_Nullable response);
 @property(nonatomic, copy) void (^failed)(void);
 @property(nonatomic, strong) RCTSource *packagedSource;
@@ -89,11 +117,48 @@ protected:
       [](jsi::Runtime &rt, const jsi::Value &, const jsi::Value *, size_t) -> jsi::Value {
         throw jsi::JSError(rt, "host_capability_unavailable");
       }));
-  const bool appleV8Conformance = self.appleV8Conformance;
+  const HMDConformanceOperation operation = self.operation;
+  const bool appleV8Conformance = operation != HMDConformanceOperationRegistry;
   const NSUInteger maximumResponseBytes =
       appleV8Conformance ? HMDAppleV8MaximumMessageBytes : HMDMaximumResponseBytes;
-  const char *completionName =
-      appleV8Conformance ? "__healthmdAppleV8DailyJsonComplete" : "__healthmdRegistryComplete";
+  const char *completionName = "__healthmdRegistryComplete";
+  if (operation == HMDConformanceOperationAppleV8DailyJson) completionName = "__healthmdAppleV8DailyJsonComplete";
+  if (operation == HMDConformanceOperationAppleV8StepsJsonPlan) {
+    completionName = "__healthmdAppleV8StepsJsonPlanComplete";
+    constexpr const char *hashName = "__healthmdAppleV8StepsJsonPlanHash";
+    auto hash = jsi::Function::createFromHostFunction(runtime, jsi::PropNameID::forAscii(runtime, hashName), 2,
+        [weakSelf](jsi::Runtime &rt, const jsi::Value &, const jsi::Value *args, size_t count) -> jsi::Value {
+      HMDRegistryFactory *strongSelf = weakSelf;
+      if (!strongSelf || count != 2 || !args[1].isString()) return jsi::Value::null();
+      NSString *token = HMDFixedRuntimeToken(rt, args[0]);
+      if (!token) return jsi::Value::null();
+      auto hexString = args[1].getString(rt);
+      const size_t characters = hexString.length(rt);
+      const size_t bytes = characters / 2;
+      if (bytes == 0 || bytes >= HMDAppleV8MaximumMessageBytes || characters % 2 != 0) return jsi::Value::null();
+      std::string hex = hexString.utf8(rt);
+      if (hex.size() != characters) return jsi::Value::null();
+      std::array<unsigned char, HMDAppleV8MaximumMessageBytes - 1> input;
+      for (size_t i = 0; i < bytes; ++i) {
+        int high = HMDLowerHexDigit(hex[2 * i]);
+        int low = HMDLowerHexDigit(hex[2 * i + 1]);
+        if (high < 0 || low < 0) return jsi::Value::null();
+        input[i] = (high << 4) | low;
+      }
+      // Admission is owned by the native pending operation, not by Javascript's counter.
+      if (!strongSelf.claimPlanHash || !strongSelf.claimPlanHash(token)) return jsi::Value::null();
+      unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+      CC_SHA256(input.data(), static_cast<CC_LONG>(bytes), digest);
+      constexpr char alphabet[] = "0123456789abcdef";
+      std::string result(2 * CC_SHA256_DIGEST_LENGTH, '0');
+      for (size_t i = 0; i < CC_SHA256_DIGEST_LENGTH; ++i) {
+        result[2 * i] = alphabet[digest[i] >> 4];
+        result[2 * i + 1] = alphabet[digest[i] & 15];
+      }
+      return jsi::String::createFromAscii(rt, result);
+    });
+    runtime.global().setProperty(runtime, hashName, std::move(hash));
+  }
   auto complete = jsi::Function::createFromHostFunction(runtime,
       jsi::PropNameID::forAscii(runtime, completionName), 2,
       [weakSelf, appleV8Conformance, maximumResponseBytes](
@@ -105,14 +170,7 @@ protected:
       if (strongSelf.failed) strongSelf.failed();
       return jsi::Value::undefined();
     }
-    auto tokenString = args[0].getString(rt);
-    if (tokenString.length(rt) > 64) {
-      if (strongSelf.failed) strongSelf.failed();
-      return jsi::Value::undefined();
-    }
-    std::string token = tokenString.utf8(rt);
-    NSString *nativeToken = token.size() <= 64
-        ? [[NSString alloc] initWithBytes:token.data() length:token.size() encoding:NSUTF8StringEncoding] : nil;
+    NSString *nativeToken = HMDFixedRuntimeToken(rt, args[0]);
     if (!nativeToken) {
       if (strongSelf.failed) strongSelf.failed();
       return jsi::Value::undefined();
@@ -153,6 +211,7 @@ protected:
 
 @interface HMDRegistryPending : NSObject
 @property(nonatomic, copy) NSString *token;
+@property(nonatomic) NSUInteger planHashes;
 @property(nonatomic, copy) HMDRegistryHostCompletion completion;
 @end
 @implementation HMDRegistryPending
@@ -162,6 +221,7 @@ protected:
   dispatch_queue_t _stateQueue;
   // Set only by the fixed, app-identity-checked conformance factory before publication.
   NSBundle *_appleV8ConformanceBundle;
+  HMDConformanceOperation _operation;
   // State queue only. At most one pending request and one runtime generation.
   HMDRegistryPending *_pending;
   NSString *_runtimeEpoch;
@@ -180,7 +240,7 @@ protected:
   return self;
 }
 
-+ (instancetype _Nullable)newAppleV8ConformanceHost
++ (instancetype _Nullable)newV8HostForOperation:(HMDConformanceOperation)operation
 {
   NSBundle *app = NSBundle.mainBundle;
   if (![app.bundleIdentifier isEqualToString:@"org.cocoapods.HealthMdTypeScriptRegistryHost-ConformanceHost"]) {
@@ -197,12 +257,25 @@ protected:
   }
   HMDTypeScriptRegistryHost *host = [HMDTypeScriptRegistryHost new];
   host->_appleV8ConformanceBundle = testBundle;
+  host->_operation = operation;
   return host;
+}
+
++ (instancetype _Nullable)newAppleV8ConformanceHost
+{
+  return [self newV8HostForOperation:HMDConformanceOperationAppleV8DailyJson];
+}
+
++ (instancetype _Nullable)newAppleV8StepsJsonPlanConformanceHost
+{
+  return [self newV8HostForOperation:HMDConformanceOperationAppleV8StepsJsonPlan];
 }
 
 - (void)callOperationWithToken:(NSString *)token request:(NSString *)request
 {
-  NSString *module = _appleV8ConformanceBundle ? @"AppleV8DailyJsonCallable" : @"RegistryCallable";
+  NSString *module = @"RegistryCallable";
+  if (_operation == HMDConformanceOperationAppleV8DailyJson) module = @"AppleV8DailyJsonCallable";
+  if (_operation == HMDConformanceOperationAppleV8StepsJsonPlan) module = @"AppleV8StepsJsonPlanCallable";
   [_host callFunctionOnJSModule:module method:@"execute" args:@[token, request]];
 }
 
@@ -263,9 +336,11 @@ protected:
 // Main queue only. The URL cannot be selected by a JS request or an external caller.
 - (void)preloadRuntime:(NSString *)epoch token:(NSString *)token request:(NSString *)request
 {
-  NSURL *bundleURL = _appleV8ConformanceBundle
-      ? [_appleV8ConformanceBundle URLForResource:@"healthmd-apple-v8-daily-json.ios" withExtension:@"js"]
-      : [NSBundle.mainBundle URLForResource:@"healthmd-registry.ios" withExtension:@"js"];
+  NSString *resource = @"healthmd-registry.ios";
+  if (_operation == HMDConformanceOperationAppleV8DailyJson) resource = @"healthmd-apple-v8-daily-json.ios";
+  if (_operation == HMDConformanceOperationAppleV8StepsJsonPlan) resource = @"healthmd-apple-v8-steps-json-plan.ios";
+  NSBundle *bundle = _appleV8ConformanceBundle ?: NSBundle.mainBundle;
+  NSURL *bundleURL = [bundle URLForResource:resource withExtension:@"js"];
   if (!bundleURL.isFileURL) { [self enqueueFailureForEpoch:epoch]; return; }
   NSNumber *fileSize = nil;
   NSNumber *regularFile = nil;
@@ -311,7 +386,25 @@ protected:
   delegate.dependencyProvider = [RCTAppDependencyProvider new];
   HMDRegistryFactory *factory = [[HMDRegistryFactory alloc] initWithDelegate:delegate];
   factory.packagedSource = source;
-  factory.appleV8Conformance = _appleV8ConformanceBundle != nil;
+  factory.operation = _operation;
+  HMDConformanceOperation hostOperation = _operation;
+  if (hostOperation == HMDConformanceOperationAppleV8StepsJsonPlan) {
+    factory.claimPlanHash = ^BOOL(NSString *token) {
+      HMDTypeScriptRegistryHost *strongSelf = weakSelf;
+      if (!strongSelf) return NO;
+      __block BOOL claimed = NO;
+      dispatch_sync(strongSelf->_stateQueue, ^{
+        HMDRegistryPending *pending = strongSelf->_pending;
+        if ([strongSelf->_runtimeEpoch isEqualToString:epoch]
+            && [pending.token isEqualToString:token]
+            && pending.planHashes < HMDAppleV8PlanHashCount) {
+          pending.planHashes = pending.planHashes + 1;
+          claimed = YES;
+        }
+      });
+      return claimed;
+    };
+  }
   factory.deliver = ^(NSString *token, NSString *response) {
     HMDTypeScriptRegistryHost *strongSelf = weakSelf;
     if (!strongSelf) return;
@@ -320,7 +413,12 @@ protected:
           || ![strongSelf->_pending.token isEqualToString:token]) return;
       HMDRegistryPending *operation = strongSelf->_pending;
       strongSelf->_pending = nil;
-      operation.completion(response, response ? nil : HMDError(@"invalid_request"));
+      if (response && hostOperation == HMDConformanceOperationAppleV8StepsJsonPlan
+          && operation.planHashes != HMDAppleV8PlanHashCount) {
+        operation.completion(nil, HMDError(@"host_unavailable"));
+      } else {
+        operation.completion(response, response ? nil : HMDError(@"invalid_request"));
+      }
     });
   };
   factory.failed = ^{ [weakSelf enqueueFailureForEpoch:epoch]; };

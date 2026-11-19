@@ -5,6 +5,7 @@
 // Declared only for this synthetic test target. A product bundle cannot construct it.
 @interface HMDTypeScriptRegistryHost (AppleV8Conformance)
 + (instancetype _Nullable)newAppleV8ConformanceHost;
++ (instancetype _Nullable)newAppleV8StepsJsonPlanConformanceHost;
 @end
 
 @interface HMDRegistryHostConformanceTests : XCTestCase
@@ -272,4 +273,58 @@
   [self invoke:request host:second assert:assertArtifact];
   [second close];
 }
+
+- (void)testAppleV8StepsJsonPlanMatchesExactNativeAndRustPlan
+{
+  NSBundle *tests = [NSBundle bundleForClass:self.class];
+  NSURL *fixtureURL = [tests URLForResource:@"apple-v8-steps-json-plan-oracle-v1" withExtension:@"json"];
+  NSURL *assetURL = [tests URLForResource:@"healthmd-apple-v8-steps-json-plan.ios" withExtension:@"js"];
+  XCTAssertNotNil(fixtureURL);
+  XCTAssertNotNil(assetURL);
+  XCTAssertNil([NSBundle.mainBundle URLForResource:@"healthmd-apple-v8-steps-json-plan.ios" withExtension:@"js"]);
+  if (!fixtureURL || !assetURL) return;
+
+  NSData *fixture = [NSData dataWithContentsOfURL:fixtureURL];
+  NSString *fixtureSHA256 = @"6c95b0e44087e1369f53a87c55673e482af21b68a687e49a57425be97bc72761";
+  XCTAssertEqualObjects([self sha256:fixture], fixtureSHA256);
+  if (![[self sha256:fixture] isEqualToString:fixtureSHA256]) return;
+  NSDictionary *oracle = [NSJSONSerialization JSONObjectWithData:fixture options:0 error:nil];
+  NSData *expected = [oracle[@"expected_plan_utf8"] dataUsingEncoding:NSUTF8StringEncoding];
+  NSString *expectedSHA256 = @"3444cc4f2a3f2ad4c6b7fdd22ee2ad75c8e64d3f7e425fc054aa1e1bd142c491";
+  XCTAssertEqual(expected.length, 953U);
+  XCTAssertEqualObjects([self sha256:expected], expectedSHA256);
+
+  NSDictionary *arguments = @{
+    @"config": oracle[@"semantic_configuration_utf8"],
+    @"batch": oracle[@"semantic_batch_utf8"],
+    @"requestId": oracle[@"request_id"],
+    @"folder": oracle[@"folder"],
+  };
+  NSData *encoded = [NSJSONSerialization dataWithJSONObject:arguments options:NSJSONWritingSortedKeys error:nil];
+  NSString *request = [[NSString alloc] initWithData:encoded encoding:NSUTF8StringEncoding];
+  XCTAssertNotNil(request);
+  XCTAssertGreaterThan(encoded.length, 1024U);
+  XCTAssertLessThanOrEqual(encoded.length, 4096U);
+  if (!request) return;
+
+  void (^assertPlan)(NSString *, NSError *) = ^(NSString *response, NSError *error) {
+    XCTAssertNil(error);
+    NSData *body = [response dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:NO];
+    XCTAssertTrue([body isEqualToData:expected]);
+    XCTAssertEqualObjects([self sha256:body], expectedSHA256);
+  };
+  HMDTypeScriptRegistryHost *host = [HMDTypeScriptRegistryHost newAppleV8StepsJsonPlanConformanceHost];
+  XCTAssertNotNil(host);
+  if (!host) return;
+  [self invoke:request host:host assert:assertPlan];
+  [self invoke:@"{" host:host assert:^(NSString *response, NSError *error) {
+    [self assertError:error response:response code:@"invalid_request"];
+  }];
+  [self invoke:request host:host assert:assertPlan];
+  [host close];
+  [self invoke:request host:host assert:^(NSString *response, NSError *error) {
+    [self assertError:error response:response code:@"host_disposed"];
+  }];
+}
+
 @end
