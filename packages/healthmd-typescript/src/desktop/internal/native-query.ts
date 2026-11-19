@@ -1,3 +1,4 @@
+import { decodeUtf8 } from '../../encoding/utf8.js';
 import { losslessJson } from '../../encoding/json.js';
 import type { JsonValue } from '../../encoding/types.js';
 
@@ -52,4 +53,40 @@ export async function canonical(value: JsonValue): Promise<Uint8Array> {
   let at = 0;
   for (const chunk of chunks) { bytes.set(chunk, at); at += chunk.length; }
   return bytes;
+}
+
+/** Insert only Serde pretty whitespace into already canonical, string-escaped scalar tokens. */
+export async function prettyNativePage(value: JsonValue): Promise<string> {
+  const compact = decodeUtf8(await canonical(value));
+  if (compact === undefined) return unavailable();
+  let result = '';
+  let depth = 0;
+  let quoted = false;
+  let escaped = false;
+  const indent = () => '  '.repeat(depth);
+  for (let at = 0; at < compact.length; at += 1) {
+    const char = compact[at]!;
+    if (quoted) {
+      result += char;
+      if (escaped) escaped = false;
+      else if (char === '\\') escaped = true;
+      else if (char === '"') quoted = false;
+    } else if (char === '"') {
+      quoted = true;
+      result += char;
+    } else if (char === '{' || char === '[') {
+      const close = char === '{' ? '}' : ']';
+      result += char;
+      if (compact[at + 1] === close) { result += close; at += 1; }
+      else { depth += 1; result += '\n' + indent(); }
+    } else if (char === '}' || char === ']') {
+      depth -= 1;
+      if (depth < 0) return unavailable();
+      result += '\n' + indent() + char;
+    } else if (char === ',') result += ',\n' + indent();
+    else if (char === ':') result += ': ';
+    else result += char;
+  }
+  if (quoted || escaped || depth !== 0) return unavailable();
+  return result + '\n';
 }

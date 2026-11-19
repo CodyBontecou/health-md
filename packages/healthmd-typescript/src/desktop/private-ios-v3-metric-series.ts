@@ -1,8 +1,7 @@
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
-import { decodeUtf8 } from '../encoding/utf8.js';
-import { dataFields, ownedBytes, sameBytes, canonical } from './internal/native-query.js';
+import { dataFields, ownedBytes, sameBytes, canonical, prettyNativePage } from './internal/native-query.js';
 
 /** Supplied only by an owning native iPhone v3 summary-query host, never argv or a file loader. */
 export interface NativeValidatedMetricSeriesQueryCapability {
@@ -134,42 +133,6 @@ function metricPage(value: JsonValue): void {
   const amount = fields(metric.get('value')!, ['type', 'value']);
   string(amount.get('type')!, 'count');
   integer(amount.get('value')!, true); // Native count is i64; no JS Number conversion.
-}
-
-/** Insert only Serde pretty whitespace into already canonical, string-escaped scalar tokens. */
-async function prettyNativePage(value: JsonValue): Promise<string> {
-  const compact = decodeUtf8(await canonical(value));
-  if (compact === undefined) return unavailable();
-  let result = '';
-  let depth = 0;
-  let quoted = false;
-  let escaped = false;
-  const indent = () => '  '.repeat(depth);
-  for (let at = 0; at < compact.length; at += 1) {
-    const char = compact[at]!;
-    if (quoted) {
-      result += char;
-      if (escaped) escaped = false;
-      else if (char === '\\') escaped = true;
-      else if (char === '"') quoted = false;
-    } else if (char === '"') {
-      quoted = true;
-      result += char;
-    } else if (char === '{' || char === '[') {
-      const close = char === '{' ? '}' : ']';
-      result += char;
-      if (compact[at + 1] === close) { result += close; at += 1; }
-      else { depth += 1; result += '\n' + indent(); }
-    } else if (char === '}' || char === ']') {
-      depth -= 1;
-      if (depth < 0) return unavailable();
-      result += '\n' + indent() + char;
-    } else if (char === ',') result += ',\n' + indent();
-    else if (char === ':') result += ': ';
-    else result += char;
-  }
-  if (quoted || escaped || depth !== 0) return unavailable();
-  return result + '\n';
 }
 
 /** Private fixed source scope, one native validated nonempty summary page. No public route. */
