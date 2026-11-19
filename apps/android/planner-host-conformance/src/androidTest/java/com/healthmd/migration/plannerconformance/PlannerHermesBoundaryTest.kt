@@ -116,6 +116,21 @@ class PlannerHermesBoundaryTest {
             verifyTransport = true, expectedArtifactCount = 1)
     }
 
+    @Test fun qualifiedBuildObservesFreshCustomDateKeyThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val corpus = readCorpus(context, "android-frozen-foreground-custom-date-key-owner-v1.json", 9010,
+            "1e3a644f19bdc3dfac71f1d36bf0e570503a5d9cac8c361ca9988a88f8c02bab")
+        val sample = findCase(corpus, "foreground-steps-custom-date-key-day")
+        val settings = frozenSettings(sample)
+        assertEquals("day", settings.formatCustomization.frontmatterConfig.customDateKey)
+        assertTrue(settings.includeMetadata)
+        val plan = Json.parseToJsonElement(sample.text("artifact_plan_utf8")).jsonObject
+        assertEquals("376", plan.text("total_byte_count"))
+        val items = plan.getValue("items").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("117", "54", "125", "80"), items.map { it.text("byte_count") })
+        verifyQualifiedCapture(context, sample, jsonOnly = false, freshCapture = true, verifyTransport = true)
+    }
+
     @Test fun qualifiedBuildObservesFreshUnlabeledHistoricalCapture() = runBlocking {
         val context = isolatedContext()
         val original = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,

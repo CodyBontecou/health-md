@@ -25,7 +25,8 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
     }
     override fun onCreate(arguments: Bundle?) {
         val allowed = setOf(SELECTOR, WEEK_FOLDER_SELECTOR, QUALIFIED_SHADOW_SELECTOR, METADATA_DISABLED_SELECTOR,
-            QUALIFIED_FOUR_FORMAT_SELECTOR, QUALIFIED_MARKDOWN_ONLY_SELECTOR, FRESH_CAPTURE_SELECTOR,
+            QUALIFIED_FOUR_FORMAT_SELECTOR, QUALIFIED_MARKDOWN_ONLY_SELECTOR, QUALIFIED_CUSTOM_DATE_KEY_SELECTOR,
+            FRESH_CAPTURE_SELECTOR,
             QUALIFIED_API_SELECTOR, QUALIFIED_MIXED_API_SELECTOR,
             QUALIFIED_NO_DATA_RANGE_API_SELECTOR, QUALIFIED_NO_DATA_RANGE_CANCEL_SELECTOR, QUALIFIED_TWO_SUCCESS_API_SELECTOR,
             LOS_ANGELES_OWNER_SELECTOR,
@@ -45,6 +46,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val METADATA_DISABLED_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#nativePlannerOmitsMarkdownMetadataWithFrozenCapture"
         const val QUALIFIED_FOUR_FORMAT_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesBothFrozenFourFormatMetadataSettings"
         const val QUALIFIED_MARKDOWN_ONLY_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshMarkdownOnlyThroughPackagedHermes"
+        const val QUALIFIED_CUSTOM_DATE_KEY_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshCustomDateKeyThroughPackagedHermes"
         const val FRESH_CAPTURE_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshUnlabeledHistoricalCapture"
         const val QUALIFIED_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesFreshManualArtifactThroughPackagedHermes"
         const val QUALIFIED_MIXED_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesFreshMixedBodyManualArtifactThroughPackagedHermes"

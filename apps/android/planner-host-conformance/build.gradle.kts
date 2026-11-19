@@ -32,6 +32,7 @@ val fixtures = listOf(
     Triple("android-frozen-direct-append-native-capture-v1.json", 48433, "e3876f139b5eee0ae761616225b7fb2704ccc99732a169f914fc1271452af98f"),
     Triple("android-frozen-native-capture-v1.json", 40022, "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92"),
     Triple("android-frozen-foreground-markdown-owner-v1.json", 6992, "e21e06adf2ae840bff49e16faf1c4fc401c6a93a11c534ffd24359860d5883bb"),
+    Triple("android-frozen-foreground-custom-date-key-owner-v1.json", 9010, "1e3a644f19bdc3dfac71f1d36bf0e570503a5d9cac8c361ca9988a88f8c02bab"),
     Triple("android-frozen-iso-week-native-capture-v1.json", 9268, "41b3a3263a0bf2a747cd35d4c3011a9159cb940b3138b293cf9d8d836831c67d"),
     Triple("android-frozen-nonautc-local-native-capture-v1.json", 18957, "11190b0c18dde231e9b57eb1f2c032c6a906588ec62cdcd3b993650e1b338381"),
     Triple("android-frozen-metadata-disabled-native-capture-v1.json", 9124, "c0a003b5bb43b252d22b308966e89d19944dad146ebc6a884693f47b96cc54f7"),
