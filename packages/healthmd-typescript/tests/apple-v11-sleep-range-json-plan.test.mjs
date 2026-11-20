@@ -14,6 +14,7 @@ import {
   planAppleV11SleepDailyCsv,
   planAppleV11SleepDailyMarkdown,
   planAppleV11SleepDailyBases,
+  planAppleV11SleepFull,
 } from '../dist/operations/apple-v11-sleep-range-json-plan.js';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -123,6 +124,52 @@ function dailyBasesRequestBytes(index, delta = {}) {
     bases_suffix: cfg.paths.bases_suffix,
     ...delta,
   });
+}
+
+const fullOwners = request.source_days.map((day, index) => ({
+  ...day,
+  display_value: index === 0 ? donor.render_batches[0].days[0].metrics[0].display_value : null,
+}));
+
+function fullPlanRequestBytes(delta = {}) {
+  return requestBytes({
+    schema: 'healthmd.apple_v11_sleep_full_plan_comparison',
+    filename_template: cfg.paths.filename_template,
+    folder_template: cfg.paths.folder_template,
+    raw_capture_status: cfg.raw_capture_status,
+    render_source: 'core_fallback',
+    metric_unit: fact.value.unit.id,
+    include_metadata: cfg.include_metadata,
+    group_by_category: cfg.group_by_category,
+    ...cfg.markdown,
+    ...cfg.frontmatter,
+    archive_diagnostics: donor.render_batches[0].days[0].archive_diagnostics,
+    markdown_format_directory: cfg.paths.format_folders.markdown,
+    bases_suffix: cfg.paths.bases_suffix,
+    source_days: fullOwners,
+    ...delta,
+  });
+}
+
+function nativeFullPlanBytes({ plan, artifactBytes }) {
+  // The original SwiftPM witness uses sorted object keys and no escaped slashes.
+  return Buffer.from(JSON.stringify({
+    artifact_plan_version: plan.artifact_plan_version,
+    items: plan.items.map((item, index) => ({
+      artifact_id: item.artifact_id,
+      byte_count: item.byte_count,
+      content_base64: Buffer.from(artifactBytes[index]).toString('base64'),
+      media_type: item.media_type,
+      relative_path: item.relative_path,
+      sha256: item.sha256,
+      write_mode: item.write_mode,
+    })),
+    profile: plan.profile,
+    request_id: plan.request_id,
+    schema: plan.schema,
+    session_id: plan.session_id,
+    total_byte_count: plan.total_byte_count,
+  }));
 }
 
 function failure(code) {
@@ -1033,4 +1080,119 @@ test('daily v11 Bases late native SHA refusal discards the result and a fresh re
     ? hash(chunks) : 'a'.repeat(64) + '\n'), failure('hash_unavailable'));
   assert.equal(offers, 2);
   assert.equal((await planAppleV11SleepDailyBases(request, hash)).plan.total_byte_count, 528);
+});
+
+test('the full v11 plan matches the original native envelope and 24 ordered native hash inputs', async () => {
+  const input = fullPlanRequestBytes();
+  const offers = [];
+  const result = await planAppleV11SleepFull(input, async chunks => {
+    offers.push(Buffer.concat(chunks));
+    input.fill(0);
+    for (const chunk of chunks) chunk.fill(0);
+    return sha(offers.at(-1));
+  }, active);
+  const envelope = nativeFullPlanBytes(result);
+  assert.equal(envelope.length, 18_429);
+  assert.equal(sha(envelope), '78a6221d9c07e1be68446ccf19224e05e9215f5b2d9cf71730079da7740d43fb');
+  assert.equal(result.plan.total_byte_count, 10_841);
+  assert.equal(result.plan.items.length, 12);
+  assert.deepEqual(offers.map(bytes => bytes.length), [
+    661, 273, 562, 267, 361, 277, 578, 283,
+    621, 273, 478, 267, 293, 277, 528, 283,
+    1545, 301, 2112, 295, 1849, 305, 1253, 311,
+  ]);
+  for (const [index, item] of result.plan.items.entries()) {
+    const body = Buffer.from(result.artifactBytes[index]);
+    assert.equal(body.length, item.byte_count);
+    assert.deepEqual(body, offers[index * 2]);
+    assert.equal(sha(body), item.sha256);
+    const identity = [Buffer.from('healthmd.artifact_id.v1\0')];
+    for (const field of [cfg.request_id, cfg.session_id, result.plan.profile, item.relative_path,
+      item.media_type, item.write_mode, item.sha256]) {
+      const raw = Buffer.from(field);
+      const size = Buffer.alloc(8);
+      size.writeBigUInt64BE(BigInt(raw.length));
+      identity.push(size, raw);
+    }
+    assert.deepEqual(Buffer.concat(identity), offers[index * 2 + 1]);
+    assert.equal(sha(offers[index * 2 + 1]), item.artifact_id);
+  }
+});
+
+test('the full v11 frame refuses changed authority, owner order and presentation before a native hash', async () => {
+  let offers = 0;
+  const unexpectedHash = async () => { offers++; return '0'.repeat(64); };
+  const [first, second] = fullOwners;
+  for (const input of [
+    combinedRequestBytes(), dailyBasesRequestBytes(0), dailyMarkdownRequestBytes(1),
+    fullPlanRequestBytes({ engine_pin: 'rust' }),
+    fullPlanRequestBytes({ formats: ['csv', 'json'] }),
+    fullPlanRequestBytes({ archive_diagnostics: { raw_record_count: 0 } }),
+    fullPlanRequestBytes({ write_mode: 'update' }),
+    fullPlanRequestBytes({ include_metadata: true }),
+    fullPlanRequestBytes({ markdown_format_directory: 'Markdown' }),
+    fullPlanRequestBytes({ bases_suffix: '../overridden' }),
+    fullPlanRequestBytes({ registry_version: 3 }),
+    fullPlanRequestBytes({ source_days: [second, first] }),
+    fullPlanRequestBytes({ source_days: [{ ...first, owner_date: second.owner_date }, second] }),
+    fullPlanRequestBytes({ source_days: [{ ...first, sleep_total_hours_bits: null, display_value: null },
+      { ...second, sleep_total_hours_bits: first.sleep_total_hours_bits, display_value: first.display_value }] }),
+    fullPlanRequestBytes({ source_days: [{ ...first, display_value: '8.250' }, second] }),
+    fullPlanRequestBytes({ source_days: [first, { ...second, display_value: '' }] }),
+    fullPlanRequestBytes({ source_days: [first] }),
+    Buffer.from(fullPlanRequestBytes().toString().replace('{"schema"', '{"bases_suffix":"-bases","schema"')),
+  ]) {
+    await assert.rejects(planAppleV11SleepFull(input, unexpectedHash, active), failure('invalid_request'));
+  }
+  await assert.rejects(planAppleV11SleepFull(Buffer.alloc(2049), unexpectedHash, active), failure('request_too_large'));
+  await assert.rejects(planAppleV11SleepRangeCombined(fullPlanRequestBytes(), unexpectedHash, active), failure('invalid_request'));
+  await assert.rejects(planAppleV11SleepDailyBases(fullPlanRequestBytes(), unexpectedHash), failure('invalid_request'));
+  assert.equal(offers, 0);
+});
+
+test('a cancelled full v11 export never resolves a partial plan across either owner or range', async () => {
+  let cancelled = true;
+  let offers = 0;
+  const probe = { isCancelled: () => cancelled };
+  const refusal = error => {
+    assert.ok(error instanceof AppleV11SleepRangeCombinedCancellation);
+    assert.equal(error.code, 'cancelled');
+    return true;
+  };
+  await assert.rejects(planAppleV11SleepFull(fullPlanRequestBytes(), async chunks => {
+    offers++;
+    return hash(chunks);
+  }, probe), refusal);
+  assert.equal(offers, 0);
+  for (const at of [8, 16, 24]) {
+    offers = 0;
+    cancelled = false;
+    let release, started;
+    const held = new Promise(resolve => { release = resolve; });
+    const dispatched = new Promise(resolve => { started = resolve; });
+    const refused = assert.rejects(planAppleV11SleepFull(fullPlanRequestBytes(), async chunks => {
+      if (++offers === at) {
+        started();
+        await held;
+      }
+      return hash(chunks);
+    }, probe), refusal);
+    await dispatched;
+    cancelled = true;
+    release();
+    await refused;
+    assert.equal(offers, at);
+  }
+  cancelled = false;
+  assert.equal((await planAppleV11SleepFull(fullPlanRequestBytes(), hash, probe)).plan.items.length, 12);
+});
+
+test('refusing the final full v11 identity discards all 12 artifacts and permits recovery', async () => {
+  let offers = 0;
+  await assert.rejects(planAppleV11SleepFull(fullPlanRequestBytes(), async chunks => ++offers === 24
+    ? 'a'.repeat(64) + '\n' : hash(chunks), active), failure('hash_unavailable'));
+  assert.equal(offers, 24);
+  const retry = await planAppleV11SleepFull(fullPlanRequestBytes(), hash, active);
+  assert.equal(retry.plan.total_byte_count, 10_841);
+  assert.equal(retry.artifactBytes.length, 12);
 });

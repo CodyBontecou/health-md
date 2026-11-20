@@ -52,6 +52,11 @@ const dailyBasesScope = {
   markdown_format_directory: '',
   bases_suffix: '-bases',
 } as const;
+const fullPlanScope = {
+  ...dailyMarkdownScope,
+  ...dailyBasesScope,
+  rollup_directory: rangeScope.rollup_directory,
+} as const;
 const formats = {
   json: { schema: 'healthmd.apple_v11_sleep_range_json_comparison', mediaType: 'application/json', suffix: '.json' },
   csv: { schema: 'healthmd.apple_v11_sleep_range_csv_comparison', mediaType: 'text/csv; charset=utf-8', suffix: '.csv' },
@@ -73,6 +78,7 @@ const dailyJsonSchema = 'healthmd.apple_v11_sleep_daily_json_comparison';
 const dailyCsvSchema = 'healthmd.apple_v11_sleep_daily_csv_comparison';
 const dailyMarkdownSchema = 'healthmd.apple_v11_sleep_daily_markdown_comparison';
 const dailyBasesSchema = 'healthmd.apple_v11_sleep_daily_bases_comparison';
+const fullPlanSchema = 'healthmd.apple_v11_sleep_full_plan_comparison';
 const maximumRequestBytes = 2_048;
 type Format = keyof typeof formats;
 type Sha256 = (chunks: readonly Uint8Array[]) => Promise<string>;
@@ -117,6 +123,19 @@ interface Plan<Kind extends Format> {
 
 interface CombinedPlan extends Omit<Plan<'json'>, 'items'> {
   readonly items: readonly [Artifact<'csv'>, Artifact<'json'>, Artifact<'md'>, Artifact<'bases'>];
+}
+
+type GroupBytes = readonly [Uint8Array, Uint8Array, Uint8Array, Uint8Array];
+type GroupItems = CombinedPlan['items'];
+
+interface FullPlan extends Omit<CombinedPlan, 'items'> {
+  readonly items: readonly [...GroupItems, ...GroupItems, ...GroupItems];
+}
+
+interface DailyOwner {
+  readonly owner: string;
+  readonly sleepHours: number | null;
+  readonly displayValue: string | null;
 }
 
 function invalid(): never {
@@ -192,7 +211,8 @@ function sleepHoursFromFrame(value: JsonValue | undefined): number | null {
 }
 
 async function readRequest(input: Uint8Array, schema: string) {
-  const request = await readFrame(input, schema, rangeScope, 6);
+  const full = schema === fullPlanSchema;
+  const request = await readFrame(input, schema, full ? fullPlanScope : rangeScope, 6);
   const identity = readIdentity(request);
   const start = civil(request.get('start_date'));
   const end = civil(request.get('end_date'));
@@ -206,22 +226,28 @@ async function readRequest(input: Uint8Array, schema: string) {
   const nativeDays = request.get('source_days');
   if (nativeDays?.kind !== 'array' || nativeDays.items.length !== 2) invalid();
   const sourceDates: string[] = [];
+  const sourceDays: DailyOwner[] = [];
   let sleepHours: number | undefined;
   let previous = start.days - 1n;
   for (const rawDay of nativeDays.items) {
-    const day = fields(rawDay, 2);
+    const day = fields(rawDay, full ? 3 : 2);
     const date = civil(day.get('owner_date'));
     if (date.days <= previous || date.days > end.days) invalid();
     previous = date.days;
     sourceDates.push(date.text);
     const hours = sleepHoursFromFrame(day.get('sleep_total_hours_bits'));
+    const displayValue = full ? readDisplayValue(day.get('display_value'), hours) : null;
+    sourceDays.push({ owner: date.text, sleepHours: hours, displayValue });
     if (hours === null) continue;
     if (sleepHours !== undefined) invalid();
     sleepHours = hours;
   }
   if (sleepHours === undefined) invalid();
+  // The closed combined corpus contains one populated day followed by one successful empty day.
+  const owners = [sourceDays[0]!, sourceDays[1]!] as const;
+  if (full && (owners[0].sleepHours === null || owners[1].sleepHours !== null)) invalid();
   return { ...identity, start: start.text, end: end.text,
-    generatedAt, sourceDates, sleepHours, expectedDays: Number(expectedDays) };
+    generatedAt, sourceDates, owners, sleepHours, expectedDays: Number(expectedDays) };
 }
 
 type ClosedJson = string | number | readonly ClosedJson[] | { readonly [key: string]: ClosedJson };
@@ -642,22 +668,28 @@ async function readDailyRequest(
   };
 }
 
-function readDailyDisplayValue(request: Awaited<ReturnType<typeof readDailyRequest>>): string | null {
-  const display = request.frame.get('display_value');
-  if (request.sleepHours === null) {
+function readDisplayValue(display: JsonValue | undefined, hours: number | null): string | null {
+  if (hours === null) {
     if (display?.kind !== 'null') invalid();
     return null;
   }
   const value = text(display);
-  if (value !== String(request.sleepHours)) invalid();
+  if (value !== String(hours)) invalid();
   return value;
+}
+
+function readDailyDisplayValue(request: Awaited<ReturnType<typeof readDailyRequest>>): string | null {
+  return readDisplayValue(request.frame.get('display_value'), request.sleepHours);
+}
+
+function dailyPath(owner: string, format: Format): string {
+  return `${dailyScope.base_directory}/${owner}${formats[format].suffix}`;
 }
 
 async function planDailyArtifact<Kind extends Format>(
   request: Awaited<ReturnType<typeof readDailyRequest>>, sha256: Sha256, format: Kind, bytes: Uint8Array,
 ): Promise<{ readonly plan: Plan<Kind>; readonly artifactBytes: Uint8Array }> {
-  const path = `${dailyScope.base_directory}/${request.owner}${formats[format].suffix}`;
-  const { item, artifactBytes } = await identifyArtifact(request.identity, sha256, format, path, bytes);
+  const { item, artifactBytes } = await identifyArtifact(request.identity, sha256, format, dailyPath(request.owner, format), bytes);
   return { plan: { ...planHeader(request.identity), items: [item], total_byte_count: item.byte_count }, artifactBytes };
 }
 
@@ -694,6 +726,43 @@ export async function planAppleV11SleepDailyBases(
   return planDailyArtifact(request, sha256, 'bases', renderDailyBases(request.owner, readDailyDisplayValue(request)));
 }
 
+function cancellationCheckpoint(cancellation: CancellationProbe): () => void {
+  return () => {
+    if (cancellation.isCancelled()) throw new AppleV11SleepRangeCombinedCancellation();
+  };
+}
+
+type ArtifactResult<Kind extends Format> = Awaited<ReturnType<typeof identifyArtifact<Kind>>>;
+
+function artifactGroup(
+  csv: ArtifactResult<'csv'>, json: ArtifactResult<'json'>, markdown: ArtifactResult<'md'>, bases: ArtifactResult<'bases'>,
+): { readonly items: GroupItems; readonly artifactBytes: GroupBytes } {
+  return {
+    items: [csv.item, json.item, markdown.item, bases.item],
+    artifactBytes: [csv.artifactBytes, json.artifactBytes, markdown.artifactBytes, bases.artifactBytes],
+  };
+}
+
+async function rangeGroup(request: RangeRequest, sha256: Sha256, checkpoint: () => void) {
+  const csv = await rangeArtifact(request, sha256, 'csv', renderCsv, checkpoint);
+  const json = await rangeArtifact(request, sha256, 'json', renderJson, checkpoint);
+  const markdown = await rangeArtifact(request, sha256, 'md', renderMarkdown, checkpoint);
+  const bases = await rangeArtifact(request, sha256, 'bases', renderBases, checkpoint);
+  return artifactGroup(csv, json, markdown, bases);
+}
+
+async function dailyGroup(identity: ArtifactIdentity, day: DailyOwner, sha256: Sha256, checkpoint: () => void) {
+  const artifact = <Kind extends Format>(format: Kind, render: () => Uint8Array) => {
+    checkpoint();
+    return identifyArtifact(identity, sha256, format, dailyPath(day.owner, format), render(), checkpoint);
+  };
+  const csv = await artifact('csv', () => renderDailyCsv(day.owner, day.displayValue));
+  const json = await artifact('json', () => renderDailyJson(day.owner, day.sleepHours));
+  const markdown = await artifact('md', () => renderDailyMarkdown(day.owner, day.sleepHours, day.displayValue));
+  const bases = await artifact('bases', () => renderDailyBases(day.owner, day.displayValue));
+  return artifactGroup(csv, json, markdown, bases);
+}
+
 /** Compare the native range's four ordered items as one result after all eight hash offers. */
 export async function planAppleV11SleepRangeCombined(
   input: Uint8Array,
@@ -701,21 +770,36 @@ export async function planAppleV11SleepRangeCombined(
   cancellation: CancellationProbe,
 ): Promise<{
   readonly plan: CombinedPlan;
-  readonly artifactBytes: readonly [Uint8Array, Uint8Array, Uint8Array, Uint8Array];
+  readonly artifactBytes: GroupBytes;
 }> {
-  const checkpoint = () => {
-    if (cancellation.isCancelled()) throw new AppleV11SleepRangeCombinedCancellation();
-  };
+  const checkpoint = cancellationCheckpoint(cancellation);
   checkpoint();
   const request = await readRequest(input, combinedSchema);
-  const csv = await rangeArtifact(request, sha256, 'csv', renderCsv, checkpoint);
-  const json = await rangeArtifact(request, sha256, 'json', renderJson, checkpoint);
-  const markdown = await rangeArtifact(request, sha256, 'md', renderMarkdown, checkpoint);
-  const bases = await rangeArtifact(request, sha256, 'bases', renderBases, checkpoint);
+  const { items, artifactBytes } = await rangeGroup(request, sha256, checkpoint);
   checkpoint();
-  const items = [csv.item, json.item, markdown.item, bases.item] as const;
   return {
     plan: { ...planHeader(request), items, total_byte_count: items.reduce((sum, item) => sum + item.byte_count, 0) },
-    artifactBytes: [csv.artifactBytes, json.artifactBytes, markdown.artifactBytes, bases.artifactBytes],
+    artifactBytes,
+  };
+}
+
+/** Compare the original native order: two daily groups, then four range artifacts. */
+export async function planAppleV11SleepFull(
+  input: Uint8Array, sha256: Sha256, cancellation: CancellationProbe,
+): Promise<{
+  readonly plan: FullPlan;
+  readonly artifactBytes: readonly [...GroupBytes, ...GroupBytes, ...GroupBytes];
+}> {
+  const checkpoint = cancellationCheckpoint(cancellation);
+  checkpoint();
+  const request = await readRequest(input, fullPlanSchema);
+  const populated = await dailyGroup(request, request.owners[0], sha256, checkpoint);
+  const empty = await dailyGroup(request, request.owners[1], sha256, checkpoint);
+  const range = await rangeGroup(request, sha256, checkpoint);
+  checkpoint();
+  const items = [...populated.items, ...empty.items, ...range.items] as const;
+  return {
+    plan: { ...planHeader(request), items, total_byte_count: items.reduce((sum, item) => sum + item.byte_count, 0) },
+    artifactBytes: [...populated.artifactBytes, ...empty.artifactBytes, ...range.artifactBytes],
   };
 }
