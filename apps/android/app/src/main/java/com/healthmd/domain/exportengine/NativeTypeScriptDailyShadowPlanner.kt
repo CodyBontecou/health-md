@@ -327,7 +327,9 @@ class NativeTypeScriptDailyShadowPlanner(
                 val formats = request.formats
                 val usesDefaultSettings = request.usesDefaultFlatGroupedGranular ||
                     (!request.includeMetadata && request.usesDefaultFlatGroupedGranularBasesWithoutMetadata &&
-                        formats.singleOrNull() == ExportFormat.OBSIDIAN_BASES)
+                        formats.singleOrNull() == ExportFormat.OBSIDIAN_BASES) ||
+                    (!request.includeMetadata && request.usesDefaultFlatGroupedGranularSubsetWithoutMetadata &&
+                        QualifiedForegroundTypeScriptShadow.admitsAdditionalMetadataOffGroupedGranularFormats(formats))
                 return zone == "UTC" && usesDefaultSettings &&
                     formats.isNotEmpty() && formats.size < groupedDetailFormats.size &&
                     formats == groupedDetailFormats.filter(formats::contains) &&

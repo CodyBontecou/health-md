@@ -159,6 +159,18 @@ internal object QualifiedForegroundTypeScriptShadow {
             matchesDefaultFlatSettings(settings, formats, includeGranularData = true)
     }
 
+    internal fun usesDefaultFlatGroupedGranularSubsetWithoutMetadata(settings: ExportSettings): Boolean {
+        val formats = settings.selectedExportFormats.toList()
+        return !settings.includeMetadata && settings.includeGranularData &&
+            admitsAdditionalMetadataOffGroupedGranularFormats(formats) &&
+            matchesDefaultFlatSettings(settings, formats, includeGranularData = true)
+    }
+
+    internal fun admitsAdditionalMetadataOffGroupedGranularFormats(formats: List<ExportFormat>): Boolean =
+        formats.isNotEmpty() && formats.size < fourFormats.size &&
+            formats.singleOrNull() != ExportFormat.OBSIDIAN_BASES &&
+            formats == fourFormats.filter(formats::contains)
+
     private fun matchesDefaultFlatSettings(
         settings: ExportSettings,
         formats: List<ExportFormat>,
@@ -513,7 +525,9 @@ internal object QualifiedForegroundTypeScriptShadow {
         val usesDefaultSettings = if (request.includeMetadata) request.usesDefaultFlatGroupedGranular
             else (request.usesDefaultFlatGroupedGranularWithoutMetadata && request.formats == fourFormats) ||
                 (request.usesDefaultFlatGroupedGranularBasesWithoutMetadata &&
-                    request.formats.singleOrNull() == ExportFormat.OBSIDIAN_BASES)
+                    request.formats.singleOrNull() == ExportFormat.OBSIDIAN_BASES) ||
+                (request.usesDefaultFlatGroupedGranularSubsetWithoutMetadata &&
+                    admitsAdditionalMetadataOffGroupedGranularFormats(request.formats))
         if (request.profile != AndroidExportProfile.android_frozen_v4 || request.mode != ExportEngineMode.shadow ||
             request.suppliedPin != null || capture.zoneId.id != "UTC" || capture.exportProfileID != null ||
             capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
