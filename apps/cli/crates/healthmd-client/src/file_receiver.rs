@@ -381,7 +381,13 @@ impl GeneratedDestination {
         )?)
         .map_err(|_| invalid("scoped note is not UTF-8"))?;
         markdown::merge_personal_note_for_policy("", &patch, policy).map_err(invalid)?;
+        #[cfg(all(test, unix))]
+        migration_scoped_note_root_binding::before_first_open();
         let root = Dir::open_ambient_dir(&self.root, ambient_authority()).map_err(storage_error)?;
+        #[cfg(unix)]
+        self.validate_open_root_identity(&root)?;
+        #[cfg(all(test, unix))]
+        migration_scoped_note_root_binding::after_first_open();
         let existing_parent = open_existing_safe_parent(root, &relative)?;
         let (parent, name, before_sha256) = if let Some((parent, name)) = existing_parent {
             let before = digest_cap_file(&parent, &name)?;
@@ -393,8 +399,14 @@ impl GeneratedDestination {
             if !policy.create_if_missing {
                 return Ok(GeneratedNoteStage::SkippedMissing);
             }
+            #[cfg(all(test, unix))]
+            migration_scoped_note_root_binding::before_second_open();
             let root =
                 Dir::open_ambient_dir(&self.root, ambient_authority()).map_err(storage_error)?;
+            #[cfg(unix)]
+            self.validate_open_root_identity(&root)?;
+            #[cfg(all(test, unix))]
+            migration_scoped_note_root_binding::after_second_open();
             let (parent, name) = open_safe_parent(root, &relative)?;
             let before = digest_cap_file(&parent, &name)?;
             (parent, name, before)
@@ -4326,5 +4338,281 @@ mod migration_stage_root_race {
     #[test]
     fn android_postopen_symlink_reads_held_original() {
         exercise(true, true, Point::OpenRoot);
+    }
+}
+
+#[cfg(all(test, unix))]
+mod migration_scoped_note_root_binding {
+    use super::*;
+    use std::{cell::RefCell, sync::mpsc, time::Duration};
+
+    const RELATIVE: &str = "Daily/2026-07-23.md";
+    #[derive(Clone, Copy, PartialEq)]
+    enum Point {
+        BeforeFirst,
+        AfterFirst,
+        BeforeSecond,
+        AfterSecond,
+    }
+    impl Point {
+        fn label(self) -> &'static str {
+            match self {
+                Self::BeforeFirst => "before_first",
+                Self::AfterFirst => "after_first",
+                Self::BeforeSecond => "before_second",
+                Self::AfterSecond => "after_second",
+            }
+        }
+    }
+    type Barrier = (Point, mpsc::Sender<()>, mpsc::Receiver<()>);
+    thread_local! {
+        static BARRIER: RefCell<Option<Barrier>> = const { RefCell::new(None) };
+    }
+    fn pause(point: Point) {
+        BARRIER.with(|slot| {
+            if slot.borrow().as_ref().is_some_and(|value| value.0 == point) {
+                let (_, reached, resume) = slot.borrow_mut().take().unwrap();
+                reached.send(()).expect("synthetic note barrier receiver");
+                resume
+                    .recv_timeout(Duration::from_secs(5))
+                    .expect("synthetic note barrier timeout");
+            }
+        });
+    }
+    pub(super) fn before_first_open() {
+        pause(Point::BeforeFirst);
+    }
+    pub(super) fn after_first_open() {
+        pause(Point::AfterFirst);
+    }
+    pub(super) fn before_second_open() {
+        pause(Point::BeforeSecond);
+    }
+    pub(super) fn after_second_open() {
+        pause(Point::AfterSecond);
+    }
+
+    fn policy(create: bool) -> ScopedDailyNotePolicy {
+        ScopedDailyNotePolicy {
+            version: 1,
+            record_profile: "apple-v11".into(),
+            owner_date: "2026-07-23".into(),
+            calendar_timezone: "UTC".into(),
+            create_if_missing: create,
+            inject_sections: true,
+        }
+    }
+    struct Fixture {
+        _temporary: Option<tempfile::TempDir>,
+        base: PathBuf,
+        root: PathBuf,
+        retired: PathBuf,
+        replacement: PathBuf,
+        source: PathBuf,
+        stage: PathBuf,
+        original_note: Option<Vec<u8>>,
+        replacement_note: Vec<u8>,
+    }
+    impl Fixture {
+        fn new(existing: bool) -> Self {
+            let mut builder = tempfile::Builder::new();
+            builder.prefix("scoped-note-root-");
+            let (temporary, base) = match std::env::var_os("HMD_SCOPED_NOTE_RACE_TMP_ROOT") {
+                Some(parent) => (None, builder.tempdir_in(parent).unwrap().keep()),
+                None => {
+                    let temporary = builder.tempdir().unwrap();
+                    let base = temporary.path().to_path_buf();
+                    (Some(temporary), base)
+                }
+            };
+            let root = base.join("bound-vault");
+            let replacement = base.join("replacement-vault");
+            fs::create_dir(&root).unwrap();
+            fs::create_dir(&replacement).unwrap();
+            let personal = crate::test_support::personal_journal().into_bytes();
+            let original_note = existing.then_some(personal.clone());
+            if existing {
+                fs::create_dir(root.join("Daily")).unwrap();
+                fs::write(root.join(RELATIVE), &personal).unwrap();
+            }
+            let mut replacement_note = personal;
+            replacement_note.extend_from_slice(b"\nSynthetic replacement-only journal.\n");
+            fs::create_dir(replacement.join("Daily")).unwrap();
+            fs::write(replacement.join(RELATIVE), &replacement_note).unwrap();
+            fs::write(
+                replacement.join("sentinel.bin"),
+                b"synthetic untouched sentinel",
+            )
+            .unwrap();
+            let source = base.join("owned-patch.md");
+            fs::write(&source, crate::test_support::scoped_note_patch(false)).unwrap();
+            Self {
+                _temporary: temporary,
+                retired: base.join("retired-bound-vault"),
+                stage: base.join("private-output.stage"),
+                base,
+                root,
+                replacement,
+                source,
+                original_note,
+                replacement_note,
+            }
+        }
+        // Exact positive expected bytes are produced by an unchanged real native operation
+        // against a separate fresh root, never authored/spliced from a successor renderer.
+        fn baseline(&self, create: bool) -> (GeneratedNoteStage, Option<Vec<u8>>) {
+            let path = self.base.join("control-vault");
+            fs::create_dir(&path).unwrap();
+            if let Some(note) = &self.original_note {
+                fs::create_dir(path.join("Daily")).unwrap();
+                fs::write(path.join(RELATIVE), note).unwrap();
+            }
+            let stage = self.base.join("control-output.stage");
+            let bound = GeneratedDestination::open(&path).unwrap();
+            let result = bound
+                .prepare_scoped_note_stage(RELATIVE, &self.source, &stage, &policy(create))
+                .unwrap();
+            (result, fs::read(stage).ok())
+        }
+        fn swap(&self, symlink: bool) {
+            fs::rename(&self.root, &self.retired).unwrap();
+            if symlink {
+                std::os::unix::fs::symlink(&self.replacement, &self.root).unwrap();
+            } else {
+                fs::rename(&self.replacement, &self.root).unwrap();
+            }
+        }
+        fn replacement_path(&self, symlink: bool) -> &Path {
+            if symlink {
+                &self.replacement
+            } else {
+                &self.root
+            }
+        }
+        fn witness(
+            &self,
+            point: Point,
+            symlink: bool,
+            result: &Result<GeneratedNoteStage, ClientError>,
+        ) {
+            let outcome = match result {
+                Err(error) if error.to_string().contains("destination identity changed") => {
+                    "identity_rejected"
+                }
+                Err(_) => "other_failure",
+                Ok(GeneratedNoteStage::SkippedMissing) => "skipped_missing",
+                Ok(GeneratedNoteStage::Ready(_)) => "ready",
+            };
+            let value = serde_json::json!({
+                "point": point.label(), "symlink": symlink, "outcome": outcome,
+                "stage_exists": self.stage.exists(),
+                "original_note_present": self.retired.join(RELATIVE).exists(),
+                "replacement_note_unchanged": fs::read(self.replacement_path(symlink).join(RELATIVE)).ok().as_ref() == Some(&self.replacement_note),
+            });
+            fs::write(
+                self.base.join("observation.json"),
+                serde_json::to_vec_pretty(&value).unwrap(),
+            )
+            .unwrap();
+            eprintln!("synthetic scoped-note root observation: {value}");
+        }
+    }
+    fn exercise(point: Point, symlink: bool) {
+        let second = matches!(point, Point::BeforeSecond | Point::AfterSecond);
+        let fixture = Fixture::new(!second);
+        let (expected, expected_bytes) = fixture.baseline(second);
+        let bound = GeneratedDestination::open(&fixture.root).unwrap();
+        let source = fixture.source.clone();
+        let stage = fixture.stage.clone();
+        let (reached, reached_receiver) = mpsc::channel();
+        let (resume, resume_receiver) = mpsc::channel();
+        let worker = std::thread::spawn(move || {
+            BARRIER.with(|slot| *slot.borrow_mut() = Some((point, reached, resume_receiver)));
+            bound.prepare_scoped_note_stage(RELATIVE, &source, &stage, &policy(second))
+        });
+        reached_receiver
+            .recv_timeout(Duration::from_secs(5))
+            .expect("synthetic note point not reached");
+        fixture.swap(symlink);
+        resume.send(()).unwrap();
+        let result = worker.join().unwrap();
+        fixture.witness(point, symlink, &result); // Retain actual outcome BEFORE safety assertions.
+        assert_eq!(
+            fs::read(fixture.retired.join(RELATIVE)).ok(),
+            fixture.original_note
+        );
+        assert_eq!(
+            fs::read(fixture.replacement_path(symlink).join(RELATIVE)).unwrap(),
+            fixture.replacement_note
+        );
+        assert_eq!(
+            fs::read(fixture.replacement_path(symlink).join("sentinel.bin")).unwrap(),
+            b"synthetic untouched sentinel"
+        );
+        if matches!(point, Point::BeforeFirst | Point::BeforeSecond) {
+            assert!(
+                result.as_ref().err().is_some_and(|error| error
+                    .to_string()
+                    .contains("destination identity changed")),
+                "opened unbound note root was not rejected: {result:?}"
+            );
+            assert!(
+                !fixture.stage.exists(),
+                "unbound note input escaped into stage"
+            );
+        } else {
+            assert_eq!(result.unwrap(), expected);
+            assert_eq!(fs::read(&fixture.stage).ok(), expected_bytes);
+        }
+    }
+    #[test]
+    fn before_first_regular_rejects_unbound_note() {
+        exercise(Point::BeforeFirst, false);
+    }
+    #[test]
+    fn before_first_symlink_rejects_unbound_note() {
+        exercise(Point::BeforeFirst, true);
+    }
+    #[test]
+    fn before_second_regular_rejects_unbound_create() {
+        exercise(Point::BeforeSecond, false);
+    }
+    #[test]
+    fn before_second_symlink_rejects_unbound_create() {
+        exercise(Point::BeforeSecond, true);
+    }
+    #[test]
+    fn after_first_regular_keeps_original_note_capability() {
+        exercise(Point::AfterFirst, false);
+    }
+    #[test]
+    fn after_first_symlink_keeps_original_note_capability() {
+        exercise(Point::AfterFirst, true);
+    }
+    #[test]
+    fn after_second_regular_keeps_original_create_capability() {
+        exercise(Point::AfterSecond, false);
+    }
+    #[test]
+    fn after_second_symlink_keeps_original_create_capability() {
+        exercise(Point::AfterSecond, true);
+    }
+    #[test]
+    fn unchanged_missing_existing_only_skips_without_stage_or_parent() {
+        let fixture = Fixture::new(false);
+        let bound = GeneratedDestination::open(&fixture.root).unwrap();
+        assert_eq!(
+            bound
+                .prepare_scoped_note_stage(
+                    RELATIVE,
+                    &fixture.source,
+                    &fixture.stage,
+                    &policy(false)
+                )
+                .unwrap(),
+            GeneratedNoteStage::SkippedMissing
+        );
+        assert!(!fixture.root.join("Daily").exists());
+        assert!(!fixture.stage.exists());
     }
 }
