@@ -1,0 +1,248 @@
+import { formatAgentDataUtcInstant, parseAgentDataStoredDate, parseAgentDataStoredInstant } from '../domain/agent-data-time.js';
+import { losslessJson } from '../encoding/json.js';
+import { exactScalars } from '../encoding/numbers.js';
+import type { JsonValue } from '../encoding/types.js';
+import { encodeUtf8 } from '../encoding/utf8.js';
+
+const scope = {
+  schema: 'healthmd.apple_v11_sleep_range_json_comparison',
+  interface_version: 1,
+  profile: 'apple_health_data_v11',
+  registry_version: 2,
+  registry_sha256: '709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78',
+  profile_revision: 2,
+  render_profile_revision: 2,
+  calendar_timezone: 'America/New_York',
+  timestamp_timezone: 'UTC',
+  sleep_day_attribution: 'morning_ends',
+  sleep_owner_day_rule: 'session_end_date',
+  sleep_interval_clipping: 'none',
+  unit_system: 'metric',
+  base_directory: 'health',
+  rollup_directory: 'rollups',
+  format_directory: '',
+  write_mode: 'overwrite',
+} as const;
+const mediaType = 'application/json';
+const maximumRequestBytes = 2_048;
+type Sha256 = (chunks: readonly Uint8Array[]) => Promise<string>;
+type FailureCode = 'invalid_request' | 'request_too_large' | 'hash_unavailable';
+
+export class AppleV11SleepRangeJsonPlanFailure extends Error {
+  constructor(readonly code: FailureCode) {
+    super(code);
+    this.name = 'AppleV11SleepRangeJsonPlanFailure';
+  }
+}
+
+interface Artifact {
+  readonly artifact_id: string;
+  readonly relative_path: string;
+  readonly media_type: typeof mediaType;
+  readonly write_mode: typeof scope.write_mode;
+  readonly byte_count: number;
+  readonly sha256: string;
+}
+
+interface Plan {
+  readonly schema: 'healthmd.artifact_plan';
+  readonly artifact_plan_version: 2;
+  readonly request_id: string;
+  readonly session_id: string;
+  readonly profile: typeof scope.profile;
+  readonly items: readonly [Artifact];
+  readonly total_byte_count: number;
+}
+
+function invalid(): never {
+  throw new AppleV11SleepRangeJsonPlanFailure('invalid_request');
+}
+
+function fields(value: JsonValue, count: number): Map<string, JsonValue> {
+  if (value.kind !== 'object' || value.entries.length !== count) invalid();
+  const entries = new Map(value.entries.map(({ key, value: field }) => [key, field]));
+  if (entries.size !== count) invalid();
+  return entries;
+}
+
+function text(value: JsonValue | undefined): string {
+  if (value?.kind !== 'string') invalid();
+  return value.value;
+}
+
+function civil(value: JsonValue | undefined) {
+  const input = text(value);
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(input) || input.startsWith('0000-') || input.startsWith('9999-')) invalid();
+  const date = parseAgentDataStoredDate(input);
+  if (date?.text !== input) invalid();
+  return date;
+}
+
+function identifierBytes(value: string): Uint8Array {
+  if (!value.length || value.length > 128 || /[\/\\{}\u0000-\u001f\u007f-\u009f]/u.test(value)) invalid();
+  const bytes = encodeUtf8(value);
+  if (!bytes || bytes.length > 128) invalid();
+  return bytes;
+}
+
+async function readRequest(input: Uint8Array) {
+  if (!(input instanceof Uint8Array)) invalid();
+  if (input.byteLength > maximumRequestBytes) {
+    throw new AppleV11SleepRangeJsonPlanFailure('request_too_large');
+  }
+  const parsed = await losslessJson.parse(new Uint8Array(input), {
+    maximumBytes: maximumRequestBytes,
+    yieldToHost: async () => {},
+  });
+  if (!parsed.ok) invalid();
+  const request = fields(parsed.value, Object.keys(scope).length + 6);
+  for (const [key, expected] of Object.entries(scope)) {
+    const actual = request.get(key);
+    if (typeof expected === 'number' ? actual?.kind !== 'number' || actual.lexeme !== String(expected)
+      : actual?.kind !== 'string' || actual.value !== expected) invalid();
+  }
+
+  const requestId = text(request.get('request_id'));
+  const sessionId = text(request.get('session_id'));
+  const requestIdBytes = identifierBytes(requestId);
+  const sessionIdBytes = identifierBytes(sessionId);
+  const start = civil(request.get('start_date'));
+  const end = civil(request.get('end_date'));
+  const expectedDays = end.days - start.days + 1n;
+  if (expectedDays !== 4n) invalid();
+  const generatedAt = text(request.get('generated_at'));
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:[0-5]\dZ$/u.test(generatedAt)) invalid();
+  const instant = parseAgentDataStoredInstant(generatedAt);
+  if (!instant || formatAgentDataUtcInstant(instant) !== generatedAt) invalid();
+
+  const nativeDays = request.get('source_days');
+  if (nativeDays?.kind !== 'array' || nativeDays.items.length !== 2) invalid();
+  const sourceDates: string[] = [];
+  let sleepHours: number | undefined;
+  let previous = start.days - 1n;
+  for (const rawDay of nativeDays.items) {
+    const day = fields(rawDay, 2);
+    const date = civil(day.get('owner_date'));
+    if (date.days <= previous || date.days > end.days) invalid();
+    previous = date.days;
+    sourceDates.push(date.text);
+    const archivedNumber = day.get('sleep_total_hours_bits');
+    if (archivedNumber?.kind === 'null') continue;
+    if (sleepHours !== undefined) invalid();
+    const number = exactScalars.binary64FromBits(text(archivedNumber));
+    // Exact quarter hours need no rounding under Rust's registry-v2 {:.2} formatter.
+    if (number === undefined || number <= 0 || number > 48 || !Number.isInteger(number * 4)) invalid();
+    sleepHours = number;
+  }
+  if (sleepHours === undefined) invalid();
+  return { requestId, sessionId, requestIdBytes, sessionIdBytes, start: start.text, end: end.text,
+    generatedAt, sourceDates, sleepHours, expectedDays: Number(expectedDays) };
+}
+
+type ClosedJson = string | number | readonly ClosedJson[] | { readonly [key: string]: ClosedJson };
+
+function quoted(value: string): string {
+  return JSON.stringify(value).replaceAll('/', '\\/');
+}
+
+function foundationPretty(value: ClosedJson, depth = 0): string {
+  if (typeof value === 'string') return quoted(value);
+  if (typeof value === 'number') return String(value);
+  const indent = '  '.repeat(depth);
+  const members = Array.isArray(value)
+    ? value.map(member => foundationPretty(member, depth + 1))
+    // All object keys in this projection are fixed ASCII without case collisions.
+    : Object.entries(value).sort(([a], [b]) => a < b ? -1 : a === b ? 0 : 1)
+      .map(([key, member]) => quoted(key) + ' : ' + foundationPretty(member, depth + 1));
+  const contents = members.map(member => indent + '  ' + member).join(',\n');
+  return Array.isArray(value) ? `[\n${contents}\n${indent}]` : `{\n${contents}\n${indent}}`;
+}
+
+function render(request: Awaited<ReturnType<typeof readRequest>>, periodId: string): Uint8Array {
+  const primary = String(request.sleepHours);
+  const key = 'sleep_total_hours';
+  const metric = {
+    canonical_key: key, category: 'Sleep', days_counted: 1, display_name: 'Total Sleep',
+    key, primary_value: primary, rule: 'sum', unit: 'hours',
+    statistics: ['daily_average', 'minimum', 'maximum'].map(name => ({ name, value: primary })),
+  };
+  const days = request.sourceDates.length;
+  const document = {
+    calendar_timezone: scope.calendar_timezone,
+    categories: { Sleep: [metric] },
+    coverage_percent: days / request.expectedDays * 100,
+    days_counted: days,
+    days_expected: request.expectedDays,
+    end_date: request.end,
+    generated_at: request.generatedAt,
+    metrics: [metric],
+    period_id: periodId,
+    rollup_period: 'range',
+    rollup_rules_version: 11,
+    schema: 'healthmd.rollup_summary',
+    schema_profile: 'apple-rollup-v11',
+    schema_version: 11,
+    source_dates: request.sourceDates,
+    source_schema: 'healthmd.health_data',
+    source_schema_profile: 'apple-v11',
+    source_schema_version: 11,
+    start_date: request.start,
+    time_context: {
+      calendar_timezone: scope.calendar_timezone,
+      sleep_day_attribution: scope.sleep_day_attribution,
+      sleep_interval_clipping: scope.sleep_interval_clipping,
+      sleep_owner_day_rule: scope.sleep_owner_day_rule,
+      timestamp_timezone: scope.timestamp_timezone,
+    },
+    type: 'health_rollup',
+    units: { [key]: 'hours' },
+  };
+  return encodeUtf8(foundationPretty(document) + '\n')!;
+}
+
+async function digest(sha256: Sha256, chunks: readonly Uint8Array[]): Promise<string> {
+  try {
+    const value = await sha256(chunks);
+    if (typeof value === 'string' && value.length === 64 && /^[0-9a-f]{64}$/u.test(value)) return value;
+  } catch {
+    // Omit capability diagnostics from this comparison boundary.
+  }
+  throw new AppleV11SleepRangeJsonPlanFailure('hash_unavailable');
+}
+
+/** Return one read-only artifact comparison. Native code owns settings and all authority. */
+export async function planAppleV11SleepRangeJson(
+  input: Uint8Array,
+  sha256: Sha256,
+): Promise<{ readonly plan: Plan; readonly artifactBytes: Uint8Array }> {
+  const request = await readRequest(input);
+  const periodId = `${request.start}_to_${request.end}`;
+  const relativePath = `${scope.base_directory}/${scope.rollup_directory}/Range/${periodId}.json`;
+  const artifactBytes = render(request, periodId);
+  const contentDigest = await digest(sha256, [new Uint8Array(artifactBytes)]);
+  const fields = [request.requestIdBytes, request.sessionIdBytes,
+    ...[scope.profile, relativePath, mediaType, scope.write_mode, contentDigest].map(value => encodeUtf8(value)!)];
+  const preimage = [encodeUtf8('healthmd.artifact_id.v1\0')!];
+  for (const field of fields) {
+    const length = new Uint8Array(8);
+    new DataView(length.buffer).setUint32(4, field.length, false);
+    preimage.push(length, field);
+  }
+  const artifactId = await digest(sha256, preimage);
+  const byteCount = artifactBytes.length;
+  return {
+    plan: {
+      schema: 'healthmd.artifact_plan',
+      artifact_plan_version: 2,
+      request_id: request.requestId,
+      session_id: request.sessionId,
+      profile: scope.profile,
+      items: [{
+        artifact_id: artifactId, relative_path: relativePath, media_type: mediaType,
+        write_mode: scope.write_mode, byte_count: byteCount, sha256: contentDigest,
+      }],
+      total_byte_count: byteCount,
+    },
+    artifactBytes,
+  };
+}
