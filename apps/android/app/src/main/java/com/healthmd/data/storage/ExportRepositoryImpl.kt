@@ -83,6 +83,7 @@ class ExportRepositoryImpl(
     typeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     scheduledFolderTypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     foregroundRichSummaryTypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
+    foregroundSparseV5TypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     private val dailyAggregatePlanner: LocalDailyAggregateExportPlanner =
         AndroidDailyAggregateExportPlanner(
             nativePlanner = ProductionDailyAggregateNativePlanBuilder(
@@ -95,6 +96,7 @@ class ExportRepositoryImpl(
             typeScriptShadowObserver = typeScriptShadowObserver,
             scheduledFolderTypeScriptShadowObserver = scheduledFolderTypeScriptShadowObserver,
             foregroundRichSummaryTypeScriptShadowObserver = foregroundRichSummaryTypeScriptShadowObserver,
+            foregroundSparseV5TypeScriptShadowObserver = foregroundSparseV5TypeScriptShadowObserver,
         ),
     /** Evidence only; absent by default and never selects a destination write plan. */
     private val legacyForegroundShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,

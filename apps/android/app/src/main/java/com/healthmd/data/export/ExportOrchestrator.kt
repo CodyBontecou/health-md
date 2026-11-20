@@ -4,6 +4,7 @@ import com.healthmd.data.health.isLikelyHealthConnectRateLimit
 import com.healthmd.domain.model.*
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.AndroidExportProfile
+import com.healthmd.domain.exportengine.QualifiedForegroundSparseV5Shadow
 import com.healthmd.domain.exportengine.QualifiedForegroundTypeScriptShadow
 import com.healthmd.domain.repository.DurableScheduledFolderOperationStart
 import com.healthmd.domain.repository.ExportRepository
@@ -263,7 +264,7 @@ class ExportOrchestrator(
                 }
 
                 val success = if (durableFolderOperationId == null) {
-                    if (observeForegroundDays) {
+                    suspend fun exportDay(): Boolean = if (observeForegroundDays) {
                         QualifiedForegroundTypeScriptShadow.withOwnerDay(
                             date,
                             freshSingleDay = totalDays == 1 && settings.executionSleepCaptureContext == null &&
@@ -273,6 +274,13 @@ class ExportOrchestrator(
                         }
                     } else {
                         exportRepository.exportHealthData(filteredData, operationSettings)
+                    }
+                    if (totalDays == 1 && operationSettings.exportTarget == ExportTarget.DEVICE_FOLDER &&
+                        settings.executionSleepCaptureContext == null && !settings.executionSleepCaptureAuthorityIsFrozen
+                    ) {
+                        QualifiedForegroundSparseV5Shadow.withFreshOwner(filteredData, settings, ::exportDay)
+                    } else {
+                        exportDay()
                     }
                 } else {
                     exportRepository.stageDurableScheduledFolderDay(

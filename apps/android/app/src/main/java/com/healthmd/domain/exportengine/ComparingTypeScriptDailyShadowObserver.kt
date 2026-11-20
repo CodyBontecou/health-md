@@ -16,29 +16,42 @@ class ComparingTypeScriptDailyShadowObserver(
         incumbentPlan: ExportArtifactPlan,
     ) {
         currentCoroutineContext().ensureActive()
-        val evidence = if (!admits(request)) {
-            TypeScriptDailyShadowEvidence.Skipped(request.profile)
+        if (admits(request)) {
+            observeAdmitted(request, incumbentPlan)
         } else {
-            try {
-                val plan = candidate.plan(request)
-                currentCoroutineContext().ensureActive()
-                if (plan.requestId != request.ids.requestId || plan.sessionId != request.ids.sessionId ||
-                    plan.profile != request.profile) {
-                    throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.INVALID_PLAN)
-                }
-                TypeScriptDailyShadowEvidence.Compared(request.profile, comparator.compare(incumbentPlan, plan))
-            } catch (error: Throwable) {
-                if (error.isFatalExportEngineFailure()) throw error
-                currentCoroutineContext().ensureActive()
-                val reason = (error as? TypeScriptDailyShadowException)?.reason
-                    ?: TypeScriptDailyShadowFailureReason.HOST_UNAVAILABLE
-                if (reason == TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED) {
-                    TypeScriptDailyShadowEvidence.Skipped(request.profile)
-                } else {
-                    TypeScriptDailyShadowEvidence.Failed(request.profile, reason)
-                }
+            emit(TypeScriptDailyShadowEvidence.Skipped(request.profile))
+        }
+    }
+
+    /** Only use after a separate owner scope validates its own operation. */
+    internal suspend fun observeAdmitted(
+        request: FrozenDailyAggregateExportRequest,
+        incumbentPlan: ExportArtifactPlan,
+    ) {
+        currentCoroutineContext().ensureActive()
+        val evidence = try {
+            val plan = candidate.plan(request)
+            currentCoroutineContext().ensureActive()
+            if (plan.requestId != request.ids.requestId || plan.sessionId != request.ids.sessionId ||
+                plan.profile != request.profile) {
+                throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.INVALID_PLAN)
+            }
+            TypeScriptDailyShadowEvidence.Compared(request.profile, comparator.compare(incumbentPlan, plan))
+        } catch (error: Throwable) {
+            if (error.isFatalExportEngineFailure()) throw error
+            currentCoroutineContext().ensureActive()
+            val reason = (error as? TypeScriptDailyShadowException)?.reason
+                ?: TypeScriptDailyShadowFailureReason.HOST_UNAVAILABLE
+            if (reason == TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED) {
+                TypeScriptDailyShadowEvidence.Skipped(request.profile)
+            } else {
+                TypeScriptDailyShadowEvidence.Failed(request.profile, reason)
             }
         }
+        emit(evidence)
+    }
+
+    private suspend fun emit(evidence: TypeScriptDailyShadowEvidence) {
         try {
             evidenceSink.emit(evidence)
         } catch (error: Throwable) {

@@ -20,11 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.json.*
 
-/** Explicit candidate ONLY. No observer/Hilt/default route or fresh-owner authority is installed.
- * savedSettings must be the native owner's original persisted fresh settings; this class cannot
- * attest their provenance. A separately qualified interactive owner marker remains prerequisite
- * to any production use. Native capture, Kotlin/JNI comparison and destination stay incumbent.
- */
+/** Candidate for a single captured v5 steps export. The caller owns capture provenance and writes. */
 internal class NativeTypeScriptSparseV5FramedPlanner(
     private val hostFactory: TypeScriptDailyShadowHostFactory,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -62,18 +58,16 @@ internal class NativeTypeScriptSparseV5FramedPlanner(
 
     private data class Accepted(val bytes: ByteArray, val requestId: String, val sessionId: String, val path: String, val date: String, val steps: String)
     private fun admit(request: FrozenDailyAggregateExportRequest, saved: ExportSettings, registry: CoreMetricRegistrySnapshot): Accepted {
-        val defaults = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON),
-            formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = UnitPreference.IMPERIAL))
         val clock = request.captureContext
-        if (!BuildConfig.DEBUG || BuildConfig.EXPORT_ENGINE_ANDROID_ANALYTICAL_V5 != "shadow" || saved != defaults ||
+        if (!acceptsSettings(saved) ||
             request.profile != AndroidExportProfile.android_analytical_v5 || request.mode != ExportEngineMode.shadow ||
             request.suppliedPin != null || clock == null || clock.zoneId.id != "UTC" ||
             clock.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
             clock.exportProfileID !in setOf(null, "android-analytical-v5") ||
             request.formats != listOf(ExportFormat.JSON) || request.includeGranularData ||
-            request.detail != defaults.exportDetailSelection() || request.metricSelection != defaults.metricSelection ||
-            request.customization != defaults.formatCustomization || request.includeMetadata != defaults.includeMetadata ||
-            request.groupByCategory != defaults.groupByCategory ||
+            request.detail != saved.exportDetailSelection() || request.metricSelection != saved.metricSelection ||
+            request.customization != saved.formatCustomization || request.includeMetadata != saved.includeMetadata ||
+            request.groupByCategory != saved.groupByCategory ||
             registry.profileId != "android_analytical_v5" || registry.publicProfileId != "android-analytical-v5" ||
             registry.publicSchema != "healthmd.health_data" || registry.publicSchemaVersion != 5u ||
             registry.registryVersion != 1u || registry.registrySha256 != REGISTRY || registry.profileRevision != 1u) unsupported()
@@ -81,7 +75,7 @@ internal class NativeTypeScriptSparseV5FramedPlanner(
         if (date.length != 10 || request.data.date.year !in 1..9998) unsupported()
         // Int? is the owning Kotlin scalar, never parsed from raw JSON or promoted from Double.
         val steps: Int = request.data.activity.steps ?: unsupported()
-        if (steps <= 0 || request.data != HealthData(request.data.date, activity = ActivityData(steps = steps))) unsupported()
+        if (!acceptsData(request.data)) unsupported()
         val path = "health/$date.json"
         if (request.relativePath(ExportFormat.JSON) != path || request.aggregateSubfolder != "health" || request.baseName != date) unsupported()
         val requestId = checkedId(request.ids.requestId)
@@ -169,5 +163,20 @@ internal class NativeTypeScriptSparseV5FramedPlanner(
     private fun invalid(): Nothing = fail(TypeScriptDailyShadowFailureReason.INVALID_RESPONSE)
     private fun unsupported(): Nothing = fail(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
     private fun fail(reason: TypeScriptDailyShadowFailureReason): Nothing = throw TypeScriptDailyShadowException(reason)
-    private companion object { const val REGISTRY = "56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99" }
+    companion object {
+        private val settings = ExportSettings(
+            exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON),
+            formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = UnitPreference.IMPERIAL),
+        )
+
+        fun isEnabled() = BuildConfig.DEBUG && BuildConfig.EXPORT_ENGINE_ANDROID_ANALYTICAL_V5 == "shadow"
+
+        fun acceptsSettings(original: ExportSettings) = isEnabled() && original == settings
+
+        fun acceptsData(data: HealthData): Boolean {
+            val steps = data.activity.steps ?: return false
+            return data.date.year in 1..9998 && steps > 0 &&
+                data == HealthData(data.date, activity = ActivityData(steps = steps))
+        }
+ const val REGISTRY = "56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99" }
 }
