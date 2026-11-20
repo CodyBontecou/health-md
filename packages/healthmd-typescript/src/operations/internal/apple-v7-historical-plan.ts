@@ -134,7 +134,7 @@ async function hash(sha256: AppleV7HistoricalSha256, chunks: readonly Uint8Array
 }
 
 export async function identifyAppleV7HistoricalArtifact<MediaType extends string, Mode extends string>(
-  request: AppleV7HistoricalRequest,
+  request: Pick<AppleV7HistoricalRequest, 'requestIdBytes' | 'sessionIdBytes'>,
   relativePath: string,
   mediaType: MediaType,
   writeMode: Mode,
