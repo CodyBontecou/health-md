@@ -48,6 +48,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
     testOptions { unitTests.isIncludeAndroidResources = true }
+    sourceSets.getByName("test").resources.srcDir(rootProject.file("wearable-contract/src/test/resources"))
 }
 
 dependencies {
