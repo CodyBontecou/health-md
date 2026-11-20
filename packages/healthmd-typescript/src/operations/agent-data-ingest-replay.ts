@@ -14,6 +14,15 @@ export interface CompleteIngestReplayPorts {
   yieldToHost(): Promise<void>;
 }
 
+/** Privately bound to a native scope with one finalized partial and already indexed complete bytes. */
+interface CompleteOverPartialPorts extends Pick<
+  CompleteIngestReplayPorts, 'readManifest' | 'readArtifactByteCount' | 'hashArtifact' | 'yieldToHost'
+> {
+  registerPreviouslyIndexedComplete(
+    ownerDate: string, byteCountDecimal: string, sha256: string,
+  ): Promise<CompleteReplaySnapshot>;
+}
+
 export interface CompleteReplayManifest {
   readonly ownerDate: string;
   readonly byteCountDecimal: string;
@@ -98,10 +107,12 @@ export async function verifyCompleteAgentDataUpload(
   return manifest;
 }
 
-export function completeAgentDataUploadReceipt(manifest: CompleteReplayManifest, state: CompleteReplaySnapshot) {
+function completeAgentDataReceipt<PartialRevisionPresent extends boolean>(
+  manifest: CompleteReplayManifest, state: CompleteReplaySnapshot, expectedPartialRevision: PartialRevisionPresent,
+) {
   if (state.ownerDate !== manifest.ownerDate || state.revisionId !== manifest.sha256 ||
       state.byteCountDecimal !== manifest.byteCountDecimal || state.completeRevisionPresent !== true ||
-      state.partialRevisionPresent !== false) {
+      state.partialRevisionPresent !== expectedPartialRevision) {
     throw new CompleteReplayFailure('native_result_invalid');
   }
   return {
@@ -112,8 +123,19 @@ export function completeAgentDataUploadReceipt(manifest: CompleteReplayManifest,
       revision_id: state.revisionId },
     partition: { owner_date: state.ownerDate, authoritative: { revision_id: state.revisionId,
       completeness: { type: 'complete' } }, complete_revision_present: state.completeRevisionPresent,
-      partial_revision_present: state.partialRevisionPresent },
+      partial_revision_present: expectedPartialRevision },
   };
+}
+
+export function completeAgentDataUploadReceipt(manifest: CompleteReplayManifest, state: CompleteReplaySnapshot) {
+  return completeAgentDataReceipt(manifest, state, false);
+}
+
+/** Register the verified complete revision using native authority over the retained partial partition. */
+export async function registerCompleteAgentDataOverPartial(ports: CompleteOverPartialPorts) {
+  const { ownerDate, byteCountDecimal, sha256 } = await verifyCompleteAgentDataUpload(ports);
+  const state = await ports.registerPreviouslyIndexedComplete(ownerDate, byteCountDecimal, sha256);
+  return completeAgentDataReceipt({ ownerDate, byteCountDecimal, sha256 }, state, true);
 }
 
 /** Pure orchestration over narrowly bound native read and transaction capabilities. */

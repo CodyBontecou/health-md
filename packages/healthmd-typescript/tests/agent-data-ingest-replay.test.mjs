@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { replayCompleteAgentDataUpload } from '../dist/operations/agent-data-ingest-replay.js';
+import {
+  registerCompleteAgentDataOverPartial, replayCompleteAgentDataUpload,
+} from '../dist/operations/agent-data-ingest-replay.js';
 import { writeDesktopJson } from '../dist/desktop/json.js';
 
 const manifest = readFileSync(new URL('../../../apps/cli/tests/typescript-host/agent-data/ingest-replay/manifest.json', import.meta.url));
@@ -68,4 +70,42 @@ test('length and hash are checked before atomic replay; invalid native facts fai
     await assert.rejects(replayCompleteAgentDataUpload(ports), { code });
     assert.deepEqual(calls, expected);
   }
+});
+
+
+test('an already indexed complete upload supersedes a retained partial with the exact incumbent receipt', async () => {
+  const { calls, ports } = host();
+  ports.registerPreviouslyIndexedComplete = async (...arguments_) => {
+    calls.push('register');
+    assert.deepEqual(arguments_, [snapshot.ownerDate, snapshot.byteCountDecimal, snapshot.revisionId]);
+    return { ...snapshot, partialRevisionPresent: true };
+  };
+  const actual = await registerCompleteAgentDataOverPartial(ports);
+  const output = [];
+  writeDesktopJson(actual, { stdout: { write: value => output.push(value) }, stderr: { write: assert.fail } });
+  assert.equal(Buffer.byteLength(output.join('')), 587);
+  assert.equal(createHash('sha256').update(output.join('')).digest('hex'),
+    'f39d417f660ad82f35251f22ff69854d53cdd201c5d412de612c86d01780c28c');
+  assert.deepEqual(calls, ['manifest', 'length', 'hash', 'register']);
+});
+
+test('complete-over-partial refuses unverified intake and requires both native partition facts', async () => {
+  for (const [options, result, sequence, code] of [
+    [{ digest: '0'.repeat(64) }, snapshot, ['manifest', 'length', 'hash'], 'artifact_unverified'],
+    [{}, snapshot, ['manifest', 'length', 'hash', 'register'], 'native_result_invalid'],
+    [{}, { ...snapshot, completeRevisionPresent: false, partialRevisionPresent: true },
+      ['manifest', 'length', 'hash', 'register'], 'native_result_invalid'],
+    [{}, { ...snapshot, ownerDate: '2026-03-16', partialRevisionPresent: true },
+      ['manifest', 'length', 'hash', 'register'], 'native_result_invalid'],
+  ]) {
+    const { calls, ports } = host(options);
+    ports.registerPreviouslyIndexedComplete = async () => { calls.push('register'); return result; };
+    await assert.rejects(registerCompleteAgentDataOverPartial(ports), { code });
+    assert.deepEqual(calls, sequence);
+  }
+  const { calls, ports } = host();
+  const abort = Error('held transaction aborted');
+  ports.registerPreviouslyIndexedComplete = async () => { calls.push('register'); throw abort; };
+  await assert.rejects(registerCompleteAgentDataOverPartial(ports), abort);
+  assert.deepEqual(calls, ['manifest', 'length', 'hash', 'register']);
 });
