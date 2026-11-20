@@ -11,6 +11,7 @@ import {
   planAppleV11SleepRangeJson,
   planAppleV11SleepRangeMarkdown,
   planAppleV11SleepDailyJson,
+  planAppleV11SleepDailyCsv,
 } from '../dist/operations/apple-v11-sleep-range-json-plan.js';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -90,6 +91,14 @@ function dailyRequestBytes(index, delta = {}) {
     ...source_days[index],
     ...delta,
   }));
+}
+
+function dailyCsvRequestBytes(index, delta = {}) {
+  return dailyRequestBytes(index, {
+    schema: 'healthmd.apple_v11_sleep_daily_csv_comparison',
+    display_value: index === 0 ? donor.render_batches[0].days[0].metrics[0].display_value : null,
+    ...delta,
+  });
 }
 
 function failure(code) {
@@ -744,4 +753,83 @@ test('daily v11 fallback never returns a plan after a native digest fails', asyn
     ? hash(chunks) : 'a'.repeat(64) + '\n'), failure('hash_unavailable'));
   assert.equal(hashes, 2);
   assert.equal((await planAppleV11SleepDailyJson(dailyRequestBytes(1), hash)).plan.total_byte_count, 478);
+});
+
+test('daily v11 fallback CSV reproduces ordered rows for both original native owners', async () => {
+  // Items 0 and 4 of the two actual recorded SwiftPM/Rust plans.
+  const measured = [
+    ['2026-11-01', 661, '25f192949f5f2f72eaabfa28fa7d95430490e5a57dbe65f1225ff3fcbd421df4',
+      '05d9bf7a48ed38ead740fa7b39ba24cdb07cf851b97579cf0571cfcdbd207508'],
+    ['2026-11-02', 621, 'cd2f824bca68949824435325eb2986783328b2b92f4eb52dfb4648ae79eae759',
+      'be0ba41063260fde482f1cfc3cdf6b31ab52b40e870b252105f2497aae8ffab8'],
+  ];
+  for (const [index, [date, count, bodyDigest, id]] of measured.entries()) {
+    const input = dailyCsvRequestBytes(index);
+    const offers = [];
+    const result = await planAppleV11SleepDailyCsv(input, async chunks => {
+      offers.push(Buffer.concat(chunks));
+      input.fill(0);
+      for (const chunk of chunks) chunk.fill(0);
+      return sha(offers.at(-1));
+    });
+    const body = Buffer.from(result.artifactBytes);
+    assert.equal(body.length, count);
+    assert.equal(sha(body), bodyDigest);
+    assert.deepEqual(offers.map(bytes => bytes.length), [count, 273]);
+    assert.deepEqual(offers[0], body);
+    assert.equal(sha(offers[1]), id);
+    assert.equal(body.at(-1), 0x0a);
+    const [header, ...lines] = body.toString().split('\n');
+    assert.equal(header, 'Date,Category,Metric,Value,Unit,Timestamp');
+    assert.deepEqual(lines.slice(0, 9).map(line => line.split(',')[2]), ['schema', 'schema_version',
+      'schema_profile', 'unit_system', 'time_context.calendar_timezone', 'time_context.timestamp_timezone',
+      'time_context.sleep_day_attribution', 'time_context.sleep_owner_day_rule', 'time_context.sleep_interval_clipping']);
+    assert.equal(lines[9], date + ',Raw HealthKit,Raw Capture Status,not_requested,status,');
+    assert.deepEqual(lines.slice(10), index === 0 ? [date + ',Sleep,Total Sleep,8.25,hour,', ''] : ['']);
+    assert.deepEqual(result.plan, {
+      schema: 'healthmd.artifact_plan', artifact_plan_version: 2, request_id: cfg.request_id,
+      session_id: cfg.session_id, profile: 'apple_health_data_v11',
+      items: [{
+        artifact_id: id, relative_path: 'health/' + date + '.csv',
+        media_type: 'text/csv; charset=utf-8', write_mode: 'overwrite', byte_count: count, sha256: bodyDigest,
+      }],
+      total_byte_count: count,
+    });
+  }
+});
+
+test('daily v11 CSV refuses mismatched display values, injected rows and format aliases before hashing', async () => {
+  let hashes = 0;
+  const unexpectedHash = async () => { hashes++; return '0'.repeat(64); };
+  for (const input of [
+    dailyRequestBytes(0), combinedRequestBytes(), csvRequestBytes(),
+    dailyCsvRequestBytes(0, { display_value: '8.250' }),
+    dailyCsvRequestBytes(0, { display_value: '8.25\nforged,row' }),
+    dailyCsvRequestBytes(0, { display_value: 8.25 }),
+    dailyCsvRequestBytes(0, { display_value: null }),
+    dailyCsvRequestBytes(1, { display_value: '' }),
+    dailyCsvRequestBytes(1, { display_value: '8.25' }),
+    dailyCsvRequestBytes(0, { sleep_total_hours_bits: '4020800000000001' }),
+    dailyCsvRequestBytes(1, { csv_rows: [] }),
+    dailyCsvRequestBytes(0, { raw_capture_status: 'complete' }),
+    dailyCsvRequestBytes(0, { metric_unit: 'hours' }),
+    dailyCsvRequestBytes(0, { owner_date: '2026-11-01,unexpected' }),
+    dailyCsvRequestBytes(0, { registry_version: 3 }),
+    dailyCsvRequestBytes(0, { format_directory: 'CSV' }),
+    Buffer.from(dailyCsvRequestBytes(1).toString().replace('{"schema"', '{"display_value":null,"schema"')),
+  ]) {
+    await assert.rejects(planAppleV11SleepDailyCsv(input, unexpectedHash), failure('invalid_request'));
+  }
+  await assert.rejects(planAppleV11SleepDailyCsv(Buffer.alloc(2049), unexpectedHash), failure('request_too_large'));
+  await assert.rejects(planAppleV11SleepDailyJson(dailyCsvRequestBytes(0), unexpectedHash), failure('invalid_request'));
+  await assert.rejects(planAppleV11SleepRangeCsv(dailyCsvRequestBytes(1), unexpectedHash), failure('invalid_request'));
+  assert.equal(hashes, 0);
+});
+
+test('daily v11 CSV with a refused native identity hash emits no result and can retry', async () => {
+  let hashes = 0;
+  await assert.rejects(planAppleV11SleepDailyCsv(dailyCsvRequestBytes(0), async chunks => ++hashes === 1
+    ? hash(chunks) : 'a'.repeat(64) + '\n'), failure('hash_unavailable'));
+  assert.equal(hashes, 2);
+  assert.equal((await planAppleV11SleepDailyCsv(dailyCsvRequestBytes(0), hash)).plan.total_byte_count, 661);
 });
