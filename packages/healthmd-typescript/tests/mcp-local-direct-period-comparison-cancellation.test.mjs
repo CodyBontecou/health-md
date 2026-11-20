@@ -8,7 +8,8 @@ import { pathToFileURL } from 'node:url';
 
 const dist = process.env.HEALTHMD_MCP_PERIOD_CANCEL_TEST_DIST ?? new URL('../dist/', import.meta.url).pathname;
 const {
-  serveSyntheticLocalDirectPeriodComparisonCancellation, PrivateLocalDirectCapabilitiesScope,
+  serveSyntheticLocalDirectPeriodComparisonCancellation, serveSyntheticLocalDirectPeriodComparisonEof,
+  PrivateLocalDirectCapabilitiesScope,
 } = await import(pathToFileURL(resolve(dist, 'desktop/mcp-local-direct-capabilities-conformance.js')));
 const bytes = text => new Uint8Array(Buffer.from(text));
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -203,4 +204,102 @@ test('a failed cancellation writer cannot retire an unsettled native owner or le
   ended.done();
   await checked;
   assert.equal(writes, 1);
+});
+
+const positiveMcpBytes = read('mcp-local-direct-period-comparison-native-v1.json');
+assert.equal(digest(positiveMcpBytes), '442ea93bf035134b1156547be4ee33265ffec5f9f20835048482505a875e6b47');
+const eofInput = JSON.parse(positiveMcpBytes).stdin_utf8;
+assert.equal(digest(eofInput), '5efdfa3ba9f8cae24e2a3b0771b373d911b6adae0d58306aada33674f96b71f2');
+assert.equal(eofInput, pendingInput);
+const eofScope = Object.freeze({ version: 1, route: 'local_direct_mcp_period_comparison_eof', hasRead: true });
+
+test('clean EOF after starting the fixed comparison emits the measured cancellation only after native close and drain', async () => {
+  const runStarted = deferred();
+  const ended = deferred();
+  const acknowledged = deferred();
+  const cancelCalled = deferred();
+  const lines = [];
+  let runCalls = 0;
+  let cancelCalls = 0;
+  let inputEnded = false;
+  const capability = port(query => {
+    runCalls += 1;
+    assert.deepEqual(query, bytes(period.query_json_utf8));
+    runStarted.done();
+    return ended.promise;
+  }, () => {
+    cancelCalls += 1;
+    assert.equal(inputEnded, true);
+    cancelCalled.done();
+    return acknowledged.promise;
+  });
+  async function* source() {
+    yield bytes(eofInput);
+    await runStarted.promise;
+    assert.equal(cancelCalls, 0);
+    inputEnded = true;
+  }
+  const serving = serveSyntheticLocalDirectPeriodComparisonEof(eofScope, source(), record(lines), capability);
+  await Promise.race([cancelCalled.promise, serving.then(() => assert.fail('EOF cancellation callback missing'))]);
+  assert.equal(lines.length, 5);
+  ended.done();
+  await setImmediate();
+  assert.equal(lines.length, 5);
+  acknowledged.done(acknowledgement);
+  await serving;
+  assert.equal(runCalls, 1);
+  assert.equal(cancelCalls, 1);
+  assert.equal(lines.join(''), fixture.stdout_utf8);
+  for (const sample of fixture.cases) {
+    assert.equal(Buffer.byteLength(lines.join('')), 3797);
+    assert.equal(digest(lines.join('')), sample.stdout_sha256);
+    assert.equal(Buffer.byteLength(lines.at(-1)), 257);
+    assert.equal(digest(lines.at(-1)), sample.id6_sha256);
+  }
+});
+
+test('EOF entry rejects explicit cancellation and abnormal stream termination while privately draining', async () => {
+  for (const failure of ['notification', 'input error']) {
+    const ended = deferred();
+    let cancelCalls = 0;
+    const capability = port(() => ended.promise, async () => {
+      cancelCalls += 1;
+      ended.done();
+      return acknowledgement;
+    });
+    async function* source() {
+      yield bytes(eofInput);
+      if (failure === 'notification') yield bytes(cancelFrame);
+      else throw Error('unexpected stream failure');
+    }
+    const lines = [];
+    await assert.rejects(serveSyntheticLocalDirectPeriodComparisonEof(eofScope, source(), record(lines), capability), refused);
+    assert.equal(cancelCalls, 1);
+    assert.equal(lines.length, 5);
+  }
+});
+
+test('EOF admission requires its own marker and valid native close acknowledgement for a pending request', async () => {
+  let runs = 0;
+  let cancels = 0;
+  const ended = deferred();
+  const invalid = port(() => { runs += 1; return ended.promise; }, async () => {
+    cancels += 1;
+    ended.done();
+    return Object.freeze({ ...acknowledgement, peerClosed: false });
+  });
+  const lines = [];
+  await assert.rejects(serveSyntheticLocalDirectPeriodComparisonEof(scope, input(eofInput), record(lines), invalid), refused);
+  assert.equal(runs, 0);
+  assert.equal(lines.length, 0);
+  const beforeQuery = frames.slice(0, -2).join('');
+  await serveSyntheticLocalDirectPeriodComparisonEof(eofScope, input(beforeQuery), record(lines), invalid);
+  assert.equal(runs, 0);
+  assert.equal(cancels, 0);
+  assert.equal(lines.length, 5);
+  lines.length = 0;
+  await assert.rejects(serveSyntheticLocalDirectPeriodComparisonEof(eofScope, input(eofInput), record(lines), invalid), refused);
+  assert.equal(runs, 1);
+  assert.equal(cancels, 1);
+  assert.equal(lines.length, 5);
 });

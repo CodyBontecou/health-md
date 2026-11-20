@@ -102,7 +102,7 @@ function objectFields(value: JsonValue | undefined, keys: readonly string[]): bo
 }
 
 type Route = 'local_direct_mcp_capabilities' | 'local_direct_mcp_period_comparison' |
-  'local_direct_mcp_period_comparison_cancellation';
+  'local_direct_mcp_period_comparison_cancellation' | 'local_direct_mcp_period_comparison_eof';
 
 function callerReadScope(marker: unknown, expected: Route): boolean {
   try {
@@ -151,7 +151,7 @@ export async function serveSyntheticLocalDirectCapabilities(
 
 type PeriodComparison =
   | { readonly mode: 'page'; readonly capability: NativeValidatedPeriodComparisonQueryCapability | undefined }
-  | { readonly mode: 'cancellation'; readonly owner: PendingComparisonOwner };
+  | { readonly mode: 'cancellation'; readonly owner: PendingComparisonOwner; readonly trigger: 'notification' | 'eof' };
 
 /** One session owns one native operation. The result settles only after the native owner terminates. */
 export interface NativeCancellablePeriodComparisonCapability {
@@ -190,7 +190,7 @@ function requireCancellationAcknowledgement(value: unknown): void {
 class PendingComparisonOwner {
   readonly #port: ReturnType<typeof boundCancellationPort>;
   readonly #waiters = new AgentDataQueryWaiters();
-  #explicitlyCancelled = false;
+  #qualifiedCancellation = false;
 
   constructor(capability: NativeCancellablePeriodComparisonCapability) {
     this.#port = boundCancellationPort(capability);
@@ -204,7 +204,7 @@ class PendingComparisonOwner {
         const requested = await Promise.race([completion.then(() => false), signal.whenRequested.then(() => true)]);
         if (!requested) throw new PrivateLocalDirectCapabilitiesScope();
         requireCancellationAcknowledgement(await this.#port.cancelAndClose());
-        if ((await completion) !== undefined || !this.#explicitlyCancelled) throw new PrivateLocalDirectCapabilitiesScope();
+        if ((await completion) !== undefined || !this.#qualifiedCancellation) throw new PrivateLocalDirectCapabilitiesScope();
         await publishCancellation();
       } catch {
         throw new PrivateLocalDirectCapabilitiesScope();
@@ -217,7 +217,7 @@ class PendingComparisonOwner {
   }
 
   requestCancellation(): void {
-    if (this.#waiters.cancel('6')) this.#explicitlyCancelled = true;
+    if (this.#waiters.cancel('6')) this.#qualifiedCancellation = true;
   }
 
   close(): Promise<void> {
@@ -249,7 +249,20 @@ export async function serveSyntheticLocalDirectPeriodComparisonCancellation(
   if (arguments.length !== 4) throw new PrivateLocalDirectCapabilitiesScope();
   const hasRead = callerReadScope(marker, 'local_direct_mcp_period_comparison_cancellation');
   const owner = new PendingComparisonOwner(capability);
-  await serveLocalDirect(hasRead, input, writeLine, { mode: 'cancellation', owner });
+  await serveLocalDirect(hasRead, input, writeLine, { mode: 'cancellation', owner, trigger: 'notification' });
+}
+
+/** Qualifies only clean stdin EOF while the private native comparison is pending. */
+export async function serveSyntheticLocalDirectPeriodComparisonEof(
+  marker: unknown,
+  input: AsyncIterable<Uint8Array>,
+  writeLine: (line: string) => Promise<void>,
+  capability: NativeCancellablePeriodComparisonCapability,
+): Promise<void> {
+  if (arguments.length !== 4) throw new PrivateLocalDirectCapabilitiesScope();
+  const hasRead = callerReadScope(marker, 'local_direct_mcp_period_comparison_eof');
+  const owner = new PendingComparisonOwner(capability);
+  await serveLocalDirect(hasRead, input, writeLine, { mode: 'cancellation', owner, trigger: 'eof' });
 }
 
 async function serveLocalDirect(
@@ -284,6 +297,9 @@ async function serveLocalDirect(
       return error(id ?? nil, -32600, 'Invalid request');
     }
     const params = member(request, 'params');
+    if (comparison?.mode === 'cancellation' && comparison.trigger === 'eof' && method === 'notifications/cancelled') {
+      throw new PrivateLocalDirectCapabilitiesScope();
+    }
     if (id === undefined) {
       if (initialized && method === 'notifications/initialized' && empty(params)) ready = true;
       if (comparison?.mode === 'cancellation' && method === 'notifications/cancelled' &&
@@ -383,6 +399,7 @@ async function serveLocalDirect(
   if (comparison?.mode !== 'cancellation') return pumping;
   try {
     await pumping;
+    if (comparison.trigger === 'eof') comparison.owner.requestCancellation();
   } finally {
     await comparison.owner.close();
   }
