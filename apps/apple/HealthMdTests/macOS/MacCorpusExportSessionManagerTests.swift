@@ -1092,6 +1092,104 @@ final class MacCorpusExportSessionManagerTests: XCTestCase {
         XCTAssertFalse(fileSystem.files.keys.contains { $0.contains("/Rollups/") })
     }
 
+    func testHistoricalV7CalendarOverwritePersistsAndRestoresThePinnedPlan() async throws {
+        let date = Date(timeIntervalSince1970: 1_772_409_600) // 2026-03-02T00:00:00Z
+        let settings = AdvancedExportSettings(userDefaults: ExportSettingsSnapshot.makeTemporaryUserDefaults())
+        settings.exportFormats = [.json, .markdown]
+        settings.includeGranularData = false
+        settings.includeDataDictionary = false
+        settings.writeMode = .overwrite
+        settings.summaryOnlyExport = true
+        settings.generateRangeSummary = false
+
+        let pinSeed = try makeSyntheticAppleExportEnginePin(engine: .shadow, calendarTimeZoneIdentifier: "UTC")
+        var pinFields = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(pinSeed)) as? [String: Any])
+        pinFields["profile"] = "apple_health_data_v7"
+        pinFields["public_schema_version"] = 7
+        pinFields["registry_sha256"] = AppleExportEnginePin.historicalRegistrySHA256
+        pinFields["render_profile_revision"] = 1
+        pinFields["core_source_revision"] = "c77024b87170260531f8df8fc5b604ad35375466"
+        let pin = try JSONDecoder().decode(AppleExportEnginePin.self, from: JSONSerialization.data(withJSONObject: pinFields))
+        let supplied = ExportSettingsSnapshot.from(settings, healthSubfolder: "Health", appleExportEnginePin: pin,
+            appleExportEngineAuthorityIsFrozen: true, calendarTimeZoneIdentifier: "UTC")
+        var fields = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(supplied)) as? [String: Any])
+        fields.removeValue(forKey: "generateRangeSummary")
+        fields["generateWeeklyRollups"] = true
+        fields["generateMonthlyRollups"] = false
+        fields["generateYearlyRollups"] = false
+        let snapshot = try JSONDecoder().decode(ExportSettingsSnapshot.self, from: JSONSerialization.data(withJSONObject: fields))
+        XCTAssertFalse(snapshot.generateRangeSummary)
+        XCTAssertEqual(snapshot.operationRollupPeriods, [.weekly])
+
+        let context = try makeContext(requestedDates: [date], settings: settings, settingsSnapshot: snapshot,
+                                      sourceTimeZoneIdentifier: "UTC")
+        let record = HealthData(date: date, timeContext: ExportTimeContext(calendarTimeZoneIdentifier: "UTC"),
+                                activity: ActivityData(steps: 4_321))
+        let assembler = try ConnectedCorpusPartitionAssembler(sessionID: context.session.sessionID,
+            jobID: context.session.jobID, targetBytes: context.session.partitionTargetBytes)
+        assembler.append(try ConnectedCorpusSpoolItem.encode(
+            ConnectedCorpusHealthDayPayload(sourceDate: date, isRequestedDate: true, record: record,
+                                            externalDailyRecords: [], failure: nil),
+            kind: .macHealthDay, sourceDate: date, isRequestedDate: true
+        ))
+        let partition = try XCTUnwrap(assembler.makeNextPartition(force: true))
+        defer { partition.remove() }
+        let open = ConnectedCorpusTransferOpen(session: context.session, partition: partition.descriptor,
+                                               exportManifest: context.manifest)
+        let finalize = ConnectedCorpusTransferFinalize(sessionID: context.session.sessionID,
+            jobID: context.session.jobID, requestFingerprint: context.session.requestFingerprint, partitionCount: 1,
+            totalByteCount: partition.descriptor.byteCount, finalPartitionSHA256: partition.descriptor.sha256)
+        let manager = MacCorpusExportSessionManager(rootURL: sessionRoot)
+        XCTAssertEqual(manager.open(open, vaultManager: vaultManager).disposition, .accept)
+        try await manager.applyPartition(fileURL: partition.file.url, descriptor: partition.descriptor, vaultManager: vaultManager)
+        manager.failNextPostRenameRangePlanSyncForTesting = true
+        guard case .inProgress = try await manager.finalize(finalize, vaultManager: vaultManager) else {
+            return XCTFail("Expected retained v7 plan after interrupted journal sync")
+        }
+        XCTAssertTrue(fileSystem.files.isEmpty)
+
+        let directory = sessionRoot.appendingPathComponent(context.session.sessionID.uuidString, isDirectory: true)
+        let journalURL = directory.appendingPathComponent("journal.json")
+        let journal = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: journalURL)) as? [String: Any])
+        XCTAssertEqual(journal["receivedRangePlanPersisted"] as? Bool, true)
+        let plan = try XCTUnwrap(journal["receivedRangePlan"] as? [String: Any])
+        XCTAssertEqual(plan["version"] as? Int, 1)
+        XCTAssertEqual(plan["profile"] as? String, pin.profile)
+        XCTAssertEqual(plan["authority"] as? String, pin.engine.rawValue)
+        XCTAssertEqual(plan["nextArtifactIndex"] as? Int, 0)
+        let storedPin = try XCTUnwrap(plan["pin"] as? [String: Any])
+        XCTAssertEqual(try JSONDecoder().decode(AppleExportEnginePin.self, from: JSONSerialization.data(withJSONObject: storedPin)), pin)
+        let artifacts = try XCTUnwrap(plan["artifacts"] as? [[String: Any]])
+        XCTAssertEqual(artifacts.count, 2)
+        var nativeBodies: [String: Data] = [:]
+        for artifact in artifacts {
+            let path = try XCTUnwrap(artifact["relativePath"] as? String)
+            let retainedPath = try XCTUnwrap(artifact["spoolRelativePath"] as? String)
+            let bytes = try Data(contentsOf: directory.appendingPathComponent(retainedPath))
+            XCTAssertEqual(artifact["writeMode"] as? String, "overwrite")
+            XCTAssertEqual(artifact["kind"] as? String, "rollup")
+            XCTAssertFalse(path.contains("/Range/"))
+            XCTAssertEqual(artifact["byteCount"] as? Int, bytes.count)
+            XCTAssertEqual(artifact["sha256"] as? String, NativeExportArtifact.sha256(of: bytes))
+            nativeBodies[vaultRoot.appendingPathComponent(path).path] = bytes
+        }
+        XCTAssertEqual(Set(nativeBodies.keys.map { URL(fileURLWithPath: $0).pathExtension }), ["json", "md"])
+
+        let rejectingPlanner = RejectingConnectedRangePlanner()
+        let resumedVault = VaultManager(defaults: defaults, fileSystem: fileSystem, bookmarkResolver: bookmarkResolver,
+                                        appleLooseDailyPlanner: rejectingPlanner)
+        XCTAssertTrue(resumedVault.setVaultFolder(vaultRoot))
+        let restored = MacCorpusExportSessionManager(rootURL: sessionRoot)
+        guard case .files(let result, let acknowledgement) = try await restored.finalize(finalize, vaultManager: resumedVault) else {
+            return XCTFail("Expected restored v7 calendar overwrite")
+        }
+        XCTAssertEqual(rejectingPlanner.callCount, 0)
+        XCTAssertEqual(result.completedDates, [date])
+        XCTAssertEqual(result.totalFilesWritten, 2)
+        XCTAssertTrue(acknowledgement.accepted)
+        XCTAssertEqual(fileSystem.files.mapValues { Data($0.utf8) }, nativeBodies)
+    }
+
     func testPinnedConnectedRangeRetainsPublishedPlanAfterPostRenameSyncFailure() async throws {
         let interrupted = try await prepareInterruptedPinnedRange(
             failAfterDictionaryWrite: false,
