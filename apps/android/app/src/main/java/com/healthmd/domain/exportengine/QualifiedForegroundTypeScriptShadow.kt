@@ -132,9 +132,11 @@ internal object QualifiedForegroundTypeScriptShadow {
         return matchesDefaultFlatSettings(settings, formats)
     }
 
-    internal fun usesDefaultFlatRichSummaryWithoutMetadata(settings: ExportSettings): Boolean =
-        !settings.includeMetadata && settings.selectedExportFormats.toList() == fourFormats &&
-            matchesDefaultFlatSettings(settings, fourFormats)
+    internal fun usesDefaultFlatRichSummaryWithoutMetadata(settings: ExportSettings): Boolean {
+        val formats = settings.selectedExportFormats.toList()
+        return !settings.includeMetadata && formats.isNotEmpty() && formats == fourFormats.filter(formats::contains) &&
+            matchesDefaultFlatSettings(settings, formats)
+    }
 
     internal fun usesDefaultFlatGroupedGranular(settings: ExportSettings): Boolean =
         settings.includeGranularData && settings.includeMetadata && settings.selectedExportFormats.toList() == fourFormats &&
@@ -444,7 +446,7 @@ internal object QualifiedForegroundTypeScriptShadow {
     private fun admitsRichSummary(request: FrozenDailyAggregateExportRequest, incumbent: ExportArtifactPlan): Boolean {
         val capture = request.captureContext ?: return false
         val usesDefaultSettings = if (request.includeMetadata) request.usesDefaultFlatStepFormats
-            else request.usesDefaultFlatRichSummaryWithoutMetadata && request.formats == fourFormats
+            else request.usesDefaultFlatRichSummaryWithoutMetadata
         if (request.profile != AndroidExportProfile.android_frozen_v4 || request.mode != ExportEngineMode.shadow ||
             request.suppliedPin != null || capture.zoneId.id != "UTC" || capture.exportProfileID != null ||
             capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
