@@ -84,7 +84,7 @@
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/DailyAggregateExportPlanner.kt",
       "package": "com.healthmd.domain.exportengine",
-      "sha256": "96ccba4f341c76af77e27b12d941bd1c44c646704a4cfdcfc6f3a93065215e25"
+      "sha256": "120838441b18d543cf7b96cae1f1ce93890948529a0ba43dcd106165dbe83934"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/ExportArtifactPlan.kt",
@@ -140,6 +140,11 @@
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedForegroundTypeScriptShadow.kt",
       "package": "com.healthmd.domain.exportengine",
       "sha256": "2ea2d867df34a6e3249115081834aa28a2e4d85448cd4ac1b2f221f9916a0fca"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedScheduledDriveTypeScriptShadow.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "4d2658a7d4a8a0cb70d62d5d18fcd7cae4e3510fc5b4b62b32758f5d73e041b7"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedScheduledFolderTypeScriptShadow.kt",

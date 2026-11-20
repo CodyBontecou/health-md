@@ -12,6 +12,7 @@ import com.healthmd.domain.exportengine.ExportArtifactWriteMode
 import com.healthmd.domain.exportengine.LocalDailyAggregatePlanningResult
 import com.healthmd.domain.exportengine.ProductionDailyAggregateNativePlanBuilder
 import com.healthmd.domain.exportengine.ShadowExportDiagnosticSink
+import com.healthmd.domain.exportengine.QualifiedScheduledDriveTypeScriptShadow
 import com.healthmd.domain.exportengine.sha256Hex
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
@@ -54,6 +55,7 @@ class GeneratedExportBundleFactory private constructor(
                 obsidianBasesExporter = obsidianBasesExporter,
             ),
             diagnosticSink = diagnosticSink,
+            scheduledDriveTypeScriptShadowObserver = QualifiedScheduledDriveTypeScriptShadow.productionObserver(),
         ),
     )
 
@@ -88,31 +90,35 @@ class GeneratedExportBundleFactory private constructor(
         require(data.isNotEmpty())
         val sorted = data.sortedBy { it.date }
         require(sorted.map { it.date }.distinct().size == sorted.size)
-        val artifacts = mutableListOf<GeneratedExportArtifact>()
-        val rendererAuthorities = mutableSetOf<String>()
-        sorted.forEach { healthData ->
-            val aggregate = aggregateArtifacts(operationId, healthData, settings)
-            artifacts += aggregate.artifacts
-            rendererAuthorities += aggregate.rendererAuthority
-            artifacts += dailyNoteArtifact(operationId, healthData, settings)
-            artifacts += individualArtifacts(operationId, healthData, settings)
+        return QualifiedScheduledDriveTypeScriptShadow.withFreshBundle(
+            operationId, profileId, source, sorted, settings, settingsSnapshotJson, requestedDates, captureFailures,
+        ) {
+            val artifacts = mutableListOf<GeneratedExportArtifact>()
+            val rendererAuthorities = mutableSetOf<String>()
+            sorted.forEach { healthData ->
+                val aggregate = aggregateArtifacts(operationId, healthData, settings)
+                artifacts += aggregate.artifacts
+                rendererAuthorities += aggregate.rendererAuthority
+                artifacts += dailyNoteArtifact(operationId, healthData, settings)
+                artifacts += individualArtifacts(operationId, healthData, settings)
+            }
+            require(rendererAuthorities.size == 1) { "daily bundle mixed renderer authorities" }
+            GeneratedExportBundle(
+                operationId = operationId,
+                profileId = profileId,
+                source = source,
+                dates = sorted.map(HealthData::date),
+                settingsSnapshotSha256 = sha256Hex(settingsSnapshotJson.encodeToByteArray()),
+                rendererPin = rendererPin(settings, rendererAuthorities.single()),
+                artifacts = artifacts,
+                settingsSnapshotJson = settingsSnapshotJson,
+                captureEvidence = GoogleDriveCaptureEvidence(
+                    requestedDates.distinct().sorted().map(LocalDate::toString),
+                    sorted.map { it.date.toString() },
+                    captureFailures.sortedBy { it.date },
+                ),
+            )
         }
-        require(rendererAuthorities.size == 1) { "daily bundle mixed renderer authorities" }
-        return GeneratedExportBundle(
-            operationId = operationId,
-            profileId = profileId,
-            source = source,
-            dates = sorted.map(HealthData::date),
-            settingsSnapshotSha256 = sha256Hex(settingsSnapshotJson.encodeToByteArray()),
-            rendererPin = rendererPin(settings, rendererAuthorities.single()),
-            artifacts = artifacts,
-            settingsSnapshotJson = settingsSnapshotJson,
-            captureEvidence = GoogleDriveCaptureEvidence(
-                requestedDates.distinct().sorted().map(LocalDate::toString),
-                sorted.map { it.date.toString() },
-                captureFailures.sortedBy { it.date },
-            ),
-        )
     }
 
     fun rawSnapshot(

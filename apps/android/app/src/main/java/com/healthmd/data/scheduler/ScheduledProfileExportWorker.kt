@@ -480,11 +480,16 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                             }
                         }
                     ExportTarget.GOOGLE_DRIVE -> profile.destinationId?.let { destinationId ->
-                        googleDriveExportOrchestrator.exportDates(
-                            dates = dates, settings = settings.copy(exportTarget = ExportTarget.GOOGLE_DRIVE),
-                            destinationId = destinationId, profileId = profile.id, source = "scheduled",
-                            operationId = durableOperationId, settingsSnapshotJson = snapshotJson,
-                        )
+                        com.healthmd.domain.exportengine.QualifiedScheduledDriveTypeScriptShadow.withFreshWorker(
+                            applicationContext, durableOperationId, profile.id, dates, settings, snapshotJson,
+                            isFirstAttempt = runAttemptCount == 0 && due.pendingExport == null && pendingOperationId == null,
+                        ) {
+                            googleDriveExportOrchestrator.exportDates(
+                                dates = dates, settings = settings.copy(exportTarget = ExportTarget.GOOGLE_DRIVE),
+                                destinationId = destinationId, profileId = profile.id, source = "scheduled",
+                                operationId = durableOperationId, settingsSnapshotJson = snapshotJson,
+                            )
+                        }
                     } ?: ExportResult(0, dates.size,
                         dates.map { FailedDateDetail(it, ExportFailureReason.NO_FOLDER_SELECTED) },
                         target = ExportTarget.GOOGLE_DRIVE)

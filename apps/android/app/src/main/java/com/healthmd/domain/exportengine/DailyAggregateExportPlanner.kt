@@ -109,6 +109,11 @@ class FrozenDailyAggregateExportRequest private constructor(
         return copyForShadow(checkNotNull(captureContext))
     }
 
+    internal suspend fun forFreshScheduledDriveShadow(): FrozenDailyAggregateExportRequest? {
+        if (!QualifiedScheduledDriveTypeScriptShadow.admitsPinnedRequest(this)) return null
+        return copyForShadow(checkNotNull(captureContext))
+    }
+
     private fun copyForShadow(context: AndroidCaptureContext): FrozenDailyAggregateExportRequest =
         FrozenDailyAggregateExportRequest(
             data = data,
@@ -466,6 +471,7 @@ class AndroidDailyAggregateExportPlanner(
     },
     private val typeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     private val scheduledFolderTypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
+    private val scheduledDriveTypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
 ) : LocalDailyAggregateExportPlanner {
     override suspend fun plan(
         data: HealthData,
@@ -604,6 +610,7 @@ class AndroidDailyAggregateExportPlanner(
         typeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
         if (scheduledIncumbentsMatch) {
             scheduledFolderTypeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
+            scheduledDriveTypeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
         }
         return planned(request.mode, incumbentPlan, request.formats)
     }
