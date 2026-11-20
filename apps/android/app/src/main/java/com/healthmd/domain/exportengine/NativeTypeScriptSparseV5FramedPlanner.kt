@@ -1,0 +1,173 @@
+package com.healthmd.domain.exportengine
+
+import com.healthmd.BuildConfig
+import com.healthmd.core.CoreMetricRegistrySnapshot
+import com.healthmd.domain.model.ActivityData
+import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.FormatCustomization
+import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.UnitPreference
+import java.nio.ByteBuffer
+import java.nio.CharBuffer
+import java.nio.charset.CodingErrorAction
+import java.nio.charset.StandardCharsets
+import java.util.Base64
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
+import kotlinx.serialization.json.*
+
+/** Explicit candidate ONLY. No observer/Hilt/default route or fresh-owner authority is installed.
+ * savedSettings must be the native owner's original persisted fresh settings; this class cannot
+ * attest their provenance. A separately qualified interactive owner marker remains prerequisite
+ * to any production use. Native capture, Kotlin/JNI comparison and destination stay incumbent.
+ */
+internal class NativeTypeScriptSparseV5FramedPlanner(
+    private val hostFactory: TypeScriptDailyShadowHostFactory,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+) {
+    internal suspend fun plan(
+        request: FrozenDailyAggregateExportRequest,
+        savedSettings: ExportSettings,
+        registry: CoreMetricRegistrySnapshot,
+    ): ExportArtifactPlan = runInterruptible(dispatcher) {
+        val accepted = admit(request, savedSettings, registry)
+        var client: TypeScriptDailyShadowHostClient? = null
+        var completed = false
+        try {
+            client = hostFactory.create()
+            // Reuse the qualified codec/strict duplicate-key envelope validation and fixed
+            // domain/host error mapping; never fall back to the old plaintext stdio entry.
+            val transport = NativeTypeScriptDailyShadowPlanner.Transport(client)
+            val result = transport.call("planSparseV5", chunk = Base64.getEncoder().encodeToString(accepted.bytes))
+                .objectWith("plan", "chunkBase64")
+            val plan = readPlan(result, accepted)
+            if (transport.call("disposeSession") !== JsonNull) invalid()
+            completed = true
+            plan
+        } catch (error: Exception) {
+            preserveInterruption(error)
+            if (error is TypeScriptDailyShadowException) throw error
+            fail(TypeScriptDailyShadowFailureReason.HOST_UNAVAILABLE)
+        } finally {
+            client?.let { owned ->
+                if (!completed) try { owned.cancel() } catch (_: Exception) { /* preserve original fixed failure */ }
+                try { owned.close() } catch (_: Exception) { /* never leak native provider diagnostics */ }
+            }
+        }
+    }
+
+    private data class Accepted(val bytes: ByteArray, val requestId: String, val sessionId: String, val path: String, val date: String, val steps: String)
+    private fun admit(request: FrozenDailyAggregateExportRequest, saved: ExportSettings, registry: CoreMetricRegistrySnapshot): Accepted {
+        val defaults = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON),
+            formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = UnitPreference.IMPERIAL))
+        val clock = request.captureContext
+        if (!BuildConfig.DEBUG || BuildConfig.EXPORT_ENGINE_ANDROID_ANALYTICAL_V5 != "shadow" || saved != defaults ||
+            request.profile != AndroidExportProfile.android_analytical_v5 || request.mode != ExportEngineMode.shadow ||
+            request.suppliedPin != null || clock == null || clock.zoneId.id != "UTC" ||
+            clock.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
+            clock.exportProfileID !in setOf(null, "android-analytical-v5") ||
+            request.formats != listOf(ExportFormat.JSON) || request.includeGranularData ||
+            request.detail != defaults.exportDetailSelection() || request.metricSelection != defaults.metricSelection ||
+            request.customization != defaults.formatCustomization || request.includeMetadata != defaults.includeMetadata ||
+            request.groupByCategory != defaults.groupByCategory ||
+            registry.profileId != "android_analytical_v5" || registry.publicProfileId != "android-analytical-v5" ||
+            registry.publicSchema != "healthmd.health_data" || registry.publicSchemaVersion != 5u ||
+            registry.registryVersion != 1u || registry.registrySha256 != REGISTRY || registry.profileRevision != 1u) unsupported()
+        val date = request.data.date.toString()
+        if (date.length != 10 || request.data.date.year !in 1..9998) unsupported()
+        // Int? is the owning Kotlin scalar, never parsed from raw JSON or promoted from Double.
+        val steps: Int = request.data.activity.steps ?: unsupported()
+        if (steps <= 0 || request.data != HealthData(request.data.date, activity = ActivityData(steps = steps))) unsupported()
+        val path = "health/$date.json"
+        if (request.relativePath(ExportFormat.JSON) != path || request.aggregateSubfolder != "health" || request.baseName != date) unsupported()
+        val requestId = checkedId(request.ids.requestId)
+        val sessionId = checkedId(request.ids.sessionId)
+        val input = buildJsonObject {
+            put("schema", "healthmd.android_v5_sparse_steps_json_shadow")
+            put("request_id", requestId); put("session_id", sessionId)
+            put("profile", "android_analytical_v5"); put("owner_date", date)
+            put("calendar_timezone", "UTC"); put("sleep_attribution", "NIGHT_BEGINS")
+            put("display_units", "imperial"); put("steps_decimal", steps.toString())
+            put("interface_version", 1); put("registry_version", 1); put("registry_sha256", REGISTRY)
+            put("profile_revision", 1); put("render_profile_revision", 2)
+        }
+        val bytes = strictBytes(input.toString())
+        if (bytes.size > 2048) fail(TypeScriptDailyShadowFailureReason.INPUT_TOO_LARGE)
+        return Accepted(bytes, requestId, sessionId, path, date, steps.toString())
+    }
+    private fun readPlan(result: JsonObject, accepted: Accepted): ExportArtifactPlan {
+        val plan = result.getValue("plan").objectWith("schema", "artifact_plan_version", "request_id", "session_id", "profile", "items", "total_byte_count")
+        if (plan.text("schema") != ExportArtifactPlan.SCHEMA || plan.integer("artifact_plan_version", 1) != 1 ||
+            plan.text("request_id") != accepted.requestId || plan.text("session_id") != accepted.sessionId ||
+            plan.text("profile") != "android_analytical_v5") invalid()
+        val items = plan.getValue("items") as? JsonArray ?: invalid()
+        if (items.size != 1) invalid()
+        val item = items.single().objectWith("artifact_id", "relative_path", "media_type", "write_mode", "byte_count", "sha256")
+        if (item.text("relative_path") != accepted.path || item.text("media_type") != "application/json" || item.text("write_mode") != "overwrite") invalid()
+        val count = item.integer("byte_count", 2048)
+        if (count == 0 || plan.integer("total_byte_count", 2048) != count) invalid()
+        val encoded = result.text("chunkBase64")
+        if (encoded.length != (count + 2) / 3 * 4) invalid()
+        val content = try { Base64.getDecoder().decode(encoded) } catch (_: IllegalArgumentException) { invalid() }
+        if (content.size != count || Base64.getEncoder().encodeToString(content) != encoded) invalid()
+        val bodyText = try {
+            StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(content)).toString()
+        } catch (_: Exception) { invalid() }
+        try { com.healthmd.typescripthost.DailyShadowResponseValidator.validateJson(bodyText, 2048) }
+        catch (_: com.healthmd.typescripthost.DailyShadowResponseValidator.Failure) { invalid() }
+        val body = Json.parseToJsonElement(bodyText).objectWith("date", "type", "units", "schemaProfile", "schemaVersion", "activity")
+        if (body.text("date") != accepted.date || body.text("type") != "health-data" || body.text("units") != "imperial" ||
+            body.text("schemaProfile") != "android-analytical-v5" || body.integer("schemaVersion", 5) != 5) invalid()
+        val steps = body.getValue("activity").objectWith("steps").getValue("steps") as? JsonPrimitive ?: invalid()
+        if (steps.isString || steps.content != accepted.steps) invalid()
+        val digest = item.text("sha256")
+        val id = item.text("artifact_id")
+        if (!Regex("[a-f0-9]{64}").matches(digest) || !Regex("[a-f0-9]{64}").matches(id)) invalid()
+        // Existing native item/plan constructors independently recheck content SHA, length,
+        // path/mode/media, path-bound artifact ID and total. No incumbent byte borrowing.
+        return try {
+            ExportArtifactPlan(ExportArtifactPlan.SCHEMA, 1u, accepted.requestId, accepted.sessionId,
+                AndroidExportProfile.android_analytical_v5,
+                listOf(ExportArtifactPlanItem(id, accepted.path, "application/json", ExportArtifactWriteMode.overwrite, content, sha256 = digest)),
+                count.toULong())
+        } catch (_: ExportArtifactPlanValidationException) { fail(TypeScriptDailyShadowFailureReason.INVALID_PLAN) }
+    }
+    private fun checkedId(value: String): String {
+        if (value.isEmpty() || value.length > 128 || value.any { it in "/\\{}" || it.code in 0..31 || it.code in 127..159 } ||
+            strictBytes(value).size > 128) unsupported()
+        return value
+    }
+    private fun strictBytes(value: String): ByteArray = try {
+        val buffer = StandardCharsets.UTF_8.newEncoder().onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT).encode(CharBuffer.wrap(value))
+        ByteArray(buffer.remaining()).also { buffer.get(it) }
+    } catch (_: Exception) { invalid() }
+    private fun JsonElement.objectWith(vararg keys: String): JsonObject {
+        val obj = this as? JsonObject ?: invalid()
+        if (obj.keys != keys.toSet()) invalid()
+        return obj
+    }
+    private fun JsonObject.text(key: String): String {
+        val value = get(key) as? JsonPrimitive ?: invalid()
+        if (!value.isString) invalid()
+        return value.content
+    }
+    private fun JsonObject.integer(key: String, maximum: Int): Int {
+        val value = get(key) as? JsonPrimitive ?: invalid()
+        if (value.isString || !Regex("0|[1-9][0-9]{0,3}").matches(value.content)) invalid()
+        return value.content.toIntOrNull()?.takeIf { it <= maximum } ?: invalid()
+    }
+    private fun preserveInterruption(error: Exception) {
+        if (error is CancellationException || error is InterruptedException) throw error
+        if (Thread.currentThread().isInterrupted) throw InterruptedException("shadow operation interrupted")
+    }
+    private fun invalid(): Nothing = fail(TypeScriptDailyShadowFailureReason.INVALID_RESPONSE)
+    private fun unsupported(): Nothing = fail(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
+    private fun fail(reason: TypeScriptDailyShadowFailureReason): Nothing = throw TypeScriptDailyShadowException(reason)
+    private companion object { const val REGISTRY = "56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99" }
+}
