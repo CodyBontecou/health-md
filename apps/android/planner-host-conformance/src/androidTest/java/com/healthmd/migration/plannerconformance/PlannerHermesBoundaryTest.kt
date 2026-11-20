@@ -733,6 +733,149 @@ class PlannerHermesBoundaryTest {
         assertEquals(4, totalArtifacts)
     }
 
+    @Test fun qualifiedFreshRichSummaryMatchesAllThreeNativePlansThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        assertEquals(android.content.pm.PackageManager.PERMISSION_DENIED,
+            context.checkSelfPermission(android.Manifest.permission.INTERNET))
+        val corpus = readPinnedCorpus(context, "android-frozen-foreground-rich-summary-host-frames-v1.json", 424416, "16f36fe87aca5ba4d745b19e05ce7b1acabe30fcc188fe34c566b6ec1bcf6368")
+        assertEquals("healthmd.synthetic_foreground_rich_summary_host_frames", corpus.text("schema"))
+        assertEquals("1", corpus.text("schema_version"))
+        assertEquals("254321bf7c8a441af8da9b4b3c022248fd8c321a7fedf9b8e44edede41f4b3da", corpus.text("owner_observations_sha256"))
+        val provenance = corpus.getValue("source_provenance").jsonObject
+        assertEquals("8aa49bf52994962d7091dc68c70288da20ed119b", provenance.text("actual_source_base"))
+        assertEquals("6dd8c5e78ce4b8177319de3817b698974bfb4ca727374eeea5bceb8ef474490f", provenance.text("combined_source_sha256"))
+        assertEquals("51c56bdf61f4d6f97a120aa0c8845811685a6b0c", provenance.text("integrated_checkpoint"))
+        assertEquals("7cafb7e03c800ff8da91d91aaf7fb4cf12c79abe11881a04d997b328f3689b5a", provenance.text("integration_receipt_sha256"))
+        assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
+
+        val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("full-day-summary-control", "protein-121", "omit-sugar"), cases.map { it.text("id") })
+        val mismatchCase = cases.single { it.text("id") == "protein-121" }
+        val core = HealthMdCoreService()
+        val nativeBuilder = ProductionDailyAggregateNativePlanBuilder(
+            MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter())
+        val rustBuilder = HealthMdRustDailyAggregatePlanner(coreService = core,
+            zoneIdProvider = { error("Frozen request supplies its native clock") })
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val formats = listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
+        var totalFrames = 0
+        var totalArtifacts = 0
+        for (row in cases) {
+            val data = Json.decodeFromString(HealthData.serializer(), row.text("capture_utf8"))
+            val original = Json.decodeFromString(ExportSettings.serializer(), row.text("initial_settings_utf8"))
+            assertEquals(LocalDate.of(2026, 3, 15), data.date)
+            assertEquals(formats, original.selectedExportFormats.toList())
+            assertNull(original.executionSleepCaptureContext)
+            assertNull(original.executionEnginePin)
+            assertTrue(original.includeMetadata)
+            assertTrue(original.groupByCategory)
+            assertFalse(original.includeGranularData)
+            val settings = original.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+            val expected = Json.parseToJsonElement(row.text("kotlin_plan_utf8")).jsonObject
+            val standalone = row.text("standalone_rust_plan_utf8")
+            assertEquals(row.text("standalone_rust_plan_sha256"), sha256(standalone.encodeToByteArray()))
+            assertEquals(expected, Json.parseToJsonElement(standalone).jsonObject)
+            val ids = DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
+            val frames = appendOwnedHandleTemplates(row.getValue("accepted_candidate_frames").jsonArray.map { it.jsonObject })
+            assertEquals(25, frames.size)
+
+            val nativePlans = mutableListOf<ExportArtifactPlan>()
+            val rustPlans = mutableListOf<ExportArtifactPlan>()
+            val diagnostics = mutableListOf<ShadowExportDiagnostic>()
+            val transports = mutableListOf<SubsetFrameWitness>()
+            val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            var candidates = 0
+            var registryReads = 0
+            var candidatePlan: ExportArtifactPlan? = null
+            var substituteRustPlan = false
+            val observer = checkNotNull(QualifiedForegroundTypeScriptShadow.richSummaryObserver(
+                enabled = true,
+                candidate = {
+                    candidates++
+                    assertTrue((diagnostics.last() as ShadowComparisonDiagnostic).comparison.matches)
+                    val renderer = NativeTypeScriptDailyShadowPlanner(
+                        registryProvider = {
+                            registryReads++
+                            core.getMetricRegistry(it.profile.coreProfile, it.profile.contractVersions.registry)
+                        },
+                        hostFactory = { SubsetFrameWitness(factory.create(), frames, expectedUploads = 4).also(transports::add) },
+                    )
+                    DailyAggregateTypeScriptCandidatePlanner { request ->
+                        assertEquals(ids, request.ids)
+                        assertEquals(data, request.data)
+                        assertEquals(formats, request.formats)
+                        assertEquals(clock.copy(exportProfileID = request.profile.publicProfileId), request.captureContext)
+                        assertTrue(request.usesDefaultFlatStepFormats)
+                        assertNull(request.suppliedPin)
+                        renderer.plan(request).also { candidatePlan = it }
+                    }
+                },
+                evidence = TypeScriptDailyShadowEvidenceSink(evidence::add),
+            ))
+            val planner = AndroidDailyAggregateExportPlanner(
+                nativePlanner = DailyAggregateNativePlanBuilder { request ->
+                    assertEquals(clock, request.captureContext)
+                    assertNull(request.suppliedPin)
+                    nativeBuilder.plan(request).also(nativePlans::add)
+                },
+                rustPlanner = DailyAggregateRustPlanner { request ->
+                    val actual = rustBuilder.plan(request)
+                    rustPlans += actual.plan
+                    if (substituteRustPlan) {
+                        val mismatchCapture = Json.decodeFromString(HealthData.serializer(), mismatchCase.text("capture_utf8"))
+                        val alternate = FrozenDailyAggregateExportRequest.capture(
+                            mismatchCapture, settings, request.profile, request.mode, ids)
+                        val mismatch = rustBuilder.plan(alternate)
+                        val expectedMismatch = Json.parseToJsonElement(mismatchCase.text("standalone_rust_plan_utf8")).jsonObject
+                        assertPlan(expectedMismatch, mismatch.plan, artifactCount = 4)
+                        assertEquals(actual.pin, mismatch.pin)
+                        mismatch
+                    } else actual
+                },
+                diagnosticSink = ShadowExportDiagnosticSink(diagnostics::add),
+                idSource = DailyAggregateExportIdSource { ids },
+                foregroundRichSummaryTypeScriptShadowObserver = observer,
+            )
+            fun assertSelected(result: LocalDailyAggregatePlanningResult, incumbentsMatch: Boolean) {
+                check(result is LocalDailyAggregatePlanningResult.Planned)
+                assertEquals(ExportEngineMode.shadow, result.mode)
+                assertEquals(formats, result.formats)
+                assertSame(nativePlans.last(), result.plan)
+                assertPlan(expected, result.plan, artifactCount = 4)
+                assertPlan(expected, rustPlans.last(), artifactCount = 4)
+                assertEquals(incumbentsMatch, (diagnostics.last() as ShadowComparisonDiagnostic).comparison.matches)
+            }
+            assertSelected(planner.plan(data, settings), incumbentsMatch = true)
+            if (row.text("id") == "full-day-summary-control") {
+                substituteRustPlan = true
+                QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
+                    assertSelected(planner.plan(data, settings), incumbentsMatch = false)
+                }
+                substituteRustPlan = false
+            }
+            assertEquals(0, candidates)
+            assertEquals(0, registryReads)
+            assertTrue(transports.isEmpty())
+            assertTrue(evidence.isEmpty())
+            assertNull(candidatePlan)
+
+            QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
+                assertSelected(planner.plan(data, settings), incumbentsMatch = true)
+            }
+            assertEquals(1, candidates)
+            assertEquals(1, registryReads)
+            assertPlan(expected, checkNotNull(candidatePlan), artifactCount = 4)
+            assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+            transports.single().assertComplete()
+            assertPlan(expected, nativePlans.last(), artifactCount = 4)
+            totalFrames += frames.size
+            totalArtifacts += nativePlans.last().items.size
+        }
+        assertEquals(75, totalFrames)
+        assertEquals(12, totalArtifacts)
+    }
+
     private suspend fun verifyScheduledCapture(
         context: Context,
         captured: HealthData,
