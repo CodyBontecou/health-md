@@ -11,15 +11,18 @@ const {
 } = await import(pathToFileURL(resolve(dist, 'desktop/mcp-local-direct-capabilities-conformance.js')));
 const digest = value => createHash('sha256').update(value).digest('hex');
 const raw = readFileSync(new URL('./fixtures/mcp-local-direct-apps-resource-native-v1.json', import.meta.url));
-assert.equal(digest(raw), '240aed51749d7052d70e0343b8b6593bf7b5d6dad14c10dc26cfdbbaa732cf1d');
+assert.equal(digest(raw), 'ca906877312712bb67739746b332cfab28a1638f76126daa9d3bc719faa57026');
 const fixture = JSON.parse(raw);
 assert.equal(fixture.native_receipt_sha256, 'cde1c6a349fa2187cd6a95ca457a553b2ddcf6ed1846c80486a75b9b19f0e57a');
 assert.equal(fixture.fresh_native_processes, 6);
+assert.equal(fixture.pairing_qr.native_receipt_sha256, '42696085c85143810963d8bdf8d966eddeecdb3e4ebf6a0d623be5fdd4054dc8');
+assert.equal(fixture.pairing_qr.fresh_native_processes, 4);
 const marker = Object.freeze({ version: 1, route: 'local_direct_mcp_apps_resource', hasRead: true });
 const metadataMarker = Object.freeze({ ...marker, route: 'local_direct_mcp_apps_metadata' });
 const refusal = error => error instanceof PrivateLocalDirectCapabilitiesScope &&
   error.message === 'Private LocalDirect MCP capabilities unavailable.';
 const [registered, unnegotiated, unknown] = fixture.cases;
+const [pairing, pairingUnnegotiated] = fixture.pairing_qr.cases;
 const frames = sample => sample.stdin_utf8.trimEnd().split('\n').map(line => JSON.parse(line));
 const encode = input => input.map(row => JSON.stringify(row) + '\n').join('');
 const fixedError = (code, message) => ({ id: 2, jsonrpc: '2.0', error: { code, message } });
@@ -34,11 +37,15 @@ async function capture(input) {
   return lines;
 }
 
-test('all three native scopes match whole and per-frame wire sizes and hashes across fresh sessions', async () => {
+test('both exact resource URIs match native whole and per-frame wire sizes and hashes across fresh sessions', async () => {
   assert.deepEqual(fixture.cases.map(sample => sample.id), ['with-apps', 'without-apps', 'unknown-ui-uri']);
   assert.deepEqual(fixture.cases.map(sample => sample.stdout_bytes), [39448, 1254, 1398]);
   assert.deepEqual(fixture.cases.map(sample => sample.response_bytes[1]), [38132, 78, 82]);
-  for (const sample of [registered, unnegotiated, unknown, registered]) {
+  assert.deepEqual(fixture.pairing_qr.cases.map(sample => sample.id), ['with-apps', 'without-apps']);
+  assert.deepEqual(fixture.pairing_qr.cases.map(sample => sample.stdout_bytes), [11122, 1254]);
+  assert.deepEqual(fixture.pairing_qr.cases.map(sample => sample.response_bytes[1]), [9806, 78]);
+  assert.equal(pairingUnnegotiated.stdout_sha256, unnegotiated.stdout_sha256);
+  for (const sample of [registered, unnegotiated, unknown, pairing, pairingUnnegotiated, registered]) {
     assert.equal(digest(sample.stdin_utf8), sample.stdin_sha256);
     const output = await capture(sample.stdin_utf8);
     assert.equal(output.length, 2);
@@ -55,10 +62,10 @@ test('all three native scopes match whole and per-frame wire sizes and hashes ac
     assert.deepEqual(Object.keys(reply.result), ['contents']);
     assert.equal(reply.result.contents.length, 1);
     const [resource] = reply.result.contents;
-    assert.equal(resource.uri, 'ui://healthmd/query-visualization-v1');
+    assert.equal(resource.uri, sample.content_or_refusal.uri);
     assert.equal(resource.mimeType, 'text/html;profile=mcp-app');
-    assert.equal(Buffer.byteLength(resource.text), 36277);
-    assert.equal(digest(resource.text), 'ef9549f9df2dd39b138b36e7f950bb6802c1c256e52747f0e8963a345ed512cd');
+    assert.equal(Buffer.byteLength(resource.text), sample.content_or_refusal.content_bytes);
+    assert.equal(digest(resource.text), sample.content_or_refusal.content_sha256);
     assert.deepEqual(resource._meta, { ui: {
       csp: { baseUriDomains: [], connectDomains: [], frameDomains: [], resourceDomains: [] }, prefersBorder: true,
     } });
@@ -79,8 +86,9 @@ test('the resource entry requires its own frozen marker and accepts no fourth au
 });
 
 test('no path, alternate resource, extra argument, or tool call can read the registered content', async () => {
-  for (const uri of ['ui://healthmd/pairing-qr-v1', 'file:///synthetic-placeholder', '/synthetic-placeholder',
-    'ui://healthmd/query-visualization-v1#fragment', 'ui://healthmd/query-visualization-v1?variant=1']) {
+  for (const uri of ['file:///synthetic-placeholder', '/synthetic-placeholder',
+    'ui://healthmd/query-visualization-v1#fragment', 'ui://healthmd/query-visualization-v1?variant=1',
+    'ui://healthmd/pairing-qr-v1#fragment', 'ui://healthmd/pairing-qr-v1?variant=1']) {
     const request = frames(registered);
     request[2].params.uri = uri;
     assert.deepEqual(JSON.parse((await capture(encode(request)))[1]), fixedError(-32601, 'Unknown resource URI'));

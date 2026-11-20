@@ -69,5 +69,56 @@
         "native_error": "Unknown resource URI"
       }
     }
-  ]
+  ],
+  "pairing_qr": {
+    "native_receipt_path": ".pi/rn-migration/C1-mcp-apps-pairing-resource-next/pairing-resource-a/receipt.json",
+    "native_receipt_sha256": "42696085c85143810963d8bdf8d966eddeecdb3e4ebf6a0d623be5fdd4054dc8",
+    "fresh_native_processes": 4,
+    "cases": [
+      {
+        "id": "with-apps",
+        "stdin_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"capabilities\":{\"extensions\":{\"io.modelcontextprotocol/ui\":{\"mimeTypes\":[\"text/html;profile=mcp-app\"]}}},\"clientInfo\":{\"name\":\"healthmd-c1-capability-oracle\",\"version\":\"1\"},\"protocolVersion\":\"2025-11-25\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\",\"params\":{}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"resources/read\",\"params\":{\"uri\":\"ui://healthmd/pairing-qr-v1\"}}\n",
+        "stdin_sha256": "10c99bc464d36933927d3e50554d2562330eb7cb13ae24212de25222241b1710",
+        "stdout_bytes": 11122,
+        "stdout_sha256": "89d958d1b1f46206da132841fe5f6c7af86c85ba268916d7e83ffe4176bf5043",
+        "response_bytes": [
+          1316,
+          9806
+        ],
+        "response_sha256": [
+          "dc163587c6633d0209cc640a7ae56c627f5ef967ff8f2698fa345212e3386cda",
+          "cefb58179ed8a03ec1c324d6e2e2d835e6da31b35ccfd7879a145b4d19f347e1"
+        ],
+        "exit": 0,
+        "stderr_utf8": "",
+        "content_or_refusal": {
+          "resource_count": 1,
+          "uri": "ui://healthmd/pairing-qr-v1",
+          "content_bytes": 9155,
+          "content_sha256": "be88ccb345466968749d461530b8d854f33dd05fe634fc6192f7ab090cf8daaa"
+        }
+      },
+      {
+        "id": "without-apps",
+        "stdin_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"capabilities\":{},\"clientInfo\":{\"name\":\"healthmd-c1-capability-oracle\",\"version\":\"1\"},\"protocolVersion\":\"2025-11-25\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\",\"params\":{}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"resources/read\",\"params\":{\"uri\":\"ui://healthmd/pairing-qr-v1\"}}\n",
+        "stdin_sha256": "673f52e3f22ab94eed38380282acec37f18d72a860e4e236b36223d1dc914b99",
+        "stdout_bytes": 1254,
+        "stdout_sha256": "5317cb08021e34a85b2884224fbc80cdc87384703130e35e05e39ee72e76c55b",
+        "response_bytes": [
+          1176,
+          78
+        ],
+        "response_sha256": [
+          "dfffb93913401b491d53cd268743c0823ac7591b36b847a72d92147955db0412",
+          "ed53d83709a1f4aec6d8b17c9261f2ad4df8941a7bbfc3fa75b2867ab70a5928"
+        ],
+        "exit": 0,
+        "stderr_utf8": "",
+        "content_or_refusal": {
+          "resource_count": 0,
+          "native_error": "Method not found"
+        }
+      }
+    ]
+  }
 }

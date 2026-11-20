@@ -2,6 +2,7 @@ import { losslessJson } from '../encoding/json.js';
 import type { JsonValue } from '../encoding/types.js';
 import { decodeUtf8, encodeUtf8 } from '../encoding/utf8.js';
 import { directCatalog } from '../generated/direct-catalog.js';
+import { localDirectPairingQrHtml } from '../generated/localdirect-pairing-qr.js';
 import { localDirectQueryVisualizationHtml } from '../generated/localdirect-query-visualization.js';
 import {
   normalizePrivatePeriodComparisonArguments, readPrivatePeriodComparisonPage,
@@ -474,9 +475,11 @@ async function serveLocalDirect(
       if (!objectFields(request, ['id', 'jsonrpc', 'method', 'params']) || !objectFields(params, ['uri'])) {
         return error(id, -32602, 'Invalid resource read arguments');
       }
-      if (string(member(params, 'uri')) !== queryVisualizationUri) return error(id, -32601, 'Unknown resource URI');
+      const uri = string(member(params, 'uri'));
+      if (uri !== queryVisualizationUri && uri !== pairingQrUri) return error(id, -32601, 'Unknown resource URI');
+      const html = uri === pairingQrUri ? localDirectPairingQrHtml : localDirectQueryVisualizationHtml;
       return respond(id, { result: object({ contents: list([object({
-        uri: text(queryVisualizationUri), mimeType: text(appsMime), text: text(localDirectQueryVisualizationHtml),
+        uri: text(uri), mimeType: text(appsMime), text: text(html),
         _meta: appsResourceMetadata(),
       })]) }) });
     }

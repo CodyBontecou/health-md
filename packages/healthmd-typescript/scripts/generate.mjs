@@ -26,14 +26,17 @@ const catalog = readFileSync(new URL('apps/cli/crates/healthmd-mcp/assets/mcp-to
 if (createHash('sha256').update(catalog).digest('hex') !== '31377cf8ac0494d8410a2bd9cf69be0c65d1f0394517730e960f0f9a9016f52d') throw Error('catalog authority drift');
 emit('direct-catalog.ts', '// Generated from the incumbent packaged MCP catalog.\nexport const directCatalog = ' + JSON.stringify(JSON.parse(catalog)) + ';\n');
 
-const queryVisualization = readFileSync(new URL('apps/cli/crates/healthmd-mcp/assets/query-visualization-v1.html', root));
-const queryVisualizationSha256 = 'ef9549f9df2dd39b138b36e7f950bb6802c1c256e52747f0e8963a345ed512cd';
-if (createHash('sha256').update(queryVisualization).digest('hex') !== queryVisualizationSha256) {
-  throw Error('query visualization asset drift');
+const localDirectAppAssets = [
+  ['query-visualization', 'localDirectQueryVisualizationHtml', 'query visualization', 'ef9549f9df2dd39b138b36e7f950bb6802c1c256e52747f0e8963a345ed512cd'],
+  ['pairing-qr', 'localDirectPairingQrHtml', 'pairing QR', 'be88ccb345466968749d461530b8d854f33dd05fe634fc6192f7ab090cf8daaa'],
+];
+for (const [name, exportName, description, sha256] of localDirectAppAssets) {
+  const bytes = readFileSync(new URL(`apps/cli/crates/healthmd-mcp/assets/${name}-v1.html`, root));
+  if (createHash('sha256').update(bytes).digest('hex') !== sha256) throw Error(`${description} asset drift`);
+  const html = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  emit(`localdirect-${name}.ts`, `// Generated from the incumbent packaged LocalDirect ${description}.\n` +
+    `export const ${exportName}: string = ${JSON.stringify(html)};\n`);
 }
-const queryVisualizationHtml = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(queryVisualization);
-emit('localdirect-query-visualization.ts', '// Generated from the incumbent packaged LocalDirect query visualization.\n' +
-  'export const localDirectQueryVisualizationHtml: string = ' + JSON.stringify(queryVisualizationHtml) + ';\n');
 
 // Separate reviewed build input; immutable subprocess transcripts are tests only.
 const { input: dataInput } = loadDataCatalogInput(root);
