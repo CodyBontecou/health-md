@@ -35,6 +35,7 @@ val fixtures = listOf(
     Triple("android-v5-sparse-steps-json-framed-owner-v1.json", 5052, "bfdd84028ea1c54ee54efbe6acb7ec832b948969995fd27f3aa83e4eb4bd5137"),
     Triple("android-v5-sparse-steps-json-csv-framed-owner-v1.json", 4870, "3bb6d5b54c2552cf93c4189bd50c6d9502ee1892d166008d6ca678f361e8432c"),
     Triple("android-v6-wake-date-preview-framed-owner-v1.json", 8026, "c86b206c5a483619f8c8a80094ad920ce9dd2c8f7ad4cb03637b0accd0e87502"),
+    Triple("android-frozen-foreground-grouped-granular-metadata-off-host-frames-v1.json", 147361, "9b40316557d261faf29dd0ba366c11f3821fcc736d3a9cc7b15642f610658ea5"),
     Triple("android-frozen-foreground-grouped-granular-format-mask-host-frames-v1.json", 446666, "537889020e57d90b7cb5aec973d57325692f6f995f9b9d94e898ffa4d0d8f53e"),
     Triple("android-frozen-foreground-grouped-granular-json-host-frames-v1.json", 118690, "56ef5fab3d78a13bd97b854d1b541cf9accb3265e4c9ed35a1f091c10c38acd8"),
     Triple("android-frozen-foreground-berlin-detail-host-frames-v1.json", 147540, "e1b83f47e095c526096e5e9bf7076db47ee03abd7b7159b56d10717a2d3fd8e8"),
