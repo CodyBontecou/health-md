@@ -1,6 +1,9 @@
 import { directCatalog } from '../generated/direct-catalog.js';
 import { dataFields } from './internal/native-query.js';
-import { bindPrivateHttpChartBackend, privateChartRequestBody, type PrivateHttpChartBackend } from './private-streamable-http-chart.js';
+import {
+  bindPrivateHttpChartBackend, bindPrivateHttpRasterChartBackend, privateChartRequestBody,
+  type PrivateHttpChartBackend, type PrivateHttpChartChecksum, type PrivateHttpChartPageBackend,
+} from './private-streamable-http-chart.js';
 
 const protocol = '2025-11-25';
 const promiseThen = Promise.prototype.then;
@@ -107,7 +110,18 @@ function readinessResult(readReadiness: () => unknown): PrivateHttpMetadataRespo
 }
 
 export function createPrivateHttpChartSession(authority: PrivateHttpMetadataAuthority, backend: PrivateHttpChartBackend) {
-  const render = bindPrivateHttpChartBackend(backend);
+  return createBoundChartSession(authority, bindPrivateHttpChartBackend(backend));
+}
+
+export function createPrivateHttpRasterChartSession(
+  authority: PrivateHttpMetadataAuthority,
+  backend: PrivateHttpChartPageBackend,
+  checksum: PrivateHttpChartChecksum,
+) {
+  return createBoundChartSession(authority, bindPrivateHttpRasterChartBackend(backend, checksum));
+}
+
+function createBoundChartSession(authority: PrivateHttpMetadataAuthority, render: () => Promise<string | undefined>) {
   return createPrivateHttpSession(authority, {
     body: privateChartRequestBody,
     async run() {
