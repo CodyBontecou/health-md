@@ -3,9 +3,11 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
+  AppleV11SleepRangeCombinedCancellation,
   AppleV11SleepRangeJsonPlanFailure,
   planAppleV11SleepRangeBases,
   planAppleV11SleepRangeCsv,
+  planAppleV11SleepRangeCombined,
   planAppleV11SleepRangeJson,
   planAppleV11SleepRangeMarkdown,
 } from '../dist/operations/apple-v11-sleep-range-json-plan.js';
@@ -67,6 +69,11 @@ const basesRequestBytes = (delta = {}) => requestBytes({
   format_directory: cfg.paths.format_folders.obsidian_bases,
   ...delta,
 });
+const combinedRequestBytes = (delta = {}) => requestBytes({
+  schema: 'healthmd.apple_v11_sleep_range_combined_comparison',
+  ...delta,
+});
+const active = { isCancelled: () => false };
 
 function failure(code) {
   return error => {
@@ -485,4 +492,150 @@ test('Bases refuses alternate authority, path suffix, YAML inputs and malformed 
   await assert.rejects(planAppleV11SleepRangeBases(basesRequestBytes(), async chunks => ++attempts === 1
     ? hash(chunks) : 'a'.repeat(64) + '\n'), failure('hash_unavailable'));
   assert.equal(attempts, 2);
+});
+
+test('the combined range returns the four original native items in order after the eight exact offers', async () => {
+  const nativeItems = [
+    ['.csv', 1545, 'text/csv; charset=utf-8',
+      'a5a1857e0b0b13f0b2d6005c3b1cab18f10b180071c76c1c681d032311367d0d',
+      '4699dbc4f8a7e6deed87a8db523076c038ee6404f6302e3c0c49fa33089fe240'],
+    ['.json', 2112, 'application/json',
+      'cf6ee5f811c9bebc602c850fe396dda6f4e769a69aa62b8253c416d0a856ddfe',
+      '1e57995a9b0ca24c49b171f0473d4c047ed7dcf4ebd4ed5e87747cdd5ec1daff'],
+    ['.md', 1849, 'text/markdown; charset=utf-8',
+      '48bc6d302a2aefcdf1c9956ec1fcc5db3b2f0b15f1b05ed0d39f1e2223f6b9e3',
+      '247a0cd4d9954d1560fefa6068443650ea2bb5d32225be56b82f91dd2bb5baca'],
+    ['-bases.md', 1253, 'text/markdown; charset=utf-8',
+      '5978d440d427435330ef4b6f4d106f1188e5fb4c1952613db55b5bfe08c2b3e2',
+      'd11ffffeeb704d5fa2fdcccceed028ee9742905e86bd89501f18e54492a181be'],
+  ];
+  const nativeRequestId = 'native-android-wake-date-render';
+  const nativeSessionId = 'native-android-wake-date';
+  const nativeProfile = 'apple_health_data_v11';
+  const expectedOffers = [];
+  const expectedBodies = [];
+  const expectedItems = nativeItems.map(([suffix, bytes, media, bodyDigest, identity]) => {
+    const body = fixture('rollup-summary/v11/fixtures/range-v11' + suffix);
+    assert.equal(body.length, bytes);
+    assert.equal(sha(body), bodyDigest);
+    const relativePath = 'health/rollups/Range/2026-10-31_to_2026-11-03' + suffix;
+    const preimage = [Buffer.from('healthmd.artifact_id.v1\0')];
+    for (const field of [nativeRequestId, nativeSessionId, nativeProfile, relativePath, media, 'overwrite', bodyDigest]) {
+      const raw = Buffer.from(field);
+      const size = Buffer.alloc(8);
+      size.writeBigUInt64BE(BigInt(raw.length));
+      preimage.push(size, raw);
+    }
+    const identityOffer = Buffer.concat(preimage);
+    assert.equal(sha(identityOffer), identity);
+    expectedOffers.push(body, identityOffer);
+    expectedBodies.push(body);
+    return {
+      artifact_id: identity, relative_path: relativePath, media_type: media, write_mode: 'overwrite',
+      byte_count: bytes, sha256: bodyDigest,
+    };
+  });
+  const offers = [];
+  const input = combinedRequestBytes();
+  const result = await planAppleV11SleepRangeCombined(input, async chunks => {
+    offers.push(Buffer.concat(chunks));
+    // Native callbacks hold only copies. Mutating a prior identity offer must
+    // never corrupt the common request or session ID on subsequent offers.
+    input.fill(0);
+    for (const chunk of chunks) chunk.fill(0);
+    return sha(offers.at(-1));
+  }, active);
+  assert.deepEqual(offers.map(bytes => bytes.length), [1545, 301, 2112, 295, 1849, 305, 1253, 311]);
+  assert.deepEqual(offers, expectedOffers);
+  assert.deepEqual(result.artifactBytes.map(bytes => Buffer.from(bytes)), expectedBodies);
+  assert.deepEqual(result.plan, {
+    schema: 'healthmd.artifact_plan', artifact_plan_version: 2,
+    request_id: nativeRequestId, session_id: nativeSessionId, profile: nativeProfile,
+    items: expectedItems, total_byte_count: 6759,
+  });
+});
+
+test('the combined range refuses unknown formats, malformed input and authority before the first offer', async () => {
+  let offers = 0;
+  const unexpectedHash = async () => { offers++; return '0'.repeat(64); };
+  for (const invalidInput of [
+    requestBytes(), csvRequestBytes(), markdownRequestBytes(), basesRequestBytes(),
+    combinedRequestBytes({ formats: ['json', 'csv', 'markdown', 'obsidian_bases'] }),
+    combinedRequestBytes({ format_directories: { obsidian_bases: '' } }),
+    combinedRequestBytes({ format_directory: 'csv' }),
+    combinedRequestBytes({ bases_suffix: '-unsafe.md' }),
+    combinedRequestBytes({ owner_kind: 'daily' }),
+    combinedRequestBytes({ engine_pin: 'rust' }),
+    combinedRequestBytes({ registry_version: 3 }),
+    combinedRequestBytes({ profile_revision: 1 }),
+    combinedRequestBytes({ sleep_day_attribution: 'night_begins' }),
+    combinedRequestBytes({ write_mode: 'update' }),
+    Buffer.from('{"schema":'),
+    Buffer.from(combinedRequestBytes().toString().replace('{"schema"', '{"request_id":"override","schema"')),
+  ]) {
+    await assert.rejects(planAppleV11SleepRangeCombined(invalidInput, unexpectedHash, active), failure('invalid_request'));
+  }
+  for (const singleton of [planAppleV11SleepRangeCsv, planAppleV11SleepRangeJson,
+    planAppleV11SleepRangeMarkdown, planAppleV11SleepRangeBases]) {
+    await assert.rejects(singleton(combinedRequestBytes(), unexpectedHash), failure('invalid_request'));
+  }
+  await assert.rejects(planAppleV11SleepRangeCombined(Buffer.alloc(2049), unexpectedHash, active), failure('request_too_large'));
+  assert.equal(offers, 0);
+});
+
+test('the combined range refuses publication before start and on cancellation during native hashing', async () => {
+  const refusal = error => {
+    assert.ok(error instanceof AppleV11SleepRangeCombinedCancellation);
+    assert.equal(error.code, 'cancelled');
+    assert.equal(error.message, 'cancelled');
+    return true;
+  };
+  let cancelled = true;
+  let offers = 0;
+  const probe = { isCancelled: () => cancelled };
+  await assert.rejects(planAppleV11SleepRangeCombined(combinedRequestBytes(), async chunks => {
+    offers++;
+    return hash(chunks);
+  }, probe), refusal);
+  assert.equal(offers, 0);
+
+  for (const at of [2, 7, 8]) {
+    offers = 0;
+    cancelled = false;
+    let release;
+    let started;
+    const held = new Promise(resolve => { release = resolve; });
+    const dispatched = new Promise(resolve => { started = resolve; });
+    const denied = assert.rejects(planAppleV11SleepRangeCombined(combinedRequestBytes(), async chunks => {
+      if (++offers === at) {
+        started();
+        await held;
+      }
+      return hash(chunks);
+    }, probe), refusal);
+    await dispatched;
+    cancelled = true;
+    release();
+    await denied;
+    assert.equal(offers, at);
+  }
+  cancelled = false;
+  assert.equal((await planAppleV11SleepRangeCombined(combinedRequestBytes(), hash, probe)).plan.items.length, 4);
+});
+
+test('a failing final artifact hash rejects the whole combined range and a new request succeeds', async () => {
+  for (const at of [7, 8]) {
+    let offers = 0;
+    await assert.rejects(planAppleV11SleepRangeCombined(combinedRequestBytes(), async chunks => {
+      if (++offers === at) {
+        if (at === 7) throw Error('private provider diagnostic');
+        return 'a'.repeat(64) + '\n';
+      }
+      return hash(chunks);
+    }, active), failure('hash_unavailable'));
+    assert.equal(offers, at);
+  }
+  const result = await planAppleV11SleepRangeCombined(combinedRequestBytes(), hash, active);
+  assert.equal(result.plan.total_byte_count, 6759);
+  assert.equal(result.artifactBytes.length, 4);
 });

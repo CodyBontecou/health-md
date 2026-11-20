@@ -3,6 +3,7 @@ import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
 import { encodeUtf8 } from '../encoding/utf8.js';
+import type { CancellationProbe } from './android-frozen-daily-shadow.types.js';
 
 const scope = {
   interface_version: 1,
@@ -38,6 +39,7 @@ const sleepMetric = {
   rule: 'sum',
 } as const;
 const statistics = ['daily_average', 'minimum', 'maximum'] as const;
+const combinedSchema = 'healthmd.apple_v11_sleep_range_combined_comparison';
 const maximumRequestBytes = 2_048;
 type Format = keyof typeof formats;
 type Sha256 = (chunks: readonly Uint8Array[]) => Promise<string>;
@@ -48,6 +50,14 @@ export class AppleV11SleepRangeJsonPlanFailure extends Error {
   constructor(readonly code: FailureCode) {
     super(code);
     this.name = 'AppleV11SleepRangeJsonPlanFailure';
+  }
+}
+
+export class AppleV11SleepRangeCombinedCancellation extends Error {
+  readonly code = 'cancelled';
+  constructor() {
+    super('cancelled');
+    this.name = 'AppleV11SleepRangeCombinedCancellation';
   }
 }
 
@@ -68,6 +78,10 @@ interface Plan<Kind extends Format> {
   readonly profile: typeof scope.profile;
   readonly items: readonly [Artifact<Kind>];
   readonly total_byte_count: number;
+}
+
+interface CombinedPlan extends Omit<Plan<'json'>, 'items'> {
+  readonly items: readonly [Artifact<'csv'>, Artifact<'json'>, Artifact<'md'>, Artifact<'bases'>];
 }
 
 function invalid(): never {
@@ -101,7 +115,7 @@ function identifierBytes(value: string): Uint8Array {
   return bytes;
 }
 
-async function readRequest(input: Uint8Array, format: Format) {
+async function readRequest(input: Uint8Array, schema: string) {
   if (!(input instanceof Uint8Array)) invalid();
   if (input.byteLength > maximumRequestBytes) {
     throw new AppleV11SleepRangeJsonPlanFailure('request_too_large');
@@ -112,7 +126,7 @@ async function readRequest(input: Uint8Array, format: Format) {
   });
   if (!parsed.ok) invalid();
   const request = fields(parsed.value, Object.keys(scope).length + 7);
-  if (text(request.get('schema')) !== formats[format].schema) invalid();
+  if (text(request.get('schema')) !== schema) invalid();
   for (const [key, expected] of Object.entries(scope)) {
     const actual = request.get(key);
     if (typeof expected === 'number' ? actual?.kind !== 'number' || actual.lexeme !== String(expected)
@@ -361,14 +375,58 @@ function renderBases(request: RangeRequest, periodId: string): Uint8Array {
   return encodeUtf8(lines.join('\n'))!;
 }
 
-async function digest(sha256: Sha256, chunks: readonly Uint8Array[]): Promise<string> {
+async function digest(sha256: Sha256, chunks: readonly Uint8Array[], checkpoint?: () => void): Promise<string> {
+  checkpoint?.();
+  let value: unknown;
   try {
-    const value = await sha256(chunks);
-    if (typeof value === 'string' && value.length === 64 && /^[0-9a-f]{64}$/u.test(value)) return value;
+    value = await sha256(chunks);
   } catch {
     // Omit capability diagnostics from this comparison boundary.
   }
+  checkpoint?.();
+  if (typeof value === 'string' && value.length === 64 && /^[0-9a-f]{64}$/u.test(value)) return value;
   throw new AppleV11SleepRangeJsonPlanFailure('hash_unavailable');
+}
+
+function planHeader(request: RangeRequest) {
+  return {
+    schema: 'healthmd.artifact_plan',
+    artifact_plan_version: 2,
+    request_id: request.requestId,
+    session_id: request.sessionId,
+    profile: scope.profile,
+  } as const;
+}
+
+async function rangeArtifact<Kind extends Format>(
+  request: RangeRequest,
+  sha256: Sha256,
+  format: Kind,
+  render: (request: RangeRequest, periodId: string) => Uint8Array,
+  checkpoint?: () => void,
+): Promise<{ readonly item: Artifact<Kind>; readonly artifactBytes: Uint8Array }> {
+  checkpoint?.();
+  const mediaType = formats[format].mediaType;
+  const periodId = `${request.start}_to_${request.end}`;
+  const relativePath = `${scope.base_directory}/${scope.rollup_directory}/Range/${periodId}${formats[format].suffix}`;
+  const artifactBytes = render(request, periodId);
+  const contentDigest = await digest(sha256, [new Uint8Array(artifactBytes)], checkpoint);
+  const fields = [new Uint8Array(request.requestIdBytes), new Uint8Array(request.sessionIdBytes),
+    ...[scope.profile, relativePath, mediaType, scope.write_mode, contentDigest].map(value => encodeUtf8(value)!)];
+  const preimage = [encodeUtf8('healthmd.artifact_id.v1\0')!];
+  for (const field of fields) {
+    const length = new Uint8Array(8);
+    new DataView(length.buffer).setUint32(4, field.length, false);
+    preimage.push(length, field);
+  }
+  const artifactId = await digest(sha256, preimage, checkpoint);
+  return {
+    item: {
+      artifact_id: artifactId, relative_path: relativePath, media_type: mediaType,
+      write_mode: scope.write_mode, byte_count: artifactBytes.length, sha256: contentDigest,
+    },
+    artifactBytes,
+  };
 }
 
 async function planRange<Kind extends Format>(
@@ -377,35 +435,10 @@ async function planRange<Kind extends Format>(
   format: Kind,
   render: (request: RangeRequest, periodId: string) => Uint8Array,
 ): Promise<{ readonly plan: Plan<Kind>; readonly artifactBytes: Uint8Array }> {
-  const request = await readRequest(input, format);
-  const mediaType = formats[format].mediaType;
-  const periodId = `${request.start}_to_${request.end}`;
-  const relativePath = `${scope.base_directory}/${scope.rollup_directory}/Range/${periodId}${formats[format].suffix}`;
-  const artifactBytes = render(request, periodId);
-  const contentDigest = await digest(sha256, [new Uint8Array(artifactBytes)]);
-  const fields = [request.requestIdBytes, request.sessionIdBytes,
-    ...[scope.profile, relativePath, mediaType, scope.write_mode, contentDigest].map(value => encodeUtf8(value)!)];
-  const preimage = [encodeUtf8('healthmd.artifact_id.v1\0')!];
-  for (const field of fields) {
-    const length = new Uint8Array(8);
-    new DataView(length.buffer).setUint32(4, field.length, false);
-    preimage.push(length, field);
-  }
-  const artifactId = await digest(sha256, preimage);
-  const byteCount = artifactBytes.length;
+  const request = await readRequest(input, formats[format].schema);
+  const { item, artifactBytes } = await rangeArtifact(request, sha256, format, render);
   return {
-    plan: {
-      schema: 'healthmd.artifact_plan',
-      artifact_plan_version: 2,
-      request_id: request.requestId,
-      session_id: request.sessionId,
-      profile: scope.profile,
-      items: [{
-        artifact_id: artifactId, relative_path: relativePath, media_type: mediaType,
-        write_mode: scope.write_mode, byte_count: byteCount, sha256: contentDigest,
-      }],
-      total_byte_count: byteCount,
-    },
+    plan: { ...planHeader(request), items: [item], total_byte_count: item.byte_count },
     artifactBytes,
   };
 }
@@ -436,4 +469,30 @@ export function planAppleV11SleepRangeBases(
   input: Uint8Array, sha256: Sha256,
 ): Promise<{ readonly plan: Plan<'bases'>; readonly artifactBytes: Uint8Array }> {
   return planRange(input, sha256, 'bases', renderBases);
+}
+
+/** Compare the native range's four ordered items as one result after all eight hash offers. */
+export async function planAppleV11SleepRangeCombined(
+  input: Uint8Array,
+  sha256: Sha256,
+  cancellation: CancellationProbe,
+): Promise<{
+  readonly plan: CombinedPlan;
+  readonly artifactBytes: readonly [Uint8Array, Uint8Array, Uint8Array, Uint8Array];
+}> {
+  const checkpoint = () => {
+    if (cancellation.isCancelled()) throw new AppleV11SleepRangeCombinedCancellation();
+  };
+  checkpoint();
+  const request = await readRequest(input, combinedSchema);
+  const csv = await rangeArtifact(request, sha256, 'csv', renderCsv, checkpoint);
+  const json = await rangeArtifact(request, sha256, 'json', renderJson, checkpoint);
+  const markdown = await rangeArtifact(request, sha256, 'md', renderMarkdown, checkpoint);
+  const bases = await rangeArtifact(request, sha256, 'bases', renderBases, checkpoint);
+  checkpoint();
+  const items = [csv.item, json.item, markdown.item, bases.item] as const;
+  return {
+    plan: { ...planHeader(request), items, total_byte_count: items.reduce((sum, item) => sum + item.byte_count, 0) },
+    artifactBytes: [csv.artifactBytes, json.artifactBytes, markdown.artifactBytes, bases.artifactBytes],
+  };
 }
