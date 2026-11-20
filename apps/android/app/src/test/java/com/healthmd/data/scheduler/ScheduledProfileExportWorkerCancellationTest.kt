@@ -891,6 +891,7 @@ class ScheduledProfileExportWorkerCancellationTest {
                 entitlementRepository = FakeBillingRepository(initialUnlocked = true),
                 distributionPolicy = DistributionPolicy.play(),
                 notifications = AppModule.provideScheduledProfileWorkerNotifications(),
+                receiverCoverage = AppModule.provideScheduledProfileReceiverCoverage(appContext, mockk(), mockk()),
             )
         }
         return TestListenableWorkerBuilder<ScheduledProfileExportWorker>(context)

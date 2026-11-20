@@ -587,7 +587,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                         entitlementRepository = FakeBillingRepository(initialUnlocked = true),
                         distributionPolicy = DistributionPolicy.play(),
                         notifications = AppModule.provideScheduledProfileWorkerNotifications(),
-                        receiverCredentials = mockk(),
+                        receiverCoverage = AppModule.provideScheduledProfileReceiverCoverage(appContext, mockk(), mockk()),
                     )
                 }
                 return TestListenableWorkerBuilder<ScheduledProfileExportWorker>(context)
@@ -1226,7 +1226,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                         entitlementRepository = FakeBillingRepository(initialUnlocked = true),
                         distributionPolicy = DistributionPolicy.play(),
                         notifications = AppModule.provideScheduledProfileWorkerNotifications(),
-                        receiverCredentials = mockk(),
+                        receiverCoverage = AppModule.provideScheduledProfileReceiverCoverage(appContext, mockk(), mockk()),
                     )
                 }
                 return TestListenableWorkerBuilder<ScheduledProfileExportWorker>(context)

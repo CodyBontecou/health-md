@@ -103,7 +103,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
     private val entitlementRepository: EntitlementRepository,
     private val distributionPolicy: DistributionPolicy,
     private val notifications: ScheduledProfileWorkerNotifications,
-    private val receiverCredentials: com.healthmd.data.export.APIExportCredentialStore = com.healthmd.data.export.EncryptedAPIExportCredentialStore(appContext),
+    private val receiverCoverage: ScheduledProfileReceiverCoverage,
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
@@ -193,7 +193,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
         var receiverConfiguration = if (due.pendingExport != null) due.pendingExport?.receiverCoverageJson
             else if (profile.target == ExportTarget.API_ENDPOINT &&
                 com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec.decodeOrNull(profile.settingsSnapshotJson)?.exportMode == ExportMode.COMPATIBILITY)
-                ReceiverCoverageRuntime.configuration(applicationContext, profileId) else null
+                receiverCoverage.readConfiguration(profileId) else null
         val freshProfile = if (due.pendingExport == null) {
             try {
                 snapshotFactory.captureForNewOccurrence(storedProfile, current, entry.zone, healthRepository, forceFresh = receiverConfiguration != null)
@@ -207,16 +207,16 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 if (accepted?.providerCaptureAuthority != null || receiverConfiguration != null) {
                     val receiverDestination = receiverConfiguration?.let { configuration ->
                         try {
-                            ReceiverCoverageRuntime(applicationContext, receiverCredentials, entitlementRepository).destination(
+                            receiverCoverage.prepareBinding(
                                 configuration, profile.apiEndpointUrl ?: current.apiEndpointUrl,
-                                profile.settingsSnapshotJson, requireNotNull(accepted).ianaTimeZone)
+                                profile.settingsSnapshotJson, requireNotNull(accepted).ianaTimeZone,
+                            ).also { binding ->
+                                if (binding == null) {
+                                    // A new occurrence without receiver selection admits an ordinary full lookback.
+                                    Timber.w("Receiver selection unavailable for this occurrence; using full lookback")
+                                }
+                            }
                         } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-                        catch (_: ReceiverCoverageRuntime.SelectionUnavailable) {
-                            // New occurrence only: its scope is bound to another output profile or
-                            // the snapshot has no source authority. Admit an ordinary full lookback.
-                            Timber.w("Receiver selection unavailable for this occurrence; using full lookback")
-                            null
-                        }
                         catch (_: Exception) { return boundedRetry() }
                     }
                     if (receiverDestination == null) receiverConfiguration = null
@@ -226,14 +226,14 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                             ownerEpochDays = due.exportDates.map(LocalDate::toEpochDay).distinct().sorted(),
                             fireAtMillis = due.fireAtMillis, settingsSnapshotJson = if (receiverDestination != null)
                                 com.healthmd.data.receivercoverage.ReceiverCoverageSnapshot.wrap(profile.settingsSnapshotJson,
-                                    requireNotNull(receiverConfiguration), operationId(profileId, due), receiverDestination.preflight.destinationBinding,
+                                    requireNotNull(receiverConfiguration), operationId(profileId, due), receiverDestination.destinationBinding,
                                     receiverDestination.fingerprint) else profile.settingsSnapshotJson,
                             target = profile.target, profileName = profile.name, apiEndpointUrl = profile.apiEndpointUrl,
                             agentDataGatewayUrl = profile.agentDataGatewayUrl, folderUri = profile.folderUri,
                             folderDisplayName = profile.folderDisplayName, destinationId = profile.destinationId,
                             refreshSlotMillis = due.refreshSlotMillis,
                             receiverCoverageJson = receiverConfiguration,
-                            receiverDestinationBinding = receiverDestination?.preflight?.destinationBinding,
+                            receiverDestinationBinding = receiverDestination?.destinationBinding,
                             receiverDestinationFingerprint = receiverDestination?.fingerprint,
                             receiverPlanId = operationId(profileId, due).takeIf { receiverConfiguration != null })
                         if (!entryStore.admitOccurrence(entry, pending)) return Result.retry()
@@ -295,33 +295,30 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
             return Result.failure()
         }
 
-        val receiverRuntime = ReceiverCoverageRuntime(applicationContext, receiverCredentials, entitlementRepository)
-        var receiverLease: ReceiverCoverageRuntime.Lease? = null
+        var receiverLease: ScheduledProfileReceiverLease? = null
         if (receiverConfiguration != null && settings.exportMode == ExportMode.COMPATIBILITY) {
             try {
-                val frozenDestination = requireNotNull(due.pendingExport?.receiverDestinationBinding)
-                val currentDestination = receiverRuntime.destination(requireNotNull(receiverConfiguration), settings.apiEndpointUrl,
-                    profile.settingsSnapshotJson, com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec.decodeScheduled(profile.settingsSnapshotJson).ianaTimeZone)
-                check(currentDestination.preflight.destinationBinding == frozenDestination &&
-                    currentDestination.fingerprint == due.pendingExport?.receiverDestinationFingerprint)
-                val boundary = Instant.ofEpochMilli(due.fireAtMillis).atZone(
-                    java.time.ZoneId.of(com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec.decodeScheduled(profile.settingsSnapshotJson).ianaTimeZone)).toLocalDate()
-                val completed = dates.filter { it < boundary }
-                val planID = due.pendingExport?.receiverPlanId ?: operationId(profileId, due)
-                if (completed.isNotEmpty() || receiverRuntime.hasPlan(planID)) {
-                    val lease = receiverRuntime.resolve(planID, "profile:$profileId:${entry.recoveryGeneration}:${due.fireAtMillis}",
-                        receiverConfiguration, settings.apiEndpointUrl, profile.settingsSnapshotJson,
-                        com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec.decodeScheduled(profile.settingsSnapshotJson).ianaTimeZone,
-                        completed, refreshSlotMillis != null, Instant.ofEpochMilli(nowMillis), expectedBinding = frozenDestination,
-                        precomputed = currentDestination,
-                        query = { request -> ScheduledExportCancellationCoordinator.run(id) {
-                            com.healthmd.data.receivercoverage.ReceiverCoverageHTTPClient.shared.query(request)
-                        } },
-                        authorized = {
-                            entryStore.entry(profileId)?.let { it.isEnabled && it.recoveryGeneration == entry.recoveryGeneration } == true
-                        })
+                val occurrence = ScheduledProfileReceiverOccurrence(
+                    workId = id,
+                    profileId = profileId,
+                    recoveryGeneration = entry.recoveryGeneration,
+                    planId = due.pendingExport?.receiverPlanId ?: operationId(profileId, due),
+                    fireAtMillis = due.fireAtMillis,
+                    nowMillis = nowMillis,
+                    configurationJson = requireNotNull(receiverConfiguration),
+                    endpoint = settings.apiEndpointUrl,
+                    settingsSnapshotJson = profile.settingsSnapshotJson,
+                    expectedBinding = requireNotNull(due.pendingExport?.receiverDestinationBinding),
+                    expectedFingerprint = due.pendingExport?.receiverDestinationFingerprint,
+                    ownerDates = dates,
+                    hasRefreshSlot = refreshSlotMillis != null,
+                )
+                val lease = receiverCoverage.openAdmitted(occurrence) {
+                    entryStore.entry(profileId)?.let { it.isEnabled && it.recoveryGeneration == entry.recoveryGeneration } == true
+                }
+                if (lease != null) {
                     receiverLease = lease
-                    dates = lease.plan.residual.map(LocalDate::parse).filter { it in due.exportDates || (refreshSlotMillis != null && it.toString() == lease.plan.today) }
+                    dates = lease.residual.map(LocalDate::parse).filter { it in due.exportDates || (refreshSlotMillis != null && it.toString() == lease.today) }
                     due = due.copy(exportDates = dates)
                     if (dates.isEmpty()) {
                         entryStore.recordSuccess(profileId, due.fireAtMillis.takeIf { hasCompletedDayWork }, due.pendingExport?.id, entry.recoveryGeneration)
@@ -522,7 +519,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
             // acknowledgement leaves a larger residual, which only causes a conservative re-export.
             try {
                 val remaining = cancellationRemainingDates(dates, target, settings.exportMode, result)
-                receiverRuntime.acknowledge(receiverLease, dates.filterNot { it in remaining })
+                receiverLease.acknowledge(dates.filterNot { it in remaining })
             } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
             catch (_: Exception) { Timber.w("Receiver plan acknowledgement failed; residual kept for re-export") }
         }

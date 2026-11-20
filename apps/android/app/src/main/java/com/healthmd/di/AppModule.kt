@@ -5,11 +5,15 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.work.WorkManager
+import com.healthmd.data.export.APIExportCredentialStore
+import com.healthmd.data.scheduler.AndroidScheduledProfileReceiverCoverage
 import com.healthmd.data.scheduler.AndroidScheduledProfileWorkerNotifications
 import com.healthmd.data.scheduler.ProfileAlarmDelivery
+import com.healthmd.data.scheduler.ScheduledProfileReceiverCoverage
 import com.healthmd.data.scheduler.ScheduledProfileReconciliation
 import com.healthmd.data.scheduler.ScheduledProfileScheduler
 import com.healthmd.data.scheduler.ScheduledProfileWorkerNotifications
+import com.healthmd.domain.repository.EntitlementRepository
 import dagger.Lazy
 import dagger.Module
 import dagger.Provides
@@ -37,6 +41,13 @@ object AppModule {
     @Provides
     fun provideProfileAlarmDelivery(scheduler: Lazy<ScheduledProfileScheduler>): ProfileAlarmDelivery =
         ProfileAlarmDelivery { profileId, generation -> scheduler.get().handleAlarm(profileId, generation) }
+
+    @Provides
+    fun provideScheduledProfileReceiverCoverage(
+        @ApplicationContext context: Context,
+        credentials: APIExportCredentialStore,
+        entitlements: EntitlementRepository,
+    ): ScheduledProfileReceiverCoverage = AndroidScheduledProfileReceiverCoverage(context, credentials, entitlements)
 
     @Provides
     fun provideScheduledProfileReconciliation(

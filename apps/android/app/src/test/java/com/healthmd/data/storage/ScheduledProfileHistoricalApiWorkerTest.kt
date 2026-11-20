@@ -297,7 +297,8 @@ class ScheduledProfileHistoricalApiWorkerTest {
                             ProfileFolderAdoptionScope(settingsStore, profileStore),
                             AppModule.provideScheduledProfileReconciliation(Lazy { scheduler }), mockk(),
                             FakeBillingRepository(initialUnlocked = true), DistributionPolicy.play(),
-                            notifications = AppModule.provideScheduledProfileWorkerNotifications(), receiverCredentials = mockk())
+                            notifications = AppModule.provideScheduledProfileWorkerNotifications(),
+                            receiverCoverage = AppModule.provideScheduledProfileReceiverCoverage(appContext, mockk(), mockk()))
                 }
                 return TestListenableWorkerBuilder<ScheduledProfileExportWorker>(context)
                     .setWorkerFactory(factory).setForegroundUpdater { _, _, _ -> Futures.immediateFuture(null) }
