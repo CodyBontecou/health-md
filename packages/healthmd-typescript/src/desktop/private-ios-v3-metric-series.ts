@@ -76,7 +76,7 @@ function evidence(value: JsonValue, sourceDigest: string): void {
   string(locator.get('uuid')!, 'a1700000-0000-4000-8000-000000000010');
 }
 
-function requestScope(argumentsValue: JsonValue): JsonValue {
+export function privateMetricSeriesRequestScope(argumentsValue: JsonValue): JsonValue {
   const members = fields(argumentsValue, ['dates', 'metrics', 'page', 'sources']);
   const dates = fields(members.get('dates')!, ['type', 'range']);
   string(dates.get('type')!, 'exact');
@@ -99,7 +99,7 @@ function requestScope(argumentsValue: JsonValue): JsonValue {
 }
 
 /** This is a bounded one-metric profile guard, supplementary to complete native validation. */
-function metricPage(value: JsonValue): void {
+export function assertPrivateMetricSeriesPage(value: JsonValue): void {
   const page = fields(value, ['schema', 'schema_version', 'coverage', 'evidence', 'items',
     'limitations', 'next_cursor', 'sources']);
   string(page.get('schema')!, 'healthmd.query_response');
@@ -146,7 +146,7 @@ export async function executePrivateMetricSeriesQuery(
         native.schemaVersion !== 1 || typeof native.queryValidatedPage !== 'function') return unavailable();
     const parsed = await losslessJson.parse(input, { maximumBytes: 8_192, yieldToHost: tick });
     if (!parsed.ok) return unavailable();
-    const request = await canonical(requestScope(parsed.value));
+    const request = await canonical(privateMetricSeriesRequestScope(parsed.value));
     const raw = await Reflect.apply(native.queryValidatedPage, capability, [ownedBytes(request, 8_192)]);
     const reply = dataFields(raw, ['schema', 'schemaVersion', 'queryJsonUtf8', 'responseJsonUtf8']);
     if (reply.schema !== 'healthmd.native_validated_query_page' || reply.schemaVersion !== 1) return unavailable();
@@ -155,7 +155,7 @@ export async function executePrivateMetricSeriesQuery(
     if (!sameBytes(echoed, request)) return unavailable();
     const page = await losslessJson.parse(response, { maximumBytes: 262_144, yieldToHost: tick });
     if (!page.ok) return unavailable();
-    metricPage(page.value);
+    assertPrivateMetricSeriesPage(page.value);
     return Object.freeze({ stdout: await prettyNativePage(page.value), stderr: '', exitCode: 0 });
   } catch {
     return unavailable();

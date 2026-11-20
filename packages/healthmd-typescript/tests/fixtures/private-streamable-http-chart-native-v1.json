@@ -1,0 +1,270 @@
+{
+  "schema": "healthmd.private_streamable_http_chart_native/v1",
+  "receiptSha256": "dcb0a5c0943cb343fb61cb2290af0a468019b2dfef007ad9b4a9e3dbb7b76ba8",
+  "observations": [
+    {
+      "frames": [
+        {
+          "name": "initialize",
+          "request": {
+            "method": "POST",
+            "path": "/mcp",
+            "host": "localhost",
+            "origin": null,
+            "accept": "application/json, text/event-stream",
+            "contentType": "application/json",
+            "sessionId": null,
+            "protocolVersion": null,
+            "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"healthmd-fixture\",\"version\":\"1\"}}}"
+          },
+          "expected": {
+            "status": 200,
+            "headers": [
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "cache-control",
+                "no-store"
+              ],
+              [
+                "mcp-session-id",
+                "f434c36f-cbaf-491d-ba78-d8815f14f1b7"
+              ]
+            ],
+            "bodyBytes": 628,
+            "bodySha256": "d061c59202bd643c1e829ac59925439ea480fc1edae57421de1e9f83b8d68547"
+          },
+          "requestSha256": "e455aad3af3474ecb2c538941a8c539eba97c1efcea315deb549eca213c255af",
+          "responseSha256": "1f890a27e2ba2e9bf918eaf1e537f138060942b83acba1cebbff2781c8fc63fb"
+        },
+        {
+          "name": "initialized",
+          "request": {
+            "method": "POST",
+            "path": "/mcp",
+            "host": "localhost",
+            "origin": null,
+            "accept": "application/json, text/event-stream",
+            "contentType": "application/json",
+            "sessionId": "f434c36f-cbaf-491d-ba78-d8815f14f1b7",
+            "protocolVersion": "2025-11-25",
+            "body": "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\",\"params\":{}}"
+          },
+          "expected": {
+            "status": 202,
+            "headers": [
+              [
+                "cache-control",
+                "no-store"
+              ]
+            ],
+            "bodyBytes": 0,
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "requestSha256": "46621aeeabc9e1697accbffe0fba4e7d75e840de5ecf903d27449f032f0a6679",
+          "responseSha256": "4b63589535f423cbc547ae20d98762e043e7f0f29c065b7b86eaa89f9e5272cc"
+        },
+        {
+          "name": "origin_denied",
+          "request": {
+            "method": "POST",
+            "path": "/mcp",
+            "host": "localhost",
+            "origin": "https://browser.example.invalid",
+            "accept": "application/json, text/event-stream",
+            "contentType": "application/json",
+            "sessionId": "f434c36f-cbaf-491d-ba78-d8815f14f1b7",
+            "protocolVersion": "2025-11-25",
+            "body": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_metric_chart\",\"arguments\":{\"dates\":{\"range\":{\"end_date\":\"2026-03-16\",\"start_date\":\"2026-03-15\"},\"type\":\"exact\"},\"metrics\":{\"metric_ids\":[\"steps\"],\"type\":\"explicit\"},\"page\":{\"max_bytes\":262144,\"max_items\":250},\"sources\":{\"type\":\"all_available\"}}}}"
+          },
+          "expected": {
+            "status": 403,
+            "headers": [
+              [
+                "cache-control",
+                "no-store"
+              ]
+            ],
+            "bodyBytes": 0,
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "requestSha256": "83cbef930b5e89dcfbd64afba4b66fbc863d27717eefde6457977db08318cebb",
+          "responseSha256": "d4bdf0b6c68484464f9a825cb80ba92bf66cdf5aeb30e6267c8d312f375b9e40"
+        },
+        {
+          "name": "chart",
+          "request": {
+            "method": "POST",
+            "path": "/mcp",
+            "host": "localhost",
+            "origin": null,
+            "accept": "application/json, text/event-stream",
+            "contentType": "application/json",
+            "sessionId": "f434c36f-cbaf-491d-ba78-d8815f14f1b7",
+            "protocolVersion": "2025-11-25",
+            "body": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_metric_chart\",\"arguments\":{\"dates\":{\"range\":{\"end_date\":\"2026-03-16\",\"start_date\":\"2026-03-15\"},\"type\":\"exact\"},\"metrics\":{\"metric_ids\":[\"steps\"],\"type\":\"explicit\"},\"page\":{\"max_bytes\":262144,\"max_items\":250},\"sources\":{\"type\":\"all_available\"}}}}"
+          },
+          "expected": {
+            "status": 200,
+            "headers": [
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "cache-control",
+                "no-store"
+              ]
+            ],
+            "bodyBytes": 75910,
+            "bodySha256": "397772cb1655f08d4ff59d037f80ca37f9da9cb6f438e909dcae0dc2dacca5fb"
+          },
+          "requestSha256": "684b491bdaa6f8cde7a3d6be3ff193919ff63bd1310fe05fd5ff81a9d91a153e",
+          "responseSha256": "9bc062d6c6f737e7f20e8fdb299c1ac12c91976457bf5ab6ddca04090bb5c80c"
+        }
+      ],
+      "nativePort": {
+        "backendSha256": "60362f57b76114a51d2b6114f24a6cc7d1aff2fb33791047ac183cc93d745d99",
+        "backendBytes": 159,
+        "pageSha256": "77e005fc07e7d6889613c1ba04e4b1a3af6e13612fad59eef3a16ab06ba3612d",
+        "pageBytes": 1487,
+        "pngSha256": "3aec626c30df2941d390335b4af4391e17eb923ebe7769bd2c98227e7b752a99",
+        "pngBytes": 55490
+      }
+    },
+    {
+      "frames": [
+        {
+          "name": "initialize",
+          "request": {
+            "method": "POST",
+            "path": "/mcp",
+            "host": "localhost",
+            "origin": null,
+            "accept": "application/json, text/event-stream",
+            "contentType": "application/json",
+            "sessionId": null,
+            "protocolVersion": null,
+            "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"healthmd-fixture\",\"version\":\"1\"}}}"
+          },
+          "expected": {
+            "status": 200,
+            "headers": [
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "cache-control",
+                "no-store"
+              ],
+              [
+                "mcp-session-id",
+                "9ab02b86-0f01-460f-9cd0-21bed1ca14db"
+              ]
+            ],
+            "bodyBytes": 628,
+            "bodySha256": "d061c59202bd643c1e829ac59925439ea480fc1edae57421de1e9f83b8d68547"
+          },
+          "requestSha256": "e455aad3af3474ecb2c538941a8c539eba97c1efcea315deb549eca213c255af",
+          "responseSha256": "be6d94cb171c9b315fad60c7799419e2eb732e91d68d30f1bf31e70e07cb609b"
+        },
+        {
+          "name": "initialized",
+          "request": {
+            "method": "POST",
+            "path": "/mcp",
+            "host": "localhost",
+            "origin": null,
+            "accept": "application/json, text/event-stream",
+            "contentType": "application/json",
+            "sessionId": "9ab02b86-0f01-460f-9cd0-21bed1ca14db",
+            "protocolVersion": "2025-11-25",
+            "body": "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\",\"params\":{}}"
+          },
+          "expected": {
+            "status": 202,
+            "headers": [
+              [
+                "cache-control",
+                "no-store"
+              ]
+            ],
+            "bodyBytes": 0,
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "requestSha256": "c23cea8ed167e9fea4febc7784ab11fc2431d45e1aea38d0c8391f98f4d45059",
+          "responseSha256": "4b63589535f423cbc547ae20d98762e043e7f0f29c065b7b86eaa89f9e5272cc"
+        },
+        {
+          "name": "origin_denied",
+          "request": {
+            "method": "POST",
+            "path": "/mcp",
+            "host": "localhost",
+            "origin": "https://browser.example.invalid",
+            "accept": "application/json, text/event-stream",
+            "contentType": "application/json",
+            "sessionId": "9ab02b86-0f01-460f-9cd0-21bed1ca14db",
+            "protocolVersion": "2025-11-25",
+            "body": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_metric_chart\",\"arguments\":{\"dates\":{\"range\":{\"end_date\":\"2026-03-16\",\"start_date\":\"2026-03-15\"},\"type\":\"exact\"},\"metrics\":{\"metric_ids\":[\"steps\"],\"type\":\"explicit\"},\"page\":{\"max_bytes\":262144,\"max_items\":250},\"sources\":{\"type\":\"all_available\"}}}}"
+          },
+          "expected": {
+            "status": 403,
+            "headers": [
+              [
+                "cache-control",
+                "no-store"
+              ]
+            ],
+            "bodyBytes": 0,
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "requestSha256": "a21ac58de6165867ae0df28ed85b923dc43d2bafd3b595ceaabf5d2d9acfc39d",
+          "responseSha256": "d4bdf0b6c68484464f9a825cb80ba92bf66cdf5aeb30e6267c8d312f375b9e40"
+        },
+        {
+          "name": "chart",
+          "request": {
+            "method": "POST",
+            "path": "/mcp",
+            "host": "localhost",
+            "origin": null,
+            "accept": "application/json, text/event-stream",
+            "contentType": "application/json",
+            "sessionId": "9ab02b86-0f01-460f-9cd0-21bed1ca14db",
+            "protocolVersion": "2025-11-25",
+            "body": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_metric_chart\",\"arguments\":{\"dates\":{\"range\":{\"end_date\":\"2026-03-16\",\"start_date\":\"2026-03-15\"},\"type\":\"exact\"},\"metrics\":{\"metric_ids\":[\"steps\"],\"type\":\"explicit\"},\"page\":{\"max_bytes\":262144,\"max_items\":250},\"sources\":{\"type\":\"all_available\"}}}}"
+          },
+          "expected": {
+            "status": 200,
+            "headers": [
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "cache-control",
+                "no-store"
+              ]
+            ],
+            "bodyBytes": 75910,
+            "bodySha256": "397772cb1655f08d4ff59d037f80ca37f9da9cb6f438e909dcae0dc2dacca5fb"
+          },
+          "requestSha256": "cf30d978bf9118f9f1f79b803ed4c057ab54af877f7e881d6d4204af7c9bdfbe",
+          "responseSha256": "9bc062d6c6f737e7f20e8fdb299c1ac12c91976457bf5ab6ddca04090bb5c80c"
+        }
+      ],
+      "nativePort": {
+        "backendSha256": "21ddd3c32dca83f8b032c8c6145a02aa4e3ab9b80ce8d71ddd88a38df8d4e0f2",
+        "backendBytes": 159,
+        "pageSha256": "77e005fc07e7d6889613c1ba04e4b1a3af6e13612fad59eef3a16ab06ba3612d",
+        "pageBytes": 1487,
+        "pngSha256": "3aec626c30df2941d390335b4af4391e17eb923ebe7769bd2c98227e7b752a99",
+        "pngBytes": 55490
+      }
+    }
+  ]
+}

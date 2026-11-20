@@ -1,5 +1,6 @@
 import { directCatalog } from '../generated/direct-catalog.js';
 import { dataFields } from './internal/native-query.js';
+import { bindPrivateHttpChartBackend, privateChartRequestBody, type PrivateHttpChartBackend } from './private-streamable-http-chart.js';
 
 const protocol = '2025-11-25';
 const promiseThen = Promise.prototype.then;
@@ -79,7 +80,10 @@ export function createPrivateHttpReadinessSession(
   if (!Object.isFrozen(backend) || typeof port !== 'function') {
     throw new Error('Private HTTP readiness backend unavailable.');
   }
-  return createPrivateHttpSession(authority, () => Reflect.apply(port, backend, []));
+  return createPrivateHttpSession(authority, {
+    body: readinessBody,
+    run: () => readinessResult(() => Reflect.apply(port, backend, [])),
+  });
 }
 
 function readinessResult(readReadiness: () => unknown): PrivateHttpMetadataResponse | undefined {
@@ -102,7 +106,21 @@ function readinessResult(readReadiness: () => unknown): PrivateHttpMetadataRespo
   }
 }
 
-function createPrivateHttpSession(authority: PrivateHttpMetadataAuthority, readReadiness?: () => unknown) {
+export function createPrivateHttpChartSession(authority: PrivateHttpMetadataAuthority, backend: PrivateHttpChartBackend) {
+  const render = bindPrivateHttpChartBackend(backend);
+  return createPrivateHttpSession(authority, {
+    body: privateChartRequestBody,
+    async run() {
+      const body = await render();
+      return body === undefined ? undefined : response(200, body);
+    },
+  });
+}
+
+function createPrivateHttpSession<Result = never>(
+  authority: PrivateHttpMetadataAuthority,
+  terminal?: Readonly<{ body: string; run(): Result }>,
+) {
   const functions = dataFields(authority, ['nowMonotonicMilliseconds', 'allocateSessionId']);
   const rawClock = functions.nowMonotonicMilliseconds;
   const allocate = functions.allocateSessionId;
@@ -121,8 +139,8 @@ function createPrivateHttpSession(authority: PrivateHttpMetadataAuthority, readR
   }
 
   // The closed subset has one initialization and one request using RPC id 2.
-  // The caller supplies clocks, session allocation and any inert readiness authority.
-  return (input: PrivateHttpMetadataRequest): PrivateHttpMetadataResponse | undefined => {
+  // The caller supplies clocks, session allocation and the selected private operation.
+  return (input: PrivateHttpMetadataRequest): PrivateHttpMetadataResponse | Result | undefined => {
     const request = dataFields(input, ['method', 'path', 'host', 'origin', 'accept', 'contentType',
       'sessionId', 'protocolVersion', 'body']);
     if (request.method !== 'POST' || request.path !== '/mcp' || request.host !== 'localhost') return undefined;
@@ -146,8 +164,8 @@ function createPrivateHttpSession(authority: PrivateHttpMetadataAuthority, readR
       return response(200, body, id);
     }
 
-    const isReadiness = request.body === readinessBody && readReadiness !== undefined;
-    if ((request.body !== initializedBody && request.body !== toolsBody && !isReadiness) ||
+    const selected = terminal !== undefined && request.body === terminal.body ? terminal : undefined;
+    if ((request.body !== initializedBody && request.body !== toolsBody && !selected) ||
         typeof request.sessionId !== 'string' || request.sessionId.length !== 36 ||
         !uuidV4.test(request.sessionId) || request.protocolVersion !== protocol) return undefined;
     const timestamp = now();
@@ -159,10 +177,10 @@ function createPrivateHttpSession(authority: PrivateHttpMetadataAuthority, readR
       session.lastSeen = timestamp;
       return response(202);
     }
-    if (session.state === 'ready' && (request.body === toolsBody || isReadiness)) {
+    if (session.state === 'ready' && (request.body === toolsBody || selected)) {
       session.state = 'completed';
       session.lastSeen = timestamp;
-      if (isReadiness) return readinessResult(readReadiness);
+      if (selected) return selected.run();
       return response(200, toolsResponse);
     }
     return undefined;
