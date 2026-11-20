@@ -11,6 +11,8 @@ import {
 const chartArguments = '{"dates":{"range":{"end_date":"2026-03-16","start_date":"2026-03-15"},"type":"exact"},"metrics":{"metric_ids":["steps"],"type":"explicit"},"page":{"max_bytes":262144,"max_items":250},"sources":{"type":"all_available"}}';
 export const privateChartRequestBody = '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"healthmd_metric_chart","arguments":' +
   chartArguments + '}}';
+export const privateAppsChartRequestBody = '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"healthmd_metric_chart","arguments":' +
+  chartArguments + '}}';
 const history = 'History: legacy/unassessed. Completed capture and empty results do not prove full history.';
 const pngHeader = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82,
   0, 0, 4, 176, 0, 0, 2, 163, 8, 6, 0, 0, 0]);
@@ -65,14 +67,25 @@ export function bindPrivateHttpRasterChartBackend(
   backend: PrivateHttpChartPageBackend,
   checksum: PrivateHttpChartChecksum,
 ) {
+  return bindPrivateHttpChartPageBackend(backend, async page => {
+    const rgba = await renderPrivateOnePointStepsRgba(page);
+    return encodePrivateOnePointStepsPng(rgba, { width: 1200, height: 675 }, checksum);
+  });
+}
+
+export function bindPrivateHttpAppsChartBackend(backend: PrivateHttpChartPageBackend) {
+  return bindPrivateHttpChartPageBackend(backend);
+}
+
+function bindPrivateHttpChartPageBackend(
+  backend: PrivateHttpChartPageBackend,
+  render?: (page: Uint8Array) => Promise<Uint8Array>,
+) {
   const port = dataFields(backend, ['queryValidatedPage']).queryValidatedPage;
   if (!Object.isFrozen(backend) || typeof port !== 'function') {
     throw new Error('Private HTTP chart query backend unavailable.');
   }
-  return bindChart('healthmd.native_validated_query_page', query => Reflect.apply(port, backend, [query]), async page => {
-    const rgba = await renderPrivateOnePointStepsRgba(page);
-    return encodePrivateOnePointStepsPng(rgba, { width: 1200, height: 675 }, checksum);
-  });
+  return bindChart('healthmd.native_validated_query_page', query => Reflect.apply(port, backend, [query]), render);
 }
 
 function pngPayload(value: unknown): Uint8Array | undefined {
@@ -112,6 +125,11 @@ function bindChart(
       assertPrivateMetricSeriesPage(page.value);
       const text = decodeUtf8(pageBytes);
       if (text === undefined) return undefined;
+      if (!retained && render === undefined) {
+        const content = JSON.stringify([{ text, type: 'text' }, { text: history, type: 'text' }]);
+        // The validated canonical page supplies exact numeric lexemes to the JSON envelope.
+        return `{"id":3,"jsonrpc":"2.0","result":{"content":${content},"isError":false,"structuredContent":${text}}}`;
+      }
       const png = nativePng ?? (render ? pngPayload(await render(pageBytes)) : undefined);
       if (png === undefined) return undefined;
       return JSON.stringify({ id: 2, jsonrpc: '2.0', result: {

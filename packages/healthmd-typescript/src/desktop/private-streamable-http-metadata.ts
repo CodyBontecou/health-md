@@ -1,7 +1,9 @@
 import { directCatalog } from '../generated/direct-catalog.js';
+import { localDirectQueryVisualizationHtml } from '../generated/localdirect-query-visualization.js';
 import { dataFields } from './internal/native-query.js';
 import {
-  bindPrivateHttpChartBackend, bindPrivateHttpRasterChartBackend, privateChartRequestBody,
+  bindPrivateHttpAppsChartBackend, bindPrivateHttpChartBackend, bindPrivateHttpRasterChartBackend,
+  privateAppsChartRequestBody, privateChartRequestBody,
   type PrivateHttpChartBackend, type PrivateHttpChartChecksum, type PrivateHttpChartPageBackend,
 } from './private-streamable-http-chart.js';
 
@@ -11,6 +13,11 @@ const ttlMilliseconds = 600_000;
 const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 const initializeBody = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"healthmd-fixture","version":"1"}}}';
 const initializedBody = '{"jsonrpc":"2.0","method":"notifications/initialized","params":{}}';
+const appsExtension = 'io.modelcontextprotocol/ui';
+const appsMimeType = 'text/html;profile=mcp-app';
+const visualizationUri = 'ui://healthmd/query-visualization-v1';
+const appsInitializeBody = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{"extensions":{"${appsExtension}":{"mimeTypes":["${appsMimeType}"]}}},"clientInfo":{"name":"healthmd-fixture","version":"1"}}}`;
+const visualizationBody = `{"jsonrpc":"2.0","id":2,"method":"resources/read","params":{"uri":"${visualizationUri}"}}`;
 const toolsBody = '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}';
 const readinessBody = '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"healthmd_status","arguments":{}}}';
 const deniedOrigin = 'https://browser.example.invalid';
@@ -67,7 +74,7 @@ function response(status: PrivateHttpMetadataResponse['status'], body = '', sess
 
 interface Session {
   id: string;
-  state: 'awaiting_initialized' | 'ready' | 'completed';
+  state: 'awaiting_initialized' | 'ready' | 'resource_read' | 'completed';
   lastSeen: number;
 }
 
@@ -121,9 +128,21 @@ export function createPrivateHttpRasterChartSession(
   return createBoundChartSession(authority, bindPrivateHttpRasterChartBackend(backend, checksum));
 }
 
-function createBoundChartSession(authority: PrivateHttpMetadataAuthority, render: () => Promise<string | undefined>) {
+export function createPrivateHttpAppsChartSession(
+  authority: PrivateHttpMetadataAuthority,
+  backend: PrivateHttpChartPageBackend,
+) {
+  return createBoundChartSession(authority, bindPrivateHttpAppsChartBackend(backend), true);
+}
+
+function createBoundChartSession(
+  authority: PrivateHttpMetadataAuthority,
+  render: () => Promise<string | undefined>,
+  apps = false,
+) {
   return createPrivateHttpSession(authority, {
-    body: privateChartRequestBody,
+    body: apps ? privateAppsChartRequestBody : privateChartRequestBody,
+    apps,
     async run() {
       const body = await render();
       return body === undefined ? undefined : response(200, body);
@@ -131,9 +150,22 @@ function createBoundChartSession(authority: PrivateHttpMetadataAuthority, render
   });
 }
 
+function visualizationResult(): PrivateHttpMetadataResponse {
+  return response(200, JSON.stringify({ id: 2, jsonrpc: '2.0', result: {
+    contents: [{
+      _meta: { ui: { csp: {
+        baseUriDomains: [], connectDomains: [], frameDomains: [], resourceDomains: [],
+      }, prefersBorder: true } },
+      mimeType: appsMimeType,
+      text: localDirectQueryVisualizationHtml,
+      uri: visualizationUri,
+    }],
+  } }));
+}
+
 function createPrivateHttpSession<Result = never>(
   authority: PrivateHttpMetadataAuthority,
-  terminal?: Readonly<{ body: string; run(): Result }>,
+  terminal?: Readonly<{ body: string; apps?: boolean; run(): Result }>,
 ) {
   const functions = dataFields(authority, ['nowMonotonicMilliseconds', 'allocateSessionId']);
   const rawClock = functions.nowMonotonicMilliseconds;
@@ -152,7 +184,7 @@ function createPrivateHttpSession<Result = never>(
     return value;
   }
 
-  // The closed subset has one initialization and one request using RPC id 2.
+  const apps = terminal?.apps === true;
   // The caller supplies clocks, session allocation and the selected private operation.
   return (input: PrivateHttpMetadataRequest): PrivateHttpMetadataResponse | Result | undefined => {
     const request = dataFields(input, ['method', 'path', 'host', 'origin', 'accept', 'contentType',
@@ -162,7 +194,8 @@ function createPrivateHttpSession<Result = never>(
     if (request.origin !== null || request.accept !== 'application/json, text/event-stream' ||
         request.contentType !== 'application/json') return undefined;
 
-    if (request.body === initializeBody && request.sessionId === null && request.protocolVersion === null && !allocated) {
+    if (request.body === (apps ? appsInitializeBody : initializeBody) &&
+        request.sessionId === null && request.protocolVersion === null && !allocated) {
       const timestamp = now();
       if (timestamp === undefined) return undefined;
       const id: unknown = Reflect.apply(allocate, authority, []);
@@ -170,7 +203,11 @@ function createPrivateHttpSession<Result = never>(
       allocated = true;
       session = { id, state: 'awaiting_initialized', lastSeen: timestamp };
       const body = JSON.stringify({ id: 1, jsonrpc: '2.0', result: {
-        capabilities: { tools: { listChanged: false } },
+        capabilities: apps ? {
+          extensions: { [appsExtension]: { mimeTypes: [appsMimeType] } },
+          resources: { listChanged: false, subscribe: false },
+          tools: { listChanged: false },
+        } : { tools: { listChanged: false } },
         instructions,
         protocolVersion: protocol,
         serverInfo: { name: 'healthmd-mcp', version: '0.1.0-alpha.7' },
@@ -179,7 +216,8 @@ function createPrivateHttpSession<Result = never>(
     }
 
     const selected = terminal !== undefined && request.body === terminal.body ? terminal : undefined;
-    if ((request.body !== initializedBody && request.body !== toolsBody && !selected) ||
+    const metadata = apps ? request.body === visualizationBody : request.body === toolsBody;
+    if ((request.body !== initializedBody && !metadata && !selected) ||
         typeof request.sessionId !== 'string' || request.sessionId.length !== 36 ||
         !uuidV4.test(request.sessionId) || request.protocolVersion !== protocol) return undefined;
     const timestamp = now();
@@ -191,7 +229,13 @@ function createPrivateHttpSession<Result = never>(
       session.lastSeen = timestamp;
       return response(202);
     }
-    if (session.state === 'ready' && (request.body === toolsBody || selected)) {
+    if (apps && session.state === 'ready' && metadata) {
+      session.state = 'resource_read';
+      session.lastSeen = timestamp;
+      return visualizationResult();
+    }
+    const ready = apps ? session.state === 'resource_read' && selected : session.state === 'ready' && (metadata || selected);
+    if (ready) {
       session.state = 'completed';
       session.lastSeen = timestamp;
       if (selected) return selected.run();
