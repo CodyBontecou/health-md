@@ -31,6 +31,7 @@ private enum AppleV8PlanTestRoute {
     case wakeDateV11Range
     case historicalV7JsonMarkdown
     case wakeDateV11Workout
+    case historicalV7WeeklySteps
 
     var global: String {
         switch self {
@@ -40,6 +41,7 @@ private enum AppleV8PlanTestRoute {
         case .wakeDateV11Range: "HealthMdAppleV11SleepRangeJsonPlanHost"
         case .historicalV7JsonMarkdown: "HealthMdAppleV7HistoricalJsonMarkdownPlanHost"
         case .wakeDateV11Workout: "HealthMdAppleV11WorkoutRangeSemanticsHost"
+        case .historicalV7WeeklySteps: "HealthMdAppleV7WeeklyStepsPlanHost"
         }
     }
 
@@ -51,20 +53,27 @@ private enum AppleV8PlanTestRoute {
         case .wakeDateV11Range: "apple_v11_range_json_request_rejected"
         case .historicalV7JsonMarkdown: "apple_v7_mixed_json_markdown_request_rejected"
         case .wakeDateV11Workout: "apple_v11_workout_range_request_rejected"
+        case .historicalV7WeeklySteps: "apple_v7_weekly_steps_request_rejected"
         }
     }
 
     var forbiddenGlobals: [String] {
-        [Self.json, .jsonAndMarkdown, .historicalV7Json, .wakeDateV11Range, .historicalV7JsonMarkdown, .wakeDateV11Workout].filter { $0 != self }.map(\.global)
+        [Self.json, .jsonAndMarkdown, .historicalV7Json, .wakeDateV11Range, .historicalV7JsonMarkdown, .wakeDateV11Workout, .historicalV7WeeklySteps].filter { $0 != self }.map(\.global)
     }
 
     var hashCount: Int {
         if self == .wakeDateV11Workout { return 0 }
+        if self == .historicalV7WeeklySteps { return 4 }
         return self == .jsonAndMarkdown || self == .historicalV7JsonMarkdown ? 4 : 2
     }
-    var maximumBytes: Int { self == .historicalV7Json ? 2_048 : 4_096 }
+    var maximumBytes: Int {
+        if self == .historicalV7WeeklySteps { return 8_192 }
+        return self == .historicalV7Json ? 2_048 : 4_096
+    }
+    var maximumHashBytes: Int { self == .historicalV7WeeklySteps ? 4_096 : maximumBytes }
     var maximumRequestBytes: Int {
         if self == .wakeDateV11Workout { return 12_288 }
+        if self == .historicalV7WeeklySteps { return 6_144 }
         return self == .wakeDateV11Range || self == .historicalV7JsonMarkdown ? 2_048 : maximumBytes
     }
 }
@@ -72,6 +81,7 @@ private enum AppleV8PlanTestRoute {
 private struct AppleV8PlanTestHost {
     private let maximumBytes: Int
     private let maximumRequestBytes: Int
+    private let maximumHashBytes: Int
 
     struct Result {
         let plan: Data
@@ -118,6 +128,7 @@ private struct AppleV8PlanTestHost {
         self.expectedHashCount = route.hashCount
         self.maximumBytes = route.maximumBytes
         self.maximumRequestBytes = route.maximumRequestBytes
+        self.maximumHashBytes = route.maximumHashBytes
     }
 
     // Only JS owns the Promise and its callbacks. Swift polls using fixed methods.
@@ -248,7 +259,7 @@ private struct AppleV8PlanTestHost {
             throw AppleV8PlanHostFailure.invalidHashExchange
         }
         if value.isNull { return nil }
-        let maximumHexLength = 2 * maximumBytes
+        let maximumHexLength = 2 * maximumHashBytes
         guard value.isString, let length = value.objectForKeyedSubscript("length"),
               length.toDouble() < Double(maximumHexLength), let text = value.toString(),
               context.exception == nil, text.utf8.count < maximumHexLength else {
@@ -937,4 +948,116 @@ private struct AppleV11WorkoutRangeHostOracle: Decodable {
         try first.execute(String(repeating: "é", count: 6_145))
     }
     #expect(try first.execute(clean.request_utf8).plan == Data(clean.response_utf8.utf8))
+}
+
+private struct AppleV7WeeklyHostOracle: Decodable {
+    struct Frame: Decodable {
+        let base64: String
+        let bytes: Int
+        let sha256: String
+    }
+
+    let frames: [String: Frame]
+    let nativeBodies: [String]
+
+    func request() throws -> String {
+        let names = ["batch", "configuration", "semanticResult"]
+        try #require(Set(frames.keys) == Set(names))
+        let pairs = try names.map { name in
+            let frame = try #require(frames[name])
+            let data = try #require(Data(base64Encoded: frame.base64))
+            try #require(data.count == frame.bytes)
+            try #require(sha256Hex(data) == frame.sha256)
+            let utf8 = try #require(String(data: data, encoding: .utf8))
+            try #require(Data(utf8.utf8) == data)
+            return (name, utf8)
+        }
+        let encoded = try JSONSerialization.data(
+            withJSONObject: Dictionary(uniqueKeysWithValues: pairs), options: [.sortedKeys, .withoutEscapingSlashes]
+        )
+        return try #require(String(data: encoded, encoding: .utf8))
+    }
+}
+
+@Test func packagedAppleV7WeeklyStepsMatchesTheRetainedCalendarOverwritePair() throws {
+    let fixtureURL = try #require(Bundle.module.url(
+        forResource: "apple-v7-weekly-steps-plan-host-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+    ))
+    let scriptURL = try #require(Bundle.module.url(
+        forResource: "apple-v7-weekly-steps-plan-host", withExtension: "js", subdirectory: "Fixtures"
+    ))
+    let fixture = try Data(contentsOf: fixtureURL)
+    try #require(sha256Hex(fixture) == "11b7412f5796955f12be5264868018bd2585659c22ce2d4e379a9d02a2e5e80e")
+    let oracle = try JSONDecoder().decode(AppleV7WeeklyHostOracle.self, from: fixture)
+    let request = try oracle.request()
+    let requestBytes = Data(request.utf8)
+    try #require(requestBytes.count == 4_737)
+    try #require(sha256Hex(requestBytes) == "b65943bac98e10e30179d106891275cea6daed07e5c14def876b2e41c1ece581")
+    let scriptBytes = try Data(contentsOf: scriptURL)
+    try #require(scriptBytes.count == 62838)
+    try #require(sha256Hex(scriptBytes) == "63c58ecbc75e4d68b056f77517a1226f6548bdba4b0a3aad7ef00a1c4999360c")
+    let script = try #require(String(data: scriptBytes, encoding: .utf8))
+    let first = try AppleV8PlanTestHost(script: script, route: .historicalV7WeeklySteps)
+    let second = try AppleV8PlanTestHost(script: script, route: .historicalV7WeeklySteps)
+    let publishedBodies = try oracle.nativeBodies.map { try #require(Data(base64Encoded: $0)) }
+    let expectedOfferBytes = [2_275, 296, 1_529, 306]
+    let expectedOfferDigests = [
+        "71928f2730d48ff4e3e4101dd5958ef9abbbd89e9b09323bc6f2335144820960",
+        "017252ac6884e3425afabc28fce761e376ceb64a0642cf3d503c865f4cc472b8",
+        "2ef8688b33c179994febc80b01bbcf297a32bc3627e24de1a9faa43bf8d5e1e6",
+        "88b53ee67279c4dfa9653c01b5a632395db3c520a0beacaaa53ab0a15e96afcb",
+    ]
+
+    func check(_ result: AppleV8PlanTestHost.Result) throws {
+        #expect(result.plan.count == 5_934)
+        #expect(sha256Hex(result.plan) == "1bd32cc03fc57d0bd9e9ea4ec49b36dc7534004d76df8135b028b93e3ed9de6f")
+        #expect(result.hashedInputs.map(\.count) == expectedOfferBytes)
+        #expect(result.hashedInputs.map(sha256Hex) == expectedOfferDigests)
+        let decoded = try JSONSerialization.jsonObject(with: result.plan)
+        let header = try #require(decoded as? [String: Any])
+        #expect(header["schema"] as? String == "healthmd.artifact_plan")
+        #expect(header["artifact_plan_version"] as? Int == 1)
+        let plan = try JSONDecoder().decode(AppleV8PlanBody.self, from: result.plan)
+        #expect(plan.request_id == "e62ad7c5-6da6-4ab1-a558-c7fdf3c37052")
+        #expect(plan.session_id == "6d1ba5c6-ba19-4e5d-8b9a-aebb8f588c89")
+        #expect(plan.profile == "apple_health_data_v7")
+        try #require(plan.items.count == 2 && result.hashedInputs.count == 4)
+        #expect(plan.items.map(\.relative_path) == [
+            "Health/Rollups/Weekly/2026-W10.json", "Health/Rollups/Weekly/2026-W10.md",
+        ])
+        #expect(plan.items.map(\.write_mode) == ["overwrite", "overwrite"])
+        #expect(plan.items.map(\.media_type) == ["application/json", "text/markdown; charset=utf-8"])
+        #expect(plan.items.map(\.byte_count) == [2_275, 1_529])
+        #expect(plan.total_byte_count == 3_804)
+        let bodies = try plan.items.map { try #require(Data(base64Encoded: $0.content_base64)) }
+        #expect(bodies == publishedBodies)
+        #expect(bodies == [result.hashedInputs[0], result.hashedInputs[2]])
+        #expect(plan.items.map(\.sha256) == [expectedOfferDigests[0], expectedOfferDigests[2]])
+        #expect(plan.items.map(\.artifact_id) == [expectedOfferDigests[1], expectedOfferDigests[3]])
+    }
+
+    let firstResult = try first.execute(request)
+    try check(firstResult)
+    let isolated = try second.execute(request, custody: .interleavedExecution)
+    try check(isolated)
+    #expect(isolated.plan == firstResult.plan)
+    #expect(isolated.hashedInputs == firstResult.hashedInputs)
+
+    #expect(throws: AppleV8PlanHostFailure.requestTooLarge) {
+        try first.execute(String(repeating: "é", count: 3_073))
+    }
+    let injected = "{\"engine\":\"rust\"," + String(request.dropFirst())
+    let duplicate = "{\"batch\":\"\"," + String(request.dropFirst())
+    let malformedScalar = #"{"batch":"\ud800","configuration":"{}","semanticResult":"{}"}"#
+    let unsupportedFrame = #"{"batch":"{}","configuration":"{}","semanticResult":"{}"}"#
+    for invalid in ["{", injected, duplicate, malformedScalar, unsupportedFrame] {
+        #expect(throws: AppleV8PlanHostFailure.promiseRejected) { try first.execute(invalid) }
+    }
+    #expect(throws: AppleV8PlanHostFailure.corruptHashRejected(exchange: 4)) {
+        try first.execute(request, custody: .corruptDigest(exchange: 4))
+    }
+    let retried = try first.execute(request)
+    try check(retried)
+    #expect(retried.plan == firstResult.plan)
+    #expect(retried.hashedInputs == firstResult.hashedInputs)
 }
