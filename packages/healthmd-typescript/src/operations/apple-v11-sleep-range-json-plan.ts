@@ -41,6 +41,17 @@ const dailyMarkdownScope = {
   include_summary: false,
   custom_template: null,
 } as const;
+const dailyBasesScope = {
+  ...dailyScope,
+  include_date: true,
+  date_key: 'date',
+  include_type: true,
+  type_key: 'type',
+  type_value: 'health-data',
+  archive_diagnostics: null,
+  markdown_format_directory: '',
+  bases_suffix: '-bases',
+} as const;
 const formats = {
   json: { schema: 'healthmd.apple_v11_sleep_range_json_comparison', mediaType: 'application/json', suffix: '.json' },
   csv: { schema: 'healthmd.apple_v11_sleep_range_csv_comparison', mediaType: 'text/csv; charset=utf-8', suffix: '.csv' },
@@ -61,6 +72,7 @@ const combinedSchema = 'healthmd.apple_v11_sleep_range_combined_comparison';
 const dailyJsonSchema = 'healthmd.apple_v11_sleep_daily_json_comparison';
 const dailyCsvSchema = 'healthmd.apple_v11_sleep_daily_csv_comparison';
 const dailyMarkdownSchema = 'healthmd.apple_v11_sleep_daily_markdown_comparison';
+const dailyBasesSchema = 'healthmd.apple_v11_sleep_daily_bases_comparison';
 const maximumRequestBytes = 2_048;
 type Format = keyof typeof formats;
 type Sha256 = (chunks: readonly Uint8Array[]) => Promise<string>;
@@ -301,6 +313,36 @@ function renderDailyMarkdown(owner: string, sleepHours: number | null, displayVa
     lines.push('', `## 😴 ${sleepMetric.category}`,
       `${dailyMarkdownScope.bullet} **${sleepMetric.display_name}:** ${displayValue} ${dailyScope.metric_unit}`);
   }
+  return encodeUtf8(lines.join('\n') + '\n')!;
+}
+
+function renderDailyBases(owner: string, displayValue: string | null): Uint8Array {
+  const lines = [
+    '---',
+    'schema: healthmd.health_data',
+    'schema_version: 11',
+    'schema_profile: apple-v11',
+    'time_context:',
+    `  calendar_timezone: ${timeContext.calendar_timezone}`,
+    `  timestamp_timezone: ${timeContext.timestamp_timezone}`,
+    `  sleep_day_attribution: ${timeContext.sleep_day_attribution}`,
+    `  sleep_owner_day_rule: ${timeContext.sleep_owner_day_rule}`,
+    `  sleep_interval_clipping: ${timeContext.sleep_interval_clipping}`,
+    `${dailyBasesScope.date_key}: ${owner}`,
+    `${dailyBasesScope.type_key}: ${dailyBasesScope.type_value}`,
+    `raw_capture_status: ${dailyBasesScope.raw_capture_status}`,
+    'raw_record_count: 0',
+    'raw_query_failure_count: 0',
+    'raw_integrity_warning_count: 0',
+  ];
+  if (displayValue !== null) lines.push(`${sleepMetric.key}: ${displayValue}`);
+  // The fixed diagnostic units are present even for a successful empty day.
+  lines.push('units:',
+    '  raw_integrity_warning_count: warnings',
+    '  raw_query_failure_count: queries',
+    '  raw_record_count: records');
+  if (displayValue !== null) lines.push(`  ${sleepMetric.key}: ${dailyBasesScope.metric_unit}`);
+  lines.push('---');
   return encodeUtf8(lines.join('\n') + '\n')!;
 }
 
@@ -611,7 +653,7 @@ function readDailyDisplayValue(request: Awaited<ReturnType<typeof readDailyReque
   return value;
 }
 
-async function planDailyArtifact<Kind extends 'json' | 'csv' | 'md'>(
+async function planDailyArtifact<Kind extends Format>(
   request: Awaited<ReturnType<typeof readDailyRequest>>, sha256: Sha256, format: Kind, bytes: Uint8Array,
 ): Promise<{ readonly plan: Plan<Kind>; readonly artifactBytes: Uint8Array }> {
   const path = `${dailyScope.base_directory}/${request.owner}${formats[format].suffix}`;
@@ -642,6 +684,14 @@ export async function planAppleV11SleepDailyMarkdown(
   const request = await readDailyRequest(input, dailyMarkdownSchema, 1, dailyMarkdownScope);
   const bytes = renderDailyMarkdown(request.owner, request.sleepHours, readDailyDisplayValue(request));
   return planDailyArtifact(request, sha256, 'md', bytes);
+}
+
+/** Compare one owner day from the closed v11 native Bases frontmatter fallback. */
+export async function planAppleV11SleepDailyBases(
+  input: Uint8Array, sha256: Sha256,
+): Promise<{ readonly plan: Plan<'bases'>; readonly artifactBytes: Uint8Array }> {
+  const request = await readDailyRequest(input, dailyBasesSchema, 1, dailyBasesScope);
+  return planDailyArtifact(request, sha256, 'bases', renderDailyBases(request.owner, readDailyDisplayValue(request)));
 }
 
 /** Compare the native range's four ordered items as one result after all eight hash offers. */

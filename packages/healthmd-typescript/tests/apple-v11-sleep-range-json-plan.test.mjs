@@ -13,6 +13,7 @@ import {
   planAppleV11SleepDailyJson,
   planAppleV11SleepDailyCsv,
   planAppleV11SleepDailyMarkdown,
+  planAppleV11SleepDailyBases,
 } from '../dist/operations/apple-v11-sleep-range-json-plan.js';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -108,6 +109,18 @@ function dailyMarkdownRequestBytes(index, delta = {}) {
     include_metadata: cfg.include_metadata,
     group_by_category: cfg.group_by_category,
     ...cfg.markdown,
+    ...delta,
+  });
+}
+
+function dailyBasesRequestBytes(index, delta = {}) {
+  return dailyCsvRequestBytes(index, {
+    schema: 'healthmd.apple_v11_sleep_daily_bases_comparison',
+    format_directory: cfg.paths.format_folders.obsidian_bases,
+    ...cfg.frontmatter,
+    archive_diagnostics: donor.render_batches[0].days[0].archive_diagnostics,
+    markdown_format_directory: cfg.paths.format_folders.markdown,
+    bases_suffix: cfg.paths.bases_suffix,
     ...delta,
   });
 }
@@ -927,4 +940,97 @@ test('daily v11 Markdown refuses a corrupt native identity hash and recovers exa
     ? hash(chunks) : 'a'.repeat(64) + '\n'), failure('hash_unavailable'));
   assert.equal(offers, 2);
   assert.equal((await planAppleV11SleepDailyMarkdown(request, hash)).plan.total_byte_count, 361);
+});
+
+test('daily v11 Bases reproduces both original native frontmatter owners', async () => {
+  // Items 3 and 7 of the two actual recorded SwiftPM/Rust plans.
+  const measured = [
+    ['2026-11-01', 578, 'c100d0495a670ae4700020bc082cec983a72b91c4b152410a20389d690652630',
+      '5805e5f30e3cf6effb86b5fa1fbca888392f8abe11afa7f4def5a400b8afe087'],
+    ['2026-11-02', 528, 'd7696c2419fba108ce5c6250c9c5973e9aebe429994843f00214d3422ee6b18f',
+      '3aea27e71b564f197dddf4be289aec3e6bbf802e830e9d01e4524f9bf31e866e'],
+  ];
+  for (const [index, [date, count, bodyDigest, id]] of measured.entries()) {
+    const request = dailyBasesRequestBytes(index);
+    const offers = [];
+    const result = await planAppleV11SleepDailyBases(request, async chunks => {
+      offers.push(Buffer.concat(chunks));
+      request.fill(0);
+      for (const chunk of chunks) chunk.fill(0);
+      return sha(offers.at(-1));
+    });
+    const body = Buffer.from(result.artifactBytes);
+    assert.equal(body.length, count);
+    assert.equal(sha(body), bodyDigest);
+    assert.deepEqual(offers.map(bytes => bytes.length), [count, 283]);
+    assert.deepEqual(offers[0], body);
+    assert.equal(sha(offers[1]), id);
+    const lines = body.toString().split('\n');
+    const firstOwnerLine = lines.indexOf('date: ' + date);
+    assert.notEqual(firstOwnerLine, -1);
+    assert.deepEqual(lines.slice(firstOwnerLine), [
+      'date: ' + date,
+      'type: health-data',
+      'raw_capture_status: not_requested',
+      'raw_record_count: 0',
+      'raw_query_failure_count: 0',
+      'raw_integrity_warning_count: 0',
+      ...(index === 0 ? ['sleep_total_hours: 8.25'] : []),
+      'units:',
+      '  raw_integrity_warning_count: warnings',
+      '  raw_query_failure_count: queries',
+      '  raw_record_count: records',
+      ...(index === 0 ? ['  sleep_total_hours: hour'] : []),
+      '---',
+      '',
+    ]);
+    assert.deepEqual(result.plan, {
+      schema: 'healthmd.artifact_plan', artifact_plan_version: 2, request_id: cfg.request_id,
+      session_id: cfg.session_id, profile: 'apple_health_data_v11',
+      items: [{
+        artifact_id: id, relative_path: 'health/' + date + '-bases.md', media_type: 'text/markdown; charset=utf-8',
+        write_mode: 'overwrite', byte_count: count, sha256: bodyDigest,
+      }],
+      total_byte_count: count,
+    });
+  }
+});
+
+test('daily v11 Bases rejects alternate frontmatter, folder, suffix and diagnostic authority before hashing', async () => {
+  let offers = 0;
+  const unexpectedHash = async () => { offers++; return '0'.repeat(64); };
+  for (const request of [
+    dailyRequestBytes(0), dailyCsvRequestBytes(0), dailyMarkdownRequestBytes(0), basesRequestBytes(),
+    dailyBasesRequestBytes(0, { include_date: false }),
+    dailyBasesRequestBytes(1, { include_type: false }),
+    dailyBasesRequestBytes(1, { type_value: 'health' }),
+    dailyBasesRequestBytes(1, { date_key: 'day' }),
+    dailyBasesRequestBytes(1, { archive_diagnostics: {} }),
+    dailyBasesRequestBytes(0, { raw_capture_status: 'complete' }),
+    dailyBasesRequestBytes(0, { bases_frontmatter_fields: [] }),
+    dailyBasesRequestBytes(0, { bases_frontmatter_blocks: [] }),
+    dailyBasesRequestBytes(0, { custom_frontmatter: { title: 'injected' } }),
+    dailyBasesRequestBytes(1, { markdown_format_directory: 'Markdown' }),
+    dailyBasesRequestBytes(0, { format_directory: 'Bases' }),
+    dailyBasesRequestBytes(0, { bases_suffix: '../alternate' }),
+    dailyBasesRequestBytes(0, { display_value: '8.25\n---' }),
+    dailyBasesRequestBytes(1, { display_value: '' }),
+    dailyBasesRequestBytes(1, { write_mode: 'update' }),
+    Buffer.from(dailyBasesRequestBytes(1).toString().replace('{"schema"', '{"archive_diagnostics":null,"schema"')),
+  ]) {
+    await assert.rejects(planAppleV11SleepDailyBases(request, unexpectedHash), failure('invalid_request'));
+  }
+  await assert.rejects(planAppleV11SleepDailyBases(Buffer.alloc(2_049), unexpectedHash), failure('request_too_large'));
+  await assert.rejects(planAppleV11SleepDailyMarkdown(dailyBasesRequestBytes(0), unexpectedHash), failure('invalid_request'));
+  await assert.rejects(planAppleV11SleepRangeBases(dailyBasesRequestBytes(1), unexpectedHash), failure('invalid_request'));
+  assert.equal(offers, 0);
+});
+
+test('daily v11 Bases late native SHA refusal discards the result and a fresh request recovers', async () => {
+  let offers = 0;
+  const request = dailyBasesRequestBytes(1);
+  await assert.rejects(planAppleV11SleepDailyBases(request, async chunks => ++offers === 1
+    ? hash(chunks) : 'a'.repeat(64) + '\n'), failure('hash_unavailable'));
+  assert.equal(offers, 2);
+  assert.equal((await planAppleV11SleepDailyBases(request, hash)).plan.total_byte_count, 528);
 });
