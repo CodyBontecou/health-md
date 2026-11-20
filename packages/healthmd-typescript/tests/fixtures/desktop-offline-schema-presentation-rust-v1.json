@@ -1,0 +1,1160 @@
+{
+  "preimage": "86b3e74b8f20d9cef1e088f07cee7dd911f779b2",
+  "incumbent_binary_sha256": "633861c0230fc5eab3f1ea11ac202ca840f3a9cbc76066b649cfa396da4e25a6",
+  "oracle_observations_sha256": "bb59eee7e4a80e9588582cab17ef74242be110a03bfe750f553b85f6bf9c57cd",
+  "cases": [
+    {
+      "argv": [
+        "mcp",
+        "schema"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 124266,
+      "stdout_sha256": "a6026718767cd20b9e36f2de934e1a6697b5b89d9a004a149aa2d456bb8c7681"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 3161,
+      "stdout_sha256": "41ef770b324b1c27c9b4b42aeb4d9b0e41f93ec3133e775403a425486f109c94"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 3420,
+      "stdout_sha256": "de7b59eee46abd858aad0c59806321d63f380f009622fa8b42d0e454f8b44067"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_status"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 914,
+      "stdout_sha256": "6cb64f14517165be48533c0e16028504cf646ce947deb28e292c50e98d5968a7"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_status",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 194,
+      "stdout_sha256": "c4aedf8db50fb87295d03af87ffcaffa69d394988109b381c93ac2fbb6d3e3a9"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_status"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 242,
+      "stdout_sha256": "27f49d5cb446bc5ccdae7010e5f5f627868a7aaed550170118f6a39fe87a3a99"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_doctor"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1015,
+      "stdout_sha256": "43f69433bdb7166c9fbe175147ac8468183e524e82b4abdcc52e1f459ebbb052"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_doctor",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 292,
+      "stdout_sha256": "a231e64cd4c3d61bb77a3c650909c64249847b312292e8459d35caad520efcda"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_doctor"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 340,
+      "stdout_sha256": "0fc35a00fa06a9ac9b6c0a2441c7c329d9d949730e04e9ed46e63a7196aed2c4"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_capabilities"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 985,
+      "stdout_sha256": "3bf3c44b8214c9ddc57f2e30fd81ebc92a98435385a64efd7f37d26e13c0ffc4"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_capabilities",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 275,
+      "stdout_sha256": "2dc913fa102c8e09fc42b11e4570368e3f2967dfb7a299aa619d9a5357fa6b57"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_capabilities"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 323,
+      "stdout_sha256": "b3bd63fd9fc47058360e5636e3402417c1dbe8c14a67135e7aa568b0f82b224d"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_metrics"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 919,
+      "stdout_sha256": "c55ea06d637296911dfe854a1273eef61e7e708633919a5838786cbcfe8fdee8"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_metrics",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 204,
+      "stdout_sha256": "bc5bf7527b9591fe35d803b605a1d4619d328585d9f4f14252120ec1700cbad7"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_metrics"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 252,
+      "stdout_sha256": "efef9bdde940bcab856a659701b8ce5b83c5ecd294295641dfe3b312c92c4fcb"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_metric_chart"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 8963,
+      "stdout_sha256": "06f3f7cb6763da878d5ec6f617c0d1b89a046bcecb412ad4eb6adf7da34d78f9"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_metric_chart",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1371,
+      "stdout_sha256": "84edb59e66e63ff6b2f393166ba610a2e7388f75748578656dabb4f0c6a84fc7"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_metric_chart"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1441,
+      "stdout_sha256": "cf3eb548a52a72f0037a0d59d7d2cab986e820921fb7fd53540c2b13e9aa7aba"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_sleep_sessions"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 9624,
+      "stdout_sha256": "3f0bef9fa1432fa9f471f65268004170ddad7a83a93e396d204192a7cb16d2f0"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_sleep_sessions",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1570,
+      "stdout_sha256": "37bc0a34b807413be53b97ae27fd0e43489b0857f0dc1bebf10c602f2616c52e"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_sleep_sessions"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1640,
+      "stdout_sha256": "ae00fc2121b90626832742429046111c7c716457ffc05c16622d4bd39fe664f9"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_training_alignment"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 9644,
+      "stdout_sha256": "b1d681eef5e68ebc2094c93996a74bea7712dd51710b02f9fd03460e5ae990d6"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_training_alignment",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1519,
+      "stdout_sha256": "68e492a0a235dd4e5b903b4407943b83d3ef136bc660e246f868e1694b76da73"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_training_alignment"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1589,
+      "stdout_sha256": "e91f91ab0df0d6fe69b82b04fa16de8cc78977e8e88fd20d36546b0b57c2ac4b"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_workouts"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 8708,
+      "stdout_sha256": "d8454a5e5e265d99786d68db9007a9134b2fcf513e722db057638c70c1dd4e59"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_workouts",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1262,
+      "stdout_sha256": "bef672d7dc6caae4c8d99e316b495e71536f89edae3b0dba44f109a38a1d9ff6"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_workouts"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1332,
+      "stdout_sha256": "556db5418e19dd6d7d648fd8b8af383dfecd32d885993d531febd136782289b8"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_coverage"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 8864,
+      "stdout_sha256": "4384e841a167dc4a0aeaa7b00837d5610d7f5650fa19c5b5090457f3077abb7c"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_coverage",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1257,
+      "stdout_sha256": "bf5b1aa1108e17a7a99ee2b9a0fd4ec176f05136509fb6090a5e8550786a5bde"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_coverage"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1327,
+      "stdout_sha256": "183100de23bb6c522ca4593eda4daf9ae4861783817ea56f5ca2b9ef6b886341"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_compare_periods"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 11722,
+      "stdout_sha256": "0017732158e2ea2e06fc79eaeda32c5c733cd57053484b3b452205315968415d"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_compare_periods",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1630,
+      "stdout_sha256": "21c3c7ace3924376e6b8803f82369a312c5035cfe24956ec8b41355d7eb4d5d0"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_compare_periods"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1700,
+      "stdout_sha256": "f0fee70e014008e7f0a8ce0e181c21f9e60b1225fed6086b7ddb6c6ef9fb7b63"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_training_evidence"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 9005,
+      "stdout_sha256": "a22056b0537c7f4f8515252d666053a7812ec7526275b5b2ed0cc151fe9761d6"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_training_evidence",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1303,
+      "stdout_sha256": "35262d26f05a60bc41de75be37dbef6adc9274d6edad797a18a26d483a2a4e38"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_training_evidence"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1373,
+      "stdout_sha256": "e857c89b8ea1ddadd149bd446e150ca05a7cf2122c118ef01b48515c424ced2c"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_query"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 20915,
+      "stdout_sha256": "f608b40742e0a440b24ff4d0fa2ee468e0beb87464a32d4d3597648bd0353c78"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_query",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 439,
+      "stdout_sha256": "b49e88610cc7bb468786f4f45bd67e3e5ec169b05ede91538d6fd5e5f2425ad8"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_query"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 500,
+      "stdout_sha256": "e1f7c993d1a2c8e2ed497a69fcb878eeec502e5b3cb32e5440a7e4511720b4fa"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_evidence_packet"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 20905,
+      "stdout_sha256": "df9a89e0ab148765bffbb94b0f82daea9ccac3f662aa4444e4c2189d1887f5da"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_evidence_packet",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 443,
+      "stdout_sha256": "ca5c00e20d279ed3a5eb933c46f6e84fe57f227f937c4d78fa73b6d460832c24"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_evidence_packet"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 504,
+      "stdout_sha256": "f51efe8908458fa708f19baf51cf9fdba542b987c58788cdda36072811ca8658"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_pairing_start"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1593,
+      "stdout_sha256": "bbc88f913fbd065394049b3c67f3cf1ebf3a3c87ee001a3c4a566e71aa066574"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_pairing_start",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 679,
+      "stdout_sha256": "23c05081e46be4ffbdaecc862b8ee00bb69feabfdf4030b4ccab1c0fd7e6be81"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_pairing_start"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 740,
+      "stdout_sha256": "745d38d69d5b513fc6e279f55ad3a7db7fea40762e7b67e4adcb21e03fd8f8fe"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_pairing_status"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1071,
+      "stdout_sha256": "5bc00e30ba80aa9f750e79ba1ba0f0ebd1706759791080d5d93b3fb269760c88"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_pairing_status",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 265,
+      "stdout_sha256": "6d82b650412437011535e1414a1e2fb40f4cb192e272481bdc4df882b367043d"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_pairing_status"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 326,
+      "stdout_sha256": "1026c31d510e3b28c88d464313813cd387400aa8aef2be6d023fc51ad9742f22"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_export_files"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 2784,
+      "stdout_sha256": "0b36b81395b859f911645a0b6e5089ea00966691ffca5006a55582e7a417fc53"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_export_files",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 667,
+      "stdout_sha256": "874fad9eca369d6b4643146b64a26991ad7fe11a95d0d81c94b5575227f40d08"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_export_files"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 728,
+      "stdout_sha256": "cfdab37630a8fc75622c20599613a73dcb2924a39716b6e9d88e4e50cc060bfc"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_export_raw"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 3336,
+      "stdout_sha256": "8c7ef8201d50be7b0d4c91a2705d36ba6ca2aa1b94a0106e5c327019e1a5b7e2"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_export_raw",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1212,
+      "stdout_sha256": "0735396a8749b9060ec3e4e0ec60c6e70b847bc0d6df3a5524f3ad7400f141e7"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_export_raw"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1273,
+      "stdout_sha256": "a464e0a12b052903a9716a30c78e9e33f30ef0e4bfbd11eb1efd3b2adfd25600"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_raw_artifact_read"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1364,
+      "stdout_sha256": "09f6e291f249dadb2801b65ff8bf0fb176a5a7e849f09d967d22fc259ca0739e"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_raw_artifact_read",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 397,
+      "stdout_sha256": "84b474bc9525504bc19469f65dfac8c97419581cb380ee00a7a66035b4f4908f"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_raw_artifact_read"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 458,
+      "stdout_sha256": "086097e95be8f0ef5f59836271095a49ab2e1af89884df2e425bcc9a89d5e813"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_export_job_status"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1020,
+      "stdout_sha256": "717eed207c720c8441bd469241ece577bff470a5e5a3c5c33ecb67919a822460"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_export_job_status",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 268,
+      "stdout_sha256": "d951fdb42e8518787f0007c2cc9979c0007c74e661f808741ca9d270e556ead2"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_export_job_status"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 329,
+      "stdout_sha256": "6636081ddd704ecf8639bf115238cfb7a7231ab4bbc4a6a1d3afd857ed10c436"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_export_job_resume"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1232,
+      "stdout_sha256": "607b14b5d0733c8ae3abc719823a16a83db03d4f7e0de12e38406bbb1eb4404d"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_export_job_resume",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 312,
+      "stdout_sha256": "156fd754353d1835df35958d957f082c2d4e39e40edf99610d508d5fb02bdf6f"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_export_job_resume"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 373,
+      "stdout_sha256": "928546c9479c6ca1bedcd7a715e8f3c260c0f01d13e94abd64c05ef74c184fc6"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_export_job_cancel"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1125,
+      "stdout_sha256": "5d6cb29552cc665c14d5ff33f53a186ca5f1ce6609fad08170cd0cbcd680df57"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_export_job_cancel",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 297,
+      "stdout_sha256": "06b5c14d5ef569bad937f6d0c1d46e0b19e7a41be3d16e12970792c728fe0d78"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_export_job_cancel"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 358,
+      "stdout_sha256": "84726fcd749c4eb6b0ee882c9acfeb1f8f079dbff7b5f018815fe512a1633067"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "private-unknown-tool"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 1,
+      "stdout_bytes": 519,
+      "stdout_sha256": "fe8e2ea5a8c1333ac037405a86e36b37ea3e671fe96e66e9042a7e52f4468c28"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "private-unknown-tool",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 1,
+      "stdout_bytes": 377,
+      "stdout_sha256": "c1fb45f5201a4a77b13bb9da67cae7d3141b5365bc6ccdee8fbc7e64c166b2bb"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "private-unknown-tool"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 1,
+      "stdout_bytes": 469,
+      "stdout_sha256": "da3243fa6820c360df85f10d6953e336a6c65a953b379201c022aebd817b5959"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 14359,
+      "stdout_sha256": "d52375c72c10b466c7e86faf6cff4630354a3821371108f913fce7cb0c0dc8a0"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 900,
+      "stdout_sha256": "569018b84f3d7ff0cff50af7af5938f4344bf3423c492d99b7b4c142961ac24f"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1015,
+      "stdout_sha256": "39e4ff9f828593b8f870d7e8e3bc3221b7ee1afbb3a1adf9b4ab1f1182981a47"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "healthmd_data_catalog"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1762,
+      "stdout_sha256": "a688a2f1b264384779d20a4b05f2c2dff3e2f0dab82ea75086be02e632bf91d7"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "healthmd_data_catalog",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 341,
+      "stdout_sha256": "ac744589acbf94af67892dc1763fa2010d03ff3c2db41b28b7588aeafae3afea"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "healthmd_data_catalog"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 402,
+      "stdout_sha256": "bcf3120e2fa07714a72e4c400de97698e1335631b646772ffca9ecc88a03cc03"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "healthmd_data_records"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 7384,
+      "stdout_sha256": "b3c312a446d5915bf80b946e50011dd404afd5880eb1285ba08b191736623c86"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "healthmd_data_records",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 609,
+      "stdout_sha256": "a4746bae34fe3237b5ca6f1d21c27139889d44fef0487e6631f2375cf0dfebec"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "healthmd_data_records"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 670,
+      "stdout_sha256": "16831f745eafa3e86ad6b03a376cc496e8ed1b7294aaf913be478107c45aac5a"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "healthmd_data_record_read"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1904,
+      "stdout_sha256": "004b4ef5e2c7d52ddb5034fe03b513a9fa54cfbdc5732972b05e403c99a757cb"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "healthmd_data_record_read",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 389,
+      "stdout_sha256": "319b2bf256007181b52b63ad84a58a03fbc05d1016608c8e07041440a2f3f6e4"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "healthmd_data_record_read"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 450,
+      "stdout_sha256": "7d43239fe54ea513f7bdd80f9f13ce25f10998723de860b1acdc3c1218059cfa"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "healthmd_data_artifacts"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1777,
+      "stdout_sha256": "4cdf7c07ee47bfc82876698b6517efc4e3cbcab57ac11c9d344fb99cf223edc3"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "healthmd_data_artifacts",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 355,
+      "stdout_sha256": "276856197a2edd3ffe4c3635f714c2a2a5f759164c89ad9870dfd961f751c770"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "healthmd_data_artifacts"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 416,
+      "stdout_sha256": "52dcb28b1949739dbedb8f9d2ba4017a6671cb1c056164606d511350b9cacf61"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "healthmd_data_artifact_read"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 1916,
+      "stdout_sha256": "3fad715755ed51ed7ca7f76752638251e4034b2c53ed44664e3d276cbf79079d"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "healthmd_data_artifact_read",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 402,
+      "stdout_sha256": "fa3598c37cd5be3e9e6a9c673dc26295dba49aa986da9f0555a0281b98b72365"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "healthmd_data_artifact_read"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 463,
+      "stdout_sha256": "75b8db377b740d474511ddbf0dda718a2d52c37bb33c4f193634ad5be4897077"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "private-unknown-tool"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 1,
+      "stdout_bytes": 519,
+      "stdout_sha256": "fe8e2ea5a8c1333ac037405a86e36b37ea3e671fe96e66e9042a7e52f4468c28"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "private-unknown-tool",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 1,
+      "stdout_bytes": 377,
+      "stdout_sha256": "c1fb45f5201a4a77b13bb9da67cae7d3141b5365bc6ccdee8fbc7e64c166b2bb"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "private-unknown-tool"
+      ],
+      "terminal": true,
+      "env": {},
+      "exit": 1,
+      "stdout_bytes": 469,
+      "stdout_sha256": "da3243fa6820c360df85f10d6953e336a6c65a953b379201c022aebd817b5959"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "healthmd_sleep_sessions"
+      ],
+      "terminal": true,
+      "env": {
+        "COLUMNS": "48",
+        "NO_COLOR": "1"
+      },
+      "exit": 0,
+      "stdout_bytes": 1622,
+      "stdout_sha256": "2225fed2f6b38802301503e6b2ca57342485e8e3fa7c22a295c5ccdd321ece5f"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--json",
+        "--human"
+      ],
+      "terminal": false,
+      "env": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "a588277c5478afbe7fc7e0061d9065de4ed200de6197e5b6d4d9828ed4f3abe7"
+    }
+  ]
+}

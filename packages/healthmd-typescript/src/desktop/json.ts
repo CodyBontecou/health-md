@@ -1,11 +1,12 @@
 export interface DesktopOutput {
   readonly stdout: { write(value: string): unknown };
   readonly stderr: { write(value: string): unknown };
+  readonly presentation?: { readonly columns?: string; readonly color: boolean };
 }
 
 /** Fixed CLI documents have ASCII keys; retain serde_json::Value key/array ordering. */
-export function writeDesktopJson(value: unknown, output: DesktopOutput): void {
-  output.stdout.write(JSON.stringify(value, (_key, current: unknown) => {
+export function serializeDesktopJson(value: unknown, indent?: number): string {
+  return JSON.stringify(value, (_key, current: unknown) => {
     if (current !== null && typeof current === "object" && !Array.isArray(current)) {
       const sorted: Record<string, unknown> = {};
       for (const key of Object.keys(current).sort()) {
@@ -14,5 +15,9 @@ export function writeDesktopJson(value: unknown, output: DesktopOutput): void {
       return sorted;
     }
     return current;
-  }, 2) + "\n");
+  }, indent);
+}
+
+export function writeDesktopJson(value: unknown, output: DesktopOutput): void {
+  output.stdout.write(serializeDesktopJson(value, 2) + "\n");
 }
