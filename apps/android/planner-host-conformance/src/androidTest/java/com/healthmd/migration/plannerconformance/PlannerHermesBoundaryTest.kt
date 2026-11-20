@@ -1457,6 +1457,174 @@ class PlannerHermesBoundaryTest {
         assertEquals(32, totalArtifacts)
     }
 
+    @Test fun explicitFreshSparseV5FramedCandidateMatchesPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        assertEquals(android.content.pm.PackageManager.PERMISSION_DENIED,
+            context.checkSelfPermission(android.Manifest.permission.INTERNET))
+        assertTrue(com.healthmd.BuildConfig.DEBUG)
+        assertEquals("shadow", com.healthmd.BuildConfig.EXPORT_ENGINE_ANDROID_ANALYTICAL_V5)
+        val corpus = readPinnedCorpus(context, "android-v5-sparse-steps-json-framed-owner-v1.json", 5052, "bfdd84028ea1c54ee54efbe6acb7ec832b948969995fd27f3aa83e4eb4bd5137")
+        assertEquals("healthmd.synthetic_android_v5_sparse_steps_framed_owner", corpus.text("schema"))
+        assertEquals("1", corpus.text("schema_version"))
+        val provenance = corpus.getValue("source_provenance").jsonObject
+        assertEquals("e2357ee3e606b70ca8913498bf1e607b4f1a661b", provenance.text("actual_source_base"))
+        assertEquals("175c8afb59b02d32e4d28355ac723f5e343fa74cf9c1c88982e20d407bd7e99c", provenance.text("owning_source_sha256"))
+        assertEquals("191c52dd2cb3d3b5c79b7b741d423f637e981cd2", provenance.text("integrated_checkpoint"))
+        assertEquals("86eeda24e17e5625535bed028f4a430d61f1647fbbfe500d82514905317f7281", provenance.text("integration_receipt_sha256"))
+        assertEquals("19cdcd0d09d2e977be8a1e01b27142ccae9d1dd89eafe018bb412001289d677f", provenance.text("independent_observation_sha256"))
+
+        val canonical = corpus.text("canonical_plan_oracle_utf8")
+        val oracle = Json.parseToJsonElement(canonical).jsonObject
+        assertEquals(1808, canonical.encodeToByteArray().size)
+        assertEquals("af7a8ef6331fb059b91f4a5f33726c64dd1fd69c35a51e0e8b96e0a6643ac5bc", sha256(canonical.encodeToByteArray()))
+        assertEquals("healthmd.migration_android_v5_sparse_steps_json_plan", oracle.text("schema"))
+        val planText = oracle.text("expected_plan_utf8")
+        assertEquals(oracle.text("expected_plan_sha256"), sha256(planText.encodeToByteArray()))
+        val expected = Json.parseToJsonElement(planText).jsonObject
+        val ids = DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
+        val profile = AndroidExportProfile.android_analytical_v5
+        val date = LocalDate.of(2026, 3, 15)
+        val data = Json.decodeFromString(HealthData.serializer(), corpus.text("post_filter_capture_utf8"))
+        val saved = Json.decodeFromString(ExportSettings.serializer(), corpus.text("saved_native_settings_utf8"))
+        assertEquals(date, data.date)
+        assertEquals(1234, data.activity.steps)
+        assertEquals(listOf(ExportFormat.JSON), saved.selectedExportFormats.toList())
+        assertNull(saved.executionSleepCaptureContext)
+        assertNull(saved.executionEnginePin)
+        assertFalse(saved.executionSleepCaptureAuthorityIsFrozen)
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val operationSettings = saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+
+        val exactFrames = corpus.text("framed_accepted_utf8")
+        assertEquals("c451ff8693cf7f9cf40b311a738683885733266bdee97a288afdac8283e580f3", sha256(exactFrames.encodeToByteArray()))
+        val frames = Json.parseToJsonElement(exactFrames).jsonArray.map { it.jsonObject }
+        assertEquals(2, frames.size)
+        assertEquals("""{"version":1,"op":"planSparseV5"}""", frames.first().text("control_utf8"))
+        assertArrayEquals(oracle.text("typed_request_utf8").encodeToByteArray(),
+            Base64.getDecoder().decode(frames.first().text("chunk_base64")))
+        assertEquals("""{"version":1,"op":"disposeSession"}""", frames.last().text("control_utf8"))
+        assertEquals("", frames.last().text("chunk_base64"))
+        assertEquals("""{"ok":true,"result":null}""", frames.last().text("response_utf8"))
+
+        fun assertSparsePlan(actual: ExportArtifactPlan) {
+            assertEquals(expected.text("schema"), actual.schema)
+            assertEquals(expected.text("artifact_plan_version").toUInt(), actual.artifactPlanVersion)
+            assertEquals(profile.name, expected.text("profile"))
+            assertEquals(profile, actual.profile)
+            assertEquals(ids.requestId, actual.requestId)
+            assertEquals(ids.sessionId, actual.sessionId)
+            assertEquals(197uL, actual.totalByteCount)
+            assertEquals(expected.text("total_byte_count").toULong(), actual.totalByteCount)
+            assertArtifact(expected.getValue("items").jsonArray.single().jsonObject, actual.items.single())
+        }
+        val core = HealthMdCoreService()
+        val native = ProductionDailyAggregateNativePlanBuilder(
+            MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter())
+        val rust = HealthMdRustDailyAggregatePlanner(coreService = core,
+            zoneIdProvider = { error("Frozen request supplies its native clock") })
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        var offered = 0
+        var candidateStarts = 0
+        var registryReads = 0
+        var hosts = 0
+        var closes = 0
+        var cancels = 0
+        var accepted = 0
+        var matchedCandidate: ExportArtifactPlan? = null
+        var packagedHost: TypeScriptDailyShadowHostClient? = null
+        val candidate = NativeTypeScriptSparseV5FramedPlanner(TypeScriptDailyShadowHostFactory {
+            hosts++
+            val host = factory.create().also { packagedHost = it }
+            object : TypeScriptDailyShadowHostClient {
+                override fun execute(controlJSON: String, chunkBase64: String): String {
+                    val frame = frames[accepted]
+                    assertEquals(frame.text("control_utf8"), controlJSON)
+                    assertEquals(frame.text("chunk_base64"), chunkBase64)
+                    val response = host.execute(controlJSON, chunkBase64)
+                    assertEquals(frame.text("response_utf8"), response)
+                    accepted++
+                    return response
+                }
+                override fun cancel() {
+                    cancels++
+                    host.cancel()
+                }
+                override fun close() {
+                    closes++
+                    host.close()
+                }
+            }
+        })
+
+        suspend fun verifySelected(marked: Boolean) {
+            var nativePlan: ExportArtifactPlan? = null
+            var rustPlan: ExportArtifactPlan? = null
+            var nativeRequest: FrozenDailyAggregateExportRequest? = null
+            val diagnostics = mutableListOf<ShadowExportDiagnostic>()
+            // Only the isolated test offers explicit comparison. The production app has no v5 candidate binding.
+            val observer = DailyAggregateTypeScriptShadowObserver { request, incumbent ->
+                offered++
+                assertSame(nativeRequest, request)
+                assertSame(nativePlan, incumbent)
+                assertSparsePlan(incumbent)
+                assertSparsePlan(checkNotNull(rustPlan))
+                assertEquals(profile, request.profile)
+                assertEquals(ExportEngineMode.shadow, request.mode)
+                assertEquals(clock, request.captureContext)
+                assertNull(request.suppliedPin)
+                assertTrue((diagnostics.single() as ShadowComparisonDiagnostic).comparison.matches)
+                if (marked) {
+                    candidateStarts++
+                    val readiness = core.checkReadiness()
+                    assertTrue(readiness.isReady)
+                    assertEquals(2u, readiness.buildInfo.renderProfileRevision)
+                    registryReads++
+                    val registry = core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
+                    val plan = candidate.plan(request, saved, registry)
+                    assertSparsePlan(plan)
+                    assertTrue(ExportArtifactPlanComparator().compare(incumbent, plan).matches)
+                    matchedCandidate = plan
+                }
+            }
+            val planner = AndroidDailyAggregateExportPlanner(
+                nativePlanner = DailyAggregateNativePlanBuilder { request ->
+                    nativeRequest = request
+                    native.plan(request).also { nativePlan = it }
+                },
+                rustPlanner = DailyAggregateRustPlanner { request ->
+                    assertSame(nativeRequest, request)
+                    rust.plan(request).also { rustPlan = it.plan }
+                },
+                diagnosticSink = ShadowExportDiagnosticSink(diagnostics::add),
+                idSource = DailyAggregateExportIdSource { ids },
+                typeScriptShadowObserver = observer,
+            )
+            val chosen = planner.plan(data, operationSettings)
+            check(chosen is LocalDailyAggregatePlanningResult.Planned)
+            assertEquals(ExportEngineMode.shadow, chosen.mode)
+            assertEquals(listOf(ExportFormat.JSON), chosen.formats)
+            assertEquals(1, diagnostics.size)
+            assertSame(nativePlan, chosen.plan)
+            assertSparsePlan(chosen.plan)
+        }
+        verifySelected(marked = false)
+        assertEquals(listOf(1, 0, 0, 0, 0, 0, 0),
+            listOf(offered, candidateStarts, registryReads, hosts, accepted, closes, cancels))
+        assertNull(packagedHost)
+        assertNull(matchedCandidate)
+
+        verifySelected(marked = true)
+        assertEquals(listOf(2, 1, 1, 1, 2, 1, 0),
+            listOf(offered, candidateStarts, registryReads, hosts, accepted, closes, cancels))
+        assertSparsePlan(checkNotNull(matchedCandidate))
+        try {
+            checkNotNull(packagedHost).execute(frames.first().text("control_utf8"), frames.first().text("chunk_base64"))
+            fail("Closed sparse v5 Hermes host accepted another operation")
+        } catch (error: HealthMdDailyShadowHost.HostException) {
+            assertEquals("host_disposed", error.code)
+        }
+    }
+
     private suspend fun verifyScheduledCapture(
         context: Context,
         captured: HealthData,

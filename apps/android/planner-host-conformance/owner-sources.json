@@ -127,6 +127,11 @@
       "sha256": "a55a52b515691c5aad3a0b442f427dffa79ebcf2c0401890e77b48d467899a88"
     },
     {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeTypeScriptSparseV5FramedPlanner.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "f86a8e90cb355f0ba40409ece1d125422b8399cf469abef7776a2f77ed1eda63"
+    },
+    {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeWeightEntryShadow.kt",
       "package": "com.healthmd.domain.exportengine",
       "sha256": "2e5212c7f94efcccf477736022f11cc8fb01573dc384c5f76857fdba19ee6633"

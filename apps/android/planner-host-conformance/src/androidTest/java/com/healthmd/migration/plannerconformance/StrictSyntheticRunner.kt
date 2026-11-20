@@ -32,6 +32,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             FOREGROUND_GATEWAY_RENDERER_SELECTOR, FOREGROUND_RICH_SUMMARY_SELECTOR, FOREGROUND_RICH_METADATA_OFF_SELECTOR,
             FOREGROUND_RICH_FORMAT_FAMILY_SELECTOR,
             FOREGROUND_RICH_METADATA_OFF_FORMAT_FAMILY_SELECTOR,
+            EXPLICIT_SPARSE_V5_FRAMED_SELECTOR,
             GROUPED_DETAIL_OWNER_SELECTOR, FOREGROUND_BOUNDED_GROUPED_GRANULAR_SELECTOR, RICH_ALIASES_OWNER_SELECTOR,
             FORMAT_SUBSETS_OWNER_SELECTOR, FOREGROUND_APPEND_OWNER_SELECTOR, STEP_FORMAT_FAMILY_OWNER_SELECTOR,
             METADATA_PAIR_OWNER_SELECTOR, JOURNAL_PAIR_OWNER_SELECTOR, UPDATE_PAYLOAD_OWNER_SELECTOR,
@@ -79,6 +80,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val FOREGROUND_RICH_SUMMARY_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshRichSummaryMatchesAllThreeNativePlansThroughPackagedHermes"
         const val FOREGROUND_RICH_FORMAT_FAMILY_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshRichSummaryFormatMasksMatchThroughPackagedHermes"
         const val FOREGROUND_RICH_METADATA_OFF_FORMAT_FAMILY_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshRichSummaryWithoutMetadataFormatMasksMatchThroughPackagedHermes"
+        const val EXPLICIT_SPARSE_V5_FRAMED_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#explicitFreshSparseV5FramedCandidateMatchesPackagedHermes"
         const val FOREGROUND_RICH_METADATA_OFF_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshRichSummaryWithoutMetadataMatchesThroughPackagedHermes"
         const val JOURNAL_FILENAME_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesSavedJournalFilenameThroughPackagedHermes"
         const val GROUPED_DETAIL_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshGroupedDetailThroughPackagedHermes"
