@@ -1,207 +1,24 @@
-import { encodeUtf8 } from "../encoding/utf8.js";
-import { listDirectDevices, listUnorderedDirectDevices, DirectDevicesFailure } from "../operations/direct-devices.js";
-import type { NativePairedSourcesFailure, NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../operations/direct-devices.types.js";
-import { writeDesktopJson, type DesktopOutput } from "./json.js";
-import { queryDiscovery } from "./query-discovery.js";
-import { offlineHelpText } from "./offline-help.js";
-import { offlineQueryParseFailure } from "./query-parse-error.js";
-import { runOfflineSchemaCli } from "./schema-host.js";
-import {
-  executePrivatePeriodComparisonQuery, type NativeValidatedPeriodComparisonQueryCapability,
-} from "./private-ios-v3-period-comparison.js";
+import { runDesktopCliCore, type DesktopCapabilities, type DesktopQueryExecutors } from "./internal/desktop-cli-router.js";
+import type { DesktopOutput } from "./json.js";
 
-import type { NativeValidatedSleepSessionsQueryCapability } from "./private-ios-v3-sleep-sessions.js";
-import type { NativeValidatedWorkoutsQueryCapability } from "./private-ios-v3-workouts.js";
+export type { DesktopCapabilities } from "./internal/desktop-cli-router.js";
 
-/** Capabilities are supplied by a qualified native host, never argv/env or a fixture loader. */
-export interface DesktopCapabilities {
-  readonly pairedSources?: NativePairedSourcesPort;
-  readonly unorderedPairedSources?: NativeUnorderedPairedSourcesPort;
-  readonly periodComparison?: NativeValidatedPeriodComparisonQueryCapability;
-  readonly sleepSessions?: NativeValidatedSleepSessionsQueryCapability;
-  readonly workouts?: NativeValidatedWorkoutsQueryCapability;
-}
-
-// The qualified native owner binds this complete argument vector, including transport selectors.
-const comparisonArgv = [
-  "--json", "--port", "0", "--device", "00000000-0000-4000-8000-00000000A002",
-  "query", "healthmd_compare_periods", "--arguments",
-  JSON.stringify({
-    aggregations: [{ kind: "sum", metric_id: "steps" }],
-    dates: { range: { end_date: "2026-05-02", start_date: "2026-05-01" }, type: "exact" },
-    first: { end_date: "2026-05-01", start_date: "2026-05-01" },
-    metrics: { metric_ids: ["steps"], type: "explicit" },
-    page: { max_bytes: 65536, max_items: 1 },
-    second: { end_date: "2026-05-02", start_date: "2026-05-02" },
-  }),
-  "--timeout", "5", "--wake-timeout", "0", "--no-wake",
-] as const;
-
-async function runBoundPeriodComparison(
-  capabilities: DesktopCapabilities, output: DesktopOutput, argumentsUtf8: Uint8Array,
-): Promise<0 | 1 | undefined> {
-  let result: Awaited<ReturnType<typeof executePrivatePeriodComparisonQuery>>;
-  try {
-    const binding = Object.getOwnPropertyDescriptor(capabilities, "periodComparison");
-    if (binding === undefined) return undefined;
-    if (!Object.hasOwn(binding, "value")) throw new Error();
-    if (binding.value === undefined) return undefined;
-    result = await executePrivatePeriodComparisonQuery(argumentsUtf8, binding.value);
-  } catch {
-    output.stderr.write("healthmd: private native period comparison query unavailable\n");
-    return 1;
-  }
-  output.stdout.write(result.stdout);
-  return result.exitCode;
-}
-
-// Exact ordinary native argv captured twice; no general parser or new transport authority.
-const sleepSessionsArgv = [
-  "--json", "--port", "0", "--device", "00000000-0000-4000-8000-00000000A002",
-  "query", "healthmd_sleep_sessions", "--arguments",
-  JSON.stringify({
-    dates: { range: { end_date: "2026-07-02", start_date: "2026-07-01" }, type: "exact" },
-    include_naps: false,
-    metrics: { metric_ids: ["heart_rate"], type: "explicit" },
-    page: { max_bytes: 65536, max_items: 1 },
-    sources: { type: "all_available" },
-    window: { duration_seconds: 14400, start_offset_seconds: 0 },
-  }),
-  "--timeout", "5", "--wake-timeout", "0", "--no-wake",
-] as const;
-
-const workoutsArgv = [
-  "--json", "--port", "0", "--device", "00000000-0000-4000-8000-00000000A002",
-  "query", "healthmd_workouts", "--arguments",
-  JSON.stringify({
-    dates: { range: { end_date: "2026-07-02", start_date: "2026-07-02" }, type: "exact" },
-    page: { max_bytes: 65536, max_items: 1 },
-  }),
-  "--timeout", "5", "--wake-timeout", "0", "--no-wake",
-] as const;
-
-type BoundQueryResult = Readonly<{ stdout: string; stderr: ''; exitCode: 0 }>;
-
-async function runBoundNativeQuery<Key extends "sleepSessions" | "workouts">(
-  capabilities: DesktopCapabilities, output: DesktopOutput, argumentsUtf8: Uint8Array,
-  key: Key,
-  execute: (argumentsUtf8: Uint8Array, capability: NonNullable<DesktopCapabilities[Key]>) => Promise<BoundQueryResult>,
-  unavailable: string,
-): Promise<0 | 1 | undefined> {
-  let result: BoundQueryResult;
-  try {
-    const binding = Object.getOwnPropertyDescriptor(capabilities, key);
-    if (binding === undefined) return undefined;
-    if (!Object.hasOwn(binding, "value")) throw new Error();
-    if (binding.value === undefined) return undefined;
-    // Callback loading occurs only after explicit own-data host capability admission.
-    result = await execute(argumentsUtf8, binding.value);
-  } catch {
-    output.stderr.write(unavailable);
-    return 1;
-  }
-  output.stdout.write(result.stdout);
-  return result.exitCode;
-}
+// Ordinary preview keeps private query modules lazy. Only the admitted exact
+// capability branch invokes these source-owned callbacks; no authority is added.
+const executors: DesktopQueryExecutors = Object.freeze<DesktopQueryExecutors>({
+  async sleepSessions(argumentsUtf8, capability) {
+    const { executePrivateSleepSessionsQuery } = await import("./private-ios-v3-sleep-sessions.js");
+    return executePrivateSleepSessionsQuery(argumentsUtf8, capability);
+  },
+  async workouts(argumentsUtf8, capability) {
+    const { executePrivateWorkoutsQuery } = await import("./private-ios-v3-workouts.js");
+    return executePrivateWorkoutsQuery(argumentsUtf8, capability);
+  },
+});
 
 /** The installed executable and the isolated consumer use this same command handler. */
 export async function runDesktopCli(
   arguments_: readonly string[], output: DesktopOutput, capabilities: DesktopCapabilities = {},
 ): Promise<0 | 1 | 2> {
-  // Only four qualified plain-text help forms, before any native capability access.
-  const help = offlineHelpText(arguments_);
-  const isTerminal = "isTTY" in output.stdout && output.stdout.isTTY === true;
-  if (help !== undefined && !isTerminal) {
-    output.stdout.write(help);
-    return 0;
-  }
-  // Only the captured pipe/explicit-JSON missing-value form, before native authority.
-  const queryFailure = !isTerminal ? offlineQueryParseFailure(arguments_) : undefined;
-  if (queryFailure !== undefined) {
-    writeDesktopJson(queryFailure, output);
-    return 2;
-  }
-  const positional = arguments_.filter(argument => argument !== "--json");
-  // Only the incomplete offline query form is admitted; execution remains native-owned.
-  if (positional[0] === "query" && positional.length <= 2 &&
-      arguments_.filter(argument => argument === "--json").length === 1 &&
-      positional.slice(1).every(argument => !argument.startsWith("-"))) {
-    writeDesktopJson(queryDiscovery(positional[1]), output);
-    return 0;
-  }
-  if (!isTerminal && arguments_.length === comparisonArgv.length &&
-      comparisonArgv.every((argument, index) => arguments_[index] === argument)) {
-    const code = await runBoundPeriodComparison(capabilities, output, encodeUtf8(comparisonArgv[8])!);
-    if (code !== undefined) return code;
-  }
-  if (!isTerminal && arguments_.length === sleepSessionsArgv.length &&
-      sleepSessionsArgv.every((argument, index) => arguments_[index] === argument)) {
-    const code = await runBoundNativeQuery(capabilities, output, encodeUtf8(sleepSessionsArgv[8])!, "sleepSessions",
-      async (argumentsUtf8, capability) => {
-        const { executePrivateSleepSessionsQuery } = await import("./private-ios-v3-sleep-sessions.js");
-        return executePrivateSleepSessionsQuery(argumentsUtf8, capability);
-      }, "healthmd: private native sleep query unavailable\n");
-    if (code !== undefined) return code;
-  }
-  if (!isTerminal && arguments_.length === workoutsArgv.length &&
-      workoutsArgv.every((argument, index) => arguments_[index] === argument)) {
-    const code = await runBoundNativeQuery(capabilities, output, encodeUtf8(workoutsArgv[8])!, "workouts",
-      async (argumentsUtf8, capability) => {
-        const { executePrivateWorkoutsQuery } = await import("./private-ios-v3-workouts.js");
-        return executePrivateWorkoutsQuery(argumentsUtf8, capability);
-      }, "healthmd: private native workout query unavailable\n");
-    if (code !== undefined) return code;
-  }
-  if (positional[0] !== "direct" || positional[1] !== "devices"
-      || arguments_.filter(argument => argument === "--json").length !== 1
-      || (capabilities.pairedSources === undefined && capabilities.unorderedPairedSources === undefined)) {
-    return runOfflineSchemaCli(arguments_, output);
-  }
-  if (positional.length !== 2) {
-    writeDesktopJson({
-      accepted_arguments: [], command: "healthmd direct devices", error: "invalid_request",
-      error_kind: "unknown_argument", help_command: "healthmd direct devices --help",
-      message: "One argument is not recognized for this command. Review the accepted arguments below.",
-      next_actions: [{ command: "healthmd direct devices --help",
-        description: "Review the accepted syntax, constraints, and examples, then retry with only documented arguments." }],
-      request_sent: false, schema: "healthmd.cli_error", schema_version: 1, status: "failure",
-    }, output);
-    return 2;
-  }
-  try {
-    let document;
-    if (capabilities.unorderedPairedSources !== undefined) {
-      if (capabilities.pairedSources !== undefined) throw new DirectDevicesFailure("direct_storage_unavailable");
-      document = await listUnorderedDirectDevices(capabilities.unorderedPairedSources);
-    } else if (capabilities.pairedSources !== undefined) {
-      document = await listDirectDevices(capabilities.pairedSources);
-    } else {
-      throw new DirectDevicesFailure("direct_storage_unavailable");
-    }
-    writeDesktopJson(document, output);
-    return 0;
-  } catch (error: unknown) {
-    if (!(error instanceof DirectDevicesFailure)) throw error;
-    writeDesktopJson(nativeFailureDocument(error.code), output);
-    return 1;
-  }
-}
-
-function nativeFailureDocument(code: NativePairedSourcesFailure): unknown {
-  const messages: Readonly<Record<NativePairedSourcesFailure, string>> = {
-    direct_trust_invalid: "The saved direct trust state is invalid. Reset trust explicitly before pairing again.",
-    direct_storage_unavailable: "The native credential or private state store is unavailable.",
-    direct_storage_outcome_unknown: "A native credential mutation may have completed. Inspect pairing state before retrying.",
-  };
-  const next = code === "direct_trust_invalid" ? [
-    { command: "healthmd direct devices", description: "Inspect local trust before destructive recovery." },
-    { command: "healthmd direct reset-trust", description: "Review the explicit reset requirements; this invocation does not remove trust." },
-  ] : [
-    { command: "healthmd direct devices", description: "Recheck the native credential store and current trust state before retrying a mutation." },
-    { command: "healthmd --help", description: "See the platform credential-store recovery guidance." },
-  ];
-  return {
-    command: "healthmd direct devices", error: code, help_command: "healthmd direct devices --help",
-    message: messages[code], next_actions: next, schema: "healthmd.cli_error", schema_version: 1, status: "failure",
-  };
+  return runDesktopCliCore(arguments_, output, capabilities, executors);
 }

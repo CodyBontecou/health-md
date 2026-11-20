@@ -33,10 +33,10 @@ function visit(id){
  const cases=[...dependencies].map(([name,target])=>`case ${JSON.stringify(name)}:return modules[${JSON.stringify(target)}];`).join('\n');
  active.delete(id);modules.set(id,`modules[${JSON.stringify(id)}]=(()=>{const exports=Object.create(null);function require(name){switch(name){${cases}default:throw Error("closed module unavailable");}}\n${source}\nreturn Object.freeze(exports);})();\n`);
 }
-visit('desktop/host.js');
+visit('desktop/closed-host.js');
 const bootstrap='"use strict";\nif(process.versions.node!=="26.13.0")throw Error("closed runtime unavailable");\nconst modules=Object.create(null);\n'+[...modules.values()].join('')+`
 const native=process._linkedBinding("healthmd_metadata_conformance_v1");
-void modules["desktop/host.js"].runDesktopCli(process.argv.slice(2),{stdout:process.stdout,stderr:process.stderr},
+void modules["desktop/closed-host.js"].runClosedDesktopCli(process.argv.slice(2),{stdout:process.stdout,stderr:process.stderr},
  ${mode!=='typed'?'{unorderedPairedSources:{async loadOwnerBoundUnorderedSources(){return JSON.parse(native.snapshot());}}}':'{pairedSources:{async loadOwnerBoundSources(){return JSON.parse(native.snapshot());}}}'})
  .then(code=>{process.exitCode=code;});
 `;
