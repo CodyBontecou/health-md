@@ -141,9 +141,11 @@ internal object QualifiedForegroundTypeScriptShadow {
             matchesDefaultFlatSettings(settings, formats)
     }
 
-    internal fun usesDefaultFlatGroupedGranular(settings: ExportSettings): Boolean =
-        settings.includeGranularData && settings.includeMetadata && settings.selectedExportFormats.toList() == fourFormats &&
-            matchesDefaultFlatSettings(settings, fourFormats, includeGranularData = true)
+    internal fun usesDefaultFlatGroupedGranular(settings: ExportSettings): Boolean {
+        val formats = settings.selectedExportFormats.toList()
+        return settings.includeGranularData && settings.includeMetadata && (formats == fourFormats || formats == jsonOnly) &&
+            matchesDefaultFlatSettings(settings, formats, includeGranularData = true)
+    }
 
     private fun matchesDefaultFlatSettings(
         settings: ExportSettings,
@@ -382,11 +384,18 @@ internal object QualifiedForegroundTypeScriptShadow {
         return DailyAggregateTypeScriptShadowObserver { request, incumbent ->
             val owner = currentCoroutineContext()[ForegroundOwnerDay]
             if (owner != null && owner.date == request.data.date) {
+                val boundedGranular = matchedRichOnly && owner.freshSingleDay &&
+                    admitsBoundedGroupedGranular(request, incumbent)
                 val admitted = if (matchedRichOnly) {
-                    owner.freshSingleDay && (admitsRichSummary(request, incumbent) ||
-                        admitsBoundedGroupedGranular(request, incumbent) || admitsBerlinDetail(request, incumbent))
+                    owner.freshSingleDay && (boundedGranular || admitsRichSummary(request, incumbent) ||
+                        admitsBerlinDetail(request, incumbent))
                 } else admits(request, incumbent, owner.freshSingleDay)
-                if (admitted) comparing.observe(request.forFreshForegroundShadow(), incumbent)
+                if (admitted) {
+                    val candidate = request.forFreshForegroundShadow(
+                        groupedGranularJson = boundedGranular && request.formats == jsonOnly,
+                    )
+                    comparing.observe(candidate, incumbent)
+                }
             }
         }
     }
@@ -495,7 +504,7 @@ internal object QualifiedForegroundTypeScriptShadow {
             !request.usesDefaultFlatGroupedGranular || !request.includeMetadata || !request.groupByCategory ||
             request.customization != FormatCustomization() || request.metricSelection != MetricSelectionState() ||
             !request.includeGranularData || request.detail != ExportDetailSelection.UNIFORM_DETAILED ||
-            request.formats != fourFormats || !matchesFlatFormats(request, incumbent) ||
+            (request.formats != fourFormats && request.formats != jsonOnly) || !matchesFlatFormats(request, incumbent) ||
             incumbent.totalByteCount > 131_072uL || incumbent.items.any { it.byteCount > 65_536uL }) return false
 
         val data = request.data

@@ -323,6 +323,11 @@ class NativeTypeScriptDailyShadowPlanner(
             if (request.detail.analyticalExpansion) return false
             val zone = request.captureContext?.zoneId?.id
             if (zone == "Europe/Berlin") return admitsBerlinSleepDetail(request)
+            if (request.groupedGranularJsonForegroundCandidate) {
+                return zone == "UTC" && request.usesDefaultFlatGroupedGranular &&
+                    request.formats.singleOrNull() == ExportFormat.JSON && request.includeGranularData &&
+                    request.detail == ExportDetailSelection.UNIFORM_DETAILED
+            }
             val data = request.data
             if (request.formats != groupedDetailFormats) return admitsLegacyStepSampleDetail(
                 data, request.formats, request.detail, request.includeGranularData, zone,
