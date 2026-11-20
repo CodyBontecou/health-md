@@ -1,3 +1,4 @@
+import { parseAgentDataStoredDate } from '../domain/agent-data-time.js';
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
@@ -35,6 +36,9 @@ const registryDigest = '56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356
 type NativeFrame = keyof typeof nativeFrames;
 type FrameIdentity = { readonly length: number; readonly sha256: string };
 type RichFrames = Readonly<Record<NativeFrame, Uint8Array>>;
+const liveFrameLengths = {
+  renderConfiguration: 1215, renderBatch: 89_733, semanticResult: 41_564,
+} as const;
 type FailureCode = 'invalid_request' | 'hash_unavailable';
 
 export class AndroidV5RichJsonSingletonFailure extends Error {
@@ -64,6 +68,13 @@ export interface AndroidV5RichJsonCsvPlan extends Omit<AndroidV5RichJsonSingleto
     AndroidV5SparseStepsArtifact<'application/json'>,
     AndroidV5SparseStepsArtifact<'text/csv; charset=utf-8'>,
   ];
+}
+
+export interface AndroidV5BoundRichJsonCsvBinding {
+  readonly requestId: string;
+  readonly sessionId: string;
+  readonly ownerDate: string;
+  readonly frameSha256: Readonly<Record<NativeFrame, string>>;
 }
 
 function invalid(): never {
@@ -216,10 +227,49 @@ function renderOrderedJson(value: JsonValue | undefined, indent: number): string
   }
 }
 
+function bindingField(record: object, name: string): unknown {
+  const field = Object.getOwnPropertyDescriptor(record, name);
+  if (field === undefined || !Object.hasOwn(field, 'value')) invalid();
+  return field.value;
+}
+
+function bindingDigest(record: object, name: NativeFrame): string {
+  const digest = bindingField(record, name);
+  if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/u.test(digest)) invalid();
+  return digest;
+}
+
+function snapshotNativeBinding(binding: AndroidV5BoundRichJsonCsvBinding): AndroidV5BoundRichJsonCsvBinding {
+  if (!binding || typeof binding !== 'object' || Reflect.ownKeys(binding).length !== 4) invalid();
+  const requestId = bindingField(binding, 'requestId');
+  const sessionId = bindingField(binding, 'sessionId');
+  const ownerDate = bindingField(binding, 'ownerDate');
+  const frameSha256 = bindingField(binding, 'frameSha256');
+  const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/u;
+  if (typeof requestId !== 'string' || typeof sessionId !== 'string' ||
+      !uuid.test(requestId) || !uuid.test(sessionId) || requestId === sessionId ||
+      typeof ownerDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/u.test(ownerDate) ||
+      ownerDate.startsWith('0000-') || parseAgentDataStoredDate(ownerDate)?.text !== ownerDate) invalid();
+  if (!frameSha256 || typeof frameSha256 !== 'object' || Reflect.ownKeys(frameSha256).length !== 3) invalid();
+  return {
+    requestId, sessionId, ownerDate,
+    frameSha256: {
+      renderConfiguration: bindingDigest(frameSha256, 'renderConfiguration'),
+      renderBatch: bindingDigest(frameSha256, 'renderBatch'),
+      semanticResult: bindingDigest(frameSha256, 'semanticResult'),
+    },
+  };
+}
+
 async function prepareRichJson(
   ports: AndroidV5RichJsonSingletonPorts, frames: RichFrames, pair: boolean,
+  binding?: AndroidV5BoundRichJsonCsvBinding,
 ) {
-  const identity = pair ? nativePairFrames : nativeFrames;
+  const identity = binding === undefined ? (pair ? nativePairFrames : nativeFrames) : {
+    renderConfiguration: { length: liveFrameLengths.renderConfiguration, sha256: binding.frameSha256.renderConfiguration },
+    renderBatch: { length: liveFrameLengths.renderBatch, sha256: binding.frameSha256.renderBatch },
+    semanticResult: { length: liveFrameLengths.semanticResult, sha256: binding.frameSha256.semanticResult },
+  };
   const configurationBytes = snapshot(identity.renderConfiguration, frames.renderConfiguration);
   const batchBytes = snapshot(identity.renderBatch, frames.renderBatch);
   const semanticBytes = snapshot(identity.semanticResult, frames.semanticResult);
@@ -230,6 +280,7 @@ async function prepareRichJson(
 
   const requestId = string(config.get('request_id'));
   const sessionId = string(config.get('session_id'));
+  if (binding !== undefined && (requestId !== binding.requestId || sessionId !== binding.sessionId)) invalid();
   expectFields(config, {
     schema: 'healthmd.render_session_config', render_input_version: 1, artifact_plan_version: 1,
     canonical_model_version: 1, registry_version: 1, registry_sha256: registryDigest,
@@ -254,7 +305,7 @@ async function prepareRichJson(
   const renderDay = object(renderDayValue);
   const semanticDay = object(only(semantic.get('days')));
   const date = string(renderDay.get('owner_date'));
-  if (!/^\d{4}-\d{2}-\d{2}$/u.test(date)) invalid();
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(date) || (binding !== undefined && date !== binding.ownerDate)) invalid();
   expectFields(semanticDay, { owner_date: date });
   const paths = object(config.get('paths'));
   expectFields(paths, { base_directory: 'health', filename_template: date, folder_template: '' });
@@ -331,7 +382,22 @@ export async function planAndroidV5RichJsonCsv(
   ports: AndroidV5RichJsonSingletonPorts,
   frames: RichFrames,
 ): Promise<{ readonly plan: AndroidV5RichJsonCsvPlan; readonly artifactBytes: readonly [Uint8Array, Uint8Array] }> {
-  const prepared = await prepareRichJson(ports, frames, true);
+  return renderRichJsonCsv(ports, await prepareRichJson(ports, frames, true));
+}
+
+/** Native-bound live pair. The trusted native adapter supplies original custody hashes and actual IDs. */
+export async function planAndroidV5BoundRichJsonCsv(
+  ports: AndroidV5RichJsonSingletonPorts,
+  frames: RichFrames,
+  binding: AndroidV5BoundRichJsonCsvBinding,
+): Promise<{ readonly plan: AndroidV5RichJsonCsvPlan; readonly artifactBytes: readonly [Uint8Array, Uint8Array] }> {
+  return renderRichJsonCsv(ports, await prepareRichJson(ports, frames, true, snapshotNativeBinding(binding)));
+}
+
+async function renderRichJsonCsv(
+  ports: AndroidV5RichJsonSingletonPorts,
+  prepared: Awaited<ReturnType<typeof prepareRichJson>>,
+): Promise<{ readonly plan: AndroidV5RichJsonCsvPlan; readonly artifactBytes: readonly [Uint8Array, Uint8Array] }> {
   const json = prepared.artifactBytes;
   const csv = utf8(Array.from(renderFragments(prepared.configValue, prepared.renderDayValue, 'csv', exactScalars)).join(''));
   if (csv.length > 16_384) invalid();
