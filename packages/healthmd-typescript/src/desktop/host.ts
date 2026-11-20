@@ -11,6 +11,7 @@ import {
 } from "./private-ios-v3-period-comparison.js";
 
 import type { NativeValidatedSleepSessionsQueryCapability } from "./private-ios-v3-sleep-sessions.js";
+import type { NativeValidatedWorkoutsQueryCapability } from "./private-ios-v3-workouts.js";
 
 /** Capabilities are supplied by a qualified native host, never argv/env or a fixture loader. */
 export interface DesktopCapabilities {
@@ -18,6 +19,7 @@ export interface DesktopCapabilities {
   readonly unorderedPairedSources?: NativeUnorderedPairedSourcesPort;
   readonly periodComparison?: NativeValidatedPeriodComparisonQueryCapability;
   readonly sleepSessions?: NativeValidatedSleepSessionsQueryCapability;
+  readonly workouts?: NativeValidatedWorkoutsQueryCapability;
 }
 
 // The qualified native owner binds this complete argument vector, including transport selectors.
@@ -68,20 +70,34 @@ const sleepSessionsArgv = [
   "--timeout", "5", "--wake-timeout", "0", "--no-wake",
 ] as const;
 
-async function runBoundSleepSessions(
+const workoutsArgv = [
+  "--json", "--port", "0", "--device", "00000000-0000-4000-8000-00000000A002",
+  "query", "healthmd_workouts", "--arguments",
+  JSON.stringify({
+    dates: { range: { end_date: "2026-07-02", start_date: "2026-07-02" }, type: "exact" },
+    page: { max_bytes: 65536, max_items: 1 },
+  }),
+  "--timeout", "5", "--wake-timeout", "0", "--no-wake",
+] as const;
+
+type BoundQueryResult = Readonly<{ stdout: string; stderr: ''; exitCode: 0 }>;
+
+async function runBoundNativeQuery<Key extends "sleepSessions" | "workouts">(
   capabilities: DesktopCapabilities, output: DesktopOutput, argumentsUtf8: Uint8Array,
+  key: Key,
+  execute: (argumentsUtf8: Uint8Array, capability: NonNullable<DesktopCapabilities[Key]>) => Promise<BoundQueryResult>,
+  unavailable: string,
 ): Promise<0 | 1 | undefined> {
-  let result: Readonly<{ stdout: string; stderr: ''; exitCode: 0 }>;
+  let result: BoundQueryResult;
   try {
-    const binding = Object.getOwnPropertyDescriptor(capabilities, "sleepSessions");
+    const binding = Object.getOwnPropertyDescriptor(capabilities, key);
     if (binding === undefined) return undefined;
     if (!Object.hasOwn(binding, "value")) throw new Error();
     if (binding.value === undefined) return undefined;
-    // Standalone release startup does not load this private operation without its explicit native capability.
-    const { executePrivateSleepSessionsQuery } = await import("./private-ios-v3-sleep-sessions.js");
-    result = await executePrivateSleepSessionsQuery(argumentsUtf8, binding.value);
+    // Callback loading occurs only after explicit own-data host capability admission.
+    result = await execute(argumentsUtf8, binding.value);
   } catch {
-    output.stderr.write("healthmd: private native sleep query unavailable\n");
+    output.stderr.write(unavailable);
     return 1;
   }
   output.stdout.write(result.stdout);
@@ -120,7 +136,20 @@ export async function runDesktopCli(
   }
   if (!isTerminal && arguments_.length === sleepSessionsArgv.length &&
       sleepSessionsArgv.every((argument, index) => arguments_[index] === argument)) {
-    const code = await runBoundSleepSessions(capabilities, output, encodeUtf8(sleepSessionsArgv[8])!);
+    const code = await runBoundNativeQuery(capabilities, output, encodeUtf8(sleepSessionsArgv[8])!, "sleepSessions",
+      async (argumentsUtf8, capability) => {
+        const { executePrivateSleepSessionsQuery } = await import("./private-ios-v3-sleep-sessions.js");
+        return executePrivateSleepSessionsQuery(argumentsUtf8, capability);
+      }, "healthmd: private native sleep query unavailable\n");
+    if (code !== undefined) return code;
+  }
+  if (!isTerminal && arguments_.length === workoutsArgv.length &&
+      workoutsArgv.every((argument, index) => arguments_[index] === argument)) {
+    const code = await runBoundNativeQuery(capabilities, output, encodeUtf8(workoutsArgv[8])!, "workouts",
+      async (argumentsUtf8, capability) => {
+        const { executePrivateWorkoutsQuery } = await import("./private-ios-v3-workouts.js");
+        return executePrivateWorkoutsQuery(argumentsUtf8, capability);
+      }, "healthmd: private native workout query unavailable\n");
     if (code !== undefined) return code;
   }
   if ((capabilities.pairedSources === undefined && capabilities.unorderedPairedSources === undefined)
