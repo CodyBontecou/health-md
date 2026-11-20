@@ -79,9 +79,26 @@ class GoogleDriveExportOrchestrator @Inject constructor(
         )
         when (val loaded = runner.recoveryJournal(operationId)) {
             GoogleDriveJournalLoad.Corrupt -> return failed(normalized, GoogleDriveErrorId.AMBIGUOUS_COMMIT, operationId)
-            GoogleDriveJournalLoad.Missing -> Unit
+            GoogleDriveJournalLoad.Missing -> {
+                if (ManualDriveRetainedSnapshot.claims(settingsSnapshotJson)) {
+                    return failed(normalized, GoogleDriveErrorId.REMOTE_CONFLICT, operationId)
+                }
+            }
             is GoogleDriveJournalLoad.Found -> {
                 val journal = loaded.journal
+                val retainedSnapshotJson = journal.settingsSnapshotJson
+                if (settingsSnapshotJson != retainedSnapshotJson && ManualDriveRetainedSnapshot.claims(settingsSnapshotJson)) {
+                    return failed(normalized, GoogleDriveErrorId.REMOTE_CONFLICT, operationId)
+                }
+                if (ManualDriveRetainedSnapshot.claims(retainedSnapshotJson)) {
+                    val retained = ManualDriveRetainedSnapshot.read(journal)
+                    if (retained == null || source != "manual" || profileId != null ||
+                        destinationId != journal.destinationId ||
+                        (settingsSnapshotJson != null && settingsSnapshotJson != retainedSnapshotJson) ||
+                        !retained.matchesRequest(settings)
+                    ) return failed(normalized, GoogleDriveErrorId.REMOTE_CONFLICT, operationId)
+                    return resumeKnownManualUpload(normalized, operationId, journal)
+                }
                 if (settingsSnapshotJson == null) {
                     val stored = journal.settingsSnapshotJson?.let { AndroidExportSettingsSnapshotCodec.decodeOrNull(it) }
                     if (stored != null) frozenSettingsSnapshotJson = AndroidExportSettingsSnapshotCodec.encodeCanonical(
@@ -209,6 +226,12 @@ class GoogleDriveExportOrchestrator @Inject constructor(
             ?: return failed(dates, GoogleDriveErrorId.AMBIGUOUS_COMMIT, operationId)
         val snapshotJson = journal.settingsSnapshotJson
             ?: return failed(dates, GoogleDriveErrorId.REMOTE_CONFLICT, operationId)
+        if (ManualDriveRetainedSnapshot.claims(snapshotJson)) {
+            if (ManualDriveRetainedSnapshot.read(journal) == null) {
+                return failed(dates, GoogleDriveErrorId.REMOTE_CONFLICT, operationId)
+            }
+            return resumeKnownManualUpload(dates.distinct().sorted(), operationId, journal)
+        }
         val restored = runCatching {
             val snapshot = runCatching { AndroidExportSettingsSnapshotCodec.decode(snapshotJson) }.getOrNull()
             if (snapshot != null) snapshot.restoreOnto(currentSettings).copy(
@@ -216,6 +239,28 @@ class GoogleDriveExportOrchestrator @Inject constructor(
             ) else kotlinx.serialization.json.Json.decodeFromString(ExportSettings.serializer(), snapshotJson)
         }.getOrNull() ?: return failed(dates, GoogleDriveErrorId.REMOTE_CONFLICT, operationId)
         return exportDates(dates, restored, journal.destinationId, journal.profileId, "retry", operationId, snapshotJson)
+    }
+
+    private suspend fun resumeKnownManualUpload(
+        dates: List<LocalDate>,
+        operationId: String,
+        journal: GoogleDriveOperationJournal,
+    ): ExportResult {
+        if (dates.isEmpty()) return ExportResult(0, 0, target = ExportTarget.GOOGLE_DRIVE)
+        val evidence = journal.captureEvidence
+        // The read-first owner serves only already captured dates. Unknown or residual input
+        // cannot finish an upload or create a child that inherits an unqualified snapshot.
+        if (operationId != journal.operationId || evidence?.isValid() != true ||
+            journal.ownerDates.size != 1 || journal.ownerDates != evidence.capturedOwnerDates ||
+            dates.any { it.toString() !in evidence.capturedOwnerDates }
+        ) return failed(dates, GoogleDriveErrorId.REMOTE_CONFLICT, operationId)
+        val resumed = runner.resumeIfPresent(
+            operationId = operationId,
+            expectedDestinationId = journal.destinationId,
+            expectedOwnerDates = journal.ownerDates.map(LocalDate::parse),
+            expectedSettingsSnapshotSha256 = journal.settingsSnapshotSha256,
+        ) ?: return failed(dates, GoogleDriveErrorId.AMBIGUOUS_COMMIT, operationId)
+        return resumed.toExportResult(dates, operationId, evidence)
     }
 
     private fun GoogleDriveRunResult.toExportResult(
