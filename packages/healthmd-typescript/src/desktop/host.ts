@@ -10,11 +10,14 @@ import {
   executePrivatePeriodComparisonQuery, type NativeValidatedPeriodComparisonQueryCapability,
 } from "./private-ios-v3-period-comparison.js";
 
+import type { NativeValidatedSleepSessionsQueryCapability } from "./private-ios-v3-sleep-sessions.js";
+
 /** Capabilities are supplied by a qualified native host, never argv/env or a fixture loader. */
 export interface DesktopCapabilities {
   readonly pairedSources?: NativePairedSourcesPort;
   readonly unorderedPairedSources?: NativeUnorderedPairedSourcesPort;
   readonly periodComparison?: NativeValidatedPeriodComparisonQueryCapability;
+  readonly sleepSessions?: NativeValidatedSleepSessionsQueryCapability;
 }
 
 // The qualified native owner binds this complete argument vector, including transport selectors.
@@ -50,6 +53,41 @@ async function runBoundPeriodComparison(
   return result.exitCode;
 }
 
+// Exact ordinary native argv captured twice; no general parser or new transport authority.
+const sleepSessionsArgv = [
+  "--json", "--port", "0", "--device", "00000000-0000-4000-8000-00000000A002",
+  "query", "healthmd_sleep_sessions", "--arguments",
+  JSON.stringify({
+    dates: { range: { end_date: "2026-07-02", start_date: "2026-07-01" }, type: "exact" },
+    include_naps: false,
+    metrics: { metric_ids: ["heart_rate"], type: "explicit" },
+    page: { max_bytes: 65536, max_items: 1 },
+    sources: { type: "all_available" },
+    window: { duration_seconds: 14400, start_offset_seconds: 0 },
+  }),
+  "--timeout", "5", "--wake-timeout", "0", "--no-wake",
+] as const;
+
+async function runBoundSleepSessions(
+  capabilities: DesktopCapabilities, output: DesktopOutput, argumentsUtf8: Uint8Array,
+): Promise<0 | 1 | undefined> {
+  let result: Readonly<{ stdout: string; stderr: ''; exitCode: 0 }>;
+  try {
+    const binding = Object.getOwnPropertyDescriptor(capabilities, "sleepSessions");
+    if (binding === undefined) return undefined;
+    if (!Object.hasOwn(binding, "value")) throw new Error();
+    if (binding.value === undefined) return undefined;
+    // Standalone release startup does not load this private operation without its explicit native capability.
+    const { executePrivateSleepSessionsQuery } = await import("./private-ios-v3-sleep-sessions.js");
+    result = await executePrivateSleepSessionsQuery(argumentsUtf8, binding.value);
+  } catch {
+    output.stderr.write("healthmd: private native sleep query unavailable\n");
+    return 1;
+  }
+  output.stdout.write(result.stdout);
+  return result.exitCode;
+}
+
 /** The installed executable and the isolated consumer use this same command handler. */
 export async function runDesktopCli(
   arguments_: readonly string[], output: DesktopOutput, capabilities: DesktopCapabilities = {},
@@ -78,6 +116,11 @@ export async function runDesktopCli(
   if (!isTerminal && arguments_.length === comparisonArgv.length &&
       comparisonArgv.every((argument, index) => arguments_[index] === argument)) {
     const code = await runBoundPeriodComparison(capabilities, output, encodeUtf8(comparisonArgv[8])!);
+    if (code !== undefined) return code;
+  }
+  if (!isTerminal && arguments_.length === sleepSessionsArgv.length &&
+      sleepSessionsArgv.every((argument, index) => arguments_[index] === argument)) {
+    const code = await runBoundSleepSessions(capabilities, output, encodeUtf8(sleepSessionsArgv[8])!);
     if (code !== undefined) return code;
   }
   if ((capabilities.pairedSources === undefined && capabilities.unorderedPairedSources === undefined)
