@@ -31,6 +31,16 @@ const dailyScope = {
   render_source: 'core_fallback',
   metric_unit: 'hour',
 } as const;
+const dailyMarkdownScope = {
+  ...dailyScope,
+  include_metadata: false,
+  group_by_category: true,
+  use_emoji: true,
+  section_header_level: 2,
+  bullet: '-',
+  include_summary: false,
+  custom_template: null,
+} as const;
 const formats = {
   json: { schema: 'healthmd.apple_v11_sleep_range_json_comparison', mediaType: 'application/json', suffix: '.json' },
   csv: { schema: 'healthmd.apple_v11_sleep_range_csv_comparison', mediaType: 'text/csv; charset=utf-8', suffix: '.csv' },
@@ -50,9 +60,12 @@ const statistics = ['daily_average', 'minimum', 'maximum'] as const;
 const combinedSchema = 'healthmd.apple_v11_sleep_range_combined_comparison';
 const dailyJsonSchema = 'healthmd.apple_v11_sleep_daily_json_comparison';
 const dailyCsvSchema = 'healthmd.apple_v11_sleep_daily_csv_comparison';
+const dailyMarkdownSchema = 'healthmd.apple_v11_sleep_daily_markdown_comparison';
 const maximumRequestBytes = 2_048;
 type Format = keyof typeof formats;
 type Sha256 = (chunks: readonly Uint8Array[]) => Promise<string>;
+type ScopeValue = string | number | boolean | null;
+type FrameScope = Readonly<Record<string, ScopeValue>>;
 type FailureCode = 'invalid_request' | 'request_too_large' | 'hash_unavailable';
 
 /** Keep the original failure class for the bounded range comparison family. */
@@ -125,9 +138,13 @@ function identifierBytes(value: string): Uint8Array {
   return bytes;
 }
 
-async function readFrame(
-  input: Uint8Array, schema: string, frameScope: Readonly<Record<string, string | number>>, extraFields: number,
-) {
+function matchesScopeValue(actual: JsonValue | undefined, expected: ScopeValue): boolean {
+  if (expected === null) return actual?.kind === 'null';
+  if (typeof expected === 'number') return actual?.kind === 'number' && actual.lexeme === String(expected);
+  return (actual?.kind === 'string' || actual?.kind === 'boolean') && actual.value === expected;
+}
+
+async function readFrame(input: Uint8Array, schema: string, frameScope: FrameScope, extraFields: number) {
   if (!(input instanceof Uint8Array)) invalid();
   if (input.byteLength > maximumRequestBytes) {
     throw new AppleV11SleepRangeJsonPlanFailure('request_too_large');
@@ -140,9 +157,7 @@ async function readFrame(
   const request = fields(parsed.value, Object.keys(frameScope).length + 1 + extraFields);
   if (text(request.get('schema')) !== schema) invalid();
   for (const [key, expected] of Object.entries(frameScope)) {
-    const actual = request.get(key);
-    if (typeof expected === 'number' ? actual?.kind !== 'number' || actual.lexeme !== String(expected)
-      : actual?.kind !== 'string' || actual.value !== expected) invalid();
+    if (!matchesScopeValue(request.get(key), expected)) invalid();
   }
   return request;
 }
@@ -270,6 +285,23 @@ function renderDailyCsv(owner: string, displayValue: string | null): Uint8Array 
     rows.push([owner, sleepMetric.category, sleepMetric.display_name, displayValue, dailyScope.metric_unit, ''].join(','));
   }
   return encodeUtf8(rows.join('\n') + '\n')!;
+}
+
+function renderDailyMarkdown(owner: string, sleepHours: number | null, displayValue: string | null): Uint8Array {
+  const facts = sleepHours === null ? {} : { [sleepMetric.key]: sleepHours };
+  const lines = [
+    '> Health.md sleep attribution: `morning_ends` (Morning ends); whole sessions by wake-up date.',
+    `> Profile: \`apple-v11\`; calendar timezone: \`${scope.calendar_timezone}\`; timestamp timezone: \`UTC\`; owner rule: \`session_end_date\`; clipping: \`none\`.`,
+    '',
+    '> Sleep summary facts: `' + JSON.stringify(facts) + '`',
+    '',
+    `# Health Data — ${owner}`,
+  ];
+  if (displayValue !== null) {
+    lines.push('', `## 😴 ${sleepMetric.category}`,
+      `${dailyMarkdownScope.bullet} **${sleepMetric.display_name}:** ${displayValue} ${dailyScope.metric_unit}`);
+  }
+  return encodeUtf8(lines.join('\n') + '\n')!;
 }
 
 function renderJson(request: RangeRequest, periodId: string): Uint8Array {
@@ -556,8 +588,10 @@ export function planAppleV11SleepRangeBases(
   return planRange(input, sha256, 'bases', renderBases);
 }
 
-async function readDailyRequest(input: Uint8Array, schema: string, additionalFields = 0) {
-  const frame = await readFrame(input, schema, dailyScope, 4 + additionalFields);
+async function readDailyRequest(
+  input: Uint8Array, schema: string, additionalFields = 0, frameScope: FrameScope = dailyScope,
+) {
+  const frame = await readFrame(input, schema, frameScope, 4 + additionalFields);
   return {
     frame,
     identity: readIdentity(frame),
@@ -566,7 +600,18 @@ async function readDailyRequest(input: Uint8Array, schema: string, additionalFie
   };
 }
 
-async function planDailyArtifact<Kind extends 'json' | 'csv'>(
+function readDailyDisplayValue(request: Awaited<ReturnType<typeof readDailyRequest>>): string | null {
+  const display = request.frame.get('display_value');
+  if (request.sleepHours === null) {
+    if (display?.kind !== 'null') invalid();
+    return null;
+  }
+  const value = text(display);
+  if (value !== String(request.sleepHours)) invalid();
+  return value;
+}
+
+async function planDailyArtifact<Kind extends 'json' | 'csv' | 'md'>(
   request: Awaited<ReturnType<typeof readDailyRequest>>, sha256: Sha256, format: Kind, bytes: Uint8Array,
 ): Promise<{ readonly plan: Plan<Kind>; readonly artifactBytes: Uint8Array }> {
   const path = `${dailyScope.base_directory}/${request.owner}${formats[format].suffix}`;
@@ -587,14 +632,16 @@ export async function planAppleV11SleepDailyCsv(
   input: Uint8Array, sha256: Sha256,
 ): Promise<{ readonly plan: Plan<'csv'>; readonly artifactBytes: Uint8Array }> {
   const request = await readDailyRequest(input, dailyCsvSchema, 1);
-  const display = request.frame.get('display_value');
-  if (request.sleepHours === null) {
-    if (display?.kind !== 'null') invalid();
-    return planDailyArtifact(request, sha256, 'csv', renderDailyCsv(request.owner, null));
-  }
-  const value = text(display);
-  if (value !== String(request.sleepHours)) invalid();
-  return planDailyArtifact(request, sha256, 'csv', renderDailyCsv(request.owner, value));
+  return planDailyArtifact(request, sha256, 'csv', renderDailyCsv(request.owner, readDailyDisplayValue(request)));
+}
+
+/** Compare one owner day from the closed metadata-off v11 Markdown fallback. */
+export async function planAppleV11SleepDailyMarkdown(
+  input: Uint8Array, sha256: Sha256,
+): Promise<{ readonly plan: Plan<'md'>; readonly artifactBytes: Uint8Array }> {
+  const request = await readDailyRequest(input, dailyMarkdownSchema, 1, dailyMarkdownScope);
+  const bytes = renderDailyMarkdown(request.owner, request.sleepHours, readDailyDisplayValue(request));
+  return planDailyArtifact(request, sha256, 'md', bytes);
 }
 
 /** Compare the native range's four ordered items as one result after all eight hash offers. */
