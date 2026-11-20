@@ -134,10 +134,10 @@ function comparisonPage(value: JsonValue): void {
   emptyArray(comparison.get('evidence')!); limitations(comparison.get('limitations')!);
 }
 
-/** One native-validated zero-baseline count comparison page in the frozen typed scope. No public routing. */
-export async function executePrivatePeriodComparisonQuery(
+/** One losslessly parsed native-validated page shared by the private CLI and MCP projections. */
+export async function readPrivatePeriodComparisonPage(
   argumentsUtf8: Uint8Array, capability: NativeValidatedPeriodComparisonQueryCapability,
-): Promise<Readonly<{ stdout: string; stderr: ''; exitCode: 0 }>> {
+): Promise<JsonValue> {
   try {
     const input = ownedBytes(argumentsUtf8, 8192); // Private closed scope, not a public argv limit.
     const native = dataFields(capability, ['schema', 'schemaVersion', 'queryValidatedPage']);
@@ -155,7 +155,19 @@ export async function executePrivatePeriodComparisonQuery(
     const parsed = await losslessJson.parse(response, { maximumBytes: 65536, yieldToHost: tick });
     if (!parsed.ok) return unavailable();
     comparisonPage(parsed.value);
-    return Object.freeze({ stdout: await prettyNativePage(parsed.value), stderr: '', exitCode: 0 });
+    return parsed.value;
+  } catch {
+    return unavailable();
+  }
+}
+
+/** One native-validated zero-baseline count comparison page in the frozen typed scope. No public routing. */
+export async function executePrivatePeriodComparisonQuery(
+  argumentsUtf8: Uint8Array, capability: NativeValidatedPeriodComparisonQueryCapability,
+): Promise<Readonly<{ stdout: string; stderr: ''; exitCode: 0 }>> {
+  try {
+    const page = await readPrivatePeriodComparisonPage(argumentsUtf8, capability);
+    return Object.freeze({ stdout: await prettyNativePage(page), stderr: '', exitCode: 0 });
   } catch {
     return unavailable();
   }

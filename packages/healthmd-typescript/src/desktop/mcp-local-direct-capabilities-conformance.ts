@@ -2,6 +2,9 @@ import { losslessJson } from '../encoding/json.js';
 import type { JsonValue } from '../encoding/types.js';
 import { decodeUtf8, encodeUtf8 } from '../encoding/utf8.js';
 import { directCatalog } from '../generated/direct-catalog.js';
+import {
+  readPrivatePeriodComparisonPage, type NativeValidatedPeriodComparisonQueryCapability,
+} from './private-ios-v3-period-comparison.js';
 import { pumpIncumbentAgentDataFrames, trimIncumbentStdioText } from './internal/mcp-frames.js';
 
 export class PrivateLocalDirectCapabilitiesScope extends Error {
@@ -90,7 +93,14 @@ function empty(value: JsonValue | undefined): boolean {
   return value?.kind === 'object' && value.entries.length === 0;
 }
 
-function callerReadScope(marker: unknown): boolean {
+function objectFields(value: JsonValue | undefined, keys: readonly string[]): boolean {
+  if (value?.kind !== 'object' || value.entries.length !== keys.length) return false;
+  return keys.every(key => value.entries.some(entry => entry.key === key));
+}
+
+type Route = 'local_direct_mcp_capabilities' | 'local_direct_mcp_period_comparison';
+
+function callerReadScope(marker: unknown, expected: Route): boolean {
   try {
     if (marker !== null && typeof marker === 'object' && Object.isFrozen(marker) &&
         Reflect.ownKeys(marker).length === 3) {
@@ -99,7 +109,7 @@ function callerReadScope(marker: unknown): boolean {
         const fields = ['version', 'route', 'hasRead'].map(key => Object.getOwnPropertyDescriptor(marker, key));
         if (fields.every(field => field && Object.hasOwn(field, 'value'))) {
           const [scope, route, hasRead] = fields.map(field => field?.value as unknown);
-          if (scope === 1 && route === 'local_direct_mcp_capabilities' && typeof hasRead === 'boolean') {
+          if (scope === 1 && route === expected && typeof hasRead === 'boolean') {
             return hasRead;
           }
         }
@@ -132,7 +142,31 @@ export async function serveSyntheticLocalDirectCapabilities(
   writeLine: (line: string) => Promise<void>,
 ): Promise<void> {
   if (arguments.length !== 3) throw new PrivateLocalDirectCapabilitiesScope();
-  const hasRead = callerReadScope(marker);
+  await serveLocalDirect(callerReadScope(marker, 'local_direct_mcp_capabilities'), input, writeLine);
+}
+
+type PeriodComparison = { readonly capability: NativeValidatedPeriodComparisonQueryCapability | undefined };
+
+const comparisonHistory =
+  'History: supplied assessment metadata is unverified by this presenter; it is not current permission or full-history certification. See original metadata for timestamp, scope and sample-END evidence. Completed capture and empty results do not prove full history.';
+
+/** Serves one private LocalDirect period comparison over the existing no-UI stdio frames. */
+export async function serveSyntheticLocalDirectPeriodComparison(
+  marker: unknown,
+  input: AsyncIterable<Uint8Array>,
+  writeLine: (line: string) => Promise<void>,
+  capability?: NativeValidatedPeriodComparisonQueryCapability,
+): Promise<void> {
+  if (arguments.length !== 3 && arguments.length !== 4) throw new PrivateLocalDirectCapabilitiesScope();
+  await serveLocalDirect(callerReadScope(marker, 'local_direct_mcp_period_comparison'), input, writeLine, { capability });
+}
+
+async function serveLocalDirect(
+  hasRead: boolean,
+  input: AsyncIterable<Uint8Array>,
+  writeLine: (line: string) => Promise<void>,
+  comparison?: PeriodComparison,
+): Promise<void> {
   let initialized = false;
   let ready = false;
   const used = new Set<string>();
@@ -163,12 +197,19 @@ export async function serveSyntheticLocalDirectCapabilities(
       if (initialized && method === 'notifications/initialized' && empty(params)) ready = true;
       return;
     }
-    if (id.kind !== 'number' || !/^[1-5]$/.test(id.lexeme)) throw new PrivateLocalDirectCapabilitiesScope();
+    if (id.kind !== 'number' || (!/^[1-5]$/.test(id.lexeme) && !(comparison && id.lexeme === '6'))) {
+      throw new PrivateLocalDirectCapabilitiesScope();
+    }
     if (used.has(id.lexeme)) return error(id, -32600, 'Duplicate request identifier');
     used.add(id.lexeme);
     if (method === 'initialize') {
       if (initialized || string(member(params, 'protocolVersion')) !== version ||
-          !empty(member(params, 'capabilities'))) throw new PrivateLocalDirectCapabilitiesScope();
+          !empty(member(params, 'capabilities')) ||
+          (comparison && (id.lexeme !== '1' ||
+            !objectFields(request, ['id', 'jsonrpc', 'method', 'params']) ||
+            !objectFields(params, ['capabilities', 'clientInfo', 'protocolVersion'])))) {
+        throw new PrivateLocalDirectCapabilitiesScope();
+      }
       initialized = true;
       return respond(id, { result: object({
         capabilities: object({ tools: object({ listChanged: bool(false) }) }),
@@ -179,6 +220,40 @@ export async function serveSyntheticLocalDirectCapabilities(
     }
     if (!ready) throw new PrivateLocalDirectCapabilitiesScope();
     if (method !== 'tools/call') return error(id, -32601, 'Method not found');
+    if (comparison && id.lexeme === '6') {
+      const capability = comparison.capability;
+      if (string(member(params, 'name')) !== 'healthmd_compare_periods' || capability === undefined) {
+        return error(id, -32602, 'Unknown tool');
+      }
+      if (!hasRead) return error(id, -32003, 'The caller lacks the required Health.md read scope.');
+      const argumentsValue = member(params, 'arguments');
+      if (!objectFields(request, ['id', 'jsonrpc', 'method', 'params']) ||
+          !objectFields(params, ['name', 'arguments']) || argumentsValue?.kind !== 'object') {
+        return error(id, -32602, 'Invalid tool arguments');
+      }
+      let compactPage: string;
+      try {
+        const bytes = encodeUtf8(await canonicalText(argumentsValue));
+        if (!bytes) return error(id, -32602, 'Invalid tool arguments');
+        const page = await readPrivatePeriodComparisonPage(bytes, capability);
+        const assessment = member(member(page, 'metadata'), 'history_assessment');
+        const assessmentVersion = member(assessment, 'schema_version');
+        if (string(member(assessment, 'schema')) !== 'healthmd.history_assessment' ||
+            assessmentVersion?.kind !== 'number' || assessmentVersion.lexeme !== '1') {
+          return error(id, -32603, 'Internal error');
+        }
+        compactPage = await canonicalText(page);
+      } catch {
+        return error(id, -32603, 'Internal error');
+      }
+      return respond(id, { result: object({
+        content: list([
+          object({ text: text(compactPage), type: text('text') }),
+          object({ text: text(comparisonHistory), type: text('text') }),
+        ]),
+        isError: bool(false),
+      }) });
+    }
     if (string(member(params, 'name')) !== 'healthmd_capabilities') return error(id, -32602, 'Unknown tool');
     if (!hasRead) return error(id, -32003, 'The caller lacks the required Health.md read scope.');
     if (!empty(member(params, 'arguments') ?? object({}))) return error(id, -32602, 'Invalid tool arguments');
