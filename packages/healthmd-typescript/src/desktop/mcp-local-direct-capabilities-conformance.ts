@@ -102,7 +102,8 @@ function objectFields(value: JsonValue | undefined, keys: readonly string[]): bo
 }
 
 type Route = 'local_direct_mcp_capabilities' | 'local_direct_mcp_period_comparison' |
-  'local_direct_mcp_period_comparison_cancellation' | 'local_direct_mcp_period_comparison_eof';
+  'local_direct_mcp_period_comparison_cancellation' | 'local_direct_mcp_period_comparison_eof' |
+  'local_direct_mcp_apps_metadata';
 
 function callerReadScope(marker: unknown, expected: Route): boolean {
   try {
@@ -137,6 +138,55 @@ async function canonicalText(value: JsonValue): Promise<string> {
   const decoded = decodeUtf8(output);
   if (decoded === undefined) throw new PrivateLocalDirectCapabilitiesScope();
   return decoded;
+}
+
+const appsExtension = 'io.modelcontextprotocol/ui';
+const appsMime = 'text/html;profile=mcp-app';
+
+function requestedAppsCapability(value: JsonValue | undefined): boolean {
+  const extensions = member(value, 'extensions');
+  const app = member(extensions, appsExtension);
+  const mimeTypes = member(app, 'mimeTypes');
+  return objectFields(value, ['extensions']) && objectFields(extensions, [appsExtension]) &&
+    objectFields(app, ['mimeTypes']) && mimeTypes?.kind === 'array' &&
+    mimeTypes.items.length === 1 && string(mimeTypes.items[0]) === appsMime;
+}
+
+function initializeCapabilities(apps: boolean): JsonValue {
+  const tools = object({ listChanged: bool(false) });
+  if (!apps) return object({ tools });
+  return object({
+    tools,
+    resources: object({ listChanged: bool(false), subscribe: bool(false) }),
+    extensions: object({ [appsExtension]: object({ mimeTypes: list([text(appsMime)]) }) }),
+  });
+}
+
+function resourceDeclaration(uri: string, name: string, description: string): JsonValue {
+  return object({
+    uri: text(uri), name: text(name), description: text(description), mimeType: text(appsMime),
+    _meta: object({ ui: object({
+      csp: object({ connectDomains: list([]), resourceDomains: list([]), frameDomains: list([]), baseUriDomains: list([]) }),
+      prefersBorder: bool(true),
+    }) }),
+  });
+}
+
+const localDirectResources = list([
+  resourceDeclaration('ui://healthmd/query-visualization-v1', 'Health.md query visualization',
+    'Interactive factual health charts, coverage, evidence, limitations, and export receipts when supported by the active Health.md data source.'),
+  resourceDeclaration('ui://healthmd/pairing-qr-v1', 'Health.md iPhone pairing QR',
+    'Inline rendering for the short-lived local iPhone pairing QR image.'),
+]);
+
+/** Qualifies negotiation and resource declarations for the fixed LocalDirect metadata-only session. */
+export async function serveSyntheticLocalDirectAppsMetadata(
+  marker: unknown, input: AsyncIterable<Uint8Array>, writeLine: (line: string) => Promise<void>,
+): Promise<void> {
+  if (arguments.length !== 3 || !callerReadScope(marker, 'local_direct_mcp_apps_metadata')) {
+    throw new PrivateLocalDirectCapabilitiesScope();
+  }
+  await serveLocalDirect(true, input, writeLine, 'apps_metadata');
 }
 
 /** Serves the reviewed no-UI fixture using a prior host scope marker. No operation backend is accepted. */
@@ -269,8 +319,11 @@ async function serveLocalDirect(
   hasRead: boolean,
   input: AsyncIterable<Uint8Array>,
   writeLine: (line: string) => Promise<void>,
-  comparison?: PeriodComparison,
+  scenario?: PeriodComparison | 'apps_metadata',
 ): Promise<void> {
+  const appsMetadata = scenario === 'apps_metadata';
+  const comparison = scenario === 'apps_metadata' ? undefined : scenario;
+  let appsNegotiated = false;
   let initialized = false;
   let ready = false;
   const used = new Set<string>();
@@ -301,6 +354,10 @@ async function serveLocalDirect(
       throw new PrivateLocalDirectCapabilitiesScope();
     }
     if (id === undefined) {
+      if (appsMetadata && (!initialized || ready || method !== 'notifications/initialized' || !empty(params) ||
+          !objectFields(request, ['jsonrpc', 'method', 'params']))) {
+        throw new PrivateLocalDirectCapabilitiesScope();
+      }
       if (initialized && method === 'notifications/initialized' && empty(params)) ready = true;
       if (comparison?.mode === 'cancellation' && method === 'notifications/cancelled' &&
           objectFields(request, ['jsonrpc', 'method', 'params']) && objectFields(params, ['requestId'])) {
@@ -309,28 +366,40 @@ async function serveLocalDirect(
       }
       return;
     }
-    if (id.kind !== 'number' || (!/^[1-5]$/.test(id.lexeme) && !(comparison && id.lexeme === '6'))) {
+    if (id.kind !== 'number' || (appsMetadata
+      ? id.lexeme !== '1' && id.lexeme !== '2'
+      : !/^[1-5]$/.test(id.lexeme) && !(comparison && id.lexeme === '6'))) {
       throw new PrivateLocalDirectCapabilitiesScope();
     }
     if (used.has(id.lexeme)) return error(id, -32600, 'Duplicate request identifier');
     used.add(id.lexeme);
     if (method === 'initialize') {
+      const requested = member(params, 'capabilities');
+      const client = member(params, 'clientInfo');
+      appsNegotiated = appsMetadata && requestedAppsCapability(requested);
       if (initialized || string(member(params, 'protocolVersion')) !== version ||
-          !empty(member(params, 'capabilities')) ||
-          (comparison && (id.lexeme !== '1' ||
+          (!empty(requested) && !appsNegotiated) ||
+          ((comparison || appsMetadata) && (id.lexeme !== '1' ||
             !objectFields(request, ['id', 'jsonrpc', 'method', 'params']) ||
-            !objectFields(params, ['capabilities', 'clientInfo', 'protocolVersion'])))) {
+            !objectFields(params, ['capabilities', 'clientInfo', 'protocolVersion']))) ||
+          (appsMetadata && (!objectFields(client, ['name', 'version']) ||
+            string(member(client, 'name')) !== 'healthmd-c1-capability-oracle' || string(member(client, 'version')) !== '1'))) {
         throw new PrivateLocalDirectCapabilitiesScope();
       }
       initialized = true;
       return respond(id, { result: object({
-        capabilities: object({ tools: object({ listChanged: bool(false) }) }),
+        capabilities: initializeCapabilities(appsNegotiated),
         instructions: text(instructions),
         protocolVersion: text(version),
         serverInfo: object({ name: text('healthmd-mcp'), version: text('0.1.0-alpha.7') }),
       }) });
     }
     if (!ready) throw new PrivateLocalDirectCapabilitiesScope();
+    if (appsMetadata) {
+      if (method !== 'resources/list' || !appsNegotiated) return error(id, -32601, 'Method not found');
+      if (!objectFields(request, ['id', 'jsonrpc', 'method'])) return error(id, -32602, 'Invalid resource list arguments');
+      return respond(id, { result: object({ resources: localDirectResources }) });
+    }
     if (method !== 'tools/call') return error(id, -32601, 'Method not found');
     if (comparison && id.lexeme === '6') {
       if (string(member(params, 'name')) !== 'healthmd_compare_periods' ||

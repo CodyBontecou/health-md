@@ -1,0 +1,41 @@
+{
+  "schema": "healthmd.migration_private_mcp_local_direct_apps_metadata_native/v1",
+  "native_receipt_path": ".pi/rn-migration/C1-mcp-apps-metadata-next/apps-a/receipt.json",
+  "native_receipt_sha256": "b16634ba8506675ca8f6d2df2b4315e97d8904a061919657628e693b4122326f",
+  "fresh_native_processes": 4,
+  "cases": [
+    {
+      "id": "with-apps",
+      "stdin_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"capabilities\":{\"extensions\":{\"io.modelcontextprotocol/ui\":{\"mimeTypes\":[\"text/html;profile=mcp-app\"]}}},\"clientInfo\":{\"name\":\"healthmd-c1-capability-oracle\",\"version\":\"1\"},\"protocolVersion\":\"2025-11-25\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\",\"params\":{}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"resources/list\"}\n",
+      "stdin_sha256": "772fab3fcbd641e4cd24f73312907221bb50ed7330d44ff4da85952bbb12d7ec",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"extensions\":{\"io.modelcontextprotocol/ui\":{\"mimeTypes\":[\"text/html;profile=mcp-app\"]}},\"resources\":{\"listChanged\":false,\"subscribe\":false},\"tools\":{\"listChanged\":false}},\"instructions\":\"For an unpaired iPhone, call healthmd_pairing_start. Its negotiated MCP App renders the native image/png QR inline; if the host does not support MCP Apps, render the returned image directly. Tell the user to scan it from Health.md's Direct CLI Access screen, and poll healthmd_pairing_status; never run healthmd setup codex, healthmd direct pair, or reconstruct terminal QR glyphs from an MCP client. External custom-URL opens are not pairing consent. Android pairing remains an explicit out-of-MCP `healthmd direct pair` workflow. Keep Health.md foreground on the paired phone. On iPhone, use fixed typed tools directly: healthmd_sleep_sessions for sleep, healthmd_workouts for workouts, and healthmd_metric_chart for metric series. On iPhone or Android, healthmd_export_raw captures the complete supported public and user-authorized corpus into a private job-bound artifact; traverse it only with healthmd_raw_artifact_read. No Health.md Mac app or health-data cloud is required.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"result\":{\"resources\":[{\"_meta\":{\"ui\":{\"csp\":{\"baseUriDomains\":[],\"connectDomains\":[],\"frameDomains\":[],\"resourceDomains\":[]},\"prefersBorder\":true}},\"description\":\"Interactive factual health charts, coverage, evidence, limitations, and export receipts when supported by the active Health.md data source.\",\"mimeType\":\"text/html;profile=mcp-app\",\"name\":\"Health.md query visualization\",\"uri\":\"ui://healthmd/query-visualization-v1\"},{\"_meta\":{\"ui\":{\"csp\":{\"baseUriDomains\":[],\"connectDomains\":[],\"frameDomains\":[],\"resourceDomains\":[]},\"prefersBorder\":true}},\"description\":\"Inline rendering for the short-lived local iPhone pairing QR image.\",\"mimeType\":\"text/html;profile=mcp-app\",\"name\":\"Health.md iPhone pairing QR\",\"uri\":\"ui://healthmd/pairing-qr-v1\"}]}}\n",
+      "stdout_bytes": 2095,
+      "stdout_sha256": "bb17122b7da49cb6e9958b3f8c50a06106158ea30545021644fd0b6338962e83",
+      "response_sha256": [
+        "dc163587c6633d0209cc640a7ae56c627f5ef967ff8f2698fa345212e3386cda",
+        "c8aa13a0aae46eb63c165de2498f3cc955e479cbd56e7d7749788e2e0c865d31"
+      ],
+      "ordered_resource_uris": [
+        "ui://healthmd/query-visualization-v1",
+        "ui://healthmd/pairing-qr-v1"
+      ],
+      "stderr_utf8": "",
+      "exit": 0
+    },
+    {
+      "id": "without-apps",
+      "stdin_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"capabilities\":{},\"clientInfo\":{\"name\":\"healthmd-c1-capability-oracle\",\"version\":\"1\"},\"protocolVersion\":\"2025-11-25\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\",\"params\":{}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"resources/list\"}\n",
+      "stdin_sha256": "f367e50d00b7708e2488d9811f51339f14cf59847e37769d7b8f47cf9b8bdf3e",
+      "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"For an unpaired iPhone, call healthmd_pairing_start. Its negotiated MCP App renders the native image/png QR inline; if the host does not support MCP Apps, render the returned image directly. Tell the user to scan it from Health.md's Direct CLI Access screen, and poll healthmd_pairing_status; never run healthmd setup codex, healthmd direct pair, or reconstruct terminal QR glyphs from an MCP client. External custom-URL opens are not pairing consent. Android pairing remains an explicit out-of-MCP `healthmd direct pair` workflow. Keep Health.md foreground on the paired phone. On iPhone, use fixed typed tools directly: healthmd_sleep_sessions for sleep, healthmd_workouts for workouts, and healthmd_metric_chart for metric series. On iPhone or Android, healthmd_export_raw captures the complete supported public and user-authorized corpus into a private job-bound artifact; traverse it only with healthmd_raw_artifact_read. No Health.md Mac app or health-data cloud is required.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"error\":{\"code\":-32601,\"message\":\"Method not found\"},\"id\":2,\"jsonrpc\":\"2.0\"}\n",
+      "stdout_bytes": 1254,
+      "stdout_sha256": "5317cb08021e34a85b2884224fbc80cdc87384703130e35e05e39ee72e76c55b",
+      "response_sha256": [
+        "dfffb93913401b491d53cd268743c0823ac7591b36b847a72d92147955db0412",
+        "ed53d83709a1f4aec6d8b17c9261f2ad4df8941a7bbfc3fa75b2867ab70a5928"
+      ],
+      "ordered_resource_uris": [],
+      "stderr_utf8": "",
+      "exit": 0
+    }
+  ]
+}
