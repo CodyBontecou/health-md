@@ -496,6 +496,101 @@ class PlannerHermesBoundaryTest {
         assertEquals(50, totalExchanges)
     }
 
+    /** Replays the two native scheduled Drive renderer captures without a destination or Worker. */
+    @Test fun packagedHermesScheduledDriveMatchesBothNativeOverwritePlans() = runBlocking {
+        val context = isolatedContext()
+        val corpus = readPinnedCorpus(context, "android-frozen-scheduled-drive-renderer-host-frames-v1.json", 15024, "d68d67755d7ff2de1ab4b93febf74a029176b55ba63b91cd7648ccfe19f9edf8")
+        assertEquals("healthmd.migration_android_frozen_scheduled_drive_renderer_host_frames", corpus.text("schema"))
+        assertEquals("1", corpus.text("schema_version"))
+        assertEquals("2026-03-15", corpus.text("owner_date"))
+        assertEquals("75fcf329e6d6895c70b7ec693b537bfbf97f04cc64d87d277e5ac6e974cc9911", corpus.text("source_receipt_sha256"))
+        val operation = "android_frozen_v4_daily_overwrite_shadow"
+        assertEquals(operation, corpus.text("operation"))
+        val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("root-1", "root-2"), cases.map { it.text("case_id") })
+        val semanticHashes = listOf("98e68e8335a0a0040fb88aa736add9807be1b606841f9391cf04ebbe85b723aa",
+            "e2a08d1c3d896dac29f972432b81596b4931417c4d96d674156b462a5da1b2da")
+        val planHashes = listOf("f8e6688e20ba4f516270b655f735d56c74c223c1d9b35591bc685ce12ab74a37",
+            "efc876c36257683ad996f66eb072b5b2ebcdcb96375184629be9acfefcb27232")
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        for ((index, sample) in cases.withIndex()) {
+            assertEquals("1", sample.text("capture_count"))
+            val semantic = sample.text("semantic_result_utf8").encodeToByteArray()
+            assertEquals(715, semantic.size)
+            assertEquals(semanticHashes[index], sha256(semantic))
+            val configuration = Json.parseToJsonElement(sample.text("render_configuration_utf8")).jsonObject
+            assertEquals("UTC", configuration.text("calendar_time_zone"))
+            assertEquals(listOf(JsonPrimitive("json")), configuration.getValue("formats").jsonArray)
+            assertEquals(JsonNull, configuration.getValue("api"))
+            val paths = configuration.getValue("paths").jsonObject
+            assertEquals("", paths.text("base_directory"))
+            assertEquals("", paths.text("folder_template"))
+            assertEquals("", paths.getValue("format_folders").jsonObject.text("json"))
+            val planText = sample.text("artifact_plan_utf8")
+            assertEquals(planHashes[index], sha256(planText.encodeToByteArray()))
+            val expected = Json.parseToJsonElement(planText).jsonObject
+            val item = expected.getValue("items").jsonArray.single().jsonObject
+            assertEquals("2026-03-15.json", item.text("relative_path"))
+            assertEquals("application/json", item.text("media_type"))
+            assertEquals("overwrite", item.text("write_mode"))
+            assertEquals("125", item.text("byte_count"))
+            assertEquals("c3d3839b4e1f3b95e437cb5858aa0ca14434a74cdd67c9ab7997ef0546eed69d", item.text("sha256"))
+            val observed = ObservedHermesTransport(factory.create())
+            observed.use { host ->
+                val transport = NativeTypeScriptDailyShadowPlanner.Transport(host)
+                val opened = transport.call("open", "operation" to JsonPrimitive(operation)).jsonObject
+                assertEquals("1", opened.text("interfaceVersion"))
+                fun upload(kind: String, text: String) = transport.upload(kind, 0, text.encodeToByteArray())
+                assertEquals(JsonNull, upload("semantic_configuration", sample.text("semantic_configuration_utf8")))
+                val semanticBatch = sample.getValue("semantic_batches_utf8").jsonArray.single().jsonPrimitive.content
+                val progress = upload("semantic_batch", semanticBatch).jsonObject
+                assertEquals("completed", progress.text("state"))
+                val descriptor = transport.call("semanticDescriptor").jsonObject
+                assertEquals(progress.getValue("result"), descriptor)
+                assertEquals(semantic.size.toString(), descriptor.text("byteCountDecimal"))
+                assertEquals(semanticHashes[index], descriptor.text("sha256"))
+                val readSemantic = transport.call("readSemanticResult", "offsetDecimal" to JsonPrimitive("0"),
+                    "maximumBytes" to JsonPrimitive(semantic.size)).jsonObject
+                assertEquals("0", readSemantic.text("offsetDecimal"))
+                assertArrayEquals(semantic, Base64.getDecoder().decode(readSemantic.text("chunkBase64")))
+                assertEquals(JsonNull, upload("render_configuration", sample.text("render_configuration_utf8")))
+                val renderBatch = sample.getValue("render_batches_utf8").jsonArray.single().jsonPrimitive.content
+                val accepted = upload("render_batch", renderBatch).jsonObject
+                assertEquals("1", accepted.text("nextBatchIndex"))
+                assertTrue(accepted.getValue("finalBatchAccepted").jsonPrimitive.boolean)
+                val header = transport.call("finishPlan").jsonObject
+                assertEquals(7, header.size)
+                for ((frozen, actual) in listOf("schema" to "schema", "artifact_plan_version" to "artifactPlanVersion",
+                    "request_id" to "requestId", "session_id" to "sessionId", "profile" to "profile",
+                    "total_byte_count" to "totalByteCountDecimal")) {
+                    assertEquals(expected.text(frozen), header.text(actual))
+                }
+                assertEquals("1", header.text("artifactCount"))
+                val metadata = transport.call("artifactDescriptor", "index" to JsonPrimitive(0)).jsonObject
+                assertEquals(6, metadata.size)
+                for ((frozen, actual) in listOf("artifact_id" to "artifactId", "relative_path" to "relativePath",
+                    "media_type" to "mediaType", "write_mode" to "writeMode", "byte_count" to "byteCountDecimal", "sha256" to "sha256")) {
+                    assertEquals(item.text(frozen), metadata.text(actual))
+                }
+                val readArtifact = transport.call("readArtifact", "index" to JsonPrimitive(0),
+                    "offsetDecimal" to JsonPrimitive("0"), "maximumBytes" to JsonPrimitive(125)).jsonObject
+                assertEquals("0", readArtifact.text("offsetDecimal"))
+                val artifact = Base64.getDecoder().decode(readArtifact.text("chunkBase64"))
+                assertEquals(125, artifact.size)
+                assertEquals(item.text("sha256"), sha256(artifact))
+                assertArrayEquals(Base64.getDecoder().decode(item.text("content_base64")), artifact)
+                assertEquals(JsonNull, transport.call("disposeSession"))
+            }
+            observed.assertExact(sample)
+            try {
+                observed.execute("""{"version":1,"op":"open","operation":"$operation"}""", "")
+                fail("Closed Drive renderer host accepted another session")
+            } catch (error: HealthMdDailyShadowHost.HostException) {
+                assertEquals("host_disposed", error.code)
+            }
+        }
+    }
+
     private suspend fun verifyScheduledCapture(
         context: Context,
         captured: HealthData,

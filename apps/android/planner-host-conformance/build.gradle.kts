@@ -28,6 +28,7 @@ val prepareOwnerJar = tasks.register<Exec>("prepareProductionPlannerOwnerJar") {
 }
 val fixtureDirectory = rootProject.layout.projectDirectory.dir("../../packages/healthmd-typescript/tests/fixtures")
 val fixtures = listOf(
+    Triple("android-frozen-scheduled-drive-renderer-host-frames-v1.json", 15024, "d68d67755d7ff2de1ab4b93febf74a029176b55ba63b91cd7648ccfe19f9edf8"),
     Triple("android-frozen-scheduled-today-refresh-host-frames-v1.json", 61188, "e6cff01f4b22b2489512bf3ccf1ec6b6d7cfbf06502e2a093721704c6193be16"),
     Triple("android-frozen-scheduled-two-day-range-host-frames-v1.json", 142750, "0a91130301e0260df73702c0f93d15e1fa00d1918cf43905941b59a1891b989d"),
     Triple("android-frozen-foreground-update-payload-host-frames-v1.json", 80575, "73550c1bee1aaa211fa58232fcf6a29c0332a96a7c981846052fa93a8acd279c"),
