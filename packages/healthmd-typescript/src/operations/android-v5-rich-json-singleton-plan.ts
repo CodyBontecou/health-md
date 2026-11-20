@@ -2,6 +2,7 @@ import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
 import { encodeUtf8 } from '../encoding/utf8.js';
+import { renderFragments } from '../render/android-frozen-v4-format.js';
 import type { Sha256Handle, ShadowSha256Port } from './android-frozen-daily-shadow.types.js';
 import {
   androidV5SparseStepsProfile, identifyAndroidV5SparseStepsArtifact,
@@ -20,8 +21,20 @@ const nativeFrames = {
   },
 } as const;
 
+const nativePairFrames = {
+  ...nativeFrames,
+  renderConfiguration: {
+    length: 1205, sha256: '55d51c9fc7615b47232cc3fc55040318152ede81d97e6023f13d6f39e96916ce',
+  },
+  renderBatch: {
+    length: 89_732, sha256: 'e76b485c953c01cefb55cf26ba36f2e5d542a948d3f401627d4e4a020ec5e835',
+  },
+} as const;
+
 const registryDigest = '56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99';
 type NativeFrame = keyof typeof nativeFrames;
+type FrameIdentity = { readonly length: number; readonly sha256: string };
+type RichFrames = Readonly<Record<NativeFrame, Uint8Array>>;
 type FailureCode = 'invalid_request' | 'hash_unavailable';
 
 export class AndroidV5RichJsonSingletonFailure extends Error {
@@ -44,6 +57,13 @@ export interface AndroidV5RichJsonSingletonPlan {
   readonly profile: typeof androidV5SparseStepsProfile;
   readonly items: readonly [AndroidV5SparseStepsArtifact<'application/json'>];
   readonly total_byte_count: number;
+}
+
+export interface AndroidV5RichJsonCsvPlan extends Omit<AndroidV5RichJsonSingletonPlan, 'items'> {
+  readonly items: readonly [
+    AndroidV5SparseStepsArtifact<'application/json'>,
+    AndroidV5SparseStepsArtifact<'text/csv; charset=utf-8'>,
+  ];
 }
 
 function invalid(): never {
@@ -101,14 +121,14 @@ function utf8(value: string): Uint8Array {
   return bytes;
 }
 
-function snapshot(name: NativeFrame, bytes: Uint8Array): Uint8Array {
-  if (!(bytes instanceof Uint8Array) || bytes.length !== nativeFrames[name].length) invalid();
+function snapshot(identity: FrameIdentity, bytes: Uint8Array): Uint8Array {
+  if (!(bytes instanceof Uint8Array) || bytes.length !== identity.length) invalid();
   return new Uint8Array(bytes);
 }
 
 async function readFrame(
-  name: NativeFrame, bytes: Uint8Array, ports: AndroidV5RichJsonSingletonPorts,
-): Promise<ReadonlyMap<string, JsonValue>> {
+  identity: FrameIdentity, bytes: Uint8Array, ports: AndroidV5RichJsonSingletonPorts,
+): Promise<JsonValue> {
   let handle: Sha256Handle | undefined;
   let digest: string;
   try {
@@ -126,13 +146,13 @@ async function readFrame(
       try { await ports.sha256.discard(handle); } catch { /* Host disposal owns unreleased handles. */ }
     }
   }
-  if (digest !== nativeFrames[name].sha256) invalid();
+  if (digest !== identity.sha256) invalid();
   const parsed = await losslessJson.parse(bytes, {
-    maximumBytes: nativeFrames[name].length,
+    maximumBytes: identity.length,
     yieldToHost: ports.yieldToHost,
   });
   if (!parsed.ok) invalid();
-  return object(parsed.value);
+  return parsed.value;
 }
 
 function verifyPresentationKeys(
@@ -196,20 +216,17 @@ function renderOrderedJson(value: JsonValue | undefined, indent: number): string
   }
 }
 
-/** Private synthetic replay of one exact native-custody cohort. Native supplies the completed semantic result
- * and the ordered Kotlin presentation tree. This operation only renders and identifies an in-memory artifact.
- * The pinned digest set is a fixture admission boundary, independent of native route or persisted engine authority.
- */
-export async function planAndroidV5RichJsonSingleton(
-  ports: AndroidV5RichJsonSingletonPorts,
-  frames: Readonly<Record<NativeFrame, Uint8Array>>,
-): Promise<{ readonly plan: AndroidV5RichJsonSingletonPlan; readonly artifactBytes: Uint8Array }> {
-  const configurationBytes = snapshot('renderConfiguration', frames.renderConfiguration);
-  const batchBytes = snapshot('renderBatch', frames.renderBatch);
-  const semanticBytes = snapshot('semanticResult', frames.semanticResult);
-  const config = await readFrame('renderConfiguration', configurationBytes, ports);
-  const batch = await readFrame('renderBatch', batchBytes, ports);
-  const semantic = await readFrame('semanticResult', semanticBytes, ports);
+async function prepareRichJson(
+  ports: AndroidV5RichJsonSingletonPorts, frames: RichFrames, pair: boolean,
+) {
+  const identity = pair ? nativePairFrames : nativeFrames;
+  const configurationBytes = snapshot(identity.renderConfiguration, frames.renderConfiguration);
+  const batchBytes = snapshot(identity.renderBatch, frames.renderBatch);
+  const semanticBytes = snapshot(identity.semanticResult, frames.semanticResult);
+  const configValue = await readFrame(identity.renderConfiguration, configurationBytes, ports);
+  const config = object(configValue);
+  const batch = object(await readFrame(identity.renderBatch, batchBytes, ports));
+  const semantic = object(await readFrame(identity.semanticResult, semanticBytes, ports));
 
   const requestId = string(config.get('request_id'));
   const sessionId = string(config.get('session_id'));
@@ -221,7 +238,8 @@ export async function planAndroidV5RichJsonSingleton(
     include_metadata: true, group_by_category: true, include_platform_extensions: false,
     raw_capture_status: 'not_requested', rollups: null, api: null,
   });
-  if (string(only(config.get('formats'))) !== 'json') invalid();
+  const formats = array(config.get('formats')).map(string);
+  if (formats.length !== (pair ? 2 : 1) || formats[0] !== 'json' || (pair && formats[1] !== 'csv')) invalid();
   expectFields(batch, {
     schema: 'healthmd.render_input', render_input_version: 1, session_id: sessionId, batch_index: 0, final_batch: true,
   });
@@ -232,16 +250,30 @@ export async function planAndroidV5RichJsonSingleton(
     records_accepted: 148, records_filtered: 10,
   });
 
-  const renderDay = object(only(batch.get('days')));
+  const renderDayValue = only(batch.get('days'));
+  const renderDay = object(renderDayValue);
   const semanticDay = object(only(semantic.get('days')));
   const date = string(renderDay.get('owner_date'));
   if (!/^\d{4}-\d{2}-\d{2}$/u.test(date)) invalid();
   expectFields(semanticDay, { owner_date: date });
   const paths = object(config.get('paths'));
   expectFields(paths, { base_directory: 'health', filename_template: date, folder_template: '' });
-  expectFields(object(paths.get('format_folders')), { json: '' });
+  const formatFolders = object(paths.get('format_folders'));
+  expectFields(formatFolders, { json: '' });
+  if (pair) expectFields(formatFolders, { csv: '' });
   const documents = object(renderDay.get('profile_documents'));
-  expectFields(documents, { markdown_body: null, csv_rows: null });
+  expectFields(documents, { markdown_body: null });
+  if (pair) {
+    const rows = array(documents.get('csv_rows'));
+    if (rows.length !== 231) invalid();
+    for (const row of rows) {
+      const fields = object(row);
+      const cells = array(fields.get('cells'));
+      if (fields.size !== 1 || cells.length !== 6 || cells.some(cell => cell.kind !== 'string')) invalid();
+    }
+  } else {
+    expectFields(documents, { csv_rows: null });
+  }
   verifyPresentationKeys(semanticDay, renderDay, documents);
 
   const root = orderedObject(object(documents.get('json_root')));
@@ -252,25 +284,78 @@ export async function planAndroidV5RichJsonSingleton(
   expectFields(object(root.get('schemaVersion')), { value_type: 'number', decimal: '5' });
   const artifactBytes = utf8(renderOrderedJson(documents.get('json_root'), 0));
   if (artifactBytes.length > 16_384) invalid();
+  return {
+    identity: { requestIdBytes: utf8(requestId), sessionIdBytes: utf8(sessionId) },
+    relativeStem: 'health/' + date,
+    plan: {
+      schema: 'healthmd.artifact_plan' as const,
+      artifact_plan_version: 1 as const,
+      request_id: requestId,
+      session_id: sessionId,
+      profile: androidV5SparseStepsProfile,
+    } as const,
+    configValue,
+    renderDayValue,
+    artifactBytes,
+  };
+}
+
+/** Private synthetic replay of one exact native-custody cohort. Native supplies the completed semantic result
+ * and the ordered Kotlin presentation tree. This operation only renders and identifies an in-memory artifact.
+ * The pinned digest set is a fixture admission boundary, independent of native route or persisted engine authority.
+ */
+export async function planAndroidV5RichJsonSingleton(
+  ports: AndroidV5RichJsonSingletonPorts,
+  frames: RichFrames,
+): Promise<{ readonly plan: AndroidV5RichJsonSingletonPlan; readonly artifactBytes: Uint8Array }> {
+  const prepared = await prepareRichJson(ports, frames, false);
+  const artifactBytes = prepared.artifactBytes;
   let artifact: AndroidV5RichJsonSingletonPlan['items'][0];
   try {
     artifact = await identifyAndroidV5SparseStepsArtifact(
-      { requestIdBytes: utf8(requestId), sessionIdBytes: utf8(sessionId) },
-      'health/' + date + '.json', 'application/json', artifactBytes, ports.sha256,
+      prepared.identity, prepared.relativeStem + '.json', 'application/json', artifactBytes, ports.sha256,
     );
   } catch {
     throw new AndroidV5RichJsonSingletonFailure('hash_unavailable');
   }
   return {
-    plan: {
-      schema: 'healthmd.artifact_plan',
-      artifact_plan_version: 1,
-      request_id: requestId,
-      session_id: sessionId,
-      profile: androidV5SparseStepsProfile,
-      items: [artifact],
-      total_byte_count: artifactBytes.length,
-    },
+    plan: { ...prepared.plan, items: [artifact], total_byte_count: artifactBytes.length },
     artifactBytes,
+  };
+}
+
+/** Private comparison of the independent rich JSON+CSV cohort. Both bodies remain in memory until both
+ * identities exist. Only the ordered CSV rows captured by Kotlin and retained Rust are admitted here.
+ */
+export async function planAndroidV5RichJsonCsv(
+  ports: AndroidV5RichJsonSingletonPorts,
+  frames: RichFrames,
+): Promise<{ readonly plan: AndroidV5RichJsonCsvPlan; readonly artifactBytes: readonly [Uint8Array, Uint8Array] }> {
+  const prepared = await prepareRichJson(ports, frames, true);
+  const json = prepared.artifactBytes;
+  const csv = utf8(Array.from(renderFragments(prepared.configValue, prepared.renderDayValue, 'csv', exactScalars)).join(''));
+  if (csv.length > 16_384) invalid();
+
+  let jsonItem: AndroidV5RichJsonCsvPlan['items'][0];
+  let csvItem: AndroidV5RichJsonCsvPlan['items'][1];
+  try {
+    jsonItem = await identifyAndroidV5SparseStepsArtifact(
+      prepared.identity, prepared.relativeStem + '.json', 'application/json', json, ports.sha256,
+    );
+  } catch {
+    throw new AndroidV5RichJsonSingletonFailure('hash_unavailable');
+  }
+  // Observe cancellation between offers before opening any CSV handles.
+  await ports.yieldToHost();
+  try {
+    csvItem = await identifyAndroidV5SparseStepsArtifact(
+      prepared.identity, prepared.relativeStem + '.csv', 'text/csv; charset=utf-8', csv, ports.sha256,
+    );
+  } catch {
+    throw new AndroidV5RichJsonSingletonFailure('hash_unavailable');
+  }
+  return {
+    plan: { ...prepared.plan, items: [jsonItem, csvItem], total_byte_count: json.length + csv.length },
+    artifactBytes: [json, csv],
   };
 }
