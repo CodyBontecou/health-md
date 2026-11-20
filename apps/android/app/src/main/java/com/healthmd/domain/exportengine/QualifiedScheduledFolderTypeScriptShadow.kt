@@ -31,7 +31,7 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
     )
     private val activityOnly = DataTypeSelection().deselectAll().copy(activity = true)
 
-    private fun isQualifiedBuild(): Boolean = BuildConfig.DEBUG && BuildConfig.BUILD_TYPE == "debug" &&
+    private fun isQualifiedBuild(): Boolean = BuildConfig.EXPORT_ENGINE_DEBUGGABLE && BuildConfig.BUILD_TYPE == "debug" &&
         BuildConfig.EXPORT_ENGINE_ANDROID_FROZEN_V4 == "shadow"
 
     suspend fun <T> withFreshWorker(

@@ -19,7 +19,7 @@ internal object QualifiedScheduledDriveTypeScriptShadow {
     private val healthConnect = HealthProviderCaptureAuthority(selectedProviderId = "health_connect",
         providerIds = listOf("health_connect"), connectionIds = emptyMap())
 
-    private fun qualifiedBuild(): Boolean = BuildConfig.DEBUG && BuildConfig.BUILD_TYPE == "debug" &&
+    private fun qualifiedBuild(): Boolean = BuildConfig.EXPORT_ENGINE_DEBUGGABLE && BuildConfig.BUILD_TYPE == "debug" &&
         BuildConfig.EXPORT_ENGINE_ANDROID_FROZEN_V4 == "shadow"
 
     suspend fun <T> withFreshWorker(

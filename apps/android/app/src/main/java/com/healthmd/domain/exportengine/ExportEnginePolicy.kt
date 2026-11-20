@@ -98,7 +98,7 @@ data class ResolvedExportEnginePolicy(
  */
 class ExportEnginePolicyResolver(
     private val defaults: ExportEngineBuildDefaults = ExportEngineBuildDefaults.fromBuildConfig(),
-    private val isDebugOrTestBuild: Boolean = BuildConfig.DEBUG,
+    private val isDebugOrTestBuild: Boolean = BuildConfig.EXPORT_ENGINE_DEBUGGABLE,
     private val debugOverrides: SharedPreferences? = null,
     private val compatibility: ExportEngineCompatibility = HealthMdCoreEngineCompatibility(),
 ) {

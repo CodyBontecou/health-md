@@ -115,7 +115,7 @@ internal object QualifiedForegroundTypeScriptShadow {
     private const val HEALTH_CONNECT_RUNNING_TYPE = "56"
 
     fun isQualifiedBuild(
-        debug: Boolean = BuildConfig.DEBUG,
+        debug: Boolean = BuildConfig.EXPORT_ENGINE_DEBUGGABLE,
         buildType: String = BuildConfig.BUILD_TYPE,
         configuredFrozenV4: String = BuildConfig.EXPORT_ENGINE_ANDROID_FROZEN_V4,
     ): Boolean = debug && buildType == "debug" && configuredFrozenV4 == "shadow"

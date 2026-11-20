@@ -214,6 +214,15 @@ android {
     }
 }
 
+androidComponents {
+    finalizeDsl { extension ->
+        // Keep the export debug policy inlined without linking the full generated config.
+        extension.buildTypes.forEach { buildType ->
+            buildType.buildConfigField("boolean", "EXPORT_ENGINE_DEBUGGABLE", buildType.isDebuggable.toString())
+        }
+    }
+}
+
 // Changing opt-in native QA must invalidate test receipts, including rebuilt bytes at the same path.
 tasks.withType<Test>().configureEach {
     // JVM shadow integration executes this packaged code and synthetic backend outside the JVM.

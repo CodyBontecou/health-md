@@ -256,7 +256,7 @@ internal class NativeTypeScriptSparseV5FramedPlanner(
         private val jsonCsvSettings = settings.copy(exportFormats = setOf(ExportFormat.JSON, ExportFormat.CSV))
         private const val PAIR_RESPONSE_BYTES = 2048
 
-        fun isEnabled() = BuildConfig.DEBUG && BuildConfig.EXPORT_ENGINE_ANDROID_ANALYTICAL_V5 == "shadow"
+        fun isEnabled() = BuildConfig.EXPORT_ENGINE_DEBUGGABLE && BuildConfig.EXPORT_ENGINE_ANDROID_ANALYTICAL_V5 == "shadow"
 
         fun acceptsSettings(original: ExportSettings) = isEnabled() && original == settings
 
