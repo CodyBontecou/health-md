@@ -104,7 +104,7 @@ function objectFields(value: JsonValue | undefined, keys: readonly string[]): bo
 
 type Route = 'local_direct_mcp_capabilities' | 'local_direct_mcp_period_comparison' |
   'local_direct_mcp_period_comparison_cancellation' | 'local_direct_mcp_period_comparison_eof' |
-  'local_direct_mcp_apps_metadata' | 'local_direct_mcp_apps_resource';
+  'local_direct_mcp_apps_metadata' | 'local_direct_mcp_apps_resource' | 'local_direct_mcp_apps_tools_list';
 
 function callerReadScope(marker: unknown, expected: Route): boolean {
   try {
@@ -144,6 +144,7 @@ async function canonicalText(value: JsonValue): Promise<string> {
 const appsExtension = 'io.modelcontextprotocol/ui';
 const appsMime = 'text/html;profile=mcp-app';
 const queryVisualizationUri = 'ui://healthmd/query-visualization-v1';
+const pairingQrUri = 'ui://healthmd/pairing-qr-v1';
 
 function requestedAppsCapability(value: JsonValue | undefined): boolean {
   const extensions = member(value, 'extensions');
@@ -179,7 +180,7 @@ function resourceDeclaration(uri: string, name: string, description: string): Js
 const localDirectResources = list([
   resourceDeclaration(queryVisualizationUri, 'Health.md query visualization',
     'Interactive factual health charts, coverage, evidence, limitations, and export receipts when supported by the active Health.md data source.'),
-  resourceDeclaration('ui://healthmd/pairing-qr-v1', 'Health.md iPhone pairing QR',
+  resourceDeclaration(pairingQrUri, 'Health.md iPhone pairing QR',
     'Inline rendering for the short-lived local iPhone pairing QR image.'),
 ]);
 
@@ -201,6 +202,38 @@ export async function serveSyntheticLocalDirectAppsResource(
     throw new PrivateLocalDirectCapabilitiesScope();
   }
   await serveLocalDirect(true, input, writeLine, 'apps_resource');
+}
+
+const toolsWithoutApps = new Set([
+  'healthmd_status', 'healthmd_doctor', 'healthmd_capabilities', 'healthmd_metrics', 'healthmd_pairing_status',
+]);
+
+async function localDirectTools(appsNegotiated: boolean): Promise<JsonValue> {
+  const tools = appsNegotiated ? directCatalog.map(tool => {
+    if (toolsWithoutApps.has(tool.name)) return tool;
+    const resourceUri = tool.name === 'healthmd_pairing_start' ? pairingQrUri : queryVisualizationUri;
+    const metadata = '_meta' in tool ? tool._meta : undefined;
+    return { ...tool, _meta: { ...metadata, ui: { resourceUri, visibility: ['model'] } } };
+  }) : directCatalog;
+  // The pinned generated declaration literal uses only exact safe integer lexemes.
+  // The lossless response writer then preserves the native JSON token and array order.
+  const bytes = encodeUtf8(JSON.stringify(tools));
+  const parsed = bytes === undefined ? undefined :
+    await losslessJson.parse(bytes, { maximumBytes: 65_536, yieldToHost: async () => {} });
+  if (!parsed?.ok || parsed.value.kind !== 'array' || parsed.value.items.length !== 21) {
+    throw new PrivateLocalDirectCapabilitiesScope();
+  }
+  return parsed.value;
+}
+
+/** Qualifies only ordinary LocalDirect tool declarations, with or without Apps negotiation. */
+export async function serveSyntheticLocalDirectAppsToolsList(
+  marker: unknown, input: AsyncIterable<Uint8Array>, writeLine: (line: string) => Promise<void>,
+): Promise<void> {
+  if (arguments.length !== 3 || !callerReadScope(marker, 'local_direct_mcp_apps_tools_list')) {
+    throw new PrivateLocalDirectCapabilitiesScope();
+  }
+  await serveLocalDirect(true, input, writeLine, 'apps_tools_list');
 }
 
 /** Serves the reviewed no-UI fixture using a prior host scope marker. No operation backend is accepted. */
@@ -333,9 +366,9 @@ async function serveLocalDirect(
   hasRead: boolean,
   input: AsyncIterable<Uint8Array>,
   writeLine: (line: string) => Promise<void>,
-  scenario?: PeriodComparison | 'apps_metadata' | 'apps_resource',
+  scenario?: PeriodComparison | 'apps_metadata' | 'apps_resource' | 'apps_tools_list',
 ): Promise<void> {
-  const appsScenario = scenario === 'apps_metadata' || scenario === 'apps_resource';
+  const appsScenario = typeof scenario === 'string';
   const comparison = typeof scenario === 'object' ? scenario : undefined;
   let appsNegotiated = false;
   let initialized = false;
@@ -409,6 +442,11 @@ async function serveLocalDirect(
       }) });
     }
     if (!ready) throw new PrivateLocalDirectCapabilitiesScope();
+    if (scenario === 'apps_tools_list') {
+      if (method !== 'tools/list') return error(id, -32601, 'Method not found');
+      if (!objectFields(request, ['id', 'jsonrpc', 'method'])) return error(id, -32602, 'Invalid tool list arguments');
+      return respond(id, { result: object({ tools: await localDirectTools(appsNegotiated) }) });
+    }
     if (scenario === 'apps_resource') {
       if (method !== 'resources/read' || !appsNegotiated) return error(id, -32601, 'Method not found');
       if (!objectFields(request, ['id', 'jsonrpc', 'method', 'params']) || !objectFields(params, ['uri'])) {

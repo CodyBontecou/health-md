@@ -1,0 +1,94 @@
+{
+  "schema": "healthmd.migration_private_mcp_local_direct_apps_tools_list_native/v1",
+  "native_receipt_path": ".pi/rn-migration/C1-mcp-apps-tools-list-next/tools-a/receipt.json",
+  "native_receipt_sha256": "4cdaaaac55651211fedb5384f4f8bac43ea704cc36b2cfb8f879c5d1e49a588b",
+  "fresh_native_processes": 4,
+  "cases": [
+    {
+      "id": "without-apps",
+      "stdin_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"capabilities\":{},\"clientInfo\":{\"name\":\"healthmd-c1-capability-oracle\",\"version\":\"1\"},\"protocolVersion\":\"2025-11-25\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\",\"params\":{}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"tools/list\"}\n",
+      "stdin_sha256": "1bc1c1b2076535d9601aa528b93b881f0ddfa34f57cee71f3da787c6bf3e06dc",
+      "stdout_bytes": 56972,
+      "stdout_sha256": "c3a4e58f35ff21381fcc553e45016dad864171dd97c0bb4558e58004b57f2921",
+      "response_bytes": [
+        1176,
+        55796
+      ],
+      "response_sha256": [
+        "dfffb93913401b491d53cd268743c0823ac7591b36b847a72d92147955db0412",
+        "67afa45c8967cd1278c7b0daee0533728f04454e10f33b11f5500a4c0f9105d8"
+      ],
+      "catalog_bytes": 55751,
+      "catalog_sha256": "afab6e525470c0590f9c61b519e5506da75e9390f069055fffa21730f735e188",
+      "tool_names": [
+        "healthmd_status",
+        "healthmd_doctor",
+        "healthmd_capabilities",
+        "healthmd_metrics",
+        "healthmd_metric_chart",
+        "healthmd_sleep_sessions",
+        "healthmd_training_alignment",
+        "healthmd_workouts",
+        "healthmd_coverage",
+        "healthmd_compare_periods",
+        "healthmd_training_evidence",
+        "healthmd_query",
+        "healthmd_evidence_packet",
+        "healthmd_pairing_start",
+        "healthmd_pairing_status",
+        "healthmd_export_files",
+        "healthmd_export_raw",
+        "healthmd_raw_artifact_read",
+        "healthmd_export_job_status",
+        "healthmd_export_job_resume",
+        "healthmd_export_job_cancel"
+      ],
+      "apps_metadata_count": 0,
+      "stderr_utf8": "",
+      "exit": 0
+    },
+    {
+      "id": "with-apps",
+      "stdin_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"capabilities\":{\"extensions\":{\"io.modelcontextprotocol/ui\":{\"mimeTypes\":[\"text/html;profile=mcp-app\"]}}},\"clientInfo\":{\"name\":\"healthmd-c1-capability-oracle\",\"version\":\"1\"},\"protocolVersion\":\"2025-11-25\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\",\"params\":{}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"tools/list\"}\n",
+      "stdin_sha256": "ac5069680c442e6da4e0157f3dd8c3246cd4ec7022b66d090d9a08803a80de31",
+      "stdout_bytes": 58541,
+      "stdout_sha256": "8756f91931395928684ea3c0e34e199dcdc4190fcb43dcf05be1d209b17e351f",
+      "response_bytes": [
+        1316,
+        57225
+      ],
+      "response_sha256": [
+        "dc163587c6633d0209cc640a7ae56c627f5ef967ff8f2698fa345212e3386cda",
+        "853e3365a64fe1755657b9937c16243a76357aedf836173fcc562f8fdbb47238"
+      ],
+      "catalog_bytes": 57180,
+      "catalog_sha256": "df012d9f1e47020a0d98634812442e57e477f3a633a4e164fb986aa77d18c632",
+      "tool_names": [
+        "healthmd_status",
+        "healthmd_doctor",
+        "healthmd_capabilities",
+        "healthmd_metrics",
+        "healthmd_metric_chart",
+        "healthmd_sleep_sessions",
+        "healthmd_training_alignment",
+        "healthmd_workouts",
+        "healthmd_coverage",
+        "healthmd_compare_periods",
+        "healthmd_training_evidence",
+        "healthmd_query",
+        "healthmd_evidence_packet",
+        "healthmd_pairing_start",
+        "healthmd_pairing_status",
+        "healthmd_export_files",
+        "healthmd_export_raw",
+        "healthmd_raw_artifact_read",
+        "healthmd_export_job_status",
+        "healthmd_export_job_resume",
+        "healthmd_export_job_cancel"
+      ],
+      "apps_metadata_count": 16,
+      "stderr_utf8": "",
+      "exit": 0
+    }
+  ]
+}
