@@ -35,6 +35,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             EXPLICIT_SPARSE_V5_FRAMED_SELECTOR,
             EXPLICIT_SPARSE_V5_JSON_CSV_SELECTOR,
             EXPLICIT_WAKE_DATE_V6_PREVIEW_SELECTOR,
+            QUALIFIED_FRESH_BERLIN_DETAIL_SELECTOR,
             GROUPED_DETAIL_OWNER_SELECTOR, FOREGROUND_BOUNDED_GROUPED_GRANULAR_SELECTOR, RICH_ALIASES_OWNER_SELECTOR,
             FORMAT_SUBSETS_OWNER_SELECTOR, FOREGROUND_APPEND_OWNER_SELECTOR, STEP_FORMAT_FAMILY_OWNER_SELECTOR,
             METADATA_PAIR_OWNER_SELECTOR, JOURNAL_PAIR_OWNER_SELECTOR, UPDATE_PAYLOAD_OWNER_SELECTOR,
@@ -85,6 +86,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val EXPLICIT_SPARSE_V5_FRAMED_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#explicitFreshSparseV5FramedCandidateMatchesPackagedHermes"
         const val EXPLICIT_SPARSE_V5_JSON_CSV_SELECTOR = "com.healthmd.migration.plannerconformance.SparseV5JsonCsvHermesTest#explicitFreshSparseV5JsonCsvCandidateMatchesPackagedHermes"
         const val EXPLICIT_WAKE_DATE_V6_PREVIEW_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#explicitWakeDateV6PreviewCandidateMatchesPackagedHermes"
+        const val QUALIFIED_FRESH_BERLIN_DETAIL_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshBerlinDetailMatchesAllFourNativePlansThroughPackagedHermes"
         const val FOREGROUND_RICH_METADATA_OFF_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshRichSummaryWithoutMetadataMatchesThroughPackagedHermes"
         const val JOURNAL_FILENAME_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesSavedJournalFilenameThroughPackagedHermes"
         const val GROUPED_DETAIL_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshGroupedDetailThroughPackagedHermes"
