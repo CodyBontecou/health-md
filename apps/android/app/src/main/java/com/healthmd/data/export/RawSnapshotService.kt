@@ -4,6 +4,7 @@ import com.healthmd.domain.model.ExportPreview
 import com.healthmd.domain.model.ExportResult
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
+import com.healthmd.rawexport.ExportMode
 import java.time.LocalDate
 
 interface RawSnapshotService {
@@ -27,3 +28,18 @@ interface RawSnapshotService {
         allowInteractiveRouteConsent: Boolean = false,
     ): ExportPreview
 }
+
+internal fun aggregateRawSnapshotProviderResults(
+    results: List<ExportResult>,
+    target: ExportTarget,
+    totalProviderCount: Int = results.sumOf { it.totalCount },
+) = ExportResult(
+    successCount = results.sumOf { it.successCount },
+    totalCount = totalProviderCount,
+    failedDateDetails = results.flatMap { it.failedDateDetails },
+    wasCancelled = results.any { it.wasCancelled },
+    target = target,
+    httpStatusCode = results.mapNotNull { it.httpStatusCode }.lastOrNull(),
+    exportMode = ExportMode.RAW_SNAPSHOT,
+    artifactCount = results.sumOf { it.artifactCount },
+)

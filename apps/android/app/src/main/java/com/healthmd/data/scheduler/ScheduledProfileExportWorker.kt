@@ -17,8 +17,8 @@ import com.healthmd.data.export.AgentDataGatewayExportRunner
 import com.healthmd.data.export.APIEndpointExportRunner
 import com.healthmd.data.export.ExportAwakeCoordinator
 import com.healthmd.data.export.ExportOrchestrator
-import com.healthmd.data.export.RawSnapshotExportRunner
 import com.healthmd.data.export.RawSnapshotService
+import com.healthmd.data.export.aggregateRawSnapshotProviderResults
 import com.healthmd.data.settings.ExportProfileRepository
 import com.healthmd.domain.distribution.DistributionPolicy
 import com.healthmd.domain.model.APIExportEndpoint
@@ -671,7 +671,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
             results += result
             if (result.wasCancelled) break
         }
-        return RawSnapshotExportRunner.aggregateProviderResults(results, target)
+        return aggregateRawSnapshotProviderResults(results, target)
     }
 
     private fun ExportResult.warningSummary(): String? = when {

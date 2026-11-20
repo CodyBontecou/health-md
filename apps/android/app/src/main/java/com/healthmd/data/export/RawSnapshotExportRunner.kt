@@ -833,16 +833,7 @@ class RawSnapshotExportRunner @Inject constructor(
             results: List<ExportResult>,
             target: ExportTarget,
             totalProviderCount: Int = results.sumOf { it.totalCount },
-        ) = ExportResult(
-            successCount = results.sumOf { it.successCount },
-            totalCount = totalProviderCount,
-            failedDateDetails = results.flatMap { it.failedDateDetails },
-            wasCancelled = results.any { it.wasCancelled },
-            target = target,
-            httpStatusCode = results.mapNotNull { it.httpStatusCode }.lastOrNull(),
-            exportMode = ExportMode.RAW_SNAPSHOT,
-            artifactCount = results.sumOf { it.artifactCount },
-        )
+        ) = aggregateRawSnapshotProviderResults(results, target, totalProviderCount)
 
         internal fun durableArtifactVerificationFailure(date: LocalDate) = ExportResult(
             successCount = 0,
