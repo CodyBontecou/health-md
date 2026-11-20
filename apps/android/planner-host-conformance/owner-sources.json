@@ -2,6 +2,16 @@
   "scope": "Exact test-only selected production class bytes, no class rewriting",
   "owners": [
     {
+      "path": "apps/android/app/src/main/java/com/healthmd/data/export/MarkdownMerger.kt",
+      "package": "com.healthmd.data.export",
+      "sha256": "4e7377ae833c7a9d85b4cd9242822538e04177c3c34f3ab602c4e247879c7f81"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/data/storage/FileExportManager.kt",
+      "package": "com.healthmd.data.storage",
+      "sha256": "1757fc9008d9f2c88fa83b1a75a1abf4fb84f5e612a8c5d471f33b3d55e79178"
+    },
+    {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/AndroidWakeDateSourceProjection.kt",
       "package": "com.healthmd.domain.exportengine",
       "sha256": "9df663d80ca088819a6d2ef64b2a9421ff427e25adcce39805831f57518c5778"
