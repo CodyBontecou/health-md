@@ -177,7 +177,7 @@ class ExportViewModelReliabilityTest {
     private inner class Dependencies {
         val healthRepository = FakeHealthRepository()
         val exportRepository = FakeExportRepository()
-        val settingsRepository = FakeSettingsRepository()
+        val settingsRepository = FakeSettingsRepository(initialFreeExportsRemaining = 0, initialPurchased = true)
         val billingRepository = FakeBillingRepository(initialUnlocked = true)
         val historyRepository = FakeExportHistoryRepository()
         val fileExportManager: FileExportManager = mockk(relaxed = true)
