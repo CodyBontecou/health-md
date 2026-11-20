@@ -19,6 +19,20 @@ export interface NativeBoundSourceRecordsQueryCapability {
   readonly invocation: NativeBoundSourceRecordsInvocation;
   queryValidatedPage(queryJsonUtf8: Uint8Array): Promise<unknown>;
 }
+export interface NativeBoundSourceRecordsInvocationV2 {
+  readonly schema: 'healthmd.native_bound_query_invocation';
+  readonly schemaVersion: 2;
+  readonly detailLevel: 'lossless';
+  readonly requestedQueryJsonUtf8: Uint8Array;
+  readonly admittedQueryJsonUtf8: Uint8Array;
+}
+/** Native owns both views of one operation and admits them together before consuming its page. */
+export interface NativeBoundSourceRecordsQueryCapabilityV2 {
+  readonly schema: 'healthmd.native_bound_source_records_query';
+  readonly schemaVersion: 2;
+  readonly invocation: NativeBoundSourceRecordsInvocationV2;
+  queryValidatedPage(requestedQueryJsonUtf8: Uint8Array, admittedQueryJsonUtf8: Uint8Array): Promise<unknown>;
+}
 export class PrivateIosV3BoundSourceRecordsScope extends Error {
   constructor() {
     super('Private native bound source records query unavailable.');
@@ -116,6 +130,48 @@ export async function executePrivateBoundSourceRecordsQuery(
     const echoed = ownedBytes(reply.queryJsonUtf8, 8192);
     const response = ownedBytes(reply.responseJsonUtf8, 65536);
     if (!sameBytes(echoed, bound)) return unavailable();
+    const value = await losslessJson.parse(response, { maximumBytes: 65536, yieldToHost: tick });
+    if (!value.ok) return unavailable();
+    nativePage(value.value);
+    return Object.freeze({ stdout: await prettyNativePage(value.value), stderr: '', exitCode: 0 });
+  } catch {
+    return unavailable();
+  }
+}
+
+/** Project one native-owned page using the separately bound requested and admitted query bytes. */
+export async function executePrivateBoundSourceRecordsQueryV2(
+  argumentsUtf8: Uint8Array, capability: NativeBoundSourceRecordsQueryCapabilityV2,
+): Promise<Readonly<{ stdout: string; stderr: ''; exitCode: 0 }>> {
+  try {
+    const input = ownedBytes(argumentsUtf8, 8192);
+    const native = dataFields(capability, ['schema', 'schemaVersion', 'invocation', 'queryValidatedPage']);
+    if (!Object.isFrozen(capability) || native.schema !== 'healthmd.native_bound_source_records_query' ||
+        native.schemaVersion !== 2 || typeof native.queryValidatedPage !== 'function') return unavailable();
+    const invocation = dataFields(native.invocation, ['schema', 'schemaVersion', 'detailLevel',
+      'requestedQueryJsonUtf8', 'admittedQueryJsonUtf8']);
+    if (!Object.isFrozen(native.invocation) || invocation.schema !== 'healthmd.native_bound_query_invocation' ||
+        invocation.schemaVersion !== 2 || invocation.detailLevel !== 'lossless') return unavailable();
+    const requested = ownedBytes(invocation.requestedQueryJsonUtf8, 8192);
+    const admitted = ownedBytes(invocation.admittedQueryJsonUtf8, 8192);
+
+    const parsed = await losslessJson.parse(input, { maximumBytes: 8192, yieldToHost: tick });
+    if (!parsed.ok) return unavailable();
+    outerFence(parsed.value);
+    const normalized = await normalizeAdvancedQueryInvocation(parsed.value);
+    if (!normalized.ok || normalized.detailLevel !== 'lossless' || normalized.allPages ||
+        !sameBytes(normalized.queryJsonUtf8, requested)) return unavailable();
+
+    const raw = await Reflect.apply(native.queryValidatedPage, capability,
+      [ownedBytes(requested, 8192), ownedBytes(admitted, 8192)]);
+    const reply = dataFields(raw, ['schema', 'schemaVersion', 'requestedQueryJsonUtf8',
+      'admittedQueryJsonUtf8', 'responseJsonUtf8']);
+    if (reply.schema !== 'healthmd.native_validated_query_page' || reply.schemaVersion !== 2) return unavailable();
+    const echoedRequested = ownedBytes(reply.requestedQueryJsonUtf8, 8192);
+    const echoedAdmitted = ownedBytes(reply.admittedQueryJsonUtf8, 8192);
+    const response = ownedBytes(reply.responseJsonUtf8, 65536);
+    if (!sameBytes(echoedRequested, requested) || !sameBytes(echoedAdmitted, admitted)) return unavailable();
+
     const value = await losslessJson.parse(response, { maximumBytes: 65536, yieldToHost: tick });
     if (!value.ok) return unavailable();
     nativePage(value.value);
