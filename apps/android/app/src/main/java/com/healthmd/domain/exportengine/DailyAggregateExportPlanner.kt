@@ -88,6 +88,7 @@ class FrozenDailyAggregateExportRequest private constructor(
     internal val usesDefaultFlatRichSummaryWithoutMetadata: Boolean = false,
     /** Exact saved foreground defaults with the historical uniform detail switch enabled. */
     internal val usesDefaultFlatGroupedGranular: Boolean = false,
+    internal val usesDefaultFlatBerlinDetail: Boolean = false,
     /** Exact saved Markdown/JSON journal pair settings proof, independent of resolved filename. */
     internal val usesVerifiedJournalPair: Boolean = false,
 ) {
@@ -141,6 +142,7 @@ class FrozenDailyAggregateExportRequest private constructor(
             usesDefaultFlatStepFormats = usesDefaultFlatStepFormats,
             usesDefaultFlatRichSummaryWithoutMetadata = usesDefaultFlatRichSummaryWithoutMetadata,
             usesDefaultFlatGroupedGranular = usesDefaultFlatGroupedGranular,
+            usesDefaultFlatBerlinDetail = usesDefaultFlatBerlinDetail,
             usesVerifiedJournalPair = usesVerifiedJournalPair,
         )
 
@@ -208,6 +210,8 @@ class FrozenDailyAggregateExportRequest private constructor(
                     QualifiedForegroundTypeScriptShadow.usesDefaultFlatRichSummaryWithoutMetadata(settings),
                 usesDefaultFlatGroupedGranular = qualifiedForeground &&
                     QualifiedForegroundTypeScriptShadow.usesDefaultFlatGroupedGranular(settings),
+                usesDefaultFlatBerlinDetail = qualifiedForeground &&
+                    QualifiedForegroundTypeScriptShadow.usesDefaultFlatBerlinDetail(settings),
                 usesVerifiedJournalPair = qualifiedForeground &&
                     QualifiedForegroundTypeScriptShadow.usesVerifiedJournalPair(settings),
             )

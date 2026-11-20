@@ -8,6 +8,8 @@ import com.healthmd.domain.model.BloodPressureSample
 import com.healthmd.domain.model.BodyData
 import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.ExactSourceTimestamp
+import com.healthmd.domain.model.ExportDetailChoice
+import com.healthmd.domain.model.ExportDetailGroup
 import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
@@ -31,6 +33,7 @@ import com.healthmd.domain.model.WorkoutType
 import com.healthmd.domain.model.WriteMode
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneOffset
 import kotlin.coroutines.AbstractCoroutineContextElement
@@ -154,6 +157,28 @@ internal object QualifiedForegroundTypeScriptShadow {
             includeMetadata = settings.includeMetadata, includeGranularData = includeGranularData)
         return settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false) ==
             defaults
+    }
+
+    /** Captured private settings proof for the four historical Berlin detail routes. */
+    internal fun usesDefaultFlatBerlinDetail(settings: ExportSettings): Boolean {
+        val capture = settings.executionSleepCaptureContext ?: return false
+        if (!settings.executionSleepCaptureAuthorityIsFrozen || capture.zoneId.id != "Europe/Berlin" ||
+            capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || capture.exportProfileID != null) return false
+        val defaults = ExportSettings(
+            exportFormats = settings.exportFormats,
+            includeGranularData = settings.includeGranularData,
+        )
+        val expected = when (settings.exportDetailSelection()) {
+            ExportDetailSelection(sleepSessions = true, sleepStages = true, sleepSessionList = true) ->
+                defaults.withDetailChoice(ExportDetailGroup.SLEEP, ExportDetailChoice.DETAILED)
+            ExportDetailSelection.UNIFORM_DETAILED.copy(heart = false) ->
+                defaults.withDetailChoice(ExportDetailGroup.HEART, ExportDetailChoice.SUMMARY)
+            ExportDetailSelection(sleepSessions = true, sleepSessionList = true) ->
+                defaults.withDetailChoice(ExportDetailGroup.SLEEP, ExportDetailChoice.SESSIONS)
+            ExportDetailSelection.UNIFORM_DETAILED -> defaults
+            else -> return false
+        }
+        return settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false) == expected
     }
 
     internal fun usesVerifiedJournalPair(settings: ExportSettings): Boolean {
@@ -359,7 +384,7 @@ internal object QualifiedForegroundTypeScriptShadow {
             if (owner != null && owner.date == request.data.date) {
                 val admitted = if (matchedRichOnly) {
                     owner.freshSingleDay && (admitsRichSummary(request, incumbent) ||
-                        admitsBoundedGroupedGranular(request, incumbent))
+                        admitsBoundedGroupedGranular(request, incumbent) || admitsBerlinDetail(request, incumbent))
                 } else admits(request, incumbent, owner.freshSingleDay)
                 if (admitted) comparing.observe(request.forFreshForegroundShadow(), incumbent)
             }
@@ -485,6 +510,73 @@ internal object QualifiedForegroundTypeScriptShadow {
         }
         // Leave every previously admitted literal donor with the generic observer.
         return !admitsVerifiedGroupedDetail(request) && !admitsVerifiedRichFidelity(request, incumbent)
+    }
+
+    /** Current Kotlin/Rust implementations must agree before this comparison is offered. */
+    private fun admitsBerlinDetail(request: FrozenDailyAggregateExportRequest, incumbent: ExportArtifactPlan): Boolean {
+        val capture = request.captureContext ?: return false
+        if (request.profile != AndroidExportProfile.android_frozen_v4 || request.mode != ExportEngineMode.shadow ||
+            request.suppliedPin != null || capture.zoneId.id != "Europe/Berlin" || capture.exportProfileID != null ||
+            capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || !request.usesDefaultFlatBerlinDetail ||
+            !NativeTypeScriptDailyShadowPlanner.admitsLocalOverwriteDetail(request) ||
+            !matchesFlatFormats(request, incumbent) || incumbent.totalByteCount > 131_072uL ||
+            incumbent.items.any { it.byteCount > 65_536uL }) return false
+
+        val data = request.data
+        val day = data.date
+        if (day.year !in 2..9998) return false
+        val sleep = data.sleep
+        if (sleep.sessions.size != 2) return false
+        val (nap, night) = sleep.sessions
+        if (nap.startTime.toLocalDate() != day || nap.endTime.toLocalDate() != day ||
+            night.startTime.toLocalDate() != day || night.endTime.toLocalDate() != day.plusDays(1) ||
+            nap.endTime > night.startTime || sleep.sessionStart != nap.startTime || sleep.sessionEnd != night.endTime) return false
+
+        val rules = capture.zoneId.rules
+        fun sourceOffset(local: LocalDateTime, exact: ExactSourceTimestamp?): ZoneOffset? {
+            if (exact == null || local.nano != 0 || exact.nano != 0) return null
+            return rules.getValidOffsets(local).singleOrNull()?.takeIf {
+                exact.offset == it.id && exact.epochSecond == local.toEpochSecond(it)
+            }
+        }
+        fun duration(session: SleepSessionEntry): Long? {
+            if (session.notes != null || session.metadata.isNotEmpty() || session.identity != null ||
+                session.source?.takeIf { it.length in 1..128 && healthConnectOrigin.matches(it) } == null ||
+                session.title?.let { it.length !in 1..32 || it.any { char -> char !in 'A'..'Z' && char !in 'a'..'z' && char != ' ' } } == true ||
+                sourceOffset(session.startTime, session.exactStartTime) == null ||
+                sourceOffset(session.endTime, session.exactEndTime) == null) return null
+            return (checkNotNull(session.exactEndTime).epochSecond - checkNotNull(session.exactStartTime).epochSecond)
+                .takeIf { it in 1..86_400 }
+        }
+
+        val napSeconds = duration(nap) ?: return false
+        val nightSeconds = duration(night) ?: return false
+        val nightStart = checkNotNull(sourceOffset(night.startTime, night.exactStartTime))
+        val nightEnd = checkNotNull(sourceOffset(night.endTime, night.exactEndTime))
+        if (nightStart.totalSeconds <= nightEnd.totalSeconds) return false
+
+        val stage = sleep.stages.singleOrNull() ?: return false
+        if (stage != SleepStageEntry(stage.startTime, stage.endTime, "deep") ||
+            stage.startTime < night.startTime || stage.endTime > night.endTime ||
+            stage.startTime.nano != 0 || stage.endTime.nano != 0) return false
+        val stageStart = rules.getValidOffsets(stage.startTime).singleOrNull() ?: return false
+        val stageEnd = rules.getValidOffsets(stage.endTime).singleOrNull() ?: return false
+        val stageSeconds = stage.endTime.toEpochSecond(stageEnd) - stage.startTime.toEpochSecond(stageStart)
+        val sleepSeconds = napSeconds + nightSeconds
+        if (stageSeconds !in 1..nightSeconds || sleep.totalDuration != sleepSeconds.seconds ||
+            sleep.inBedTime != sleep.totalDuration || sleep.deepSleep != stageSeconds.seconds ||
+            sleep.remSleep != Duration.ZERO || sleep.lightSleep != Duration.ZERO || sleep.awakeTime != Duration.ZERO) return false
+
+        val heart = data.heart
+        val vitals = data.vitals
+        val series = listOf(heart.samples, heart.hrvSamples, vitals.bloodOxygenSamples)
+        if (series.any { it.size != 1 || !admitsBareSamples(it, 1, day) } ||
+            !validRichSummaryAmount(vitals.bloodOxygenSamples.single().value, 1.0) ||
+            (heart.averageHeartRate ?: 0.0) <= 0.0 || !validRichSummaryAmount(heart.averageHeartRate) ||
+            (vitals.bloodOxygenAvg ?: 0.0) <= 0.0 || !validRichSummaryAmount(vitals.bloodOxygenAvg, 1.0)) return false
+        return data == HealthData(day, sleep = sleep,
+            heart = HeartData(averageHeartRate = heart.averageHeartRate, samples = heart.samples, hrvSamples = heart.hrvSamples),
+            vitals = VitalsData(bloodOxygenAvg = vitals.bloodOxygenAvg, bloodOxygenSamples = vitals.bloodOxygenSamples))
     }
 
     private fun admitsRichSummaryData(data: HealthData): Boolean {
