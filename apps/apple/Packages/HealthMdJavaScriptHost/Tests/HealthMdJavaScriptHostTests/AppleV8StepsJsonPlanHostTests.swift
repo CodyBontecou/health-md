@@ -13,6 +13,7 @@ private enum AppleV8PlanHostFailure: Error, Equatable {
     case invalidResponse
     case invalidHashExchange
     case corruptHashRejected(exchange: Int)
+    case cancelledAtHash(exchange: Int)
 }
 
 private func sha256Hex(_ data: Data) -> String {
@@ -22,6 +23,8 @@ private func sha256Hex(_ data: Data) -> String {
 private enum AppleV8HashCustodyProbe {
     case corruptDigest(exchange: Int)
     case interleavedExecution
+    case cancelOutstandingHash(exchange: Int)
+    case staleHashCompletion(token: Int)
 }
 
 private enum AppleV8PlanTestRoute {
@@ -32,6 +35,7 @@ private enum AppleV8PlanTestRoute {
     case wakeDateV11RangeCsv
     case wakeDateV11RangeMarkdown
     case wakeDateV11RangeBases
+    case wakeDateV11RangeCombined
     case historicalV7JsonMarkdown
     case wakeDateV11Workout
     case historicalV7WeeklySteps
@@ -45,6 +49,7 @@ private enum AppleV8PlanTestRoute {
         case .wakeDateV11RangeCsv: "HealthMdAppleV11SleepRangeCsvPlanHost"
         case .wakeDateV11RangeMarkdown: "HealthMdAppleV11SleepRangeMarkdownPlanHost"
         case .wakeDateV11RangeBases: "HealthMdAppleV11SleepRangeBasesPlanHost"
+        case .wakeDateV11RangeCombined: "HealthMdAppleV11SleepRangeCombinedPlanHost"
         case .historicalV7JsonMarkdown: "HealthMdAppleV7HistoricalJsonMarkdownPlanHost"
         case .wakeDateV11Workout: "HealthMdAppleV11WorkoutRangeSemanticsHost"
         case .historicalV7WeeklySteps: "HealthMdAppleV7WeeklyStepsPlanHost"
@@ -60,6 +65,7 @@ private enum AppleV8PlanTestRoute {
         case .wakeDateV11RangeCsv: "apple_v11_range_csv_request_rejected"
         case .wakeDateV11RangeMarkdown: "apple_v11_range_markdown_request_rejected"
         case .wakeDateV11RangeBases: "apple_v11_range_bases_request_rejected"
+        case .wakeDateV11RangeCombined: "apple_v11_range_combined_request_rejected"
         case .historicalV7JsonMarkdown: "apple_v7_mixed_json_markdown_request_rejected"
         case .wakeDateV11Workout: "apple_v11_workout_range_request_rejected"
         case .historicalV7WeeklySteps: "apple_v7_weekly_steps_request_rejected"
@@ -67,25 +73,31 @@ private enum AppleV8PlanTestRoute {
     }
 
     var forbiddenGlobals: [String] {
-        [Self.json, .jsonAndMarkdown, .historicalV7Json, .wakeDateV11Range, .wakeDateV11RangeCsv, .wakeDateV11RangeMarkdown, .wakeDateV11RangeBases, .historicalV7JsonMarkdown, .wakeDateV11Workout, .historicalV7WeeklySteps].filter { $0 != self }.map(\.global)
+        [Self.json, .jsonAndMarkdown, .historicalV7Json, .wakeDateV11Range, .wakeDateV11RangeCsv, .wakeDateV11RangeMarkdown, .wakeDateV11RangeBases, .wakeDateV11RangeCombined, .historicalV7JsonMarkdown, .wakeDateV11Workout, .historicalV7WeeklySteps].filter { $0 != self }.map(\.global)
     }
 
+    var usesTokenizedHashes: Bool { self == .wakeDateV11RangeCombined }
+
     var hashCount: Int {
+        if usesTokenizedHashes { return 8 }
         if self == .wakeDateV11Workout { return 0 }
         if self == .historicalV7WeeklySteps { return 4 }
         return self == .jsonAndMarkdown || self == .historicalV7JsonMarkdown ? 4 : 2
     }
     var maximumBytes: Int {
+        if usesTokenizedHashes { return 16_384 }
         if self == .historicalV7WeeklySteps { return 8_192 }
         return self == .historicalV7Json ? 2_048 : 4_096
     }
     var maximumHashBytes: Int {
+        if usesTokenizedHashes { return 4_096 }
         if self == .wakeDateV11RangeCsv || self == .wakeDateV11RangeMarkdown || self == .wakeDateV11RangeBases {
             return 2_048
         }
         return self == .historicalV7WeeklySteps ? 4_096 : maximumBytes
     }
     var maximumRequestBytes: Int {
+        if usesTokenizedHashes { return 2_048 }
         if self == .wakeDateV11Workout { return 12_288 }
         if self == .historicalV7WeeklySteps { return 6_144 }
         if self == .wakeDateV11Range || self == .wakeDateV11RangeCsv ||
@@ -101,6 +113,11 @@ private struct AppleV8PlanTestHost {
     private let maximumRequestBytes: Int
     private let maximumHashBytes: Int
 
+    private struct HashOffer {
+        let input: Data
+        let token: Int?
+    }
+
     struct Result {
         let plan: Data
         let hashedInputs: [Data]
@@ -110,6 +127,7 @@ private struct AppleV8PlanTestHost {
     private let host: JSValue
     private let begin: JSValue
     private let expectedHashCount: Int
+    private let usesTokenizedHashes: Bool
 
     init(script: String, route: AppleV8PlanTestRoute = .json) throws {
         guard let context = JSContext() else { throw AppleV8PlanHostFailure.invalidBundle }
@@ -119,6 +137,7 @@ private struct AppleV8PlanTestHost {
         context.evaluateScript(script)
         let forbiddenPlanGlobals = route.forbiddenGlobals
             .map { "typeof globalThis.\($0) === 'undefined' &&" }.joined(separator: "\n")
+        let cancellationType = route.usesTokenizedHashes ? "function" : "undefined"
         guard context.exception == nil,
               context.evaluateScript("""
               (() => {
@@ -126,6 +145,7 @@ private struct AppleV8PlanTestHost {
                 return typeof host?.execute === "function" &&
                   typeof host?.takeHashRequest === "function" &&
                   typeof host?.finishHash === "function" &&
+                  typeof host?.cancel === "\(cancellationType)" &&
                   \(forbiddenPlanGlobals)
                   typeof globalThis.HealthMdRegistryHost === "undefined" &&
                   typeof globalThis.__healthmdRegistryComplete === "undefined" &&
@@ -144,6 +164,7 @@ private struct AppleV8PlanTestHost {
         self.host = host
         self.begin = begin
         self.expectedHashCount = route.hashCount
+        self.usesTokenizedHashes = route.usesTokenizedHashes
         self.maximumBytes = route.maximumBytes
         self.maximumRequestBytes = route.maximumRequestBytes
         self.maximumHashBytes = route.maximumHashBytes
@@ -166,7 +187,11 @@ private struct AppleV8PlanTestHost {
               state.status = "fulfilled";
             }
           }, error => {
-            state.status = error?.message === "\(route.rejectionMessage)" ? "rejected" : "invalid";
+            if (\(route.usesTokenizedHashes) && error?.message === "apple_v11_range_combined_cancelled") {
+              state.status = "cancelled";
+            } else {
+              state.status = error?.message === "\(route.rejectionMessage)" ? "rejected" : "invalid";
+            }
           });
           return state;
         })
@@ -189,12 +214,13 @@ private struct AppleV8PlanTestHost {
         }
 
         var hashedInputs: [Data] = []
+        var lastToken = 0
         for _ in 0..<32 {
             let status = state.objectForKeyedSubscript("status")?.toString()
             guard context.exception == nil else { throw AppleV8PlanHostFailure.invalidResponse }
             switch status {
             case "pending":
-                guard let input = try takeHashRequest() else {
+                guard let offer = try takeHashRequest() else {
                     // Permit another JS microtask turn without a timer or callback bridge.
                     context.evaluateScript("void 0")
                     continue
@@ -202,22 +228,56 @@ private struct AppleV8PlanTestHost {
                 guard hashedInputs.count < expectedHashCount else {
                     throw AppleV8PlanHostFailure.invalidHashExchange
                 }
-                hashedInputs.append(input)
+                if let token = offer.token {
+                    guard token > lastToken else { throw AppleV8PlanHostFailure.invalidHashExchange }
+                    lastToken = token
+                }
+                hashedInputs.append(offer.input)
                 if custody != nil, try takeHashRequest() != nil {
                     throw AppleV8PlanHostFailure.invalidHashExchange
                 }
                 if case .some(.interleavedExecution) = custody, hashedInputs.count == 1 {
                     try verifyCompetingRequestRejected(request)
                 }
+                if case let .some(.cancelOutstandingHash(exchange)) = custody, hashedInputs.count == exchange {
+                    guard let token = offer.token else { throw AppleV8PlanHostFailure.invalidHashExchange }
+                    try invokeTokenMethod("cancel", arguments: [token + 1], expected: false)
+                    try invokeTokenMethod("cancel", arguments: [token], expected: true)
+                    try invokeTokenMethod("cancel", arguments: [token], expected: false)
+                    guard try takeHashRequest() == nil,
+                          state.objectForKeyedSubscript("status")?.toString() == "pending" else {
+                        throw AppleV8PlanHostFailure.invalidHashExchange
+                    }
+                }
                 let digest: String
                 if case let .some(.corruptDigest(exchange)) = custody, hashedInputs.count == exchange {
                     // A plausible 64-hex digest plus LF must be rejected as an entire string.
                     digest = String(repeating: "a", count: 64) + "\n"
                 } else {
-                    digest = sha256Hex(input)
+                    digest = sha256Hex(offer.input)
                 }
-                host.invokeMethod("finishHash", withArguments: [digest])
-                guard context.exception == nil else { throw AppleV8PlanHostFailure.invalidHashExchange }
+                if let token = offer.token {
+                    if case let .some(.staleHashCompletion(staleToken)) = custody, hashedInputs.count == 1 {
+                        guard staleToken != token else { throw AppleV8PlanHostFailure.invalidHashExchange }
+                        try invokeTokenMethod("cancel", arguments: [staleToken], expected: false)
+                        try invokeTokenMethod("finishHash", arguments: [staleToken, digest], expected: false)
+                        guard state.objectForKeyedSubscript("status")?.toString() == "pending" else {
+                            throw AppleV8PlanHostFailure.invalidHashExchange
+                        }
+                    }
+                    try invokeTokenMethod("finishHash", arguments: [token, digest], expected: true)
+                    try invokeTokenMethod("finishHash", arguments: [token, digest], expected: false)
+                } else {
+                    host.invokeMethod("finishHash", withArguments: [digest])
+                    guard context.exception == nil else { throw AppleV8PlanHostFailure.invalidHashExchange }
+                }
+            case "cancelled":
+                guard case let .some(.cancelOutstandingHash(exchange)) = custody,
+                      hashedInputs.count == exchange, try takeHashRequest() == nil,
+                      state.objectForKeyedSubscript("value")?.isUndefined == true else {
+                    throw AppleV8PlanHostFailure.invalidHashExchange
+                }
+                throw AppleV8PlanHostFailure.cancelledAtHash(exchange: exchange)
             case "rejected":
                 guard try takeHashRequest() == nil,
                       state.objectForKeyedSubscript("value")?.isUndefined == true else {
@@ -271,15 +331,39 @@ private struct AppleV8PlanTestHost {
         throw AppleV8PlanHostFailure.pendingPromise
     }
 
-    private func takeHashRequest() throws -> Data? {
+    private func invokeTokenMethod(_ name: String, arguments: [Any], expected: Bool) throws {
+        guard let value = host.invokeMethod(name, withArguments: arguments),
+              context.exception == nil, value.isBoolean, value.toBool() == expected else {
+            throw AppleV8PlanHostFailure.invalidHashExchange
+        }
+    }
+
+    private func takeHashRequest() throws -> HashOffer? {
         guard let value = host.invokeMethod("takeHashRequest", withArguments: []),
               context.exception == nil else {
             throw AppleV8PlanHostFailure.invalidHashExchange
         }
         if value.isNull { return nil }
+        let token: Int?
+        let raw: JSValue
+        if usesTokenizedHashes {
+            guard value.isObject, let offered = value.objectForKeyedSubscript("token"), offered.isNumber,
+                  let hex = value.objectForKeyedSubscript("hex") else {
+                throw AppleV8PlanHostFailure.invalidHashExchange
+            }
+            let number = offered.toDouble()
+            guard number > 0, number <= Double(Int32.max), number.rounded(.towardZero) == number else {
+                throw AppleV8PlanHostFailure.invalidHashExchange
+            }
+            token = Int(number)
+            raw = hex
+        } else {
+            token = nil
+            raw = value
+        }
         let maximumHexLength = 2 * maximumHashBytes
-        guard value.isString, let length = value.objectForKeyedSubscript("length"),
-              length.toDouble() < Double(maximumHexLength), let text = value.toString(),
+        guard raw.isString, let length = raw.objectForKeyedSubscript("length"),
+              length.toDouble() < Double(maximumHexLength), let text = raw.toString(),
               context.exception == nil, text.utf8.count < maximumHexLength else {
             throw AppleV8PlanHostFailure.invalidHashExchange
         }
@@ -294,7 +378,7 @@ private struct AppleV8PlanTestHost {
             }
             bytes.append((high << 4) | low)
         }
-        return bytes
+        return HashOffer(input: bytes, token: token)
     }
 
     private static func nibble(_ byte: UInt8) -> UInt8? {
@@ -1381,6 +1465,116 @@ private struct AppleV7WeeklyHostOracle: Decodable {
         #expect(retainedResult.plan == Data(retainedOracle.expected_plan_utf8.utf8))
         #expect(retainedResult.hashedInputs.map(\.count) == entry.counts)
         #expect(retainedResult.hashedInputs.map(sha256Hex) == retainedOracle.hash_offer_sha256)
+    }
+    #expect(try first.execute(oracle.request_utf8).plan == expected)
+}
+
+@Test func packagedAppleV11RangeCombinedMatchesRetainedNativePlan() throws {
+    let fixtureURL = try #require(Bundle.module.url(
+        forResource: "apple-v11-sleep-range-combined-plan-host-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+    ))
+    let scriptURL = try #require(Bundle.module.url(
+        forResource: "apple-v11-sleep-range-combined-plan-host", withExtension: "js", subdirectory: "Fixtures"
+    ))
+    let fixture = try Data(contentsOf: fixtureURL)
+    try #require(sha256Hex(fixture) == "1dcdf033650b91de609b851b278cf8d25f93a4b39cfb9733ee64e70b84b1938c")
+    let oracle = try JSONDecoder().decode(AppleV11RangePlanOracle.self, from: fixture)
+    let request = Data(oracle.request_utf8.utf8)
+    let expected = Data(oracle.expected_plan_utf8.utf8)
+    try #require(request.count == 900)
+    try #require(sha256Hex(request) == oracle.request_sha256)
+    try #require(expected.count == 10_556)
+    try #require(sha256Hex(expected) == oracle.expected_plan_sha256)
+    try #require(oracle.hash_offer_bytes == [1_545, 301, 2_112, 295, 1_849, 305, 1_253, 311])
+    let scriptBytes = try Data(contentsOf: scriptURL)
+    try #require(scriptBytes.count == 61582)
+    try #require(sha256Hex(scriptBytes) == "66e9b9d4b84981576889758a2741ec5fdb6223bcb6cb535cd8c381e5b794bd50")
+    let script = try #require(String(data: scriptBytes, encoding: .utf8))
+    let first = try AppleV8PlanTestHost(script: script, route: .wakeDateV11RangeCombined)
+    let second = try AppleV8PlanTestHost(script: script, route: .wakeDateV11RangeCombined)
+    let pathStem = "health/rollups/Range/2026-10-31_to_2026-11-03"
+    for host in [first, second] {
+        let result = try host.execute(oracle.request_utf8)
+        #expect(result.plan == expected)
+        #expect(result.hashedInputs.map(\.count) == oracle.hash_offer_bytes)
+        #expect(result.hashedInputs.map(sha256Hex) == oracle.hash_offer_sha256)
+        let rawPlan = try #require(JSONSerialization.jsonObject(with: result.plan) as? [String: Any])
+        #expect(rawPlan["artifact_plan_version"] as? Int == 2)
+        let plan = try JSONDecoder().decode(AppleV8PlanBody.self, from: result.plan)
+        #expect(plan.profile == "apple_health_data_v11")
+        #expect(plan.request_id == "native-android-wake-date-render")
+        #expect(plan.session_id == "native-android-wake-date")
+        #expect(plan.total_byte_count == 6_759)
+        #expect(plan.items.map(\.relative_path) == [".csv", ".json", ".md", "-bases.md"].map { pathStem + $0 })
+        #expect(plan.items.map(\.media_type) == ["text/csv; charset=utf-8", "application/json",
+                                              "text/markdown; charset=utf-8", "text/markdown; charset=utf-8"])
+        try #require(plan.items.count == 4)
+        for (index, item) in plan.items.enumerated() {
+            let body = try #require(Data(base64Encoded: item.content_base64))
+            #expect(item.write_mode == "overwrite")
+            #expect(item.byte_count == body.count)
+            #expect(body == result.hashedInputs[index * 2])
+            #expect(item.sha256 == oracle.hash_offer_sha256[index * 2])
+            #expect(item.artifact_id == oracle.hash_offer_sha256[index * 2 + 1])
+        }
+    }
+
+    #expect(throws: AppleV8PlanHostFailure.requestTooLarge) {
+        try first.execute(String(repeating: "é", count: 1_025))
+    }
+    for invalid in [
+        "{",
+        "{\"formats\":[\"json\"]," + String(oracle.request_utf8.dropFirst()),
+        "{\"request_id\":\"duplicate\"," + String(oracle.request_utf8.dropFirst()),
+        "{\"engine\":\"rust\"," + String(oracle.request_utf8.dropFirst()),
+        oracle.request_utf8.replacingOccurrences(of: "\"registry_version\":2", with: "\"registry_version\":3"),
+    ] {
+        #expect(throws: AppleV8PlanHostFailure.promiseRejected) { try first.execute(invalid) }
+    }
+    for exchange in [2, 7, 8] {
+        #expect(throws: AppleV8PlanHostFailure.cancelledAtHash(exchange: exchange)) {
+            try first.execute(oracle.request_utf8, custody: .cancelOutstandingHash(exchange: exchange))
+        }
+    }
+    #expect(throws: AppleV8PlanHostFailure.corruptHashRejected(exchange: 8)) {
+        try first.execute(oracle.request_utf8, custody: .corruptDigest(exchange: 8))
+    }
+    // Token 1 belonged to the first context's first completed positive request.
+    let recovered = try first.execute(oracle.request_utf8, custody: .staleHashCompletion(token: 1))
+    #expect(recovered.plan == expected)
+    #expect(recovered.hashedInputs.map(sha256Hex) == oracle.hash_offer_sha256)
+    let isolated = try second.execute(oracle.request_utf8, custody: .interleavedExecution)
+    #expect(isolated.plan == expected)
+    #expect(isolated.hashedInputs.map(sha256Hex) == oracle.hash_offer_sha256)
+
+    let retained: [(asset: String, route: AppleV8PlanTestRoute, counts: [Int])] = [
+        ("apple-v11-sleep-range-json-plan-host", .wakeDateV11Range, [2_112, 295]),
+        ("apple-v11-sleep-range-csv-plan-host", .wakeDateV11RangeCsv, [1_545, 301]),
+        ("apple-v11-sleep-range-markdown-plan-host", .wakeDateV11RangeMarkdown, [1_849, 305]),
+        ("apple-v11-sleep-range-bases-plan-host", .wakeDateV11RangeBases, [1_253, 311]),
+    ]
+    for entry in retained {
+        let retainedFixtureURL = try #require(Bundle.module.url(
+            forResource: entry.asset + "-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+        ))
+        let retainedScriptURL = try #require(Bundle.module.url(
+            forResource: entry.asset, withExtension: "js", subdirectory: "Fixtures"
+        ))
+        let retainedOracle = try JSONDecoder().decode(AppleV11RangePlanOracle.self, from: Data(contentsOf: retainedFixtureURL))
+        let retainedScript = try String(contentsOf: retainedScriptURL, encoding: .utf8)
+        let retainedHost = try AppleV8PlanTestHost(script: retainedScript, route: entry.route)
+        #expect(throws: AppleV8PlanHostFailure.invalidBundle) {
+            try AppleV8PlanTestHost(script: script, route: entry.route)
+        }
+        #expect(throws: AppleV8PlanHostFailure.invalidBundle) {
+            try AppleV8PlanTestHost(script: retainedScript, route: .wakeDateV11RangeCombined)
+        }
+        #expect(throws: AppleV8PlanHostFailure.promiseRejected) { try first.execute(retainedOracle.request_utf8) }
+        #expect(throws: AppleV8PlanHostFailure.promiseRejected) { try retainedHost.execute(oracle.request_utf8) }
+        let result = try retainedHost.execute(retainedOracle.request_utf8)
+        #expect(result.plan == Data(retainedOracle.expected_plan_utf8.utf8))
+        #expect(result.hashedInputs.map(\.count) == entry.counts)
+        #expect(result.hashedInputs.map(sha256Hex) == retainedOracle.hash_offer_sha256)
     }
     #expect(try first.execute(oracle.request_utf8).plan == expected)
 }
