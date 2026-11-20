@@ -1,0 +1,467 @@
+{
+  "oracle_binary_sha256": "633861c0230fc5eab3f1ea11ac202ca840f3a9cbc76066b649cfa396da4e25a6",
+  "oracle_receipt_sha256": [
+    "71427d78cf99db6f296fdf7c66aec53279a981d77264944666bd7cd734b58bb5",
+    "5ca1bcf723a464a2410aee1a5d826d65dffc825a412f6003d83113db2d0fb44e"
+  ],
+  "cases": [
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "--data"
+      ],
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "a588277c5478afbe7fc7e0061d9065de4ed200de6197e5b6d4d9828ed4f3abe7",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--unknown"
+      ],
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--json",
+        "--json"
+      ],
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "a588277c5478afbe7fc7e0061d9065de4ed200de6197e5b6d4d9828ed4f3abe7",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--human",
+        "--human"
+      ],
+      "exit": 2,
+      "stdout_bytes": 434,
+      "stdout_sha256": "4b0d38f9cd16bb6ca789fe5b6c21c5855a944c5ffd49a9bb26898f64ac82b9a1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--json",
+        "--human"
+      ],
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "a588277c5478afbe7fc7e0061d9065de4ed200de6197e5b6d4d9828ed4f3abe7",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "one",
+        "two"
+      ],
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--unknown",
+        "--data",
+        "--data"
+      ],
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "--data",
+        "--unknown"
+      ],
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "a588277c5478afbe7fc7e0061d9065de4ed200de6197e5b6d4d9828ed4f3abe7",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "one",
+        "two",
+        "--unknown"
+      ],
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--database",
+        "private-synthetic-path"
+      ],
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "--data",
+        "--human"
+      ],
+      "exit": 2,
+      "stdout_bytes": 434,
+      "stdout_sha256": "4b0d38f9cd16bb6ca789fe5b6c21c5855a944c5ffd49a9bb26898f64ac82b9a1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--unknown",
+        "--human"
+      ],
+      "exit": 2,
+      "stdout_bytes": 435,
+      "stdout_sha256": "242b39f596e7faedf7ff58f71063512a6c3ef49f697cf4bd0fa01d9c703f5573",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--json",
+        "--human",
+        "--unknown"
+      ],
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--unknown",
+        "--",
+        "--other"
+      ],
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data=true"
+      ],
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "3d26071a48e6cefd6c674111a569f5067aff08eff1e7167ab0660cc8a60a2716",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data=true",
+        "--human"
+      ],
+      "exit": 2,
+      "stdout_bytes": 436,
+      "stdout_sha256": "8c1c9058c6411776eba9cfcd2fe8893c69c3fcc9869658bbbc1d832f2138e051",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--",
+        "--unknown"
+      ],
+      "exit": 1,
+      "stdout_bytes": 519,
+      "stdout_sha256": "fe8e2ea5a8c1333ac037405a86e36b37ea3e671fe96e66e9042a7e52f4468c28",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--",
+        "one",
+        "two"
+      ],
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--",
+        "--data"
+      ],
+      "exit": 1,
+      "stdout_bytes": 519,
+      "stdout_sha256": "fe8e2ea5a8c1333ac037405a86e36b37ea3e671fe96e66e9042a7e52f4468c28",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--",
+        "--json"
+      ],
+      "exit": 1,
+      "stdout_bytes": 519,
+      "stdout_sha256": "fe8e2ea5a8c1333ac037405a86e36b37ea3e671fe96e66e9042a7e52f4468c28",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--human",
+        "one",
+        "two"
+      ],
+      "exit": 2,
+      "stdout_bytes": 435,
+      "stdout_sha256": "242b39f596e7faedf7ff58f71063512a6c3ef49f697cf4bd0fa01d9c703f5573",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--unknown",
+        "--help"
+      ],
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--json=true"
+      ],
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "3d26071a48e6cefd6c674111a569f5067aff08eff1e7167ab0660cc8a60a2716",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--version"
+      ],
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "terminal": false,
+      "environment": {}
+    },
+    {
+      "argv": [
+        "--json",
+        "mcp",
+        "schema",
+        "--data",
+        "--data"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "a588277c5478afbe7fc7e0061d9065de4ed200de6197e5b6d4d9828ed4f3abe7",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "--json",
+        "mcp",
+        "schema",
+        "--database",
+        "private-synthetic-path"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "mcp",
+        "--human",
+        "schema",
+        "--data=true"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 436,
+      "stdout_sha256": "8c1c9058c6411776eba9cfcd2fe8893c69c3fcc9869658bbbc1d832f2138e051",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--unknown"
+      ],
+      "terminal": true,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 540,
+      "stdout_sha256": "04f82a07baaa3b1f9f769e546eb132ab924eccdba03a1db92728f4790d83c378",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data",
+        "--data"
+      ],
+      "terminal": true,
+      "environment": {
+        "COLUMNS": "48",
+        "NO_COLOR": "1"
+      },
+      "exit": 2,
+      "stdout_bytes": 438,
+      "stdout_sha256": "c6bb96ff199f558885d260dd52639324256741881ddb3a8eab8b69c227922c8d",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--json",
+        "--unknown"
+      ],
+      "terminal": true,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

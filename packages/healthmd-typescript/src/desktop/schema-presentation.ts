@@ -45,9 +45,10 @@ function colorize(lines: readonly string[], error: boolean): string {
   }).join("\n");
 }
 
-/** Human presentation of the generated offline declarations and their fixed lookup refusal. */
+/** Human presentation of the generated offline declarations and validation failures. */
 export function renderSchemaPresentation(
-  document: unknown, presentation?: DesktopOutput["presentation"], unavailable?: string,
+  document: unknown, presentation?: DesktopOutput["presentation"],
+  failure?: Readonly<{ message: string; description: string; acceptedArguments?: readonly string[] }>,
 ): string {
   const text = presentation?.columns ?? "";
   const columns = /^\+?[0-9]+$/u.test(text) && Number(text) >= 40 ? Number(text) : 100;
@@ -74,13 +75,17 @@ export function renderSchemaPresentation(
   }
 
   const catalog = document as Catalog;
-  if (unavailable !== undefined) {
+  if (failure !== undefined) {
     heading("Error: Invalid request");
-    wrap(unavailable);
+    wrap(failure.message);
     lines.push("Code: invalid_request");
+    if (failure.acceptedArguments?.length) {
+      section("Accepted arguments");
+      for (const argument of failure.acceptedArguments) lines.push("  - " + argument);
+    }
     section("Next steps");
     lines.push("  healthmd mcp schema --help");
-    wrap("Review accepted arguments and examples.", 4);
+    wrap(failure.description, 4);
     section("Help");
     lines.push("  healthmd mcp schema --help");
     section("Machine-readable output");
@@ -119,5 +124,5 @@ export function renderSchemaPresentation(
     lines.push("  healthmd mcp schema " + name + " --json");
   }
 
-  return (presentation?.color ? colorize(lines, unavailable !== undefined) : lines.join("\n")) + "\n";
+  return (presentation?.color ? colorize(lines, failure !== undefined) : lines.join("\n")) + "\n";
 }
