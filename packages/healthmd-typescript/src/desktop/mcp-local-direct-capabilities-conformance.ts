@@ -103,7 +103,7 @@ function objectFields(value: JsonValue | undefined, keys: readonly string[]): bo
   return keys.every(key => value.entries.some(entry => entry.key === key));
 }
 
-type Route = 'local_direct_mcp_capabilities' | 'local_direct_mcp_period_comparison' |
+type Route = 'local_direct_mcp_capabilities' | 'local_direct_mcp_metrics' | 'local_direct_mcp_period_comparison' |
   'local_direct_mcp_period_comparison_cancellation' | 'local_direct_mcp_period_comparison_eof' |
   'local_direct_mcp_period_comparison_ping_pending' |
   'local_direct_mcp_apps_metadata' | 'local_direct_mcp_apps_resource' | 'local_direct_mcp_apps_tools_list' |
@@ -247,6 +247,57 @@ export async function serveSyntheticLocalDirectCapabilities(
 ): Promise<void> {
   if (arguments.length !== 3) throw new PrivateLocalDirectCapabilitiesScope();
   await serveLocalDirect(callerReadScope(marker, 'local_direct_mcp_capabilities'), input, writeLine);
+}
+
+/** Fixed local registry metadata only; no operation backend or native resource capability is accepted. */
+export async function serveSyntheticLocalDirectMetrics(
+  marker: unknown, input: AsyncIterable<Uint8Array>, writeLine: (line: string) => Promise<void>,
+): Promise<void> {
+  if (arguments.length !== 3) throw new PrivateLocalDirectCapabilitiesScope();
+  await serveLocalDirect(callerReadScope(marker, 'local_direct_mcp_metrics'), input, writeLine, undefined, true);
+}
+
+function registryMember(value: unknown, key: string): unknown {
+  if (value === null || typeof value !== 'object') return undefined;
+  const descriptor = Object.getOwnPropertyDescriptor(value, key);
+  if (descriptor === undefined) return undefined;
+  if (!Object.hasOwn(descriptor, 'value')) throw new PrivateLocalDirectCapabilitiesScope();
+  return descriptor.value as unknown;
+}
+
+function registryScalar(value: unknown): JsonValue {
+  if (value === undefined || value === null) return nil;
+  if (typeof value === 'string') return text(value);
+  if (typeof value === 'boolean') return bool(value);
+  throw new PrivateLocalDirectCapabilitiesScope();
+}
+
+/** Source-adapted from native metric_catalog; source array order and explicit nulls are retained. */
+async function localDirectMetrics(): Promise<JsonValue> {
+  // Loaded only after initialized caller/read-scope and argument admission; old factories do not load it.
+  const { inventories } = await import('../generated/registry.js');
+  const inventory = inventories.find(row => row.sha256 === '56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99');
+  const document: unknown = inventory?.document;
+  const metrics = registryMember(document, 'metrics');
+  if (registryMember(document, 'registry_version') !== 1 || !Array.isArray(metrics)) {
+    throw new PrivateLocalDirectCapabilitiesScope();
+  }
+  const selected: JsonValue[] = [];
+  for (const metric of metrics) {
+    const apple = registryMember(metric, 'apple');
+    if (registryMember(apple, 'status') !== 'backed') continue;
+    selected.push(object({
+      metric_id: registryScalar(registryMember(metric, 'semantic_id')),
+      display_name: registryScalar(registryMember(metric, 'reference_name')),
+      category: registryScalar(registryMember(apple, 'category_id')),
+      unit: registryScalar(registryMember(apple, 'unit')),
+      default_enabled: registryScalar(registryMember(apple, 'default_enabled')),
+      status: registryScalar(registryMember(apple, 'status')),
+      availability_key: registryScalar(registryMember(apple, 'availability_key')),
+    }));
+  }
+  return object({ schema: text('healthmd.metric_catalog'), schema_version: number(1),
+    registry_version: number(1), metrics: list(selected) });
 }
 
 type PeriodComparison =
@@ -404,6 +455,7 @@ async function serveLocalDirect(
   input: AsyncIterable<Uint8Array>,
   writeLine: (line: string) => Promise<void>,
   scenario?: PeriodComparison | 'apps_metadata' | 'apps_resource' | 'apps_tools_list',
+  metricsOnly = false,
 ): Promise<void> {
   const appsMetadata = typeof scenario === 'string';
   const comparison = typeof scenario === 'object' ? scenario : undefined;
@@ -585,11 +637,16 @@ async function serveLocalDirect(
         ...(appsComparison ? { structuredContent: page } : {}),
       }) });
     }
-    if (string(member(params, 'name')) !== 'healthmd_capabilities') return error(id, -32602, 'Unknown tool');
+    const tool = string(member(params, 'name'));
+    const expectedTool = metricsOnly ? 'healthmd_metrics' : 'healthmd_capabilities';
+    if (metricsOnly && tool !== expectedTool && directCatalog.some(declaration => declaration.name === tool)) {
+      throw new PrivateLocalDirectCapabilitiesScope(); // Other legitimate operations remain outside this private factory.
+    }
+    if (tool !== expectedTool) return error(id, -32602, 'Unknown tool');
     if (!hasRead) return error(id, -32003, 'The caller lacks the required Health.md read scope.');
     if (!empty(member(params, 'arguments') ?? object({}))) return error(id, -32602, 'Invalid tool arguments');
     return respond(id, { result: object({
-      content: list([object({ text: text(await canonicalText(capabilities)), type: text('text') })]),
+      content: list([object({ text: text(await canonicalText(metricsOnly ? await localDirectMetrics() : capabilities)), type: text('text') })]),
       isError: bool(false),
     }) });
   });
