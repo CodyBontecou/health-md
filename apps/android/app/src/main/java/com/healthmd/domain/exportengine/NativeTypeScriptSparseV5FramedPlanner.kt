@@ -37,6 +37,14 @@ internal class NativeTypeScriptSparseV5FramedPlanner(
         registry: CoreMetricRegistrySnapshot,
     ): ExportArtifactPlan = planScoped(request, savedSettings, registry, Scope.JSON_CSV)
 
+    internal suspend fun planForeground(
+        request: FrozenDailyAggregateExportRequest,
+        savedSettings: ExportSettings,
+        registry: CoreMetricRegistrySnapshot,
+    ): ExportArtifactPlan =
+        if (acceptsJsonCsvSettings(savedSettings)) planJsonCsv(request, savedSettings, registry)
+        else plan(request, savedSettings, registry)
+
     private enum class Scope(val operation: String, val schema: String, val formats: List<ExportFormat>) {
         JSON("planSparseV5", "healthmd.android_v5_sparse_steps_json_shadow", listOf(ExportFormat.JSON)),
         JSON_CSV("planSparseV5JsonCsv", "healthmd.android_v5_sparse_steps_json_csv_shadow",
@@ -93,8 +101,7 @@ internal class NativeTypeScriptSparseV5FramedPlanner(
         request: FrozenDailyAggregateExportRequest, saved: ExportSettings, registry: CoreMetricRegistrySnapshot, scope: Scope,
     ): Accepted {
         val clock = request.captureContext
-        val settingsAccepted = if (scope == Scope.JSON) acceptsSettings(saved)
-            else isEnabled() && saved == jsonCsvSettings && saved.selectedExportFormats.toList() == scope.formats
+        val settingsAccepted = if (scope == Scope.JSON) acceptsSettings(saved) else acceptsJsonCsvSettings(saved)
         if (!settingsAccepted ||
             request.profile != AndroidExportProfile.android_analytical_v5 || request.mode != ExportEngineMode.shadow ||
             request.suppliedPin != null || clock == null || clock.zoneId.id != "UTC" ||
@@ -253,10 +260,14 @@ internal class NativeTypeScriptSparseV5FramedPlanner(
 
         fun acceptsSettings(original: ExportSettings) = isEnabled() && original == settings
 
+        fun acceptsJsonCsvSettings(original: ExportSettings) =
+            isEnabled() && original == jsonCsvSettings && original.selectedExportFormats.toList() == Scope.JSON_CSV.formats
+
         fun acceptsData(data: HealthData): Boolean {
             val steps = data.activity.steps ?: return false
             return data.date.year in 1..9998 && steps > 0 &&
                 data == HealthData(data.date, activity = ActivityData(steps = steps))
         }
- const val REGISTRY = "56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99" }
+        const val REGISTRY = "56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99"
+    }
 }

@@ -18,7 +18,8 @@ internal object QualifiedForegroundSparseV5Shadow {
 
     suspend fun <T> withFreshOwner(data: HealthData, settings: ExportSettings, block: suspend () -> T): T {
         if (!currentCoroutineContext().allowsInteractiveRouteConsent() ||
-            !NativeTypeScriptSparseV5FramedPlanner.acceptsSettings(settings) ||
+            !(NativeTypeScriptSparseV5FramedPlanner.acceptsSettings(settings) ||
+                NativeTypeScriptSparseV5FramedPlanner.acceptsJsonCsvSettings(settings)) ||
             !NativeTypeScriptSparseV5FramedPlanner.acceptsData(data)) return block()
         return withContext(Owner(data, settings)) { block() }
     }
@@ -31,7 +32,7 @@ internal object QualifiedForegroundSparseV5Shadow {
         }
         val registry = core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
         NativeTypeScriptSparseV5FramedPlanner(nativeTypeScriptDailyShadowHostFactory(context))
-            .plan(request, settings, registry)
+            .planForeground(request, settings, registry)
     }
 
     fun observer(
