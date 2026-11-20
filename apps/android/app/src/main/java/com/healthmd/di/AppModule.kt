@@ -5,6 +5,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.work.WorkManager
+import com.healthmd.data.scheduler.ProfileAlarmDelivery
+import com.healthmd.data.scheduler.ScheduledProfileScheduler
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -27,4 +30,8 @@ object AppModule {
     @Singleton
     fun provideWorkManager(@ApplicationContext context: Context): WorkManager =
         WorkManager.getInstance(context)
+
+    @Provides
+    fun provideProfileAlarmDelivery(scheduler: Lazy<ScheduledProfileScheduler>): ProfileAlarmDelivery =
+        ProfileAlarmDelivery { profileId, generation -> scheduler.get().handleAlarm(profileId, generation) }
 }

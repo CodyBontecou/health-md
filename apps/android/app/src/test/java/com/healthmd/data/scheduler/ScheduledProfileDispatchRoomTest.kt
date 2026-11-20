@@ -22,6 +22,7 @@ import com.healthmd.data.settings.SettingsRepositoryImpl
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec
 import com.healthmd.domain.exportengine.sha256Hex
 import com.healthmd.domain.model.ExportTarget
+import com.healthmd.di.AppModule
 import dagger.Lazy
 import io.mockk.mockk
 import java.time.LocalDate
@@ -82,7 +83,8 @@ class ScheduledProfileDispatchRoomTest {
                     triggers.incrementAndGet()
                     assertThat(workerParameters.inputData.getString(ScheduledProfileTriggerWorker.INPUT_PROFILE_ID)).isEqualTo(saved.id)
                     assertThat(workerParameters.inputData.getLong(ScheduledProfileTriggerWorker.INPUT_RECOVERY_GENERATION, -1L)).isEqualTo(7L)
-                    ScheduledProfileTriggerWorker(appContext, workerParameters, Lazy { scheduler })
+                    ScheduledProfileTriggerWorker(appContext, workerParameters,
+                        AppModule.provideProfileAlarmDelivery(Lazy { scheduler }))
                 }
                 ScheduledProfileExportWorker::class.java.name -> {
                     exportStarts.incrementAndGet()

@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import dagger.Lazy
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 
@@ -17,14 +16,14 @@ import dagger.assisted.AssistedInject
 class ScheduledProfileTriggerWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted workerParams: WorkerParameters,
-    private val profileScheduler: Lazy<ScheduledProfileScheduler>,
+    private val alarmDelivery: ProfileAlarmDelivery,
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
         val profileId = inputData.getString(INPUT_PROFILE_ID)?.takeIf { it.isNotBlank() }
             ?: return Result.failure()
         return try {
-            profileScheduler.get().handleAlarm(profileId, inputData.getLong(INPUT_RECOVERY_GENERATION, 0L))
+            alarmDelivery.deliver(profileId, inputData.getLong(INPUT_RECOVERY_GENERATION, 0L))
             Result.success()
         } catch (_: Exception) {
             Result.retry()
