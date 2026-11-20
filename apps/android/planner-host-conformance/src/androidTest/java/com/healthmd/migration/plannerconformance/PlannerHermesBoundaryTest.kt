@@ -361,6 +361,141 @@ class PlannerHermesBoundaryTest {
         assertEquals(100, totalExchanges)
     }
 
+    /** Packaged planner/guard composition from both real Today Refresh slots; Worker/store effects remain the separate owning JVM proof. */
+    @Test fun qualifiedTodayRefreshSlotsPreserveBothNativePlansThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val corpus = readPinnedCorpus(context, "android-frozen-scheduled-today-refresh-host-frames-v1.json", 61188, "e6cff01f4b22b2489512bf3ccf1ec6b6d7cfbf06502e2a093721704c6193be16")
+        assertEquals("healthmd.synthetic_scheduled_today_refresh_host_frames", corpus.text("schema"))
+        assertEquals(1, corpus.getValue("schema_version").jsonPrimitive.int)
+        assertEquals(2, corpus.getValue("session_count").jsonPrimitive.int)
+        assertEquals(8, corpus.getValue("artifact_count").jsonPrimitive.int)
+        assertEquals(50, corpus.getValue("exchange_count").jsonPrimitive.int)
+        val slots = corpus.getValue("slots").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("1786359600000", "1786370400000"), slots.map { it.text("refresh_slot_epoch_ms") })
+        val date = LocalDate.of(2026, 8, 10)
+        val dates = listOf(date)
+        val core = HealthMdCoreService()
+        val profile = AndroidExportProfile.android_frozen_v4
+        val readiness = core.checkReadiness()
+        assertTrue(readiness.isReady)
+        val registry = core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+        val pin = ExportEnginePin.create(ExportEngineMode.shadow, profile, "UTC", readiness, registry)
+        val snapshot = AndroidExportSettingsSnapshotCodec.decodeScheduled(corpus.text("settings_snapshot_utf8"))
+        val capturedPin = requireNotNull(ExportEnginePinCodec.decodeOrNull(corpus.text("native_pin_utf8")))
+        assertEquals(capturedPin, snapshot.enginePin)
+        // Immutable synthetic expectation only. Never reinterpret a persisted older native pin as JS authority.
+        assertEquals(capturedPin.copy(coreSourceRevision = readiness.buildInfo.coreSourceRevision), pin)
+        val settings = snapshot.restoreOnto(ExportSettings()).copy(executionEnginePin = pin)
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        assertEquals(clock, settings.executionSleepCaptureContext)
+        assertTrue(settings.executionEngineAuthorityIsFrozen && settings.executionSleepCaptureAuthorityIsFrozen)
+        val pinJson = ExportEnginePinCodec.encodeCanonical(pin)
+        val data = slots.map { Json.decodeFromString(HealthData.serializer(), it.text("capture_utf8")) }
+        assertEquals(listOf(1234, 2345), data.map { it.activity.steps })
+        assertTrue(data.all { it.date == date })
+        val expected = slots.map { it.getValue("native_plan").jsonObject }
+        assertNotEquals(expected[0].text("request_id"), expected[1].text("request_id"))
+        assertNotEquals(expected[0].text("session_id"), expected[1].text("session_id"))
+        val requests = data.mapIndexed { index, captured -> FrozenDailyAggregateExportRequest.capture(captured, settings,
+            profile, ExportEngineMode.shadow, DailyAggregateExportIds(expected[index].text("request_id"), expected[index].text("session_id"))) }
+        val native = ProductionDailyAggregateNativePlanBuilder(MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter())
+        val baseline = requests.map(native::plan)
+        baseline.forEachIndexed { index, plan -> assertPlan(expected[index], plan, artifactCount = 4) }
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        val transports = mutableListOf<SubsetFrameWitness>()
+        val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+        val candidateRequests = mutableListOf<FrozenDailyAggregateExportRequest>()
+        val candidates = mutableListOf<ExportArtifactPlan>()
+        val acceptedPins = mutableListOf<ExportEnginePin>()
+        val nativePlans = mutableListOf<ExportArtifactPlan>()
+        val rustPlans = mutableListOf<DailyAggregateRustPlan>()
+        var registryReads = 0
+        var totalExchanges = 0
+        val observer = checkNotNull(QualifiedScheduledFolderTypeScriptShadow.observer(enabled = true,
+            candidate = { acceptedPin ->
+                // The observer isolates nonfatal faults; all acceptance assertions live after planner.plan.
+                val index = acceptedPins.size
+                acceptedPins += acceptedPin
+                DailyAggregateTypeScriptCandidatePlanner { supplied ->
+                    candidateRequests += supplied
+                    val frames = slots[index].getValue("frames").jsonArray.map { it.jsonObject }
+                    NativeTypeScriptDailyShadowPlanner(registryProvider = {
+                        registryReads++
+                        core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+                    }, hostFactory = {
+                        SubsetFrameWitness(factory.create(), appendOwnedHandleTemplates(frames), expectedUploads = 4).also(transports::add)
+                    }).plan(supplied).also { candidates += it; totalExchanges += frames.size }
+                }
+            }, evidence = TypeScriptDailyShadowEvidenceSink(evidence::add)))
+        fun assertFrontier(count: Int) {
+            assertEquals(count, acceptedPins.size); assertEquals(count, registryReads)
+            assertEquals(count, candidateRequests.size); assertEquals(count, candidates.size)
+            assertEquals(count, transports.size); assertEquals(count, evidence.size)
+            assertTrue(acceptedPins.all { it == pin })
+            assertTrue(evidence.all { it is TypeScriptDailyShadowEvidence.Compared && it.comparison.matches })
+        }
+        val rust = HealthMdRustDailyAggregatePlanner(coreService = core,
+            zoneIdProvider = { error("Prepared Today Refresh supplies its accepted native UTC clock") })
+        var idIndex = 0
+        val planner = AndroidDailyAggregateExportPlanner(
+            nativePlanner = DailyAggregateNativePlanBuilder { request -> native.plan(request).also(nativePlans::add) },
+            rustPlanner = DailyAggregateRustPlanner { request -> rust.plan(request).also(rustPlans::add) },
+            idSource = DailyAggregateExportIdSource { requests[idIndex++].ids },
+            scheduledFolderTypeScriptShadowObserver = observer,
+        )
+        for (index in slots.indices) {
+            val operation = slots[index].text("operation_id")
+            assertTrue(operation.startsWith("profile-folder-"))
+            assertTrue(operation.endsWith("-${slots[index].text("refresh_slot_epoch_ms")}"))
+            assertEquals(expected[index], slots[index].getValue("rust_plan"))
+            assertEquals(expected[index], slots[index].getValue("node_candidate_plan"))
+            val frames = slots[index].getValue("frames").jsonArray.map { it.jsonObject }
+            assertEquals(25, frames.size)
+            val semantic = slots[index].text("semantic_result_utf8").encodeToByteArray()
+            assertEquals(slots[index].text("semantic_result_sha256"), sha256(semantic))
+            val read = frames.single { Json.parseToJsonElement(it.text("control_utf8")).jsonObject.text("op") == "readSemanticResult" }
+            assertArrayEquals(semantic, Base64.getDecoder().decode(Json.parseToJsonElement(read.text("response_utf8"))
+                .jsonObject.getValue("result").jsonObject.text("chunkBase64")))
+            // A fresh Worker scope without CREATED authority and a satisfied/nonfirst slot cannot allocate a host.
+            QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(operation, dates, settings, true) {
+                observer.observe(requests[index], baseline[index])
+            }
+            QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(operation, dates, settings, false) {
+                QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture(operation, dates, date, pinJson, settings) {
+                    observer.observe(requests[index], baseline[index])
+                }
+            }
+            assertFrontier(index)
+            QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(operation, dates, settings, true) {
+                QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture(operation, dates, date, pinJson, settings) {
+                    val selection = planner.plan(data[index], settings)
+                    check(selection is LocalDailyAggregatePlanningResult.Planned)
+                    assertSame(nativePlans[index], selection.plan)
+                    assertEquals(ExportEngineMode.shadow, selection.mode)
+                    assertPlan(expected[index], selection.plan, artifactCount = 4)
+                    assertPlan(expected[index], rustPlans[index].plan, artifactCount = 4)
+                    assertEquals(pin, rustPlans[index].pin)
+                    observer.observe(requests[index], selection.plan) // consumed one-shot comparison role
+                }
+                QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture(operation, dates, date, pinJson, settings) {
+                    observer.observe(requests[index], nativePlans[index]) // consumed original date role
+                }
+            }
+            assertFrontier(index + 1)
+            val supplied = candidateRequests[index]
+            assertSame(data[index], supplied.data); assertNull(supplied.suppliedPin)
+            assertEquals(requests[index].ids, supplied.ids)
+            assertEquals(clock.copy(exportProfileID = profile.publicProfileId), supplied.captureContext)
+            assertEquals(pin, requests[index].suppliedPin)
+            assertPlan(expected[index], candidates[index], artifactCount = 4)
+            transports[index].assertComplete() // all exact controls/bytes/items, dispose/close1, cancel0
+            observer.observe(requests[index], nativePlans[index]) // ended role cannot be reused
+            assertFrontier(index + 1)
+        }
+        assertEquals(2, idIndex); assertEquals(2, nativePlans.size); assertEquals(2, rustPlans.size)
+        assertEquals(50, totalExchanges)
+    }
+
     private suspend fun verifyScheduledCapture(
         context: Context,
         captured: HealthData,

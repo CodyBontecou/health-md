@@ -28,7 +28,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             QUALIFIED_FOUR_FORMAT_SELECTOR, QUALIFIED_MARKDOWN_ONLY_SELECTOR, QUALIFIED_CUSTOM_DATE_KEY_SELECTOR,
             FRESH_CAPTURE_SELECTOR, SCHEDULED_FIRST_CAPTURE_SELECTOR, JOURNAL_FILENAME_OWNER_SELECTOR,
             SCHEDULED_SINGLETON_FAMILY_SELECTOR,
-            SCHEDULED_TWO_DAY_RANGE_SELECTOR,
+            SCHEDULED_TWO_DAY_RANGE_SELECTOR, TODAY_REFRESH_SLOTS_SELECTOR,
             GROUPED_DETAIL_OWNER_SELECTOR, RICH_ALIASES_OWNER_SELECTOR,
             FORMAT_SUBSETS_OWNER_SELECTOR, FOREGROUND_APPEND_OWNER_SELECTOR, STEP_FORMAT_FAMILY_OWNER_SELECTOR,
             METADATA_PAIR_OWNER_SELECTOR, JOURNAL_PAIR_OWNER_SELECTOR, UPDATE_PAYLOAD_OWNER_SELECTOR,
@@ -70,6 +70,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val SCHEDULED_FIRST_CAPTURE_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFirstScheduledCaptureThroughPackagedHermes"
         const val SCHEDULED_SINGLETON_FAMILY_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshScheduledSingletonFamilyThroughPackagedHermes"
         const val SCHEDULED_TWO_DAY_RANGE_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshScheduledRangeConsumesBothOriginalDaysThroughPackagedHermes"
+        const val TODAY_REFRESH_SLOTS_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedTodayRefreshSlotsPreserveBothNativePlansThroughPackagedHermes"
         const val JOURNAL_FILENAME_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesSavedJournalFilenameThroughPackagedHermes"
         const val GROUPED_DETAIL_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshGroupedDetailThroughPackagedHermes"
         const val RICH_ALIASES_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshRichAliasesThroughPackagedHermes"
