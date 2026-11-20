@@ -148,6 +148,10 @@ internal object QualifiedForegroundTypeScriptShadow {
             matchesDefaultFlatSettings(settings, formats, includeGranularData = true)
     }
 
+    internal fun usesDefaultFlatGroupedGranularWithoutMetadata(settings: ExportSettings): Boolean =
+        !settings.includeMetadata && settings.includeGranularData && settings.selectedExportFormats.toList() == fourFormats &&
+            matchesDefaultFlatSettings(settings, fourFormats, includeGranularData = true)
+
     private fun matchesDefaultFlatSettings(
         settings: ExportSettings,
         formats: List<ExportFormat>,
@@ -499,10 +503,12 @@ internal object QualifiedForegroundTypeScriptShadow {
         incumbent: ExportArtifactPlan,
     ): Boolean {
         val capture = request.captureContext ?: return false
+        val usesDefaultSettings = if (request.includeMetadata) request.usesDefaultFlatGroupedGranular
+            else request.usesDefaultFlatGroupedGranularWithoutMetadata && request.formats == fourFormats
         if (request.profile != AndroidExportProfile.android_frozen_v4 || request.mode != ExportEngineMode.shadow ||
             request.suppliedPin != null || capture.zoneId.id != "UTC" || capture.exportProfileID != null ||
             capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
-            !request.usesDefaultFlatGroupedGranular || !request.includeMetadata || !request.groupByCategory ||
+            !usesDefaultSettings || !request.groupByCategory ||
             request.customization != FormatCustomization() || request.metricSelection != MetricSelectionState() ||
             !request.includeGranularData || request.detail != ExportDetailSelection.UNIFORM_DETAILED ||
             !matchesFlatFormats(request, incumbent) ||
