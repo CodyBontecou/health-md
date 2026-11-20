@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   AppleV11SleepRangeJsonPlanFailure,
+  planAppleV11SleepRangeCsv,
   planAppleV11SleepRangeJson,
 } from '../dist/operations/apple-v11-sleep-range-json-plan.js';
 
@@ -49,6 +50,11 @@ const request = {
   ],
 };
 const requestBytes = (delta = {}) => Buffer.from(JSON.stringify({ ...request, ...delta }));
+const csvRequestBytes = (delta = {}) => requestBytes({
+  schema: 'healthmd.apple_v11_sleep_range_csv_comparison',
+  format_directory: cfg.paths.format_folders.csv,
+  ...delta,
+});
 
 function failure(code) {
   return error => {
@@ -158,4 +164,102 @@ test('trusted hashing sees bounded, length-prefixed identity after exact artifac
   await assert.rejects(planAppleV11SleepRangeJson(requestBytes(), async chunks => ++calls === 1
     ? hash(chunks) : 'a'.repeat(64) + '\n'), failure('hash_unavailable'));
   assert.equal(calls, 2);
+});
+
+test('Apple v11 range CSV reproduces retained item 8 with ordered rows and exact identity offers', async () => {
+  const archived = fixture('rollup-summary/v11/fixtures/range-v11.csv');
+  assert.equal(archived.length, 1545);
+  assert.equal(sha(archived), 'a5a1857e0b0b13f0b2d6005c3b1cab18f10b180071c76c1c681d032311367d0d');
+  const observed = [];
+  const actual = await planAppleV11SleepRangeCsv(csvRequestBytes(), async chunks => {
+    observed.push(Buffer.concat(chunks));
+    return hash(chunks);
+  });
+  assert.deepEqual(Buffer.from(actual.artifactBytes), archived);
+  // Both actual SwiftPM plans (the same exchange as JSON) recorded this item
+  // immediately before the range JSON item.
+  assert.deepEqual(actual.plan, {
+    schema: 'healthmd.artifact_plan', artifact_plan_version: 2,
+    request_id: 'native-android-wake-date-render', session_id: 'native-android-wake-date',
+    profile: 'apple_health_data_v11',
+    items: [{
+      artifact_id: '4699dbc4f8a7e6deed87a8db523076c038ee6404f6302e3c0c49fa33089fe240',
+      relative_path: 'health/rollups/Range/2026-10-31_to_2026-11-03.csv',
+      media_type: 'text/csv; charset=utf-8', write_mode: 'overwrite',
+      byte_count: 1545, sha256: sha(archived),
+    }],
+    total_byte_count: 1545,
+  });
+  assert.equal(observed.length, 2);
+  assert.deepEqual(observed[0], archived);
+  assert.equal(sha(observed[1]), actual.plan.items[0].artifact_id);
+});
+
+test('CSV preserves closed quarter-hour values, leap-day coverage, and original hash-only identity', async () => {
+  const requestId = 'v11,é"';
+  const data = csvRequestBytes({
+    request_id: requestId,
+    start_date: '2028-02-28', end_date: '2028-03-02', generated_at: '2028-03-03T05:00:00Z',
+    source_days: [
+      { owner_date: '2028-02-29', sleep_total_hours_bits: null },
+      { owner_date: '2028-03-01', sleep_total_hours_bits: '4021800000000000' },
+    ],
+  });
+  const observed = [];
+  const result = await planAppleV11SleepRangeCsv(data, async chunks => {
+    observed.push(Buffer.concat(chunks));
+    // Neither caller-owned input nor provider-owned byte copies modify the result.
+    data.fill(0);
+    for (const chunk of chunks) chunk.fill(0);
+    return sha(observed.at(-1));
+  });
+  const [item] = result.plan.items;
+  const body = Buffer.from(result.artifactBytes);
+  assert.deepEqual(body, observed[0]);
+  assert.equal(item.relative_path, 'health/rollups/Range/2028-02-28_to_2028-03-02.csv');
+  assert.equal(result.plan.request_id, requestId);
+  assert.ok(observed[1].includes(Buffer.from(requestId)));
+  assert.equal(body.includes(Buffer.from(requestId)), false);
+  const [header, ...rows] = body.toString().trimEnd().split('\n').map(line => line.split(','));
+  assert.equal(header.length, 30);
+  assert.deepEqual(rows.map(row => [row.length, ...row.slice(8, 13), ...row.slice(17)]),
+    ['primary', 'daily_average', 'minimum', 'maximum'].map(name => [
+      30, '2028-02-28', '2028-03-02', '4', '2', '50',
+      '8.75', 'hours', '1', 'sum', name, '8.75', '',
+      'apple-rollup-v11', 'apple-v11', 'UTC', 'morning_ends', 'session_end_date', 'none',
+    ]));
+});
+
+test('CSV validation and hash failure return no artifact and make no extra offers', async () => {
+  let attempts = 0;
+  const rejectedHash = async () => { attempts++; throw Error('private provider diagnostic'); };
+  const [first, empty] = request.source_days;
+  const invalidRequests = [
+    requestBytes(), // JSON schema may only enter the JSON operation.
+    csvRequestBytes({ raw_csv: 'existing bytes' }),
+    csvRequestBytes({ notes: 'field,with"quotes\n' }),
+    csvRequestBytes({ profile_revision: 1 }),
+    csvRequestBytes({ registry_version: 3 }),
+    csvRequestBytes({ sleep_interval_clipping: 'day_boundary' }),
+    csvRequestBytes({ write_mode: 'append' }),
+    csvRequestBytes({ format_directory: '..\\other' }),
+    csvRequestBytes({ request_id: 'private/escape' }),
+    csvRequestBytes({ session_id: 'private\r\n' }),
+    csvRequestBytes({ end_date: '2026-11-04' }),
+    csvRequestBytes({ source_days: [empty, first] }),
+    csvRequestBytes({ source_days: [{ ...first, sleep_total_hours_bits: '4020800000000001' }, empty] }),
+    Buffer.from(csvRequestBytes().toString().replace('{"schema"', '{"registry_version":2,"schema"')),
+  ];
+  for (const input of invalidRequests) {
+    await assert.rejects(planAppleV11SleepRangeCsv(input, rejectedHash), failure('invalid_request'));
+  }
+  await assert.rejects(planAppleV11SleepRangeJson(csvRequestBytes(), rejectedHash), failure('invalid_request'));
+  await assert.rejects(planAppleV11SleepRangeCsv(Buffer.alloc(2049), rejectedHash), failure('request_too_large'));
+  assert.equal(attempts, 0);
+  await assert.rejects(planAppleV11SleepRangeCsv(csvRequestBytes(), rejectedHash), failure('hash_unavailable'));
+  assert.equal(attempts, 1);
+  attempts = 0;
+  await assert.rejects(planAppleV11SleepRangeCsv(csvRequestBytes(), async chunks => ++attempts === 1
+    ? hash(chunks) : 'a'.repeat(64) + '\n'), failure('hash_unavailable'));
+  assert.equal(attempts, 2);
 });

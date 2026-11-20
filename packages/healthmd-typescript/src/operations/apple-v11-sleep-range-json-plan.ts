@@ -5,7 +5,6 @@ import type { JsonValue } from '../encoding/types.js';
 import { encodeUtf8 } from '../encoding/utf8.js';
 
 const scope = {
-  schema: 'healthmd.apple_v11_sleep_range_json_comparison',
   interface_version: 1,
   profile: 'apple_health_data_v11',
   registry_version: 2,
@@ -23,11 +22,26 @@ const scope = {
   format_directory: '',
   write_mode: 'overwrite',
 } as const;
-const mediaType = 'application/json';
+const formats = {
+  json: { schema: 'healthmd.apple_v11_sleep_range_json_comparison', mediaType: 'application/json' },
+  csv: { schema: 'healthmd.apple_v11_sleep_range_csv_comparison', mediaType: 'text/csv; charset=utf-8' },
+} as const;
+const sleepMetric = {
+  key: 'sleep_total_hours',
+  canonical_key: 'sleep_total_hours',
+  category: 'Sleep',
+  display_name: 'Total Sleep',
+  unit: 'hours',
+  days_counted: 1,
+  rule: 'sum',
+} as const;
+const statistics = ['daily_average', 'minimum', 'maximum'] as const;
 const maximumRequestBytes = 2_048;
+type Format = keyof typeof formats;
 type Sha256 = (chunks: readonly Uint8Array[]) => Promise<string>;
 type FailureCode = 'invalid_request' | 'request_too_large' | 'hash_unavailable';
 
+/** Keep the original failure class for the bounded range comparison family. */
 export class AppleV11SleepRangeJsonPlanFailure extends Error {
   constructor(readonly code: FailureCode) {
     super(code);
@@ -35,22 +49,22 @@ export class AppleV11SleepRangeJsonPlanFailure extends Error {
   }
 }
 
-interface Artifact {
+interface Artifact<Kind extends Format> {
   readonly artifact_id: string;
   readonly relative_path: string;
-  readonly media_type: typeof mediaType;
+  readonly media_type: (typeof formats)[Kind]['mediaType'];
   readonly write_mode: typeof scope.write_mode;
   readonly byte_count: number;
   readonly sha256: string;
 }
 
-interface Plan {
+interface Plan<Kind extends Format> {
   readonly schema: 'healthmd.artifact_plan';
   readonly artifact_plan_version: 2;
   readonly request_id: string;
   readonly session_id: string;
   readonly profile: typeof scope.profile;
-  readonly items: readonly [Artifact];
+  readonly items: readonly [Artifact<Kind>];
   readonly total_byte_count: number;
 }
 
@@ -85,7 +99,7 @@ function identifierBytes(value: string): Uint8Array {
   return bytes;
 }
 
-async function readRequest(input: Uint8Array) {
+async function readRequest(input: Uint8Array, format: Format) {
   if (!(input instanceof Uint8Array)) invalid();
   if (input.byteLength > maximumRequestBytes) {
     throw new AppleV11SleepRangeJsonPlanFailure('request_too_large');
@@ -95,7 +109,8 @@ async function readRequest(input: Uint8Array) {
     yieldToHost: async () => {},
   });
   if (!parsed.ok) invalid();
-  const request = fields(parsed.value, Object.keys(scope).length + 6);
+  const request = fields(parsed.value, Object.keys(scope).length + 7);
+  if (text(request.get('schema')) !== formats[format].schema) invalid();
   for (const [key, expected] of Object.entries(scope)) {
     const actual = request.get(key);
     if (typeof expected === 'number' ? actual?.kind !== 'number' || actual.lexeme !== String(expected)
@@ -158,18 +173,19 @@ function foundationPretty(value: ClosedJson, depth = 0): string {
   return Array.isArray(value) ? `[\n${contents}\n${indent}]` : `{\n${contents}\n${indent}}`;
 }
 
-function render(request: Awaited<ReturnType<typeof readRequest>>, periodId: string): Uint8Array {
+type RangeRequest = Awaited<ReturnType<typeof readRequest>>;
+
+function renderJson(request: RangeRequest, periodId: string): Uint8Array {
   const primary = String(request.sleepHours);
-  const key = 'sleep_total_hours';
   const metric = {
-    canonical_key: key, category: 'Sleep', days_counted: 1, display_name: 'Total Sleep',
-    key, primary_value: primary, rule: 'sum', unit: 'hours',
-    statistics: ['daily_average', 'minimum', 'maximum'].map(name => ({ name, value: primary })),
+    ...sleepMetric,
+    primary_value: primary,
+    statistics: statistics.map(name => ({ name, value: primary })),
   };
   const days = request.sourceDates.length;
   const document = {
     calendar_timezone: scope.calendar_timezone,
-    categories: { Sleep: [metric] },
+    categories: { [metric.category]: [metric] },
     coverage_percent: days / request.expectedDays * 100,
     days_counted: days,
     days_expected: request.expectedDays,
@@ -195,9 +211,36 @@ function render(request: Awaited<ReturnType<typeof readRequest>>, periodId: stri
       timestamp_timezone: scope.timestamp_timezone,
     },
     type: 'health_rollup',
-    units: { [key]: 'hours' },
+    units: { [metric.key]: metric.unit },
   };
   return encodeUtf8(foundationPretty(document) + '\n')!;
+}
+
+const csvHeader = [
+  'Schema', 'Schema Version', 'Source Schema', 'Source Schema Version', 'Rollup Rules Version', 'Calendar Timezone',
+  'Period', 'Period ID', 'Start Date', 'End Date', 'Days Expected', 'Days Counted', 'Coverage Percent',
+  'Category', 'Metric', 'Key', 'Canonical Key', 'Primary Value', 'Unit', 'Metric Days Counted', 'Rule',
+  'Statistic', 'Statistic Value', 'Notes', 'Schema Profile', 'Source Schema Profile', 'Timestamp Timezone',
+  'Sleep Day Attribution', 'Sleep Owner Day Rule', 'Sleep Interval Clipping',
+].join(',');
+
+function renderCsv(request: RangeRequest, periodId: string): Uint8Array {
+  const primary = String(request.sleepHours);
+  const days = request.sourceDates.length;
+  const common = [
+    'healthmd.rollup_summary', '11', 'healthmd.health_data', '11', '11', scope.calendar_timezone, 'range',
+    periodId, request.start, request.end, request.expectedDays, days, days / request.expectedDays * 100,
+    sleepMetric.category, sleepMetric.display_name, sleepMetric.key, sleepMetric.canonical_key,
+    primary, sleepMetric.unit, sleepMetric.days_counted, sleepMetric.rule,
+  ];
+  const authority = [
+    'apple-rollup-v11', 'apple-v11', scope.timestamp_timezone, scope.sleep_day_attribution,
+    scope.sleep_owner_day_rule, scope.sleep_interval_clipping,
+  ];
+  // The closed presentation, validated calendar dates and bounded numbers have
+  // no CSV metacharacters. Notes are absent in this measured native projection.
+  const rows = ['primary', ...statistics].map(name => [...common, name, primary, '', ...authority].join(','));
+  return encodeUtf8([csvHeader, ...rows, ''].join('\n'))!;
 }
 
 async function digest(sha256: Sha256, chunks: readonly Uint8Array[]): Promise<string> {
@@ -210,14 +253,16 @@ async function digest(sha256: Sha256, chunks: readonly Uint8Array[]): Promise<st
   throw new AppleV11SleepRangeJsonPlanFailure('hash_unavailable');
 }
 
-/** Return one read-only artifact comparison. Native code owns settings and all authority. */
-export async function planAppleV11SleepRangeJson(
+async function planRange<Kind extends Format>(
   input: Uint8Array,
   sha256: Sha256,
-): Promise<{ readonly plan: Plan; readonly artifactBytes: Uint8Array }> {
-  const request = await readRequest(input);
+  format: Kind,
+  render: (request: RangeRequest, periodId: string) => Uint8Array,
+): Promise<{ readonly plan: Plan<Kind>; readonly artifactBytes: Uint8Array }> {
+  const request = await readRequest(input, format);
+  const mediaType = formats[format].mediaType;
   const periodId = `${request.start}_to_${request.end}`;
-  const relativePath = `${scope.base_directory}/${scope.rollup_directory}/Range/${periodId}.json`;
+  const relativePath = `${scope.base_directory}/${scope.rollup_directory}/Range/${periodId}.${format}`;
   const artifactBytes = render(request, periodId);
   const contentDigest = await digest(sha256, [new Uint8Array(artifactBytes)]);
   const fields = [request.requestIdBytes, request.sessionIdBytes,
@@ -245,4 +290,18 @@ export async function planAppleV11SleepRangeJson(
     },
     artifactBytes,
   };
+}
+
+/** Return one read-only JSON artifact comparison. Native code owns settings and all authority. */
+export function planAppleV11SleepRangeJson(
+  input: Uint8Array, sha256: Sha256,
+): Promise<{ readonly plan: Plan<'json'>; readonly artifactBytes: Uint8Array }> {
+  return planRange(input, sha256, 'json', renderJson);
+}
+
+/** Return the separately framed, read-only CSV projection of the same closed native range. */
+export function planAppleV11SleepRangeCsv(
+  input: Uint8Array, sha256: Sha256,
+): Promise<{ readonly plan: Plan<'csv'>; readonly artifactBytes: Uint8Array }> {
+  return planRange(input, sha256, 'csv', renderCsv);
 }
