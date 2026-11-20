@@ -2,11 +2,13 @@ import { directCatalog } from '../generated/direct-catalog.js';
 import { dataFields } from './internal/native-query.js';
 
 const protocol = '2025-11-25';
+const promiseThen = Promise.prototype.then;
 const ttlMilliseconds = 600_000;
 const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 const initializeBody = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"healthmd-fixture","version":"1"}}}';
 const initializedBody = '{"jsonrpc":"2.0","method":"notifications/initialized","params":{}}';
 const toolsBody = '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}';
+const readinessBody = '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"healthmd_status","arguments":{}}}';
 const deniedOrigin = 'https://browser.example.invalid';
 const instructions = 'Use this remote read-only Health.md surface for readiness and typed queries only. Pairing and file-export tools are unavailable; the server operator must pair its iPhone source outside MCP. Keep Health.md foreground on the paired iPhone. Prefer healthmd_sleep_sessions for sleep, healthmd_workouts for workouts, and healthmd_metric_chart for metric series. Every query is live; there is no synchronized health-data corpus or fallback.';
 
@@ -27,6 +29,10 @@ const toolsResponse = JSON.stringify({ id: 2, jsonrpc: '2.0', result: { tools: r
 export interface PrivateHttpMetadataAuthority {
   nowMonotonicMilliseconds(): number;
   allocateSessionId(): string;
+}
+
+export interface PrivateHttpReadinessBackend {
+  readReadiness(): Readonly<{ ready: true }>;
 }
 
 export interface PrivateHttpMetadataRequest {
@@ -57,11 +63,46 @@ function response(status: PrivateHttpMetadataResponse['status'], body = '', sess
 
 interface Session {
   id: string;
-  state: 'awaiting_initialized' | 'ready' | 'listed';
+  state: 'awaiting_initialized' | 'ready' | 'completed';
   lastSeen: number;
 }
 
 export function createPrivateHttpMetadataSession(authority: PrivateHttpMetadataAuthority) {
+  return createPrivateHttpSession(authority);
+}
+
+export function createPrivateHttpReadinessSession(
+  authority: PrivateHttpMetadataAuthority,
+  backend: PrivateHttpReadinessBackend,
+) {
+  const port = dataFields(backend, ['readReadiness']).readReadiness;
+  if (!Object.isFrozen(backend) || typeof port !== 'function') {
+    throw new Error('Private HTTP readiness backend unavailable.');
+  }
+  return createPrivateHttpSession(authority, () => Reflect.apply(port, backend, []));
+}
+
+function readinessResult(readReadiness: () => unknown): PrivateHttpMetadataResponse | undefined {
+  try {
+    const result = readReadiness();
+    if (result !== null && typeof result === 'object' && Object.getPrototypeOf(result) === Promise.prototype &&
+        !Object.hasOwn(result, 'constructor')) {
+      // Refuse an accidentally asynchronous same-realm port while owning its rejection.
+      Reflect.apply(promiseThen, result, [undefined, () => undefined]);
+      return undefined;
+    }
+    const fields = dataFields(result, ['ready']);
+    if (fields.ready !== true) return undefined;
+    return response(200, JSON.stringify({ id: 2, jsonrpc: '2.0', result: {
+      content: [{ text: JSON.stringify({ ready: fields.ready }), type: 'text' }],
+      isError: false,
+    } }));
+  } catch {
+    return undefined;
+  }
+}
+
+function createPrivateHttpSession(authority: PrivateHttpMetadataAuthority, readReadiness?: () => unknown) {
   const functions = dataFields(authority, ['nowMonotonicMilliseconds', 'allocateSessionId']);
   const rawClock = functions.nowMonotonicMilliseconds;
   const allocate = functions.allocateSessionId;
@@ -79,8 +120,8 @@ export function createPrivateHttpMetadataSession(authority: PrivateHttpMetadataA
     return value;
   }
 
-  // The closed metadata subset has one admitted initialization and one ordered catalog request.
-  // The host owns both clocks and authority. This operation can never start a listener.
+  // The closed subset has one initialization and one request using RPC id 2.
+  // The caller supplies clocks, session allocation and any inert readiness authority.
   return (input: PrivateHttpMetadataRequest): PrivateHttpMetadataResponse | undefined => {
     const request = dataFields(input, ['method', 'path', 'host', 'origin', 'accept', 'contentType',
       'sessionId', 'protocolVersion', 'body']);
@@ -105,7 +146,8 @@ export function createPrivateHttpMetadataSession(authority: PrivateHttpMetadataA
       return response(200, body, id);
     }
 
-    if ((request.body !== initializedBody && request.body !== toolsBody) ||
+    const isReadiness = request.body === readinessBody && readReadiness !== undefined;
+    if ((request.body !== initializedBody && request.body !== toolsBody && !isReadiness) ||
         typeof request.sessionId !== 'string' || request.sessionId.length !== 36 ||
         !uuidV4.test(request.sessionId) || request.protocolVersion !== protocol) return undefined;
     const timestamp = now();
@@ -117,9 +159,10 @@ export function createPrivateHttpMetadataSession(authority: PrivateHttpMetadataA
       session.lastSeen = timestamp;
       return response(202);
     }
-    if (session.state === 'ready' && request.body === toolsBody) {
-      session.state = 'listed';
+    if (session.state === 'ready' && (request.body === toolsBody || isReadiness)) {
+      session.state = 'completed';
       session.lastSeen = timestamp;
+      if (isReadiness) return readinessResult(readReadiness);
       return response(200, toolsResponse);
     }
     return undefined;

@@ -1,0 +1,274 @@
+{
+  "schema": "healthmd.private_streamable_http_readiness_native/v1",
+  "receiptSha256": "54b7e979c5f1d7ef34134a3e840145908dfb4bf4cabb471dca7afe7ad857f394",
+  "observations": [
+    {
+      "frames": [
+        {
+          "name": "initialize",
+          "request": {
+            "method": "POST",
+            "path": "/mcp",
+            "host": "localhost",
+            "origin": null,
+            "accept": "application/json, text/event-stream",
+            "contentType": "application/json",
+            "sessionId": null,
+            "protocolVersion": null,
+            "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"healthmd-fixture\",\"version\":\"1\"}}}"
+          },
+          "expected": {
+            "status": 200,
+            "headers": [
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "cache-control",
+                "no-store"
+              ],
+              [
+                "mcp-session-id",
+                "ff8ef5e2-ff09-4d63-ac07-f6fe7f0e6aa5"
+              ]
+            ],
+            "bodyBytes": 628,
+            "bodySha256": "d061c59202bd643c1e829ac59925439ea480fc1edae57421de1e9f83b8d68547"
+          },
+          "requestSha256": "e455aad3af3474ecb2c538941a8c539eba97c1efcea315deb549eca213c255af",
+          "responseSha256": "e8af27de0c3de527d16eb94dd2f781f9b7b6da728c793a25aa072ca84c8f0046"
+        },
+        {
+          "name": "initialized",
+          "request": {
+            "method": "POST",
+            "path": "/mcp",
+            "host": "localhost",
+            "origin": null,
+            "accept": "application/json, text/event-stream",
+            "contentType": "application/json",
+            "sessionId": "ff8ef5e2-ff09-4d63-ac07-f6fe7f0e6aa5",
+            "protocolVersion": "2025-11-25",
+            "body": "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\",\"params\":{}}"
+          },
+          "expected": {
+            "status": 202,
+            "headers": [
+              [
+                "cache-control",
+                "no-store"
+              ]
+            ],
+            "bodyBytes": 0,
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "requestSha256": "369f223fc6e6930b5198cc965a52a4bd51ddd1fa2bb6c591be17203ce2a5a091",
+          "responseSha256": "bebb97e7d30ae9f3db4b69edec2eb262ded96a49f67ae2587e0fd6eb8da44b73"
+        },
+        {
+          "name": "origin_denied",
+          "request": {
+            "method": "POST",
+            "path": "/mcp",
+            "host": "localhost",
+            "origin": "https://browser.example.invalid",
+            "accept": "application/json, text/event-stream",
+            "contentType": "application/json",
+            "sessionId": "ff8ef5e2-ff09-4d63-ac07-f6fe7f0e6aa5",
+            "protocolVersion": "2025-11-25",
+            "body": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_status\",\"arguments\":{}}}"
+          },
+          "expected": {
+            "status": 403,
+            "headers": [
+              [
+                "cache-control",
+                "no-store"
+              ]
+            ],
+            "bodyBytes": 0,
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "requestSha256": "f833c36a40e84a14c8018e74551a692342f1c812d8b6002ddd7b05716699fbf9",
+          "responseSha256": "b82bf772ff210cfed671740490feafef096c3c9877c914f916c444f27a37ade8"
+        },
+        {
+          "name": "readiness",
+          "request": {
+            "method": "POST",
+            "path": "/mcp",
+            "host": "localhost",
+            "origin": null,
+            "accept": "application/json, text/event-stream",
+            "contentType": "application/json",
+            "sessionId": "ff8ef5e2-ff09-4d63-ac07-f6fe7f0e6aa5",
+            "protocolVersion": "2025-11-25",
+            "body": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_status\",\"arguments\":{}}}"
+          },
+          "expected": {
+            "status": 200,
+            "headers": [
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "cache-control",
+                "no-store"
+              ]
+            ],
+            "bodyBytes": 105,
+            "bodySha256": "1c56eb7b1499a6d9a2a0d754b70b50b2c2f86565241fa40edc8492624330a80f"
+          },
+          "requestSha256": "cbaaf7ba38a87552cd3d902b85e8b656a1df7e215be426a489b45ce80b91ecfa",
+          "responseSha256": "340715f315e68298e1ed03783c322427e56e5960f498114a5b2b6d18b491c3b2"
+        }
+      ],
+      "backend": {
+        "calls": [
+          "ff8ef5e2-ff09-4d63-ac07-f6fe7f0e6aa5"
+        ],
+        "checked_before_admission": 0,
+        "result": {
+          "ready": true
+        }
+      },
+      "backendSha256": "597a39e5309242c430902fbb564063a963d8ab9af73494d60de8a14778d73aa7"
+    },
+    {
+      "frames": [
+        {
+          "name": "initialize",
+          "request": {
+            "method": "POST",
+            "path": "/mcp",
+            "host": "localhost",
+            "origin": null,
+            "accept": "application/json, text/event-stream",
+            "contentType": "application/json",
+            "sessionId": null,
+            "protocolVersion": null,
+            "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"healthmd-fixture\",\"version\":\"1\"}}}"
+          },
+          "expected": {
+            "status": 200,
+            "headers": [
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "cache-control",
+                "no-store"
+              ],
+              [
+                "mcp-session-id",
+                "dc11b373-5947-4ada-85b9-f39aa8165a3f"
+              ]
+            ],
+            "bodyBytes": 628,
+            "bodySha256": "d061c59202bd643c1e829ac59925439ea480fc1edae57421de1e9f83b8d68547"
+          },
+          "requestSha256": "e455aad3af3474ecb2c538941a8c539eba97c1efcea315deb549eca213c255af",
+          "responseSha256": "0f54398b616fb6a2abff0b29b90fc79a34f22e1e07be6c5668c478e4d5848bbf"
+        },
+        {
+          "name": "initialized",
+          "request": {
+            "method": "POST",
+            "path": "/mcp",
+            "host": "localhost",
+            "origin": null,
+            "accept": "application/json, text/event-stream",
+            "contentType": "application/json",
+            "sessionId": "dc11b373-5947-4ada-85b9-f39aa8165a3f",
+            "protocolVersion": "2025-11-25",
+            "body": "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\",\"params\":{}}"
+          },
+          "expected": {
+            "status": 202,
+            "headers": [
+              [
+                "cache-control",
+                "no-store"
+              ]
+            ],
+            "bodyBytes": 0,
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "requestSha256": "dc894936a6851e53fe7e7bb75a59ca69920c5cad52adc56c3565bb76bfab6bc4",
+          "responseSha256": "bebb97e7d30ae9f3db4b69edec2eb262ded96a49f67ae2587e0fd6eb8da44b73"
+        },
+        {
+          "name": "origin_denied",
+          "request": {
+            "method": "POST",
+            "path": "/mcp",
+            "host": "localhost",
+            "origin": "https://browser.example.invalid",
+            "accept": "application/json, text/event-stream",
+            "contentType": "application/json",
+            "sessionId": "dc11b373-5947-4ada-85b9-f39aa8165a3f",
+            "protocolVersion": "2025-11-25",
+            "body": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_status\",\"arguments\":{}}}"
+          },
+          "expected": {
+            "status": 403,
+            "headers": [
+              [
+                "cache-control",
+                "no-store"
+              ]
+            ],
+            "bodyBytes": 0,
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "requestSha256": "3762b727022aadccd364610efafad76d8e00e2c36943bfe24a5c72f2feeadbbd",
+          "responseSha256": "b82bf772ff210cfed671740490feafef096c3c9877c914f916c444f27a37ade8"
+        },
+        {
+          "name": "readiness",
+          "request": {
+            "method": "POST",
+            "path": "/mcp",
+            "host": "localhost",
+            "origin": null,
+            "accept": "application/json, text/event-stream",
+            "contentType": "application/json",
+            "sessionId": "dc11b373-5947-4ada-85b9-f39aa8165a3f",
+            "protocolVersion": "2025-11-25",
+            "body": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_status\",\"arguments\":{}}}"
+          },
+          "expected": {
+            "status": 200,
+            "headers": [
+              [
+                "content-type",
+                "application/json"
+              ],
+              [
+                "cache-control",
+                "no-store"
+              ]
+            ],
+            "bodyBytes": 105,
+            "bodySha256": "1c56eb7b1499a6d9a2a0d754b70b50b2c2f86565241fa40edc8492624330a80f"
+          },
+          "requestSha256": "ee08ee6eda9ebdd8175bc3761c6a2abb6269a33a6586d7e3c7dd4c6505491130",
+          "responseSha256": "340715f315e68298e1ed03783c322427e56e5960f498114a5b2b6d18b491c3b2"
+        }
+      ],
+      "backend": {
+        "calls": [
+          "dc11b373-5947-4ada-85b9-f39aa8165a3f"
+        ],
+        "checked_before_admission": 0,
+        "result": {
+          "ready": true
+        }
+      },
+      "backendSha256": "d8ae77479ac79a7cd1975745afdb3d1267a0e9b8b3b9f022d0941f205198367e"
+    }
+  ]
+}
