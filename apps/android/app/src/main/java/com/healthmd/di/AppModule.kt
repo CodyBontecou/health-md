@@ -6,11 +6,14 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.work.WorkManager
 import com.healthmd.data.drive.GoogleDriveExportOrchestrator
+import com.healthmd.data.export.APIEndpointExportRunner
 import com.healthmd.data.export.APIExportCredentialStore
+import com.healthmd.data.scheduler.AndroidScheduledProfileApiExports
 import com.healthmd.data.scheduler.AndroidScheduledProfileDriveExports
 import com.healthmd.data.scheduler.AndroidScheduledProfileReceiverCoverage
 import com.healthmd.data.scheduler.AndroidScheduledProfileWorkerNotifications
 import com.healthmd.data.scheduler.ProfileAlarmDelivery
+import com.healthmd.data.scheduler.ScheduledProfileApiExports
 import com.healthmd.data.scheduler.ScheduledProfileDriveExports
 import com.healthmd.data.scheduler.ScheduledProfileReceiverCoverage
 import com.healthmd.data.scheduler.ScheduledProfileReconciliation
@@ -44,6 +47,10 @@ object AppModule {
     @Provides
     fun provideProfileAlarmDelivery(scheduler: Lazy<ScheduledProfileScheduler>): ProfileAlarmDelivery =
         ProfileAlarmDelivery { profileId, generation -> scheduler.get().handleAlarm(profileId, generation) }
+
+    @Provides
+    fun provideScheduledProfileApiExports(runner: APIEndpointExportRunner): ScheduledProfileApiExports =
+        AndroidScheduledProfileApiExports(runner)
 
     @Provides
     fun provideScheduledProfileDriveExports(

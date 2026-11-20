@@ -292,7 +292,8 @@ class ScheduledProfileHistoricalApiWorkerTest {
                 val factory = object : WorkerFactory() {
                     override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters) =
                         ScheduledProfileExportWorker(appContext, workerParameters, settingsStore, source, mockk(),
-                            ExportHistoryRepositoryImpl(historyDb.exportHistoryDao()), api, mockk(), mockk(),
+                            ExportHistoryRepositoryImpl(historyDb.exportHistoryDao()),
+                            AppModule.provideScheduledProfileApiExports(api), mockk(), mockk(),
                             profileStore, entryStore, ScheduledProfileSnapshotFactory(ExportEnginePinPlanner(), settingsStore),
                             ProfileFolderAdoptionScope(settingsStore, profileStore),
                             AppModule.provideScheduledProfileReconciliation(Lazy { scheduler }),

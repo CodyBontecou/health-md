@@ -876,7 +876,7 @@ class ScheduledProfileExportWorkerCancellationTest {
                 healthRepository = healthRepository,
                 exportRepository = exportRepository,
                 exportHistoryRepository = exportHistoryRepository,
-                apiEndpointExportRunner = apiEndpointExportRunner,
+                apiExports = AppModule.provideScheduledProfileApiExports(apiEndpointExportRunner),
                 agentDataGatewayExportRunner = agentDataGatewayExportRunner,
                 rawSnapshotExportRunner = rawSnapshotExportRunner,
                 profileRepository = profileRepository,

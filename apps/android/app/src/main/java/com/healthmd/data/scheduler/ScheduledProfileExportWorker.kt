@@ -14,7 +14,6 @@ import com.healthmd.diagnostics.DiagnosticEventID
 import com.healthmd.diagnostics.DiagnosticField
 import com.healthmd.diagnostics.DiagnosticValue
 import com.healthmd.data.export.AgentDataGatewayExportRunner
-import com.healthmd.data.export.APIEndpointExportRunner
 import com.healthmd.data.export.ExportAwakeCoordinator
 import com.healthmd.data.export.ExportOrchestrator
 import com.healthmd.data.export.RawSnapshotService
@@ -36,7 +35,6 @@ import com.healthmd.domain.repository.EntitlementRepository
 import com.healthmd.domain.repository.ExportHistoryRepository
 import com.healthmd.domain.repository.ExportRepository
 import com.healthmd.domain.repository.HealthRepository
-import com.healthmd.domain.exportengine.QualifiedScheduledApiTypeScriptShadow
 import com.healthmd.domain.repository.forCaptureOperation
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.rawexport.ExportMode
@@ -87,7 +85,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
     private val healthRepository: HealthRepository,
     private val exportRepository: ExportRepository,
     private val exportHistoryRepository: ExportHistoryRepository,
-    private val apiEndpointExportRunner: APIEndpointExportRunner,
+    private val apiExports: ScheduledProfileApiExports,
     private val agentDataGatewayExportRunner: AgentDataGatewayExportRunner,
     private val rawSnapshotExportRunner: RawSnapshotService,
     private val profileRepository: ExportProfileRepository,
@@ -434,28 +432,16 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                         } else {
                             val apiSettings = settings.copy(exportTarget = ExportTarget.API_ENDPOINT)
                             val destinationFingerprint = receiverLease?.fingerprint ?: due.pendingExport?.receiverDestinationFingerprint
-                            val scheduledOwner = QualifiedScheduledApiTypeScriptShadow.freshWorker(
-                                operationId = durableOperationId,
+                            apiExports.exportCompatibility(
                                 dates = dates,
                                 settings = apiSettings,
-                                snapshotJson = snapshotJson,
+                                onProgress = exportProgress,
+                                expectedDestinationFingerprint = destinationFingerprint,
+                                durableOperationId = durableOperationId,
+                                settingsSnapshotJson = snapshotJson,
                                 isFirstAttempt = runAttemptCount == 0 && due.pendingExport == null && receiverLease == null,
+                                requireExistingDurableOperation = pendingOperationId != null,
                             )
-                            if (scheduledOwner == null) {
-                                apiEndpointExportRunner.exportDates(
-                                    dates = dates,
-                                    settings = apiSettings,
-                                    onProgress = exportProgress,
-                                    expectedDestinationFingerprint = destinationFingerprint,
-                                    durableOperationId = durableOperationId,
-                                    durableSettingsSnapshotJson = snapshotJson,
-                                    requireExistingDurableOperation = pendingOperationId != null,
-                                )
-                            } else {
-                                apiEndpointExportRunner.exportFreshScheduledDates(
-                                    dates, apiSettings, exportProgress, destinationFingerprint, scheduledOwner,
-                                )
-                            }
                         }
                     ExportTarget.GOOGLE_DRIVE -> profile.destinationId?.let { destinationId ->
                         driveExports.exportCompatibility(
