@@ -1171,6 +1171,128 @@ class PlannerHermesBoundaryTest {
         assertEquals(8, totalArtifacts)
     }
 
+    @Test fun qualifiedFreshGroupedGranularJsonMatchesNativePlanThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        assertEquals(android.content.pm.PackageManager.PERMISSION_DENIED,
+            context.checkSelfPermission(android.Manifest.permission.INTERNET))
+        val corpus = readPinnedCorpus(context, "android-frozen-foreground-grouped-granular-json-host-frames-v1.json", 118690, "56ef5fab3d78a13bd97b854d1b541cf9accb3265e4c9ed35a1f091c10c38acd8")
+        assertEquals("healthmd.synthetic_foreground_grouped_granular_json_host_frames", corpus.text("schema"))
+        assertEquals("1", corpus.text("schema_version"))
+        assertEquals("71dbdb7fb75253e9c9c9fd9c04ade72f139680b8", corpus.text("integrated_owner_checkpoint"))
+        assertEquals("a1b5fb5ea0b0cf4b8af260e2669e7273e56d30a639607a17bb9974801d2f26ec", corpus.text("integrated_owner_receipt_sha256"))
+        assertEquals("559418b8429fc4825e4cf87a4ede774f8ff424bde5c9cafefd0c7caaba5da14a", corpus.text("owner_witness_sha256"))
+        assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
+
+        val capture = corpus.text("capture_utf8")
+        assertEquals("ea0b0c5daddd92710d5816fa2d9fea03d4952d9237117e4a4f24bdb283498e4c", sha256(capture.encodeToByteArray()))
+        val data = Json.decodeFromString(HealthData.serializer(), capture)
+        val original = Json.decodeFromString(ExportSettings.serializer(), corpus.text("settings_utf8"))
+        assertEquals(ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON),
+            includeGranularData = true), original)
+        val rawPlan = corpus.text("standalone_rust_plan_utf8")
+        assertEquals(7426, rawPlan.encodeToByteArray().size)
+        assertEquals("c4caf0f9ff45317104166082144bdb83cf647b7d6fb6b7cd9b7bb5b573ba24f1", sha256(rawPlan.encodeToByteArray()))
+        val expected = Json.parseToJsonElement(rawPlan).jsonObject
+        val ids = DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
+        val frames = appendOwnedHandleTemplates(corpus.getValue("accepted_candidate_frames").jsonArray.map { it.jsonObject })
+        assertEquals(19, frames.size)
+
+        val profile = AndroidExportProfile.android_frozen_v4
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val settings = original.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+        val core = HealthMdCoreService()
+        val native = ProductionDailyAggregateNativePlanBuilder(
+            MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter())
+        val rust = HealthMdRustDailyAggregatePlanner(coreService = core,
+            zoneIdProvider = { error("Synthetic scoped already-captured UTC clock required") })
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        val pin = ExportEnginePin.create(ExportEngineMode.shadow, profile, clock.zoneId.id, core.checkReadiness(),
+            core.getMetricRegistry(CoreMetricRegistryProfile.ANDROID_FROZEN_V4))
+        val nativePlans = mutableListOf<ExportArtifactPlan>()
+        val rustPlans = mutableListOf<DailyAggregateRustPlan>()
+        val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+        val diagnostics = mutableListOf<ShadowExportDiagnostic>()
+        val transports = mutableListOf<SubsetFrameWitness>()
+        var candidateStarts = 0
+        var registryReads = 0
+        var genericStarts = 0
+        var candidatePlan: ExportArtifactPlan? = null
+        val observer = checkNotNull(QualifiedForegroundTypeScriptShadow.richSummaryObserver(true, {
+            candidateStarts++
+            assertTrue((diagnostics.last() as ShadowComparisonDiagnostic).comparison.matches)
+            val renderer = NativeTypeScriptDailyShadowPlanner(
+                registryProvider = {
+                    registryReads++
+                    core.getMetricRegistry(it.profile.coreProfile, it.profile.contractVersions.registry)
+                },
+                hostFactory = { SubsetFrameWitness(factory.create(), frames, expectedUploads = 4).also(transports::add) },
+            )
+            DailyAggregateTypeScriptCandidatePlanner { request ->
+                assertEquals(ids, request.ids)
+                assertEquals(data, request.data)
+                assertEquals(listOf(ExportFormat.JSON), request.formats)
+                assertEquals(clock.copy(exportProfileID = profile.publicProfileId), request.captureContext)
+                assertTrue(request.usesDefaultFlatGroupedGranular)
+                assertTrue(request.groupedGranularJsonForegroundCandidate)
+                assertNull(request.suppliedPin)
+                renderer.plan(request).also { candidatePlan = it }
+            }
+        }, TypeScriptDailyShadowEvidenceSink(evidence::add)))
+        val planner = AndroidDailyAggregateExportPlanner(
+            nativePlanner = DailyAggregateNativePlanBuilder { request ->
+                assertEquals(clock, request.captureContext)
+                assertFalse(request.groupedGranularJsonForegroundCandidate)
+                assertEquals(request.suppliedPin == null, request.usesDefaultFlatGroupedGranular)
+                if (request.suppliedPin == null) {
+                    assertFalse(NativeTypeScriptDailyShadowPlanner.admitsLocalOverwriteDetail(request.forFreshForegroundShadow()))
+                }
+                native.plan(request).also(nativePlans::add)
+            },
+            rustPlanner = DailyAggregateRustPlanner { request -> rust.plan(request).also(rustPlans::add) },
+            diagnosticSink = ShadowExportDiagnosticSink(diagnostics::add),
+            idSource = DailyAggregateExportIdSource { ids },
+            typeScriptShadowObserver = QualifiedForegroundTypeScriptShadow.observer(true, {
+                genericStarts++
+                error("Grouped JSON comparison belongs in the matched slot")
+            }),
+            foregroundRichSummaryTypeScriptShadowObserver = observer,
+        )
+
+        fun assertNativeSelected(result: LocalDailyAggregatePlanningResult) {
+            check(result is LocalDailyAggregatePlanningResult.Planned)
+            assertEquals(ExportEngineMode.shadow, result.mode)
+            assertEquals(listOf(ExportFormat.JSON), result.formats)
+            assertSame(nativePlans.last(), result.plan)
+            assertPlan(expected, result.plan, artifactCount = 1)
+            assertPlan(expected, rustPlans.last().plan, artifactCount = 1)
+            assertTrue((diagnostics.last() as ShadowComparisonDiagnostic).comparison.matches)
+        }
+        assertNativeSelected(planner.plan(data, settings))
+        QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date.plusDays(1), freshSingleDay = true) {
+            assertNativeSelected(planner.plan(data, settings))
+        }
+        QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
+            assertNativeSelected(planner.plan(data, settings.copy(executionEnginePin = pin, executionEngineAuthorityIsFrozen = true)))
+        }
+        assertEquals(pin, rustPlans.last().pin)
+        assertEquals(0, candidateStarts)
+        assertEquals(0, registryReads)
+        assertEquals(0, genericStarts)
+        assertTrue(transports.isEmpty() && evidence.isEmpty())
+        assertNull(candidatePlan)
+
+        QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
+            assertNativeSelected(planner.plan(data, settings))
+        }
+        assertEquals(1, candidateStarts)
+        assertEquals(1, registryReads)
+        assertEquals(0, genericStarts)
+        assertPlan(expected, checkNotNull(candidatePlan), artifactCount = 1)
+        assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+        transports.single().assertComplete()
+        assertEquals(5176uL, nativePlans.last().items.single().byteCount)
+    }
+
     @Test fun qualifiedFreshBerlinDetailMatchesAllFourNativePlansThroughPackagedHermes() = runBlocking {
         val context = isolatedContext()
         assertEquals(android.content.pm.PackageManager.PERMISSION_DENIED,
