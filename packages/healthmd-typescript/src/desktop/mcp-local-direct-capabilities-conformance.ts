@@ -105,6 +105,7 @@ function objectFields(value: JsonValue | undefined, keys: readonly string[]): bo
 
 type Route = 'local_direct_mcp_capabilities' | 'local_direct_mcp_period_comparison' |
   'local_direct_mcp_period_comparison_cancellation' | 'local_direct_mcp_period_comparison_eof' |
+  'local_direct_mcp_period_comparison_ping_pending' |
   'local_direct_mcp_apps_metadata' | 'local_direct_mcp_apps_resource' | 'local_direct_mcp_apps_tools_list' |
   'local_direct_mcp_apps_period_comparison';
 
@@ -254,7 +255,8 @@ type PeriodComparison =
       readonly capability: NativeValidatedPeriodComparisonQueryCapability | undefined;
       readonly apps?: true;
     }
-  | { readonly mode: 'cancellation'; readonly owner: PendingComparisonOwner; readonly trigger: 'notification' | 'eof' };
+  | { readonly mode: 'cancellation'; readonly owner: PendingComparisonOwner;
+      readonly trigger: 'notification' | 'eof' | 'ping_then_notification' };
 
 /** One session owns one native operation. The result settles only after the native owner terminates. */
 export interface NativeCancellablePeriodComparisonCapability {
@@ -319,6 +321,10 @@ class PendingComparisonOwner {
     if (opened !== 'started') throw new PrivateLocalDirectCapabilitiesScope();
   }
 
+  get pendingBeforeCancellation(): boolean {
+    return this.#waiters.occupied === 1 && !this.#qualifiedCancellation;
+  }
+
   requestCancellation(): void {
     if (this.#waiters.cancel('6')) this.#qualifiedCancellation = true;
   }
@@ -367,6 +373,19 @@ export async function serveSyntheticLocalDirectPeriodComparisonCancellation(
   await serveLocalDirect(hasRead, input, writeLine, { mode: 'cancellation', owner, trigger: 'notification' });
 }
 
+/** One fixed ping admitted by the host while its authenticated comparison is held. */
+export async function serveSyntheticLocalDirectPeriodComparisonPingPending(
+  marker: unknown,
+  input: AsyncIterable<Uint8Array>,
+  writeLine: (line: string) => Promise<void>,
+  capability: NativeCancellablePeriodComparisonCapability,
+): Promise<void> {
+  if (arguments.length !== 4) throw new PrivateLocalDirectCapabilitiesScope();
+  const hasRead = callerReadScope(marker, 'local_direct_mcp_period_comparison_ping_pending');
+  const owner = new PendingComparisonOwner(capability);
+  await serveLocalDirect(hasRead, input, writeLine, { mode: 'cancellation', owner, trigger: 'ping_then_notification' });
+}
+
 /** Qualifies only clean stdin EOF while the private native comparison is pending. */
 export async function serveSyntheticLocalDirectPeriodComparisonEof(
   marker: unknown,
@@ -390,6 +409,9 @@ async function serveLocalDirect(
   const comparison = typeof scenario === 'object' ? scenario : undefined;
   const appsComparison = comparison?.mode === 'page' && comparison.apps === true;
   const appsScenario = appsMetadata || appsComparison;
+  const heldPing = comparison?.mode === 'cancellation' && comparison.trigger === 'ping_then_notification'
+    ? comparison.owner : undefined;
+  let pingFlushed = false;
   let appsNegotiated = false;
   let initialized = false;
   let ready = false;
@@ -417,6 +439,23 @@ async function serveLocalDirect(
       return error(id ?? nil, -32600, 'Invalid request');
     }
     const params = member(request, 'params');
+    if (heldPing && (method === 'ping' || (id?.kind === 'number' && id.lexeme === '7'))) {
+      if (!ready || used.size !== 6 || !used.has('6') || !heldPing.pendingBeforeCancellation || pingFlushed ||
+          method !== 'ping' || id?.kind !== 'number' || id.lexeme !== '7' ||
+          !objectFields(request, ['id', 'jsonrpc', 'method', 'params']) || !objectFields(params, [])) {
+        throw new PrivateLocalDirectCapabilitiesScope();
+      }
+      await respond(id, { result: object({}) });
+      pingFlushed = true;
+      return;
+    }
+    if (heldPing && method === 'notifications/cancelled') {
+      const target = member(params, 'requestId');
+      if (!pingFlushed || !heldPing.pendingBeforeCancellation || target?.kind !== 'number' || target.lexeme !== '6' ||
+          !objectFields(request, ['jsonrpc', 'method', 'params']) || !objectFields(params, ['requestId'])) {
+        throw new PrivateLocalDirectCapabilitiesScope();
+      }
+    }
     if (comparison?.mode === 'cancellation' && comparison.trigger === 'eof' && method === 'notifications/cancelled') {
       throw new PrivateLocalDirectCapabilitiesScope();
     }
