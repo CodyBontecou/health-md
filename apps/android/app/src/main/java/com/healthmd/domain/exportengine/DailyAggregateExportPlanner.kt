@@ -472,6 +472,7 @@ class AndroidDailyAggregateExportPlanner(
     private val typeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     private val scheduledFolderTypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     private val scheduledDriveTypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
+    private val foregroundGatewayTypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
 ) : LocalDailyAggregateExportPlanner {
     override suspend fun plan(
         data: HealthData,
@@ -597,7 +598,7 @@ class AndroidDailyAggregateExportPlanner(
                         comparison = comparison,
                     ),
                 )
-                observedPlan(request, shadowNativePlan, scheduledIncumbentsMatch = comparison.matches)
+                observedPlan(request, shadowNativePlan, incumbentsMatch = comparison.matches)
             }
         }
     }
@@ -605,12 +606,13 @@ class AndroidDailyAggregateExportPlanner(
     private suspend fun observedPlan(
         request: FrozenDailyAggregateExportRequest,
         incumbentPlan: ExportArtifactPlan,
-        scheduledIncumbentsMatch: Boolean = false,
+        incumbentsMatch: Boolean = false,
     ): LocalDailyAggregatePlanningResult.Planned {
         typeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
-        if (scheduledIncumbentsMatch) {
+        if (incumbentsMatch) {
             scheduledFolderTypeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
             scheduledDriveTypeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
+            foregroundGatewayTypeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
         }
         return planned(request.mode, incumbentPlan, request.formats)
     }

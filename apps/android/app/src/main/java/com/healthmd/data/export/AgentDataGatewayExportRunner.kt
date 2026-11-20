@@ -1,5 +1,7 @@
 package com.healthmd.data.export
 
+import android.content.Context
+
 import com.healthmd.data.health.isLikelyHealthConnectRateLimit
 import com.healthmd.data.isHealthConnectRateLimit
 import com.healthmd.domain.exportengine.ExportEnginePinCodec
@@ -9,9 +11,11 @@ import com.healthmd.domain.model.SleepDayAttribution
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
+import com.healthmd.domain.exportengine.DailyAggregateTypeScriptShadowObserver
 import com.healthmd.domain.exportengine.LocalDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.LocalDailyAggregatePlanningResult
 import com.healthmd.domain.exportengine.ProductionDailyAggregateNativePlanBuilder
+import com.healthmd.domain.exportengine.QualifiedForegroundGatewayTypeScriptShadow
 import com.healthmd.domain.exportengine.ShadowExportDiagnosticSink
 import com.healthmd.domain.exportengine.isFatalExportEngineFailure
 import com.healthmd.domain.model.AgentDataArtifactOutcome
@@ -30,6 +34,7 @@ import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.forCaptureOperation
 import com.healthmd.rawexport.allowsInteractiveRouteConsent
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
@@ -124,8 +129,21 @@ class AgentDataGatewayExportRunner private constructor(
 
     private var nativeDetailService: RawSnapshotService? = null
 
-    /** Production/Dagger constructor builds the shared folder-parity planner. */
     @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        healthRepository: HealthRepository,
+        gatewayClient: AgentDataGatewayUploadClient,
+        jsonExporter: JsonExporter,
+        markdownExporter: MarkdownExporter,
+        csvExporter: CsvExporter,
+        obsidianBasesExporter: ObsidianBasesExporter,
+        diagnosticSink: ShadowExportDiagnosticSink,
+        rawSnapshotService: RawSnapshotService?,
+    ) : this(healthRepository, gatewayClient, jsonExporter, markdownExporter, csvExporter, obsidianBasesExporter,
+        diagnosticSink, rawSnapshotService, QualifiedForegroundGatewayTypeScriptShadow.productionObserver(context))
+
+    /** Shared folder-parity planner with an optional render-only matched observer. */
     constructor(
         healthRepository: HealthRepository,
         gatewayClient: AgentDataGatewayUploadClient,
@@ -135,6 +153,7 @@ class AgentDataGatewayExportRunner private constructor(
         obsidianBasesExporter: ObsidianBasesExporter,
         diagnosticSink: ShadowExportDiagnosticSink = ShadowExportDiagnosticSink { },
         rawSnapshotService: RawSnapshotService? = null,
+        foregroundShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     ) : this(
         captureSource = HealthRepositoryAgentDataGatewayCaptureSource(healthRepository),
         gatewayClient = gatewayClient,
@@ -147,6 +166,7 @@ class AgentDataGatewayExportRunner private constructor(
                 obsidianBasesExporter = obsidianBasesExporter,
             ),
             diagnosticSink = diagnosticSink,
+            foregroundGatewayTypeScriptShadowObserver = foregroundShadowObserver,
         ),
     ) {
         nativeDetailService = rawSnapshotService
@@ -174,11 +194,26 @@ class AgentDataGatewayExportRunner private constructor(
     ): ExportResult = exportDatesWithoutNativeDetails(dates, settings, onProgress, expectedDestinationFingerprint)
         .withNativeMetricDetails(dates, settings, nativeDetailService, expectedDestinationFingerprint)
 
+    /** Only the manual native export owner can request a fresh gateway render comparison. */
+    internal suspend fun exportForegroundDates(
+        dates: List<LocalDate>,
+        settings: ExportSettings,
+        onProgress: ((current: Int, total: Int, dateString: String) -> Unit)? = null,
+        expectedDestinationFingerprint: String? = null,
+    ): ExportResult {
+        val foregroundDay = if (expectedDestinationFingerprint == null && coroutineContext.allowsInteractiveRouteConsent()) {
+            QualifiedForegroundGatewayTypeScriptShadow.admittedForegroundDay(dates, settings)
+        } else null
+        return exportDatesWithoutNativeDetails(dates, settings, onProgress, expectedDestinationFingerprint, foregroundDay)
+            .withNativeMetricDetails(dates, settings, nativeDetailService, expectedDestinationFingerprint)
+    }
+
     private suspend fun exportDatesWithoutNativeDetails(
         dates: List<LocalDate>,
         settings: ExportSettings,
         onProgress: ((current: Int, total: Int, dateString: String) -> Unit)? = null,
         expectedDestinationFingerprint: String? = null,
+        foregroundDay: LocalDate? = null,
     ): ExportResult {
         val normalizedDates = dates.distinct().sorted()
         if (normalizedDates.isEmpty()) {
@@ -256,7 +291,7 @@ class AgentDataGatewayExportRunner private constructor(
             }
 
             val artifacts = try {
-                renderDailyJsonArtifacts(data, capturedSettings)
+                renderDailyJsonArtifacts(data, capturedSettings, foregroundDay)
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
                 if (error.isFatalExportEngineFailure()) throw error
@@ -467,9 +502,16 @@ class AgentDataGatewayExportRunner private constructor(
     private suspend fun renderDailyJsonArtifacts(
         data: HealthData,
         settings: ExportSettings,
+        foregroundDay: LocalDate? = null,
     ): List<AgentDataPreparedArtifact> {
         val ownerDate = data.date
-        return when (val selection = dailyAggregatePlanner.plan(data, settings.copy(exportTarget = ExportTarget.DEVICE_FOLDER))) {
+        val folderSettings = settings.copy(exportTarget = ExportTarget.DEVICE_FOLDER)
+        val selection = if (foregroundDay == ownerDate) {
+            QualifiedForegroundGatewayTypeScriptShadow.withOwnerDay(ownerDate) {
+                dailyAggregatePlanner.plan(data, folderSettings)
+            }
+        } else dailyAggregatePlanner.plan(data, folderSettings)
+        return when (selection) {
             LocalDailyAggregatePlanningResult.Legacy -> {
                 require(settings.executionSleepCaptureContext?.sleepDayAttribution != SleepDayAttribution.MORNING_ENDS) {
                     "Gateway successor cannot use historical rendering"

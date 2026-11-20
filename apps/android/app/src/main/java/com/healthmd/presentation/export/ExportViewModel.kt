@@ -654,7 +654,7 @@ class ExportViewModel @Inject constructor(
                         target = ExportTarget.GOOGLE_DRIVE)
                 }
                 ExportTarget.AGENT_DATA_GATEWAY -> withInteractiveRouteConsent {
-                    agentDataGatewayExportRunner?.exportDates(dates, settings, progress)
+                    agentDataGatewayExportRunner?.exportForegroundDates(dates, settings, progress)
                         ?: ExportResult(
                             successCount = 0,
                             totalCount = dates.size,
