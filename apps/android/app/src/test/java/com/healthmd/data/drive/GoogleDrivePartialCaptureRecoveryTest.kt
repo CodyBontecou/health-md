@@ -15,6 +15,7 @@ import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.JsonExporter
 import com.healthmd.data.export.MarkdownExporter
 import com.healthmd.data.export.ObsidianBasesExporter
+import com.healthmd.di.AppModule
 import com.healthmd.domain.exportengine.sha256Hex
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshot
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec
@@ -269,6 +270,7 @@ class GoogleDrivePartialCaptureRecoveryTest {
                         googleDriveExportOrchestrator = orchestrator(),
                         agentDataGatewayExportRunner = mockk(),
                         entitlementRepository = FakeBillingRepository(true), distributionPolicy = DistributionPolicy.play(),
+                        notifications = AppModule.provideScheduledProfileWorkerNotifications(),
                     )
             }).build()
         health.fetchBehavior = { date -> if (date == second) error("synthetic capture failure") else data(date) }

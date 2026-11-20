@@ -14,6 +14,7 @@ import com.healthmd.data.export.AgentDataGatewayExportRunner
 import com.healthmd.data.export.APIEndpointExportRunner
 import com.healthmd.data.export.RawSnapshotService
 import com.healthmd.data.settings.ExportProfileRepository
+import com.healthmd.di.AppModule
 import com.healthmd.domain.distribution.DistributionPolicy
 import com.healthmd.domain.model.ExportHistoryEntry
 import com.healthmd.domain.model.ExportFailureReason
@@ -66,6 +67,12 @@ class ScheduledProfileExportWorkerCancellationTest {
     fun `partial cancellation freezes only residual owner dates and is not failure history`() = runTest {
         val harness = harness(checkpointPersists = true)
         val foregroundInfo = harness.worker.getForegroundInfo()
+        assertThat(foregroundInfo.notificationId)
+            .isEqualTo(ScheduledExportCancellationCoordinator.foregroundNotificationID(harness.worker.id))
+        assertThat(foregroundInfo.foregroundServiceType)
+            .isEqualTo(android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        assertThat(foregroundInfo.notification.channelId)
+            .isEqualTo(com.healthmd.HealthMdApplication.EXPORT_CHANNEL_ID)
         assertThat(foregroundInfo.notification.actions.single().title.toString())
             .isEqualTo("Cancel Export")
 
@@ -869,6 +876,7 @@ class ScheduledProfileExportWorkerCancellationTest {
                 googleDriveExportOrchestrator = mockk(relaxed = true),
                 entitlementRepository = FakeBillingRepository(initialUnlocked = true),
                 distributionPolicy = DistributionPolicy.play(),
+                notifications = AppModule.provideScheduledProfileWorkerNotifications(),
             )
         }
         return TestListenableWorkerBuilder<ScheduledProfileExportWorker>(context)

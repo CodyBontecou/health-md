@@ -251,6 +251,8 @@ tasks.withType<Test>().configureEach {
         providers.environmentVariable("HEALTHMD_WAKE_DATE_CONSUMER_FIXTURE_DIR").orElse(""))
     hostCoreLibrary.orNull?.takeIf { it.isNotBlank() }?.let {
         inputs.file(it).withPropertyName("healthmdHostCoreLibraryBytes")
+        // UniFFI binds the library on first use, which can precede any individual test.
+        systemProperty("uniffi.component.healthmd_core_uniffi.libraryOverride", it)
     }
 }
 

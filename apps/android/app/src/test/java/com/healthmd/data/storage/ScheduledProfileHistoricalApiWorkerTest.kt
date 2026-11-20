@@ -16,6 +16,7 @@ import com.healthmd.data.history.ExportHistoryDatabase
 import com.healthmd.data.history.ExportHistoryRepositoryImpl
 import com.healthmd.data.scheduler.*
 import com.healthmd.data.settings.ExportProfileRepository
+import com.healthmd.di.AppModule
 import com.healthmd.domain.distribution.DistributionPolicy
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.export.FakeBillingRepository
@@ -294,7 +295,8 @@ class ScheduledProfileHistoricalApiWorkerTest {
                             ExportHistoryRepositoryImpl(historyDb.exportHistoryDao()), api, mockk(), mockk(),
                             profileStore, entryStore, ScheduledProfileSnapshotFactory(ExportEnginePinPlanner(), settingsStore),
                             ProfileFolderAdoptionScope(settingsStore, profileStore), Lazy { scheduler }, mockk(),
-                            FakeBillingRepository(initialUnlocked = true), DistributionPolicy.play(), receiverCredentials = mockk())
+                            FakeBillingRepository(initialUnlocked = true), DistributionPolicy.play(),
+                            notifications = AppModule.provideScheduledProfileWorkerNotifications(), receiverCredentials = mockk())
                 }
                 return TestListenableWorkerBuilder<ScheduledProfileExportWorker>(context)
                     .setWorkerFactory(factory).setForegroundUpdater { _, _, _ -> Futures.immediateFuture(null) }

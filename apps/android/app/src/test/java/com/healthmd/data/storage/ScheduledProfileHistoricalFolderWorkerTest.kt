@@ -43,6 +43,7 @@ import com.healthmd.data.scheduler.ScheduledProfileOccurrenceMath
 import com.healthmd.data.scheduler.ScheduledProfileScheduler
 import com.healthmd.data.scheduler.ScheduledProfileSnapshotFactory
 import com.healthmd.data.settings.ExportProfileRepository
+import com.healthmd.di.AppModule
 import com.healthmd.domain.distribution.DistributionPolicy
 import com.healthmd.domain.exportengine.*
 import com.healthmd.domain.model.*
@@ -585,6 +586,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                         googleDriveExportOrchestrator = mockk(),
                         entitlementRepository = FakeBillingRepository(initialUnlocked = true),
                         distributionPolicy = DistributionPolicy.play(),
+                        notifications = AppModule.provideScheduledProfileWorkerNotifications(),
                         receiverCredentials = mockk(),
                     )
                 }
@@ -1223,6 +1225,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                         googleDriveExportOrchestrator = mockk(),
                         entitlementRepository = FakeBillingRepository(initialUnlocked = true),
                         distributionPolicy = DistributionPolicy.play(),
+                        notifications = AppModule.provideScheduledProfileWorkerNotifications(),
                         receiverCredentials = mockk(),
                     )
                 }

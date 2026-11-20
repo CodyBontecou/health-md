@@ -1,25 +1,18 @@
 package com.healthmd.data.scheduler
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
-import androidx.core.app.NotificationCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import com.healthmd.HealthMdApplication
 import com.healthmd.diagnostics.Diagnostics
 import com.healthmd.diagnostics.diagnosticOutcome
 import com.healthmd.diagnostics.DiagnosticEventID
 import com.healthmd.diagnostics.DiagnosticField
 import com.healthmd.diagnostics.DiagnosticValue
-import com.healthmd.R
 import com.healthmd.data.export.AgentDataGatewayExportRunner
 import com.healthmd.data.export.APIEndpointExportRunner
 import com.healthmd.data.export.ExportAwakeCoordinator
@@ -50,8 +43,6 @@ import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.exportengine.QualifiedScheduledApiTypeScriptShadow
 import com.healthmd.domain.repository.forCaptureOperation
 import com.healthmd.domain.repository.SettingsRepository
-import com.healthmd.presentation.MainActivity
-import com.healthmd.presentation.navigation.NavDestination
 import com.healthmd.rawexport.ExportMode
 import com.healthmd.util.runCatchingCancellable
 import dagger.assisted.Assisted
@@ -111,6 +102,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
     private val googleDriveExportOrchestrator: GoogleDriveExportOrchestrator,
     private val entitlementRepository: EntitlementRepository,
     private val distributionPolicy: DistributionPolicy,
+    private val notifications: ScheduledProfileWorkerNotifications,
     private val receiverCredentials: com.healthmd.data.export.APIExportCredentialStore = com.healthmd.data.export.EncryptedAPIExportCredentialStore(appContext),
 ) : CoroutineWorker(appContext, workerParams) {
 
@@ -148,7 +140,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
     override suspend fun getForegroundInfo(): ForegroundInfo {
         ScheduledExportCancellationCoordinator.prepare(id)
         val notificationID = ScheduledExportCancellationCoordinator.foregroundNotificationID(id)
-        val notification = ScheduledExportProgressNotification.build(applicationContext, id, notificationID)
+        val notification = notifications.foreground(applicationContext, id, notificationID)
         val foregroundServiceType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
         } else 0
@@ -269,7 +261,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 operationId = operationId(profileId, due),
             )
             entryStore.updateForGeneration(profileId, entry.recoveryGeneration) { it.copy(isEnabled = false) }
-            showFailureNotification(profile.name)
+            notifications.failure(applicationContext, id, profile.name)
             return Result.failure()
         }
 
@@ -299,7 +291,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 warning = "schedule_unlock_required",
                 operationId = operationId(profileId, due),
             )
-            showFailureNotification(profile.name)
+            notifications.failure(applicationContext, id, profile.name)
             return Result.failure()
         }
 
@@ -368,7 +360,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 warning = "background_read_denied",
                 operationId = operationId(profileId, due),
             )
-            showFailureNotification(profile.name)
+            notifications.failure(applicationContext, id, profile.name)
             return Result.failure()
         }
 
@@ -397,7 +389,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
         }
         val result = try {
             ScheduledExportCancellationCoordinator.run(id) {
-                val exportProgress = ScheduledExportProgressNotification.updater(applicationContext, id)
+                val exportProgress = notifications.progress(applicationContext, id)
                 if (settings.exportMode == ExportMode.RAW_SNAPSHOT) {
                     val runRaw: suspend () -> ExportResult = {
                         if (target == ExportTarget.GOOGLE_DRIVE) {
@@ -651,7 +643,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 )
                 return Result.retry()
             }
-            showFailureNotification(profile.name)
+            notifications.failure(applicationContext, id, profile.name)
             if (result.requiresGoogleDriveReauthorization()) {
                 result.retryDriveOperationIds.values.firstOrNull()?.let { operationId ->
                     GoogleDriveRecoveryWorker.enqueue(applicationContext, operationId)
@@ -849,56 +841,11 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
             .getOrDefault(false)
     }
 
-    private fun showFailureNotification(profileName: String) {
-        runCatching {
-            val manager = applicationContext.getSystemService(NotificationManager::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                manager.createNotificationChannel(
-                    NotificationChannel(
-                        HealthMdApplication.EXPORT_CHANNEL_ID,
-                        applicationContext.getString(R.string.export_progress_title),
-                        NotificationManager.IMPORTANCE_DEFAULT,
-                    ),
-                )
-            }
-            val openAppIntent = Intent(applicationContext, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra(MainActivity.EXTRA_START_ROUTE, NavDestination.SCHEDULE.route)
-            }
-            val contentIntent = PendingIntent.getActivity(
-                applicationContext,
-                NOTIFICATION_REQUEST_CODE,
-                openAppIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-            val notification = NotificationCompat.Builder(
-                applicationContext,
-                HealthMdApplication.EXPORT_CHANNEL_ID,
-            )
-                .setSmallIcon(android.R.drawable.ic_menu_save)
-                .setContentTitle(
-                    applicationContext.getString(R.string.export_notification_title_failed),
-                )
-                .setContentText(profileName)
-                .setAutoCancel(true)
-                .setContentIntent(contentIntent)
-                .build()
-            manager.notify(NOTIFICATION_REQUEST_CODE, notification)
-            Diagnostics.record(DiagnosticEventID.NOTIFICATION_REQUESTED, mapOf(DiagnosticField.OPERATION_ID to DiagnosticValue.Text(id.toString())))
-        }.onFailure { error ->
-            Diagnostics.record(
-                DiagnosticEventID.NOTIFICATION_FAILED,
-                Diagnostics.errorFields(error) + (DiagnosticField.OPERATION_ID to DiagnosticValue.Text(id.toString())),
-            )
-        }
-    }
-
     companion object {
         const val INPUT_PROFILE_ID = "profile_id"
         const val INPUT_RECOVERY_GENERATION = "recovery_generation"
         const val OUTPUT_PROFILE_ERROR = "profile_error"
         const val PROFILE_REBIND_REQUIRED = "profile_rebind_required"
         const val MAX_WORKER_ATTEMPTS = 3
-        private const val NOTIFICATION_REQUEST_CODE = 6_100
     }
 }
