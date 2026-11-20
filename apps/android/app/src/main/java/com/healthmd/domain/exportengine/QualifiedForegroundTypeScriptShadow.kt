@@ -444,14 +444,14 @@ internal object QualifiedForegroundTypeScriptShadow {
     private fun admitsRichSummary(request: FrozenDailyAggregateExportRequest, incumbent: ExportArtifactPlan): Boolean {
         val capture = request.captureContext ?: return false
         val usesDefaultSettings = if (request.includeMetadata) request.usesDefaultFlatStepFormats
-            else request.usesDefaultFlatRichSummaryWithoutMetadata
+            else request.usesDefaultFlatRichSummaryWithoutMetadata && request.formats == fourFormats
         if (request.profile != AndroidExportProfile.android_frozen_v4 || request.mode != ExportEngineMode.shadow ||
             request.suppliedPin != null || capture.zoneId.id != "UTC" || capture.exportProfileID != null ||
             capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
             !usesDefaultSettings || !request.groupByCategory ||
             request.customization != FormatCustomization() || request.metricSelection != MetricSelectionState() ||
             request.includeGranularData || request.detail != ExportDetailSelection() ||
-            request.formats != fourFormats || !matchesFlatFormats(request, incumbent) ||
+            !matchesFlatFormats(request, incumbent) ||
             incumbent.totalByteCount > 131_072uL || incumbent.items.any { it.byteCount > 65_536uL }) return false
         return admitsRichSummaryData(request.data)
     }
