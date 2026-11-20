@@ -91,27 +91,30 @@ class FrozenDailyAggregateExportRequest private constructor(
     internal val usesDefaultFlatBerlinDetail: Boolean = false,
     /** Exact saved Markdown/JSON journal pair settings proof, independent of resolved filename. */
     internal val usesVerifiedJournalPair: Boolean = false,
-    /** Set only on the private candidate after the fresh owner approves this matched singleton. */
-    internal val groupedGranularJsonForegroundCandidate: Boolean = false,
+    /** Set only by the matched fresh foreground owner for the private bounded subset comparison. */
+    internal val groupedGranularFormatSubsetForegroundCandidate: Boolean = false,
 ) {
     val formats: List<ExportFormat> = Collections.unmodifiableList(formats.toList())
     private val storedRelativePaths: Map<ExportFormat, String> =
         Collections.unmodifiableMap(relativePaths.toMap())
 
+    internal val groupedGranularJsonForegroundCandidate: Boolean
+        get() = groupedGranularFormatSubsetForegroundCandidate && formats.singleOrNull() == ExportFormat.JSON
+
     fun relativePath(format: ExportFormat): String =
         storedRelativePaths.getValue(format)
 
     internal fun forFreshForegroundShadow(): FrozenDailyAggregateExportRequest =
-        forFreshForegroundShadow(groupedGranularJson = false)
+        forFreshForegroundShadow(groupedGranularFormatSubset = false)
 
-    internal fun forFreshForegroundShadow(groupedGranularJson: Boolean): FrozenDailyAggregateExportRequest {
+    internal fun forFreshForegroundShadow(groupedGranularFormatSubset: Boolean): FrozenDailyAggregateExportRequest {
         val context = checkNotNull(captureContext)
         if (context.exportProfileID != null) return this
         check(profile == AndroidExportProfile.android_frozen_v4 && mode == ExportEngineMode.shadow &&
             suppliedPin == null && context.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS)
         // The planner already selected the historical profile. Only its private candidate needs
         // an explicit label for the otherwise unchanged captured clock.
-        return copyForShadow(context, groupedGranularJson)
+        return copyForShadow(context, groupedGranularFormatSubset)
     }
 
     internal suspend fun forFreshScheduledFolderShadow(): FrozenDailyAggregateExportRequest? {
@@ -126,7 +129,7 @@ class FrozenDailyAggregateExportRequest private constructor(
 
     private fun copyForShadow(
         context: AndroidCaptureContext,
-        groupedGranularJson: Boolean = false,
+        groupedGranularFormatSubset: Boolean = false,
     ): FrozenDailyAggregateExportRequest =
         FrozenDailyAggregateExportRequest(
             data = data,
@@ -152,7 +155,7 @@ class FrozenDailyAggregateExportRequest private constructor(
             usesDefaultFlatGroupedGranular = usesDefaultFlatGroupedGranular,
             usesDefaultFlatBerlinDetail = usesDefaultFlatBerlinDetail,
             usesVerifiedJournalPair = usesVerifiedJournalPair,
-            groupedGranularJsonForegroundCandidate = groupedGranularJson,
+            groupedGranularFormatSubsetForegroundCandidate = groupedGranularFormatSubset,
         )
 
     companion object {

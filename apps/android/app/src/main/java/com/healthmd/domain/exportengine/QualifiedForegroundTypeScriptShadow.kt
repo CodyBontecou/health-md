@@ -143,7 +143,8 @@ internal object QualifiedForegroundTypeScriptShadow {
 
     internal fun usesDefaultFlatGroupedGranular(settings: ExportSettings): Boolean {
         val formats = settings.selectedExportFormats.toList()
-        return settings.includeGranularData && settings.includeMetadata && (formats == fourFormats || formats == jsonOnly) &&
+        return settings.includeGranularData && settings.includeMetadata && formats.isNotEmpty() &&
+            formats == fourFormats.filter(formats::contains) &&
             matchesDefaultFlatSettings(settings, formats, includeGranularData = true)
     }
 
@@ -392,7 +393,7 @@ internal object QualifiedForegroundTypeScriptShadow {
                 } else admits(request, incumbent, owner.freshSingleDay)
                 if (admitted) {
                     val candidate = request.forFreshForegroundShadow(
-                        groupedGranularJson = boundedGranular && request.formats == jsonOnly,
+                        groupedGranularFormatSubset = boundedGranular && request.formats != fourFormats,
                     )
                     comparing.observe(candidate, incumbent)
                 }
@@ -504,7 +505,7 @@ internal object QualifiedForegroundTypeScriptShadow {
             !request.usesDefaultFlatGroupedGranular || !request.includeMetadata || !request.groupByCategory ||
             request.customization != FormatCustomization() || request.metricSelection != MetricSelectionState() ||
             !request.includeGranularData || request.detail != ExportDetailSelection.UNIFORM_DETAILED ||
-            (request.formats != fourFormats && request.formats != jsonOnly) || !matchesFlatFormats(request, incumbent) ||
+            !matchesFlatFormats(request, incumbent) ||
             incumbent.totalByteCount > 131_072uL || incumbent.items.any { it.byteCount > 65_536uL }) return false
 
         val data = request.data
