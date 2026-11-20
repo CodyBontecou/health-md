@@ -98,7 +98,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
     private val entryStore: ScheduledProfileEntryStore,
     private val snapshotFactory: ScheduledProfileSnapshotFactory,
     private val folderAdoption: ProfileFolderAdoptionScope,
-    private val profileScheduler: dagger.Lazy<ScheduledProfileScheduler>,
+    private val profileReconciliation: ScheduledProfileReconciliation,
     private val googleDriveExportOrchestrator: GoogleDriveExportOrchestrator,
     private val entitlementRepository: EntitlementRepository,
     private val distributionPolicy: DistributionPolicy,
@@ -133,7 +133,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
 
         // Always re-arm the next occurrence for this entry, even after failures:
         // catch-up math covers the gap via lastSuccessEpochMillis.
-        runCatchingCancellable { profileScheduler.get().reconcile() }
+        runCatchingCancellable { profileReconciliation.reconcile() }
         return outcome
     }
 

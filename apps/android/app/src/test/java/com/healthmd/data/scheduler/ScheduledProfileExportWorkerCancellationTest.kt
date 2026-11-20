@@ -38,6 +38,7 @@ import io.mockk.slot
 import io.mockk.CapturingSlot
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
@@ -65,7 +66,12 @@ class ScheduledProfileExportWorkerCancellationTest {
 
     @Test
     fun `partial cancellation freezes only residual owner dates and is not failure history`() = runTest {
-        val harness = harness(checkpointPersists = true)
+        val schedulerResolutions = AtomicInteger()
+        val harness = harness(
+            checkpointPersists = true,
+            onSchedulerResolution = { schedulerResolutions.incrementAndGet() },
+        )
+        assertThat(schedulerResolutions.get()).isEqualTo(0)
         val foregroundInfo = harness.worker.getForegroundInfo()
         assertThat(foregroundInfo.notificationId)
             .isEqualTo(ScheduledExportCancellationCoordinator.foregroundNotificationID(harness.worker.id))
@@ -78,6 +84,7 @@ class ScheduledProfileExportWorkerCancellationTest {
 
         val workerRun = async { harness.worker.doWork() }
         harness.exportStarted.await()
+        assertThat(schedulerResolutions.get()).isEqualTo(0)
         assertThat(
             ScheduledExportCancellationCoordinator.requestCancellation(harness.worker.id),
         ).isTrue()
@@ -96,6 +103,7 @@ class ScheduledProfileExportWorkerCancellationTest {
         assertThat(harness.history.captured.profileName).isEqualTo("Morning API")
         assertThat(harness.history.captured.targetLabel).isEqualTo("https://example.test/health")
         coVerify(exactly = 0) { harness.entryStore.recordSuccess(any(), any(), any(), any()) }
+        assertThat(schedulerResolutions.get()).isEqualTo(1)
         coVerify(exactly = 1) { harness.scheduler.reconcile() }
     }
 
@@ -729,6 +737,7 @@ class ScheduledProfileExportWorkerCancellationTest {
     private fun harness(
         checkpointPersists: Boolean,
         foregroundUpdater: ForegroundUpdater? = null,
+        onSchedulerResolution: () -> Unit = {},
     ): CancellationHarness {
         val profileId = "profile-cancel"
         val entry = ScheduledProfileEntry(
@@ -821,6 +830,7 @@ class ScheduledProfileExportWorkerCancellationTest {
             snapshotFactory = snapshotFactory,
             profileScheduler = scheduler,
             foregroundUpdater = foregroundUpdater,
+            onSchedulerResolution = onSchedulerResolution,
         )
         return CancellationHarness(
             worker = worker,
@@ -851,6 +861,7 @@ class ScheduledProfileExportWorkerCancellationTest {
         folderAdoption: ProfileFolderAdoptionScope = mockk(relaxed = true),
         recoveryGeneration: Long = 0L,
         foregroundUpdater: ForegroundUpdater? = null,
+        onSchedulerResolution: () -> Unit = {},
     ): ScheduledProfileExportWorker {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val factory = object : WorkerFactory() {
@@ -872,7 +883,10 @@ class ScheduledProfileExportWorkerCancellationTest {
                 entryStore = entryStore,
                 snapshotFactory = snapshotFactory,
                 folderAdoption = folderAdoption,
-                profileScheduler = Lazy { profileScheduler },
+                profileReconciliation = AppModule.provideScheduledProfileReconciliation(Lazy {
+                    onSchedulerResolution()
+                    profileScheduler
+                }),
                 googleDriveExportOrchestrator = mockk(relaxed = true),
                 entitlementRepository = FakeBillingRepository(initialUnlocked = true),
                 distributionPolicy = DistributionPolicy.play(),
