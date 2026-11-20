@@ -137,6 +137,11 @@
       "sha256": "fc91086c9f6cea89fd3f99b747d6485dcace2f67bd343a055a386d62f17e2969"
     },
     {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedForegroundGatewayTypeScriptShadow.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "5b35800eb1977df73b8d7819b78075441487a64f3079f009bc819b865a1e37ed"
+    },
+    {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedForegroundTypeScriptShadow.kt",
       "package": "com.healthmd.domain.exportengine",
       "sha256": "2ea2d867df34a6e3249115081834aa28a2e4d85448cd4ac1b2f221f9916a0fca"
