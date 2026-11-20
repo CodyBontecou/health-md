@@ -7,8 +7,13 @@
 #include "agent-data-value-sha256.h"
 #include "agent-data-cursor-mac.h"
 #include "agent-data-catalog-bundle.h"
-#if defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY) && defined(HEALTHMD_SYNTHETIC_INGEST_FRESH)
+#if (defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY) + defined(HEALTHMD_SYNTHETIC_INGEST_FRESH) + defined(HEALTHMD_SYNTHETIC_INGEST_V1_UPGRADE)) > 1
 #error "Select one private ingest profile."
+#elif defined(HEALTHMD_SYNTHETIC_INGEST_V1_UPGRADE)
+#include "agent-data-ingest-v1-upgrade-binding.h"
+#include <cerrno>
+#include <sys/stat.h>
+#include <unistd.h>
 #elif defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY)
 #include "agent-data-ingest-replay-binding.h"
 #elif defined(HEALTHMD_SYNTHETIC_INGEST_FRESH)
@@ -52,6 +57,8 @@ struct NativeState {
  std::unique_ptr<NativeIngestReplayBinding> ingest_replay; // Native owner outlives isolate callbacks/setup.
 #elif defined(HEALTHMD_SYNTHETIC_INGEST_FRESH)
  std::unique_ptr<NativeIngestFreshBinding> ingest_fresh;
+#elif defined(HEALTHMD_SYNTHETIC_INGEST_V1_UPGRADE)
+ std::unique_ptr<NativeIngestV1UpgradeBinding> ingest_upgrade;
 #endif
 #if defined(HEALTHMD_SYNTHETIC_AGENT_DATA_CANCEL_BARRIER)
  std::unique_ptr<SyntheticSnapshotBarrier> snapshot_barrier; // Outlives CommonEnvironmentSetup cleanup.
@@ -425,7 +432,7 @@ void Stats(const v8::FunctionCallbackInfo<v8::Value>& args){
   args.GetReturnValue().Set(reply);
  }catch(...){Throw(isolate);}
 }
-#if defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY) || defined(HEALTHMD_SYNTHETIC_INGEST_FRESH)
+#if defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY) || defined(HEALTHMD_SYNTHETIC_INGEST_FRESH) || defined(HEALTHMD_SYNTHETIC_INGEST_V1_UPGRADE)
 [[maybe_unused]] // Legacy callback references remain compiled, but no legacy port is installed in this profile.
 #endif
 bool InstallNative(v8::Local<v8::Context> context,NativeState* state){
@@ -577,6 +584,8 @@ int RunNode(const std::vector<std::string>& application_arguments, NativeState* 
           if(state->ingest_replay)state->ingest_replay->close();
 #elif defined(HEALTHMD_SYNTHETIC_INGEST_FRESH)
           if (state->ingest_fresh) state->ingest_fresh->close();
+#elif defined(HEALTHMD_SYNTHETIC_INGEST_V1_UPGRADE)
+          if (state->ingest_upgrade) state->ingest_upgrade->close();
 #endif
           state->payload_tokens.clear();state->hash_tokens.clear();state->hashes.close();state->cursor_tokens.clear();state->cursors.closeAll();}
       } token_lifetime{state}; // Reset persistent V8 identities before isolate teardown.
@@ -591,6 +600,9 @@ int RunNode(const std::vector<std::string>& application_arguments, NativeState* 
 #elif defined(HEALTHMD_SYNTHETIC_INGEST_FRESH)
       state->ingest_fresh = NativeIngestFreshBinding::install(setup->context());
       if (!state->ingest_fresh) return 1;
+#elif defined(HEALTHMD_SYNTHETIC_INGEST_V1_UPGRADE)
+      state->ingest_upgrade = NativeIngestV1UpgradeBinding::install(setup->context());
+      if (!state->ingest_upgrade) return 1;
 #else
       if (!InstallNative(setup->context(), state)) return 1;
 #endif
@@ -606,10 +618,41 @@ int RunNode(const std::vector<std::string>& application_arguments, NativeState* 
   return exit_code;
 }
 } // namespace
+#if defined(HEALTHMD_SYNTHETIC_INGEST_V1_UPGRADE)
+static bool WriteUpgradeAudit(const V1UpgradeBindingAudit& audit) {
+  constexpr int descriptor = 197;
+  struct stat info {};
+  if (fstat(descriptor, &info) != 0 || !S_ISREG(info.st_mode) || info.st_uid != geteuid() ||
+      (info.st_mode & 0777) != 0600 || info.st_nlink != 1 || info.st_size != 0) return false;
+  if (audit.events.size() > 8) return false;
+  std::string bytes = "{\"migration_commits\":" + std::to_string(audit.migration_commits) +
+      ",\"manifest_reads\":" + std::to_string(audit.manifest_reads) +
+      ",\"incoming_reads\":" + std::to_string(audit.incoming_reads) +
+      ",\"incoming_hashes\":" + std::to_string(audit.incoming_hashes) +
+      ",\"promotion_commits\":" + std::to_string(audit.promotion_commits) + ",\"events\":[";
+  for (const auto event : audit.events) {
+    if (bytes.back() != '[') bytes += ',';
+    bytes += std::to_string(static_cast<unsigned>(event));
+  }
+  bytes += "]}\n";
+  std::string_view cursor(bytes);
+  while (!cursor.empty()) {
+    const auto count = write(descriptor, cursor.data(), cursor.size());
+    if (count < 0 && errno == EINTR) continue;
+    if (count <= 0) return false;
+    cursor.remove_prefix(static_cast<std::size_t>(count));
+  }
+  return true;
+}
+#endif
 int main(int argc,char** argv){
  try{
   NativeState state;std::vector<std::string> arguments;
   for(int i=1;i<argc;++i)arguments.emplace_back(argv[i]);
-  return RunNode(arguments,&state);
+  const int result = RunNode(arguments,&state);
+#if defined(HEALTHMD_SYNTHETIC_INGEST_V1_UPGRADE)
+  if (!state.ingest_upgrade || !WriteUpgradeAudit(state.ingest_upgrade->audit())) return 1;
+#endif
+  return result;
  }catch(...){std::fputs(kUnavailable,stderr);return 1;}
 }
