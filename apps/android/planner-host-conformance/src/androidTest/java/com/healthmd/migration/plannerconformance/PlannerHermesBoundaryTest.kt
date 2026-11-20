@@ -1313,6 +1313,150 @@ class PlannerHermesBoundaryTest {
         assertEquals(32, totalArtifacts)
     }
 
+    @Test fun qualifiedFreshRichSummaryWithoutMetadataFormatMasksMatchThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        assertEquals(android.content.pm.PackageManager.PERMISSION_DENIED,
+            context.checkSelfPermission(android.Manifest.permission.INTERNET))
+        val corpus = readPinnedCorpus(context, "android-frozen-foreground-rich-summary-metadata-off-format-family-host-frames-v1.json", 1706062, "642d4cf07c68b53de090184ad172642c39c3728cbbe5204bd032cfdb723483df")
+        assertEquals("healthmd.synthetic_foreground_rich_summary_metadata_off_format_family_host_frames", corpus.text("schema"))
+        assertEquals("1", corpus.text("schema_version"))
+        assertEquals("17104734682ca4d450e14505c2fb9616433664f7a4e77be378577a612dbc0348", corpus.text("owner_observations_sha256"))
+        val provenance = corpus.getValue("source_provenance").jsonObject
+        assertEquals("66d0048ea0c1545c001bf276c17675cd74ad6bda", provenance.text("actual_source_base"))
+        assertEquals("945f1d51d3cf082278095c8be2161eed221bce901f364a47b1dbe5c4ede114a8", provenance.text("combined_source_sha256"))
+        assertEquals("1488496ad8ca598aa40d2f4456139254967b5987", provenance.text("integrated_checkpoint"))
+        assertEquals("e890ed2c76b47e9ea7571e1f203be875affe85a79e372b1fd0b0b3081906f386", provenance.text("integration_receipt_sha256"))
+        assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
+
+        val data = Json.decodeFromString(HealthData.serializer(), corpus.text("capture_utf8"))
+        val date = LocalDate.of(2026, 3, 15)
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        assertEquals(date, data.date)
+        val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals((1..15).toList(), cases.map { it.getValue("mask").jsonPrimitive.int })
+        val canonicalFormats = listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
+        val core = HealthMdCoreService()
+        val native = ProductionDailyAggregateNativePlanBuilder(
+            MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter())
+        val rust = HealthMdRustDailyAggregatePlanner(coreService = core,
+            zoneIdProvider = { error("Frozen request supplies its native clock") })
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        var totalHosts = 0
+        var totalFrames = 0
+        var totalArtifacts = 0
+        for (row in cases) {
+            val mask = row.getValue("mask").jsonPrimitive.int
+            val formats = canonicalFormats.filterIndexed { index, _ -> mask and (1 shl index) != 0 }
+            val settings = Json.decodeFromString(ExportSettings.serializer(), row.text("saved_settings_utf8"))
+            assertEquals(formats.first(), settings.exportFormat)
+            assertEquals(formats, settings.selectedExportFormats.toList())
+            assertFalse(settings.includeMetadata)
+            assertTrue(settings.groupByCategory)
+            assertFalse(settings.includeGranularData)
+            assertNull(settings.executionSleepCaptureContext)
+            assertNull(settings.executionEnginePin)
+            val frozen = settings.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+            val expected = row.getValue("native_plan").jsonObject
+            val standalone = row.text("standalone_rust_plan_utf8")
+            assertEquals(row.text("standalone_rust_plan_sha256"), sha256(standalone.encodeToByteArray()))
+            assertEquals(expected, Json.parseToJsonElement(standalone).jsonObject)
+            val ids = DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
+            val expectedPaths = formats.map { format ->
+                when (format) {
+                    ExportFormat.OBSIDIAN_BASES -> if (ExportFormat.MARKDOWN in formats) "health/$date-bases.md"
+                        else "health/$date.md"
+                    else -> "health/$date.${format.fileExtension}"
+                }
+            }
+            val items = expected.getValue("items").jsonArray.map { it.jsonObject }
+            assertEquals(expectedPaths, items.map { it.text("relative_path") })
+            val frames = appendOwnedHandleTemplates(row.getValue("accepted_candidate_frames").jsonArray.map { it.jsonObject })
+            assertEquals(17 + 2 * formats.size, frames.size)
+
+            var nativePlan: ExportArtifactPlan? = null
+            var rustPlan: ExportArtifactPlan? = null
+            val diagnostics = mutableListOf<ShadowExportDiagnostic>()
+            val transports = mutableListOf<SubsetFrameWitness>()
+            val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            var candidatePlan: ExportArtifactPlan? = null
+            var candidates = 0
+            var registryReads = 0
+            val observer = checkNotNull(QualifiedForegroundTypeScriptShadow.richSummaryObserver(
+                enabled = true,
+                candidate = {
+                    candidates++
+                    assertTrue((diagnostics.last() as ShadowComparisonDiagnostic).comparison.matches)
+                    val renderer = NativeTypeScriptDailyShadowPlanner(
+                        registryProvider = {
+                            registryReads++
+                            core.getMetricRegistry(it.profile.coreProfile, it.profile.contractVersions.registry)
+                        },
+                        hostFactory = { SubsetFrameWitness(factory.create(), frames, expectedUploads = 4).also(transports::add) },
+                    )
+                    DailyAggregateTypeScriptCandidatePlanner { request ->
+                        assertEquals(ids, request.ids)
+                        assertEquals(data, request.data)
+                        assertEquals(formats, request.formats)
+                        assertEquals(expectedPaths, formats.map(request::relativePath))
+                        assertEquals(clock.copy(exportProfileID = request.profile.publicProfileId), request.captureContext)
+                        assertTrue(request.usesDefaultFlatRichSummaryWithoutMetadata)
+                        assertEquals(mask == 5, request.usesDefaultFlatStepFormats)
+                        assertFalse(request.includeMetadata)
+                        assertNull(request.suppliedPin)
+                        renderer.plan(request).also { candidatePlan = it }
+                    }
+                },
+                evidence = TypeScriptDailyShadowEvidenceSink(evidence::add),
+            ))
+            val planner = AndroidDailyAggregateExportPlanner(
+                nativePlanner = DailyAggregateNativePlanBuilder { request ->
+                    assertEquals(clock, request.captureContext)
+                    assertTrue(request.usesDefaultFlatRichSummaryWithoutMetadata)
+                    assertEquals(mask == 5, request.usesDefaultFlatStepFormats)
+                    assertNull(request.suppliedPin)
+                    native.plan(request).also { nativePlan = it }
+                },
+                rustPlanner = DailyAggregateRustPlanner { request ->
+                    rust.plan(request).also { rustPlan = it.plan }
+                },
+                diagnosticSink = ShadowExportDiagnosticSink(diagnostics::add),
+                idSource = DailyAggregateExportIdSource { ids },
+                foregroundRichSummaryTypeScriptShadowObserver = observer,
+            )
+            fun assertSelected(result: LocalDailyAggregatePlanningResult) {
+                check(result is LocalDailyAggregatePlanningResult.Planned)
+                assertEquals(ExportEngineMode.shadow, result.mode)
+                assertEquals(formats, result.formats)
+                assertSame(nativePlan, result.plan)
+                assertPlan(expected, result.plan, artifactCount = formats.size)
+                assertPlan(expected, checkNotNull(rustPlan), artifactCount = formats.size)
+                assertTrue((diagnostics.last() as ShadowComparisonDiagnostic).comparison.matches)
+            }
+            assertSelected(planner.plan(data, frozen))
+            assertEquals(0, candidates)
+            assertEquals(0, registryReads)
+            assertTrue(transports.isEmpty())
+            assertTrue(evidence.isEmpty())
+            assertNull(candidatePlan)
+
+            QualifiedForegroundTypeScriptShadow.withOwnerDay(date, freshSingleDay = true) {
+                assertSelected(planner.plan(data, frozen))
+            }
+            assertEquals(1, candidates)
+            assertEquals(1, registryReads)
+            assertEquals(2, diagnostics.size)
+            assertPlan(expected, checkNotNull(candidatePlan), artifactCount = formats.size)
+            assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+            transports.single().assertComplete()
+            totalHosts += transports.size
+            totalFrames += frames.size
+            totalArtifacts += checkNotNull(nativePlan).items.size
+        }
+        assertEquals(15, totalHosts)
+        assertEquals(319, totalFrames)
+        assertEquals(32, totalArtifacts)
+    }
+
     private suspend fun verifyScheduledCapture(
         context: Context,
         captured: HealthData,

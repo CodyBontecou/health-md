@@ -31,6 +31,7 @@ val fixtures = listOf(
     Triple("android-frozen-foreground-gateway-renderer-host-frames-v1.json", 34451, "fff840c59baa87cc9f185d37598afb89990a8889242f6b106a02a50a1f5ffec6"),
     Triple("android-frozen-foreground-rich-summary-host-frames-v1.json", 424416, "16f36fe87aca5ba4d745b19e05ce7b1acabe30fcc188fe34c566b6ec1bcf6368"),
     Triple("android-frozen-foreground-rich-summary-format-family-host-frames-v1.json", 1738380, "110138f89d2efb2f6309b82fb73ae30d4ec3c8989541f011a95c37c8a4124ec6"),
+    Triple("android-frozen-foreground-rich-summary-metadata-off-format-family-host-frames-v1.json", 1706062, "642d4cf07c68b53de090184ad172642c39c3728cbbe5204bd032cfdb723483df"),
     Triple("android-frozen-foreground-rich-summary-metadata-off-host-frames-v1.json", 150101, "87e24f39c06628b7ede1b0ea29f6d9f9549cf261df4e92cdac0be9ed1df6542a"),
     Triple("android-frozen-foreground-grouped-granular-host-frames-v1.json", 336213, "f5f2badddefcf5fad1f541a658efe93d92052c680dfef5e2571014e97c7e0b84"),
     Triple("android-frozen-scheduled-drive-renderer-host-frames-v1.json", 15024, "d68d67755d7ff2de1ab4b93febf74a029176b55ba63b91cd7648ccfe19f9edf8"),
