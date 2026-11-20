@@ -23,9 +23,10 @@ const scope = {
   write_mode: 'overwrite',
 } as const;
 const formats = {
-  json: { schema: 'healthmd.apple_v11_sleep_range_json_comparison', mediaType: 'application/json' },
-  csv: { schema: 'healthmd.apple_v11_sleep_range_csv_comparison', mediaType: 'text/csv; charset=utf-8' },
-  md: { schema: 'healthmd.apple_v11_sleep_range_markdown_comparison', mediaType: 'text/markdown; charset=utf-8' },
+  json: { schema: 'healthmd.apple_v11_sleep_range_json_comparison', mediaType: 'application/json', suffix: '.json' },
+  csv: { schema: 'healthmd.apple_v11_sleep_range_csv_comparison', mediaType: 'text/csv; charset=utf-8', suffix: '.csv' },
+  md: { schema: 'healthmd.apple_v11_sleep_range_markdown_comparison', mediaType: 'text/markdown; charset=utf-8', suffix: '.md' },
+  bases: { schema: 'healthmd.apple_v11_sleep_range_bases_comparison', mediaType: 'text/markdown; charset=utf-8', suffix: '-bases.md' },
 } as const;
 const sleepMetric = {
   key: 'sleep_total_hours',
@@ -244,20 +245,20 @@ function renderCsv(request: RangeRequest, periodId: string): Uint8Array {
   return encodeUtf8([csvHeader, ...rows, ''].join('\n'))!;
 }
 
-function renderMarkdown(request: RangeRequest, periodId: string): Uint8Array {
+function rangeTitle(periodId: string): string {
+  return `Range Health Summary — ${periodId}`;
+}
+
+function rangeFrontmatter(request: RangeRequest, periodLines: readonly string[], unit: string): string[] {
   const days = request.sourceDates.length;
   const coverage = days / request.expectedDays * 100;
-  const metricKey = '`' + sleepMetric.key + '`';
-  const primary = String(request.sleepHours);
-  // The range renderer always includes its own frontmatter and fixed English notes.
-  // Interpolated dates and metric values have already passed the closed typed parser.
-  const lines = [
+  return [
     '---',
     'schema: healthmd.rollup_summary',
     'schema_version: 11',
     'type: health_rollup',
     'rollup_period: range',
-    `period_id: ${periodId}`,
+    ...periodLines,
     `start_date: ${request.start}`,
     `end_date: ${request.end}`,
     `calendar_timezone: ${scope.calendar_timezone}`,
@@ -279,10 +280,21 @@ function renderMarkdown(request: RangeRequest, periodId: string): Uint8Array {
     'source_dates:',
     ...request.sourceDates.map(date => `  - ${date}`),
     'units:',
-    `  ${sleepMetric.key}: ${sleepMetric.unit}`,
+    `  ${sleepMetric.key}: ${unit}`,
+  ];
+}
+
+function renderMarkdown(request: RangeRequest, periodId: string): Uint8Array {
+  const days = request.sourceDates.length;
+  const coverage = days / request.expectedDays * 100;
+  const metricKey = '`' + sleepMetric.key + '`';
+  const primary = String(request.sleepHours);
+  // The range renderer always includes its own frontmatter and fixed English notes.
+  const lines = [
+    ...rangeFrontmatter(request, [`period_id: ${periodId}`], sleepMetric.unit),
     '---',
     '',
-    `# Range Health Summary — ${periodId}`,
+    `# ${rangeTitle(periodId)}`,
     '',
     `Generated from ${days} HealthKit daily aggregate snapshots in this range period.`,
     '',
@@ -320,6 +332,35 @@ function renderMarkdown(request: RangeRequest, periodId: string): Uint8Array {
   return encodeUtf8(lines.join('\n'))!;
 }
 
+function renderBases(request: RangeRequest, periodId: string): Uint8Array {
+  const title = rangeTitle(periodId);
+  // Native YAML quoting and JSON string quoting are identical on these closed
+  // date, presentation and numeric fields, whose values contain no controls.
+  const primary = JSON.stringify(String(request.sleepHours));
+  const unit = JSON.stringify(sleepMetric.unit);
+  const lines = [
+    ...rangeFrontmatter(request, [`period_id: ${JSON.stringify(periodId)}`, `title: ${JSON.stringify(title)}`], unit),
+    'rollup_metrics:',
+    `  ${sleepMetric.key}:`,
+    `    value: ${primary}`,
+    `    unit: ${unit}`,
+    `    category: ${JSON.stringify(sleepMetric.category)}`,
+    `    display_name: ${JSON.stringify(sleepMetric.display_name)}`,
+    `    canonical_key: ${sleepMetric.canonical_key}`,
+    `    rule: ${sleepMetric.rule}`,
+    `    days_counted: ${sleepMetric.days_counted}`,
+    '    statistics:',
+    ...statistics.map(name => `      ${name}: ${primary}`),
+    '---',
+    '',
+    `# ${title}`,
+    '',
+    'Structured roll-up summary for Obsidian Bases. Query `rollup_metrics` and top-level period fields from the YAML frontmatter.',
+    '',
+  ];
+  return encodeUtf8(lines.join('\n'))!;
+}
+
 async function digest(sha256: Sha256, chunks: readonly Uint8Array[]): Promise<string> {
   try {
     const value = await sha256(chunks);
@@ -339,7 +380,7 @@ async function planRange<Kind extends Format>(
   const request = await readRequest(input, format);
   const mediaType = formats[format].mediaType;
   const periodId = `${request.start}_to_${request.end}`;
-  const relativePath = `${scope.base_directory}/${scope.rollup_directory}/Range/${periodId}.${format}`;
+  const relativePath = `${scope.base_directory}/${scope.rollup_directory}/Range/${periodId}${formats[format].suffix}`;
   const artifactBytes = render(request, periodId);
   const contentDigest = await digest(sha256, [new Uint8Array(artifactBytes)]);
   const fields = [request.requestIdBytes, request.sessionIdBytes,
@@ -388,4 +429,11 @@ export function planAppleV11SleepRangeMarkdown(
   input: Uint8Array, sha256: Sha256,
 ): Promise<{ readonly plan: Plan<'md'>; readonly artifactBytes: Uint8Array }> {
   return planRange(input, sha256, 'md', renderMarkdown);
+}
+
+/** Return the separately framed Obsidian Bases projection of the closed native range. */
+export function planAppleV11SleepRangeBases(
+  input: Uint8Array, sha256: Sha256,
+): Promise<{ readonly plan: Plan<'bases'>; readonly artifactBytes: Uint8Array }> {
+  return planRange(input, sha256, 'bases', renderBases);
 }
