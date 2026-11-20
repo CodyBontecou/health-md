@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const dist = process.env.HEALTHMD_MCP_APPS_RESOURCE_TEST_DIST ?? new URL('../dist/', import.meta.url).pathname;
+const {
+  serveSyntheticLocalDirectAppsResource, serveSyntheticLocalDirectAppsMetadata, PrivateLocalDirectCapabilitiesScope,
+} = await import(pathToFileURL(resolve(dist, 'desktop/mcp-local-direct-capabilities-conformance.js')));
+const digest = value => createHash('sha256').update(value).digest('hex');
+const raw = readFileSync(new URL('./fixtures/mcp-local-direct-apps-resource-native-v1.json', import.meta.url));
+assert.equal(digest(raw), '240aed51749d7052d70e0343b8b6593bf7b5d6dad14c10dc26cfdbbaa732cf1d');
+const fixture = JSON.parse(raw);
+assert.equal(fixture.native_receipt_sha256, 'cde1c6a349fa2187cd6a95ca457a553b2ddcf6ed1846c80486a75b9b19f0e57a');
+assert.equal(fixture.fresh_native_processes, 6);
+const marker = Object.freeze({ version: 1, route: 'local_direct_mcp_apps_resource', hasRead: true });
+const metadataMarker = Object.freeze({ ...marker, route: 'local_direct_mcp_apps_metadata' });
+const refusal = error => error instanceof PrivateLocalDirectCapabilitiesScope &&
+  error.message === 'Private LocalDirect MCP capabilities unavailable.';
+const [registered, unnegotiated, unknown] = fixture.cases;
+const frames = sample => sample.stdin_utf8.trimEnd().split('\n').map(line => JSON.parse(line));
+const encode = input => input.map(row => JSON.stringify(row) + '\n').join('');
+const fixedError = (code, message) => ({ id: 2, jsonrpc: '2.0', error: { code, message } });
+
+async function* source(text) {
+  const data = new Uint8Array(Buffer.from(text));
+  for (let at = 0; at < data.length; at += 61) yield data.subarray(at, at + 61);
+}
+async function capture(input) {
+  const lines = [];
+  await serveSyntheticLocalDirectAppsResource(marker, source(input), async line => { lines.push(line); });
+  return lines;
+}
+
+test('all three native scopes match whole and per-frame wire sizes and hashes across fresh sessions', async () => {
+  assert.deepEqual(fixture.cases.map(sample => sample.id), ['with-apps', 'without-apps', 'unknown-ui-uri']);
+  assert.deepEqual(fixture.cases.map(sample => sample.stdout_bytes), [39448, 1254, 1398]);
+  assert.deepEqual(fixture.cases.map(sample => sample.response_bytes[1]), [38132, 78, 82]);
+  for (const sample of [registered, unnegotiated, unknown, registered]) {
+    assert.equal(digest(sample.stdin_utf8), sample.stdin_sha256);
+    const output = await capture(sample.stdin_utf8);
+    assert.equal(output.length, 2);
+    const stdout = output.join('');
+    assert.equal(Buffer.byteLength(stdout), sample.stdout_bytes);
+    assert.equal(digest(stdout), sample.stdout_sha256);
+    assert.deepEqual(output.map(line => Buffer.byteLength(line)), sample.response_bytes);
+    assert.deepEqual(output.map(digest), sample.response_sha256);
+    const reply = JSON.parse(output[1]);
+    if (sample.id !== 'with-apps') {
+      assert.deepEqual(reply, fixedError(-32601, sample.content_or_refusal.native_error));
+      continue;
+    }
+    assert.deepEqual(Object.keys(reply.result), ['contents']);
+    assert.equal(reply.result.contents.length, 1);
+    const [resource] = reply.result.contents;
+    assert.equal(resource.uri, 'ui://healthmd/query-visualization-v1');
+    assert.equal(resource.mimeType, 'text/html;profile=mcp-app');
+    assert.equal(Buffer.byteLength(resource.text), 36277);
+    assert.equal(digest(resource.text), 'ef9549f9df2dd39b138b36e7f950bb6802c1c256e52747f0e8963a345ed512cd');
+    assert.deepEqual(resource._meta, { ui: {
+      csp: { baseUriDomains: [], connectDomains: [], frameDomains: [], resourceDomains: [] }, prefersBorder: true,
+    } });
+  }
+});
+
+test('the resource entry requires its own frozen marker and accepts no fourth authority argument', async () => {
+  let read = 0;
+  const write = async () => assert.fail('resource emitted without an admitted owner');
+  async function* input() { read += 1; yield new Uint8Array(); }
+  for (const scope of [{ ...marker }, Object.create(marker), metadataMarker, Object.freeze({ ...marker, hasRead: false }),
+    Object.freeze({ ...marker, get route() { read += 1; return marker.route; } }),
+    Object.freeze({ ...marker, uri: 'ui://healthmd/query-visualization-v1' })]) {
+    await assert.rejects(serveSyntheticLocalDirectAppsResource(scope, input(), write), refusal);
+  }
+  await assert.rejects(serveSyntheticLocalDirectAppsResource(marker, input(), write, {}), refusal);
+  assert.equal(read, 0);
+});
+
+test('no path, alternate resource, extra argument, or tool call can read the registered content', async () => {
+  for (const uri of ['ui://healthmd/pairing-qr-v1', 'file:///synthetic-placeholder', '/synthetic-placeholder',
+    'ui://healthmd/query-visualization-v1#fragment', 'ui://healthmd/query-visualization-v1?variant=1']) {
+    const request = frames(registered);
+    request[2].params.uri = uri;
+    assert.deepEqual(JSON.parse((await capture(encode(request)))[1]), fixedError(-32601, 'Unknown resource URI'));
+  }
+  const extra = frames(registered);
+  extra[2].params.read = true;
+  assert.deepEqual(JSON.parse((await capture(encode(extra)))[1]), fixedError(-32602, 'Invalid resource read arguments'));
+  const wrong = frames(registered);
+  wrong[2] = { id: 2, jsonrpc: '2.0', method: 'tools/call', params: { name: 'healthmd_pairing_start' } };
+  assert.deepEqual(JSON.parse((await capture(encode(wrong)))[1]), fixedError(-32601, 'Method not found'));
+});
+
+test('initialization and readiness remain required, and metadata-only routing does not read content', async () => {
+  const noReady = frames(registered);
+  noReady.splice(1, 1);
+  const partial = [];
+  await assert.rejects(serveSyntheticLocalDirectAppsResource(marker, source(encode(noReady)),
+    async line => { partial.push(line); }), refusal);
+  assert.equal(partial.length, 1);
+  const metadata = [];
+  await serveSyntheticLocalDirectAppsMetadata(metadataMarker, source(registered.stdin_utf8),
+    async line => { metadata.push(line); });
+  assert.equal(metadata.length, 2);
+  assert.deepEqual(JSON.parse(metadata[1]), fixedError(-32601, 'Method not found'));
+});

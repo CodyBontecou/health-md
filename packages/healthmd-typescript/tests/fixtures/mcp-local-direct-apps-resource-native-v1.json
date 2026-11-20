@@ -1,0 +1,73 @@
+{
+  "schema": "healthmd.migration_private_mcp_local_direct_apps_resource_native/v1",
+  "native_receipt_path": ".pi/rn-migration/C1-mcp-apps-resource-next/resource-a/receipt.json",
+  "native_receipt_sha256": "cde1c6a349fa2187cd6a95ca457a553b2ddcf6ed1846c80486a75b9b19f0e57a",
+  "fresh_native_processes": 6,
+  "cases": [
+    {
+      "id": "with-apps",
+      "stdin_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"capabilities\":{\"extensions\":{\"io.modelcontextprotocol/ui\":{\"mimeTypes\":[\"text/html;profile=mcp-app\"]}}},\"clientInfo\":{\"name\":\"healthmd-c1-capability-oracle\",\"version\":\"1\"},\"protocolVersion\":\"2025-11-25\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\",\"params\":{}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"resources/read\",\"params\":{\"uri\":\"ui://healthmd/query-visualization-v1\"}}\n",
+      "stdin_sha256": "98473859eb2310e98c35144e6f4a100adb335dd7b09e066e95c9571a4045204b",
+      "stdout_bytes": 39448,
+      "stdout_sha256": "1760ac17b409935029c5bdae5aed0ada6db028fd92761e21296e1a4f56f139fb",
+      "response_bytes": [
+        1316,
+        38132
+      ],
+      "response_sha256": [
+        "dc163587c6633d0209cc640a7ae56c627f5ef967ff8f2698fa345212e3386cda",
+        "fd4e4ec85672f36110849a5740d7528092ac09b7e5e882cc5b5d839a475ab25e"
+      ],
+      "stderr_utf8": "",
+      "exit": 0,
+      "content_or_refusal": {
+        "resource_count": 1,
+        "uri": "ui://healthmd/query-visualization-v1",
+        "content_bytes": 36277,
+        "content_sha256": "ef9549f9df2dd39b138b36e7f950bb6802c1c256e52747f0e8963a345ed512cd"
+      }
+    },
+    {
+      "id": "without-apps",
+      "stdin_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"capabilities\":{},\"clientInfo\":{\"name\":\"healthmd-c1-capability-oracle\",\"version\":\"1\"},\"protocolVersion\":\"2025-11-25\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\",\"params\":{}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"resources/read\",\"params\":{\"uri\":\"ui://healthmd/query-visualization-v1\"}}\n",
+      "stdin_sha256": "266deb6270b4724a3655ac1d5f66c80e859b6f193ca7160c068b0b39551b017c",
+      "stdout_bytes": 1254,
+      "stdout_sha256": "5317cb08021e34a85b2884224fbc80cdc87384703130e35e05e39ee72e76c55b",
+      "response_bytes": [
+        1176,
+        78
+      ],
+      "response_sha256": [
+        "dfffb93913401b491d53cd268743c0823ac7591b36b847a72d92147955db0412",
+        "ed53d83709a1f4aec6d8b17c9261f2ad4df8941a7bbfc3fa75b2867ab70a5928"
+      ],
+      "stderr_utf8": "",
+      "exit": 0,
+      "content_or_refusal": {
+        "resource_count": 0,
+        "native_error": "Method not found"
+      }
+    },
+    {
+      "id": "unknown-ui-uri",
+      "stdin_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"capabilities\":{\"extensions\":{\"io.modelcontextprotocol/ui\":{\"mimeTypes\":[\"text/html;profile=mcp-app\"]}}},\"clientInfo\":{\"name\":\"healthmd-c1-capability-oracle\",\"version\":\"1\"},\"protocolVersion\":\"2025-11-25\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\",\"params\":{}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"resources/read\",\"params\":{\"uri\":\"ui://healthmd/unregistered-control-v1\"}}\n",
+      "stdin_sha256": "5497a6a5f0d995c47c4d866c48d7b96cbd2baecab252e208cd5756368d1cbaaf",
+      "stdout_bytes": 1398,
+      "stdout_sha256": "c65ac9ce36224292665e3e113a0b3602904709944f45f07a5d6f2f5fbe41e5ef",
+      "response_bytes": [
+        1316,
+        82
+      ],
+      "response_sha256": [
+        "dc163587c6633d0209cc640a7ae56c627f5ef967ff8f2698fa345212e3386cda",
+        "2322d5b3555a0b391141f81c31b03fad76389e5d51413d161e5cc4bd91de4680"
+      ],
+      "stderr_utf8": "",
+      "exit": 0,
+      "content_or_refusal": {
+        "resource_count": 0,
+        "native_error": "Unknown resource URI"
+      }
+    }
+  ]
+}
