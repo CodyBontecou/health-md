@@ -887,7 +887,7 @@ class ScheduledProfileExportWorkerCancellationTest {
                     onSchedulerResolution()
                     profileScheduler
                 }),
-                googleDriveExportOrchestrator = mockk(relaxed = true),
+                driveExports = AppModule.provideScheduledProfileDriveExports(appContext, mockk(relaxed = true)),
                 entitlementRepository = FakeBillingRepository(initialUnlocked = true),
                 distributionPolicy = DistributionPolicy.play(),
                 notifications = AppModule.provideScheduledProfileWorkerNotifications(),

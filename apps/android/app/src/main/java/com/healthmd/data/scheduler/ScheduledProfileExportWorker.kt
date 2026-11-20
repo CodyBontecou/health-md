@@ -19,10 +19,6 @@ import com.healthmd.data.export.ExportAwakeCoordinator
 import com.healthmd.data.export.ExportOrchestrator
 import com.healthmd.data.export.RawSnapshotExportRunner
 import com.healthmd.data.export.RawSnapshotService
-import com.healthmd.data.drive.GoogleDriveErrorId
-import com.healthmd.data.drive.GoogleDriveExportOrchestrator
-import com.healthmd.data.drive.GoogleDriveRecoveryWorker
-import com.healthmd.data.drive.serialId
 import com.healthmd.data.settings.ExportProfileRepository
 import com.healthmd.domain.distribution.DistributionPolicy
 import com.healthmd.domain.model.APIExportEndpoint
@@ -99,7 +95,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
     private val snapshotFactory: ScheduledProfileSnapshotFactory,
     private val folderAdoption: ProfileFolderAdoptionScope,
     private val profileReconciliation: ScheduledProfileReconciliation,
-    private val googleDriveExportOrchestrator: GoogleDriveExportOrchestrator,
+    private val driveExports: ScheduledProfileDriveExports,
     private val entitlementRepository: EntitlementRepository,
     private val distributionPolicy: DistributionPolicy,
     private val notifications: ScheduledProfileWorkerNotifications,
@@ -462,16 +458,11 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                             }
                         }
                     ExportTarget.GOOGLE_DRIVE -> profile.destinationId?.let { destinationId ->
-                        com.healthmd.domain.exportengine.QualifiedScheduledDriveTypeScriptShadow.withFreshWorker(
-                            applicationContext, durableOperationId, profile.id, dates, settings, snapshotJson,
+                        driveExports.exportCompatibility(
+                            dates = dates, settings = settings, destinationId = destinationId, profileId = profile.id,
+                            operationId = durableOperationId, settingsSnapshotJson = snapshotJson,
                             isFirstAttempt = runAttemptCount == 0 && due.pendingExport == null && pendingOperationId == null,
-                        ) {
-                            googleDriveExportOrchestrator.exportDates(
-                                dates = dates, settings = settings.copy(exportTarget = ExportTarget.GOOGLE_DRIVE),
-                                destinationId = destinationId, profileId = profile.id, source = "scheduled",
-                                operationId = durableOperationId, settingsSnapshotJson = snapshotJson,
-                            )
-                        }
+                        )
                     } ?: ExportResult(0, dates.size,
                         dates.map { FailedDateDetail(it, ExportFailureReason.NO_FOLDER_SELECTED) },
                         target = ExportTarget.GOOGLE_DRIVE)
@@ -591,7 +582,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
             )
             if (historyRecorded && target == ExportTarget.GOOGLE_DRIVE) {
                 result.retryDriveOperationIds.values.toSet().forEach {
-                    googleDriveExportOrchestrator.acknowledgeAfterHistory(it)
+                    driveExports.acknowledgeAfterHistory(it)
                 }
             }
         }
@@ -641,10 +632,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 return Result.retry()
             }
             notifications.failure(applicationContext, id, profile.name)
-            if (result.requiresGoogleDriveReauthorization()) {
-                result.retryDriveOperationIds.values.firstOrNull()?.let { operationId ->
-                    GoogleDriveRecoveryWorker.enqueue(applicationContext, operationId)
-                }
+            if (result.target == ExportTarget.GOOGLE_DRIVE && driveExports.handleReauthorization(result)) {
                 return Result.failure()
             }
             // Reconciliation already arms the next ordinary slot. Raw refresh-only failures
@@ -661,10 +649,6 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
     private fun boundedRetry(): Result =
         if (runAttemptCount < MAX_WORKER_ATTEMPTS) Result.retry() else Result.failure()
 
-    private fun ExportResult.requiresGoogleDriveReauthorization(): Boolean =
-        target == ExportTarget.GOOGLE_DRIVE && failedDateDetails.any {
-            it.errorDetails == GoogleDriveErrorId.REAUTHORIZATION_REQUIRED.serialId
-        }
     /** Raw providers accept ranges, but recovery and delayed refreshes can request separated days. */
     private suspend fun exportRawDates(
         dates: List<LocalDate>,

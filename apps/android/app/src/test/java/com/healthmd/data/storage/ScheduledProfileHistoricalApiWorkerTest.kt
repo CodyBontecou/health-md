@@ -295,7 +295,8 @@ class ScheduledProfileHistoricalApiWorkerTest {
                             ExportHistoryRepositoryImpl(historyDb.exportHistoryDao()), api, mockk(), mockk(),
                             profileStore, entryStore, ScheduledProfileSnapshotFactory(ExportEnginePinPlanner(), settingsStore),
                             ProfileFolderAdoptionScope(settingsStore, profileStore),
-                            AppModule.provideScheduledProfileReconciliation(Lazy { scheduler }), mockk(),
+                            AppModule.provideScheduledProfileReconciliation(Lazy { scheduler }),
+                            AppModule.provideScheduledProfileDriveExports(appContext, mockk()),
                             FakeBillingRepository(initialUnlocked = true), DistributionPolicy.play(),
                             notifications = AppModule.provideScheduledProfileWorkerNotifications(),
                             receiverCoverage = AppModule.provideScheduledProfileReceiverCoverage(appContext, mockk(), mockk()))
