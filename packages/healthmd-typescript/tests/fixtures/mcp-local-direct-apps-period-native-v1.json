@@ -1,0 +1,54 @@
+{
+  "schema": "healthmd.private_mcp_apps_period_native_fixture/v1",
+  "native_receipt_sha256": "8aa1af010afb4844bbdb5ef6327a61f7061904257c44f724a9e52f8aec85a593",
+  "stdin_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"params\":{\"capabilities\":{\"extensions\":{\"io.modelcontextprotocol/ui\":{\"mimeTypes\":[\"text/html;profile=mcp-app\"]}}},\"clientInfo\":{\"name\":\"healthmd-c1-capability-oracle\",\"version\":\"1\"},\"protocolVersion\":\"2025-11-25\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\",\"params\":{}}\n{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"arguments\":{},\"name\":\"healthmd_capabilities\"}}\n{\"id\":3,\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"arguments\":{\"include\":\"unsupported\"},\"name\":\"healthmd_capabilities\"}}\n{\"id\":4,\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"arguments\":[],\"name\":\"healthmd_capabilities\"}}\n{\"id\":5,\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"arguments\":{},\"name\":\"healthmd_data_catalog\"}}\n{\"id\":6,\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"arguments\":{\"aggregations\":[{\"kind\":\"sum\",\"metric_id\":\"steps\"}],\"dates\":{\"range\":{\"end_date\":\"2026-05-02\",\"start_date\":\"2026-05-01\"},\"type\":\"exact\"},\"first\":{\"end_date\":\"2026-05-01\",\"start_date\":\"2026-05-01\"},\"metrics\":{\"metric_ids\":[\"steps\"],\"type\":\"explicit\"},\"page\":{\"max_bytes\":65536,\"max_items\":1},\"second\":{\"end_date\":\"2026-05-02\",\"start_date\":\"2026-05-02\"}},\"name\":\"healthmd_compare_periods\"}}\n",
+  "stdin_sha256": "a57b6f67f66d1c4c87e74c9803ffcc76316b1c64ccf266f159f69b06b735863e",
+  "cases": [
+    {
+      "id": "first",
+      "stdout_bytes": 10794,
+      "stdout_sha256": "7c92b0e55061c76b2fd734fc6a73ce11d77511ddd09c060f8d67169d1ac747e3",
+      "response_bytes": [
+        1316,
+        2122,
+        84,
+        84,
+        74,
+        7114
+      ],
+      "response_sha256": [
+        "dc163587c6633d0209cc640a7ae56c627f5ef967ff8f2698fa345212e3386cda",
+        "1063760c5c3fb8c94e2788998652e640257871313f510c8812ff89e404f4e966",
+        "f125992a04cdea36268ba5635c6650a1243d8d7fd8f32371bc7570028477a84c",
+        "330c3e9e634a0e30ce2b2b2aba66c6c51921bcfac5199a980ce90181e4ffebd2",
+        "3739c19cc1d437b31d3334da144e3d04b1953eb314195420d680020ae61d23b3",
+        "06dae52fcae1bde4e4daa605fc94c9fd32461439740e60cea13078caf217e19d"
+      ],
+      "structured_content_bytes": 3188,
+      "structured_content_sha256": "4e21746536fbec00ba169c019af43c942b14aa3523dc75ddf52e26f35174e45c"
+    },
+    {
+      "id": "repeat",
+      "stdout_bytes": 10794,
+      "stdout_sha256": "7c92b0e55061c76b2fd734fc6a73ce11d77511ddd09c060f8d67169d1ac747e3",
+      "response_bytes": [
+        1316,
+        2122,
+        84,
+        84,
+        74,
+        7114
+      ],
+      "response_sha256": [
+        "dc163587c6633d0209cc640a7ae56c627f5ef967ff8f2698fa345212e3386cda",
+        "1063760c5c3fb8c94e2788998652e640257871313f510c8812ff89e404f4e966",
+        "f125992a04cdea36268ba5635c6650a1243d8d7fd8f32371bc7570028477a84c",
+        "330c3e9e634a0e30ce2b2b2aba66c6c51921bcfac5199a980ce90181e4ffebd2",
+        "3739c19cc1d437b31d3334da144e3d04b1953eb314195420d680020ae61d23b3",
+        "06dae52fcae1bde4e4daa605fc94c9fd32461439740e60cea13078caf217e19d"
+      ],
+      "structured_content_bytes": 3188,
+      "structured_content_sha256": "4e21746536fbec00ba169c019af43c942b14aa3523dc75ddf52e26f35174e45c"
+    }
+  ]
+}

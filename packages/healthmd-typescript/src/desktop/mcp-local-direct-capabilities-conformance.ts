@@ -104,7 +104,8 @@ function objectFields(value: JsonValue | undefined, keys: readonly string[]): bo
 
 type Route = 'local_direct_mcp_capabilities' | 'local_direct_mcp_period_comparison' |
   'local_direct_mcp_period_comparison_cancellation' | 'local_direct_mcp_period_comparison_eof' |
-  'local_direct_mcp_apps_metadata' | 'local_direct_mcp_apps_resource' | 'local_direct_mcp_apps_tools_list';
+  'local_direct_mcp_apps_metadata' | 'local_direct_mcp_apps_resource' | 'local_direct_mcp_apps_tools_list' |
+  'local_direct_mcp_apps_period_comparison';
 
 function callerReadScope(marker: unknown, expected: Route): boolean {
   try {
@@ -247,7 +248,11 @@ export async function serveSyntheticLocalDirectCapabilities(
 }
 
 type PeriodComparison =
-  | { readonly mode: 'page'; readonly capability: NativeValidatedPeriodComparisonQueryCapability | undefined }
+  | {
+      readonly mode: 'page';
+      readonly capability: NativeValidatedPeriodComparisonQueryCapability | undefined;
+      readonly apps?: true;
+    }
   | { readonly mode: 'cancellation'; readonly owner: PendingComparisonOwner; readonly trigger: 'notification' | 'eof' };
 
 /** One session owns one native operation. The result settles only after the native owner terminates. */
@@ -336,6 +341,18 @@ export async function serveSyntheticLocalDirectPeriodComparison(
   await serveLocalDirect(callerReadScope(marker, 'local_direct_mcp_period_comparison'), input, writeLine, { mode: 'page', capability });
 }
 
+/** Serves the fixed Apps-negotiated period comparison through the validated native page port. */
+export async function serveSyntheticLocalDirectAppsPeriodComparison(
+  marker: unknown,
+  input: AsyncIterable<Uint8Array>,
+  writeLine: (line: string) => Promise<void>,
+  capability?: NativeValidatedPeriodComparisonQueryCapability,
+): Promise<void> {
+  if (arguments.length !== 3 && arguments.length !== 4) throw new PrivateLocalDirectCapabilitiesScope();
+  const hasRead = callerReadScope(marker, 'local_direct_mcp_apps_period_comparison');
+  await serveLocalDirect(hasRead, input, writeLine, { mode: 'page', capability, apps: true });
+}
+
 /** Qualifies only the one explicit cancellation, with a host-owned native close acknowledgement. */
 export async function serveSyntheticLocalDirectPeriodComparisonCancellation(
   marker: unknown,
@@ -368,8 +385,10 @@ async function serveLocalDirect(
   writeLine: (line: string) => Promise<void>,
   scenario?: PeriodComparison | 'apps_metadata' | 'apps_resource' | 'apps_tools_list',
 ): Promise<void> {
-  const appsScenario = typeof scenario === 'string';
+  const appsMetadata = typeof scenario === 'string';
   const comparison = typeof scenario === 'object' ? scenario : undefined;
+  const appsComparison = comparison?.mode === 'page' && comparison.apps === true;
+  const appsScenario = appsMetadata || appsComparison;
   let appsNegotiated = false;
   let initialized = false;
   let ready = false;
@@ -413,19 +432,22 @@ async function serveLocalDirect(
       }
       return;
     }
-    if (id.kind !== 'number' || (appsScenario
+    if (id.kind !== 'number' || (appsMetadata
       ? id.lexeme !== '1' && id.lexeme !== '2'
       : !/^[1-5]$/.test(id.lexeme) && !(comparison && id.lexeme === '6'))) {
       throw new PrivateLocalDirectCapabilitiesScope();
     }
     if (used.has(id.lexeme)) return error(id, -32600, 'Duplicate request identifier');
+    if (appsComparison && id.lexeme !== String(used.size + 1)) {
+      throw new PrivateLocalDirectCapabilitiesScope();
+    }
     used.add(id.lexeme);
     if (method === 'initialize') {
       const requested = member(params, 'capabilities');
       const client = member(params, 'clientInfo');
       appsNegotiated = appsScenario && requestedAppsCapability(requested);
       if (initialized || string(member(params, 'protocolVersion')) !== version ||
-          (!empty(requested) && !appsNegotiated) ||
+          ((appsComparison || !empty(requested)) && !appsNegotiated) ||
           ((comparison || appsScenario) && (id.lexeme !== '1' ||
             !objectFields(request, ['id', 'jsonrpc', 'method', 'params']) ||
             !objectFields(params, ['capabilities', 'clientInfo', 'protocolVersion']))) ||
@@ -496,11 +518,12 @@ async function serveLocalDirect(
         });
         return;
       }
+      let page: JsonValue;
       let compactPage: string;
       try {
         const bytes = encodeUtf8(await canonicalText(argumentsValue));
         if (!bytes) return error(id, -32602, 'Invalid tool arguments');
-        const page = await readPrivatePeriodComparisonPage(bytes, comparison.capability!);
+        page = await readPrivatePeriodComparisonPage(bytes, comparison.capability!);
         const assessment = member(member(page, 'metadata'), 'history_assessment');
         const assessmentVersion = member(assessment, 'schema_version');
         if (string(member(assessment, 'schema')) !== 'healthmd.history_assessment' ||
@@ -517,6 +540,7 @@ async function serveLocalDirect(
           object({ text: text(comparisonHistory), type: text('text') }),
         ]),
         isError: bool(false),
+        ...(appsComparison ? { structuredContent: page } : {}),
       }) });
     }
     if (string(member(params, 'name')) !== 'healthmd_capabilities') return error(id, -32602, 'Unknown tool');
