@@ -25,6 +25,7 @@ const scope = {
 const formats = {
   json: { schema: 'healthmd.apple_v11_sleep_range_json_comparison', mediaType: 'application/json' },
   csv: { schema: 'healthmd.apple_v11_sleep_range_csv_comparison', mediaType: 'text/csv; charset=utf-8' },
+  md: { schema: 'healthmd.apple_v11_sleep_range_markdown_comparison', mediaType: 'text/markdown; charset=utf-8' },
 } as const;
 const sleepMetric = {
   key: 'sleep_total_hours',
@@ -243,6 +244,82 @@ function renderCsv(request: RangeRequest, periodId: string): Uint8Array {
   return encodeUtf8([csvHeader, ...rows, ''].join('\n'))!;
 }
 
+function renderMarkdown(request: RangeRequest, periodId: string): Uint8Array {
+  const days = request.sourceDates.length;
+  const coverage = days / request.expectedDays * 100;
+  const metricKey = '`' + sleepMetric.key + '`';
+  const primary = String(request.sleepHours);
+  // The range renderer always includes its own frontmatter and fixed English notes.
+  // Interpolated dates and metric values have already passed the closed typed parser.
+  const lines = [
+    '---',
+    'schema: healthmd.rollup_summary',
+    'schema_version: 11',
+    'type: health_rollup',
+    'rollup_period: range',
+    `period_id: ${periodId}`,
+    `start_date: ${request.start}`,
+    `end_date: ${request.end}`,
+    `calendar_timezone: ${scope.calendar_timezone}`,
+    `days_expected: ${request.expectedDays}`,
+    `days_counted: ${days}`,
+    `coverage_percent: ${coverage}`,
+    'source_schema: healthmd.health_data',
+    'source_schema_version: 11',
+    'rollup_rules_version: 11',
+    `generated_at: ${request.generatedAt}`,
+    'schema_profile: apple-rollup-v11',
+    'source_schema_profile: apple-v11',
+    'time_context:',
+    `  calendar_timezone: ${scope.calendar_timezone}`,
+    `  timestamp_timezone: ${scope.timestamp_timezone}`,
+    `  sleep_day_attribution: ${scope.sleep_day_attribution}`,
+    `  sleep_owner_day_rule: ${scope.sleep_owner_day_rule}`,
+    `  sleep_interval_clipping: ${scope.sleep_interval_clipping}`,
+    'source_dates:',
+    ...request.sourceDates.map(date => `  - ${date}`),
+    'units:',
+    `  ${sleepMetric.key}: ${sleepMetric.unit}`,
+    '---',
+    '',
+    `# Range Health Summary — ${periodId}`,
+    '',
+    `Generated from ${days} HealthKit daily aggregate snapshots in this range period.`,
+    '',
+    '## Coverage',
+    '',
+    `- **Period:** ${request.start} → ${request.end}`,
+    `- **Days counted:** ${days} / ${request.expectedDays} (${coverage}%)`,
+    `- **Missing days:** ${request.expectedDays - days}`,
+    '- **Rule source:** `_healthmd_data_dictionary.json` schema v8',
+    `- **Source dates:** ${request.sourceDates.join(', ')}`,
+    '',
+    `## ${sleepMetric.category}`,
+    '',
+    '| Metric | Key | Value | Unit | Days | Rule |',
+    '|---|---:|---:|---|---:|---|',
+    `| ${sleepMetric.display_name} | ${metricKey} | ${primary} | ${sleepMetric.unit} | ${sleepMetric.days_counted}/${request.expectedDays} | ${sleepMetric.rule} |`,
+    '',
+    '<details>',
+    `<summary>${sleepMetric.category} statistics</summary>`,
+    '',
+    '| Key | Statistic | Value |',
+    '|---|---:|---:|',
+    ...statistics.map(name => `| ${metricKey} | ${name} | ${primary} |`),
+    '',
+    '</details>',
+    '',
+    '## Roll-up notes',
+    '',
+    '- Missing daily values are ignored and reported through the days-counted columns.',
+    '- Daily averages divide by days with data, not by calendar days.',
+    '- Weighted workout metrics use daily workout duration when available, then fall back to unweighted daily values.',
+    '- Summary files are derived artifacts and can be regenerated from HealthKit daily aggregates plus the data dictionary.',
+    '',
+  ];
+  return encodeUtf8(lines.join('\n'))!;
+}
+
 async function digest(sha256: Sha256, chunks: readonly Uint8Array[]): Promise<string> {
   try {
     const value = await sha256(chunks);
@@ -304,4 +381,11 @@ export function planAppleV11SleepRangeCsv(
   input: Uint8Array, sha256: Sha256,
 ): Promise<{ readonly plan: Plan<'csv'>; readonly artifactBytes: Uint8Array }> {
   return planRange(input, sha256, 'csv', renderCsv);
+}
+
+/** Return the separately framed Markdown projection of the closed native range. */
+export function planAppleV11SleepRangeMarkdown(
+  input: Uint8Array, sha256: Sha256,
+): Promise<{ readonly plan: Plan<'md'>; readonly artifactBytes: Uint8Array }> {
+  return planRange(input, sha256, 'md', renderMarkdown);
 }

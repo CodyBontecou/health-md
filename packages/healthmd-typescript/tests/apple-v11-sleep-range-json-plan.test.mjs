@@ -6,6 +6,7 @@ import {
   AppleV11SleepRangeJsonPlanFailure,
   planAppleV11SleepRangeCsv,
   planAppleV11SleepRangeJson,
+  planAppleV11SleepRangeMarkdown,
 } from '../dist/operations/apple-v11-sleep-range-json-plan.js';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -53,6 +54,11 @@ const requestBytes = (delta = {}) => Buffer.from(JSON.stringify({ ...request, ..
 const csvRequestBytes = (delta = {}) => requestBytes({
   schema: 'healthmd.apple_v11_sleep_range_csv_comparison',
   format_directory: cfg.paths.format_folders.csv,
+  ...delta,
+});
+const markdownRequestBytes = (delta = {}) => requestBytes({
+  schema: 'healthmd.apple_v11_sleep_range_markdown_comparison',
+  format_directory: cfg.paths.format_folders.markdown,
   ...delta,
 });
 
@@ -261,5 +267,109 @@ test('CSV validation and hash failure return no artifact and make no extra offer
   attempts = 0;
   await assert.rejects(planAppleV11SleepRangeCsv(csvRequestBytes(), async chunks => ++attempts === 1
     ? hash(chunks) : 'a'.repeat(64) + '\n'), failure('hash_unavailable'));
+  assert.equal(attempts, 2);
+});
+
+test('Apple v11 range Markdown matches the archived native range item and both identity offers', async () => {
+  const archived = fixture('rollup-summary/v11/fixtures/range-v11.md');
+  assert.equal(archived.length, 1849);
+  assert.equal(sha(archived), '48bc6d302a2aefcdf1c9956ec1fcc5db3b2f0b15f1b05ed0d39f1e2223f6b9e3');
+  const offers = [];
+  const actual = await planAppleV11SleepRangeMarkdown(markdownRequestBytes(), async chunks => {
+    offers.push(Buffer.concat(chunks));
+    return sha(offers.at(-1));
+  });
+  assert.deepEqual(Buffer.from(actual.artifactBytes), archived);
+  // Item 10 in both original full plans follows the exact CSV and JSON items.
+  assert.deepEqual(actual.plan, {
+    schema: 'healthmd.artifact_plan', artifact_plan_version: 2,
+    request_id: 'native-android-wake-date-render', session_id: 'native-android-wake-date',
+    profile: 'apple_health_data_v11',
+    items: [{
+      artifact_id: '247a0cd4d9954d1560fefa6068443650ea2bb5d32225be56b82f91dd2bb5baca',
+      relative_path: 'health/rollups/Range/2026-10-31_to_2026-11-03.md',
+      media_type: 'text/markdown; charset=utf-8', write_mode: 'overwrite',
+      byte_count: 1849, sha256: sha(archived),
+    }],
+    total_byte_count: 1849,
+  });
+  assert.deepEqual(offers.map(bytes => bytes.length), [1849, 305]);
+  assert.deepEqual(offers[0], archived);
+  assert.equal(sha(offers[1]), actual.plan.items[0].artifact_id);
+});
+
+test('Markdown derives civil bounds, coverage, UTC instant and metric tables from the typed request', async () => {
+  const requestId = 'v11<|>é';
+  const input = markdownRequestBytes({
+    request_id: requestId,
+    start_date: '2028-02-28', end_date: '2028-03-02', generated_at: '2028-03-03T05:00:00Z',
+    source_days: [
+      { owner_date: '2028-02-29', sleep_total_hours_bits: null },
+      { owner_date: '2028-03-01', sleep_total_hours_bits: '4021800000000000' },
+    ],
+  });
+  const offers = [];
+  const { plan, artifactBytes } = await planAppleV11SleepRangeMarkdown(input, async chunks => {
+    offers.push(Buffer.concat(chunks));
+    input.fill(0);
+    for (const chunk of chunks) chunk.fill(0);
+    return sha(offers.at(-1));
+  });
+  const body = Buffer.from(artifactBytes);
+  assert.deepEqual(body, offers[0]);
+  assert.equal(plan.items[0].relative_path, 'health/rollups/Range/2028-02-28_to_2028-03-02.md');
+  assert.equal(plan.request_id, requestId);
+  assert.equal(body.includes(Buffer.from(requestId)), false);
+  assert.equal(offers[1].includes(Buffer.from(requestId)), true);
+  const lines = body.toString().split('\n');
+  assert.ok(lines.includes('generated_at: 2028-03-03T05:00:00Z'));
+  assert.deepEqual(lines.slice(lines.indexOf('source_dates:'), lines.indexOf('units:')), [
+    'source_dates:', '  - 2028-02-29', '  - 2028-03-01',
+  ]);
+  assert.ok(lines.includes('# Range Health Summary — 2028-02-28_to_2028-03-02'));
+  assert.ok(lines.includes('- **Days counted:** 2 / 4 (50%)'));
+  assert.ok(lines.includes('- **Rule source:** `_healthmd_data_dictionary.json` schema v8'));
+  assert.deepEqual(lines.filter(line => line.includes('`sleep_total_hours`')), [
+    '| Total Sleep | `sleep_total_hours` | 8.75 | hours | 1/4 | sum |',
+    '| `sleep_total_hours` | daily_average | 8.75 |',
+    '| `sleep_total_hours` | minimum | 8.75 |',
+    '| `sleep_total_hours` | maximum | 8.75 |',
+  ]);
+  assert.equal(lines.at(-1), '');
+});
+
+test('Markdown rejects extra presentation inputs, distinct formats and malformed authority before hashing', async () => {
+  let attempts = 0;
+  const rejectedHash = async () => { attempts++; throw Error('private provider diagnostic'); };
+  const [first, empty] = request.source_days;
+  for (const input of [
+    requestBytes(), csvRequestBytes(),
+    markdownRequestBytes({ locale: 'en-US' }),
+    markdownRequestBytes({ include_metadata: false }),
+    markdownRequestBytes({ notes: '| arbitrary note |\n---' }),
+    markdownRequestBytes({ raw_markdown: 'existing body' }),
+    markdownRequestBytes({ engine: 'rust' }),
+    markdownRequestBytes({ profile_revision: 1 }),
+    markdownRequestBytes({ registry_version: 3 }),
+    markdownRequestBytes({ sleep_day_attribution: 'night_begins' }),
+    markdownRequestBytes({ format_directory: '../notes' }),
+    markdownRequestBytes({ write_mode: 'append' }),
+    markdownRequestBytes({ start_date: '2026-10-31\n---' }),
+    markdownRequestBytes({ generated_at: '2026-11-04T07:00:00-05:00' }),
+    markdownRequestBytes({ source_days: [empty, first] }),
+    markdownRequestBytes({ source_days: [{ ...first, sleep_total_hours_bits: '7ff8000000000000' }, empty] }),
+    Buffer.from(markdownRequestBytes().toString().replace('{"schema"', '{"registry_version":2,"schema"')),
+  ]) {
+    await assert.rejects(planAppleV11SleepRangeMarkdown(input, rejectedHash), failure('invalid_request'));
+  }
+  await assert.rejects(planAppleV11SleepRangeJson(markdownRequestBytes(), rejectedHash), failure('invalid_request'));
+  await assert.rejects(planAppleV11SleepRangeCsv(markdownRequestBytes(), rejectedHash), failure('invalid_request'));
+  await assert.rejects(planAppleV11SleepRangeMarkdown(Buffer.alloc(2049), rejectedHash), failure('request_too_large'));
+  assert.equal(attempts, 0);
+  await assert.rejects(planAppleV11SleepRangeMarkdown(markdownRequestBytes(), rejectedHash), failure('hash_unavailable'));
+  assert.equal(attempts, 1);
+  attempts = 0;
+  await assert.rejects(planAppleV11SleepRangeMarkdown(markdownRequestBytes(), async chunks => ++attempts === 1
+    ? hash(chunks) : 'A'.repeat(64)), failure('hash_unavailable'));
   assert.equal(attempts, 2);
 });
