@@ -9,7 +9,8 @@ import {
   type NativeValidatedPeriodComparisonQueryCapability,
 } from './private-ios-v3-period-comparison.js';
 import { AgentDataQueryWaiters } from './internal/mcp-query-waiters.js';
-import { dataFields } from './internal/native-query.js';
+import { dataFields, ownedBytes, sameBytes } from './internal/native-query.js';
+import { encodeDirectV2IdleSourceStatusResponse } from '../protocol/direct-v2-idle-source-status-response.js';
 import { pumpIncumbentAgentDataFrames, trimIncumbentStdioText } from './internal/mcp-frames.js';
 
 export class PrivateLocalDirectCapabilitiesScope extends Error {
@@ -103,7 +104,7 @@ function objectFields(value: JsonValue | undefined, keys: readonly string[]): bo
   return keys.every(key => value.entries.some(entry => entry.key === key));
 }
 
-type Route = 'local_direct_mcp_capabilities' | 'local_direct_mcp_metrics' | 'local_direct_mcp_period_comparison' |
+type Route = 'local_direct_mcp_doctor' | 'local_direct_mcp_capabilities' | 'local_direct_mcp_metrics' | 'local_direct_mcp_period_comparison' |
   'local_direct_mcp_period_comparison_cancellation' | 'local_direct_mcp_period_comparison_eof' |
   'local_direct_mcp_period_comparison_ping_pending' |
   'local_direct_mcp_apps_metadata' | 'local_direct_mcp_apps_resource' | 'local_direct_mcp_apps_tools_list' |
@@ -254,7 +255,74 @@ export async function serveSyntheticLocalDirectMetrics(
   marker: unknown, input: AsyncIterable<Uint8Array>, writeLine: (line: string) => Promise<void>,
 ): Promise<void> {
   if (arguments.length !== 3) throw new PrivateLocalDirectCapabilitiesScope();
-  await serveLocalDirect(callerReadScope(marker, 'local_direct_mcp_metrics'), input, writeLine, undefined, true);
+  await serveLocalDirect(callerReadScope(marker, 'local_direct_mcp_metrics'), input, writeLine, undefined, { kind: 'metrics' });
+}
+
+/** Private native owner supplies only its bound canonical synthetic idle status frame. */
+export interface NativeBoundAndroidV2IdleStatusPort {
+  readBoundAndroidV2IdleStatus(): Promise<Uint8Array>;
+}
+
+async function localDirectDoctor(port: NativeBoundAndroidV2IdleStatusPort): Promise<JsonValue> {
+  try {
+    const { readBoundAndroidV2IdleStatus: read } = dataFields(port, ['readBoundAndroidV2IdleStatus']);
+    if (!Object.isFrozen(port) || typeof read !== 'function') {
+      throw new PrivateLocalDirectCapabilitiesScope();
+    }
+    const reply: unknown = Reflect.apply(read, port, []);
+    if (reply === null || typeof reply !== 'object' ||
+        Object.getPrototypeOf(reply) !== Promise.prototype ||
+        Object.hasOwn(reply, 'then') || Object.hasOwn(reply, 'constructor')) {
+      throw new PrivateLocalDirectCapabilitiesScope();
+    }
+    const raw = ownedBytes(await Promise.prototype.then.call(reply), 355);
+    const parsed = await losslessJson.parse(raw, { maximumBytes: 355, yieldToHost: async () => {} });
+    if (!parsed.ok) throw new PrivateLocalDirectCapabilitiesScope();
+    const payload = member(parsed.value, 'payload');
+    const protectedData = member(payload, 'protected_data_available');
+    if (protectedData?.kind !== 'boolean' ||
+        !sameBytes(raw, await encodeDirectV2IdleSourceStatusResponse(protectedData.value))) {
+      throw new PrivateLocalDirectCapabilitiesScope();
+    }
+    // The existing encoder closes admission to the two actual canonical native idle frames.
+    // Fields below come from that owned parsed frame, never from precomputed doctor output.
+    const products = member(payload, 'available_products');
+    const appActive = member(payload, 'app_active');
+    const exporting = member(payload, 'export_in_progress');
+    const name = member(member(payload, 'source'), 'display_name');
+    if (products?.kind !== 'array' || appActive?.kind !== 'boolean' ||
+        exporting?.kind !== 'boolean' || name?.kind !== 'string') {
+      throw new PrivateLocalDirectCapabilitiesScope();
+    }
+    const supported = products.items.some(product => string(product) === 'android_provider_native_snapshot_v1');
+    const ready = appActive.value && protectedData.value && supported;
+    // Source: DirectIphoneBackend::status_value Android branch, with the owning test's disabled wake.
+    return object({
+      schema: text('healthmd.direct_readiness'), schema_version: number(1),
+      status: text(ready ? 'ready' : 'unavailable'), ready: bool(ready),
+      query_ready: bool(false), raw_export_ready: bool(ready),
+      message: text(ready
+        ? 'The authenticated direct Android raw-export service is ready; typed queries are unsupported.'
+        : 'The Android direct raw-export service is not ready. Keep Health.md foreground with Direct CLI Access enabled.'),
+      device_name: name, application_protocol_version: number(2), port: number(17_647),
+      app_active: appActive, protected_data_available: protectedData,
+      export_in_progress: exporting, available_products: products,
+      active_job_id: member(payload, 'active_job_id') ?? nil,
+      wake: object({ enabled: bool(false) }),
+    });
+  } catch {
+    throw new PrivateLocalDirectCapabilitiesScope();
+  }
+}
+
+/** One native read after admission; no credentials, trust, wake or client/transport authority. */
+export async function serveSyntheticLocalDirectDoctor(
+  marker: unknown, input: AsyncIterable<Uint8Array>, writeLine: (line: string) => Promise<void>,
+  nativeStatusPort: NativeBoundAndroidV2IdleStatusPort,
+): Promise<void> {
+  if (arguments.length !== 4) throw new PrivateLocalDirectCapabilitiesScope();
+  const hasRead = callerReadScope(marker, 'local_direct_mcp_doctor');
+  await serveLocalDirect(hasRead, input, writeLine, undefined, { kind: 'doctor', port: nativeStatusPort });
 }
 
 function registryMember(value: unknown, key: string): unknown {
@@ -450,13 +518,17 @@ export async function serveSyntheticLocalDirectPeriodComparisonEof(
   await serveLocalDirect(hasRead, input, writeLine, { mode: 'cancellation', owner, trigger: 'eof' });
 }
 
+type MetadataOperation = Readonly<{ kind: 'metrics' }> |
+  Readonly<{ kind: 'doctor'; port: NativeBoundAndroidV2IdleStatusPort }>;
+
 async function serveLocalDirect(
   hasRead: boolean,
   input: AsyncIterable<Uint8Array>,
   writeLine: (line: string) => Promise<void>,
   scenario?: PeriodComparison | 'apps_metadata' | 'apps_resource' | 'apps_tools_list',
-  metricsOnly = false,
+  metadata?: MetadataOperation,
 ): Promise<void> {
+  let doctorRead = false;
   const appsMetadata = typeof scenario === 'string';
   const comparison = typeof scenario === 'object' ? scenario : undefined;
   const appsComparison = comparison?.mode === 'page' && comparison.apps === true;
@@ -638,15 +710,30 @@ async function serveLocalDirect(
       }) });
     }
     const tool = string(member(params, 'name'));
-    const expectedTool = metricsOnly ? 'healthmd_metrics' : 'healthmd_capabilities';
-    if (metricsOnly && tool !== expectedTool && directCatalog.some(declaration => declaration.name === tool)) {
+    let expectedTool = 'healthmd_capabilities';
+    if (metadata?.kind === 'metrics') expectedTool = 'healthmd_metrics';
+    else if (metadata?.kind === 'doctor') expectedTool = 'healthmd_doctor';
+    if (metadata !== undefined && tool !== expectedTool && directCatalog.some(declaration => declaration.name === tool)) {
       throw new PrivateLocalDirectCapabilitiesScope(); // Other legitimate operations remain outside this private factory.
     }
     if (tool !== expectedTool) return error(id, -32602, 'Unknown tool');
     if (!hasRead) return error(id, -32003, 'The caller lacks the required Health.md read scope.');
     if (!empty(member(params, 'arguments') ?? object({}))) return error(id, -32602, 'Invalid tool arguments');
+    let value = capabilities;
+    switch (metadata?.kind) {
+      case 'metrics':
+        value = await localDirectMetrics();
+        break;
+      case 'doctor':
+        if (doctorRead) throw new PrivateLocalDirectCapabilitiesScope();
+        doctorRead = true;
+        // Reflect on the native port only after initialization, read scope and empty arguments.
+        value = await localDirectDoctor(metadata.port);
+        break;
+    }
+    const contentText = await canonicalText(value);
     return respond(id, { result: object({
-      content: list([object({ text: text(await canonicalText(metricsOnly ? await localDirectMetrics() : capabilities)), type: text('text') })]),
+      content: list([object({ text: text(contentText), type: text('text') })]),
       isError: bool(false),
     }) });
   });
