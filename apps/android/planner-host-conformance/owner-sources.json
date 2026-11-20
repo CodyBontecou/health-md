@@ -2,6 +2,11 @@
   "scope": "Exact test-only selected production class bytes, no class rewriting",
   "owners": [
     {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/AndroidWakeDateSourceProjection.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "9df663d80ca088819a6d2ef64b2a9421ff427e25adcce39805831f57518c5778"
+    },
+    {
       "path": "apps/android/app/src/main/java/com/healthmd/data/export/APIExportActionSnapshot.kt",
       "package": "com.healthmd.data.export",
       "sha256": "01feec74edc182c13895431c83cf63be7c163680ca8f4a166ec5a9e0abe0b223"

@@ -1625,6 +1625,161 @@ class PlannerHermesBoundaryTest {
         }
     }
 
+    @Test fun explicitWakeDateV6PreviewCandidateMatchesPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        assertEquals(android.content.pm.PackageManager.PERMISSION_DENIED,
+            context.checkSelfPermission(android.Manifest.permission.INTERNET))
+        val corpus = readPinnedCorpus(context, "android-v6-wake-date-preview-framed-owner-v1.json", 8026, "c86b206c5a483619f8c8a80094ad920ce9dd2c8f7ad4cb03637b0accd0e87502")
+        assertEquals("healthmd.synthetic_android_v6_read_only_preview_framed_owner", corpus.text("schema"))
+        assertEquals("1", corpus.text("schema_version"))
+        val provenance = corpus.getValue("source_provenance").jsonObject
+        assertEquals("3794b9afdc166425c6406ae25a9d795103bfcbdc", provenance.text("actual_source_base"))
+        assertEquals("a8edcf5f1758975925a8a6090958c2463e3d8b9dfa90bc4f6bc4a4c3c7253994", provenance.text("owning_source_sha256"))
+        assertEquals("d11f2235ffb3cd34b65d171c10a0e34ae061c2f6", provenance.text("integrated_checkpoint"))
+        assertEquals("abd25778b2811ae370edf6935b724ef8685b6174e83fa11814f54a06e605e314", provenance.text("integration_receipt_sha256"))
+        assertEquals("ddb72da77ec28ffab239ef8bec860167624b24e77e9d86dc9751119b963cfbb9", provenance.text("independent_observation_sha256"))
+
+        val canonical = corpus.text("canonical_plan_oracle_utf8")
+        assertEquals(3141, canonical.encodeToByteArray().size)
+        assertEquals("abd4d9ffb1e598f992a49a57b7553bd106553efc8acd064bb88ad05b1cff4e4c", sha256(canonical.encodeToByteArray()))
+        val oracle = Json.parseToJsonElement(canonical).jsonObject
+        assertEquals("healthmd.migration_android_v6_wake_date_preview_json_oracle", oracle.text("schema"))
+        val expectedText = oracle.text("public_plan_utf8")
+        assertEquals(1551, expectedText.encodeToByteArray().size)
+        assertEquals(oracle.text("public_plan_sha256"), sha256(expectedText.encodeToByteArray()))
+        val expected = Json.parseToJsonElement(expectedText).jsonObject
+        val ids = DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
+        val profile = AndroidExportProfile.android_sleep_v6
+
+        // The retained store bytes authorize only the native pinned renderer. The client below has no pin input.
+        val pinText = corpus.text("retained_native_pin_utf8")
+        assertEquals(479, pinText.encodeToByteArray().size)
+        assertEquals("97865559f3db0314cc1e225194cf51699dc8a1533b6b31b056f803e7f20ab606", sha256(pinText.encodeToByteArray()))
+        val pin = checkNotNull(ExportEnginePinCodec.decodeOrNull(pinText.trim()))
+        assertEquals(pinText, ExportEnginePinCodec.encodeCanonical(pin) + "\n")
+        assertEquals(profile, pin.profile)
+        assertEquals(ExportEngineMode.rust, pin.engine)
+        val nativeContext = AndroidCaptureContext(ZoneId.of(pin.ianaTimeZone), SleepDayAttribution.MORNING_ENDS)
+        val data = Json.decodeFromString(HealthData.serializer(), corpus.text("post_capture_utf8"))
+        assertEquals(LocalDate.of(2026, 11, 1), data.date)
+        val settings = ExportSettings(
+            exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON), includeMetadata = false,
+            metricSelection = com.healthmd.domain.model.MetricSelectionState(enabledMetrics = setOf("sleep_total", "sleep_light", "steps")),
+            executionEnginePin = pin, executionEngineAuthorityIsFrozen = true,
+            executionSleepCaptureContext = nativeContext, executionSleepCaptureAuthorityIsFrozen = true,
+        )
+        val framesText = corpus.text("framed_accepted_utf8")
+        assertEquals("e028127695d84d13833a7c05ca41461f2919d61d2544d78a159251a3d286f2bb", sha256(framesText.encodeToByteArray()))
+        val frames = Json.parseToJsonElement(framesText).jsonArray.map { it.jsonObject }
+        assertEquals(2, frames.size)
+        val typed = oracle.getValue("typed_request").jsonObject.toString().encodeToByteArray()
+        assertEquals("""{"version":1,"op":"planWakeDateV6Preview"}""", frames.first().text("control_utf8"))
+        assertArrayEquals(typed, Base64.getDecoder().decode(frames.first().text("chunk_base64")))
+        assertEquals("""{"version":1,"op":"disposeSession"}""", frames.last().text("control_utf8"))
+        assertEquals("", frames.last().text("chunk_base64"))
+        assertEquals("""{"ok":true,"result":null}""", frames.last().text("response_utf8"))
+
+        fun assertWakeDatePlan(plan: ExportArtifactPlan) {
+            assertEquals(expected.text("schema"), plan.schema)
+            assertEquals(2u, plan.artifactPlanVersion)
+            assertEquals(profile.name, expected.text("profile"))
+            assertEquals(profile, plan.profile)
+            assertEquals(ids.requestId, plan.requestId)
+            assertEquals(ids.sessionId, plan.sessionId)
+            assertEquals(791uL, plan.totalByteCount)
+            assertEquals(expected.text("total_byte_count").toULong(), plan.totalByteCount)
+            assertArtifact(expected.getValue("items").jsonArray.single().jsonObject, plan.items.single())
+        }
+        val core = HealthMdCoreService()
+        assertTrue(ExportEnginePinValidator().validate(pin, core).isCompatible)
+        val rust = HealthMdRustDailyAggregatePlanner(coreService = core,
+            zoneIdProvider = { error("Frozen v6 planner must not consult the ambient clock") })
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        var candidates = 0
+        var registryReads = 0
+        var hosts = 0
+        var closes = 0
+        var cancels = 0
+        var exchanges = 0
+        var actualHost: TypeScriptDailyShadowHostClient? = null
+        val client = SyntheticV6PreviewClient(TypeScriptDailyShadowHostFactory {
+            hosts++
+            val host = factory.create().also { actualHost = it }
+            object : TypeScriptDailyShadowHostClient by host {
+                override fun execute(controlJSON: String, chunkBase64: String): String {
+                    val frame = frames[exchanges]
+                    assertEquals(frame.text("control_utf8"), controlJSON)
+                    assertEquals(frame.text("chunk_base64"), chunkBase64)
+                    val response = host.execute(controlJSON, chunkBase64)
+                    assertEquals(frame.text("response_utf8"), response)
+                    exchanges++
+                    return response
+                }
+                override fun cancel() {
+                    cancels++
+                    host.cancel()
+                }
+                override fun close() {
+                    closes++
+                    host.close()
+                }
+            }
+        })
+
+        suspend fun verifySelected(marked: Boolean) {
+            var request: FrozenDailyAggregateExportRequest? = null
+            var nativePlan: DailyAggregateRustPlan? = null
+            val planner = AndroidDailyAggregateExportPlanner(
+                nativePlanner = DailyAggregateNativePlanBuilder { error("Pinned v6 must not downgrade to historical Kotlin") },
+                policyResolver = LocalExportEnginePolicyResolver { error("Pinned v6 must not consult live policy") },
+                rustPlanner = DailyAggregateRustPlanner { selected ->
+                    request = selected
+                    rust.plan(selected).also { nativePlan = it }
+                },
+                idSource = DailyAggregateExportIdSource { ids },
+            )
+            val selected = planner.plan(data, settings)
+            check(selected is LocalDailyAggregatePlanningResult.Planned)
+            assertEquals(ExportEngineMode.rust, selected.mode)
+            assertEquals(listOf(ExportFormat.JSON), selected.formats)
+            assertEquals(pin, checkNotNull(nativePlan).pin)
+            assertSame(checkNotNull(nativePlan).plan, selected.plan)
+            assertWakeDatePlan(selected.plan)
+            val captured = checkNotNull(request)
+            assertEquals(profile, captured.profile)
+            assertEquals(nativeContext, captured.captureContext)
+            assertEquals(pin, captured.suppliedPin)
+
+            if (marked) {
+                candidates++
+                val readiness = core.checkReadiness()
+                registryReads++
+                val registry = core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+                val result = client.plan(captured.data, checkNotNull(captured.captureContext), captured.ids, readiness, registry) {
+                    assertEquals(0, hosts)
+                    assertArrayEquals(typed, it)
+                }
+                assertWakeDatePlan(result)
+                assertTrue(ExportArtifactPlanComparator().compare(selected.plan, result).matches)
+                assertSame(checkNotNull(nativePlan).plan, selected.plan)
+                assertWakeDatePlan(selected.plan)
+            }
+            assertEquals(pinText, ExportEnginePinCodec.encodeCanonical(pin) + "\n")
+        }
+
+        verifySelected(marked = false)
+        assertEquals(listOf(0, 0, 0, 0, 0, 0), listOf(candidates, registryReads, hosts, exchanges, closes, cancels))
+        assertNull(actualHost)
+        verifySelected(marked = true)
+        assertEquals(listOf(1, 1, 1, 2, 1, 0), listOf(candidates, registryReads, hosts, exchanges, closes, cancels))
+        try {
+            checkNotNull(actualHost).execute(frames.first().text("control_utf8"), frames.first().text("chunk_base64"))
+            fail("Closed v6 preview host accepted another operation")
+        } catch (error: HealthMdDailyShadowHost.HostException) {
+            assertEquals("host_disposed", error.code)
+        }
+    }
+
     private suspend fun verifyScheduledCapture(
         context: Context,
         captured: HealthData,
