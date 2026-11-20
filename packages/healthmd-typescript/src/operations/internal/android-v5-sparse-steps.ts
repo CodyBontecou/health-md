@@ -138,7 +138,8 @@ export function renderAndroidV5SparseStepsJson(request: SparseStepsRequest): Uin
 }
 
 export async function identifyAndroidV5SparseStepsArtifact<MediaType extends string>(
-  request: SparseStepsRequest, relativePath: string, mediaType: MediaType, artifactBytes: Uint8Array,
+  request: Pick<SparseStepsRequest, 'requestIdBytes' | 'sessionIdBytes'>,
+  relativePath: string, mediaType: MediaType, artifactBytes: Uint8Array,
   sha256Port: ShadowSha256Port,
 ): Promise<AndroidV5SparseStepsArtifact<MediaType>> {
   const sha256 = await hash(sha256Port, [new Uint8Array(artifactBytes)]);
