@@ -5,6 +5,8 @@ import { SemanticFailure } from '../domain/android-frozen-sdk.js';
 import { RenderFailure } from '../render/android-frozen-v4.js';
 import { prepareAndroidFrozenNightNotePatch, type AndroidFrozenNightNoteInput } from '../render/android-frozen-scoped-note.js';
 import { createAndroidFrozenDailyShadowSession, createAndroidFrozenApiShadowSession, createAndroidFrozenDailyAppendShadowSession, createAndroidFrozenDailyDirectUpdateShadowSession, createAndroidFrozenWeightEntryShadowSession, ShadowHostFailure } from './android-frozen-daily-shadow.js';
+import { AndroidV5SparseStepsJsonFailure, MAX_ANDROID_V5_SPARSE_STEPS_REQUEST_BYTES,
+  planAndroidV5SparseStepsJson } from './android-v5-sparse-steps-json-plan.js';
 import { DAILY_SHADOW_CHUNK_BYTES, DAILY_SHADOW_LIMITS, type AndroidDailyShadowPorts,
   type AndroidFrozenApiShadowSession, type AndroidFrozenAppendShadowSession, type AndroidFrozenDirectUpdateShadowSession,
   type ByteDescriptor, type Sha256Handle, type SpoolHandle } from './android-frozen-daily-shadow.types.js';
@@ -16,6 +18,7 @@ export interface DailyShadowControl {
 }
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 const maximumBase64 = 87_384;
+const maximumSparseV5Base64 = Math.ceil(MAX_ANDROID_V5_SPARSE_STEPS_REQUEST_BYTES / 3) * 4;
 class CallbackFailure extends Error {}
 function fail(code: ConstructorParameters<typeof ShadowHostFailure>[0]): never { throw new ShadowHostFailure(code); }
 function decimal(value: unknown, maximum = Number.MAX_SAFE_INTEGER): number {
@@ -54,6 +57,7 @@ export function decodeShadowChunk(value: string): Uint8Array {
   return result;
 }
 const keys: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  planSparseV5: [],
   open: ['operation'], beginInput: ['kind', 'ordinalDecimal', 'byteCountDecimal', 'sha256'],
   appendInput: ['upload', 'offsetDecimal'], commitInput: ['upload'], abortInput: ['upload'],
   semanticDescriptor: [], finishPlan: [], artifactDescriptor: ['index'],
@@ -201,7 +205,7 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
     const text = JSON.stringify({ ok: true, result });
     // A 4096-byte path consisting of quotes expands when framed as JSON. The private
     // descriptor cap allows that complete public path rather than narrowing its grammar.
-    const maximum = operation === 'artifactDescriptor' ? 9216 : operation === 'finishPlan' ? 2048 : 98304;
+    const maximum = operation === 'artifactDescriptor' ? 9216 : (operation === 'finishPlan' || operation === 'planSparseV5') ? 2048 : 98304;
     if (text.length > maximum || (exactScalars.encodeUtf8(text)?.length ?? maximum + 1) > maximum) {
       fail('host_output_invalid');
     }
@@ -225,12 +229,44 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
     if (kind === 'render_batch' && phase === 'render') return renderNext;
     fail('host_sequence_invalid');
   }
+  async function planSparseV5(chunkBase64: string) {
+    if (phase !== 'new') fail('host_sequence_invalid');
+    // This control opens no reusable session. A dispatched request consumes the instance.
+    phase = 'finished';
+    function requireActive() {
+      if (cancelled) fail('host_cancelled');
+    }
+    try {
+      requireActive();
+      if (chunkBase64.length > maximumSparseV5Base64) fail('host_limit_exceeded');
+      const { plan, artifactBytes } = await planAndroidV5SparseStepsJson(decodeShadowChunk(chunkBase64), {
+        async create() { requireActive(); return createHash(); },
+        async update(handle, bytes) {
+          requireActive();
+          await callback(() => ports.sha256.update(handle, bytes));
+        },
+        async finish(handle) { requireActive(); return finishHash(handle); },
+        async discard(handle) {
+          await callback(() => ports.sha256.discard(handle));
+          hashes.delete(handle);
+        },
+      });
+      return { plan, chunkBase64: encodeShadowChunk(artifactBytes) };
+    } catch (error) {
+      if (cancelled) { await cleanup(); fail('host_cancelled'); }
+      if (!(error instanceof AndroidV5SparseStepsJsonFailure)) throw error;
+      if (error.code === 'invalid_request') fail('host_sequence_invalid');
+      if (error.code === 'request_too_large') fail('host_limit_exceeded');
+      fail('host_unavailable');
+    }
+  }
   async function dispatch(control: Control, chunkBase64: string): Promise<unknown> {
     const op = control.op;
     if (op === 'disposeSession') {
       if (!await cleanup()) fail('host_unavailable'); return null;
     }
     if (disposed) fail('host_disposed');
+    if (op === 'planSparseV5') return planSparseV5(chunkBase64);
     if (op === 'open') {
       const create = control.operation === 'android_frozen_v4_daily_overwrite_shadow' ? createAndroidFrozenDailyShadowSession
         : control.operation === 'android_frozen_v4_daily_append_shadow' ? createAndroidFrozenDailyAppendShadowSession
@@ -328,10 +364,12 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
         const control = await parseControl(controlJSON);
         if (typeof chunkBase64 !== 'string') fail('host_sequence_invalid');
         if (chunkBase64.length > maximumBase64) fail('host_limit_exceeded');
-        if (control.op !== 'appendInput' && chunkBase64 !== '') fail('host_sequence_invalid');
+        if (control.op !== 'appendInput' && control.op !== 'planSparseV5' && chunkBase64 !== '') fail('host_sequence_invalid');
         if (busy) fail('host_busy');
         busy = true; acquired = true;
-        return success(await dispatch(control, chunkBase64), control.op!);
+        const result = await dispatch(control, chunkBase64);
+        if (control.op === 'planSparseV5' && cancelled) { await cleanup(); fail('host_cancelled'); }
+        return success(result, control.op!);
       } catch (error) {
         if (!(error instanceof SemanticFailure || error instanceof RenderFailure || error instanceof ShadowHostFailure) ||
             error instanceof ShadowHostFailure && ['host_unavailable', 'host_output_invalid'].includes(error.code)) {

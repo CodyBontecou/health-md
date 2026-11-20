@@ -1,0 +1,9 @@
+{
+  "schema": "healthmd.migration_android_v5_sparse_steps_json_plan",
+  "schema_version": 1,
+  "native_receipt_sha256": "25e63efacff50fbdbf1addf582db0d6fe40c2cd93bec15af9345ef1bb3d05d0c",
+  "native_source_commit": "1488496ad8ca598aa40d2f4456139254967b5987",
+  "typed_request_utf8": "{\"schema\":\"healthmd.android_v5_sparse_steps_json_shadow\",\"request_id\":\"synthetic-fresh-v5-imperial-steps\",\"session_id\":\"synthetic-fresh-v5-imperial-steps-session\",\"profile\":\"android_analytical_v5\",\"owner_date\":\"2026-03-15\",\"calendar_timezone\":\"UTC\",\"sleep_attribution\":\"NIGHT_BEGINS\",\"display_units\":\"imperial\",\"steps_decimal\":\"1234\",\"interface_version\":1,\"registry_version\":1,\"registry_sha256\":\"56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99\",\"profile_revision\":1,\"render_profile_revision\":2}",
+  "expected_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"synthetic-fresh-v5-imperial-steps\",\"session_id\":\"synthetic-fresh-v5-imperial-steps-session\",\"profile\":\"android_analytical_v5\",\"items\":[{\"artifact_id\":\"077c14bcaeca6b0933caa6cff4f0adf7641bb7184d95768a4c3659fbbf2b6bb3\",\"relative_path\":\"health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICAgImRhdGUiOiAiMjAyNi0wMy0xNSIsCiAgICAidHlwZSI6ICJoZWFsdGgtZGF0YSIsCiAgICAidW5pdHMiOiAiaW1wZXJpYWwiLAogICAgInNjaGVtYVByb2ZpbGUiOiAiYW5kcm9pZC1hbmFseXRpY2FsLXY1IiwKICAgICJzY2hlbWFWZXJzaW9uIjogNSwKICAgICJhY3Rpdml0eSI6IHsKICAgICAgICAic3RlcHMiOiAxMjM0CiAgICB9Cn0=\",\"byte_count\":197,\"sha256\":\"b897a7c5da257a84d0baecaa338e3cda19bf31e501437983f8b2c5ec85a53615\"}],\"total_byte_count\":197}",
+  "expected_plan_sha256": "68502ed15aed6fe94e8f99eaf66033765eff63310d893f44b829e8b46314b840"
+}
