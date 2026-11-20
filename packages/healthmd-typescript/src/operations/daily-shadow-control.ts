@@ -7,9 +7,10 @@ import { prepareAndroidFrozenNightNotePatch, type AndroidFrozenNightNoteInput } 
 import { createAndroidFrozenDailyShadowSession, createAndroidFrozenApiShadowSession, createAndroidFrozenDailyAppendShadowSession, createAndroidFrozenDailyDirectUpdateShadowSession, createAndroidFrozenWeightEntryShadowSession, ShadowHostFailure } from './android-frozen-daily-shadow.js';
 import { AndroidV5SparseStepsJsonFailure, MAX_ANDROID_V5_SPARSE_STEPS_REQUEST_BYTES,
   planAndroidV5SparseStepsJson } from './android-v5-sparse-steps-json-plan.js';
+import { planAndroidV5SparseStepsJsonCsv } from './android-v5-sparse-steps-json-csv-plan.js';
 import { DAILY_SHADOW_CHUNK_BYTES, DAILY_SHADOW_LIMITS, type AndroidDailyShadowPorts,
   type AndroidFrozenApiShadowSession, type AndroidFrozenAppendShadowSession, type AndroidFrozenDirectUpdateShadowSession,
-  type ByteDescriptor, type Sha256Handle, type SpoolHandle } from './android-frozen-daily-shadow.types.js';
+  type ByteDescriptor, type Sha256Handle, type ShadowSha256Port, type SpoolHandle } from './android-frozen-daily-shadow.types.js';
 
 export interface DailyShadowControl {
   execute(controlJSON: string, chunkBase64: string): Promise<string>;
@@ -57,7 +58,7 @@ export function decodeShadowChunk(value: string): Uint8Array {
   return result;
 }
 const keys: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  planSparseV5: [],
+  planSparseV5: [], planSparseV5JsonCsv: [],
   open: ['operation'], beginInput: ['kind', 'ordinalDecimal', 'byteCountDecimal', 'sha256'],
   appendInput: ['upload', 'offsetDecimal'], commitInput: ['upload'], abortInput: ['upload'],
   semanticDescriptor: [], finishPlan: [], artifactDescriptor: ['index'],
@@ -66,6 +67,9 @@ const keys: Readonly<Record<string, readonly string[]>> = Object.freeze({
   cancelSession: [], disposeSession: [],
 });
 type Control = Readonly<Record<string, string | number>>;
+function isSparseV5Plan(operation: unknown): operation is 'planSparseV5' | 'planSparseV5JsonCsv' {
+  return operation === 'planSparseV5' || operation === 'planSparseV5JsonCsv';
+}
 async function parseControl(text: string): Promise<Control> {
   if (typeof text !== 'string') fail('host_sequence_invalid');
   if (text.length > 1024) fail('host_limit_exceeded');
@@ -205,7 +209,7 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
     const text = JSON.stringify({ ok: true, result });
     // A 4096-byte path consisting of quotes expands when framed as JSON. The private
     // descriptor cap allows that complete public path rather than narrowing its grammar.
-    const maximum = operation === 'artifactDescriptor' ? 9216 : (operation === 'finishPlan' || operation === 'planSparseV5') ? 2048 : 98304;
+    const maximum = operation === 'artifactDescriptor' ? 9216 : (operation === 'finishPlan' || isSparseV5Plan(operation)) ? 2048 : 98304;
     if (text.length > maximum || (exactScalars.encodeUtf8(text)?.length ?? maximum + 1) > maximum) {
       fail('host_output_invalid');
     }
@@ -229,7 +233,7 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
     if (kind === 'render_batch' && phase === 'render') return renderNext;
     fail('host_sequence_invalid');
   }
-  async function planSparseV5(chunkBase64: string) {
+  async function planSparseV5(chunkBase64: string, includeCsv: boolean) {
     if (phase !== 'new') fail('host_sequence_invalid');
     // This control opens no reusable session. A dispatched request consumes the instance.
     phase = 'finished';
@@ -239,7 +243,8 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
     try {
       requireActive();
       if (chunkBase64.length > maximumSparseV5Base64) fail('host_limit_exceeded');
-      const { plan, artifactBytes } = await planAndroidV5SparseStepsJson(decodeShadowChunk(chunkBase64), {
+      const request = decodeShadowChunk(chunkBase64);
+      const sha256: ShadowSha256Port = {
         async create() { requireActive(); return createHash(); },
         async update(handle, bytes) {
           requireActive();
@@ -250,7 +255,12 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
           await callback(() => ports.sha256.discard(handle));
           hashes.delete(handle);
         },
-      });
+      };
+      if (includeCsv) {
+        const { plan, artifactBytes: [json, csv] } = await planAndroidV5SparseStepsJsonCsv(request, sha256);
+        return { plan, chunksBase64: [encodeShadowChunk(json), encodeShadowChunk(csv)] };
+      }
+      const { plan, artifactBytes } = await planAndroidV5SparseStepsJson(request, sha256);
       return { plan, chunkBase64: encodeShadowChunk(artifactBytes) };
     } catch (error) {
       if (cancelled) { await cleanup(); fail('host_cancelled'); }
@@ -266,7 +276,7 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
       if (!await cleanup()) fail('host_unavailable'); return null;
     }
     if (disposed) fail('host_disposed');
-    if (op === 'planSparseV5') return planSparseV5(chunkBase64);
+    if (isSparseV5Plan(op)) return planSparseV5(chunkBase64, op === 'planSparseV5JsonCsv');
     if (op === 'open') {
       const create = control.operation === 'android_frozen_v4_daily_overwrite_shadow' ? createAndroidFrozenDailyShadowSession
         : control.operation === 'android_frozen_v4_daily_append_shadow' ? createAndroidFrozenDailyAppendShadowSession
@@ -364,11 +374,11 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
         const control = await parseControl(controlJSON);
         if (typeof chunkBase64 !== 'string') fail('host_sequence_invalid');
         if (chunkBase64.length > maximumBase64) fail('host_limit_exceeded');
-        if (control.op !== 'appendInput' && control.op !== 'planSparseV5' && chunkBase64 !== '') fail('host_sequence_invalid');
+        if (control.op !== 'appendInput' && !isSparseV5Plan(control.op) && chunkBase64 !== '') fail('host_sequence_invalid');
         if (busy) fail('host_busy');
         busy = true; acquired = true;
         const result = await dispatch(control, chunkBase64);
-        if (control.op === 'planSparseV5' && cancelled) { await cleanup(); fail('host_cancelled'); }
+        if (isSparseV5Plan(control.op) && cancelled) { await cleanup(); fail('host_cancelled'); }
         return success(result, control.op!);
       } catch (error) {
         if (!(error instanceof SemanticFailure || error instanceof RenderFailure || error instanceof ShadowHostFailure) ||
