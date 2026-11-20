@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Maintenance only: derive the two checked-in texts from actual source-matched Rust captures.
+// Maintenance only: derive the checked-in texts from actual source-matched Rust captures.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const fixtureUrl = new URL('../tests/fixtures/desktop-help-rust-v1.json', import.meta.url);
+const schemaFixtureUrl = new URL('../tests/fixtures/desktop-schema-help-rust-v1.json', import.meta.url);
 const outputUrl = new URL('../src/generated/cli-help.ts', import.meta.url);
 const mode = process.argv.slice(2);
 assert.equal(mode.length, 1, 'Specify --check or --write');
@@ -42,6 +43,24 @@ for (const [entry, name] of [[fixture.cases[0], 'rootHelpText'], [fixture.cases[
   output += '// UTF8 ' + entry.stdout_bytes + ' bytes; SHA256 ' + entry.stdout_sha256 + '\n';
   output += 'export const ' + name + ' = ' + JSON.stringify(entry.stdout_utf8) + ';\n';
 }
+const schemaRaw = readFileSync(schemaFixtureUrl);
+const schema = JSON.parse(schemaRaw);
+assert.equal(schema.schema, 'healthmd.native_clap_schema_help_rust/v1');
+assert.match(schema.source_binary_sha256, /^[0-9a-f]{64}$/u);
+assert.match(schema.actual_receipt_sha256, /^[0-9a-f]{64}$/u);
+assert.equal(schema.cases.length, 13);
+assert.deepEqual(schema.cases[0].argv, ['mcp', 'schema', '--help']);
+assert.equal(schema.cases[0].exit, 0);
+assert.ok(schema.stdout_utf8.endsWith('\n') && !schema.stdout_utf8.includes('\x1b'));
+const schemaHelp = schema.cases.filter(entry => entry.exit === 0);
+assert.equal(schemaHelp.length, 9);
+for (const entry of schemaHelp) {
+  assert.equal(entry.stdout_bytes, Buffer.byteLength(schema.stdout_utf8));
+  assert.equal(entry.stdout_sha256, sha(schema.stdout_utf8));
+  assert.equal(entry.stderr_bytes, 0);
+}
+output += '// Native schema help corpus SHA256: ' + sha(schemaRaw) + '\n';
+output += 'export const schemaHelpText = ' + JSON.stringify(schema.stdout_utf8) + ';\n';
 if (mode[0] === '--check') {
   assert.equal(readFileSync(outputUrl, 'utf8'), output, 'Native help asset drift; review native source/corpus before regenerating');
 } else {

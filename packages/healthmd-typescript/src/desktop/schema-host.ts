@@ -2,6 +2,7 @@ import { writeDesktopJson, type DesktopOutput } from "./json.js";
 import { renderSchemaPresentation } from "./schema-presentation.js";
 import { directCatalog } from "../generated/direct-catalog.js";
 import { dataCatalog } from "../generated/data-catalog.js";
+import { schemaHelpText } from "../generated/cli-help.js";
 import { SchemaLookupError, toolCatalog } from "../operations/schema.js";
 
 export type DesktopSchemaOutput = DesktopOutput;
@@ -32,8 +33,11 @@ function parseSchemaArguments(arguments_: readonly string[]) {
       if (argument !== option) failure = "too_many_values";
       else if (seen.has(option)) failure = "argument_conflict";
       else seen.add(option);
-    } else if (!toolOnly && ["--help", "-h", "--transport", "--device", "--port"].includes(option)) {
-      // Qualify help and value-taking global options separately.
+    } else if (!toolOnly && (option === "--help" || argument.startsWith("-h"))) {
+      if (option === "--help" && argument !== option) failure = "too_many_values";
+      else return { help: true } as const;
+    } else if (!toolOnly && ["--transport", "--device", "--port"].includes(option)) {
+      // Qualify value-taking global options separately.
       return;
     } else if ((!toolOnly && argument.startsWith("-") && argument !== "-") || tool !== undefined) {
       failure = "unknown_argument";
@@ -53,6 +57,10 @@ export function runOfflineSchemaCli(arguments_: readonly string[], output: Deskt
   if (parsed === undefined) {
     output.stderr.write("Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n");
     return 2;
+  }
+  if ("help" in parsed) {
+    output.stdout.write(schemaHelpText);
+    return 0;
   }
 
   const command = "healthmd mcp schema";

@@ -74,7 +74,7 @@ test("installed desktop preview matches incumbent offline schema stdout, stderr 
     for (const arguments_ of [["--json", "mcp", "serve"], ["--json", "direct", "devices"],
       ["--json", "mcp", "serve-data"], ["--json", "data", "ingest"],
       ["--json", "mcp", "schema", "--port", "17647"],
-      ["--json", "mcp", "schema", "--help"]]) {
+      ["--json", "mcp", "schema", "--transport", "manual-ip"]]) {
       const unsupported = run(executable, arguments_, temporary, env);
       assert.equal(unsupported.status, 2);
       assert.equal(unsupported.stdout.length, 0);

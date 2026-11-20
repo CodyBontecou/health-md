@@ -14,11 +14,12 @@ assert.equal(createHash('sha256').update(raw).digest('hex'),
 const fixture = JSON.parse(raw);
 assert.equal(fixture.cases.length, 4);
 const usage = 'Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n';
-async function run(argv, capabilities = {}, isTTY = false) {
+async function run(argv, capabilities = {}, isTTY = false, presentation) {
   let stdout = '', stderr = '';
   const exit = await runDesktopCli(argv, {
     stdout: { isTTY, write(part) { stdout += part; } },
     stderr: { write(part) { stderr += part; } },
+    presentation,
   }, capabilities);
   return { stdout, stderr, exit };
 }
@@ -42,6 +43,30 @@ test('four qualified native piped help forms remain literal text before native a
   assert.equal(reads, 0);
   for (const entry of fixture.cases) {
     assert.deepEqual(await run(entry.argv, {}, true), { stdout: '', stderr: usage, exit: 2 });
+  }
+});
+
+test('offline MCP schema help and its parser precedence match native pipes and terminals', async () => {
+  const schemaRaw = readFileSync(new URL('./fixtures/desktop-schema-help-rust-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(schemaRaw).digest('hex'),
+    '721435c2c4b9a44c12ea5c4e9f6846133019a192ae026cd2cb53f866faaa7887');
+  const schema = JSON.parse(schemaRaw);
+  const capabilities = {};
+  for (const key of ['pairedSources', 'unorderedPairedSources', 'periodComparison', 'sleepSessions', 'workouts']) {
+    Object.defineProperty(capabilities, key, { get() { throw Error('Offline schema must not access native authority'); } });
+  }
+  assert.equal(schema.cases.length, 13);
+  for (const entry of schema.cases) {
+    const label = JSON.stringify(entry.argv);
+    const { stdout, stderr, exit } = await run(entry.argv, capabilities, entry.terminal, {
+      columns: entry.environment.COLUMNS,
+      color: entry.terminal && entry.environment.NO_COLOR === undefined,
+    });
+    assert.equal(exit, entry.exit, label);
+    assert.equal(Buffer.byteLength(stdout), entry.stdout_bytes, label);
+    assert.equal(createHash('sha256').update(stdout).digest('hex'), entry.stdout_sha256, label);
+    assert.equal(stderr, '', label);
+    if (exit === 0) assert.equal(stdout, schema.stdout_utf8, label);
   }
 });
 

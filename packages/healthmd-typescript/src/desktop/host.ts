@@ -152,9 +152,9 @@ export async function runDesktopCli(
       }, "healthmd: private native workout query unavailable\n");
     if (code !== undefined) return code;
   }
-  if ((capabilities.pairedSources === undefined && capabilities.unorderedPairedSources === undefined)
-      || positional[0] !== "direct" || positional[1] !== "devices"
-      || arguments_.filter(argument => argument === "--json").length !== 1) {
+  if (positional[0] !== "direct" || positional[1] !== "devices"
+      || arguments_.filter(argument => argument === "--json").length !== 1
+      || (capabilities.pairedSources === undefined && capabilities.unorderedPairedSources === undefined)) {
     return runOfflineSchemaCli(arguments_, output);
   }
   if (positional.length !== 2) {
