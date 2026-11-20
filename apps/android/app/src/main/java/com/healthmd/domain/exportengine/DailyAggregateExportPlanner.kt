@@ -84,6 +84,8 @@ class FrozenDailyAggregateExportRequest private constructor(
     internal val usesVerifiedJournalFilename: Boolean = false,
     /** Native proof of the saved flat defaults and both persisted format selectors. */
     internal val usesDefaultFlatStepFormats: Boolean = false,
+    /** Separate saved-settings proof for the matched rich summary; not a step-format allowance. */
+    internal val usesDefaultFlatRichSummaryWithoutMetadata: Boolean = false,
     /** Exact saved Markdown/JSON journal pair settings proof, independent of resolved filename. */
     internal val usesVerifiedJournalPair: Boolean = false,
 ) {
@@ -135,6 +137,7 @@ class FrozenDailyAggregateExportRequest private constructor(
             usesCanonicalIsoWeekFolder = usesCanonicalIsoWeekFolder,
             usesVerifiedJournalFilename = usesVerifiedJournalFilename,
             usesDefaultFlatStepFormats = usesDefaultFlatStepFormats,
+            usesDefaultFlatRichSummaryWithoutMetadata = usesDefaultFlatRichSummaryWithoutMetadata,
             usesVerifiedJournalPair = usesVerifiedJournalPair,
         )
 
@@ -198,6 +201,8 @@ class FrozenDailyAggregateExportRequest private constructor(
                 usesVerifiedJournalFilename = QualifiedForegroundTypeScriptShadow.usesVerifiedJournalFilename(settings),
                 usesDefaultFlatStepFormats = qualifiedForeground &&
                     QualifiedForegroundTypeScriptShadow.usesDefaultFlatStepFormats(settings),
+                usesDefaultFlatRichSummaryWithoutMetadata = qualifiedForeground &&
+                    QualifiedForegroundTypeScriptShadow.usesDefaultFlatRichSummaryWithoutMetadata(settings),
                 usesVerifiedJournalPair = qualifiedForeground &&
                     QualifiedForegroundTypeScriptShadow.usesVerifiedJournalPair(settings),
             )

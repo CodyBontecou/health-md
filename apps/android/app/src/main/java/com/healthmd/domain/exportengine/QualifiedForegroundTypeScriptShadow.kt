@@ -126,12 +126,20 @@ internal object QualifiedForegroundTypeScriptShadow {
             AndroidDailyAggregateExportPlanner.supportsNonLegacy(settings)
 
     internal fun usesDefaultFlatStepFormats(settings: ExportSettings): Boolean {
-        val capture = settings.executionSleepCaptureContext ?: return false
-        if (!settings.executionSleepCaptureAuthorityIsFrozen || capture.zoneId.id != "UTC" ||
-            capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || capture.exportProfileID != null) return false
         val formats = settings.selectedExportFormats.toList()
         if (formats.isEmpty() || formats != fourFormats.filter(formats::contains)) return false
         if (!settings.includeMetadata && formats != markdownAndJson) return false
+        return matchesDefaultFlatSettings(settings, formats)
+    }
+
+    internal fun usesDefaultFlatRichSummaryWithoutMetadata(settings: ExportSettings): Boolean =
+        !settings.includeMetadata && settings.selectedExportFormats.toList() == fourFormats &&
+            matchesDefaultFlatSettings(settings, fourFormats)
+
+    private fun matchesDefaultFlatSettings(settings: ExportSettings, formats: List<ExportFormat>): Boolean {
+        val capture = settings.executionSleepCaptureContext ?: return false
+        if (!settings.executionSleepCaptureAuthorityIsFrozen || capture.zoneId.id != "UTC" ||
+            capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || capture.exportProfileID != null) return false
         val defaults = ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet(),
             includeMetadata = settings.includeMetadata)
         return settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false) ==
@@ -425,10 +433,12 @@ internal object QualifiedForegroundTypeScriptShadow {
     /** Called by the planner's matched-incumbents slot only. The writer keeps its native plan. */
     private fun admitsRichSummary(request: FrozenDailyAggregateExportRequest, incumbent: ExportArtifactPlan): Boolean {
         val capture = request.captureContext ?: return false
+        val usesDefaultSettings = if (request.includeMetadata) request.usesDefaultFlatStepFormats
+            else request.usesDefaultFlatRichSummaryWithoutMetadata
         if (request.profile != AndroidExportProfile.android_frozen_v4 || request.mode != ExportEngineMode.shadow ||
             request.suppliedPin != null || capture.zoneId.id != "UTC" || capture.exportProfileID != null ||
             capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
-            !request.usesDefaultFlatStepFormats || !request.includeMetadata || !request.groupByCategory ||
+            !usesDefaultSettings || !request.groupByCategory ||
             request.customization != FormatCustomization() || request.metricSelection != MetricSelectionState() ||
             request.includeGranularData || request.detail != ExportDetailSelection() ||
             request.formats != fourFormats || !matchesFlatFormats(request, incumbent) ||
