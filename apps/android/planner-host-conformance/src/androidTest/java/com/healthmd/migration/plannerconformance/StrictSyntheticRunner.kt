@@ -30,7 +30,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             SCHEDULED_SINGLETON_FAMILY_SELECTOR,
             SCHEDULED_TWO_DAY_RANGE_SELECTOR, TODAY_REFRESH_SLOTS_SELECTOR, SCHEDULED_DRIVE_RENDERER_SELECTOR,
             FOREGROUND_GATEWAY_RENDERER_SELECTOR, FOREGROUND_RICH_SUMMARY_SELECTOR, FOREGROUND_RICH_METADATA_OFF_SELECTOR,
-            GROUPED_DETAIL_OWNER_SELECTOR, RICH_ALIASES_OWNER_SELECTOR,
+            GROUPED_DETAIL_OWNER_SELECTOR, FOREGROUND_BOUNDED_GROUPED_GRANULAR_SELECTOR, RICH_ALIASES_OWNER_SELECTOR,
             FORMAT_SUBSETS_OWNER_SELECTOR, FOREGROUND_APPEND_OWNER_SELECTOR, STEP_FORMAT_FAMILY_OWNER_SELECTOR,
             METADATA_PAIR_OWNER_SELECTOR, JOURNAL_PAIR_OWNER_SELECTOR, UPDATE_PAYLOAD_OWNER_SELECTOR,
             QUALIFIED_API_SELECTOR, QUALIFIED_MIXED_API_SELECTOR,
@@ -78,6 +78,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val FOREGROUND_RICH_METADATA_OFF_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshRichSummaryWithoutMetadataMatchesThroughPackagedHermes"
         const val JOURNAL_FILENAME_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesSavedJournalFilenameThroughPackagedHermes"
         const val GROUPED_DETAIL_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshGroupedDetailThroughPackagedHermes"
+        const val FOREGROUND_BOUNDED_GROUPED_GRANULAR_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshGroupedGranularVariantsMatchThroughPackagedHermes"
         const val RICH_ALIASES_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshRichAliasesThroughPackagedHermes"
         const val FOREGROUND_APPEND_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshForegroundAppendOwnerComparesOnlyPayloadThroughPackagedHermes"
         const val FORMAT_SUBSETS_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesAllForegroundFormatSubsetsThroughPackagedHermes"
