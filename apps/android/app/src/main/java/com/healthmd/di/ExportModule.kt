@@ -149,5 +149,7 @@ object ExportModule {
         legacyForegroundAppendShadowObserver = QualifiedForegroundTypeScriptShadow.productionAppendObserver(context),
         legacyForegroundUpdatePayloadShadowObserver = QualifiedForegroundTypeScriptShadow.productionUpdatePayloadObserver(context),
         scheduledFolderTypeScriptShadowObserver = QualifiedScheduledFolderTypeScriptShadow.productionObserver(context),
+        foregroundRichSummaryTypeScriptShadowObserver =
+            QualifiedForegroundTypeScriptShadow.productionRichSummaryObserver(context),
     )
 }

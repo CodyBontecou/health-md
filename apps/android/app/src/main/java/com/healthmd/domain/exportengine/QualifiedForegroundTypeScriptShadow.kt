@@ -36,6 +36,7 @@ import java.time.ZoneOffset
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.currentCoroutineContext
@@ -286,7 +287,18 @@ internal object QualifiedForegroundTypeScriptShadow {
     fun productionObserver(
         context: Context,
         evidence: TypeScriptDailyShadowEvidenceSink = TypeScriptDailyShadowEvidenceSink { },
-    ): DailyAggregateTypeScriptShadowObserver? = observer(
+    ): DailyAggregateTypeScriptShadowObserver? = productionObserver(context, evidence, richSummaryOnly = false)
+
+    fun productionRichSummaryObserver(
+        context: Context,
+        evidence: TypeScriptDailyShadowEvidenceSink = TypeScriptDailyShadowEvidenceSink { },
+    ): DailyAggregateTypeScriptShadowObserver? = productionObserver(context, evidence, richSummaryOnly = true)
+
+    private fun productionObserver(
+        context: Context,
+        evidence: TypeScriptDailyShadowEvidenceSink,
+        richSummaryOnly: Boolean,
+    ): DailyAggregateTypeScriptShadowObserver? = qualifiedObserver(
         enabled = isQualifiedBuild(),
         candidate = {
             val core = HealthMdCoreService()
@@ -298,12 +310,26 @@ internal object QualifiedForegroundTypeScriptShadow {
             )
         },
         evidence = evidence,
+        richSummaryOnly = richSummaryOnly,
     )
 
     fun observer(
         enabled: Boolean,
         candidate: () -> DailyAggregateTypeScriptCandidatePlanner,
         evidence: TypeScriptDailyShadowEvidenceSink = TypeScriptDailyShadowEvidenceSink { },
+    ): DailyAggregateTypeScriptShadowObserver? = qualifiedObserver(enabled, candidate, evidence, richSummaryOnly = false)
+
+    internal fun richSummaryObserver(
+        enabled: Boolean,
+        candidate: () -> DailyAggregateTypeScriptCandidatePlanner,
+        evidence: TypeScriptDailyShadowEvidenceSink = TypeScriptDailyShadowEvidenceSink { },
+    ): DailyAggregateTypeScriptShadowObserver? = qualifiedObserver(enabled, candidate, evidence, richSummaryOnly = true)
+
+    private fun qualifiedObserver(
+        enabled: Boolean,
+        candidate: () -> DailyAggregateTypeScriptCandidatePlanner,
+        evidence: TypeScriptDailyShadowEvidenceSink,
+        richSummaryOnly: Boolean,
     ): DailyAggregateTypeScriptShadowObserver? {
         if (!enabled) return null
         val comparing = ComparingTypeScriptDailyShadowObserver(
@@ -312,8 +338,10 @@ internal object QualifiedForegroundTypeScriptShadow {
         )
         return DailyAggregateTypeScriptShadowObserver { request, incumbent ->
             val owner = currentCoroutineContext()[ForegroundOwnerDay]
-            if (owner != null && owner.date == request.data.date && admits(request, incumbent, owner.freshSingleDay)) {
-                comparing.observe(request.forFreshForegroundShadow(), incumbent)
+            if (owner != null && owner.date == request.data.date) {
+                val admitted = if (richSummaryOnly) owner.freshSingleDay && admitsRichSummary(request, incumbent)
+                    else admits(request, incumbent, owner.freshSingleDay)
+                if (admitted) comparing.observe(request.forFreshForegroundShadow(), incumbent)
             }
         }
     }
@@ -385,7 +413,98 @@ internal object QualifiedForegroundTypeScriptShadow {
                 calories = workout.calories, distance = workout.distance)) return false
         // Construct only the bounded typed shape. All other arrays, source IDs, maps and strings
         // must be default before serializing; the digest below then fixes the exact donor values.
-        val bounded = HealthData(data.date,
+        if (legacyGroupedProjection(data) != data) return false
+        return try {
+            sha256Hex(Json.encodeToString(HealthData.serializer(), data).encodeToByteArray()) ==
+                "758afa588a91266c4f1730c07126483c5aef99aba16ae408c8ce436ee4e63684"
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    }
+
+    /** Called by the planner's matched-incumbents slot only. The writer keeps its native plan. */
+    private fun admitsRichSummary(request: FrozenDailyAggregateExportRequest, incumbent: ExportArtifactPlan): Boolean {
+        val capture = request.captureContext ?: return false
+        if (request.profile != AndroidExportProfile.android_frozen_v4 || request.mode != ExportEngineMode.shadow ||
+            request.suppliedPin != null || capture.zoneId.id != "UTC" || capture.exportProfileID != null ||
+            capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
+            !request.usesDefaultFlatStepFormats || !request.includeMetadata || !request.groupByCategory ||
+            request.customization != FormatCustomization() || request.metricSelection != MetricSelectionState() ||
+            request.includeGranularData || request.detail != ExportDetailSelection() ||
+            request.formats != fourFormats || !matchesFlatFormats(request, incumbent) ||
+            incumbent.totalByteCount > 131_072uL || incumbent.items.any { it.byteCount > 65_536uL }) return false
+        return admitsRichSummaryData(request.data)
+    }
+
+    private fun admitsRichSummaryData(data: HealthData): Boolean {
+        val day = data.date
+        if (day.year !in 2..9999 || (data.heart.averageHeartRate ?: 0.0) <= 0.0 ||
+            (data.vitals.bloodOxygenAvg ?: 0.0) <= 0.0 || !data.nutrition.hasData) return false
+
+        val sleep = data.sleep
+        val previousDay = day.minusDays(1)
+        val bed = sleep.sessionStart
+        val wake = sleep.sessionEnd
+        if ((bed == null) != (wake == null) || (bed != null && wake != null &&
+                (bed.toLocalDate() !in previousDay..day || wake.toLocalDate() !in previousDay..day ||
+                    bed >= wake || bed.nano != 0 || wake.nano != 0))) return false
+        if (sleep.stages.size > 4 || sleep.stages.any { stage ->
+                stage.stage !in legacySleepStageNames || bed == null || wake == null ||
+                    stage.startTime < bed || stage.endTime > wake || stage.startTime >= stage.endTime ||
+                    stage.startTime.nano != 0 || stage.endTime.nano != 0 ||
+                    stage != SleepStageEntry(stage.startTime, stage.endTime, stage.stage)
+            } || sleep.stages.zipWithNext().any { (left, right) -> left.endTime > right.startTime }) return false
+        if (listOf(sleep.totalDuration, sleep.deepSleep, sleep.remSleep, sleep.lightSleep, sleep.awakeTime, sleep.inBedTime)
+                .any { it < Duration.ZERO || it > 48.hours }) return false
+
+        val heart = data.heart
+        val vitals = data.vitals
+        if (!admitsBareSamples(heart.samples, 5, day) || !admitsBareSamples(heart.hrvSamples, 2, day) ||
+            !admitsBareSamples(vitals.bloodOxygenSamples, 3, day, maximum = 1.0) ||
+            !admitsBareSamples(vitals.bloodGlucoseSamples, 2, day) ||
+            !admitsBareSamples(vitals.respiratoryRateSamples, 2, day)) return false
+
+        if (data.workouts.size > 1) return false
+        val workout = data.workouts.firstOrNull()
+        if (workout != null && (workout.workoutType != WorkoutType.RUNNING || workout.startTime.toLocalDate() != day ||
+                workout.startTime.nano != 0 || workout.duration <= Duration.ZERO || workout.duration > 24.hours ||
+                workout != WorkoutData(workout.workoutType, workout.startTime, duration = workout.duration,
+                    calories = workout.calories, distance = workout.distance))) return false
+
+        val activity = data.activity
+        val body = data.body
+        val nutrition = data.nutrition
+        if (listOf(activity.steps, activity.flightsClimbed, data.mindfulness.mindfulSessions).any { it != null && it < 0 } ||
+            !listOf(vitals.bloodOxygenAvg, vitals.bloodOxygenMin, vitals.bloodOxygenMax, body.bodyFatPercentage)
+                .all { validRichSummaryAmount(it, 1.0) }) return false
+        return legacyGroupedProjection(data) == data &&
+            listOf(activity.activeCalories, activity.exerciseMinutes, activity.walkingRunningDistance,
+                activity.basalEnergyBurned, activity.cyclingDistance, heart.restingHeartRate, heart.averageHeartRate,
+                heart.hrv, heart.heartRateMin, heart.heartRateMax, vitals.respiratoryRateAvg, vitals.respiratoryRateMin,
+                vitals.respiratoryRateMax, body.weight, body.height, body.bmi, nutrition.dietaryEnergy,
+                nutrition.protein, nutrition.carbohydrates, nutrition.fat, nutrition.fiber, nutrition.sugar,
+                nutrition.water, nutrition.caffeine, data.mobility.walkingSpeed, data.mobility.vo2Max,
+                data.mindfulness.mindfulnessMinutes, workout?.calories, workout?.distance)
+                .all { validRichSummaryAmount(it) }
+    }
+
+    private val legacySleepStageNames = setOf("deep", "rem", "light", "awake")
+
+    private fun validRichSummaryAmount(value: Double?, maximum: Double = 1_000_000.0): Boolean =
+        value == null || (value in 0.0..maximum && value.toRawBits() != Long.MIN_VALUE)
+
+    private fun admitsBareSamples(
+        samples: List<TimestampedSample>,
+        maximumCount: Int,
+        day: LocalDate,
+        maximum: Double = 1_000_000.0,
+    ): Boolean = samples.size <= maximumCount && samples.all { sample ->
+        sample.time.toLocalDate() == day && sample.time.nano == 0 && validRichSummaryAmount(sample.value, maximum) &&
+            sample == TimestampedSample(sample.time, sample.value)
+    }
+
+    private fun legacyGroupedProjection(data: HealthData): HealthData =
+        HealthData(data.date,
             sleep = SleepData(data.sleep.totalDuration, data.sleep.deepSleep, data.sleep.remSleep,
                 data.sleep.lightSleep, data.sleep.awakeTime, data.sleep.inBedTime, data.sleep.stages,
                 sessionStart = data.sleep.sessionStart, sessionEnd = data.sleep.sessionEnd),
@@ -411,14 +530,6 @@ internal object QualifiedForegroundTypeScriptShadow {
             mobility = MobilityData(walkingSpeed = data.mobility.walkingSpeed, vo2Max = data.mobility.vo2Max),
             mindfulness = MindfulnessData(data.mindfulness.mindfulnessMinutes, data.mindfulness.mindfulSessions),
             workouts = data.workouts)
-        if (bounded != data) return false
-        return try {
-            sha256Hex(Json.encodeToString(HealthData.serializer(), data).encodeToByteArray()) ==
-                "758afa588a91266c4f1730c07126483c5aef99aba16ae408c8ce436ee4e63684"
-        } catch (_: IllegalArgumentException) {
-            false
-        }
-    }
 
     private fun admitsVerifiedRichFidelity(
         request: FrozenDailyAggregateExportRequest,

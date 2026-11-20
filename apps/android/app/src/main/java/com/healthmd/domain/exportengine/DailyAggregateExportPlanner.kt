@@ -473,6 +473,7 @@ class AndroidDailyAggregateExportPlanner(
     private val scheduledFolderTypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     private val scheduledDriveTypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     private val foregroundGatewayTypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
+    private val foregroundRichSummaryTypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
 ) : LocalDailyAggregateExportPlanner {
     override suspend fun plan(
         data: HealthData,
@@ -613,6 +614,7 @@ class AndroidDailyAggregateExportPlanner(
             scheduledFolderTypeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
             scheduledDriveTypeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
             foregroundGatewayTypeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
+            foregroundRichSummaryTypeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
         }
         return planned(request.mode, incumbentPlan, request.formats)
     }
