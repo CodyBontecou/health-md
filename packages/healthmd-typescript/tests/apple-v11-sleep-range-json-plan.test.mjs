@@ -10,6 +10,7 @@ import {
   planAppleV11SleepRangeCombined,
   planAppleV11SleepRangeJson,
   planAppleV11SleepRangeMarkdown,
+  planAppleV11SleepDailyJson,
 } from '../dist/operations/apple-v11-sleep-range-json-plan.js';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -74,6 +75,22 @@ const combinedRequestBytes = (delta = {}) => requestBytes({
   ...delta,
 });
 const active = { isCancelled: () => false };
+
+function dailyRequestBytes(index, delta = {}) {
+  const { rollup_directory: _rollups, start_date: _start, end_date: _end, generated_at: _generated,
+    source_days, ...authority } = request;
+  return Buffer.from(JSON.stringify({
+    ...authority,
+    schema: 'healthmd.apple_v11_sleep_daily_json_comparison',
+    filename_template: cfg.paths.filename_template,
+    folder_template: cfg.paths.folder_template,
+    raw_capture_status: cfg.raw_capture_status,
+    render_source: 'core_fallback',
+    metric_unit: fact.value.unit.id,
+    ...source_days[index],
+    ...delta,
+  }));
+}
 
 function failure(code) {
   return error => {
@@ -638,4 +655,93 @@ test('a failing final artifact hash rejects the whole combined range and a new r
   const result = await planAppleV11SleepRangeCombined(combinedRequestBytes(), hash, active);
   assert.equal(result.plan.total_byte_count, 6759);
   assert.equal(result.artifactBytes.length, 4);
+});
+
+test('daily v11 fallback JSON reproduces the populated and empty original native owners', async () => {
+  // Items 1 and 5 from the two unmodified, actual SwiftPM/Rust full-plan witnesses.
+  const measured = [
+    ['2026-11-01', 562, '37ba136b146aae22a618a3cb08d847835d5263713b75b0b18f89e25cd9971cd8',
+      'c09d64bd849bcd248aea130c938f7f5920f99bc020461a9d5b51bf90617d2871'],
+    ['2026-11-02', 478, 'b9a82640407dc4e8b47c55f0241e7c75671b81424e82190bca9ad2ade274ee57',
+      'b66981aa21e64f85fafe80a7c13207dba294f1f0437268d2a78fc287fe32f4d2'],
+  ];
+  for (const [index, [date, count, bodyDigest, id]] of measured.entries()) {
+    const input = dailyRequestBytes(index);
+    const offers = [];
+    const result = await planAppleV11SleepDailyJson(input, async chunks => {
+      offers.push(Buffer.concat(chunks));
+      input.fill(0);
+      for (const chunk of chunks) chunk.fill(0);
+      return sha(offers.at(-1));
+    });
+    const body = Buffer.from(result.artifactBytes);
+    assert.equal(body.length, count);
+    assert.equal(sha(body), bodyDigest);
+    assert.deepEqual(offers.map(bytes => bytes.length), [count, 267]);
+    assert.deepEqual(offers[0], body);
+    assert.equal(sha(offers[1]), id);
+    assert.equal(body.at(-1), 0x7d);
+    const document = JSON.parse(body);
+    assert.equal(document.date, date);
+    assert.equal(document.schema_profile, 'apple-v11');
+    assert.equal(document.raw_capture_status, 'not_requested');
+    if (index === 0) {
+      assert.deepEqual(document.sleep, { sleep_total_hours: 8.25 });
+      assert.deepEqual(document.units, { sleep_total_hours: 'hour' });
+    } else {
+      assert.equal(Object.hasOwn(document, 'sleep'), false);
+      assert.ok(body.toString().endsWith('"units" : {\n\n}\n}'));
+    }
+    assert.deepEqual(result.plan, {
+      schema: 'healthmd.artifact_plan', artifact_plan_version: 2, request_id: cfg.request_id,
+      session_id: cfg.session_id, profile: 'apple_health_data_v11',
+      items: [{
+        artifact_id: id, relative_path: 'health/' + date + '.json',
+        media_type: 'application/json', write_mode: 'overwrite', byte_count: count, sha256: bodyDigest,
+      }],
+      total_byte_count: count,
+    });
+  }
+});
+
+test('daily v11 fallback refuses non-fallback, range, path and raw-capture fields before hashing', async () => {
+  let hashes = 0;
+  const unexpectedHash = async () => { hashes++; return 'a'.repeat(64); };
+  for (const input of [
+    combinedRequestBytes(), requestBytes(),
+    dailyRequestBytes(0, { render_source: 'profile_document' }),
+    dailyRequestBytes(1, { json_root: {} }),
+    dailyRequestBytes(0, { raw_capture_status: 'complete' }),
+    dailyRequestBytes(0, { metric_unit: 'hours' }),
+    dailyRequestBytes(0, { registry_version: 3 }),
+    dailyRequestBytes(0, { profile_revision: 1 }),
+    dailyRequestBytes(0, { sleep_day_attribution: 'night_begins' }),
+    dailyRequestBytes(0, { filename_template: '../{date}' }),
+    dailyRequestBytes(1, { folder_template: '/outside' }),
+    dailyRequestBytes(1, { format_directory: 'JSON' }),
+    dailyRequestBytes(1, { write_mode: 'update' }),
+    dailyRequestBytes(0, { owner_date: '2026-02-29' }),
+    dailyRequestBytes(0, { sleep_total_hours_bits: '4020800000000001' }),
+    dailyRequestBytes(1, { sleep_total_hours_bits: '8000000000000000' }),
+    Buffer.from(dailyRequestBytes(1).toString().replace('{"schema"', '{"owner_date":"2026-11-01","schema"')),
+  ]) {
+    await assert.rejects(planAppleV11SleepDailyJson(input, unexpectedHash), failure('invalid_request'));
+  }
+  await assert.rejects(planAppleV11SleepDailyJson(Buffer.alloc(2049), unexpectedHash), failure('request_too_large'));
+  await assert.rejects(planAppleV11SleepRangeCombined(dailyRequestBytes(0), unexpectedHash, active), failure('invalid_request'));
+  assert.equal(hashes, 0);
+});
+
+test('daily v11 fallback never returns a plan after a native digest fails', async () => {
+  let hashes = 0;
+  await assert.rejects(planAppleV11SleepDailyJson(dailyRequestBytes(0), async () => {
+    hashes++;
+    throw Error('private provider diagnostic');
+  }), failure('hash_unavailable'));
+  assert.equal(hashes, 1);
+  hashes = 0;
+  await assert.rejects(planAppleV11SleepDailyJson(dailyRequestBytes(1), async chunks => ++hashes === 1
+    ? hash(chunks) : 'a'.repeat(64) + '\n'), failure('hash_unavailable'));
+  assert.equal(hashes, 2);
+  assert.equal((await planAppleV11SleepDailyJson(dailyRequestBytes(1), hash)).plan.total_byte_count, 478);
 });

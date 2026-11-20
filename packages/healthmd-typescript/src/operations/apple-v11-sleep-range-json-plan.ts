@@ -19,9 +19,17 @@ const scope = {
   sleep_interval_clipping: 'none',
   unit_system: 'metric',
   base_directory: 'health',
-  rollup_directory: 'rollups',
   format_directory: '',
   write_mode: 'overwrite',
+} as const;
+const rangeScope = { ...scope, rollup_directory: 'rollups' } as const;
+const dailyScope = {
+  ...scope,
+  filename_template: '{date}',
+  folder_template: '',
+  raw_capture_status: 'not_requested',
+  render_source: 'core_fallback',
+  metric_unit: 'hour',
 } as const;
 const formats = {
   json: { schema: 'healthmd.apple_v11_sleep_range_json_comparison', mediaType: 'application/json', suffix: '.json' },
@@ -40,6 +48,7 @@ const sleepMetric = {
 } as const;
 const statistics = ['daily_average', 'minimum', 'maximum'] as const;
 const combinedSchema = 'healthmd.apple_v11_sleep_range_combined_comparison';
+const dailyJsonSchema = 'healthmd.apple_v11_sleep_daily_json_comparison';
 const maximumRequestBytes = 2_048;
 type Format = keyof typeof formats;
 type Sha256 = (chunks: readonly Uint8Array[]) => Promise<string>;
@@ -115,7 +124,9 @@ function identifierBytes(value: string): Uint8Array {
   return bytes;
 }
 
-async function readRequest(input: Uint8Array, schema: string) {
+async function readFrame(
+  input: Uint8Array, schema: string, frameScope: Readonly<Record<string, string | number>>, extraFields: number,
+) {
   if (!(input instanceof Uint8Array)) invalid();
   if (input.byteLength > maximumRequestBytes) {
     throw new AppleV11SleepRangeJsonPlanFailure('request_too_large');
@@ -125,18 +136,36 @@ async function readRequest(input: Uint8Array, schema: string) {
     yieldToHost: async () => {},
   });
   if (!parsed.ok) invalid();
-  const request = fields(parsed.value, Object.keys(scope).length + 7);
+  const request = fields(parsed.value, Object.keys(frameScope).length + 1 + extraFields);
   if (text(request.get('schema')) !== schema) invalid();
-  for (const [key, expected] of Object.entries(scope)) {
+  for (const [key, expected] of Object.entries(frameScope)) {
     const actual = request.get(key);
     if (typeof expected === 'number' ? actual?.kind !== 'number' || actual.lexeme !== String(expected)
       : actual?.kind !== 'string' || actual.value !== expected) invalid();
   }
+  return request;
+}
 
+function readIdentity(request: ReadonlyMap<string, JsonValue>) {
   const requestId = text(request.get('request_id'));
   const sessionId = text(request.get('session_id'));
-  const requestIdBytes = identifierBytes(requestId);
-  const sessionIdBytes = identifierBytes(sessionId);
+  return {
+    requestId, sessionId,
+    requestIdBytes: identifierBytes(requestId), sessionIdBytes: identifierBytes(sessionId),
+  };
+}
+
+function sleepHoursFromFrame(value: JsonValue | undefined): number | null {
+  if (value?.kind === 'null') return null;
+  const hours = exactScalars.binary64FromBits(text(value));
+  // Closed, finite positive quarter-hours have exact native decimal spelling.
+  if (hours === undefined || hours <= 0 || hours > 48 || !Number.isInteger(hours * 4)) invalid();
+  return hours;
+}
+
+async function readRequest(input: Uint8Array, schema: string) {
+  const request = await readFrame(input, schema, rangeScope, 6);
+  const identity = readIdentity(request);
   const start = civil(request.get('start_date'));
   const end = civil(request.get('end_date'));
   const expectedDays = end.days - start.days + 1n;
@@ -157,16 +186,13 @@ async function readRequest(input: Uint8Array, schema: string) {
     if (date.days <= previous || date.days > end.days) invalid();
     previous = date.days;
     sourceDates.push(date.text);
-    const archivedNumber = day.get('sleep_total_hours_bits');
-    if (archivedNumber?.kind === 'null') continue;
+    const hours = sleepHoursFromFrame(day.get('sleep_total_hours_bits'));
+    if (hours === null) continue;
     if (sleepHours !== undefined) invalid();
-    const number = exactScalars.binary64FromBits(text(archivedNumber));
-    // Exact quarter hours need no rounding under Rust's registry-v2 {:.2} formatter.
-    if (number === undefined || number <= 0 || number > 48 || !Number.isInteger(number * 4)) invalid();
-    sleepHours = number;
+    sleepHours = hours;
   }
   if (sleepHours === undefined) invalid();
-  return { requestId, sessionId, requestIdBytes, sessionIdBytes, start: start.text, end: end.text,
+  return { ...identity, start: start.text, end: end.text,
     generatedAt, sourceDates, sleepHours, expectedDays: Number(expectedDays) };
 }
 
@@ -185,11 +211,40 @@ function foundationPretty(value: ClosedJson, depth = 0): string {
     // All object keys in this projection are fixed ASCII without case collisions.
     : Object.entries(value).sort(([a], [b]) => a < b ? -1 : a === b ? 0 : 1)
       .map(([key, member]) => quoted(key) + ' : ' + foundationPretty(member, depth + 1));
+  if (!members.length) return Array.isArray(value) ? '[\n\n]' : '{\n\n}';
   const contents = members.map(member => indent + '  ' + member).join(',\n');
   return Array.isArray(value) ? `[\n${contents}\n${indent}]` : `{\n${contents}\n${indent}}`;
 }
 
 type RangeRequest = Awaited<ReturnType<typeof readRequest>>;
+type ArtifactIdentity = ReturnType<typeof readIdentity>;
+
+const timeContext = {
+  calendar_timezone: scope.calendar_timezone,
+  sleep_day_attribution: scope.sleep_day_attribution,
+  sleep_interval_clipping: scope.sleep_interval_clipping,
+  sleep_owner_day_rule: scope.sleep_owner_day_rule,
+  timestamp_timezone: scope.timestamp_timezone,
+} as const;
+
+function renderDailyJson(owner: string, sleepHours: number | null): Uint8Array {
+  const body: Record<string, ClosedJson> = {
+    date: owner,
+    raw_capture_status: dailyScope.raw_capture_status,
+    schema: 'healthmd.health_data',
+    schema_profile: 'apple-v11',
+    schema_version: 11,
+    time_context: timeContext,
+    type: 'health-data',
+    unit_system: dailyScope.unit_system,
+    units: {},
+  };
+  if (sleepHours !== null) {
+    body.sleep = { [sleepMetric.key]: sleepHours };
+    body.units = { [sleepMetric.key]: dailyScope.metric_unit };
+  }
+  return encodeUtf8(foundationPretty(body))!;
+}
 
 function renderJson(request: RangeRequest, periodId: string): Uint8Array {
   const primary = String(request.sleepHours);
@@ -219,13 +274,7 @@ function renderJson(request: RangeRequest, periodId: string): Uint8Array {
     source_schema_profile: 'apple-v11',
     source_schema_version: 11,
     start_date: request.start,
-    time_context: {
-      calendar_timezone: scope.calendar_timezone,
-      sleep_day_attribution: scope.sleep_day_attribution,
-      sleep_interval_clipping: scope.sleep_interval_clipping,
-      sleep_owner_day_rule: scope.sleep_owner_day_rule,
-      timestamp_timezone: scope.timestamp_timezone,
-    },
+    time_context: timeContext,
     type: 'health_rollup',
     units: { [metric.key]: metric.unit },
   };
@@ -388,7 +437,7 @@ async function digest(sha256: Sha256, chunks: readonly Uint8Array[], checkpoint?
   throw new AppleV11SleepRangeJsonPlanFailure('hash_unavailable');
 }
 
-function planHeader(request: RangeRequest) {
+function planHeader(request: ArtifactIdentity) {
   return {
     schema: 'healthmd.artifact_plan',
     artifact_plan_version: 2,
@@ -398,18 +447,15 @@ function planHeader(request: RangeRequest) {
   } as const;
 }
 
-async function rangeArtifact<Kind extends Format>(
-  request: RangeRequest,
+async function identifyArtifact<Kind extends Format>(
+  request: ArtifactIdentity,
   sha256: Sha256,
   format: Kind,
-  render: (request: RangeRequest, periodId: string) => Uint8Array,
+  relativePath: string,
+  artifactBytes: Uint8Array,
   checkpoint?: () => void,
 ): Promise<{ readonly item: Artifact<Kind>; readonly artifactBytes: Uint8Array }> {
-  checkpoint?.();
   const mediaType = formats[format].mediaType;
-  const periodId = `${request.start}_to_${request.end}`;
-  const relativePath = `${scope.base_directory}/${scope.rollup_directory}/Range/${periodId}${formats[format].suffix}`;
-  const artifactBytes = render(request, periodId);
   const contentDigest = await digest(sha256, [new Uint8Array(artifactBytes)], checkpoint);
   const fields = [new Uint8Array(request.requestIdBytes), new Uint8Array(request.sessionIdBytes),
     ...[scope.profile, relativePath, mediaType, scope.write_mode, contentDigest].map(value => encodeUtf8(value)!)];
@@ -427,6 +473,19 @@ async function rangeArtifact<Kind extends Format>(
     },
     artifactBytes,
   };
+}
+
+async function rangeArtifact<Kind extends Format>(
+  request: RangeRequest,
+  sha256: Sha256,
+  format: Kind,
+  render: (request: RangeRequest, periodId: string) => Uint8Array,
+  checkpoint?: () => void,
+) {
+  checkpoint?.();
+  const periodId = `${request.start}_to_${request.end}`;
+  const path = `${rangeScope.base_directory}/${rangeScope.rollup_directory}/Range/${periodId}${formats[format].suffix}`;
+  return identifyArtifact(request, sha256, format, path, render(request, periodId), checkpoint);
 }
 
 async function planRange<Kind extends Format>(
@@ -469,6 +528,19 @@ export function planAppleV11SleepRangeBases(
   input: Uint8Array, sha256: Sha256,
 ): Promise<{ readonly plan: Plan<'bases'>; readonly artifactBytes: Uint8Array }> {
   return planRange(input, sha256, 'bases', renderBases);
+}
+
+/** Compare one owner day from the closed v11 native JSON fallback. */
+export async function planAppleV11SleepDailyJson(
+  input: Uint8Array, sha256: Sha256,
+): Promise<{ readonly plan: Plan<'json'>; readonly artifactBytes: Uint8Array }> {
+  const request = await readFrame(input, dailyJsonSchema, dailyScope, 4);
+  const identity = readIdentity(request);
+  const owner = civil(request.get('owner_date')).text;
+  const sleepHours = sleepHoursFromFrame(request.get('sleep_total_hours_bits'));
+  const path = `${dailyScope.base_directory}/${owner}${formats.json.suffix}`;
+  const { item, artifactBytes } = await identifyArtifact(identity, sha256, 'json', path, renderDailyJson(owner, sleepHours));
+  return { plan: { ...planHeader(identity), items: [item], total_byte_count: item.byte_count }, artifactBytes };
 }
 
 /** Compare the native range's four ordered items as one result after all eight hash offers. */
