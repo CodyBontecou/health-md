@@ -92,6 +92,8 @@ def main():
                         help='Fresh nonexistent task-owned output directory')
     parser.add_argument('--simdjson-prefix', type=Path,
                         default=Path('/opt/homebrew/Cellar/simdjson/5.0.6'))
+    parser.add_argument('--cargo-target', type=Path,
+                        help='Existing task-owned Cargo build lane to reuse')
     parser.add_argument('--prepare-only', action='store_true')
     args = parser.parse_args()
     if platform.system() != 'Darwin':
@@ -100,6 +102,9 @@ def main():
     if output.exists() or not output.parent.is_dir() or output.parent.is_symlink():
         raise RuntimeError('Require a fresh output under an existing owned directory')
     sdk = args.simdjson_prefix.resolve(strict=True)
+    cargo_target = args.cargo_target.resolve(strict=True) if args.cargo_target else output / 'target'
+    if args.cargo_target and not cargo_target.is_dir():
+        raise RuntimeError('The reusable Cargo lane must be a directory')
     pins = json.loads((TEMPLATES / 'source-pins.json').read_text())
     templates = json.loads((TEMPLATES / 'template-pins.json').read_text())
     validate(TEMPLATES, templates)
@@ -164,7 +169,7 @@ def main():
             run(['rustup', 'run', '1.88.0', 'rustc', '--version', '--verbose'],
                 'rust-toolchain', output, receipt, env, 15, source)
             run(['clang++', '--version'], 'native-toolchain', output, receipt, env, 15, source)
-            rust_env = dict(env, CARGO_TARGET_DIR=str(output / 'target'), CARGO_BUILD_JOBS='2',
+            rust_env = dict(env, CARGO_TARGET_DIR=str(cargo_target), CARGO_BUILD_JOBS='2',
                             CARGO_PROFILE_DEV_DEBUG='0', CARGO_NET_OFFLINE='true',
                             RUSTFLAGS='--cfg healthmd_migration_identity_quota_oracle',
                             HEALTHMD_IDENTITY_QUOTA_ROOT=str(state))
@@ -173,7 +178,7 @@ def main():
                  'healthmd-client', '--example', 'identity-quota-oracle', '--jobs', '2'],
                 'rust-build', output, receipt, rust_env, 600, source / 'apps/cli')
             rust = binary / 'identity-quota-oracle'
-            shutil.copy2(output / 'target/debug/examples/identity-quota-oracle', rust)
+            shutil.copy2(cargo_target / 'debug/examples/identity-quota-oracle', rust)
             replacements = {'@SOURCE@': str(source), '@EXECUTION@': str(execution),
                             '@BIN@': str(binary), '@STATE@': str(state), '@SIMDJSON@': str(sdk)}
             for job in json.loads((TEMPLATES / 'commands.json').read_text()):
