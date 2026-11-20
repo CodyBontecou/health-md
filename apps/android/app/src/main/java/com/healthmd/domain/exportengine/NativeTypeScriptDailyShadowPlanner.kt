@@ -325,7 +325,10 @@ class NativeTypeScriptDailyShadowPlanner(
             if (zone == "Europe/Berlin") return admitsBerlinSleepDetail(request)
             if (request.groupedGranularFormatSubsetForegroundCandidate) {
                 val formats = request.formats
-                return zone == "UTC" && request.usesDefaultFlatGroupedGranular &&
+                val usesDefaultSettings = request.usesDefaultFlatGroupedGranular ||
+                    (!request.includeMetadata && request.usesDefaultFlatGroupedGranularBasesWithoutMetadata &&
+                        formats.singleOrNull() == ExportFormat.OBSIDIAN_BASES)
+                return zone == "UTC" && usesDefaultSettings &&
                     formats.isNotEmpty() && formats.size < groupedDetailFormats.size &&
                     formats == groupedDetailFormats.filter(formats::contains) &&
                     request.includeGranularData && request.detail == ExportDetailSelection.UNIFORM_DETAILED

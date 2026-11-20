@@ -90,6 +90,8 @@ class FrozenDailyAggregateExportRequest private constructor(
     internal val usesDefaultFlatGroupedGranular: Boolean = false,
     /** Exact default flat grouped granular settings for all four formats, with metadata disabled. */
     internal val usesDefaultFlatGroupedGranularWithoutMetadata: Boolean = false,
+    /** Exact saved default grouped granular Bases-only settings with metadata disabled. */
+    internal val usesDefaultFlatGroupedGranularBasesWithoutMetadata: Boolean = false,
     internal val usesDefaultFlatBerlinDetail: Boolean = false,
     /** Exact saved Markdown/JSON journal pair settings proof, independent of resolved filename. */
     internal val usesVerifiedJournalPair: Boolean = false,
@@ -156,6 +158,7 @@ class FrozenDailyAggregateExportRequest private constructor(
             usesDefaultFlatRichSummaryWithoutMetadata = usesDefaultFlatRichSummaryWithoutMetadata,
             usesDefaultFlatGroupedGranular = usesDefaultFlatGroupedGranular,
             usesDefaultFlatGroupedGranularWithoutMetadata = usesDefaultFlatGroupedGranularWithoutMetadata,
+            usesDefaultFlatGroupedGranularBasesWithoutMetadata = usesDefaultFlatGroupedGranularBasesWithoutMetadata,
             usesDefaultFlatBerlinDetail = usesDefaultFlatBerlinDetail,
             usesVerifiedJournalPair = usesVerifiedJournalPair,
             groupedGranularFormatSubsetForegroundCandidate = groupedGranularFormatSubset,
@@ -227,6 +230,8 @@ class FrozenDailyAggregateExportRequest private constructor(
                     QualifiedForegroundTypeScriptShadow.usesDefaultFlatGroupedGranular(settings),
                 usesDefaultFlatGroupedGranularWithoutMetadata = qualifiedForeground &&
                     QualifiedForegroundTypeScriptShadow.usesDefaultFlatGroupedGranularWithoutMetadata(settings),
+                usesDefaultFlatGroupedGranularBasesWithoutMetadata = qualifiedForeground &&
+                    QualifiedForegroundTypeScriptShadow.usesDefaultFlatGroupedGranularBasesWithoutMetadata(settings),
                 usesDefaultFlatBerlinDetail = qualifiedForeground &&
                     QualifiedForegroundTypeScriptShadow.usesDefaultFlatBerlinDetail(settings),
                 usesVerifiedJournalPair = qualifiedForeground &&

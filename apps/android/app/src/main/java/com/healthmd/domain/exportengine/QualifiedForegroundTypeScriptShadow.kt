@@ -152,6 +152,13 @@ internal object QualifiedForegroundTypeScriptShadow {
         !settings.includeMetadata && settings.includeGranularData && settings.selectedExportFormats.toList() == fourFormats &&
             matchesDefaultFlatSettings(settings, fourFormats, includeGranularData = true)
 
+    internal fun usesDefaultFlatGroupedGranularBasesWithoutMetadata(settings: ExportSettings): Boolean {
+        val formats = settings.selectedExportFormats.toList()
+        return !settings.includeMetadata && settings.includeGranularData &&
+            formats.singleOrNull() == ExportFormat.OBSIDIAN_BASES &&
+            matchesDefaultFlatSettings(settings, formats, includeGranularData = true)
+    }
+
     private fun matchesDefaultFlatSettings(
         settings: ExportSettings,
         formats: List<ExportFormat>,
@@ -504,7 +511,9 @@ internal object QualifiedForegroundTypeScriptShadow {
     ): Boolean {
         val capture = request.captureContext ?: return false
         val usesDefaultSettings = if (request.includeMetadata) request.usesDefaultFlatGroupedGranular
-            else request.usesDefaultFlatGroupedGranularWithoutMetadata && request.formats == fourFormats
+            else (request.usesDefaultFlatGroupedGranularWithoutMetadata && request.formats == fourFormats) ||
+                (request.usesDefaultFlatGroupedGranularBasesWithoutMetadata &&
+                    request.formats.singleOrNull() == ExportFormat.OBSIDIAN_BASES)
         if (request.profile != AndroidExportProfile.android_frozen_v4 || request.mode != ExportEngineMode.shadow ||
             request.suppliedPin != null || capture.zoneId.id != "UTC" || capture.exportProfileID != null ||
             capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
