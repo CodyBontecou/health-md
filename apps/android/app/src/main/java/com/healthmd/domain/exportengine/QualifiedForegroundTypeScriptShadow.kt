@@ -136,12 +136,20 @@ internal object QualifiedForegroundTypeScriptShadow {
         !settings.includeMetadata && settings.selectedExportFormats.toList() == fourFormats &&
             matchesDefaultFlatSettings(settings, fourFormats)
 
-    private fun matchesDefaultFlatSettings(settings: ExportSettings, formats: List<ExportFormat>): Boolean {
+    internal fun usesDefaultFlatGroupedGranular(settings: ExportSettings): Boolean =
+        settings.includeGranularData && settings.includeMetadata && settings.selectedExportFormats.toList() == fourFormats &&
+            matchesDefaultFlatSettings(settings, fourFormats, includeGranularData = true)
+
+    private fun matchesDefaultFlatSettings(
+        settings: ExportSettings,
+        formats: List<ExportFormat>,
+        includeGranularData: Boolean = false,
+    ): Boolean {
         val capture = settings.executionSleepCaptureContext ?: return false
         if (!settings.executionSleepCaptureAuthorityIsFrozen || capture.zoneId.id != "UTC" ||
             capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || capture.exportProfileID != null) return false
         val defaults = ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet(),
-            includeMetadata = settings.includeMetadata)
+            includeMetadata = settings.includeMetadata, includeGranularData = includeGranularData)
         return settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false) ==
             defaults
     }
@@ -295,17 +303,17 @@ internal object QualifiedForegroundTypeScriptShadow {
     fun productionObserver(
         context: Context,
         evidence: TypeScriptDailyShadowEvidenceSink = TypeScriptDailyShadowEvidenceSink { },
-    ): DailyAggregateTypeScriptShadowObserver? = productionObserver(context, evidence, richSummaryOnly = false)
+    ): DailyAggregateTypeScriptShadowObserver? = productionObserver(context, evidence, matchedRichOnly = false)
 
     fun productionRichSummaryObserver(
         context: Context,
         evidence: TypeScriptDailyShadowEvidenceSink = TypeScriptDailyShadowEvidenceSink { },
-    ): DailyAggregateTypeScriptShadowObserver? = productionObserver(context, evidence, richSummaryOnly = true)
+    ): DailyAggregateTypeScriptShadowObserver? = productionObserver(context, evidence, matchedRichOnly = true)
 
     private fun productionObserver(
         context: Context,
         evidence: TypeScriptDailyShadowEvidenceSink,
-        richSummaryOnly: Boolean,
+        matchedRichOnly: Boolean,
     ): DailyAggregateTypeScriptShadowObserver? = qualifiedObserver(
         enabled = isQualifiedBuild(),
         candidate = {
@@ -318,26 +326,26 @@ internal object QualifiedForegroundTypeScriptShadow {
             )
         },
         evidence = evidence,
-        richSummaryOnly = richSummaryOnly,
+        matchedRichOnly = matchedRichOnly,
     )
 
     fun observer(
         enabled: Boolean,
         candidate: () -> DailyAggregateTypeScriptCandidatePlanner,
         evidence: TypeScriptDailyShadowEvidenceSink = TypeScriptDailyShadowEvidenceSink { },
-    ): DailyAggregateTypeScriptShadowObserver? = qualifiedObserver(enabled, candidate, evidence, richSummaryOnly = false)
+    ): DailyAggregateTypeScriptShadowObserver? = qualifiedObserver(enabled, candidate, evidence, matchedRichOnly = false)
 
     internal fun richSummaryObserver(
         enabled: Boolean,
         candidate: () -> DailyAggregateTypeScriptCandidatePlanner,
         evidence: TypeScriptDailyShadowEvidenceSink = TypeScriptDailyShadowEvidenceSink { },
-    ): DailyAggregateTypeScriptShadowObserver? = qualifiedObserver(enabled, candidate, evidence, richSummaryOnly = true)
+    ): DailyAggregateTypeScriptShadowObserver? = qualifiedObserver(enabled, candidate, evidence, matchedRichOnly = true)
 
     private fun qualifiedObserver(
         enabled: Boolean,
         candidate: () -> DailyAggregateTypeScriptCandidatePlanner,
         evidence: TypeScriptDailyShadowEvidenceSink,
-        richSummaryOnly: Boolean,
+        matchedRichOnly: Boolean,
     ): DailyAggregateTypeScriptShadowObserver? {
         if (!enabled) return null
         val comparing = ComparingTypeScriptDailyShadowObserver(
@@ -347,8 +355,10 @@ internal object QualifiedForegroundTypeScriptShadow {
         return DailyAggregateTypeScriptShadowObserver { request, incumbent ->
             val owner = currentCoroutineContext()[ForegroundOwnerDay]
             if (owner != null && owner.date == request.data.date) {
-                val admitted = if (richSummaryOnly) owner.freshSingleDay && admitsRichSummary(request, incumbent)
-                    else admits(request, incumbent, owner.freshSingleDay)
+                val admitted = if (matchedRichOnly) {
+                    owner.freshSingleDay && (admitsRichSummary(request, incumbent) ||
+                        admitsBoundedGroupedGranular(request, incumbent))
+                } else admits(request, incumbent, owner.freshSingleDay)
                 if (admitted) comparing.observe(request.forFreshForegroundShadow(), incumbent)
             }
         }
@@ -444,6 +454,35 @@ internal object QualifiedForegroundTypeScriptShadow {
             request.formats != fourFormats || !matchesFlatFormats(request, incumbent) ||
             incumbent.totalByteCount > 131_072uL || incumbent.items.any { it.byteCount > 65_536uL }) return false
         return admitsRichSummaryData(request.data)
+    }
+
+    /** The planner supplies an exact Kotlin/Rust match before entering this observer. */
+    private fun admitsBoundedGroupedGranular(
+        request: FrozenDailyAggregateExportRequest,
+        incumbent: ExportArtifactPlan,
+    ): Boolean {
+        val capture = request.captureContext ?: return false
+        if (request.profile != AndroidExportProfile.android_frozen_v4 || request.mode != ExportEngineMode.shadow ||
+            request.suppliedPin != null || capture.zoneId.id != "UTC" || capture.exportProfileID != null ||
+            capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
+            !request.usesDefaultFlatGroupedGranular || !request.includeMetadata || !request.groupByCategory ||
+            request.customization != FormatCustomization() || request.metricSelection != MetricSelectionState() ||
+            !request.includeGranularData || request.detail != ExportDetailSelection.UNIFORM_DETAILED ||
+            request.formats != fourFormats || !matchesFlatFormats(request, incumbent) ||
+            incumbent.totalByteCount > 131_072uL || incumbent.items.any { it.byteCount > 65_536uL }) return false
+
+        val data = request.data
+        if (data.sleep.stages.size != 4 || data.heart.samples.size != 5 || data.heart.hrvSamples.size != 2 ||
+            data.vitals.bloodOxygenSamples.size != 3 || data.vitals.bloodGlucoseSamples.size !in 1..2 ||
+            data.vitals.respiratoryRateSamples.size != 2 || data.workouts.size != 1 ||
+            !admitsRichSummaryData(data)) return false
+        val series = listOf(data.heart.samples, data.heart.hrvSamples, data.vitals.bloodOxygenSamples,
+            data.vitals.bloodGlucoseSamples, data.vitals.respiratoryRateSamples)
+        if (series.any { samples -> samples.zipWithNext().any { (previous, next) -> previous.time >= next.time } }) {
+            return false
+        }
+        // Leave every previously admitted literal donor with the generic observer.
+        return !admitsVerifiedGroupedDetail(request) && !admitsVerifiedRichFidelity(request, incumbent)
     }
 
     private fun admitsRichSummaryData(data: HealthData): Boolean {
