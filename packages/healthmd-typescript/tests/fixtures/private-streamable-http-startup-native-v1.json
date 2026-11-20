@@ -1,0 +1,22 @@
+{
+  "schema": "healthmd.private_streamable_http_startup_native/v1",
+  "binarySha256": "dc7cdda51877c57dbada55aa8fe07817ea4379bddd96374b19ddb4b1a3b2e7b2",
+  "nativeReceiptSha256": "e53ed43a37e9ad8c23a9b577792f2d69efbc3f5ce47e3971b9c456e5c5e3e451",
+  "argv": ["mcp", "serve-http", "--bind", "127.0.0.1:0", "--allowed-host", "localhost", "--allowed-origin", "https://browser.example.invalid"],
+  "observations": [
+    {
+      "commandSha256": "28f1d231c7381be049ba59e671932c981358f7c0ea25fbe1c539acd65973e707",
+      "exit": 1,
+      "stdoutBytes": 0,
+      "stderrBytes": 87,
+      "stderrSha256": "3d4156762640dc0ac4da745e935576e406f33ccaaad9456eb08a3e2ae5618a1c"
+    },
+    {
+      "commandSha256": "cb48b87c73c3f58975b21d571aa1ce9befe28d45dc398451febe17d0577bf05e",
+      "exit": 1,
+      "stdoutBytes": 0,
+      "stderrBytes": 87,
+      "stderrSha256": "3d4156762640dc0ac4da745e935576e406f33ccaaad9456eb08a3e2ae5618a1c"
+    }
+  ]
+}
