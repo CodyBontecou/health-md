@@ -30,6 +30,7 @@ private enum AppleV8PlanTestRoute {
     case historicalV7Json
     case wakeDateV11Range
     case historicalV7JsonMarkdown
+    case wakeDateV11Workout
 
     var global: String {
         switch self {
@@ -38,6 +39,7 @@ private enum AppleV8PlanTestRoute {
         case .historicalV7Json: "HealthMdAppleV7HistoricalJsonPlanHost"
         case .wakeDateV11Range: "HealthMdAppleV11SleepRangeJsonPlanHost"
         case .historicalV7JsonMarkdown: "HealthMdAppleV7HistoricalJsonMarkdownPlanHost"
+        case .wakeDateV11Workout: "HealthMdAppleV11WorkoutRangeSemanticsHost"
         }
     }
 
@@ -48,16 +50,23 @@ private enum AppleV8PlanTestRoute {
         case .historicalV7Json: "apple_historical_json_request_rejected"
         case .wakeDateV11Range: "apple_v11_range_json_request_rejected"
         case .historicalV7JsonMarkdown: "apple_v7_mixed_json_markdown_request_rejected"
+        case .wakeDateV11Workout: "apple_v11_workout_range_request_rejected"
         }
     }
 
     var forbiddenGlobals: [String] {
-        [Self.json, .jsonAndMarkdown, .historicalV7Json, .wakeDateV11Range, .historicalV7JsonMarkdown].filter { $0 != self }.map(\.global)
+        [Self.json, .jsonAndMarkdown, .historicalV7Json, .wakeDateV11Range, .historicalV7JsonMarkdown, .wakeDateV11Workout].filter { $0 != self }.map(\.global)
     }
 
-    var hashCount: Int { self == .jsonAndMarkdown || self == .historicalV7JsonMarkdown ? 4 : 2 }
+    var hashCount: Int {
+        if self == .wakeDateV11Workout { return 0 }
+        return self == .jsonAndMarkdown || self == .historicalV7JsonMarkdown ? 4 : 2
+    }
     var maximumBytes: Int { self == .historicalV7Json ? 2_048 : 4_096 }
-    var maximumRequestBytes: Int { self == .wakeDateV11Range || self == .historicalV7JsonMarkdown ? 2_048 : maximumBytes }
+    var maximumRequestBytes: Int {
+        if self == .wakeDateV11Workout { return 12_288 }
+        return self == .wakeDateV11Range || self == .historicalV7JsonMarkdown ? 2_048 : maximumBytes
+    }
 }
 
 private struct AppleV8PlanTestHost {
@@ -825,4 +834,107 @@ private struct AppleV7HistoricalMixedPlanOracle: Decodable {
     #expect(original.plan == Data(singletonOracle.expected_plan_utf8.utf8))
     #expect(original.hashedInputs.map(sha256Hex) == singletonOracle.hash_offer_sha256)
     #expect(original.hashedInputs == Array(isolated.hashedInputs.prefix(2)))
+}
+
+private struct AppleV11WorkoutRangeHostOracle: Decodable {
+    struct Frame: Decodable {
+        let id: String
+        let request_utf8: String
+        let request_sha256: String
+        let request_bytes: Int
+        let response_utf8: String
+        let response_sha256: String
+        let response_bytes: Int
+    }
+
+    struct InstalledProof: Decodable, Equatable {
+        struct Projection: Decodable, Equatable {
+            let id: String
+            let projection: String
+        }
+
+        struct Retry: Decodable, Equatable {
+            let id: String
+            let error: String
+            let clean_sha256: String
+        }
+
+        let projected: [Projection]
+        let historical: String
+        let retries: [Retry]
+    }
+
+    let frames: [Frame]
+    let installed_proof_utf8: String
+}
+
+@Test func packagedAppleV11WorkoutRangeRowsMatchRetainedNativeSemantics() throws {
+    let fixtureURL = try #require(Bundle.module.url(
+        forResource: "apple-v11-workout-range-semantics-host-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+    ))
+    let scriptURL = try #require(Bundle.module.url(
+        forResource: "apple-v11-workout-range-semantics-host", withExtension: "js", subdirectory: "Fixtures"
+    ))
+    let fixture = try Data(contentsOf: fixtureURL)
+    try #require(sha256Hex(fixture) == "a367acd69817345b4bf31ab9ea3b36f455febfa73950fb2cecfc701603c54c1a")
+    let decoder = JSONDecoder()
+    let oracle = try decoder.decode(AppleV11WorkoutRangeHostOracle.self, from: fixture)
+    let installedBytes = Data(oracle.installed_proof_utf8.utf8)
+    try #require(installedBytes.count == 3_508)
+    try #require(sha256Hex(installedBytes) == "7fc6e7d151e6509fa2536d9f1bb55fc15e398eb70d953f50e46ced532eb483cc")
+    let installed = try decoder.decode(AppleV11WorkoutRangeHostOracle.InstalledProof.self, from: installedBytes)
+    let scriptBytes = try Data(contentsOf: scriptURL)
+    try #require(scriptBytes.count == 48469)
+    try #require(sha256Hex(scriptBytes) == "86c051ae522725285493c5ea7eaf7203bab6fde727ad73f2824cda06127958a4")
+    let script = try #require(String(data: scriptBytes, encoding: .utf8))
+    let first = try AppleV8PlanTestHost(script: script, route: .wakeDateV11Workout)
+    let second = try AppleV8PlanTestHost(script: script, route: .wakeDateV11Workout)
+    try #require(oracle.frames.map(\.id) == [
+        "v3-hidden-minutes", "v3-visible-minutes", "v2-visible-minutes", "missing", "zero", "negative"
+    ])
+    let clean = oracle.frames[0]
+
+    for host in [first, second] {
+        var projections: [AppleV11WorkoutRangeHostOracle.InstalledProof.Projection] = []
+        var retries: [AppleV11WorkoutRangeHostOracle.InstalledProof.Retry] = []
+        var historical: String?
+        for (index, frame) in oracle.frames.enumerated() {
+            let request = Data(frame.request_utf8.utf8)
+            try #require(request.count == frame.request_bytes && sha256Hex(request) == frame.request_sha256)
+            let result = try host.execute(frame.request_utf8)
+            #expect(result.hashedInputs.isEmpty)
+            #expect(result.plan == Data(frame.response_utf8.utf8))
+            #expect(result.plan.count == frame.response_bytes && sha256Hex(result.plan) == frame.response_sha256)
+            if index < 2 {
+                let row = try #require(String(data: result.plan, encoding: .utf8))
+                projections.append(.init(id: frame.id, projection: row))
+            } else {
+                let response = try decoder.decode([String: String].self, from: result.plan)
+                let error = try #require(response["error"])
+                if index == 2 {
+                    historical = error
+                } else {
+                    let retried = try host.execute(clean.request_utf8)
+                    #expect(retried.hashedInputs.isEmpty)
+                    #expect(retried.plan == Data(clean.response_utf8.utf8))
+                    retries.append(.init(id: frame.id, error: error, clean_sha256: sha256Hex(retried.plan)))
+                }
+            }
+        }
+        let refusal = try #require(historical)
+        let observed = AppleV11WorkoutRangeHostOracle.InstalledProof(
+            projected: projections, historical: refusal, retries: retries
+        )
+        #expect(observed == installed)
+    }
+
+    let injected = "{\"engine\":\"rust\"," + String(clean.request_utf8.dropFirst())
+    let duplicate = "{\"batch\":\"\"," + String(clean.request_utf8.dropFirst())
+    for invalid in ["{", injected, duplicate] {
+        #expect(throws: AppleV8PlanHostFailure.promiseRejected) { try first.execute(invalid) }
+    }
+    #expect(throws: AppleV8PlanHostFailure.requestTooLarge) {
+        try first.execute(String(repeating: "é", count: 6_145))
+    }
+    #expect(try first.execute(clean.request_utf8).plan == Data(clean.response_utf8.utf8))
 }
