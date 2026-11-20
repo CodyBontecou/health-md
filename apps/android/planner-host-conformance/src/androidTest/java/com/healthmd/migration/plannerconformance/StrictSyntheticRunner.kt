@@ -51,7 +51,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             PERSISTED_WORKOUT_OWNER_SELECTOR, MIXED_BODY_OWNER_SELECTOR, DIRECT_APPEND_OWNER_SELECTOR, DIRECT_UPDATE_OWNER_SELECTOR,
             DIRECT_OVERWRITE_OWNER_SELECTOR, DIRECT_MIXED_APPEND_OWNER_SELECTOR, DIRECT_MIXED_UPDATE_OWNER_SELECTOR,
             DIRECT_MIXED_OVERWRITE_OWNER_SELECTOR, DIRECT_ISO_WEEK_OVERWRITE_OWNER_SELECTOR,
-            SEAL_TRUST_SELECTOR, REOPEN_TRUST_SELECTOR)
+            SEAL_TRUST_SELECTOR, REOPEN_TRUST_SELECTOR, SHIPPING_CANCEL_SELECTOR)
         val selector = arguments?.getString("class")
         check(selector in allowed) { "Only one named synthetic selector is admitted" }
         if (selector == SEAL_TRUST_SELECTOR || selector == REOPEN_TRUST_SELECTOR) {
@@ -64,6 +64,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
     }
     companion object {
         const val PACKAGE = "com.healthmd.migration.plannerconformance.test"
+        const val SHIPPING_CANCEL_SELECTOR = "com.healthmd.migration.plannerconformance.ShippingCancellationHermesTest#pendingNativeCallbackCancellationPreservesThePackagedHost"
         const val SEAL_TRUST_SELECTOR = "com.healthmd.migration.plannerconformance.DirectTrustStoreCustodyTest#sealSyntheticTrustInIsolatedKeyStore"
         const val REOPEN_TRUST_SELECTOR = "com.healthmd.migration.plannerconformance.DirectTrustStoreCustodyTest#reopenSyntheticTrustThenForgetOwnedState"
         const val STEP_FORMAT_FAMILY_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshStepFormatFamilyMatchesAllFortyFiveNativePlansThroughPackagedHermes"

@@ -58,15 +58,41 @@ test('bounded canonical base64 result and 64KiB update roundtrip',async()=>{
     s.callable.execute('t','{}','');await settle();assert.equal(s.completed[0][1],null);
   }
 });
-test('fatal/malformed/oversize results are redacted; cancellation only acts during exchange',async()=>{
+test('fatal/malformed/oversize results are redacted',async()=>{
   for(const value of ['x'.repeat(98305),'😀'.repeat(24577),'\ud800',null]){
     const state=setup(async()=>value);state.callable.execute('t','{}','');await settle();assert.deepEqual(state.completed,[['t',null]]);
   }
   const broken=setup(async()=>{throw Error('synthetic private payload');});broken.callable.execute('t','{}','');await settle();assert.deepEqual(broken.completed,[['t',null]]);
-  let unblock;const state=setup(()=>new Promise(resolve=>{unblock=resolve;}));
-  state.callable.cancel();assert.equal(state.context.cancelled,undefined);
-  state.callable.execute('t','{}','');await settle();state.callable.cancel();assert.equal(state.context.cancelled,true);
-  unblock('{}');await settle();
+});
+test('cancellation accepts only the active exchange token', async () => {
+  let unblock;
+  const state = setup(() => new Promise(resolve => { unblock = resolve; }));
+  state.callable.cancel('first');
+  assert.equal(state.context.cancelled, undefined);
+
+  state.callable.execute('first', '{}', '');
+  await settle();
+  for (const token of [null, undefined, '', 'stale']) state.callable.cancel(token);
+  assert.equal(state.context.cancelled, undefined);
+  assert.deepEqual(state.completed, []);
+  state.callable.cancel('first');
+  assert.equal(state.context.cancelled, true);
+  unblock('{}');
+  await settle();
+  assert.deepEqual(state.completed, [['first', '{}']]);
+
+  state.context.cancelled = undefined;
+  state.callable.cancel('first');
+  assert.equal(state.context.cancelled, undefined);
+  state.callable.execute('second', '{}', '');
+  await settle();
+  state.callable.cancel('first');
+  assert.equal(state.context.cancelled, undefined);
+  state.callable.cancel('second');
+  assert.equal(state.context.cancelled, true);
+  unblock('{}');
+  await settle();
+  assert.deepEqual(state.completed, [['first', '{}'], ['second', '{}']]);
 });
 test('logger is sealed before registration and no unexpected native package is consulted',()=>{
   const state=setup(async()=> '{}');

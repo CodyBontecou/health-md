@@ -96,8 +96,8 @@ Object.defineProperty(globalThis, 'nativeLoggingHook', {
             bridge.complete(token, null); activeToken = null;
           });
       },
-      cancel: function () {
-        if (activeToken !== null) {
+      cancel: function (token) {
+        if (activeToken !== null && activeToken === token) {
           try { control.cancel(); } catch (_) { bridge.complete(activeToken, null); activeToken = null; }
         }
       },

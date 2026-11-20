@@ -78,7 +78,7 @@ public final class HealthMdDailyShadowHost implements AutoCloseable {
                 DailyShadowCallable callable = instance.getCurrentReactContext().getJSModule(DailyShadowCallable.class);
                 if (callable == null) throw new HostException("host_unavailable");
                 callable.execute(operation.token, controlJSON, chunkBase64);
-                if (operation.cancelRequested) callable.cancel();
+                if (operation.cancelRequested) callable.cancel(operation.token);
             }
             return operation.result.get(WAIT_SECONDS, TimeUnit.SECONDS);
         } catch (InterruptedException error) {
@@ -103,7 +103,7 @@ public final class HealthMdDailyShadowHost implements AutoCloseable {
             if (disposed.get() || pending == null) return;
             pending.cancelRequested = true;
             if (instance == null || instance.getCurrentReactContext() == null) return;
-            try { instance.getCurrentReactContext().getJSModule(DailyShadowCallable.class).cancel(); }
+            try { instance.getCurrentReactContext().getJSModule(DailyShadowCallable.class).cancel(pending.token); }
             catch (Exception | LinkageError ignored) { close(); }
         }
     }
@@ -151,7 +151,7 @@ public final class HealthMdDailyShadowHost implements AutoCloseable {
 
     public interface DailyShadowCallable extends JavaScriptModule {
         void execute(String token, String controlJSON, String chunkBase64);
-        void cancel();
+        void cancel(String token);
     }
     public static final class HostException extends Exception {
         private static final long serialVersionUID = 1L;

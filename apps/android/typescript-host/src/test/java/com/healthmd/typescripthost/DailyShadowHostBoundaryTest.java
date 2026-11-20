@@ -51,5 +51,8 @@ public final class DailyShadowHostBoundaryTest {
         assertEquals(Set.of("execute", "cancel"), callable);
         assertEquals(void.class, HealthMdDailyShadowHost.DailyShadowCallable.class
                 .getDeclaredMethod("execute", String.class, String.class, String.class).getReturnType());
+        assertEquals(void.class, HealthMdDailyShadowHost.DailyShadowCallable.class
+                .getDeclaredMethod("cancel", String.class).getReturnType());
+        assertEquals(void.class, HealthMdDailyShadowHost.class.getDeclaredMethod("cancel").getReturnType());
     }
 }
