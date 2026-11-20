@@ -49,7 +49,38 @@ function dateRange(value: JsonValue): void {
 }
 
 function emptyArray(value: JsonValue): void { array(value, 0); }
-function requestScope(value: JsonValue): JsonValue {
+
+export type AdvancedQueryInvocationResult =
+  | Readonly<{ ok: true; queryJsonUtf8: Uint8Array; detailLevel: 'summary' | 'lossless'; allPages: boolean }>
+  | Readonly<{ ok: false; errorUtf8: string }>;
+
+/** Actual registry::query_invocation("healthmd_query", Value) boundary, not query authorization.
+ * The private caller transfers an owned, valid lossless parser AST until this settles.
+ * Serde parsing failures precede this function; native parser position strings are not invented here.
+ */
+export async function normalizeAdvancedQueryInvocation(value: JsonValue): Promise<AdvancedQueryInvocationResult> {
+  const error = (errorUtf8: string): AdvancedQueryInvocationResult => Object.freeze({ ok: false, errorUtf8 });
+  if (value.kind !== 'object') return error('arguments must be an object');
+  const arguments_ = new Map<string, JsonValue>();
+  for (const entry of value.entries) arguments_.set(entry.key, entry.value);
+  // Source order: all_pages type, unknown outer key, request object, then detail level.
+  const allPages = arguments_.get('all_pages');
+  if (allPages !== undefined && allPages.kind !== 'boolean') return error('all_pages must be a boolean');
+  if ([...arguments_.keys()].some(key => !['request', 'detail_level', 'all_pages'].includes(key))) {
+    return error('unknown argument');
+  }
+  const query = arguments_.get('request');
+  if (query?.kind !== 'object') return error('request must be an object');
+  const detail = arguments_.get('detail_level');
+  // Native as_str().unwrap_or("summary") deliberately defaults nonstring values too.
+  const detailLevel = detail?.kind === 'string' ? detail.value : 'summary';
+  if (detailLevel !== 'summary' && detailLevel !== 'lossless') return error('invalid detail_level');
+  // The nested request is opaque Value. Reuse the locked Serde canonical writer, including
+  // last-wins keys, UTF8 key order, u64/f64 policy and exact scalar formatting.
+  return Object.freeze({ ok: true, queryJsonUtf8: await canonical(query), detailLevel,
+    allPages: allPages?.kind === 'boolean' ? allPages.value : false });
+}
+function requestScope(value: JsonValue): void {
   const args = fields(value, ['request', 'detail_level']);
   string(args.get('detail_level')!, 'lossless');
   const query = args.get('request')!;
@@ -67,7 +98,6 @@ function requestScope(value: JsonValue): JsonValue {
   integer(page.get('max_items')!, 1n); integer(page.get('max_bytes')!, 65536n);
   // Advanced registry query passes this native request through unchanged. The purpose-bound
   // capability owns LOSSLESS on the envelope and supports_evidence_values admission.
-  return query;
 }
 
 function sourceDescriptor(value: JsonValue): void {
@@ -125,7 +155,10 @@ export async function executePrivateSourceRecordsQuery(
     const input = ownedBytes(argumentsUtf8, 8192); // Private closed scope, not a public argv limit.
     const args = await losslessJson.parse(input, { maximumBytes: 8192, yieldToHost: tick });
     if (!args.ok) return unavailable();
-    const query = await canonical(requestScope(args.value));
+    requestScope(args.value); // Preserve the exact closed fence BEFORE generic normalization/native reflection.
+    const invocation = await normalizeAdvancedQueryInvocation(args.value);
+    if (!invocation.ok || invocation.detailLevel !== 'lossless' || invocation.allPages) return unavailable();
+    const query = invocation.queryJsonUtf8;
     const native = dataFields(capability, ['schema', 'schemaVersion', 'queryValidatedPage']);
     if (!Object.isFrozen(capability) || native.schema !== 'healthmd.native_validated_source_records_query' ||
         native.schemaVersion !== 1 || typeof native.queryValidatedPage !== 'function') return unavailable();

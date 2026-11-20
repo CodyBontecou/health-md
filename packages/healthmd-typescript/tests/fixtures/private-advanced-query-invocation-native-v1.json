@@ -1,0 +1,140 @@
+{
+  "schema": "healthmd.migration_private_advanced_query_invocation_native/v1",
+  "native_validation_path": ".pi/rn-migration/C1-source-records-generic-next/rust-oracle-stage/capture-a/validation.json",
+  "native_validation_sha256": "cb74902a316b4d15693e80dac25be5f6e6a003499cccaf791f994ad34ca1909b",
+  "native_binary_sha256": "c3368d5f335400ee1e2f1630b6b3d74c2ccbd88ad8c817739c9b58ee36d795ce",
+  "input_sha256": "99a339201abe1767b4e198db184e3982dbe244b6f74d987be014eb7673b933d4",
+  "raw_stdout_sha256": "8951331ecda4edda0441ee5a326e86d967a1f07f713f6b21a9bac7a2f7ea6f03",
+  "raw_stdout_ndjson_utf8": "{\"all_pages\":false,\"arguments_json_utf8\":\"{\\\"request\\\":{}}\",\"case_id\":\"empty-request-default\",\"detail_level\":\"summary\",\"query_json_utf8\":\"{}\",\"status\":\"ok\"}\n{\"all_pages\":false,\"arguments_json_utf8\":\"{\\\"detail_level\\\":\\\"lossless\\\",\\\"request\\\":{\\\"dates\\\":{\\\"range\\\":{\\\"end_date\\\":\\\"2026-07-02\\\",\\\"start_date\\\":\\\"2026-07-02\\\"},\\\"type\\\":\\\"exact\\\"},\\\"metrics\\\":{\\\"metric_ids\\\":[\\\"heart_rate\\\"],\\\"type\\\":\\\"explicit\\\"},\\\"operation\\\":{\\\"type\\\":\\\"source_record_listing\\\"},\\\"page\\\":{\\\"max_bytes\\\":65536,\\\"max_items\\\":1},\\\"schema\\\":\\\"healthmd.query_request\\\",\\\"schema_version\\\":1,\\\"sources\\\":{\\\"type\\\":\\\"all_available\\\"}}}\",\"case_id\":\"qualified-heart-lossless\",\"detail_level\":\"lossless\",\"query_json_utf8\":\"{\\\"dates\\\":{\\\"range\\\":{\\\"end_date\\\":\\\"2026-07-02\\\",\\\"start_date\\\":\\\"2026-07-02\\\"},\\\"type\\\":\\\"exact\\\"},\\\"metrics\\\":{\\\"metric_ids\\\":[\\\"heart_rate\\\"],\\\"type\\\":\\\"explicit\\\"},\\\"operation\\\":{\\\"type\\\":\\\"source_record_listing\\\"},\\\"page\\\":{\\\"max_bytes\\\":65536,\\\"max_items\\\":1},\\\"schema\\\":\\\"healthmd.query_request\\\",\\\"schema_version\\\":1,\\\"sources\\\":{\\\"type\\\":\\\"all_available\\\"}}\",\"status\":\"ok\"}\n{\"all_pages\":false,\"arguments_json_utf8\":\"{\\\"detail_level\\\":\\\"lossless\\\",\\\"request\\\":{\\\"dates\\\":{\\\"range\\\":{\\\"end_date\\\":\\\"2026-01-02\\\",\\\"start_date\\\":\\\"2026-01-01\\\"},\\\"type\\\":\\\"exact\\\"},\\\"metrics\\\":{\\\"metric_ids\\\":[\\\"steps\\\"],\\\"type\\\":\\\"explicit\\\"},\\\"operation\\\":{\\\"type\\\":\\\"source_record_listing\\\"},\\\"page\\\":{\\\"max_bytes\\\":65536,\\\"max_items\\\":100},\\\"schema\\\":\\\"healthmd.query_request\\\",\\\"schema_version\\\":1,\\\"sources\\\":{\\\"type\\\":\\\"all_available\\\"}}}\",\"case_id\":\"january-steps-lossless\",\"detail_level\":\"lossless\",\"query_json_utf8\":\"{\\\"dates\\\":{\\\"range\\\":{\\\"end_date\\\":\\\"2026-01-02\\\",\\\"start_date\\\":\\\"2026-01-01\\\"},\\\"type\\\":\\\"exact\\\"},\\\"metrics\\\":{\\\"metric_ids\\\":[\\\"steps\\\"],\\\"type\\\":\\\"explicit\\\"},\\\"operation\\\":{\\\"type\\\":\\\"source_record_listing\\\"},\\\"page\\\":{\\\"max_bytes\\\":65536,\\\"max_items\\\":100},\\\"schema\\\":\\\"healthmd.query_request\\\",\\\"schema_version\\\":1,\\\"sources\\\":{\\\"type\\\":\\\"all_available\\\"}}\",\"status\":\"ok\"}\n{\"all_pages\":false,\"arguments_json_utf8\":\"{\\\"request\\\":{\\\"dates\\\":{\\\"type\\\":\\\"all_available\\\"},\\\"metrics\\\":{\\\"type\\\":\\\"all_available\\\"},\\\"operation\\\":{\\\"type\\\":\\\"metric_series\\\"},\\\"page\\\":{\\\"max_bytes\\\":700,\\\"max_items\\\":3},\\\"schema\\\":\\\"healthmd.query_request\\\",\\\"schema_version\\\":1,\\\"sources\\\":{\\\"type\\\":\\\"all_available\\\"}}}\",\"case_id\":\"all-available-series-default\",\"detail_level\":\"summary\",\"query_json_utf8\":\"{\\\"dates\\\":{\\\"type\\\":\\\"all_available\\\"},\\\"metrics\\\":{\\\"type\\\":\\\"all_available\\\"},\\\"operation\\\":{\\\"type\\\":\\\"metric_series\\\"},\\\"page\\\":{\\\"max_bytes\\\":700,\\\"max_items\\\":3},\\\"schema\\\":\\\"healthmd.query_request\\\",\\\"schema_version\\\":1,\\\"sources\\\":{\\\"type\\\":\\\"all_available\\\"}}\",\"status\":\"ok\"}\n{\"all_pages\":false,\"arguments_json_utf8\":\"{\\\"request\\\":{\\\"operation\\\":{\\\"type\\\":\\\"source_record_listing\\\"},\\\"opaque\\\":{\\\"u\\\":18446744073709551615,\\\"f\\\":1e0,\\\"neg\\\":-0,\\\"escaped\\\":\\\"\\\\u002f\\\",\\\"duplicate\\\":1,\\\"duplicate\\\":2}},\\\"detail_level\\\":\\\"lossless\\\"}\",\"case_id\":\"opaque-values\",\"detail_level\":\"lossless\",\"query_json_utf8\":\"{\\\"opaque\\\":{\\\"duplicate\\\":2,\\\"escaped\\\":\\\"/\\\",\\\"f\\\":1.0,\\\"neg\\\":-0.0,\\\"u\\\":18446744073709551615},\\\"operation\\\":{\\\"type\\\":\\\"source_record_listing\\\"}}\",\"status\":\"ok\"}\n{\"arguments_json_utf8\":\"{\\\"request\\\":null}\",\"case_id\":\"request-null\",\"error_utf8\":\"request must be an object\",\"status\":\"invocation_error\"}\n{\"arguments_json_utf8\":\"{}\",\"case_id\":\"request-missing\",\"error_utf8\":\"request must be an object\",\"status\":\"invocation_error\"}\n{\"all_pages\":false,\"arguments_json_utf8\":\"{\\\"detail_level\\\":null,\\\"request\\\":{}}\",\"case_id\":\"detail-null-default\",\"detail_level\":\"summary\",\"query_json_utf8\":\"{}\",\"status\":\"ok\"}\n{\"all_pages\":false,\"arguments_json_utf8\":\"{\\\"detail_level\\\":17,\\\"request\\\":{}}\",\"case_id\":\"detail-number-default\",\"detail_level\":\"summary\",\"query_json_utf8\":\"{}\",\"status\":\"ok\"}\n{\"arguments_json_utf8\":\"{\\\"detail_level\\\":\\\"common\\\",\\\"request\\\":{}}\",\"case_id\":\"detail-common-string\",\"error_utf8\":\"invalid detail_level\",\"status\":\"invocation_error\"}\n{\"all_pages\":false,\"arguments_json_utf8\":\"{\\\"all_pages\\\":false,\\\"request\\\":{}}\",\"case_id\":\"all-pages-false\",\"detail_level\":\"summary\",\"query_json_utf8\":\"{}\",\"status\":\"ok\"}\n{\"all_pages\":true,\"arguments_json_utf8\":\"{\\\"all_pages\\\":true,\\\"request\\\":{}}\",\"case_id\":\"all-pages-true\",\"detail_level\":\"summary\",\"query_json_utf8\":\"{}\",\"status\":\"ok\"}\n{\"arguments_json_utf8\":\"{\\\"all_pages\\\":null,\\\"request\\\":{}}\",\"case_id\":\"all-pages-null\",\"error_utf8\":\"all_pages must be a boolean\",\"status\":\"invocation_error\"}\n{\"arguments_json_utf8\":\"{\\\"request\\\":{},\\\"unknown\\\":true}\",\"case_id\":\"unknown-outer\",\"error_utf8\":\"unknown argument\",\"status\":\"invocation_error\"}\n{\"arguments_json_utf8\":\"{\\\"all_pages\\\":\\\"bad\\\",\\\"request\\\":null,\\\"unknown\\\":true}\",\"case_id\":\"all-pages-first-error\",\"error_utf8\":\"all_pages must be a boolean\",\"status\":\"invocation_error\"}\n{\"all_pages\":false,\"arguments_json_utf8\":\"{\\\"request\\\":null,\\\"\\\\u0072equest\\\":{}}\",\"case_id\":\"escaped-request-last-object\",\"detail_level\":\"summary\",\"query_json_utf8\":\"{}\",\"status\":\"ok\"}\n{\"arguments_json_utf8\":\"{\\\"request\\\":{},\\\"\\\\u0072equest\\\":null}\",\"case_id\":\"escaped-request-last-null\",\"error_utf8\":\"request must be an object\",\"status\":\"invocation_error\"}\n{\"arguments_json_utf8\":\"{\\\"request\\\":{\\\"unrepresentable\\\":1e400}}\",\"case_id\":\"serde-number-overflow\",\"error_utf8\":\"number out of range at line 1 column 35\",\"status\":\"parse_error\"}\n",
+  "boundary": "Actual Rust Value-input query_invocation; raw Serde parse_error row is preserved provenance and rejected before helper, not a fabricated parser message.",
+  "cases": [
+    {
+      "all_pages": false,
+      "arguments_json_utf8": "{\"request\":{}}",
+      "case_id": "empty-request-default",
+      "detail_level": "summary",
+      "query_json_utf8": "{}",
+      "status": "ok"
+    },
+    {
+      "all_pages": false,
+      "arguments_json_utf8": "{\"detail_level\":\"lossless\",\"request\":{\"dates\":{\"range\":{\"end_date\":\"2026-07-02\",\"start_date\":\"2026-07-02\"},\"type\":\"exact\"},\"metrics\":{\"metric_ids\":[\"heart_rate\"],\"type\":\"explicit\"},\"operation\":{\"type\":\"source_record_listing\"},\"page\":{\"max_bytes\":65536,\"max_items\":1},\"schema\":\"healthmd.query_request\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"}}}",
+      "case_id": "qualified-heart-lossless",
+      "detail_level": "lossless",
+      "query_json_utf8": "{\"dates\":{\"range\":{\"end_date\":\"2026-07-02\",\"start_date\":\"2026-07-02\"},\"type\":\"exact\"},\"metrics\":{\"metric_ids\":[\"heart_rate\"],\"type\":\"explicit\"},\"operation\":{\"type\":\"source_record_listing\"},\"page\":{\"max_bytes\":65536,\"max_items\":1},\"schema\":\"healthmd.query_request\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"}}",
+      "status": "ok"
+    },
+    {
+      "all_pages": false,
+      "arguments_json_utf8": "{\"detail_level\":\"lossless\",\"request\":{\"dates\":{\"range\":{\"end_date\":\"2026-01-02\",\"start_date\":\"2026-01-01\"},\"type\":\"exact\"},\"metrics\":{\"metric_ids\":[\"steps\"],\"type\":\"explicit\"},\"operation\":{\"type\":\"source_record_listing\"},\"page\":{\"max_bytes\":65536,\"max_items\":100},\"schema\":\"healthmd.query_request\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"}}}",
+      "case_id": "january-steps-lossless",
+      "detail_level": "lossless",
+      "query_json_utf8": "{\"dates\":{\"range\":{\"end_date\":\"2026-01-02\",\"start_date\":\"2026-01-01\"},\"type\":\"exact\"},\"metrics\":{\"metric_ids\":[\"steps\"],\"type\":\"explicit\"},\"operation\":{\"type\":\"source_record_listing\"},\"page\":{\"max_bytes\":65536,\"max_items\":100},\"schema\":\"healthmd.query_request\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"}}",
+      "status": "ok"
+    },
+    {
+      "all_pages": false,
+      "arguments_json_utf8": "{\"request\":{\"dates\":{\"type\":\"all_available\"},\"metrics\":{\"type\":\"all_available\"},\"operation\":{\"type\":\"metric_series\"},\"page\":{\"max_bytes\":700,\"max_items\":3},\"schema\":\"healthmd.query_request\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"}}}",
+      "case_id": "all-available-series-default",
+      "detail_level": "summary",
+      "query_json_utf8": "{\"dates\":{\"type\":\"all_available\"},\"metrics\":{\"type\":\"all_available\"},\"operation\":{\"type\":\"metric_series\"},\"page\":{\"max_bytes\":700,\"max_items\":3},\"schema\":\"healthmd.query_request\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"}}",
+      "status": "ok"
+    },
+    {
+      "all_pages": false,
+      "arguments_json_utf8": "{\"request\":{\"operation\":{\"type\":\"source_record_listing\"},\"opaque\":{\"u\":18446744073709551615,\"f\":1e0,\"neg\":-0,\"escaped\":\"\\u002f\",\"duplicate\":1,\"duplicate\":2}},\"detail_level\":\"lossless\"}",
+      "case_id": "opaque-values",
+      "detail_level": "lossless",
+      "query_json_utf8": "{\"opaque\":{\"duplicate\":2,\"escaped\":\"/\",\"f\":1.0,\"neg\":-0.0,\"u\":18446744073709551615},\"operation\":{\"type\":\"source_record_listing\"}}",
+      "status": "ok"
+    },
+    {
+      "arguments_json_utf8": "{\"request\":null}",
+      "case_id": "request-null",
+      "error_utf8": "request must be an object",
+      "status": "invocation_error"
+    },
+    {
+      "arguments_json_utf8": "{}",
+      "case_id": "request-missing",
+      "error_utf8": "request must be an object",
+      "status": "invocation_error"
+    },
+    {
+      "all_pages": false,
+      "arguments_json_utf8": "{\"detail_level\":null,\"request\":{}}",
+      "case_id": "detail-null-default",
+      "detail_level": "summary",
+      "query_json_utf8": "{}",
+      "status": "ok"
+    },
+    {
+      "all_pages": false,
+      "arguments_json_utf8": "{\"detail_level\":17,\"request\":{}}",
+      "case_id": "detail-number-default",
+      "detail_level": "summary",
+      "query_json_utf8": "{}",
+      "status": "ok"
+    },
+    {
+      "arguments_json_utf8": "{\"detail_level\":\"common\",\"request\":{}}",
+      "case_id": "detail-common-string",
+      "error_utf8": "invalid detail_level",
+      "status": "invocation_error"
+    },
+    {
+      "all_pages": false,
+      "arguments_json_utf8": "{\"all_pages\":false,\"request\":{}}",
+      "case_id": "all-pages-false",
+      "detail_level": "summary",
+      "query_json_utf8": "{}",
+      "status": "ok"
+    },
+    {
+      "all_pages": true,
+      "arguments_json_utf8": "{\"all_pages\":true,\"request\":{}}",
+      "case_id": "all-pages-true",
+      "detail_level": "summary",
+      "query_json_utf8": "{}",
+      "status": "ok"
+    },
+    {
+      "arguments_json_utf8": "{\"all_pages\":null,\"request\":{}}",
+      "case_id": "all-pages-null",
+      "error_utf8": "all_pages must be a boolean",
+      "status": "invocation_error"
+    },
+    {
+      "arguments_json_utf8": "{\"request\":{},\"unknown\":true}",
+      "case_id": "unknown-outer",
+      "error_utf8": "unknown argument",
+      "status": "invocation_error"
+    },
+    {
+      "arguments_json_utf8": "{\"all_pages\":\"bad\",\"request\":null,\"unknown\":true}",
+      "case_id": "all-pages-first-error",
+      "error_utf8": "all_pages must be a boolean",
+      "status": "invocation_error"
+    },
+    {
+      "all_pages": false,
+      "arguments_json_utf8": "{\"request\":null,\"\\u0072equest\":{}}",
+      "case_id": "escaped-request-last-object",
+      "detail_level": "summary",
+      "query_json_utf8": "{}",
+      "status": "ok"
+    },
+    {
+      "arguments_json_utf8": "{\"request\":{},\"\\u0072equest\":null}",
+      "case_id": "escaped-request-last-null",
+      "error_utf8": "request must be an object",
+      "status": "invocation_error"
+    },
+    {
+      "arguments_json_utf8": "{\"request\":{\"unrepresentable\":1e400}}",
+      "case_id": "serde-number-overflow",
+      "error_utf8": "number out of range at line 1 column 35",
+      "status": "parse_error"
+    }
+  ]
+}
