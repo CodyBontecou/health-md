@@ -89,6 +89,11 @@ function requestScope(value: JsonValue): JsonValue {
       ['second', args.get('second')!], ['aggregations', args.get('aggregations')!]])],
   ]);
 }
+/** Reuse the same closed request normalization for either private MCP lifecycle. */
+export function normalizePrivatePeriodComparisonArguments(argumentsValue: JsonValue): Promise<Uint8Array> {
+  return canonical(requestScope(argumentsValue));
+}
+
 function count(value: JsonValue): void {
   const entry = fields(value, ['type', 'value']);
   string(entry.get('type')!, 'count');
@@ -145,7 +150,7 @@ export async function readPrivatePeriodComparisonPage(
         native.schemaVersion !== 1 || typeof native.queryValidatedPage !== 'function') return unavailable();
     const args = await losslessJson.parse(input, { maximumBytes: 8192, yieldToHost: tick });
     if (!args.ok) return unavailable();
-    const query = await canonical(requestScope(args.value));
+    const query = await normalizePrivatePeriodComparisonArguments(args.value);
     const raw = await Reflect.apply(native.queryValidatedPage, capability, [ownedBytes(query, 8192)]);
     const reply = dataFields(raw, ['schema', 'schemaVersion', 'queryJsonUtf8', 'responseJsonUtf8']);
     if (reply.schema !== 'healthmd.native_validated_query_page' || reply.schemaVersion !== 1) return unavailable();

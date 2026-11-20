@@ -3,8 +3,11 @@ import type { JsonValue } from '../encoding/types.js';
 import { decodeUtf8, encodeUtf8 } from '../encoding/utf8.js';
 import { directCatalog } from '../generated/direct-catalog.js';
 import {
-  readPrivatePeriodComparisonPage, type NativeValidatedPeriodComparisonQueryCapability,
+  normalizePrivatePeriodComparisonArguments, readPrivatePeriodComparisonPage,
+  type NativeValidatedPeriodComparisonQueryCapability,
 } from './private-ios-v3-period-comparison.js';
+import { AgentDataQueryWaiters } from './internal/mcp-query-waiters.js';
+import { dataFields } from './internal/native-query.js';
 import { pumpIncumbentAgentDataFrames, trimIncumbentStdioText } from './internal/mcp-frames.js';
 
 export class PrivateLocalDirectCapabilitiesScope extends Error {
@@ -98,7 +101,8 @@ function objectFields(value: JsonValue | undefined, keys: readonly string[]): bo
   return keys.every(key => value.entries.some(entry => entry.key === key));
 }
 
-type Route = 'local_direct_mcp_capabilities' | 'local_direct_mcp_period_comparison';
+type Route = 'local_direct_mcp_capabilities' | 'local_direct_mcp_period_comparison' |
+  'local_direct_mcp_period_comparison_cancellation';
 
 function callerReadScope(marker: unknown, expected: Route): boolean {
   try {
@@ -145,7 +149,81 @@ export async function serveSyntheticLocalDirectCapabilities(
   await serveLocalDirect(callerReadScope(marker, 'local_direct_mcp_capabilities'), input, writeLine);
 }
 
-type PeriodComparison = { readonly capability: NativeValidatedPeriodComparisonQueryCapability | undefined };
+type PeriodComparison =
+  | { readonly mode: 'page'; readonly capability: NativeValidatedPeriodComparisonQueryCapability | undefined }
+  | { readonly mode: 'cancellation'; readonly owner: PendingComparisonOwner };
+
+/** One session owns one native operation. The result settles only after the native owner terminates. */
+export interface NativeCancellablePeriodComparisonCapability {
+  readonly schema: 'healthmd.native_cancellable_period_comparison_query';
+  readonly schemaVersion: 1;
+  runPendingComparison(queryJsonUtf8: Uint8Array): Promise<void>;
+  cancelAndClosePendingComparison(): Promise<unknown>;
+}
+
+function boundCancellationPort(capability: NativeCancellablePeriodComparisonCapability) {
+  try {
+    const fields = dataFields(capability, ['schema', 'schemaVersion', 'runPendingComparison', 'cancelAndClosePendingComparison']);
+    const run = fields.runPendingComparison;
+    const cancelAndClose = fields.cancelAndClosePendingComparison;
+    if (!Object.isFrozen(capability) || fields.schema !== 'healthmd.native_cancellable_period_comparison_query' ||
+        fields.schemaVersion !== 1 || typeof run !== 'function' || typeof cancelAndClose !== 'function') {
+      throw new PrivateLocalDirectCapabilitiesScope();
+    }
+    return {
+      run: (query: Uint8Array): unknown => Reflect.apply(run, capability, [query]),
+      cancelAndClose: (): unknown => Reflect.apply(cancelAndClose, capability, []),
+    };
+  } catch {
+    throw new PrivateLocalDirectCapabilitiesScope();
+  }
+}
+
+function requireCancellationAcknowledgement(value: unknown): void {
+  const fields = dataFields(value, ['schema', 'schemaVersion', 'outcome', 'peerClosed']);
+  if (!Object.isFrozen(value) || fields.schema !== 'healthmd.native_period_comparison_cancellation_ack' ||
+      fields.schemaVersion !== 1 || fields.outcome !== 'cancelled' || fields.peerClosed !== true) {
+    throw new PrivateLocalDirectCapabilitiesScope();
+  }
+}
+
+class PendingComparisonOwner {
+  readonly #port: ReturnType<typeof boundCancellationPort>;
+  readonly #waiters = new AgentDataQueryWaiters();
+  #explicitlyCancelled = false;
+
+  constructor(capability: NativeCancellablePeriodComparisonCapability) {
+    this.#port = boundCancellationPort(capability);
+  }
+
+  start(query: Uint8Array, publishCancellation: () => Promise<void>): void {
+    const opened = this.#waiters.start('6', async signal => {
+      let completion: Promise<unknown> | undefined;
+      try {
+        completion = Promise.resolve(this.#port.run(query));
+        const requested = await Promise.race([completion.then(() => false), signal.whenRequested.then(() => true)]);
+        if (!requested) throw new PrivateLocalDirectCapabilitiesScope();
+        requireCancellationAcknowledgement(await this.#port.cancelAndClose());
+        if ((await completion) !== undefined || !this.#explicitlyCancelled) throw new PrivateLocalDirectCapabilitiesScope();
+        await publishCancellation();
+      } catch {
+        throw new PrivateLocalDirectCapabilitiesScope();
+      } finally {
+        // Retain the native operation through failed acknowledgement, output and disposal.
+        await completion?.catch(() => {});
+      }
+    });
+    if (opened !== 'started') throw new PrivateLocalDirectCapabilitiesScope();
+  }
+
+  requestCancellation(): void {
+    if (this.#waiters.cancel('6')) this.#explicitlyCancelled = true;
+  }
+
+  close(): Promise<void> {
+    return this.#waiters.close();
+  }
+}
 
 const comparisonHistory =
   'History: supplied assessment metadata is unverified by this presenter; it is not current permission or full-history certification. See original metadata for timestamp, scope and sample-END evidence. Completed capture and empty results do not prove full history.';
@@ -158,7 +236,20 @@ export async function serveSyntheticLocalDirectPeriodComparison(
   capability?: NativeValidatedPeriodComparisonQueryCapability,
 ): Promise<void> {
   if (arguments.length !== 3 && arguments.length !== 4) throw new PrivateLocalDirectCapabilitiesScope();
-  await serveLocalDirect(callerReadScope(marker, 'local_direct_mcp_period_comparison'), input, writeLine, { capability });
+  await serveLocalDirect(callerReadScope(marker, 'local_direct_mcp_period_comparison'), input, writeLine, { mode: 'page', capability });
+}
+
+/** Qualifies only the one explicit cancellation, with a host-owned native close acknowledgement. */
+export async function serveSyntheticLocalDirectPeriodComparisonCancellation(
+  marker: unknown,
+  input: AsyncIterable<Uint8Array>,
+  writeLine: (line: string) => Promise<void>,
+  capability: NativeCancellablePeriodComparisonCapability,
+): Promise<void> {
+  if (arguments.length !== 4) throw new PrivateLocalDirectCapabilitiesScope();
+  const hasRead = callerReadScope(marker, 'local_direct_mcp_period_comparison_cancellation');
+  const owner = new PendingComparisonOwner(capability);
+  await serveLocalDirect(hasRead, input, writeLine, { mode: 'cancellation', owner });
 }
 
 async function serveLocalDirect(
@@ -179,7 +270,7 @@ async function serveLocalDirect(
     return respond(id, { error: object({ code: number(code), message: text(message) }) });
   }
 
-  await pumpIncumbentAgentDataFrames(input, async frame => {
+  const pumping = pumpIncumbentAgentDataFrames(input, async frame => {
     const decoded = decodeUtf8(frame);
     const requestBytes = decoded === undefined ? undefined : encodeUtf8(trimIncumbentStdioText(decoded));
     if (requestBytes?.length === 0) return;
@@ -195,6 +286,11 @@ async function serveLocalDirect(
     const params = member(request, 'params');
     if (id === undefined) {
       if (initialized && method === 'notifications/initialized' && empty(params)) ready = true;
+      if (comparison?.mode === 'cancellation' && method === 'notifications/cancelled' &&
+          objectFields(request, ['jsonrpc', 'method', 'params']) && objectFields(params, ['requestId'])) {
+        const target = member(params, 'requestId');
+        if (target?.kind === 'number' && target.lexeme === '6') comparison.owner.requestCancellation();
+      }
       return;
     }
     if (id.kind !== 'number' || (!/^[1-5]$/.test(id.lexeme) && !(comparison && id.lexeme === '6'))) {
@@ -221,8 +317,8 @@ async function serveLocalDirect(
     if (!ready) throw new PrivateLocalDirectCapabilitiesScope();
     if (method !== 'tools/call') return error(id, -32601, 'Method not found');
     if (comparison && id.lexeme === '6') {
-      const capability = comparison.capability;
-      if (string(member(params, 'name')) !== 'healthmd_compare_periods' || capability === undefined) {
+      if (string(member(params, 'name')) !== 'healthmd_compare_periods' ||
+          (comparison.mode === 'page' && comparison.capability === undefined)) {
         return error(id, -32602, 'Unknown tool');
       }
       if (!hasRead) return error(id, -32003, 'The caller lacks the required Health.md read scope.');
@@ -231,11 +327,32 @@ async function serveLocalDirect(
           !objectFields(params, ['name', 'arguments']) || argumentsValue?.kind !== 'object') {
         return error(id, -32602, 'Invalid tool arguments');
       }
+      if (comparison.mode === 'cancellation') {
+        let query: Uint8Array;
+        try {
+          query = await normalizePrivatePeriodComparisonArguments(argumentsValue);
+        } catch {
+          return error(id, -32602, 'Invalid tool arguments');
+        }
+        comparison.owner.start(query, async () => {
+          const cancellation = await canonicalText(object({
+            error: text('healthmd_request_cancelled'),
+            message: text('The transient health query waiter was cancelled.'),
+            operation_outcome: text('cancelled'),
+            status: text('cancelled'),
+          }));
+          await respond(id, { result: object({
+            content: list([object({ text: text(cancellation), type: text('text') })]),
+            isError: bool(true),
+          }) });
+        });
+        return;
+      }
       let compactPage: string;
       try {
         const bytes = encodeUtf8(await canonicalText(argumentsValue));
         if (!bytes) return error(id, -32602, 'Invalid tool arguments');
-        const page = await readPrivatePeriodComparisonPage(bytes, capability);
+        const page = await readPrivatePeriodComparisonPage(bytes, comparison.capability!);
         const assessment = member(member(page, 'metadata'), 'history_assessment');
         const assessmentVersion = member(assessment, 'schema_version');
         if (string(member(assessment, 'schema')) !== 'healthmd.history_assessment' ||
@@ -262,4 +379,11 @@ async function serveLocalDirect(
       isError: bool(false),
     }) });
   });
+
+  if (comparison?.mode !== 'cancellation') return pumping;
+  try {
+    await pumping;
+  } finally {
+    await comparison.owner.close();
+  }
 }
