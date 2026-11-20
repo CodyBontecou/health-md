@@ -188,6 +188,63 @@ class ScheduledProfileExportWorkerCancellationTest {
     }
 
     @Test
+    fun `scheduled Agent Data delegates only the original destination settings and keeps native history`() = runTest {
+        val profileId = "synthetic-agent-data"
+        val zone = ZoneId.of("UTC")
+        val today = LocalDate.now(zone)
+        val date = today.minusDays(1)
+        val endpoint = "https://synthetic.invalid/gateway"
+        val restored = ExportSettings(
+            exportTarget = ExportTarget.DEVICE_FOLDER,
+            scheduledExportTarget = ExportTarget.AGENT_DATA_GATEWAY,
+            agentDataGatewayUrl = endpoint,
+        )
+        val profile = ExportProfile(
+            id = profileId, name = "Synthetic Agent Data", settingsSnapshotJson = "synthetic-scheduled-agent-data",
+            target = ExportTarget.AGENT_DATA_GATEWAY, agentDataGatewayUrl = endpoint,
+            createdAtEpochMillis = 1L, updatedAtEpochMillis = 1L,
+        )
+        val saved = ScheduledProfileEntry(profileId = profileId, isEnabled = true,
+            anchorEpochDay = today.toEpochDay(), hour = 0, zoneId = zone.id)
+        val entries = mockk<ScheduledProfileEntryStore>(relaxed = true)
+        coEvery { entries.entry(profileId) } returns saved
+        val profiles = mockk<ExportProfileRepository>(relaxed = true)
+        coEvery { profiles.profileById(profileId) } returns profile
+        val settings = mockk<SettingsRepository>(relaxed = true)
+        coEvery { settings.getExportSettings() } returns restored
+        val snapshot = mockk<ScheduledProfileSnapshotFactory>()
+        coEvery { snapshot.captureForNewOccurrence(any(), any(), any(), any()) } returns profile
+        every { snapshot.restoreForRun(profile, restored, 1) } returns restored
+        val health = mockk<HealthRepository>()
+        coEvery { health.hasBackgroundReadPermission() } returns true
+        val gateway = mockk<AgentDataGatewayExportRunner>()
+        val expectedSettings = restored.copy(exportTarget = ExportTarget.AGENT_DATA_GATEWAY)
+        val result = ExportResult(1, 1, target = ExportTarget.AGENT_DATA_GATEWAY, artifactCount = 1)
+        coEvery { gateway.exportDates(listOf(date), expectedSettings, any(), null) } returns result
+        val api = mockk<APIEndpointExportRunner>()
+        val raw = mockk<RawSnapshotService>()
+        val historyRepository = mockk<ExportHistoryRepository>()
+        val history = slot<ExportHistoryEntry>()
+        coEvery { historyRepository.insertEntry(capture(history)) } returns Unit
+        val worker = worker(profileId, settings, health, historyRepository, api, gateway,
+            profileRepository = profiles, entryStore = entries, snapshotFactory = snapshot,
+            profileScheduler = mockk(relaxed = true), rawSnapshotExportRunner = raw)
+
+        assertThat(worker.doWork()).isEqualTo(ListenableWorker.Result.success())
+        coVerify(exactly = 1) { gateway.exportDates(listOf(date), expectedSettings, any(), null) }
+        coVerify(exactly = 0) { api.exportDates(any(), any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { raw.exportRange(any(), any(), any(), any(), any(), any(), any(), any(), any()) }
+        assertThat(history.captured.target).isEqualTo(ExportTarget.AGENT_DATA_GATEWAY)
+        assertThat(history.captured.dateRangeStart).isEqualTo(date)
+        assertThat(history.captured.dateRangeEnd).isEqualTo(date)
+        assertThat(history.captured.profileName).isEqualTo(profile.name)
+        assertThat(history.captured.fileCount).isEqualTo(1)
+        coVerify(exactly = 1) {
+            entries.recordSuccess(profileId, today.atStartOfDay(zone).toInstant().toEpochMilli(), null, 0L)
+        }
+    }
+
+    @Test
     fun `blocked imported profile disables its entry and fails before settings or health access`() = runTest {
         val profileId = "blocked-profile"
         val profile = ExportProfile(
@@ -877,7 +934,7 @@ class ScheduledProfileExportWorkerCancellationTest {
                 exportRepository = exportRepository,
                 exportHistoryRepository = exportHistoryRepository,
                 apiExports = AppModule.provideScheduledProfileApiExports(apiEndpointExportRunner),
-                agentDataGatewayExportRunner = agentDataGatewayExportRunner,
+                agentDataExports = AppModule.provideScheduledProfileAgentDataExports(agentDataGatewayExportRunner),
                 rawSnapshotExportRunner = rawSnapshotExportRunner,
                 profileRepository = profileRepository,
                 entryStore = entryStore,

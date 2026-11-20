@@ -269,7 +269,7 @@ class GoogleDrivePartialCaptureRecoveryTest {
                         folderAdoption = mockk(),
                         profileReconciliation = AppModule.provideScheduledProfileReconciliation(Lazy { mockk(relaxed = true) }),
                         driveExports = AppModule.provideScheduledProfileDriveExports(appContext, orchestrator()),
-                        agentDataGatewayExportRunner = mockk(),
+                        agentDataExports = AppModule.provideScheduledProfileAgentDataExports(mockk()),
                         entitlementRepository = FakeBillingRepository(true), distributionPolicy = DistributionPolicy.play(),
                         notifications = AppModule.provideScheduledProfileWorkerNotifications(),
                         receiverCoverage = AppModule.provideScheduledProfileReceiverCoverage(appContext, mockk(), mockk()),

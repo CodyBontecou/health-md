@@ -13,7 +13,6 @@ import com.healthmd.diagnostics.diagnosticOutcome
 import com.healthmd.diagnostics.DiagnosticEventID
 import com.healthmd.diagnostics.DiagnosticField
 import com.healthmd.diagnostics.DiagnosticValue
-import com.healthmd.data.export.AgentDataGatewayExportRunner
 import com.healthmd.data.export.ExportAwakeCoordinator
 import com.healthmd.data.export.ExportOrchestrator
 import com.healthmd.data.export.RawSnapshotService
@@ -86,7 +85,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
     private val exportRepository: ExportRepository,
     private val exportHistoryRepository: ExportHistoryRepository,
     private val apiExports: ScheduledProfileApiExports,
-    private val agentDataGatewayExportRunner: AgentDataGatewayExportRunner,
+    private val agentDataExports: ScheduledProfileAgentDataExports,
     private val rawSnapshotExportRunner: RawSnapshotService,
     private val profileRepository: ExportProfileRepository,
     private val entryStore: ScheduledProfileEntryStore,
@@ -454,7 +453,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                         target = ExportTarget.GOOGLE_DRIVE)
 
                     ExportTarget.AGENT_DATA_GATEWAY ->
-                        agentDataGatewayExportRunner.exportDates(
+                        agentDataExports.exportDates(
                             dates = dates,
                             settings = settings.copy(exportTarget = ExportTarget.AGENT_DATA_GATEWAY),
                             onProgress = exportProgress,

@@ -576,7 +576,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                     ) = ScheduledProfileExportWorker(
                         appContext, workerParameters, settings, source, output, historyRepository,
                         apiExports = AppModule.provideScheduledProfileApiExports(mockk()),
-                        agentDataGatewayExportRunner = mockk(),
+                        agentDataExports = AppModule.provideScheduledProfileAgentDataExports(mockk()),
                         rawSnapshotExportRunner = mockk(),
                         profileRepository = profileStore,
                         entryStore = entryStore,
@@ -1215,7 +1215,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                     ) = ScheduledProfileExportWorker(
                         appContext, workerParameters, settings, source, output, historyRepository,
                         apiExports = AppModule.provideScheduledProfileApiExports(mockk()),
-                        agentDataGatewayExportRunner = mockk(),
+                        agentDataExports = AppModule.provideScheduledProfileAgentDataExports(mockk()),
                         rawSnapshotExportRunner = mockk(),
                         profileRepository = profileStore,
                         entryStore = entryStore,
