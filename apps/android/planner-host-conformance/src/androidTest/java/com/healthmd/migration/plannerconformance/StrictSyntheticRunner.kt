@@ -38,6 +38,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             QUALIFIED_FRESH_BERLIN_DETAIL_SELECTOR,
             GROUPED_DETAIL_OWNER_SELECTOR, FOREGROUND_BOUNDED_GROUPED_GRANULAR_SELECTOR, RICH_ALIASES_OWNER_SELECTOR,
             FOREGROUND_BOUNDED_GROUPED_GRANULAR_JSON_SELECTOR,
+            FOREGROUND_BOUNDED_GROUPED_GRANULAR_MASK_SELECTOR,
             FORMAT_SUBSETS_OWNER_SELECTOR, FOREGROUND_APPEND_OWNER_SELECTOR, STEP_FORMAT_FAMILY_OWNER_SELECTOR,
             METADATA_PAIR_OWNER_SELECTOR, JOURNAL_PAIR_OWNER_SELECTOR, UPDATE_PAYLOAD_OWNER_SELECTOR,
             QUALIFIED_API_SELECTOR, QUALIFIED_MIXED_API_SELECTOR,
@@ -91,6 +92,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val FOREGROUND_RICH_METADATA_OFF_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshRichSummaryWithoutMetadataMatchesThroughPackagedHermes"
         const val JOURNAL_FILENAME_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesSavedJournalFilenameThroughPackagedHermes"
         const val GROUPED_DETAIL_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshGroupedDetailThroughPackagedHermes"
+        const val FOREGROUND_BOUNDED_GROUPED_GRANULAR_MASK_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshGroupedGranularFormatMasksMatchThroughPackagedHermes"
         const val FOREGROUND_BOUNDED_GROUPED_GRANULAR_JSON_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshGroupedGranularJsonMatchesNativePlanThroughPackagedHermes"
         const val FOREGROUND_BOUNDED_GROUPED_GRANULAR_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshGroupedGranularVariantsMatchThroughPackagedHermes"
         const val RICH_ALIASES_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshRichAliasesThroughPackagedHermes"
