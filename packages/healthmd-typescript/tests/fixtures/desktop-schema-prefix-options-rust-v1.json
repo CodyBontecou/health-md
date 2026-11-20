@@ -1,0 +1,752 @@
+{
+  "scope": "Value-taking global flags and output mode flags before/between mcp schema command words",
+  "cases": [
+    {
+      "argv": [
+        "--port",
+        "0",
+        "mcp",
+        "schema",
+        "--data"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 14359,
+      "stdout_sha256": "d52375c72c10b466c7e86faf6cff4630354a3821371108f913fce7cb0c0dc8a0",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "presentation-oracle",
+      "native_ordinal": 40
+    },
+    {
+      "argv": [
+        "mcp",
+        "--port",
+        "0",
+        "schema",
+        "--data"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 14359,
+      "stdout_sha256": "d52375c72c10b466c7e86faf6cff4630354a3821371108f913fce7cb0c0dc8a0",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "presentation-oracle",
+      "native_ordinal": 41
+    },
+    {
+      "argv": [
+        "--transport=nearby",
+        "mcp",
+        "--device=00000000-0000-4000-8000-00000000a002",
+        "schema",
+        "--port=0",
+        "--data"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 14359,
+      "stdout_sha256": "d52375c72c10b466c7e86faf6cff4630354a3821371108f913fce7cb0c0dc8a0",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "presentation-oracle",
+      "native_ordinal": 42
+    },
+    {
+      "argv": [
+        "--device",
+        "mcp",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 620,
+      "stdout_sha256": "e4e6aedab3b00f4e97e5f0caf3b66ee1000e349c31f711b3cd0757fee5e60f69",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "presentation-oracle",
+      "native_ordinal": 43
+    },
+    {
+      "argv": [
+        "--port",
+        "mcp",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 620,
+      "stdout_sha256": "e4e6aedab3b00f4e97e5f0caf3b66ee1000e349c31f711b3cd0757fee5e60f69",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "presentation-oracle",
+      "native_ordinal": 44
+    },
+    {
+      "argv": [
+        "--port=oops",
+        "mcp",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 623,
+      "stdout_sha256": "f7101c9e35b95e4b6fb1e27abef745a6e4183e715b4c3912bdc3dcd4dc30bde2",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "presentation-oracle",
+      "native_ordinal": 45
+    },
+    {
+      "argv": [
+        "--transport=invalid",
+        "mcp",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 620,
+      "stdout_sha256": "35714516d2cb01770fe8892215ad1df020d16345cc92ab34e502d5709990c506",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "presentation-oracle",
+      "native_ordinal": 46
+    },
+    {
+      "argv": [
+        "--port=1",
+        "mcp",
+        "--port=2",
+        "schema",
+        "--port=3",
+        "--data"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 14359,
+      "stdout_sha256": "d52375c72c10b466c7e86faf6cff4630354a3821371108f913fce7cb0c0dc8a0",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "presentation-oracle",
+      "native_ordinal": 47
+    },
+    {
+      "argv": [
+        "--port=1",
+        "mcp",
+        "--port=2",
+        "--port=3",
+        "schema",
+        "--data"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "a588277c5478afbe7fc7e0061d9065de4ed200de6197e5b6d4d9828ed4f3abe7",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "presentation-oracle",
+      "native_ordinal": 48
+    },
+    {
+      "argv": [
+        "mcp",
+        "--port",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 623,
+      "stdout_sha256": "f7101c9e35b95e4b6fb1e27abef745a6e4183e715b4c3912bdc3dcd4dc30bde2",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 0
+    },
+    {
+      "argv": [
+        "mcp",
+        "--transport",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 620,
+      "stdout_sha256": "35714516d2cb01770fe8892215ad1df020d16345cc92ab34e502d5709990c506",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 1
+    },
+    {
+      "argv": [
+        "mcp",
+        "--device",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 623,
+      "stdout_sha256": "f7101c9e35b95e4b6fb1e27abef745a6e4183e715b4c3912bdc3dcd4dc30bde2",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 2
+    },
+    {
+      "argv": [
+        "--transport",
+        "mcp",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 620,
+      "stdout_sha256": "e4e6aedab3b00f4e97e5f0caf3b66ee1000e349c31f711b3cd0757fee5e60f69",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 3
+    },
+    {
+      "argv": [
+        "--port",
+        "--json",
+        "mcp",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 620,
+      "stdout_sha256": "35714516d2cb01770fe8892215ad1df020d16345cc92ab34e502d5709990c506",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 4
+    },
+    {
+      "argv": [
+        "mcp",
+        "--port",
+        "--json",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 620,
+      "stdout_sha256": "35714516d2cb01770fe8892215ad1df020d16345cc92ab34e502d5709990c506",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 5
+    },
+    {
+      "argv": [
+        "--transport=nearby",
+        "mcp",
+        "schema",
+        "--help"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 1228,
+      "stdout_sha256": "a601495a6f49b18fa38763408759b364c071a7bb718b24302c185aca92c388f0",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 6
+    },
+    {
+      "argv": [
+        "mcp",
+        "--transport=nearby",
+        "schema",
+        "--help"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 1228,
+      "stdout_sha256": "a601495a6f49b18fa38763408759b364c071a7bb718b24302c185aca92c388f0",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 7
+    },
+    {
+      "argv": [
+        "--port=1",
+        "--port=2",
+        "mcp",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "a588277c5478afbe7fc7e0061d9065de4ed200de6197e5b6d4d9828ed4f3abe7",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 8
+    },
+    {
+      "argv": [
+        "--port=1",
+        "mcp",
+        "--port=2",
+        "schema",
+        "--port=3"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 124266,
+      "stdout_sha256": "a6026718767cd20b9e36f2de934e1a6697b5b89d9a004a149aa2d456bb8c7681",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 9
+    },
+    {
+      "argv": [
+        "--json=true",
+        "mcp",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "3d26071a48e6cefd6c674111a569f5067aff08eff1e7167ab0660cc8a60a2716",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 10
+    },
+    {
+      "argv": [
+        "mcp",
+        "--json=true",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "3d26071a48e6cefd6c674111a569f5067aff08eff1e7167ab0660cc8a60a2716",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 11
+    },
+    {
+      "argv": [
+        "--human",
+        "mcp",
+        "--json",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 124266,
+      "stdout_sha256": "a6026718767cd20b9e36f2de934e1a6697b5b89d9a004a149aa2d456bb8c7681",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 12
+    },
+    {
+      "argv": [
+        "--human",
+        "mcp",
+        "--json",
+        "schema",
+        "--unknown"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 13
+    },
+    {
+      "argv": [
+        "--json",
+        "mcp",
+        "--json",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 124266,
+      "stdout_sha256": "a6026718767cd20b9e36f2de934e1a6697b5b89d9a004a149aa2d456bb8c7681",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 14
+    },
+    {
+      "argv": [
+        "--json",
+        "mcp",
+        "--json",
+        "schema",
+        "--human"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 124266,
+      "stdout_sha256": "a6026718767cd20b9e36f2de934e1a6697b5b89d9a004a149aa2d456bb8c7681",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 15
+    },
+    {
+      "argv": [
+        "mcp",
+        "--json",
+        "schema",
+        "--human"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 124266,
+      "stdout_sha256": "a6026718767cd20b9e36f2de934e1a6697b5b89d9a004a149aa2d456bb8c7681",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 16
+    },
+    {
+      "argv": [
+        "mcp",
+        "--json",
+        "schema",
+        "--json"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 124266,
+      "stdout_sha256": "a6026718767cd20b9e36f2de934e1a6697b5b89d9a004a149aa2d456bb8c7681",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 17
+    },
+    {
+      "argv": [
+        "--port=oops",
+        "mcp",
+        "schema",
+        "--help"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 623,
+      "stdout_sha256": "f7101c9e35b95e4b6fb1e27abef745a6e4183e715b4c3912bdc3dcd4dc30bde2",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 18
+    },
+    {
+      "argv": [
+        "--port=1",
+        "mcp",
+        "--port=oops",
+        "schema",
+        "--help"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 623,
+      "stdout_sha256": "f7101c9e35b95e4b6fb1e27abef745a6e4183e715b4c3912bdc3dcd4dc30bde2",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 19
+    },
+    {
+      "argv": [
+        "mcp",
+        "--port",
+        "-1",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 20
+    },
+    {
+      "argv": [
+        "--port",
+        "-1",
+        "mcp",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 21
+    },
+    {
+      "argv": [
+        "--port=0",
+        "--transport=nearby",
+        "--device=00000000-0000-4000-8000-00000000a002",
+        "mcp",
+        "schema",
+        "--data"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 14359,
+      "stdout_sha256": "d52375c72c10b466c7e86faf6cff4630354a3821371108f913fce7cb0c0dc8a0",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 22
+    },
+    {
+      "argv": [
+        "--port=oops",
+        "mcp",
+        "schema"
+      ],
+      "terminal": true,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 538,
+      "stdout_sha256": "6d8ae95e2483444093363d879adfa7ac8b76d31afa32e066664627a3293d8d7a",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 23
+    },
+    {
+      "argv": [
+        "mcp",
+        "--device=invalid",
+        "schema"
+      ],
+      "terminal": true,
+      "environment": {
+        "COLUMNS": "48",
+        "NO_COLOR": "1"
+      },
+      "exit": 2,
+      "stdout_bytes": 437,
+      "stdout_sha256": "7b04900868c4dfefdaa1ffe2b07ae11d2af2c756e84aa96ede6c781680ec9dc5",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-oracle",
+      "native_ordinal": 24
+    },
+    {
+      "argv": [
+        "--json",
+        "--human",
+        "mcp",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "a588277c5478afbe7fc7e0061d9065de4ed200de6197e5b6d4d9828ed4f3abe7",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-conflict-oracle",
+      "native_ordinal": 0
+    },
+    {
+      "argv": [
+        "mcp",
+        "--json",
+        "--human",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "a588277c5478afbe7fc7e0061d9065de4ed200de6197e5b6d4d9828ed4f3abe7",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-conflict-oracle",
+      "native_ordinal": 1
+    },
+    {
+      "argv": [
+        "--json",
+        "--human",
+        "mcp",
+        "schema",
+        "--unknown"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-conflict-oracle",
+      "native_ordinal": 2
+    },
+    {
+      "argv": [
+        "mcp",
+        "--json",
+        "--human",
+        "schema",
+        "--unknown"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-conflict-oracle",
+      "native_ordinal": 3
+    },
+    {
+      "argv": [
+        "--json",
+        "--human",
+        "mcp",
+        "schema",
+        "--help"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 1228,
+      "stdout_sha256": "a601495a6f49b18fa38763408759b364c071a7bb718b24302c185aca92c388f0",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-conflict-oracle",
+      "native_ordinal": 4
+    },
+    {
+      "argv": [
+        "mcp",
+        "--json",
+        "--human",
+        "schema",
+        "--help"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 1228,
+      "stdout_sha256": "a601495a6f49b18fa38763408759b364c071a7bb718b24302c185aca92c388f0",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-conflict-oracle",
+      "native_ordinal": 5
+    },
+    {
+      "argv": [
+        "--json",
+        "--human",
+        "mcp",
+        "schema",
+        "--json"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "a588277c5478afbe7fc7e0061d9065de4ed200de6197e5b6d4d9828ed4f3abe7",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-conflict-oracle",
+      "native_ordinal": 6
+    },
+    {
+      "argv": [
+        "mcp",
+        "--json",
+        "--human",
+        "schema",
+        "--json"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "a588277c5478afbe7fc7e0061d9065de4ed200de6197e5b6d4d9828ed4f3abe7",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-conflict-oracle",
+      "native_ordinal": 7
+    },
+    {
+      "argv": [
+        "mcp",
+        "--port",
+        "--",
+        "schema"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_source": "prefix-conflict-oracle",
+      "native_ordinal": 8
+    }
+  ],
+  "native_receipts": {
+    "presentation-oracle": "bb6917e9d9d1a23677aaf1e81f8fd216244b5211b7ae3c757b4821eecaaefc71",
+    "prefix-oracle": "9c4dc3d3b6c22e14639d0c01c60a61d0a301ae59b49bd306c60823d3ed46c470",
+    "prefix-conflict-oracle": "eccd933fe2c038796e883da2a87bdd7c2b98593ba2098b5cd54444b1cb2a71d0"
+  }
+}

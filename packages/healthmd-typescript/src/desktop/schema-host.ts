@@ -13,6 +13,7 @@ const uuid = "[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}";
 const devicePattern = new RegExp(`^(?:[0-9a-fA-F]{32}|${uuid}|\\{${uuid}\\}|urn:uuid:${uuid})$`, "u");
 const invalidValue = "One argument has an invalid value. Review its documented format and allowed values.";
 const parserMessages = {
+  invalid_subcommand: "That subcommand is not available. Choose one of the documented commands below.",
   invalid_value: invalidValue,
   value_validation: invalidValue,
   argument_conflict: "Two supplied arguments cannot be used together. Choose one documented request shape.",
@@ -40,13 +41,30 @@ function absentValue(next: string | undefined): ParserFailure {
   return valueOptions.has(option) ? "invalid_value" : "unknown_argument";
 }
 
+function commandOffset(arguments_: readonly string[], start: number, word: string): number {
+  for (let index = start; index < arguments_.length; index++) {
+    const argument = arguments_[index]!;
+    if (argument === word) return index;
+    const [option, inlineValue] = splitOption(argument);
+    if (outputFlags.has(option)) continue;
+    if (!valueOptions.has(option)) return -1;
+    const next = arguments_[index + 1];
+    if (inlineValue === undefined && next !== undefined && next !== word) {
+      const [nextOption] = splitOption(next);
+      if (!outputFlags.has(nextOption) && !valueOptions.has(nextOption)) index++;
+    }
+  }
+  return -1;
+}
+
 function parseSchemaArguments(arguments_: readonly string[]) {
-  const group = arguments_.findIndex((argument) => !outputFlags.has(argument));
-  if (arguments_[group] !== "mcp") return;
-  const subcommand = arguments_.findIndex((argument, index) => index > group && !outputFlags.has(argument));
-  if (arguments_[subcommand] !== "schema") return;
+  const group = commandOffset(arguments_, 0, "mcp");
+  if (group === -1) return;
+  const subcommand = commandOffset(arguments_, group + 1, "schema");
+  if (subcommand === -1) return;
   const modes = new Set<string>();
   const seenHere = new Set<string>();
+  let modeConflict = false;
   let tool: string | undefined;
   let toolOnly = false;
   let failure: ParserFailure | undefined;
@@ -64,7 +82,10 @@ function parseSchemaArguments(arguments_: readonly string[]) {
       else if (seenHere.has(option)) failure = "argument_conflict";
       else {
         seenHere.add(option);
-        if (outputFlags.has(option)) modes.add(option);
+        if (outputFlags.has(option)) {
+          modes.add(option);
+          modeConflict ||= seenHere.has("--json") && seenHere.has("--human");
+        }
       }
     } else if (!toolOnly && (option === "--help" || argument.startsWith("-h"))) {
       if (option === "--help" && inlineValue !== undefined) failure = "too_many_values";
@@ -73,7 +94,10 @@ function parseSchemaArguments(arguments_: readonly string[]) {
       const next = arguments_[index + 1];
       const separate = next !== undefined && (next === "-" || !next.startsWith("-")) ? next : undefined;
       const value = inlineValue ?? separate;
-      if (value === undefined) failure = absentValue(next);
+      if (value === undefined) failure = next === "--" && index < subcommand ? "unknown_argument" : absentValue(next);
+      // A root flag can consume "mcp" as its operand. Only the raw words
+      // remain for the incumbent's error-guidance command label.
+      else if (inlineValue === undefined && index + 1 === group) failure = "invalid_subcommand";
       else if (seenHere.has(option)) failure = "argument_conflict";
       else {
         failure = validateOption(option, value);
@@ -87,7 +111,7 @@ function parseSchemaArguments(arguments_: readonly string[]) {
     }
     if (failure !== undefined) break;
   }
-  if (failure === undefined && modes.has("--json") && modes.has("--human")) failure = "argument_conflict";
+  if (failure === undefined && modeConflict) failure = "argument_conflict";
   const outputModes = failure === undefined ? modes : new Set(arguments_);
   return { data: seenHere.has("--data"), tool, failure, json: outputModes.has("--json"), human: outputModes.has("--human") };
 }

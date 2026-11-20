@@ -62,3 +62,11 @@ test("offline schema admits and validates local transport selectors without usin
   assert.equal(cases.length, 43);
   await checkParserCases(cases);
 });
+
+test("offline schema matches native global values and conflicts before each command word", async () => {
+  const raw = readFileSync(new URL("./fixtures/desktop-schema-prefix-options-rust-v1.json", import.meta.url));
+  assert.equal(digest(raw), "148fa1ff9da1b90733a5f7cf9a39ebec571fce1a8413b920defa9c1bff041375");
+  const { cases } = JSON.parse(raw);
+  assert.equal(cases.length, 43);
+  await checkParserCases(cases);
+});
