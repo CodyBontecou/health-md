@@ -31,9 +31,8 @@ test("portable schema command matches exact native output for every tool on pipe
   }
 });
 
-test("schema argument failures and the option boundary match native CLI bytes", async () => {
-  assert.equal(parserCases.length, 30);
-  for (const entry of parserCases) {
+async function checkParserCases(entries) {
+  for (const entry of entries) {
     const { argv, terminal, environment } = entry;
     let stdout = "";
     let stderr = "";
@@ -49,4 +48,17 @@ test("schema argument failures and the option boundary match native CLI bytes", 
     assert.equal(Buffer.byteLength(stderr), entry.stderr_bytes, label);
     assert.equal(digest(stderr), entry.stderr_sha256, label);
   }
+}
+
+test("schema argument failures and the option boundary match native CLI bytes", async () => {
+  assert.equal(parserCases.length, 30);
+  await checkParserCases(parserCases);
+});
+
+test("offline schema admits and validates local transport selectors without using them", async () => {
+  const raw = readFileSync(new URL("./fixtures/desktop-schema-global-options-rust-v1.json", import.meta.url));
+  assert.equal(digest(raw), "b5ecb94ff9668807bb9cbb6c4936e9c045f9ddb95084569187c3d00886a2e3e1");
+  const { cases } = JSON.parse(raw);
+  assert.equal(cases.length, 43);
+  await checkParserCases(cases);
 });

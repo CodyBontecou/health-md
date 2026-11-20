@@ -1,0 +1,685 @@
+{
+  "scope": "Value-taking configure-only options after mcp schema and retained root/mcp output flags",
+  "oracle_binary_sha256": "633861c0230fc5eab3f1ea11ac202ca840f3a9cbc76066b649cfa396da4e25a6",
+  "oracle_receipt_sha256": "bb6917e9d9d1a23677aaf1e81f8fd216244b5211b7ae3c757b4821eecaaefc71",
+  "cases": [
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port",
+        "17647"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 124266,
+      "stdout_sha256": "a6026718767cd20b9e36f2de934e1a6697b5b89d9a004a149aa2d456bb8c7681",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 0
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port=0",
+        "--data"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 14359,
+      "stdout_sha256": "d52375c72c10b466c7e86faf6cff4630354a3821371108f913fce7cb0c0dc8a0",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 1
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port=65535"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 124266,
+      "stdout_sha256": "a6026718767cd20b9e36f2de934e1a6697b5b89d9a004a149aa2d456bb8c7681",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 2
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port=65536"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 623,
+      "stdout_sha256": "f7101c9e35b95e4b6fb1e27abef745a6e4183e715b4c3912bdc3dcd4dc30bde2",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 3
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port=+1"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 124266,
+      "stdout_sha256": "a6026718767cd20b9e36f2de934e1a6697b5b89d9a004a149aa2d456bb8c7681",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 4
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port=0001"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 124266,
+      "stdout_sha256": "a6026718767cd20b9e36f2de934e1a6697b5b89d9a004a149aa2d456bb8c7681",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 5
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port=-1"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 623,
+      "stdout_sha256": "f7101c9e35b95e4b6fb1e27abef745a6e4183e715b4c3912bdc3dcd4dc30bde2",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 6
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port",
+        "-1"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 7
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 620,
+      "stdout_sha256": "35714516d2cb01770fe8892215ad1df020d16345cc92ab34e502d5709990c506",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 8
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port",
+        "--help"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 620,
+      "stdout_sha256": "35714516d2cb01770fe8892215ad1df020d16345cc92ab34e502d5709990c506",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 9
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port="
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 623,
+      "stdout_sha256": "f7101c9e35b95e4b6fb1e27abef745a6e4183e715b4c3912bdc3dcd4dc30bde2",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 10
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port=1",
+        "--port=2"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "a588277c5478afbe7fc7e0061d9065de4ed200de6197e5b6d4d9828ed4f3abe7",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 11
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port=1",
+        "--port=oops"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "a588277c5478afbe7fc7e0061d9065de4ed200de6197e5b6d4d9828ed4f3abe7",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 12
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port=oops",
+        "--port=1"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 623,
+      "stdout_sha256": "f7101c9e35b95e4b6fb1e27abef745a6e4183e715b4c3912bdc3dcd4dc30bde2",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 13
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--transport",
+        "manual-ip"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 124266,
+      "stdout_sha256": "a6026718767cd20b9e36f2de934e1a6697b5b89d9a004a149aa2d456bb8c7681",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 14
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--transport=nearby"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 124266,
+      "stdout_sha256": "a6026718767cd20b9e36f2de934e1a6697b5b89d9a004a149aa2d456bb8c7681",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 15
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--transport=NEARBY"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 620,
+      "stdout_sha256": "35714516d2cb01770fe8892215ad1df020d16345cc92ab34e502d5709990c506",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 16
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--transport=available"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 620,
+      "stdout_sha256": "35714516d2cb01770fe8892215ad1df020d16345cc92ab34e502d5709990c506",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 17
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--transport="
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 620,
+      "stdout_sha256": "35714516d2cb01770fe8892215ad1df020d16345cc92ab34e502d5709990c506",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 18
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--transport"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 620,
+      "stdout_sha256": "35714516d2cb01770fe8892215ad1df020d16345cc92ab34e502d5709990c506",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 19
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--transport",
+        "--human"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 433,
+      "stdout_sha256": "e6a5d64dc7ae8a36330a452dc88b3a2a03400c949c91343c6639c176771150a3",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 20
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--transport=nearby",
+        "--transport=manual-ip"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "a588277c5478afbe7fc7e0061d9065de4ed200de6197e5b6d4d9828ed4f3abe7",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 21
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--device",
+        "00000000-0000-4000-8000-00000000a002"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 124266,
+      "stdout_sha256": "a6026718767cd20b9e36f2de934e1a6697b5b89d9a004a149aa2d456bb8c7681",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 22
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--device=00000000-0000-4000-8000-00000000A002"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 124266,
+      "stdout_sha256": "a6026718767cd20b9e36f2de934e1a6697b5b89d9a004a149aa2d456bb8c7681",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 23
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--device=0000000000004000800000000000a002"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 124266,
+      "stdout_sha256": "a6026718767cd20b9e36f2de934e1a6697b5b89d9a004a149aa2d456bb8c7681",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 24
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--device={00000000-0000-4000-8000-00000000a002}"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 124266,
+      "stdout_sha256": "a6026718767cd20b9e36f2de934e1a6697b5b89d9a004a149aa2d456bb8c7681",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 25
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--device=urn:uuid:00000000-0000-4000-8000-00000000a002"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 124266,
+      "stdout_sha256": "a6026718767cd20b9e36f2de934e1a6697b5b89d9a004a149aa2d456bb8c7681",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 26
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--device=URN:UUID:00000000-0000-4000-8000-00000000a002"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 623,
+      "stdout_sha256": "f7101c9e35b95e4b6fb1e27abef745a6e4183e715b4c3912bdc3dcd4dc30bde2",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 27
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--device="
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 623,
+      "stdout_sha256": "f7101c9e35b95e4b6fb1e27abef745a6e4183e715b4c3912bdc3dcd4dc30bde2",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 28
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--device"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 620,
+      "stdout_sha256": "35714516d2cb01770fe8892215ad1df020d16345cc92ab34e502d5709990c506",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 29
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--device=no",
+        "--human"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 433,
+      "stdout_sha256": "e6a5d64dc7ae8a36330a452dc88b3a2a03400c949c91343c6639c176771150a3",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 30
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--device=00000000-0000-4000-8000-00000000a002",
+        "--transport=nearby",
+        "--port=0",
+        "--data",
+        "healthmd_data_catalog"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 1762,
+      "stdout_sha256": "a688a2f1b264384779d20a4b05f2c2dff3e2f0dab82ea75086be02e632bf91d7",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 31
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port=0000",
+        "--json",
+        "--human"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "a588277c5478afbe7fc7e0061d9065de4ed200de6197e5b6d4d9828ed4f3abe7",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 32
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port=1",
+        "--port=2",
+        "--unknown"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "a588277c5478afbe7fc7e0061d9065de4ed200de6197e5b6d4d9828ed4f3abe7",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 33
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port=oops",
+        "--unknown"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 623,
+      "stdout_sha256": "f7101c9e35b95e4b6fb1e27abef745a6e4183e715b4c3912bdc3dcd4dc30bde2",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 34
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--unknown",
+        "--port=oops"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 35
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port=oops",
+        "--help"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 623,
+      "stdout_sha256": "f7101c9e35b95e4b6fb1e27abef745a6e4183e715b4c3912bdc3dcd4dc30bde2",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 36
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--help",
+        "--port=oops"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 0,
+      "stdout_bytes": 1228,
+      "stdout_sha256": "a601495a6f49b18fa38763408759b364c071a7bb718b24302c185aca92c388f0",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 37
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--",
+        "--port=17647"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 1,
+      "stdout_bytes": 519,
+      "stdout_sha256": "fe8e2ea5a8c1333ac037405a86e36b37ea3e671fe96e66e9042a7e52f4468c28",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 38
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--data=true",
+        "--port=oops"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "3d26071a48e6cefd6c674111a569f5067aff08eff1e7167ab0660cc8a60a2716",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 39
+    },
+    {
+      "argv": [
+        "mcp",
+        "--json",
+        "schema",
+        "--json",
+        "--human",
+        "--unknown"
+      ],
+      "terminal": false,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 625,
+      "stdout_sha256": "7cf04af35f3d0d7df6446dc5bad0c8faaba82b5c5671179bc8fa879f95a5e5f1",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 49
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port=oops"
+      ],
+      "terminal": true,
+      "environment": {},
+      "exit": 2,
+      "stdout_bytes": 538,
+      "stdout_sha256": "6d8ae95e2483444093363d879adfa7ac8b76d31afa32e066664627a3293d8d7a",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 50
+    },
+    {
+      "argv": [
+        "mcp",
+        "schema",
+        "--port",
+        "--help"
+      ],
+      "terminal": true,
+      "environment": {
+        "COLUMNS": "48",
+        "NO_COLOR": "1"
+      },
+      "exit": 2,
+      "stdout_bytes": 437,
+      "stdout_sha256": "7b04900868c4dfefdaa1ffe2b07ae11d2af2c756e84aa96ede6c781680ec9dc5",
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_ordinal": 51
+    }
+  ]
+}

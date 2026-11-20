@@ -8,37 +8,78 @@ import { SchemaLookupError, toolCatalog } from "../operations/schema.js";
 export type DesktopSchemaOutput = DesktopOutput;
 
 const outputFlags = new Set(["--json", "--human"]);
+const valueOptions = new Set(["--transport", "--device", "--port"]);
+const uuid = "[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}";
+const devicePattern = new RegExp(`^(?:[0-9a-fA-F]{32}|${uuid}|\\{${uuid}\\}|urn:uuid:${uuid})$`, "u");
+const invalidValue = "One argument has an invalid value. Review its documented format and allowed values.";
 const parserMessages = {
+  invalid_value: invalidValue,
+  value_validation: invalidValue,
   argument_conflict: "Two supplied arguments cannot be used together. Choose one documented request shape.",
   unknown_argument: "One argument is not recognized for this command. Review the accepted arguments below.",
   too_many_values: "One argument has the wrong number or form of values. Review the accepted syntax below.",
 } as const;
 type ParserFailure = keyof typeof parserMessages;
 
+function validateOption(option: string, value: string): ParserFailure | undefined {
+  if (option === "--transport") return value === "manual-ip" || value === "nearby" ? undefined : "invalid_value";
+  if (option === "--port") return /^\+?[0-9]+$/u.test(value) && Number(value) <= 65_535 ? undefined : "value_validation";
+  return devicePattern.test(value) ? undefined : "value_validation";
+}
+
+function splitOption(argument: string): [string, string | undefined] {
+  const equals = argument.indexOf("=");
+  return equals === -1 ? [argument, undefined] : [argument.slice(0, equals), argument.slice(equals + 1)];
+}
+
+function absentValue(next: string | undefined): ParserFailure {
+  if (next === undefined || next === "--" || next.startsWith("-h")) return "invalid_value";
+  const [option, value] = splitOption(next);
+  const isSwitch = option === "--data" || option === "--help" || outputFlags.has(option);
+  if (isSwitch) return value === undefined ? "invalid_value" : "too_many_values";
+  return valueOptions.has(option) ? "invalid_value" : "unknown_argument";
+}
+
 function parseSchemaArguments(arguments_: readonly string[]) {
   const group = arguments_.findIndex((argument) => !outputFlags.has(argument));
   if (arguments_[group] !== "mcp") return;
   const subcommand = arguments_.findIndex((argument, index) => index > group && !outputFlags.has(argument));
   if (arguments_[subcommand] !== "schema") return;
-  const seen = new Set<string>();
+  const modes = new Set<string>();
+  const seenHere = new Set<string>();
   let tool: string | undefined;
   let toolOnly = false;
   let failure: ParserFailure | undefined;
-  for (const [index, argument] of arguments_.entries()) {
-    if (index === group || index === subcommand) continue;
-    const option = argument.split("=", 1)[0]!;
+  for (let index = 0; index < arguments_.length; index++) {
+    if (index === group || index === subcommand) {
+      seenHere.clear();
+      continue;
+    }
+    const argument = arguments_[index]!;
+    const [option, inlineValue] = splitOption(argument);
     if (!toolOnly && argument === "--") {
       toolOnly = true;
     } else if (!toolOnly && (option === "--data" || outputFlags.has(option))) {
-      if (argument !== option) failure = "too_many_values";
-      else if (seen.has(option)) failure = "argument_conflict";
-      else seen.add(option);
+      if (inlineValue !== undefined) failure = "too_many_values";
+      else if (seenHere.has(option)) failure = "argument_conflict";
+      else {
+        seenHere.add(option);
+        if (outputFlags.has(option)) modes.add(option);
+      }
     } else if (!toolOnly && (option === "--help" || argument.startsWith("-h"))) {
-      if (option === "--help" && argument !== option) failure = "too_many_values";
+      if (option === "--help" && inlineValue !== undefined) failure = "too_many_values";
       else return { help: true } as const;
-    } else if (!toolOnly && ["--transport", "--device", "--port"].includes(option)) {
-      // Qualify value-taking global options separately.
-      return;
+    } else if (!toolOnly && valueOptions.has(option)) {
+      const next = arguments_[index + 1];
+      const separate = next !== undefined && (next === "-" || !next.startsWith("-")) ? next : undefined;
+      const value = inlineValue ?? separate;
+      if (value === undefined) failure = absentValue(next);
+      else if (seenHere.has(option)) failure = "argument_conflict";
+      else {
+        failure = validateOption(option, value);
+        seenHere.add(option);
+        if (inlineValue === undefined) index++;
+      }
     } else if ((!toolOnly && argument.startsWith("-") && argument !== "-") || tool !== undefined) {
       failure = "unknown_argument";
     } else {
@@ -46,9 +87,9 @@ function parseSchemaArguments(arguments_: readonly string[]) {
     }
     if (failure !== undefined) break;
   }
-  if (failure === undefined && seen.has("--json") && seen.has("--human")) failure = "argument_conflict";
-  const modes = failure === undefined ? seen : new Set(arguments_);
-  return { data: seen.has("--data"), tool, failure, json: modes.has("--json"), human: modes.has("--human") };
+  if (failure === undefined && modes.has("--json") && modes.has("--human")) failure = "argument_conflict";
+  const outputModes = failure === undefined ? modes : new Set(arguments_);
+  return { data: seenHere.has("--data"), tool, failure, json: outputModes.has("--json"), human: outputModes.has("--human") };
 }
 
 /** Execute the offline schema command through injected standard streams. */
