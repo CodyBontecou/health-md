@@ -35,6 +35,9 @@ const nativePairFrames = {
 const registryDigest = '56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99';
 type NativeFrame = keyof typeof nativeFrames;
 type FrameIdentity = { readonly length: number; readonly sha256: string };
+type FrameIdentities = Readonly<Record<NativeFrame, FrameIdentity>>;
+const nativeSizedFrameNames = ['renderConfiguration', 'renderBatch', 'semanticResult'] as const;
+const secondNativePairSizes = { renderConfiguration: 1215, renderBatch: 89_729, semanticResult: 41_563 } as const;
 type RichFrames = Readonly<Record<NativeFrame, Uint8Array>>;
 const liveFrameLengths = {
   renderConfiguration: 1215, renderBatch: 89_733, semanticResult: 41_564,
@@ -75,6 +78,10 @@ export interface AndroidV5BoundRichJsonCsvBinding {
   readonly sessionId: string;
   readonly ownerDate: string;
   readonly frameSha256: Readonly<Record<NativeFrame, string>>;
+}
+
+export interface AndroidV5NativeSizedRichJsonCsvBinding extends AndroidV5BoundRichJsonCsvBinding {
+  readonly frameByteLength: Readonly<Record<NativeFrame, number>>;
 }
 
 function invalid(): never {
@@ -137,27 +144,37 @@ function snapshot(identity: FrameIdentity, bytes: Uint8Array): Uint8Array {
   return new Uint8Array(bytes);
 }
 
+function readFrame(
+  identity: FrameIdentity, bytes: Uint8Array, ports: AndroidV5RichJsonSingletonPorts, mode?: 'read' | 'parse',
+): Promise<JsonValue>;
+function readFrame(
+  identity: FrameIdentity, bytes: Uint8Array, ports: AndroidV5RichJsonSingletonPorts, mode: 'verify',
+): Promise<void>;
 async function readFrame(
   identity: FrameIdentity, bytes: Uint8Array, ports: AndroidV5RichJsonSingletonPorts,
-): Promise<JsonValue> {
-  let handle: Sha256Handle | undefined;
-  let digest: string;
-  try {
-    handle = await ports.sha256.create();
-    for (let offset = 0; offset < bytes.length; offset += 65_536) {
-      await ports.sha256.update(handle, bytes.slice(offset, offset + 65_536));
+  mode: 'read' | 'verify' | 'parse' = 'read',
+): Promise<JsonValue | void> {
+  if (mode !== 'parse') {
+    let handle: Sha256Handle | undefined;
+    let digest: string;
+    try {
+      handle = await ports.sha256.create();
+      for (let offset = 0; offset < bytes.length; offset += 65_536) {
+        await ports.sha256.update(handle, bytes.slice(offset, offset + 65_536));
+      }
+      digest = await ports.sha256.finish(handle);
+      handle = undefined;
+      if (typeof digest !== 'string' || !/^[0-9a-f]{64}$/u.test(digest)) throw new Error('Unusable frame digest');
+    } catch {
+      throw new AndroidV5RichJsonSingletonFailure('hash_unavailable');
+    } finally {
+      if (handle !== undefined) {
+        try { await ports.sha256.discard(handle); } catch { /* Host disposal owns unreleased handles. */ }
+      }
     }
-    digest = await ports.sha256.finish(handle);
-    handle = undefined;
-    if (typeof digest !== 'string' || !/^[0-9a-f]{64}$/u.test(digest)) throw new Error('Unusable frame digest');
-  } catch {
-    throw new AndroidV5RichJsonSingletonFailure('hash_unavailable');
-  } finally {
-    if (handle !== undefined) {
-      try { await ports.sha256.discard(handle); } catch { /* Host disposal owns unreleased handles. */ }
-    }
+    if (digest !== identity.sha256) invalid();
   }
-  if (digest !== identity.sha256) invalid();
+  if (mode === 'verify') return;
   const parsed = await losslessJson.parse(bytes, {
     maximumBytes: identity.length,
     yieldToHost: ports.yieldToHost,
@@ -239,8 +256,10 @@ function bindingDigest(record: object, name: NativeFrame): string {
   return digest;
 }
 
-function snapshotNativeBinding(binding: AndroidV5BoundRichJsonCsvBinding): AndroidV5BoundRichJsonCsvBinding {
-  if (!binding || typeof binding !== 'object' || Reflect.ownKeys(binding).length !== 4) invalid();
+function snapshotNativeBinding(
+  binding: AndroidV5BoundRichJsonCsvBinding, expectedFields = 4,
+): AndroidV5BoundRichJsonCsvBinding {
+  if (!binding || typeof binding !== 'object' || Reflect.ownKeys(binding).length !== expectedFields) invalid();
   const requestId = bindingField(binding, 'requestId');
   const sessionId = bindingField(binding, 'sessionId');
   const ownerDate = bindingField(binding, 'ownerDate');
@@ -261,22 +280,75 @@ function snapshotNativeBinding(binding: AndroidV5BoundRichJsonCsvBinding): Andro
   };
 }
 
+function nativeSizedLength(lengths: object, name: NativeFrame): number {
+  const length = bindingField(lengths, name);
+  if (typeof length !== 'number' || !Number.isSafeInteger(length) || length < 1) invalid();
+  return length;
+}
+
+function nativeSizedIdentities(
+  lengths: unknown, binding: AndroidV5BoundRichJsonCsvBinding,
+): FrameIdentities {
+  if (!lengths || typeof lengths !== 'object' || Reflect.ownKeys(lengths).length !== 3) invalid();
+  const declared = {
+    renderConfiguration: nativeSizedLength(lengths, 'renderConfiguration'),
+    renderBatch: nativeSizedLength(lengths, 'renderBatch'),
+    semanticResult: nativeSizedLength(lengths, 'semanticResult'),
+  };
+  // Admit the paired envelopes measured by the owning native writer. Each accepted
+  // tuple is a complete bound; do not mix lengths from independently measured days.
+  if (![liveFrameLengths, secondNativePairSizes].some(shape =>
+    nativeSizedFrameNames.every(name => shape[name] === declared[name]))) invalid();
+  return {
+    renderConfiguration: { length: declared.renderConfiguration, sha256: binding.frameSha256.renderConfiguration },
+    renderBatch: { length: declared.renderBatch, sha256: binding.frameSha256.renderBatch },
+    semanticResult: { length: declared.semanticResult, sha256: binding.frameSha256.semanticResult },
+  };
+}
+
+function snapshotNativeSizedFrames(frames: RichFrames, identity: FrameIdentities): RichFrames {
+  if (!frames || typeof frames !== 'object' || Reflect.ownKeys(frames).length !== 3) invalid();
+  const byteLength = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Array.prototype), 'byteLength')?.get;
+  function frame(name: NativeFrame): Uint8Array {
+    const value = bindingField(frames, name);
+    const expected = identity[name].length;
+    if (!ArrayBuffer.isView(value) || !(value instanceof Uint8Array) || byteLength?.call(value) !== expected) invalid();
+    const owned = new Uint8Array(expected);
+    try {
+      // Fixed storage and intrinsic typed-array copying ignore caller properties.
+      owned.set(value);
+    } catch {
+      invalid();
+    }
+    return owned;
+  }
+  return { renderConfiguration: frame('renderConfiguration'), renderBatch: frame('renderBatch'),
+    semanticResult: frame('semanticResult') };
+}
+
 async function prepareRichJson(
   ports: AndroidV5RichJsonSingletonPorts, frames: RichFrames, pair: boolean,
-  binding?: AndroidV5BoundRichJsonCsvBinding,
+  binding?: AndroidV5BoundRichJsonCsvBinding, nativeSized?: FrameIdentities,
 ) {
-  const identity = binding === undefined ? (pair ? nativePairFrames : nativeFrames) : {
+  const identity = nativeSized ?? (binding === undefined ? (pair ? nativePairFrames : nativeFrames) : {
     renderConfiguration: { length: liveFrameLengths.renderConfiguration, sha256: binding.frameSha256.renderConfiguration },
     renderBatch: { length: liveFrameLengths.renderBatch, sha256: binding.frameSha256.renderBatch },
     semanticResult: { length: liveFrameLengths.semanticResult, sha256: binding.frameSha256.semanticResult },
-  };
-  const configurationBytes = snapshot(identity.renderConfiguration, frames.renderConfiguration);
-  const batchBytes = snapshot(identity.renderBatch, frames.renderBatch);
-  const semanticBytes = snapshot(identity.semanticResult, frames.semanticResult);
-  const configValue = await readFrame(identity.renderConfiguration, configurationBytes, ports);
+  });
+  const owned = nativeSized === undefined ? {
+    renderConfiguration: snapshot(identity.renderConfiguration, frames.renderConfiguration),
+    renderBatch: snapshot(identity.renderBatch, frames.renderBatch),
+    semanticResult: snapshot(identity.semanticResult, frames.semanticResult),
+  } : snapshotNativeSizedFrames(frames, identity);
+  // No grammar or cooperative parser work is exposed before all sized frame digests match.
+  if (nativeSized !== undefined) {
+    for (const name of nativeSizedFrameNames) await readFrame(identity[name], owned[name], ports, 'verify');
+  }
+  const mode = nativeSized === undefined ? 'read' : 'parse';
+  const configValue = await readFrame(identity.renderConfiguration, owned.renderConfiguration, ports, mode);
   const config = object(configValue);
-  const batch = object(await readFrame(identity.renderBatch, batchBytes, ports));
-  const semantic = object(await readFrame(identity.semanticResult, semanticBytes, ports));
+  const batch = object(await readFrame(identity.renderBatch, owned.renderBatch, ports, mode));
+  const semantic = object(await readFrame(identity.semanticResult, owned.semanticResult, ports, mode));
 
   const requestId = string(config.get('request_id'));
   const sessionId = string(config.get('session_id'));
@@ -392,6 +464,21 @@ export async function planAndroidV5BoundRichJsonCsv(
   binding: AndroidV5BoundRichJsonCsvBinding,
 ): Promise<{ readonly plan: AndroidV5RichJsonCsvPlan; readonly artifactBytes: readonly [Uint8Array, Uint8Array] }> {
   return renderRichJsonCsv(ports, await prepareRichJson(ports, frames, true, snapshotNativeBinding(binding)));
+}
+
+/**
+ * Private measured-size comparison. The trusted native owner supplies the binding
+ * for its exact completed semantic and ordered presentation bytes. Digests verify
+ * those snapshots in transit. This entry does not authenticate arbitrary callers.
+ */
+export async function planAndroidV5NativeSizedRichJsonCsv(
+  ports: AndroidV5RichJsonSingletonPorts,
+  frames: RichFrames,
+  binding: AndroidV5NativeSizedRichJsonCsvBinding,
+): Promise<{ readonly plan: AndroidV5RichJsonCsvPlan; readonly artifactBytes: readonly [Uint8Array, Uint8Array] }> {
+  const owner = snapshotNativeBinding(binding, 5);
+  const identity = nativeSizedIdentities(bindingField(binding, 'frameByteLength'), owner);
+  return renderRichJsonCsv(ports, await prepareRichJson(ports, frames, true, owner, identity));
 }
 
 async function renderRichJsonCsv(
