@@ -62,28 +62,6 @@ internal data class RawArtifactPreview(
     val omittedByteCount: Int,
 )
 
-interface RawSnapshotService {
-    suspend fun exportRange(
-        startDate: LocalDate,
-        endDate: LocalDate,
-        settings: ExportSettings,
-        target: ExportTarget = settings.exportTarget,
-        expectedDestinationFingerprint: String? = null,
-        googleDriveDestinationId: String? = null,
-        googleDriveProfileId: String? = null,
-        googleDriveOperationId: String? = null,
-        allowInteractiveRouteConsent: Boolean = false,
-    ): ExportResult
-
-    /** Performs the same native source read as an export without writing or uploading a user artifact. */
-    suspend fun previewRange(
-        startDate: LocalDate,
-        endDate: LocalDate,
-        settings: ExportSettings,
-        allowInteractiveRouteConsent: Boolean = false,
-    ): ExportPreview
-}
-
 @Singleton
 class RawSnapshotExportRunner @Inject constructor(
     @ApplicationContext private val context: Context,
