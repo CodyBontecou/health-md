@@ -24,6 +24,7 @@ import {
 
 import type { NativeAgentDataStdioCapability } from "./agent-data-stdio.js";
 import type { NativeHostedDuplicateDirectoryImport } from "../private-agent-data-duplicate-directory-import.js";
+import { runBoundFirstDirectoryImport, type NativeHostedFirstDirectoryImport } from "../private-agent-data-first-directory-import.js";
 import type { NativeAgentDataIngestReplayCapability } from "./agent-data-ingest.js";
 
 import type { NativeValidatedSleepSessionsQueryCapability } from "../private-ios-v3-sleep-sessions.js";
@@ -52,6 +53,7 @@ export interface DesktopCapabilities {
   readonly localAgentDataStdio?: NativeAgentDataStdioCapability;
   readonly localAgentDataIngestReplay?: NativeAgentDataIngestReplayCapability;
   readonly localDuplicateDirectoryImport?: NativeHostedDuplicateDirectoryImport;
+  readonly localFirstDirectoryImport?: NativeHostedFirstDirectoryImport;
   readonly failedV1JobStatus?: NativeBoundFailedV1JobStatus;
   readonly failedV1JobResume?: NativeBoundFailedV1JobResume;
   readonly terminalV1CancelReplay?: NativeTerminalV1CancelReplay;
@@ -303,7 +305,16 @@ export async function runDesktopCliCore(
   if (!isTerminal && arguments_.length === 3 && arguments_[0] === "--json" &&
       arguments_[1] === "data" && arguments_[2] === `import`) {
     // Native already admitted the path-bearing argv and physically held synthetic inputs.
+    const first = Object.getOwnPropertyDescriptor(capabilities, "localFirstDirectoryImport");
     const binding = Object.getOwnPropertyDescriptor(capabilities, "localDuplicateDirectoryImport");
+    if (first !== undefined && (!Object.hasOwn(first, "value") || first.value !== undefined)) {
+      if (!Object.hasOwn(first, "value") ||
+          (binding !== undefined && (!Object.hasOwn(binding, "value") || binding.value !== undefined))) {
+        output.stderr.write("healthmd: private native Agent Data first directory import unavailable\n");
+        return 1;
+      }
+      return runBoundFirstDirectoryImport(first.value, output);
+    }
     if (binding !== undefined) {
       if (!Object.hasOwn(binding, "value")) {
         output.stderr.write("healthmd: private native Agent Data duplicate import unavailable\n");
