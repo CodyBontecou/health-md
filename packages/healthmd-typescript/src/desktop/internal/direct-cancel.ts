@@ -1,7 +1,8 @@
 import { writeDesktopJson } from '../json.js';
 
 export type DirectCancelResult = Readonly<{ stdout: string; stderr: ''; exitCode: 0 | 1 }>;
-type BoundCancelMethod = 'cancelBoundV1Job' | 'cancelBoundAndroidV2Job';
+type BoundCancelMethod = 'cancelBoundV1Job' | 'cancelBoundAndroidV2Job' | 'replayTerminalV1Cancellation';
+type BoundCancelScope = Readonly<{ role: string; jobId: string }>;
 
 function ownData(value: unknown, keys: readonly string[]): readonly unknown[] {
   if (value === null || typeof value !== 'object') throw new TypeError();
@@ -18,9 +19,14 @@ function ownData(value: unknown, keys: readonly string[]): readonly unknown[] {
 export async function readBoundCancelOutcome(
   port: unknown,
   method: BoundCancelMethod,
+  scope?: BoundCancelScope,
 ): Promise<readonly unknown[]> {
-  const [cancel] = ownData(port, [method]);
-  if (typeof cancel !== 'function') throw new TypeError();
+  const fields = scope === undefined ? [method] : [method, 'role', 'jobId'];
+  const [cancel, role, jobId] = ownData(port, fields);
+  if (typeof cancel !== 'function' ||
+      (scope !== undefined && (!Object.isFrozen(port) || role !== scope.role || jobId !== scope.jobId))) {
+    throw new TypeError();
+  }
   const reply: unknown = Reflect.apply(cancel, port, []);
   // Only an unmodified same-realm Promise can carry the native view.
   if (reply === null || typeof reply !== 'object' ||

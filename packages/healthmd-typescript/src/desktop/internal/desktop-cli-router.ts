@@ -16,6 +16,9 @@ import {
   failedV1ResumeJobId, refuseBoundFailedV1JobResume, type NativeBoundFailedV1JobResume,
 } from "../legacy-failed-job-resume.js";
 import {
+  replayBoundTerminalV1Cancellation, terminalV1CancelJobId, type NativeTerminalV1CancelReplay,
+} from "../legacy-v1-cancel-conformance.js";
+import {
   executePrivatePeriodComparisonQuery, type NativeValidatedPeriodComparisonQueryCapability,
 } from "../private-ios-v3-period-comparison.js";
 
@@ -51,6 +54,7 @@ export interface DesktopCapabilities {
   readonly localDuplicateDirectoryImport?: NativeHostedDuplicateDirectoryImport;
   readonly failedV1JobStatus?: NativeBoundFailedV1JobStatus;
   readonly failedV1JobResume?: NativeBoundFailedV1JobResume;
+  readonly terminalV1CancelReplay?: NativeTerminalV1CancelReplay;
   readonly generatedV2JobStatus?: NativeHostedGeneratedAndroidV2Status;
   readonly rawV2JobStatus?: NativeHostedRawAndroidV2Status;
   readonly pairedSources?: NativePairedSourcesPort;
@@ -208,6 +212,25 @@ export async function runDesktopCliCore(
   // Only four qualified plain-text help forms, before any native capability access.
   const help = offlineHelpText(arguments_);
   const isTerminal = "isTTY" in output.stdout && output.stdout.isTTY === true;
+  if (!isTerminal && arguments_.length === 5 && arguments_[0] === "--json" &&
+      arguments_[1] === "cancel" && arguments_[2] === terminalV1CancelJobId &&
+      arguments_[3] === "--wake-timeout" && arguments_[4] === "0") {
+    let result: Awaited<ReturnType<typeof replayBoundTerminalV1Cancellation>> | undefined;
+    try {
+      const binding = Object.getOwnPropertyDescriptor(capabilities, "terminalV1CancelReplay");
+      if (binding !== undefined) {
+        if (!Object.hasOwn(binding, "value")) throw Error();
+        if (binding.value !== undefined) result = await replayBoundTerminalV1Cancellation(binding.value);
+      }
+    } catch {
+      output.stderr.write("healthmd: private legacy job cancellation unavailable\n");
+      return 1;
+    }
+    if (result !== undefined) {
+      output.stdout.write(result.stdout);
+      return result.exitCode;
+    }
+  }
   if (!isTerminal && arguments_.length === 3 && arguments_[0] === "--json" &&
       arguments_[1] === "resume" && arguments_[2] === failedV1ResumeJobId) {
     let result: Awaited<ReturnType<typeof refuseBoundFailedV1JobResume>> | undefined;
