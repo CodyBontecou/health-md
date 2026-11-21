@@ -135,6 +135,10 @@ internal object QualifiedForegroundTypeScriptShadow {
         return matchesDefaultFlatSettings(settings, formats)
     }
 
+    internal fun usesDefaultIsoWeekStepFormats(settings: ExportSettings): Boolean =
+        settings.folderStructure == ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE && settings.includeMetadata &&
+            usesDefaultFlatStepFormats(settings.copy(folderStructure = ""))
+
     internal fun usesFreshLosAngelesStepPair(settings: ExportSettings): Boolean =
         settings.includeMetadata && settings.selectedExportFormats.toList() == markdownAndJson &&
             matchesDefaultFlatSettings(settings, markdownAndJson, calendarZoneId = "America/Los_Angeles")
@@ -268,10 +272,11 @@ internal object QualifiedForegroundTypeScriptShadow {
         val context = currentCoroutineContext()
         if (context[ForegroundStepRangeDay] != null || context[ForegroundStepPreviewDay] != null) return true
         val owner = context[ForegroundOwnerDay] ?: return false
-        // Newly admitted saved metadata-off subsets need both incumbent plans.
-        return owner.freshSingleDay && owner.date == request.data.date && !request.includeMetadata &&
-            request.formats != markdownAndJson && request.formats != fourFormats &&
-            request.usesDefaultFlatStepFormats && isPositivePlainStepDay(request.data)
+        if (!owner.freshSingleDay || owner.date != request.data.date || request.formats == fourFormats ||
+            !isPositivePlainStepDay(request.data)) return false
+        // Newly admitted saved ISO Week and metadata-off subsets need both incumbent plans.
+        return request.usesDefaultIsoWeekStepFormats ||
+            (!request.includeMetadata && request.formats != markdownAndJson && request.usesDefaultFlatStepFormats)
     }
 
     internal suspend fun admitsScopedNightNote(data: HealthData, settings: ExportSettings): Boolean {
@@ -362,7 +367,7 @@ internal object QualifiedForegroundTypeScriptShadow {
                 request.formats == fourFormats && request.includeMetadata && request.groupByCategory &&
                 !request.includeGranularData && request.detail == ExportDetailSelection() &&
                 request.metricSelection == MetricSelectionState() && request.customization == FormatCustomization() &&
-                matchesFlatFormats(request, incumbent, request.data.date.toString())) {
+                matchesFormatPaths(request, incumbent, request.data.date.toString())) {
                 // OVERWRITE is the diagnostic role for raw newly-generated payloads only.
                 comparing.observe(request.forFreshForegroundShadow(), incumbent)
             }
@@ -515,7 +520,7 @@ internal object QualifiedForegroundTypeScriptShadow {
             capture.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS && capture.exportProfileID == null &&
             request.usesDefaultFlatStepFormats && request.includeMetadata &&
             request.metricSelection.isEnabled("steps") && isPositivePlainStepDay(request.data) &&
-            matchesFlatFormats(request, incumbent)
+            matchesFormatPaths(request, incumbent)
     }
 
     private fun admits(
@@ -528,6 +533,14 @@ internal object QualifiedForegroundTypeScriptShadow {
             request.suppliedPin != null || capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
             (capture.exportProfileID != null && capture.exportProfileID != request.profile.publicProfileId) ||
             !request.groupByCategory) return false
+        if (freshSingleDay && request.formats != fourFormats && request.usesDefaultIsoWeekStepFormats &&
+            capture.zoneId.id == "UTC" && capture.exportProfileID == null && request.includeMetadata &&
+            isPositivePlainStepDay(request.data)) {
+            val date = request.data.date
+            if (date.get(java.time.temporal.IsoFields.WEEK_BASED_YEAR) !in 1..9999) return false
+            val directory = isoWeekPreset.aggregateSubfolderPath(date) ?: return false
+            return matchesFormatPaths(request, incumbent, directory = directory)
+        }
         // For this newly characterized family every mask, including the previously sampled masks,
         // must agree with the actual native plan before a host starts. Other proven routes keep their gates.
         val savedStepFormatsMatch = when (capture.zoneId.id) {
@@ -541,7 +554,7 @@ internal object QualifiedForegroundTypeScriptShadow {
             (request.data.activity.steps ?: 0) > 0 && admitsSteps(request)) {
             val date = request.data.date
             val baseName = if (request.usesVerifiedJournalPair) "journal-$date" else date.toString()
-            return matchesFlatFormats(request, incumbent, baseName)
+            return matchesFormatPaths(request, incumbent, baseName)
         }
         if (request.includeGranularData || request.detail.any || request.detail.sleepSessionList ||
             request.detail.analyticalExpansion) return admitsVerifiedGroupedDetail(request) ||
@@ -611,7 +624,7 @@ internal object QualifiedForegroundTypeScriptShadow {
             !usesDefaultSettings || !request.groupByCategory ||
             request.customization != FormatCustomization() || request.metricSelection != MetricSelectionState() ||
             request.includeGranularData || request.detail != ExportDetailSelection() ||
-            !matchesFlatFormats(request, incumbent) ||
+            !matchesFormatPaths(request, incumbent) ||
             incumbent.totalByteCount > 131_072uL || incumbent.items.any { it.byteCount > 65_536uL }) return false
         return admitsRichSummaryData(request.data)
     }
@@ -634,7 +647,7 @@ internal object QualifiedForegroundTypeScriptShadow {
             !usesDefaultSettings || !request.groupByCategory ||
             request.customization != FormatCustomization() || request.metricSelection != MetricSelectionState() ||
             !request.includeGranularData || request.detail != ExportDetailSelection.UNIFORM_DETAILED ||
-            !matchesFlatFormats(request, incumbent) ||
+            !matchesFormatPaths(request, incumbent) ||
             incumbent.totalByteCount > 131_072uL || incumbent.items.any { it.byteCount > 65_536uL }) return false
 
         val data = request.data
@@ -658,7 +671,7 @@ internal object QualifiedForegroundTypeScriptShadow {
             request.suppliedPin != null || capture.zoneId.id != "Europe/Berlin" || capture.exportProfileID != null ||
             capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || !request.usesDefaultFlatBerlinDetail ||
             !NativeTypeScriptDailyShadowPlanner.admitsLocalOverwriteDetail(request) ||
-            !matchesFlatFormats(request, incumbent) || incumbent.totalByteCount > 131_072uL ||
+            !matchesFormatPaths(request, incumbent) || incumbent.totalByteCount > 131_072uL ||
             incumbent.items.any { it.byteCount > 65_536uL }) return false
 
         val data = request.data
@@ -893,17 +906,18 @@ internal object QualifiedForegroundTypeScriptShadow {
         val formats = request.formats
         return formats.size < fourFormats.size && request.includeMetadata &&
             request.metricSelection == MetricSelectionState() && request.captureContext?.exportProfileID == null &&
-            admitsFrozenV4BodySummary(request.data) && matchesFlatFormats(request, incumbent)
+            admitsFrozenV4BodySummary(request.data) && matchesFormatPaths(request, incumbent)
     }
 
-    private fun matchesFlatFormats(
+    private fun matchesFormatPaths(
         request: FrozenDailyAggregateExportRequest,
         incumbent: ExportArtifactPlan,
         baseName: String = request.data.date.toString(),
+        directory: String = "health",
     ): Boolean {
         val formats = request.formats
         if (formats.isEmpty() || formats != fourFormats.filter(formats::contains) ||
-            request.aggregateSubfolder != "health") return false
+            request.aggregateSubfolder != directory) return false
         if (request.baseName != baseName || incumbent.items.size != formats.size ||
             incumbent.profile != request.profile || incumbent.requestId != request.ids.requestId ||
             incumbent.sessionId != request.ids.sessionId) return false
@@ -915,7 +929,7 @@ internal object QualifiedForegroundTypeScriptShadow {
             } else {
                 fourFormatSuffixes.getValue(format)
             }
-            val path = "health/$baseName$suffix"
+            val path = "$directory/$baseName$suffix"
             val item = incumbent.items[index]
             request.relativePath(format) == path && item.relativePath == path &&
                 item.mediaType == artifactMediaTypes.getValue(format) && item.writeMode == ExportArtifactWriteMode.overwrite
@@ -997,11 +1011,12 @@ internal object QualifiedForegroundTypeScriptShadow {
         }
     }
 
+    private val isoWeekPreset = ExportSettings(folderStructure = ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE)
+
     private fun admitsIsoWeekSteps(request: FrozenDailyAggregateExportRequest): Boolean {
         if (!request.usesCanonicalIsoWeekFolder || !request.includeMetadata || request.formats != fourFormats ||
             request.metricSelection != MetricSelectionState() || !admitsSteps(request)) return false
-        val preset = ExportSettings(folderStructure = ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE)
-        val directory = preset.aggregateSubfolderPath(request.data.date) ?: return false
+        val directory = isoWeekPreset.aggregateSubfolderPath(request.data.date) ?: return false
         return admitsFourFormatPaths(request, directory)
     }
 

@@ -84,6 +84,8 @@ class FrozenDailyAggregateExportRequest private constructor(
     internal val usesVerifiedJournalFilename: Boolean = false,
     /** Native proof of the saved flat defaults and both persisted format selectors. */
     internal val usesDefaultFlatStepFormats: Boolean = false,
+    /** Native proof of the saved ISO Week preset and otherwise default canonical format settings. */
+    internal val usesDefaultIsoWeekStepFormats: Boolean = false,
     /** Native settings and capture proof for the exact canonical Los Angeles Markdown/JSON pair. */
     internal val usesFreshLosAngelesStepPair: Boolean = false,
     /** Separate saved-settings proof for the matched rich summary; not a step-format allowance. */
@@ -159,6 +161,7 @@ class FrozenDailyAggregateExportRequest private constructor(
             usesCanonicalIsoWeekFolder = usesCanonicalIsoWeekFolder,
             usesVerifiedJournalFilename = usesVerifiedJournalFilename,
             usesDefaultFlatStepFormats = usesDefaultFlatStepFormats,
+            usesDefaultIsoWeekStepFormats = usesDefaultIsoWeekStepFormats,
             usesFreshLosAngelesStepPair = usesFreshLosAngelesStepPair,
             usesDefaultFlatRichSummaryWithoutMetadata = usesDefaultFlatRichSummaryWithoutMetadata,
             usesDefaultFlatGroupedGranular = usesDefaultFlatGroupedGranular,
@@ -230,6 +233,8 @@ class FrozenDailyAggregateExportRequest private constructor(
                 usesVerifiedJournalFilename = QualifiedForegroundTypeScriptShadow.usesVerifiedJournalFilename(settings),
                 usesDefaultFlatStepFormats = qualifiedForeground &&
                     QualifiedForegroundTypeScriptShadow.usesDefaultFlatStepFormats(settings),
+                usesDefaultIsoWeekStepFormats = qualifiedForeground &&
+                    QualifiedForegroundTypeScriptShadow.usesDefaultIsoWeekStepFormats(settings),
                 usesFreshLosAngelesStepPair = qualifiedForeground &&
                     QualifiedForegroundTypeScriptShadow.usesFreshLosAngelesStepPair(settings),
                 usesDefaultFlatRichSummaryWithoutMetadata = qualifiedForeground &&
