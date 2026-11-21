@@ -70,3 +70,86 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
     assert.equal(getter, 0);
   });
 }
+
+const rejectionBytes = readFileSync(new URL('./fixtures/private-ios-v3-query-rejected-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(rejectionBytes).digest('hex'),
+  'd7c5122acd67a8b8cbf4c3a3e8e24e2f53b134c298d2f9fb9ab0825bee0b69d8');
+const rejectionCases = JSON.parse(rejectionBytes).cases;
+assert.equal(rejectionCases.length, 2);
+
+function rejectionCapability(source, calls, replyOverride = {}) {
+  const { code, message, retryable } = JSON.parse(source.rejection_json_utf8);
+  return Object.freeze({
+    schema: 'healthmd.native_validated_coverage_rejection_query',
+    schemaVersion: 1,
+    async queryValidatedRejection(request) {
+      calls.push(request);
+      assert.deepEqual(request, bytesOf(source.query_json_utf8));
+      return { schema: 'healthmd.native_validated_query_rejection', schemaVersion: 1,
+        queryJsonUtf8: bytesOf(source.query_json_utf8), code, message, retryable, ...replyOverride };
+    },
+  });
+}
+
+for (const run of [runDesktopCli, runClosedDesktopCli]) {
+  test(`${run.name} emits the bound coverage refusal for the same argv as a successful empty page`, async () => {
+    for (const source of rejectionCases) {
+      assert.equal(source.arguments_utf8, sample.arguments_utf8);
+      assert.equal(source.query_json_utf8, sample.query_json_utf8);
+      const h = fixture();
+      const calls = [];
+      assert.equal(await run(words, h.output, { coverage: rejectionCapability(source, calls) }), 1);
+      assert.deepEqual([h.stdout, h.stderr], [[source.stdout_utf8], []]);
+      assert.equal(calls.length, 1);
+      assert.equal(h.calls(), 0);
+    }
+  });
+
+  test(`${run.name} denies crossed coverage roles and ambiguous bindings before dispatch`, async () => {
+    const calls = [], source = rejectionCases[0], raw = rejectionCapability(source, calls);
+    let getterReads = 0;
+    const variants = [
+      { coverage: Object.freeze({ ...raw, queryValidatedPage: raw.queryValidatedRejection }) },
+      { coverage: Object.freeze({ ...raw, future: true }) },
+      { coverage: Object.freeze({ ...raw, [Symbol('extra')]: true }) },
+      { coverage: Object.freeze({ ...raw, schema: 'healthmd.native_validated_coverage_query' }) },
+      { coverage: Object.freeze({ ...raw, schemaVersion: 2 }) },
+      { coverage: Object.freeze({ ...raw, get schema() { getterReads++; return raw.schema; } }) },
+      { coverage: Object.freeze({ ...raw, get queryValidatedRejection() { getterReads++; return raw.queryValidatedRejection; } }) },
+      Object.defineProperty({}, 'coverage', { get() { getterReads++; return raw; } }),
+    ];
+    for (const capabilities of variants) {
+      const h = fixture();
+      assert.equal(await run(words, h.output, capabilities), 1);
+      assert.deepEqual([h.stdout, h.stderr], [[], [unavailable]]);
+    }
+    for (const [argv, terminal, capabilities] of [
+      [words, false, Object.create({ coverage: raw })],
+      [words, true, { coverage: raw }],
+      [[...words, '--all-pages'], false, { coverage: raw }],
+      [words.map(word => word === source.arguments_utf8 ? word + ' ' : word), false, { coverage: raw }],
+    ]) {
+      const h = fixture(undefined, terminal);
+      assert.equal(await run(argv, h.output, capabilities), 2);
+      assert.deepEqual(h.stdout, []);
+    }
+    assert.deepEqual(calls, []);
+    assert.equal(getterReads, 0);
+  });
+
+  test(`${run.name} withholds malformed native refusal without another dispatch`, async () => {
+    const cases = [
+      { queryJsonUtf8: bytesOf('{}') },
+      { code: 'wrong' },
+      { retryable: false },
+      { schema: 'healthmd.native_validated_query_page', responseJsonUtf8: bytesOf(sample.response_json_utf8) },
+    ];
+    for (const reply of cases) {
+      const h = fixture(), calls = [];
+      assert.equal(await run(words, h.output, { coverage: rejectionCapability(rejectionCases[0], calls, reply) }), 1);
+      assert.deepEqual([h.stdout, h.stderr], [[], [unavailable]]);
+      assert.equal(calls.length, 1);
+      assert.equal(h.calls(), 0);
+    }
+  });
+}

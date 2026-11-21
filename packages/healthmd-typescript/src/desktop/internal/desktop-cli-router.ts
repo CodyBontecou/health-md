@@ -6,6 +6,7 @@ import { runQueryDiscovery } from "../query-discovery-host.js";
 import { offlineHelpText } from "../offline-help.js";
 import { offlineQueryParseFailure } from "../query-parse-error.js";
 import { runOfflineSchemaCli } from "../schema-host.js";
+import { dataFields } from "./native-query.js";
 import {
   generatedAndroidV2StatusJobId, readHostedGeneratedAndroidV2Status, type NativeHostedGeneratedAndroidV2Status,
   rawAndroidV2StatusJobId, readHostedRawAndroidV2Status, type NativeHostedRawAndroidV2Status,
@@ -24,6 +25,7 @@ import type { NativeValidatedWorkoutsQueryCapability } from "../private-ios-v3-w
 import type { NativeValidatedTrainingAlignmentQueryCapability } from "../private-ios-v3-training-alignment.js";
 import type { NativeValidatedTrainingEvidenceQueryCapability } from "../private-ios-v3-training-evidence.js";
 import type { NativeValidatedCoverageQueryCapability } from "../private-ios-v3-coverage.js";
+import type { NativeValidatedCoverageRejectionCapability } from "../private-ios-v3-query-rejected.js";
 import type { NativeValidatedMetricSeriesQueryCapability } from "../private-ios-v3-metric-series.js";
 
 /** Private source-selected pure executor composition; never a caller/native capability. */
@@ -33,6 +35,7 @@ export interface DesktopQueryExecutors {
   readonly trainingAlignment: (argumentsUtf8: Uint8Array, capability: NativeValidatedTrainingAlignmentQueryCapability) => Promise<BoundQueryResult>;
   readonly trainingEvidence: (argumentsUtf8: Uint8Array, capability: NativeValidatedTrainingEvidenceQueryCapability) => Promise<BoundQueryResult>;
   readonly coverage: (argumentsUtf8: Uint8Array, capability: NativeValidatedCoverageQueryCapability) => Promise<BoundQueryResult>;
+  readonly coverageRejected: (argumentsUtf8: Uint8Array, capability: NativeValidatedCoverageRejectionCapability) => Promise<BoundQueryResult>;
   readonly metricSeries: (argumentsUtf8: Uint8Array, capability: NativeValidatedMetricSeriesQueryCapability) => Promise<BoundQueryResult>;
 }
 
@@ -53,7 +56,7 @@ export interface DesktopCapabilities {
   readonly workouts?: NativeValidatedWorkoutsQueryCapability;
   readonly trainingAlignment?: NativeValidatedTrainingAlignmentQueryCapability;
   readonly trainingEvidence?: NativeValidatedTrainingEvidenceQueryCapability;
-  readonly coverage?: NativeValidatedCoverageQueryCapability;
+  readonly coverage?: NativeValidatedCoverageQueryCapability | NativeValidatedCoverageRejectionCapability;
   readonly metricSeries?: NativeValidatedMetricSeriesQueryCapability;
 }
 
@@ -168,7 +171,7 @@ const trainingAlignmentArgv = [
   "--timeout", "5", "--wake-timeout", "0", "--no-wake",
 ] as const;
 
-type BoundQueryResult = Readonly<{ stdout: string; stderr: ''; exitCode: 0 }>;
+type BoundQueryResult = Readonly<{ stdout: string; stderr: ''; exitCode: 0 | 1 }>;
 
 async function runBoundNativeQuery<Key extends "coverage" | "sleepSessions" | "workouts" | "metricSeries" | "trainingEvidence" | "trainingAlignment">(
   capabilities: DesktopCapabilities, output: DesktopOutput, argumentsUtf8: Uint8Array,
@@ -316,7 +319,19 @@ export async function runDesktopCliCore(
   if (!isTerminal && arguments_.length === coverageArgv.length &&
       coverageArgv.every((argument, index) => arguments_[index] === argument)) {
     const code = await runBoundNativeQuery(capabilities, output, encodeUtf8(coverageArguments)!, "coverage",
-      executors.coverage, "healthmd: private native coverage query unavailable\n");
+      async (argumentsUtf8, capability) => {
+        if (!Object.isFrozen(capability)) throw new Error();
+        const schema = Object.getOwnPropertyDescriptor(capability, "schema")?.value;
+        if (schema === "healthmd.native_validated_coverage_query") {
+          dataFields(capability, ["schema", "schemaVersion", "queryValidatedPage"]);
+          return executors.coverage(argumentsUtf8, capability as NativeValidatedCoverageQueryCapability);
+        }
+        if (schema === "healthmd.native_validated_coverage_rejection_query") {
+          dataFields(capability, ["schema", "schemaVersion", "queryValidatedRejection"]);
+          return executors.coverageRejected(argumentsUtf8, capability as NativeValidatedCoverageRejectionCapability);
+        }
+        throw new Error();
+      }, "healthmd: private native coverage query unavailable\n");
     if (code !== undefined) return code;
   }
   if (!isTerminal && arguments_.length === trainingEvidenceArgv.length &&

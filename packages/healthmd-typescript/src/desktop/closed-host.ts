@@ -9,12 +9,14 @@ import { executePrivateWorkoutsQuery } from "./private-ios-v3-workouts.js";
 import { executePrivateTrainingAlignmentQuery } from "./private-ios-v3-training-alignment.js";
 import { executePrivateTrainingEvidenceQuery } from "./private-ios-v3-training-evidence.js";
 import { executePrivateCoverageQuery } from "./private-ios-v3-coverage.js";
+import { executePrivateQueryRejected } from "./private-ios-v3-query-rejected.js";
 import { executePrivateMetricSeriesQuery } from "./private-ios-v3-metric-series.js";
 
 const executors: DesktopQueryExecutors = Object.freeze<DesktopQueryExecutors>({
   sleepSessions: executePrivateSleepSessionsQuery,
   workouts: executePrivateWorkoutsQuery,
   coverage: executePrivateCoverageQuery,
+  coverageRejected: executePrivateQueryRejected,
   metricSeries: executePrivateMetricSeriesQuery,
   trainingEvidence: executePrivateTrainingEvidenceQuery,
   trainingAlignment: executePrivateTrainingAlignmentQuery,
