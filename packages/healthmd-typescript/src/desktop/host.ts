@@ -14,6 +14,10 @@ const executors: DesktopQueryExecutors = Object.freeze<DesktopQueryExecutors>({
     const { executePrivateWorkoutsQuery } = await import("./private-ios-v3-workouts.js");
     return executePrivateWorkoutsQuery(argumentsUtf8, capability);
   },
+  async trainingAlignment(argumentsUtf8, capability) {
+    const { executePrivateTrainingAlignmentQuery } = await import("./private-ios-v3-training-alignment.js");
+    return executePrivateTrainingAlignmentQuery(argumentsUtf8, capability);
+  },
   async trainingEvidence(argumentsUtf8, capability) {
     const { executePrivateTrainingEvidenceQuery } = await import("./private-ios-v3-training-evidence.js");
     return executePrivateTrainingEvidenceQuery(argumentsUtf8, capability);

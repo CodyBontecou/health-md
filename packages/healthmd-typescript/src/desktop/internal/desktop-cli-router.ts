@@ -20,6 +20,7 @@ import type { NativeAgentDataIngestReplayCapability } from "./agent-data-ingest.
 
 import type { NativeValidatedSleepSessionsQueryCapability } from "../private-ios-v3-sleep-sessions.js";
 import type { NativeValidatedWorkoutsQueryCapability } from "../private-ios-v3-workouts.js";
+import type { NativeValidatedTrainingAlignmentQueryCapability } from "../private-ios-v3-training-alignment.js";
 import type { NativeValidatedTrainingEvidenceQueryCapability } from "../private-ios-v3-training-evidence.js";
 import type { NativeValidatedMetricSeriesQueryCapability } from "../private-ios-v3-metric-series.js";
 
@@ -27,6 +28,7 @@ import type { NativeValidatedMetricSeriesQueryCapability } from "../private-ios-
 export interface DesktopQueryExecutors {
   readonly sleepSessions: (argumentsUtf8: Uint8Array, capability: NativeValidatedSleepSessionsQueryCapability) => Promise<BoundQueryResult>;
   readonly workouts: (argumentsUtf8: Uint8Array, capability: NativeValidatedWorkoutsQueryCapability) => Promise<BoundQueryResult>;
+  readonly trainingAlignment: (argumentsUtf8: Uint8Array, capability: NativeValidatedTrainingAlignmentQueryCapability) => Promise<BoundQueryResult>;
   readonly trainingEvidence: (argumentsUtf8: Uint8Array, capability: NativeValidatedTrainingEvidenceQueryCapability) => Promise<BoundQueryResult>;
   readonly metricSeries: (argumentsUtf8: Uint8Array, capability: NativeValidatedMetricSeriesQueryCapability) => Promise<BoundQueryResult>;
 }
@@ -45,6 +47,7 @@ export interface DesktopCapabilities {
   readonly periodComparison?: NativeValidatedPeriodComparisonQueryCapability;
   readonly sleepSessions?: NativeValidatedSleepSessionsQueryCapability;
   readonly workouts?: NativeValidatedWorkoutsQueryCapability;
+  readonly trainingAlignment?: NativeValidatedTrainingAlignmentQueryCapability;
   readonly trainingEvidence?: NativeValidatedTrainingEvidenceQueryCapability;
   readonly metricSeries?: NativeValidatedMetricSeriesQueryCapability;
 }
@@ -134,9 +137,24 @@ const trainingEvidenceArgv = [
   "--timeout", "5", "--wake-timeout", "0", "--no-wake",
 ] as const;
 
+const trainingAlignmentArguments = JSON.stringify({
+  dates: { range: { end_date: "2026-07-02", start_date: "2026-07-01" }, type: "exact" },
+  include_naps: false,
+  page: { max_bytes: 65536, max_items: 1 },
+  window: { duration_seconds: 14400, start_offset_seconds: 0 },
+  workout_activity: "running",
+});
+
+// Exact native two-day lossless command and transport selection.
+const trainingAlignmentArgv = [
+  "--json", "--port", "0", "--device", "00000000-0000-4000-8000-00000000A002",
+  "query", "healthmd_training_alignment", "--arguments", trainingAlignmentArguments,
+  "--timeout", "5", "--wake-timeout", "0", "--no-wake",
+] as const;
+
 type BoundQueryResult = Readonly<{ stdout: string; stderr: ''; exitCode: 0 }>;
 
-async function runBoundNativeQuery<Key extends "sleepSessions" | "workouts" | "metricSeries" | "trainingEvidence">(
+async function runBoundNativeQuery<Key extends "sleepSessions" | "workouts" | "metricSeries" | "trainingEvidence" | "trainingAlignment">(
   capabilities: DesktopCapabilities, output: DesktopOutput, argumentsUtf8: Uint8Array,
   key: Key,
   execute: (argumentsUtf8: Uint8Array, capability: NonNullable<DesktopCapabilities[Key]>) => Promise<BoundQueryResult>,
@@ -270,6 +288,12 @@ export async function runDesktopCliCore(
       trainingEvidenceArgv.every((argument, index) => arguments_[index] === argument)) {
     const code = await runBoundNativeQuery(capabilities, output, encodeUtf8(trainingEvidenceArguments)!, "trainingEvidence",
       executors.trainingEvidence, "healthmd: private native training evidence query unavailable\n");
+    if (code !== undefined) return code;
+  }
+  if (!isTerminal && arguments_.length === trainingAlignmentArgv.length &&
+      trainingAlignmentArgv.every((argument, index) => arguments_[index] === argument)) {
+    const code = await runBoundNativeQuery(capabilities, output, encodeUtf8(trainingAlignmentArguments)!, "trainingAlignment",
+      executors.trainingAlignment, "healthmd: private native training alignment query unavailable\n");
     if (code !== undefined) return code;
   }
   const positional = arguments_.filter(argument => argument !== "--json");

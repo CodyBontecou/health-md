@@ -8,6 +8,8 @@ import { pathToFileURL } from 'node:url';
 const dist = process.env.HEALTHMD_PRIVATE_ALIGNMENT_TEST_DIST ?? new URL('../dist/', import.meta.url).pathname;
 const { executePrivateTrainingAlignmentQuery, PrivateIosV3TrainingAlignmentScope } = await import(
   pathToFileURL(resolve(dist, 'desktop/private-ios-v3-training-alignment.js')));
+const { runDesktopCli } = await import(pathToFileURL(resolve(dist, 'desktop/host.js')));
+const { runClosedDesktopCli } = await import(pathToFileURL(resolve(dist, 'desktop/closed-host.js')));
 const raw = readFileSync(new URL('./fixtures/private-ios-v3-training-alignment-native-v1.json', import.meta.url));
 assert.equal(createHash('sha256').update(raw).digest('hex'),
   '9e3ca4ce50aa352fc5c60019450e5d7e55c7fc97a36736f527a23b1d88aa8fa5');
@@ -189,3 +191,66 @@ test('typed array intrinsic admission rejects shared buffers and does not evalua
     await assert.rejects(executePrivateTrainingAlignmentQuery(input(), capability(async () => sharedReply)), scope);
   }
 });
+
+const usage = 'Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n';
+const routerRefusal = 'healthmd: private native training alignment query unavailable\n';
+const argvFor = sample => [
+  '--json', '--port', '0', '--device', '00000000-0000-4000-8000-00000000A002',
+  'query', 'healthmd_training_alignment', '--arguments', sample.arguments_utf8,
+  '--timeout', '5', '--wake-timeout', '0', '--no-wake',
+];
+
+
+for (const run of [runDesktopCli, runClosedDesktopCli]) {
+  async function dispatch(argv, scope, isTTY = false) {
+    const stdout = [], stderr = [];
+    const exit = await run(argv, {
+      stdout: { isTTY, write(text) { stdout.push(text); } },
+      stderr: { write(text) { stderr.push(text); } },
+    }, scope);
+    return { exit, stdout, stderr };
+  }
+
+  test(`${run.name} dispatches exactly the frozen training alignment command`, async () => {
+    for (const sample of fixture.cases) {
+      let calls = 0;
+      const trainingAlignment = capability(async query => {
+        calls++;
+        assert.deepEqual(query, bytes(sample.query_json_utf8));
+        return frame(sample);
+      });
+      assert.deepEqual(await dispatch(argvFor(sample), { trainingAlignment }),
+        { exit: 0, stdout: [sample.stdout_utf8], stderr: [] });
+      assert.equal(calls, 1);
+    }
+  });
+
+  test(`${run.name} leaves crossed or absent training alignment scope on the existing fallback`, async () => {
+    let reads = 0;
+    const trainingAlignment = capability(async () => { reads++; return frame(); });
+    const scope = { trainingAlignment };
+    const changed = (at, value) => argvFor(entry).map((argument, index) => index === at ? value : argument);
+    for (const [argv, host, tty] of [
+      [argvFor(entry), {}], [argvFor(entry), Object.create(scope)], [argvFor(entry), scope, true],
+      [changed(2, '1'), scope], [changed(4, '00000000-0000-4000-8000-000000000003'), scope],
+      [changed(8, entry.arguments_utf8 + ' '), scope], [changed(10, '6'), scope],
+      [changed(12, '1'), scope], [argvFor(entry).slice(0, -1), scope],
+    ]) assert.deepEqual(await dispatch(argv, host, tty), { exit: 2, stdout: [], stderr: [usage] });
+    assert.equal(reads, 0);
+  });
+
+  test(`${run.name} refuses invalid training alignment authority and native page without releasing stdout`, async () => {
+    let gets = 0, calls = 0;
+    const good = capability(async () => { calls++; return frame(); });
+    const refused = { exit: 1, stdout: [], stderr: [routerRefusal] };
+    for (const host of [
+      { get trainingAlignment() { gets++; return good; } },
+      { trainingAlignment: Object.freeze({ ...good, schemaVersion: 2 }) },
+    ]) assert.deepEqual(await dispatch(argvFor(entry), host), refused);
+    assert.equal(gets, 0);
+    assert.equal(calls, 0);
+    const invalid = capability(async () => { calls++; return { ...frame(), queryJsonUtf8: bytes('{}') }; });
+    assert.deepEqual(await dispatch(argvFor(entry), { trainingAlignment: invalid }), refused);
+    assert.equal(calls, 1);
+  });
+}
