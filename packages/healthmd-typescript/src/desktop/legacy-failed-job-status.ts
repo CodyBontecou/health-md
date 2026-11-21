@@ -57,11 +57,11 @@ function instant(value: unknown): { readonly millis: string; readonly seconds: b
 function earlier(left: { seconds: bigint; nanos: number }, right: { seconds: bigint; nanos: number }): boolean {
   return left.seconds < right.seconds || (left.seconds === right.seconds && left.nanos < right.nanos);
 }
-function project(reply: unknown): string {
+function project(reply: unknown, expectedJobId?: string): string {
   const view = ownRecord(reply);
   if (view.version !== 1 || view.state !== 'failed') return unavailable();
   const id = uuid(view.jobId), session = uuid(view.sessionId);
-  if (id === session) return unavailable();
+  if (id === session || (expectedJobId !== undefined && expectedJobId !== id)) return unavailable();
   const created = instant(view.createdAt), updated = instant(view.updatedAt), expires = instant(view.expiresAt);
   // Exact source JobRecord::validate / JOB_LIFETIME_SECONDS. Chrono positive
   // checked_add_signed escapes a leap second by subtracting its extra1e9 nanos.
@@ -87,8 +87,8 @@ function project(reply: unknown): string {
   ];
   return '{\n' + fields.map(([key, token]) => '  ' + JSON.stringify(key) + ': ' + token).join(',\n') + '\n}\n';
 }
-/** No shipping/default dispatch, recovery mutation, expiry cleanup or resume route. */
-export async function readFailedV1JobStatus(port: NativeFailedV1JobStatusPort): Promise<Readonly<{
+/** Native owns one read of the already admitted historical v1 job. */
+async function readStatus(port: NativeFailedV1JobStatusPort, expectedJobId?: string): Promise<Readonly<{
   stdout: string; stderr: ''; exitCode: 0;
 }>> {
   try {
@@ -96,8 +96,34 @@ export async function readFailedV1JobStatus(port: NativeFailedV1JobStatusPort): 
     const method = Object.getOwnPropertyDescriptor(port, 'loadFailedV1JobStatus');
     if (!method || !Object.hasOwn(method, 'value') || typeof method.value !== 'function') return unavailable();
     const reply: unknown = await Reflect.apply(method.value, port, []);
-    return Object.freeze({ stdout: project(reply), stderr: '', exitCode: 0 });
+    return Object.freeze({ stdout: project(reply, expectedJobId), stderr: '', exitCode: 0 });
   } catch {
     return unavailable();
   }
+}
+
+/** Existing private ABI without any command-routing authority. */
+export async function readFailedV1JobStatus(port: NativeFailedV1JobStatusPort): Promise<Readonly<{
+  stdout: string; stderr: ''; exitCode: 0;
+}>> {
+  return readStatus(port);
+}
+
+export interface NativeBoundFailedV1JobStatus {
+  readonly role: 'private_failed_v1_job_status';
+  readonly jobId: string;
+  readonly loadFailedV1JobStatus: NativeFailedV1JobStatusPort['loadFailedV1JobStatus'];
+}
+
+/** A host binds the public job selector and supplies only one zero-argument native read. */
+export async function readBoundFailedV1JobStatus(value: unknown, requestedId: string): Promise<Readonly<{
+  stdout: string; stderr: ''; exitCode: 0;
+}>> {
+  const id = uuid(requestedId);
+  if (value === null || typeof value !== 'object' || !Object.isFrozen(value)) return unavailable();
+  const fields = Object.getOwnPropertyDescriptors(value);
+  const read: unknown = fields.loadFailedV1JobStatus?.value;
+  if (Reflect.ownKeys(fields).length !== 3 || fields.role?.value !== 'private_failed_v1_job_status' ||
+      fields.jobId?.value !== id || typeof read !== 'function') return unavailable();
+  return readStatus({ loadFailedV1JobStatus: () => Reflect.apply(read, value, []) }, id);
 }

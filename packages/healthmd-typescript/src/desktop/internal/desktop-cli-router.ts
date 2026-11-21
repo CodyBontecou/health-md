@@ -6,6 +6,7 @@ import { runQueryDiscovery } from "../query-discovery-host.js";
 import { offlineHelpText } from "../offline-help.js";
 import { offlineQueryParseFailure } from "../query-parse-error.js";
 import { runOfflineSchemaCli } from "../schema-host.js";
+import { readBoundFailedV1JobStatus, type NativeBoundFailedV1JobStatus } from "../legacy-failed-job-status.js";
 import {
   executePrivatePeriodComparisonQuery, type NativeValidatedPeriodComparisonQueryCapability,
 } from "../private-ios-v3-period-comparison.js";
@@ -30,6 +31,7 @@ type BoundAgentDataExecutor = (capability: unknown, output: DesktopOutput) => Pr
 export interface DesktopCapabilities {
   readonly localAgentDataStdio?: NativeAgentDataStdioCapability;
   readonly localAgentDataIngestReplay?: NativeAgentDataIngestReplayCapability;
+  readonly failedV1JobStatus?: NativeBoundFailedV1JobStatus;
   readonly pairedSources?: NativePairedSourcesPort;
   readonly unorderedPairedSources?: NativeUnorderedPairedSourcesPort;
   readonly periodComparison?: NativeValidatedPeriodComparisonQueryCapability;
@@ -142,6 +144,22 @@ export async function runDesktopCliCore(
   // Only four qualified plain-text help forms, before any native capability access.
   const help = offlineHelpText(arguments_);
   const isTerminal = "isTTY" in output.stdout && output.stdout.isTTY === true;
+  if (!isTerminal && arguments_.length === 4 && arguments_[0] === "--json" &&
+      arguments_[1] === "status" && arguments_[2] === "--job") {
+    const binding = Object.getOwnPropertyDescriptor(capabilities, "failedV1JobStatus");
+    if (binding !== undefined && (!Object.hasOwn(binding, "value") || binding.value !== undefined)) {
+      let result: Awaited<ReturnType<typeof readBoundFailedV1JobStatus>>;
+      try {
+        if (!Object.hasOwn(binding, "value")) throw Error();
+        result = await readBoundFailedV1JobStatus(binding.value, arguments_[3]!);
+      } catch {
+        output.stderr.write("healthmd: private failed job status unavailable\n");
+        return 1;
+      }
+      output.stdout.write(result.stdout);
+      return result.exitCode;
+    }
+  }
   if (!isTerminal && arguments_.length === 3 && arguments_[0] === "--json" &&
       arguments_[1] === "data" && arguments_[2] === "ingest") {
     // The native presenter has already bound the absolute database, manifest

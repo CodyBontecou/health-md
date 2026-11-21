@@ -40,6 +40,10 @@ def main(*, resume_refusal: bool = False, expired_job: bool = False):
             action='store_true',
             help='Explicit historical replay of attested original native clock; normal native OS clock is default'
         )
+    if router:
+        parser.set_defaults(hosted_status=False)
+    else:
+        parser.add_argument('--hosted-status', action='store_true')
     args = parser.parse_args()
     assert (platform.system(), platform.machine()) == ('Darwin', 'arm64') and int(platform.mac_ver()[0].split('.')[0]) >= 26
     B = args.output.resolve()
@@ -310,10 +314,23 @@ def main(*, resume_refusal: bool = False, expired_job: bool = False):
     state_folders = ['jobs', 'corpus-sessions', 'response-spools', 'jobs-v2',
                      'artifact-spools-v2', 'response-spools-v2']
 
+    def hosted_inventory():
+        result = {}
+        for path in [state, *sorted(state.rglob('*'))]:
+            assert not path.is_symlink()
+            node = path.lstat()
+            row = {'device': node.st_dev, 'inode': node.st_ino, 'mode': stat.S_IMODE(node.st_mode)}
+            if path.is_file():
+                row.update(metadata(path))
+            else:
+                assert path.is_dir()
+            result[str(path.relative_to(state))] = row
+        return result
+
     def fresh(label):
         assert not state.exists()
         state.mkdir(mode=0o700)
-        if router:
+        if router or args.hosted_status:
             for name in state_folders:
                 (state / name).mkdir(mode=0o700)
         job = state / 'jobs' / ID
@@ -444,6 +461,8 @@ def main(*, resume_refusal: bool = False, expired_job: bool = False):
             run([node, compiler, '-p', package / 'tsconfig.json'], package, 'portable-build')
             env['HEALTHMD_FAILED_STATUS_TEST_DIST'] = str(package / 'dist')
             tests = [package / 'tests/legacy-failed-job-status.test.mjs']
+            if args.hosted_status:
+                tests.append(package / 'tests/desktop-hosted-failed-v1-status.test.mjs')
             if resume_refusal:
                 env['HEALTHMD_FAILED_RESUME_TEST_DIST'] = str(package / 'dist')
                 tests.append(package / 'tests/legacy-failed-job-resume.test.mjs')
@@ -602,6 +621,7 @@ def main(*, resume_refusal: bool = False, expired_job: bool = False):
                         compiler,
                         *(['--resume-refusal'] if resume_refusal else []),
                         *(['--expiry'] if expired_job else []),
+                        *(['--hosted-status'] if args.hosted_status else []),
                     ],
                     ROOT,
                     'bundle-' + str(trial)
@@ -658,9 +678,28 @@ def main(*, resume_refusal: bool = False, expired_job: bool = False):
                     save(P / 'receipt.json', receipt)
                     continue
                 before = fresh('installed-' + str(trial))
+                if args.hosted_status:
+                    inventory_before = hosted_inventory()
                 (out, err, _) = run([binary, '--json', 'status', '--job', ID], ROOT, 'installed-' + str(trial), 30)
                 assert out == expected_stdout and (not err), 'Actual installed stdout differs from immutable RustCLI'
                 status_proof, child_pid = installed_host_proof(directory, 'status')
+                if args.hosted_status:
+                    after = hosted_inventory()
+                    lock_name = f'jobs/{ID}/.lock'
+                    # JobStore::load opens the conventional coordination file with
+                    # create(true), even for a read of an otherwise immutable record.
+                    assert lock_name not in inventory_before
+                    lock = after.pop(lock_name)
+                    lock_stat = (state / lock_name).lstat()
+                    assert (lock['mode'], lock['bytes'], lock['sha256'], lock_stat.st_nlink) == (
+                        0o644, 0, hashlib.sha256(b'').hexdigest(), 1)
+                    assert lock['device'] == inventory_before[f'jobs/{ID}']['device']
+                    assert after == inventory_before, 'A hosted read changed the job or physical store'
+                    save(P / f'hosted-inventory-{trial}.json', {'before': inventory_before,
+                        'after': after, 'incumbent_coordination_file': {lock_name: lock}})
+                    archived = directory / 'host-accepted-proof.json'
+                    status_proof.rename(archived)
+                    status_proof = archived
                 finish('installed-' + str(trial), before, child_pid)
                 receipt['contexts'][-1].update(
                     host_binary_sha256=h(binary),
@@ -669,6 +708,32 @@ def main(*, resume_refusal: bool = False, expired_job: bool = False):
                     whole_stdout_exact=True
                 )
                 save(P / 'receipt.json', receipt)
+                if args.hosted_status:
+                    proof_file = directory / 'host-proof.json'
+                    bundle_proof = json.loads((directory / 'bundle-receipt.json').read_bytes())
+                    assert bundle_proof['privateHostedStatus'] is True
+                    entry = installed / 'node_modules/@healthmd/typescript-preview/dist/desktop/main.js'
+                    assert not state.exists()
+                    out, err, _ = run([node, '--permission', '--allow-fs-read=' + str(installed), entry,
+                                       '--json', 'status', '--job', ID], ROOT, f'cold-standalone-{trial}', 30,
+                                      expected_exit=2)
+                    assert (out, err) == (b'', b'Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n')
+                    assert not state.exists() and not proof_file.exists()
+                    for label, words in (
+                        ('other-job', ['--json', 'status', '--job', '11111111-1111-4111-8111-111111111111']),
+                        ('no-job', ['--json', 'status']),
+                        ('nonjson', ['status', '--job', ID]),
+                    ):
+                        # Deliberately no synthetic state exists at the configured root.
+                        # The native argv gate must refuse before V8 or the owner starts.
+                        assert not state.exists()
+                        out, err, _ = run([binary, *words], ROOT, f'cold-{label}-{trial}', 30, expected_exit=1)
+                        assert (out, err) == (b'', b'healthmd: private failed job status unavailable\n')
+                        refusal = json.loads(proof_file.read_bytes())
+                        assert refusal['node_initialized'] is False
+                        assert refusal['dispatches'] == refusal['spawned'] == refusal['reaped'] == 0
+                        assert not state.exists()
+                        proof_file.rename(directory / f'host-{label}-proof.json')
                 if resume_refusal:
                     before = fresh('installed-refusal-' + str(trial))
                     out, err, _ = run(
@@ -710,6 +775,8 @@ def main(*, resume_refusal: bool = False, expired_job: bool = False):
                 )
             else:
                 receipt.update(native_job_reads=4, installed_exact_replays=2)
+                if args.hosted_status:
+                    receipt.update(hosted_failed_v1_status=True, hosted_cold_argv_refusals=6, standalone_refusals=2)
             save(P / 'receipt.json', receipt)
     except BaseException as error:
         receipt.update(status='failed_retained', failure=str(error))
