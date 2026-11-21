@@ -30,6 +30,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         TARGET_ID to Output("2026-03-15.json", "application/json", target),
     )
     private var seeded = false
+    private var editScopedNoteDuringAggregate = false
     private var isoWeek = false
     private val outputFolderPath: String
         get() = if (isoWeek) "health/2026/Week 11" else "health"
@@ -47,8 +48,14 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         journalNames: Boolean = false,
         journalPairDate: String? = null,
         julyThreeDayPair: Boolean = false,
+        scopedNote: ByteArray? = null,
+        editScopedNoteDuringAggregate: Boolean = false,
     ) {
         check(!seeded)
+        require(!editScopedNoteDuringAggregate || scopedNote != null)
+        require(scopedNote == null || (!fourFormats && !secondDay && !isoWeek && !march8 &&
+            !journalNames && journalPairDate == null && !julyThreeDayPair))
+        this.editScopedNoteDuringAggregate = editScopedNoteDuringAggregate
         require(!julyThreeDayPair || (!fourFormats && !secondDay && !isoWeek && !march8 && !journalNames &&
             journalPairDate == null))
         require(!secondDay || fourFormats)
@@ -94,6 +101,11 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
             }
         }
         outputs.values.forEach { it.file.writeBytes(OLD_TARGET) }
+        if (scopedNote != null) {
+            val note = File(directory, "scoped-night-note.md")
+            note.writeBytes(scopedNote)
+            outputs[SCOPED_NOTE_ID] = Output("2026-03-15.md", "text/markdown", note)
+        }
         sentinel.writeBytes(SENTINEL)
         seeded = true
     }
@@ -103,12 +115,15 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     fun targetDocumentId(): String = TARGET_ID
 
     fun outputIdsByPath(): Map<String, String> = outputs.entries.associate { (id, output) ->
-        "$outputFolderPath/${output.name}" to id
+        outputPath(id, output) to id
     }
 
-    fun outputBytesByPath(): Map<String, ByteArray> = outputs.values.associate { output ->
-        "$outputFolderPath/${output.name}" to output.file.readBytes()
+    fun outputBytesByPath(): Map<String, ByteArray> = outputs.entries.associate { (id, output) ->
+        outputPath(id, output) to output.file.readBytes()
     }
+
+    private fun outputPath(id: String, output: Output): String =
+        "${if (id == SCOPED_NOTE_ID) "Daily" else outputFolderPath}/${output.name}"
 
     override fun queryRoots(projection: Array<out String>?): Cursor {
         val columns = projection ?: arrayOf(DocumentsContract.Root.COLUMN_ROOT_ID,
@@ -132,8 +147,10 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     override fun queryChildDocuments(parentDocumentId: String, projection: Array<out String>?, sortOrder: String?): Cursor {
         requireKnown(parentDocumentId)
         val ids = when (parentDocumentId) {
-            ROOT_ID -> listOf(HEALTH_ID, SENTINEL_ID)
-            HEALTH_ID -> if (isoWeek) listOf(ISO_YEAR_ID) else outputs.keys.toList()
+            ROOT_ID -> if (SCOPED_NOTE_ID in outputs) listOf(HEALTH_ID, SENTINEL_ID, DAILY_ID)
+                else listOf(HEALTH_ID, SENTINEL_ID)
+            HEALTH_ID -> if (isoWeek) listOf(ISO_YEAR_ID) else outputs.keys.filter { it != SCOPED_NOTE_ID }
+            DAILY_ID -> listOf(SCOPED_NOTE_ID)
             ISO_YEAR_ID -> listOf(ISO_WEEK_ID)
             ISO_WEEK_ID -> outputs.keys.toList()
             else -> throw FileNotFoundException("Synthetic folder unavailable")
@@ -144,8 +161,11 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
 
     override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean = when (parentDocumentId) {
         ROOT_ID -> documentId == HEALTH_ID || documentId == SENTINEL_ID || documentId in outputs ||
+            (documentId == DAILY_ID && SCOPED_NOTE_ID in outputs) ||
             (isoWeek && (documentId == ISO_YEAR_ID || documentId == ISO_WEEK_ID))
-        HEALTH_ID -> documentId in outputs || (isoWeek && (documentId == ISO_YEAR_ID || documentId == ISO_WEEK_ID))
+        HEALTH_ID -> (documentId in outputs && documentId != SCOPED_NOTE_ID) ||
+            (isoWeek && (documentId == ISO_YEAR_ID || documentId == ISO_WEEK_ID))
+        DAILY_ID -> documentId == SCOPED_NOTE_ID && documentId in outputs
         ISO_YEAR_ID -> isoWeek && (documentId == ISO_WEEK_ID || documentId in outputs)
         ISO_WEEK_ID -> isoWeek && documentId in outputs
         else -> false
@@ -168,6 +188,10 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
             else -> throw FileNotFoundException("Synthetic document mode unavailable")
         }
         events += "open:$documentId:$mode"
+        if (editScopedNoteDuringAggregate && documentId == TARGET_ID && mode == "wt") {
+            outputs.getValue(SCOPED_NOTE_ID).file.writeBytes(CONCURRENT_SCOPED_NOTE)
+            events += "external-edit:$SCOPED_NOTE_ID"
+        }
         return ParcelFileDescriptor.open(file, flags)
     }
 
@@ -185,6 +209,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
 
     private fun requireKnown(id: String) {
         if (id !in outputs && id !in setOf(ROOT_ID, HEALTH_ID, SENTINEL_ID) &&
+            !(id == DAILY_ID && SCOPED_NOTE_ID in outputs) &&
             !(isoWeek && (id == ISO_YEAR_ID || id == ISO_WEEK_ID))) {
             throw FileNotFoundException("Synthetic document unavailable")
         }
@@ -200,12 +225,13 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                 DocumentsContract.Document.COLUMN_DISPLAY_NAME -> when (id) {
                     ROOT_ID -> "Synthetic root"
                     HEALTH_ID -> "health"
+                    DAILY_ID -> "Daily"
                     ISO_YEAR_ID -> "2026"
                     ISO_WEEK_ID -> "Week 11"
                     else -> outputs[id]?.name ?: "unrelated.txt"
                 }
                 DocumentsContract.Document.COLUMN_MIME_TYPE -> when (id) {
-                    ROOT_ID, HEALTH_ID, ISO_YEAR_ID, ISO_WEEK_ID -> DocumentsContract.Document.MIME_TYPE_DIR
+                    ROOT_ID, HEALTH_ID, DAILY_ID, ISO_YEAR_ID, ISO_WEEK_ID -> DocumentsContract.Document.MIME_TYPE_DIR
                     else -> outputs[id]?.mimeType ?: "text/plain"
                 }
                 DocumentsContract.Document.COLUMN_FLAGS -> if (id in outputs) DocumentsContract.Document.FLAG_SUPPORTS_WRITE else 0
@@ -228,6 +254,10 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         const val ISO_YEAR_ID = "owned-iso-year-directory"
         const val ISO_WEEK_ID = "owned-iso-week-directory"
         const val TARGET_ID = "owned-target-json"
+        private const val DAILY_ID = "owned-daily-note-directory"
+        private const val SCOPED_NOTE_ID = "owned-scoped-night-note"
+        val CONCURRENT_SCOPED_NOTE: ByteArray
+            get() = "Edited by the synthetic user between planning and commit.\n".encodeToByteArray()
         private const val MARKDOWN_ID = "owned-target-markdown"
         private const val BASES_ID = "owned-target-bases"
         private const val CSV_ID = "owned-target-csv"
@@ -244,6 +274,8 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
             journalNames: Boolean = false,
             journalPairDate: String? = null,
             julyThreeDayPair: Boolean = false,
+            scopedNote: ByteArray? = null,
+            editScopedNoteDuringAggregate: Boolean = false,
         ): ContentProviderController<ForegroundOwnedDocumentsProvider> =
             Robolectric.buildContentProvider(ForegroundOwnedDocumentsProvider::class.java).create(ProviderInfo().apply {
                 val app = ApplicationProvider.getApplicationContext<Context>()
@@ -256,7 +288,8 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                 readPermission = "android.permission.MANAGE_DOCUMENTS"
                 writePermission = "android.permission.MANAGE_DOCUMENTS"
             }).also {
-                it.get().seed(fourFormats, secondDay, isoWeek, march8, journalNames, journalPairDate, julyThreeDayPair)
+                it.get().seed(fourFormats, secondDay, isoWeek, march8, journalNames, journalPairDate,
+                    julyThreeDayPair, scopedNote, editScopedNoteDuringAggregate)
             }
     }
 }

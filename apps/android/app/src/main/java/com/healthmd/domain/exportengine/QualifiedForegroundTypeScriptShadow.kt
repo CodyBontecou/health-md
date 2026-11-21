@@ -6,6 +6,7 @@ import com.healthmd.core.HealthMdCoreService
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.BloodPressureSample
 import com.healthmd.domain.model.BodyData
+import com.healthmd.domain.model.DailyNoteInjectionSettings
 import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.ExactSourceTimestamp
 import com.healthmd.domain.model.ExportDetailChoice
@@ -257,6 +258,19 @@ internal object QualifiedForegroundTypeScriptShadow {
 
     internal suspend fun hasStepRangeDay(): Boolean =
         currentCoroutineContext()[ForegroundStepRangeDay] != null
+
+    internal suspend fun admitsScopedNightNote(data: HealthData, settings: ExportSettings): Boolean {
+        val owner = currentCoroutineContext()[ForegroundOwnerDay] ?: return false
+        val capture = settings.executionSleepCaptureContext ?: return false
+        if (!isQualifiedBuild() || !owner.freshSingleDay || owner.date != data.date || data != journalCapture ||
+            !settings.executionSleepCaptureAuthorityIsFrozen || capture.zoneId.id != "UTC" ||
+            capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || capture.exportProfileID != null) return false
+        val defaults = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON),
+            dailyNoteInjection = DailyNoteInjectionSettings(enabled = true, createIfMissing = false,
+                injectMarkdownSections = true))
+        return settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false) ==
+            defaults
+    }
 
     /** Exact already-characterized legacy APPEND payload; no existing destination content enters JS. */
     internal suspend fun admitsAppendOwner(data: HealthData, settings: ExportSettings): Boolean {

@@ -2,6 +2,7 @@ package com.healthmd.di
 
 import android.content.Context
 import com.healthmd.data.export.APIExportClient
+import com.healthmd.data.export.ForegroundScopedNightNoteShadow
 import com.healthmd.data.export.APIExportCredentialStore
 import com.healthmd.data.export.APIExportUploader
 import com.healthmd.data.export.CsvExporter
@@ -149,6 +150,7 @@ object ExportModule {
         typeScriptShadowObserver = QualifiedForegroundTypeScriptShadow.productionObserver(context),
         legacyForegroundAppendShadowObserver = QualifiedForegroundTypeScriptShadow.productionAppendObserver(context),
         legacyForegroundUpdatePayloadShadowObserver = QualifiedForegroundTypeScriptShadow.productionUpdatePayloadObserver(context),
+        foregroundScopedNightNoteShadow = ForegroundScopedNightNoteShadow.production(context),
         scheduledFolderTypeScriptShadowObserver = QualifiedScheduledFolderTypeScriptShadow.productionObserver(context),
         foregroundRichSummaryTypeScriptShadowObserver =
             QualifiedForegroundTypeScriptShadow.productionRichSummaryObserver(context),

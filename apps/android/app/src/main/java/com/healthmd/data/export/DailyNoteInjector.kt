@@ -51,11 +51,24 @@ class DailyNoteInjector {
         captureContext: AndroidCaptureContext? = null,
         includeGranularData: Boolean = false,
         detail: ExportDetailSelection = ExportDetailSelection.uniform(includeGranularData),
+    ): Pair<InjectionResult, String?> = injectCapturingScopedNightPatch(
+        existingContent, data, settings, customization, metricSelection, captureContext, detail, null,
+    )
+
+    internal fun injectCapturingScopedNightPatch(
+        existingContent: String?,
+        data: HealthData,
+        settings: DailyNoteInjectionSettings,
+        customization: FormatCustomization,
+        metricSelection: MetricSelectionState?,
+        captureContext: AndroidCaptureContext?,
+        detail: ExportDetailSelection,
+        onMerged: ((ScopedNightPatchInput, String) -> Unit)?,
     ): Pair<InjectionResult, String?> {
         if (!settings.enabled) return Pair(InjectionResult.SKIPPED, null)
         if (existingContent != null && hasScopedCapture(existingContent)) {
             return injectScopedNight(existingContent, data, settings, customization, metricSelection,
-                captureContext, detail)
+                captureContext, detail, onMerged)
         }
 
         val dateString = customization.dateFormat.format(data.date)
@@ -99,16 +112,18 @@ class DailyNoteInjector {
         existing: String, data: HealthData, settings: DailyNoteInjectionSettings,
         customization: FormatCustomization, selection: MetricSelectionState?,
         context: AndroidCaptureContext?, detail: ExportDetailSelection,
+        onMerged: ((ScopedNightPatchInput, String) -> Unit)?,
     ): Pair<InjectionResult,String?> = try {
         require(context?.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS)
         val kinds = scopedHeader(existing).filter { captureKey(it) == "healthmd_injection_kind" }
         require(kinds.size == 1 && kinds.single().substringAfter(':').trim().removeSurrounding("\"")
             .removeSurrounding("'") in setOf("daily_capture_v1","daily_capture_v2"))
-        val profile = if (customization.compatibilitySchemaProfile == CompatibilitySchemaProfile.ANDROID_ANALYTICAL_V5)
-            CoreMetricRegistryProfile.ANDROID_ANALYTICAL_V5 else CoreMetricRegistryProfile.ANDROID_FROZEN_V4
-        val core = HealthMdCoreService()
-        val patch = prepareScopedNightPatch(data, settings, customization, selection, requireNotNull(context), detail = detail)
-        InjectionResult.UPDATED to core.mergeScopedNote(profile,existing,patch,settings.injectMarkdownSections)
+        val input = buildScopedNightPatchInput(data, settings, customization, selection, requireNotNull(context),
+            detail = detail)
+        val patch = prepareScopedNightPatch(input)
+        val merged = HealthMdCoreService().mergeScopedNote(input.profile, existing, patch, input.injectSections)
+        onMerged?.invoke(input, patch)
+        InjectionResult.UPDATED to merged
     } catch (error: CancellationException) { throw error }
     catch (_: HealthMdRenderServiceException) { InjectionResult.FAILED to null }
     catch (_: HealthMdCoreServiceException) { InjectionResult.FAILED to null }

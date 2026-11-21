@@ -2,6 +2,8 @@ package com.healthmd.data.storage
 
 import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.DailyNoteInjector
+import com.healthmd.data.export.ForegroundScopedNightNoteShadow
+import com.healthmd.data.export.ScopedNightPatchInput
 import com.healthmd.data.export.PreparedWakeDateDailyNote
 import com.healthmd.data.export.IndividualEntryExporter
 import com.healthmd.data.export.InjectionResult
@@ -110,6 +112,7 @@ class ExportRepositoryImpl(
     private val legacyForegroundUpdatePayloadShadowIds: DailyAggregateExportIdSource = DailyAggregateExportIdSource {
         DailyAggregateExportIds(UUID.randomUUID().toString(), UUID.randomUUID().toString())
     },
+    private val foregroundScopedNightNoteShadow: ForegroundScopedNightNoteShadow? = null,
 ) : ExportRepository {
 
     private val dailyNoteInjector = DailyNoteInjector()
@@ -834,7 +837,14 @@ class ExportRepositoryImpl(
         val aggregateFiles = buildAggregateFiles(data, settings)
         if (aggregateFiles.isEmpty()) return false
         observeLegacyGeneratedUpdatePayloads(data, settings, aggregateFiles)
-        val sideEffects = buildSideEffects(folderUri, data, settings)
+        val noteShadow = foregroundScopedNightNoteShadow?.takeIf {
+            QualifiedForegroundTypeScriptShadow.admitsScopedNightNote(data, settings)
+        }
+        var scopedPatch: Pair<ScopedNightPatchInput, String>? = null
+        val onMerged: ((ScopedNightPatchInput, String) -> Unit)? = if (noteShadow == null) null else { input, patch ->
+            scopedPatch = input to patch
+        }
+        val sideEffects = buildSideEffects(folderUri, data, settings, onMerged)
         if (sideEffects.any { it.action == ExportPreviewSideEffectAction.DAILY_NOTE_FAILED }) return false
         if (sideEffects.any { it.scopedNoteBaseline != null }) {
             val paths = aggregateFiles.map { it.relativePath } + sideEffects.filter { it.wouldWrite }.map { it.relativePath }
@@ -843,6 +853,7 @@ class ExportRepositoryImpl(
                 settingsRepository.getExportFolderUri() != folderUri) return false
         }
 
+        scopedPatch?.let { (input, patch) -> noteShadow?.compare(input, patch) }
         observeLegacyForegroundJson(data, settings, aggregateFiles)
 
         val aggregateSuccess = aggregateFiles.all { planned ->
@@ -1213,8 +1224,9 @@ class ExportRepositoryImpl(
         folderUri: String?,
         data: HealthData,
         settings: ExportSettings,
+        onMerged: ((ScopedNightPatchInput, String) -> Unit)? = null,
     ): List<PlannedSideEffect> = buildList {
-        dailyNoteSideEffect(folderUri, data, settings)?.let { add(it) }
+        dailyNoteSideEffect(folderUri, data, settings, onMerged)?.let { add(it) }
         addAll(individualEntrySideEffects(data, settings))
     }
 
@@ -1222,6 +1234,7 @@ class ExportRepositoryImpl(
         folderUri: String?,
         data: HealthData,
         settings: ExportSettings,
+        onMerged: ((ScopedNightPatchInput, String) -> Unit)?,
     ): PlannedSideEffect? {
         val injectionSettings = settings.dailyNoteInjection
         if (!injectionSettings.enabled) return null
@@ -1241,15 +1254,15 @@ class ExportRepositoryImpl(
             else -> return failed()
         } } catch (error: Exception) { rethrowCancellationOrFatal(error); return failed() }
         val scoped = existing?.let(dailyNoteInjector::hasScopedCapture) == true
-        val (result, content) = dailyNoteInjector.inject(
+        val (result, content) = dailyNoteInjector.injectCapturingScopedNightPatch(
             existingContent = existing,
             data = data,
             settings = injectionSettings,
             customization = settings.formatCustomization,
             metricSelection = settings.metricSelection,
             captureContext = settings.executionSleepCaptureContext,
-            includeGranularData = settings.includeGranularData,
             detail = settings.exportDetailSelection(),
+            onMerged = onMerged,
         )
 
         return PlannedSideEffect(
