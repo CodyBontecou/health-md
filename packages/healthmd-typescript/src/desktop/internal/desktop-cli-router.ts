@@ -2,7 +2,7 @@ import { encodeUtf8 } from "../../encoding/utf8.js";
 import { listDirectDevices, listUnorderedDirectDevices, DirectDevicesFailure } from "../../operations/direct-devices.js";
 import type { NativePairedSourcesFailure, NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../../operations/direct-devices.types.js";
 import { writeDesktopJson, type DesktopOutput } from "../json.js";
-import { queryDiscovery } from "../query-discovery.js";
+import { runQueryDiscovery } from "../query-discovery-host.js";
 import { offlineHelpText } from "../offline-help.js";
 import { offlineQueryParseFailure } from "../query-parse-error.js";
 import { runOfflineSchemaCli } from "../schema-host.js";
@@ -145,14 +145,8 @@ export async function runDesktopCliCore(
     writeDesktopJson(queryFailure, output);
     return 2;
   }
-  const positional = arguments_.filter(argument => argument !== "--json");
-  // Only the incomplete offline query form is admitted; execution remains native-owned.
-  if (positional[0] === "query" && positional.length <= 2 &&
-      arguments_.filter(argument => argument === "--json").length === 1 &&
-      positional.slice(1).every(argument => !argument.startsWith("-"))) {
-    writeDesktopJson(queryDiscovery(positional[1]), output);
-    return 0;
-  }
+  const discovery = runQueryDiscovery(arguments_, output, isTerminal);
+  if (discovery !== undefined) return discovery;
   if (!isTerminal && arguments_.length === comparisonArgv.length &&
       comparisonArgv.every((argument, index) => arguments_[index] === argument)) {
     const code = await runBoundPeriodComparison(capabilities, output, encodeUtf8(comparisonArgv[8])!);
@@ -176,6 +170,7 @@ export async function runDesktopCliCore(
       executors.metricSeries, "healthmd: private native metric query unavailable\n");
     if (code !== undefined) return code;
   }
+  const positional = arguments_.filter(argument => argument !== "--json");
   if (positional[0] !== "direct" || positional[1] !== "devices"
       || arguments_.filter(argument => argument === "--json").length !== 1
       || (capabilities.pairedSources === undefined && capabilities.unorderedPairedSources === undefined)) {

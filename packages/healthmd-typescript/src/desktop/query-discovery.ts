@@ -30,7 +30,7 @@ const definitions = operationNames.map(name => {
 export function queryCatalogGuidance() {
   return {
     schema: 'healthmd.cli_guidance', schema_version: 1, status: 'guidance', command: 'healthmd query',
-    recognized_operation: false,
+    recognized_operation: false as const,
     message: 'Choose one fixed typed query operation. No device was contacted.',
     request_sent: false,
     platform_note: 'Typed query execution currently requires a compatible foreground iPhone; operation discovery is local and works without pairing.',
@@ -51,7 +51,7 @@ export function queryCatalogGuidance() {
 }
 
 /** Local guidance only. The caller must not admit --arguments through this path. */
-export function queryDiscovery(requestedOperation?: string): unknown {
+export function queryDiscovery(requestedOperation?: string) {
   const operation = definitions.find(candidate => candidate.name === requestedOperation);
   if (operation === undefined) return queryCatalogGuidance();
   // Rust intentionally looks up LocalDirect here, even for Agent Data query names.
@@ -65,7 +65,7 @@ export function queryDiscovery(requestedOperation?: string): unknown {
   })) : [];
   return {
     schema: 'healthmd.cli_guidance', schema_version: 1, status: 'guidance',
-    command: `healthmd query ${operation.name}`, recognized_operation: true,
+    command: `healthmd query ${operation.name}`, recognized_operation: true as const,
     message: 'Supply --arguments with one JSON object matching input_schema. No device was contacted.',
     request_sent: false,
     platform_note: 'Typed query execution currently requires a compatible foreground iPhone; this schema inspection is local and works without pairing.',

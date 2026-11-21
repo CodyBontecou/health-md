@@ -9,11 +9,39 @@ import test from 'node:test';
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url));
 const { runDesktopCli } = await import(new URL('../dist/desktop/host.js', import.meta.url));
+const { runClosedDesktopCli } = await import(new URL('../dist/desktop/closed-host.js', import.meta.url));
 const frozenBytes = readFileSync(new URL('./fixtures/desktop-query-discovery-rust-v1.json', import.meta.url));
 assert.equal(createHash('sha256').update(frozenBytes).digest('hex'), '496ac76b1601a60b51770a6188d48534f74f2cc0aa03686db8e816647fe0627d');
 const frozen = JSON.parse(frozenBytes);
 assert.equal(frozen.cases.length, 15);
 const usage = 'Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n';
+
+test('ordinary and closed hosts render exact native query guidance across output modes', async () => {
+  const raw = readFileSync(new URL('./fixtures/desktop-query-presentation-rust-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(raw).digest('hex'), 'd3e642e8971c567ad32a5d59f29b6ffcbb339f8c98be313cf1f3ba322802cbc4');
+  const fixture = JSON.parse(raw);
+  assert.equal(fixture.cases.length, 34);
+  let capabilityReads = 0;
+  const capabilities = new Proxy({}, {
+    get() { capabilityReads += 1; throw new Error('query discovery accessed a capability'); },
+    getOwnPropertyDescriptor() { capabilityReads += 1; throw new Error('query discovery inspected a capability'); },
+  });
+  for (const entry of fixture.cases) {
+    for (const host of [runDesktopCli, runClosedDesktopCli]) {
+      let stdout = '', stderr = '';
+      const status = await host(entry.argv, {
+        stdout: { isTTY: entry.tty, write(value) { stdout += value; } },
+        stderr: { write(value) { stderr += value; } },
+        presentation: { columns: entry.columns, color: entry.color },
+      }, capabilities);
+      assert.equal(status, entry.exit, entry.case_id);
+      assert.equal(stderr, '', entry.case_id);
+      assert.equal(Buffer.byteLength(stdout), entry.stdout_length, entry.case_id);
+      assert.equal(createHash('sha256').update(stdout).digest('hex'), entry.stdout_sha256, entry.case_id);
+    }
+  }
+  assert.equal(capabilityReads, 0);
+});
 
 function run(command, args, cwd, env) {
   const result = spawnSync(command, args, { cwd, env, input: Buffer.alloc(0), timeout: 30_000 });

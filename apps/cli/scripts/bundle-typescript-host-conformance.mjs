@@ -36,7 +36,8 @@ function visit(id){
 visit('desktop/closed-host.js');
 const bootstrap='"use strict";\nif(process.versions.node!=="26.13.0")throw Error("closed runtime unavailable");\nconst modules=Object.create(null);\n'+[...modules.values()].join('')+`
 const native=process._linkedBinding("healthmd_metadata_conformance_v1");
-void modules["desktop/closed-host.js"].runClosedDesktopCli(process.argv.slice(2),{stdout:process.stdout,stderr:process.stderr},
+const presentation=modules["desktop/internal/structured-presentation.js"].presentationForEnvironment(process.env,process.stdout.isTTY===true);
+void modules["desktop/closed-host.js"].runClosedDesktopCli(process.argv.slice(2),{stdout:process.stdout,stderr:process.stderr,presentation},
  ${mode!=='typed'?'{unorderedPairedSources:{async loadOwnerBoundUnorderedSources(){return JSON.parse(native.snapshot());}}}':'{pairedSources:{async loadOwnerBoundSources(){return JSON.parse(native.snapshot());}}}'})
  .then(code=>{process.exitCode=code;});
 `;

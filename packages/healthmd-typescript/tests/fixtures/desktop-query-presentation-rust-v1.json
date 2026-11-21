@@ -1,0 +1,448 @@
+{
+  "schema": "healthmd.desktop_query_presentation_rust/v1",
+  "native_source": "d43aa825f852b33f5cf13f6af8ab85cc5edda666",
+  "native_receipt_sha256": "2cfa6d68ecfe075e99df5ce3a501b2d738d8e798159f141265e27ca6b1e364a9",
+  "cases": [
+    {
+      "case_id": "catalog/pipe-human-root",
+      "argv": [
+        "--human",
+        "query"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 1923,
+      "stdout_sha256": "5499f1fe3ff660c06352850c7274593f061ba017ad106a963a4c4fbf6a64746e"
+    },
+    {
+      "case_id": "catalog/tty-plain-ansi",
+      "argv": [
+        "query"
+      ],
+      "tty": true,
+      "color": true,
+      "exit": 0,
+      "stdout_length": 2101,
+      "stdout_sha256": "35d1e12ea9b6512718f7cdaa4b629bf02842d458637e707fca3b060013c8840a"
+    },
+    {
+      "case_id": "healthmd_metric_chart/pipe-human-root",
+      "argv": [
+        "--human",
+        "query",
+        "healthmd_metric_chart"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 1620,
+      "stdout_sha256": "c2dd24972cd8c4a4a7f4799aaf7050d129245e593cfd1d36e7fd328852cb7f51"
+    },
+    {
+      "case_id": "healthmd_sleep_sessions/pipe-human-root",
+      "argv": [
+        "--human",
+        "query",
+        "healthmd_sleep_sessions"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 1756,
+      "stdout_sha256": "72391aab31a145d2bae5e64a2b0562f51f4323bbee017681e3b65f14a2f10ba5"
+    },
+    {
+      "case_id": "healthmd_training_alignment/pipe-human-root",
+      "argv": [
+        "--human",
+        "query",
+        "healthmd_training_alignment"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 1736,
+      "stdout_sha256": "b10f67fe4ae812945d51a9e3e456cce2b2e5f06196984523501c81bb745b6df2"
+    },
+    {
+      "case_id": "healthmd_workouts/pipe-human-root",
+      "argv": [
+        "--human",
+        "query",
+        "healthmd_workouts"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 1436,
+      "stdout_sha256": "b1454a6e2ee8c2545cf59c05feddf73fa1e43b5c921b113c66e4f00796cf027b"
+    },
+    {
+      "case_id": "healthmd_coverage/pipe-human-root",
+      "argv": [
+        "--human",
+        "query",
+        "healthmd_coverage"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 1520,
+      "stdout_sha256": "decd2d410ccd00bfbfec33d5ef0a3b1a6f4618fd1a3435d5d293a7e760b6d4c9"
+    },
+    {
+      "case_id": "healthmd_compare_periods/pipe-human-root",
+      "argv": [
+        "--human",
+        "query",
+        "healthmd_compare_periods"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 2086,
+      "stdout_sha256": "e3f827933494ed0043b7bc66c8a044c9b533956001949828d0ca62f6408a9d62"
+    },
+    {
+      "case_id": "healthmd_training_evidence/pipe-human-root",
+      "argv": [
+        "--human",
+        "query",
+        "healthmd_training_evidence"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 1497,
+      "stdout_sha256": "ad76f67b19269abd4342464c42fbfb31cce72b6e048f08ac9a9382938aa9ec8a"
+    },
+    {
+      "case_id": "healthmd_query/pipe-human-root",
+      "argv": [
+        "--human",
+        "query",
+        "healthmd_query"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 889,
+      "stdout_sha256": "a935894be04523cbb951ff9cfa3894b601f2fceb3cf47d6b9151444e11bbf59c"
+    },
+    {
+      "case_id": "healthmd_evidence_packet/pipe-human-root",
+      "argv": [
+        "--human",
+        "query",
+        "healthmd_evidence_packet"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 905,
+      "stdout_sha256": "df0697cb6fde53e7b810dc215f1f598b86ab18f6b9dead7b9259fbaf10853006"
+    },
+    {
+      "case_id": "healthmd_data_records/pipe-human-root",
+      "argv": [
+        "--human",
+        "query",
+        "healthmd_data_records"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 315,
+      "stdout_sha256": "6cba641febe901243e60e3088061ffd5a3160a21d8eac9b5b2d5c1df31ffaeb9"
+    },
+    {
+      "case_id": "healthmd_data_record_read/pipe-human-root",
+      "argv": [
+        "--human",
+        "query",
+        "healthmd_data_record_read"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 304,
+      "stdout_sha256": "8a413b36da795509fd97739788cb51d7623a8f151915de0e0ff723cc1e96f86b"
+    },
+    {
+      "case_id": "healthmd_data_artifact_read/pipe-human-root",
+      "argv": [
+        "--human",
+        "query",
+        "healthmd_data_artifact_read"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 315,
+      "stdout_sha256": "2309a96816ec1f6cf2b8d2785bab4dbdb5f3be0642ba5a99241b1cb299dabaea"
+    },
+    {
+      "case_id": "healthmd_not_a_tool/pipe-human-root",
+      "argv": [
+        "--human",
+        "query",
+        "healthmd_not_a_tool"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 1923,
+      "stdout_sha256": "5499f1fe3ff660c06352850c7274593f061ba017ad106a963a4c4fbf6a64746e"
+    },
+    {
+      "case_id": "healthmd_status/pipe-human-root",
+      "argv": [
+        "--human",
+        "query",
+        "healthmd_status"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 1923,
+      "stdout_sha256": "5499f1fe3ff660c06352850c7274593f061ba017ad106a963a4c4fbf6a64746e"
+    },
+    {
+      "case_id": "catalog/tty-json-root",
+      "argv": [
+        "--json",
+        "query"
+      ],
+      "tty": true,
+      "color": true,
+      "exit": 0,
+      "stdout_length": 5576,
+      "stdout_sha256": "449dd82459600592a07138d31cb3edb64e5fb4f84a56024c46ab6ea766940b32"
+    },
+    {
+      "case_id": "catalog/tty-clicolor-zero",
+      "argv": [
+        "query"
+      ],
+      "tty": true,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 1923,
+      "stdout_sha256": "5499f1fe3ff660c06352850c7274593f061ba017ad106a963a4c4fbf6a64746e"
+    },
+    {
+      "case_id": "catalog/tty-term-dumb",
+      "argv": [
+        "query"
+      ],
+      "tty": true,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 1923,
+      "stdout_sha256": "5499f1fe3ff660c06352850c7274593f061ba017ad106a963a4c4fbf6a64746e"
+    },
+    {
+      "case_id": "catalog/tty-width40",
+      "argv": [
+        "query"
+      ],
+      "tty": true,
+      "color": true,
+      "columns": "40",
+      "exit": 0,
+      "stdout_length": 2181,
+      "stdout_sha256": "b96750c538817aa8b887f93b5731fa9d0874605ddd7ab00df4cb3e8c82e43226"
+    },
+    {
+      "case_id": "catalog/pipe-human-width39",
+      "argv": [
+        "query",
+        "--human"
+      ],
+      "tty": false,
+      "color": false,
+      "columns": "39",
+      "exit": 0,
+      "stdout_length": 1923,
+      "stdout_sha256": "5499f1fe3ff660c06352850c7274593f061ba017ad106a963a4c4fbf6a64746e"
+    },
+    {
+      "case_id": "catalog/pipe-human-width160",
+      "argv": [
+        "query",
+        "--human"
+      ],
+      "tty": false,
+      "color": false,
+      "columns": "160",
+      "exit": 0,
+      "stdout_length": 1919,
+      "stdout_sha256": "32ddf74ba3566cb391e3fdd57a6ba19594b93e0d4bc3c4e4d43d7438251fcd5d"
+    },
+    {
+      "case_id": "catalog/pipe-human-width-invalid",
+      "argv": [
+        "query",
+        "--human"
+      ],
+      "tty": false,
+      "color": false,
+      "columns": "not-a-width",
+      "exit": 0,
+      "stdout_length": 1923,
+      "stdout_sha256": "5499f1fe3ff660c06352850c7274593f061ba017ad106a963a4c4fbf6a64746e"
+    },
+    {
+      "case_id": "catalog/pipe-human-width40-terminal",
+      "argv": [
+        "query",
+        "--human"
+      ],
+      "tty": false,
+      "color": false,
+      "columns": "+40",
+      "exit": 0,
+      "stdout_length": 2003,
+      "stdout_sha256": "41fa18877b859559c8b03e1e70578ea45e4ca3b3e385d2f94120bfbaf3468ab6"
+    },
+    {
+      "case_id": "catalog/pipe-human-width-overflow",
+      "argv": [
+        "query",
+        "--human"
+      ],
+      "tty": false,
+      "color": false,
+      "columns": "18446744073709551616",
+      "exit": 0,
+      "stdout_length": 1923,
+      "stdout_sha256": "5499f1fe3ff660c06352850c7274593f061ba017ad106a963a4c4fbf6a64746e"
+    },
+    {
+      "case_id": "syntax/conflict-root",
+      "argv": [
+        "--json",
+        "--human",
+        "query",
+        "healthmd_sleep_sessions"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 2,
+      "stdout_length": 15913,
+      "stdout_sha256": "f27d61a728ca7af714b3ec1c49151af0af6a2558beedda014776c7a5f151fa91"
+    },
+    {
+      "case_id": "syntax/conflict-query",
+      "argv": [
+        "query",
+        "healthmd_sleep_sessions",
+        "--human",
+        "--json"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 2,
+      "stdout_length": 15913,
+      "stdout_sha256": "f27d61a728ca7af714b3ec1c49151af0af6a2558beedda014776c7a5f151fa91"
+    },
+    {
+      "case_id": "syntax/conflict-json-root",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_sleep_sessions",
+        "--human"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 10113,
+      "stdout_sha256": "1a931d6e4b37b3ea17522621af16f42f3a03f4dfed52959288e434ab72fdb7f0"
+    },
+    {
+      "case_id": "syntax/conflict-human-root",
+      "argv": [
+        "--human",
+        "query",
+        "--json",
+        "healthmd_sleep_sessions"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 10113,
+      "stdout_sha256": "1a931d6e4b37b3ea17522621af16f42f3a03f4dfed52959288e434ab72fdb7f0"
+    },
+    {
+      "case_id": "syntax/conflict-query-tty",
+      "argv": [
+        "query",
+        "--json",
+        "--human",
+        "healthmd_sleep_sessions"
+      ],
+      "tty": true,
+      "color": true,
+      "exit": 2,
+      "stdout_length": 15913,
+      "stdout_sha256": "f27d61a728ca7af714b3ec1c49151af0af6a2558beedda014776c7a5f151fa91"
+    },
+    {
+      "case_id": "syntax/duplicate-json",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_sleep_sessions",
+        "--json"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 10113,
+      "stdout_sha256": "1a931d6e4b37b3ea17522621af16f42f3a03f4dfed52959288e434ab72fdb7f0"
+    },
+    {
+      "case_id": "syntax/duplicate-human",
+      "argv": [
+        "--human",
+        "query",
+        "healthmd_sleep_sessions",
+        "--human"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 1756,
+      "stdout_sha256": "72391aab31a145d2bae5e64a2b0562f51f4323bbee017681e3b65f14a2f10ba5"
+    },
+    {
+      "case_id": "syntax/query-option-before-operation",
+      "argv": [
+        "query",
+        "--human",
+        "healthmd_sleep_sessions"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 1756,
+      "stdout_sha256": "72391aab31a145d2bae5e64a2b0562f51f4323bbee017681e3b65f14a2f10ba5"
+    },
+    {
+      "case_id": "syntax/operation-after-double-dash",
+      "argv": [
+        "--human",
+        "query",
+        "--",
+        "healthmd_sleep_sessions"
+      ],
+      "tty": false,
+      "color": false,
+      "exit": 0,
+      "stdout_length": 1756,
+      "stdout_sha256": "72391aab31a145d2bae5e64a2b0562f51f4323bbee017681e3b65f14a2f10ba5"
+    }
+  ]
+}

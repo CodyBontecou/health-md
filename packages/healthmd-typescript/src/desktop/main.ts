@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { runDesktopCli } from "./host.js";
+import { presentationForEnvironment } from "./internal/structured-presentation.js";
 
 // Node authority stays in the executable entrypoint. The command handler receives
 // only arguments and standard streams; native capabilities require explicit ports.
@@ -14,9 +15,5 @@ declare const process: {
 void runDesktopCli(process.argv.slice(2), {
   stdout: process.stdout,
   stderr: process.stderr,
-  presentation: {
-    ...(process.env.COLUMNS !== undefined ? { columns: process.env.COLUMNS } : {}),
-    color: process.stdout.isTTY === true && process.env.NO_COLOR === undefined &&
-      process.env.CLICOLOR !== "0" && process.env.TERM !== "dumb",
-  },
+  presentation: presentationForEnvironment(process.env, process.stdout.isTTY === true),
 }).then(code => { process.exitCode = code; });
