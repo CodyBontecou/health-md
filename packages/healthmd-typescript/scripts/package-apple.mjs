@@ -12,6 +12,12 @@ for (const [source, destination] of [
   ['../tests/fixtures/apple-v8-steps-json-plan-oracle-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-steps-json-plan-oracle-v1.json'],
   ['../dist/apple-v8-steps-json-markdown-plan-host.js', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-steps-json-markdown-plan-host.js'],
   ['../tests/fixtures/apple-v8-steps-json-markdown-plan-oracle-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-steps-json-markdown-plan-oracle-v1.json'],
+  ['../tests/fixtures/apple-v8-fallback-bases-rust-oracle-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-fallback-bases-rust-oracle-v1.json'],
+  ...[
+    'apple-v7-historical-four-format-plan-host.js',
+    'apple-v7-historical-structural-four-format-plan-host.js',
+    'apple-v8-fallback-bases-plan-host.js',
+  ].map(name => ['../build/apple-host-conformance/' + name, 'Tests/HealthMdJavaScriptHostTests/Fixtures/' + name]),
 ]) {
   const bytes = readFileSync(new URL(source, import.meta.url));
   const target = new URL(destination, packageRoot);

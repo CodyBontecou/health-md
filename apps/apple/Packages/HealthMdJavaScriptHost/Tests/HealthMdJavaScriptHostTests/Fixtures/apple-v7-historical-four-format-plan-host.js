@@ -719,6 +719,124 @@ exports.losslessJson = {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/apple-fallback-bases.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+case "../../encoding/utf8.js": return modules["encoding/utf8.js"];
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.matchesAppleFallbackPresentation = matchesAppleFallbackPresentation;
+exports.renderAppleFallbackBases = renderAppleFallbackBases;
+const utf8_js_1 = require("../../encoding/utf8.js");
+function matchesAppleFallbackPresentation(value, expected) {
+    if (expected === null)
+        return value?.kind === 'null';
+    if (typeof expected === 'string')
+        return value?.kind === 'string' && value.value === expected;
+    if (typeof expected === 'number' || typeof expected === 'bigint') {
+        return value?.kind === 'number' && value.lexeme === String(expected);
+    }
+    if (typeof expected === 'boolean')
+        return value?.kind === 'boolean' && value.value === expected;
+    if (Array.isArray(expected)) {
+        return value?.kind === 'array' && value.items.length === expected.length &&
+            expected.every((member, index) => matchesAppleFallbackPresentation(value.items[index], member));
+    }
+    if (value?.kind !== 'object')
+        return false;
+    const fields = new Map(value.entries.map(({ key, value: field }) => [key, field]));
+    const members = Object.entries(expected);
+    return fields.size === value.entries.length && fields.size === members.length &&
+        members.every(([key, member]) => matchesAppleFallbackPresentation(fields.get(key), member));
+}
+/** The common bounded historical grammar after profile-specific admission. */
+function renderAppleFallbackBases(schemaVersion, data) {
+    const { steps, bodyFat } = data;
+    // The admitted metrics render and receive unit rows in output-key order.
+    return (0, utf8_js_1.encodeUtf8)([
+        '---',
+        'schema: healthmd.health_data',
+        `schema_version: ${schemaVersion}`,
+        'time_context:',
+        `  calendar_timezone: ${data.calendarTimezone}`,
+        '  timestamp_timezone: UTC',
+        `${data.frontmatter.date_key}: ${data.ownerDate}`,
+        `${data.frontmatter.type_key}: ${data.frontmatter.type_value}`,
+        `fixture: ${data.customFrontmatter.fixture}`,
+        `${data.placeholder}: `,
+        `raw_capture_status: ${data.rawCaptureStatus}`,
+        'raw_record_count: 0',
+        'raw_query_failure_count: 0',
+        'raw_integrity_warning_count: 0',
+        `${bodyFat.frontmatter_key}: ${bodyFat.display_value}`,
+        `${steps.frontmatter_key}: ${steps.display_value}`,
+        'units:',
+        `  ${bodyFat.frontmatter_key}: ${bodyFat.unit}`,
+        '  raw_integrity_warning_count: warnings',
+        '  raw_query_failure_count: queries',
+        '  raw_record_count: records',
+        `  ${steps.frontmatter_key}: ${steps.unit}`,
+        '---',
+        '',
+    ].join('\n'));
+}
+
+return Object.freeze(exports);
+})();
+modules["operations/internal/apple-archived-artifact-frame.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+case "../../encoding/utf8.js": return modules["encoding/utf8.js"];
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.appleArchivedIdentifier = appleArchivedIdentifier;
+exports.identifyAppleArchivedArtifact = identifyAppleArchivedArtifact;
+const utf8_js_1 = require("../../encoding/utf8.js");
+function appleArchivedIdentifier(value, invalid) {
+    const bytes = value.length <= 128 ? (0, utf8_js_1.encodeUtf8)(value) : undefined;
+    if (!bytes?.length || bytes.length > 128 || /[\/\\{}\u0000-\u001f\u007f-\u009f]/u.test(value))
+        invalid();
+    return bytes;
+}
+async function hash(sha256, chunks, unavailable) {
+    try {
+        const digest = await sha256(chunks);
+        if (typeof digest === 'string' && digest.length === 64 && /^[0-9a-f]{64}$/u.test(digest))
+            return digest;
+    }
+    catch {
+        // Treat diagnostics from the native SHA capability as private.
+    }
+    return unavailable();
+}
+/** Shared by the two archived fallback Bases routes, after separate admission. */
+async function identifyAppleArchivedArtifact(authority, relativePath, mediaType, writeMode, bytes, sha256) {
+    const contentDigest = await hash(sha256, [new Uint8Array(bytes)], authority.unavailable);
+    const fields = [authority.requestIdBytes, authority.sessionIdBytes,
+        ...[authority.profile, relativePath, mediaType, writeMode, contentDigest].map(value => (0, utf8_js_1.encodeUtf8)(value))];
+    const identity = [(0, utf8_js_1.encodeUtf8)('healthmd.artifact_id.v1\0')];
+    for (const field of fields) {
+        const length = new Uint8Array(8);
+        // Profile admission bounds every field below 2^32; preserve Rust's u64 width.
+        new DataView(length.buffer).setUint32(4, field.byteLength, false);
+        identity.push(length, field);
+    }
+    return {
+        artifact_id: await hash(sha256, identity, authority.unavailable),
+        relative_path: relativePath,
+        media_type: mediaType,
+        write_mode: writeMode,
+        byte_count: bytes.byteLength,
+        sha256: contentDigest,
+    };
+}
+
+return Object.freeze(exports);
+})();
 modules["domain/agent-data-time.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -979,6 +1097,7 @@ default: throw new Error("host_unavailable");
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AppleV7HistoricalJsonPlanFailure = exports.appleV7HistoricalScope = void 0;
 exports.readAppleV7HistoricalRequest = readAppleV7HistoricalRequest;
+exports.requireArchivedAppleV7Tuple = requireArchivedAppleV7Tuple;
 exports.renderAppleV7HistoricalJson = renderAppleV7HistoricalJson;
 exports.identifyAppleV7HistoricalArtifact = identifyAppleV7HistoricalArtifact;
 const agent_data_time_js_1 = require("../../domain/agent-data-time.js");
@@ -1076,6 +1195,10 @@ async function readAppleV7HistoricalRequest(input, schema = exports.appleV7Histo
         invalid();
     return { requestId, requestIdBytes, sessionId, sessionIdBytes, date, steps, bodyFat, fields };
 }
+function requireArchivedAppleV7Tuple(request) {
+    if (request.date !== '2026-07-25' || request.steps !== '1234' || request.bodyFat !== 20.5)
+        invalid();
+}
 function renderAppleV7HistoricalJson(request) {
     // The retained v7 fallback renderer's case-folded keys are fixed in this
     // two-metric shape. Preserve its slash escaping and lack of trailing LF.
@@ -1140,38 +1263,21 @@ return Object.freeze(exports);
 modules["operations/apple-v7-historical-bases-plan.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
-case "../encoding/utf8.js": return modules["encoding/utf8.js"];
+case "./internal/apple-fallback-bases.js": return modules["operations/internal/apple-fallback-bases.js"];
+case "./internal/apple-archived-artifact-frame.js": return modules["operations/internal/apple-archived-artifact-frame.js"];
 case "./internal/apple-v7-historical-plan.js": return modules["operations/internal/apple-v7-historical-plan.js"];
 default: throw new Error("host_unavailable");
 } }
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.planAppleV7HistoricalBases = planAppleV7HistoricalBases;
-const utf8_js_1 = require("../encoding/utf8.js");
+exports.prepareAppleV7HistoricalBases = prepareAppleV7HistoricalBases;
+const apple_fallback_bases_js_1 = require("./internal/apple-fallback-bases.js");
+const apple_archived_artifact_frame_js_1 = require("./internal/apple-archived-artifact-frame.js");
 const apple_v7_historical_plan_js_1 = require("./internal/apple-v7-historical-plan.js");
 const schema = 'healthmd.apple_v7_historical_daily_bases_comparison';
 const presentationKey = 'bases_presentation';
 const formatDirectory = 'Bases';
-function matches(value, expected) {
-    if (expected === null)
-        return value?.kind === 'null';
-    if (typeof expected === 'string')
-        return value?.kind === 'string' && value.value === expected;
-    if (typeof expected === 'number')
-        return value?.kind === 'number' && value.lexeme === String(expected);
-    if (typeof expected === 'boolean')
-        return value?.kind === 'boolean' && value.value === expected;
-    if (Array.isArray(expected)) {
-        return value?.kind === 'array' && value.items.length === expected.length &&
-            expected.every((member, index) => matches(value.items[index], member));
-    }
-    if (value?.kind !== 'object')
-        return false;
-    const fields = new Map(value.entries.map(({ key, value: field }) => [key, field]));
-    const members = Object.entries(expected);
-    return fields.size === value.entries.length && fields.size === members.length &&
-        members.every(([key, member]) => matches(fields.get(key), member));
-}
 function presentation(steps, bodyFat) {
     return {
         format_directory: formatDirectory,
@@ -1194,60 +1300,49 @@ function presentation(steps, bodyFat) {
         ],
     };
 }
-function renderBases(date, native) {
-    const [steps, body] = native.metrics;
-    // Historical Apple sorts frontmatter by output key, independent of the
-    // presentation ordinals. Keep the empty placeholder and one final LF.
-    return (0, utf8_js_1.encodeUtf8)([
-        '---',
-        'schema: healthmd.health_data',
-        'schema_version: 7',
-        'time_context:',
-        `  calendar_timezone: ${apple_v7_historical_plan_js_1.appleV7HistoricalScope.calendar_timezone}`,
-        '  timestamp_timezone: UTC',
-        `${native.frontmatter.date_key}: ${date}`,
-        `${native.frontmatter.type_key}: ${native.frontmatter.type_value}`,
-        `fixture: ${native.custom_frontmatter.fixture}`,
-        `${native.placeholder_frontmatter[0]}: `,
-        `raw_capture_status: ${apple_v7_historical_plan_js_1.appleV7HistoricalScope.raw_capture_status}`,
-        'raw_record_count: 0',
-        'raw_query_failure_count: 0',
-        'raw_integrity_warning_count: 0',
-        `${body.frontmatter_key}: ${body.display_value}`,
-        `${steps.frontmatter_key}: ${steps.display_value}`,
-        'units:',
-        `  ${body.frontmatter_key}: ${body.unit}`,
-        '  raw_integrity_warning_count: warnings',
-        '  raw_query_failure_count: queries',
-        '  raw_record_count: records',
-        `  ${steps.frontmatter_key}: ${steps.unit}`,
-        '---',
-        '',
-    ].join('\n'));
-}
 /** Private comparison of one archived Apple v7 Bases artifact using the native SHA capability. */
 async function planAppleV7HistoricalBases(input, sha256) {
     const request = await (0, apple_v7_historical_plan_js_1.readAppleV7HistoricalRequest)(input, schema, presentationKey);
+    (0, apple_v7_historical_plan_js_1.requireArchivedAppleV7Tuple)(request);
+    return prepareAppleV7HistoricalBases(request)(sha256);
+}
+// Admit and prepare this body before receiving the host's hash capability.
+function prepareAppleV7HistoricalBases(request) {
     const native = presentation(request.steps, String(request.bodyFat));
-    if (request.date !== '2026-07-25' || request.steps !== '1234' || request.bodyFat !== 20.5 ||
-        !matches(request.fields.get(presentationKey), native)) {
+    if (!(0, apple_fallback_bases_js_1.matchesAppleFallbackPresentation)(request.fields.get(presentationKey), native)) {
         throw new apple_v7_historical_plan_js_1.AppleV7HistoricalJsonPlanFailure('invalid_request');
     }
-    const artifactBytes = renderBases(request.date, native);
+    const artifactBytes = (0, apple_fallback_bases_js_1.renderAppleFallbackBases)(7, {
+        ownerDate: request.date,
+        calendarTimezone: apple_v7_historical_plan_js_1.appleV7HistoricalScope.calendar_timezone,
+        rawCaptureStatus: apple_v7_historical_plan_js_1.appleV7HistoricalScope.raw_capture_status,
+        frontmatter: native.frontmatter,
+        customFrontmatter: native.custom_frontmatter,
+        placeholder: native.placeholder_frontmatter[0],
+        steps: native.metrics[0],
+        bodyFat: native.metrics[1],
+    });
     // The archived Bases folder differs from Markdown, so the suffix is unused.
     const relativePath = `${apple_v7_historical_plan_js_1.appleV7HistoricalScope.base_directory}/${native.format_directory}/${request.date}.md`;
-    const item = await (0, apple_v7_historical_plan_js_1.identifyAppleV7HistoricalArtifact)(request, relativePath, 'text/markdown; charset=utf-8', 'overwrite', artifactBytes, sha256);
-    return {
-        plan: {
-            schema: 'healthmd.artifact_plan',
-            artifact_plan_version: 1,
-            request_id: request.requestId,
-            session_id: request.sessionId,
+    return async (sha256) => {
+        const item = await (0, apple_archived_artifact_frame_js_1.identifyAppleArchivedArtifact)({
             profile: apple_v7_historical_plan_js_1.appleV7HistoricalScope.profile,
-            items: [item],
-            total_byte_count: item.byte_count,
-        },
-        artifactBytes,
+            requestIdBytes: request.requestIdBytes,
+            sessionIdBytes: request.sessionIdBytes,
+            unavailable: () => { throw new apple_v7_historical_plan_js_1.AppleV7HistoricalJsonPlanFailure('hash_unavailable'); },
+        }, relativePath, 'text/markdown; charset=utf-8', 'overwrite', artifactBytes, sha256);
+        return {
+            plan: {
+                schema: 'healthmd.artifact_plan',
+                artifact_plan_version: 1,
+                request_id: request.requestId,
+                session_id: request.sessionId,
+                profile: apple_v7_historical_plan_js_1.appleV7HistoricalScope.profile,
+                items: [item],
+                total_byte_count: item.byte_count,
+            },
+            artifactBytes,
+        };
     };
 }
 
@@ -1263,12 +1358,12 @@ default: throw new Error("host_unavailable");
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.planAppleV7HistoricalCsv = planAppleV7HistoricalCsv;
+exports.prepareAppleV7HistoricalCsv = prepareAppleV7HistoricalCsv;
 const utf8_js_1 = require("../encoding/utf8.js");
 const apple_v7_historical_plan_js_1 = require("./internal/apple-v7-historical-plan.js");
 const schema = 'healthmd.apple_v7_historical_daily_csv_comparison';
 const presentationKey = 'csv_presentation';
 const formatDirectory = 'CSV';
-const date = '2026-07-25';
 function matchesMetric(value, expected) {
     return value?.kind === 'array' && value.items.length === expected.length &&
         expected.every((field, index) => {
@@ -1293,7 +1388,7 @@ function validPresentation(value, steps, body) {
         metrics?.kind === 'array' && metrics.items.length === 2 &&
         matchesMetric(metrics.items[0], steps) && matchesMetric(metrics.items[1], body);
 }
-function renderBody(steps, body) {
+function renderBody(date, steps, body) {
     const rows = [
         ['Date', 'Category', 'Metric', 'Value', 'Unit', 'Timestamp'],
         [date, 'Metadata', 'schema', 'healthmd.health_data', '', ''],
@@ -1313,26 +1408,32 @@ function renderBody(steps, body) {
 /** Private comparison of the archived v7 fallback CSV, using native SHA authority only. */
 async function planAppleV7HistoricalCsv(input, sha256) {
     const request = await (0, apple_v7_historical_plan_js_1.readAppleV7HistoricalRequest)(input, schema, presentationKey);
+    (0, apple_v7_historical_plan_js_1.requireArchivedAppleV7Tuple)(request);
+    return prepareAppleV7HistoricalCsv(request)(sha256);
+}
+// Admit and prepare this body before receiving the host's hash capability.
+function prepareAppleV7HistoricalCsv(request) {
     const steps = ['Activity', 'Steps', request.steps, 'count', ''];
     const body = ['Body', 'Body Fat Percentage', String(request.bodyFat), 'percent', ''];
-    if (request.date !== date || request.steps !== '1234' || request.bodyFat !== 20.5 ||
-        !validPresentation(request.fields.get(presentationKey), steps, body)) {
+    if (!validPresentation(request.fields.get(presentationKey), steps, body)) {
         throw new apple_v7_historical_plan_js_1.AppleV7HistoricalJsonPlanFailure('invalid_request');
     }
-    const artifactBytes = renderBody(steps, body);
+    const artifactBytes = renderBody(request.date, steps, body);
     const relativePath = `${apple_v7_historical_plan_js_1.appleV7HistoricalScope.base_directory}/${formatDirectory}/${request.date}.csv`;
-    const item = await (0, apple_v7_historical_plan_js_1.identifyAppleV7HistoricalArtifact)(request, relativePath, 'text/csv; charset=utf-8', 'overwrite', artifactBytes, sha256);
-    return {
-        plan: {
-            schema: 'healthmd.artifact_plan',
-            artifact_plan_version: 1,
-            request_id: request.requestId,
-            session_id: request.sessionId,
-            profile: apple_v7_historical_plan_js_1.appleV7HistoricalScope.profile,
-            items: [item],
-            total_byte_count: item.byte_count,
-        },
-        artifactBytes,
+    return async (sha256) => {
+        const item = await (0, apple_v7_historical_plan_js_1.identifyAppleV7HistoricalArtifact)(request, relativePath, 'text/csv; charset=utf-8', 'overwrite', artifactBytes, sha256);
+        return {
+            plan: {
+                schema: 'healthmd.artifact_plan',
+                artifact_plan_version: 1,
+                request_id: request.requestId,
+                session_id: request.sessionId,
+                profile: apple_v7_historical_plan_js_1.appleV7HistoricalScope.profile,
+                items: [item],
+                total_byte_count: item.byte_count,
+            },
+            artifactBytes,
+        };
     };
 }
 
@@ -1348,6 +1449,7 @@ default: throw new Error("host_unavailable");
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.planAppleV7HistoricalJsonMarkdown = planAppleV7HistoricalJsonMarkdown;
+exports.prepareAppleV7HistoricalJsonMarkdown = prepareAppleV7HistoricalJsonMarkdown;
 const utf8_js_1 = require("../encoding/utf8.js");
 const apple_v7_historical_plan_js_1 = require("./internal/apple-v7-historical-plan.js");
 const schema = 'healthmd.apple_v7_historical_daily_json_markdown_comparison';
@@ -1441,30 +1543,36 @@ function renderMarkdown(native) {
 /** Compare the retained v7 tuple. Merge and destination operations belong to the native writer. */
 async function planAppleV7HistoricalJsonMarkdown(input, sha256) {
     const request = await (0, apple_v7_historical_plan_js_1.readAppleV7HistoricalRequest)(input, schema, presentationKey);
+    (0, apple_v7_historical_plan_js_1.requireArchivedAppleV7Tuple)(request);
+    return prepareAppleV7HistoricalJsonMarkdown(request)(sha256);
+}
+// Admit and prepare this body before receiving the host's hash capability.
+function prepareAppleV7HistoricalJsonMarkdown(request) {
     const native = presentation(request.date, request.steps, String(request.bodyFat));
-    if (request.date !== '2026-07-25' || request.steps !== '1234' || request.bodyFat !== 20.5 ||
-        !matches(request.fields.get(presentationKey), native)) {
+    if (!matches(request.fields.get(presentationKey), native)) {
         throw new apple_v7_historical_plan_js_1.AppleV7HistoricalJsonPlanFailure('invalid_request');
     }
     const json = (0, apple_v7_historical_plan_js_1.renderAppleV7HistoricalJson)(request);
     const markdown = renderMarkdown(native);
     const jsonPath = `${apple_v7_historical_plan_js_1.appleV7HistoricalScope.base_directory}/${apple_v7_historical_plan_js_1.appleV7HistoricalScope.format_directory}/${request.date}.json`;
     const markdownPath = `${apple_v7_historical_plan_js_1.appleV7HistoricalScope.base_directory}/${native.format_directory}/${request.date}.md`;
-    const items = [
-        await (0, apple_v7_historical_plan_js_1.identifyAppleV7HistoricalArtifact)(request, jsonPath, 'application/json', 'overwrite', json, sha256),
-        await (0, apple_v7_historical_plan_js_1.identifyAppleV7HistoricalArtifact)(request, markdownPath, 'text/markdown; charset=utf-8', 'markdown_merge', markdown, sha256),
-    ];
-    return {
-        plan: {
-            schema: 'healthmd.artifact_plan',
-            artifact_plan_version: 1,
-            request_id: request.requestId,
-            session_id: request.sessionId,
-            profile: apple_v7_historical_plan_js_1.appleV7HistoricalScope.profile,
-            items,
-            total_byte_count: json.length + markdown.length,
-        },
-        artifactBytes: [json, markdown],
+    return async (sha256) => {
+        const items = [
+            await (0, apple_v7_historical_plan_js_1.identifyAppleV7HistoricalArtifact)(request, jsonPath, 'application/json', 'overwrite', json, sha256),
+            await (0, apple_v7_historical_plan_js_1.identifyAppleV7HistoricalArtifact)(request, markdownPath, 'text/markdown; charset=utf-8', 'markdown_merge', markdown, sha256),
+        ];
+        return {
+            plan: {
+                schema: 'healthmd.artifact_plan',
+                artifact_plan_version: 1,
+                request_id: request.requestId,
+                session_id: request.sessionId,
+                profile: apple_v7_historical_plan_js_1.appleV7HistoricalScope.profile,
+                items,
+                total_byte_count: json.length + markdown.length,
+            },
+            artifactBytes: [json, markdown],
+        };
     };
 }
 
@@ -1484,6 +1592,7 @@ default: throw new Error("host_unavailable");
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.planAppleV7HistoricalFourFormats = planAppleV7HistoricalFourFormats;
+exports.planAppleV7HistoricalStructuralFourFormats = planAppleV7HistoricalStructuralFourFormats;
 const json_js_1 = require("../encoding/json.js");
 const utf8_js_1 = require("../encoding/utf8.js");
 const apple_v7_historical_bases_plan_js_1 = require("./apple-v7-historical-bases-plan.js");
@@ -1491,6 +1600,7 @@ const apple_v7_historical_csv_plan_js_1 = require("./apple-v7-historical-csv-pla
 const apple_v7_historical_json_markdown_plan_js_1 = require("./apple-v7-historical-json-markdown-plan.js");
 const apple_v7_historical_plan_js_1 = require("./internal/apple-v7-historical-plan.js");
 const maximumRequestBytes = 6_144;
+const structuralSchema = 'healthmd.apple_v7_structural_four_format_comparison';
 const projections = [
     ['csv', 'healthmd.apple_v7_historical_daily_csv_comparison', 'csv_presentation'],
     ['json_markdown', 'healthmd.apple_v7_historical_daily_json_markdown_comparison', 'markdown_presentation'],
@@ -1499,7 +1609,7 @@ const projections = [
 function invalid() {
     throw new apple_v7_historical_plan_js_1.AppleV7HistoricalJsonPlanFailure('invalid_request');
 }
-async function readProjections(input) {
+async function readProjections(input, schema) {
     if (!(input instanceof Uint8Array))
         invalid();
     if (input.byteLength > maximumRequestBytes)
@@ -1508,31 +1618,36 @@ async function readProjections(input) {
         maximumBytes: maximumRequestBytes,
         yieldToHost: async () => { },
     });
-    if (!parsed.ok || parsed.value.kind !== 'object' || parsed.value.entries.length !== projections.length)
+    const fieldCount = projections.length + Number(schema !== undefined);
+    if (!parsed.ok || parsed.value.kind !== 'object' || parsed.value.entries.length !== fieldCount)
         invalid();
     const fields = new Map(parsed.value.entries.map(({ key, value }) => [key, value]));
-    async function read([name, schema, presentation]) {
+    if (fields.size !== fieldCount)
+        invalid();
+    if (schema !== undefined) {
+        const actual = fields.get('schema');
+        if (actual?.kind !== 'string' || actual.value !== schema)
+            invalid();
+    }
+    async function read([name, childSchema, presentation]) {
         const field = fields.get(name);
         const bytes = field?.kind === 'string' ? (0, utf8_js_1.encodeUtf8)(field.value) : undefined;
         if (bytes === undefined)
             invalid();
-        const request = await (0, apple_v7_historical_plan_js_1.readAppleV7HistoricalRequest)(bytes, schema, presentation);
+        const request = await (0, apple_v7_historical_plan_js_1.readAppleV7HistoricalRequest)(bytes, childSchema, presentation);
         return { bytes, request };
     }
     return Promise.all([read(projections[0]), read(projections[1]), read(projections[2])]);
 }
-/** Compare all four artifacts from one qualified Apple v7 archive capture. */
-async function planAppleV7HistoricalFourFormats(input, sha256) {
-    const [csvInput, mixedInput, basesInput] = await readProjections(input);
+function requireSharedTuple([csvInput, mixedInput, basesInput]) {
     const common = csvInput.request;
     for (const { request } of [mixedInput, basesInput]) {
         if (request.requestId !== common.requestId || request.sessionId !== common.sessionId ||
             request.date !== common.date || request.steps !== common.steps || request.bodyFat !== common.bodyFat)
             invalid();
     }
-    const csv = await (0, apple_v7_historical_csv_plan_js_1.planAppleV7HistoricalCsv)(csvInput.bytes, sha256);
-    const mixed = await (0, apple_v7_historical_json_markdown_plan_js_1.planAppleV7HistoricalJsonMarkdown)(mixedInput.bytes, sha256);
-    const bases = await (0, apple_v7_historical_bases_plan_js_1.planAppleV7HistoricalBases)(basesInput.bytes, sha256);
+}
+function completeFourFormats(csv, mixed, bases) {
     const items = [...csv.plan.items, ...mixed.plan.items, ...bases.plan.items];
     return {
         plan: {
@@ -1542,6 +1657,32 @@ async function planAppleV7HistoricalFourFormats(input, sha256) {
         },
         artifactBytes: [csv.artifactBytes, ...mixed.artifactBytes, bases.artifactBytes],
     };
+}
+/** Compare all four artifacts from one qualified Apple v7 archive capture. */
+async function planAppleV7HistoricalFourFormats(input, sha256) {
+    const inputs = await readProjections(input);
+    requireSharedTuple(inputs);
+    const [csv, mixed, bases] = inputs;
+    return completeFourFormats(await (0, apple_v7_historical_csv_plan_js_1.planAppleV7HistoricalCsv)(csv.bytes, sha256), await (0, apple_v7_historical_json_markdown_plan_js_1.planAppleV7HistoricalJsonMarkdown)(mixed.bytes, sha256), await (0, apple_v7_historical_bases_plan_js_1.planAppleV7HistoricalBases)(bases.bytes, sha256));
+}
+/** Compare the frozen two-metric presentation with new civil dates and exact admitted scalars. */
+async function planAppleV7HistoricalStructuralFourFormats(input, sha256) {
+    const inputs = await readProjections(input, structuralSchema);
+    requireSharedTuple(inputs);
+    for (const { request } of inputs) {
+        const fatBits = request.fields.get('body_fat_percent_bits');
+        // The shared reader admits integers for its older JSON contract. The
+        // structural comparison requires .5 values and canonical scalar text.
+        if (BigInt(request.steps).toString() !== request.steps || !Number.isInteger(request.bodyFat - 0.5) ||
+            fatBits?.kind !== 'string' || fatBits.value.length !== 16)
+            invalid();
+    }
+    const [csv, mixed, bases] = inputs;
+    const finishCsv = (0, apple_v7_historical_csv_plan_js_1.prepareAppleV7HistoricalCsv)(csv.request);
+    const finishMixed = (0, apple_v7_historical_json_markdown_plan_js_1.prepareAppleV7HistoricalJsonMarkdown)(mixed.request);
+    const finishBases = (0, apple_v7_historical_bases_plan_js_1.prepareAppleV7HistoricalBases)(bases.request);
+    // All presentations are admitted before the host receives any hash input.
+    return completeFourFormats(await finishCsv(sha256), await finishMixed(sha256), await finishBases(sha256));
 }
 
 return Object.freeze(exports);

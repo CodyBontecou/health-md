@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +18,7 @@ try {
   const built = spawnSync(join(packageRoot, 'node_modules/.bin/tsc'), ['-p', join(scratch, 'tsconfig.json')], { encoding: 'utf8' });
   if (built.status !== 0 || built.error) throw Error('Daily shadow CommonJS compilation failed\n' + built.stdout + built.stderr);
   const root = join(scratch, 'dist');
-  function writeBundle(filename, globalName, entries, entrySource) {
+  function writeBundle(filename, globalName, entries, entrySource, destination = join(packageRoot, 'dist')) {
     const modules = new Map();
     const active = new Set();
     function visit(id) {
@@ -43,7 +43,7 @@ try {
         source + '\nreturn Object.freeze(exports);\n})();\n');
     }
     for (const entry of entries) visit(entry);
-    writeFileSync(join(packageRoot, 'dist', filename),
+    writeFileSync(join(destination, filename),
       `globalThis.${globalName} = (() => {\n"use strict";\nconst modules = Object.create(null);\n` +
       [...modules.values()].join('') + entrySource + '\n})();\n');
   }
@@ -83,4 +83,20 @@ return Object.freeze({execute});`);
   const maintainedV7RangeEntry = readFileSync(join(packageRoot, 'scripts/apple-v7-maintained-steps-json-range-plan-host-entry.js'), 'utf8');
   writeBundle('apple-v7-maintained-steps-json-range-plan-host.js', 'HealthMdAppleV7MaintainedStepsJsonRangePlanHost',
     ['operations/apple-v7-maintained-steps-json-plan.js'], '\nreturn ' + maintainedV7RangeEntry);
+  // Keep app-free conformance bundles out of the desktop npm distribution.
+  const conformance = join(packageRoot, 'build', 'apple-host-conformance');
+  mkdirSync(conformance, { recursive: true });
+  const archivedV7Entry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v7-historical-four-format-plan.js'), 'utf8');
+  for (const [filename, globalName, scope, errorScope, operation] of [
+    ['apple-v7-historical-four-format-plan-host.js', 'HealthMdAppleV7HistoricalFourFormatPlanHost', '', '', ''],
+    ['apple-v7-historical-structural-four-format-plan-host.js', 'HealthMdAppleV7HistoricalStructuralFourFormatPlanHost',
+      'structural ', 'structural_', 'Structural'],
+  ]) {
+    const entry = archivedV7Entry.replace('__V7_SCOPE__', scope)
+      .replaceAll('__V7_ERROR__', errorScope).replace('__V7_OPERATION__', operation);
+    writeBundle(filename, globalName, ['operations/apple-v7-historical-four-format-plan.js'], '\nreturn ' + entry, conformance);
+  }
+  const fallbackV8Entry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v8-fallback-bases-plan.js'), 'utf8');
+  writeBundle('apple-v8-fallback-bases-plan-host.js', 'HealthMdAppleV8FallbackBasesPlanHost',
+    ['operations/apple-v8-fallback-bases-plan.js', 'encoding/base64-url.js'], '\nreturn ' + fallbackV8Entry, conformance);
 } finally { rmSync(scratch, { recursive: true, force: true }); }
