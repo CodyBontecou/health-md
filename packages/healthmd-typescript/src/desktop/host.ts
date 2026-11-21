@@ -38,5 +38,8 @@ export async function runDesktopCli(
   }, async (binding, target) => {
     const { runBoundAgentDataIngestReplay } = await import("./internal/agent-data-ingest.js");
     return runBoundAgentDataIngestReplay(binding, target);
+  }, async (binding, target) => {
+    const { runBoundDuplicateDirectoryImport } = await import("./private-agent-data-duplicate-directory-import.js");
+    return runBoundDuplicateDirectoryImport(binding, target);
   });
 }

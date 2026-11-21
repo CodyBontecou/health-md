@@ -16,6 +16,7 @@ import {
 } from "../private-ios-v3-period-comparison.js";
 
 import type { NativeAgentDataStdioCapability } from "./agent-data-stdio.js";
+import type { NativeHostedDuplicateDirectoryImport } from "../private-agent-data-duplicate-directory-import.js";
 import type { NativeAgentDataIngestReplayCapability } from "./agent-data-ingest.js";
 
 import type { NativeValidatedSleepSessionsQueryCapability } from "../private-ios-v3-sleep-sessions.js";
@@ -39,6 +40,7 @@ type BoundAgentDataExecutor = (capability: unknown, output: DesktopOutput) => Pr
 export interface DesktopCapabilities {
   readonly localAgentDataStdio?: NativeAgentDataStdioCapability;
   readonly localAgentDataIngestReplay?: NativeAgentDataIngestReplayCapability;
+  readonly localDuplicateDirectoryImport?: NativeHostedDuplicateDirectoryImport;
   readonly failedV1JobStatus?: NativeBoundFailedV1JobStatus;
   readonly generatedV2JobStatus?: NativeHostedGeneratedAndroidV2Status;
   readonly rawV2JobStatus?: NativeHostedRawAndroidV2Status;
@@ -180,6 +182,7 @@ async function runBoundNativeQuery<Key extends "sleepSessions" | "workouts" | "m
 export async function runDesktopCliCore(
   arguments_: readonly string[], output: DesktopOutput, capabilities: DesktopCapabilities,
   executors: DesktopQueryExecutors, agentDataStdio: BoundAgentDataExecutor, agentDataIngest: BoundAgentDataExecutor,
+  duplicateDirectoryImport: BoundAgentDataExecutor,
 ): Promise<0 | 1 | 2> {
   // Only four qualified plain-text help forms, before any native capability access.
   const help = offlineHelpText(arguments_);
@@ -233,6 +236,18 @@ export async function runDesktopCliCore(
         return 1;
       }
       if (binding.value !== undefined) return agentDataIngest(binding.value, output);
+    }
+  }
+  if (!isTerminal && arguments_.length === 3 && arguments_[0] === "--json" &&
+      arguments_[1] === "data" && arguments_[2] === `import`) {
+    // Native already admitted the path-bearing argv and physically held synthetic inputs.
+    const binding = Object.getOwnPropertyDescriptor(capabilities, "localDuplicateDirectoryImport");
+    if (binding !== undefined) {
+      if (!Object.hasOwn(binding, "value")) {
+        output.stderr.write("healthmd: private native Agent Data duplicate import unavailable\n");
+        return 1;
+      }
+      if (binding.value !== undefined) return duplicateDirectoryImport(binding.value, output);
     }
   }
   // Native matches the actual database/grant argv and forwards only this

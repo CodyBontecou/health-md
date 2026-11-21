@@ -1,5 +1,6 @@
 /** Closed native composition of pure projections; no runtime loaders or native owners. */
 import { runDesktopCliCore, type DesktopCapabilities, type DesktopQueryExecutors } from "./internal/desktop-cli-router.js";
+import { runBoundDuplicateDirectoryImport } from "./private-agent-data-duplicate-directory-import.js";
 import type { DesktopOutput } from "./json.js";
 import { runBoundAgentDataIngestReplay } from "./internal/agent-data-ingest.js";
 import { serveBoundAgentDataStdio } from "./internal/agent-data-stdio.js";
@@ -22,5 +23,6 @@ const executors: DesktopQueryExecutors = Object.freeze<DesktopQueryExecutors>({
 export async function runClosedDesktopCli(
   arguments_: readonly string[], output: DesktopOutput, capabilities: DesktopCapabilities = {},
 ): Promise<0 | 1 | 2> {
-  return runDesktopCliCore(arguments_, output, capabilities, executors, serveBoundAgentDataStdio, runBoundAgentDataIngestReplay);
+  return runDesktopCliCore(arguments_, output, capabilities, executors, serveBoundAgentDataStdio,
+    runBoundAgentDataIngestReplay, runBoundDuplicateDirectoryImport);
 }

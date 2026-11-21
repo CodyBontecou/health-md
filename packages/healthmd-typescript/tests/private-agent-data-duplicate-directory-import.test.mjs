@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { runDesktopCli } from '../dist/desktop/host.js';
+import { runClosedDesktopCli } from '../dist/desktop/closed-host.js';
 import { writeDesktopJson } from '../dist/desktop/json.js';
 import {
   executePrivateDuplicateDirectoryImport, PrivateDuplicateDirectoryImportFailure,
@@ -151,3 +153,110 @@ test('only an explicit native rollback is a known rollback; ambiguous write outc
   }
   assert.equal(getterReads, 0);
 });
+
+const selector = ['--json', 'data', 'import'];
+const unavailable = 'healthmd: private native Agent Data duplicate import unavailable\n';
+const outcomeUnknown = 'healthmd: private native Agent Data duplicate import outcome unknown\n';
+const usage = 'Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n';
+
+function hosted(audit, close) {
+  let calls = 0;
+  const lease = Object.freeze({ audit, async close(...args) {
+    assert.equal(this, lease);
+    assert.deepEqual(args, []);
+    await close();
+  } });
+  const value = Object.freeze({
+    role: 'private_local_agent_data_duplicate_directory_import',
+    async take(...args) {
+      assert.equal(this, value);
+      assert.deepEqual(args, []);
+      assert.equal(++calls, 1);
+      return lease;
+    },
+  });
+  return { value, calls: () => calls };
+}
+
+for (const run of [runDesktopCli, runClosedDesktopCli]) {
+  async function dispatch(argv, capability, isTTY = false, beforeOutput = () => {}) {
+    const stdout = [], stderr = [];
+    const exit = await run(argv, {
+      stdout: { isTTY, write(text) { beforeOutput(); stdout.push(text); } },
+      stderr: { write(text) { beforeOutput(); stderr.push(text); } },
+    }, capability);
+    return { exit, stdout, stderr };
+  }
+
+  test(`${run.name} releases the exact duplicate audit only after the native lease closes`, async () => {
+    const audit = host();
+    let closes = 0;
+    const own = hosted(audit.capability, () => {
+      assert.deepEqual(audit.calls, [...expectedReads, 'commitDuplicateAudit']);
+      closes++;
+    });
+    const result = await dispatch(selector, { localDuplicateDirectoryImport: own.value }, false,
+      () => assert.equal(closes, 1));
+    assert.deepEqual(result, { exit: 0, stdout: [fixture.stdout_utf8], stderr: [] });
+    assert.equal(own.calls(), 1);
+    assert.equal(audit.auditCount(), 1);
+    assert.deepEqual(await dispatch(selector, { localDuplicateDirectoryImport: own.value }),
+      { exit: 1, stdout: [], stderr: [unavailable] });
+    assert.equal(own.calls(), 1);
+  });
+
+  test(`${run.name} keeps physical import paths, crossed selectors and missing authority closed`, async () => {
+    const audit = host();
+    const own = hosted(audit.capability, () => assert.fail('lease must not close before it is taken'));
+    const caps = { localDuplicateDirectoryImport: own.value };
+    for (const [argv, authority, tty] of [
+      [selector, {}], [selector, Object.create(caps)], [selector, caps, true], [selector.slice(1), caps],
+      [[...selector, '--database', '/synthetic/store', '--directory', '/synthetic/exports'], caps],
+      [['--json', 'data', 'ingest'], caps],
+    ]) assert.deepEqual(await dispatch(argv, authority, tty), { exit: 2, stdout: [], stderr: [usage] });
+    assert.deepEqual(await dispatch(selector, { get localDuplicateDirectoryImport() {
+      assert.fail('accessor must not be called'); } }), { exit: 1, stdout: [], stderr: [unavailable] });
+    assert.equal(own.calls(), 0);
+    assert.deepEqual(audit.calls, []);
+  });
+
+  test(`${run.name} suppresses failed native take details and malformed offer accessors`, async () => {
+    let takes = 0, getters = 0;
+    const audit = host();
+    const role = 'private_local_agent_data_duplicate_directory_import';
+    for (const take of [
+      async () => { takes++; throw Error('/private/native/owner'); },
+      async () => {
+        takes++;
+        return Object.freeze({ audit: audit.capability, get close() { getters++; throw Error('private'); } });
+      },
+    ]) {
+      const value = Object.freeze({ role, take });
+      const expected = { exit: 1, stdout: [], stderr: [unavailable] };
+      assert.deepEqual(await dispatch(selector, { localDuplicateDirectoryImport: value }), expected);
+      assert.deepEqual(await dispatch(selector, { localDuplicateDirectoryImport: value }), expected);
+    }
+    assert.equal(takes, 2);
+    assert.equal(getters, 0);
+    assert.deepEqual(audit.calls, []);
+  });
+
+  test(`${run.name} returns only a private proved-abort or unknown settlement after close`, async () => {
+    for (const [settle, closeFails, diagnostic] of [
+      [rollback, false, 'audit_rolled_back\n'], [completion, true, outcomeUnknown],
+      [{ ...completion, outcome: 'pending' }, false, outcomeUnknown],
+    ]) {
+      const audit = host({ commitDuplicateAudit() { return settle; } });
+      let closes = 0;
+      const own = hosted(audit.capability, () => {
+        closes++;
+        if (closeFails) throw Error('unverified native exit');
+      });
+      const result = await dispatch(selector, { localDuplicateDirectoryImport: own.value }, false,
+        () => assert.equal(closes, 1));
+      assert.deepEqual(result, { exit: 1, stdout: [], stderr: [diagnostic] });
+      assert.deepEqual(audit.calls, [...expectedReads, 'commitDuplicateAudit']);
+      assert.equal(own.calls(), 1);
+    }
+  });
+}

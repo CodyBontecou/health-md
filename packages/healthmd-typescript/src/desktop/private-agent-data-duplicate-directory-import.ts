@@ -1,4 +1,5 @@
 import { dataFields } from './internal/native-query.js';
+import { writeDesktopJson, type DesktopOutput } from './json.js';
 
 const scannedFileCount = 6;
 const invalidOrdinal = 2;
@@ -155,4 +156,60 @@ export async function executePrivateDuplicateDirectoryImport(capability: NativeD
     index_revision: prepared.indexRevision,
     non_destructive: true,
   });
+}
+
+/** The host validates the physical database/source pair before offering a native lease. */
+export interface NativeHostedDuplicateDirectoryImport {
+  readonly role: 'private_local_agent_data_duplicate_directory_import';
+  take(): Promise<Readonly<{
+    audit: NativeDuplicateDirectoryImport;
+    close(): Promise<void>;
+  }>>;
+}
+
+const hostedUnavailable = 'healthmd: private native Agent Data duplicate import unavailable\n';
+const hostedUnknown = 'healthmd: private native Agent Data duplicate import outcome unknown\n';
+const usedHostedCapabilities = new WeakSet<object>();
+
+export async function runBoundDuplicateDirectoryImport(value: unknown, output: DesktopOutput): Promise<0 | 1> {
+  let lease: object;
+  let close: () => Promise<void>;
+  let audit: NativeDuplicateDirectoryImport;
+  try {
+    if (value === null || typeof value !== 'object') throw Error();
+    const marker = dataFields(value, ['role', 'take']);
+    if (!Object.isFrozen(value) || marker.role !== 'private_local_agent_data_duplicate_directory_import' ||
+        typeof marker.take !== 'function' || usedHostedCapabilities.has(value)) throw Error();
+    usedHostedCapabilities.add(value);
+    lease = await Reflect.apply(marker.take, value, []);
+    const offered = dataFields(lease, ['audit', 'close']);
+    if (!Object.isFrozen(lease) || typeof offered.close !== 'function') throw Error();
+    close = offered.close as () => Promise<void>;
+    audit = offered.audit as NativeDuplicateDirectoryImport;
+  } catch {
+    output.stderr.write(hostedUnavailable);
+    return 1;
+  }
+  let receipt: Awaited<ReturnType<typeof executePrivateDuplicateDirectoryImport>> | undefined;
+  let errorText = hostedUnavailable;
+  try {
+    receipt = await executePrivateDuplicateDirectoryImport(audit);
+  } catch (error) {
+    if (error instanceof PrivateDuplicateDirectoryImportFailure) {
+      if (error.code === 'audit_rolled_back') errorText = 'audit_rolled_back\n';
+      if (error.code === 'audit_outcome_unknown') errorText = hostedUnknown;
+    }
+  }
+  try {
+    await Reflect.apply(close, lease, []);
+  } catch {
+    output.stderr.write(hostedUnknown);
+    return 1;
+  }
+  if (receipt === undefined) {
+    output.stderr.write(errorText);
+    return 1;
+  }
+  writeDesktopJson(receipt, output);
+  return 0;
 }
