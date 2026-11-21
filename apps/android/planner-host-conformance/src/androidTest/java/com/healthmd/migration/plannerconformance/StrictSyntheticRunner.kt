@@ -44,6 +44,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             STEP_FORMAT_FAMILY_METADATA_OFF_SELECTOR,
             STEP_FORMAT_FAMILY_ISO_WEEK_SELECTOR,
             STEP_FORMAT_FAMILY_ISO_WEEK_ROLLOVER_SELECTOR,
+            STEP_FORMAT_FAMILY_YEAR_MONTH_SELECTOR,
             ISOLATED_FOLDER_PREVIEW_CANDIDATE_SELECTOR,
             METADATA_PAIR_OWNER_SELECTOR, JOURNAL_PAIR_OWNER_SELECTOR, UPDATE_PAYLOAD_OWNER_SELECTOR,
             QUALIFIED_API_SELECTOR, QUALIFIED_MIXED_API_SELECTOR,
@@ -78,6 +79,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val STEP_FORMAT_FAMILY_METADATA_OFF_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshMetadataDisabledStepFormatFamilyMatchesThroughPackagedHermes"
         const val STEP_FORMAT_FAMILY_ISO_WEEK_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedSavedIsoWeekStepFormatFamilyMatchesThroughPackagedHermes"
         const val STEP_FORMAT_FAMILY_ISO_WEEK_ROLLOVER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedSavedIsoWeekRolloverSingleDaysMatchThroughPackagedHermes"
+        const val STEP_FORMAT_FAMILY_YEAR_MONTH_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedSavedYearMonthStepFormatFamilyMatchesThroughPackagedHermes"
         const val METADATA_PAIR_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshMetadataDisabledMarkdownAndJsonMatchThroughPackagedHermes"
         const val UPDATE_PAYLOAD_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshForegroundUpdateComparesOnlyGeneratedPayloadsThroughPackagedHermes"
         const val JOURNAL_PAIR_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshJournalMarkdownAndJsonMatchThroughPackagedHermes"
