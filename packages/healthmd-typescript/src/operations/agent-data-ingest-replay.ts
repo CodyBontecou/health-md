@@ -23,6 +23,16 @@ interface CompleteOverPartialPorts extends Pick<
   ): Promise<CompleteReplaySnapshot>;
 }
 
+type ExistingCompletePartition = Pick<
+  CompleteReplaySnapshot, 'ownerDate' | 'revisionId' | 'completeRevisionPresent' | 'partialRevisionPresent'
+>;
+
+interface ExistingPartitionIntegrityPorts extends Pick<
+  CompleteIngestReplayPorts, 'readManifest' | 'readArtifactByteCount' | 'hashArtifact' | 'yieldToHost'
+> {
+  readExistingCompletePartition(ownerDate: string): Promise<ExistingCompletePartition>;
+}
+
 export interface CompleteReplayManifest {
   readonly ownerDate: string;
   readonly byteCountDecimal: string;
@@ -162,5 +172,48 @@ export async function rejectCompleteAgentDataChecksum(
     schema_version: 1,
     outcome: 'rejected',
     rejection: { code: 'checksum_invalid' },
+  };
+}
+
+/** Private complete upload refusal over one existing native-owned complete partition. */
+export async function rejectExistingPartitionAgentDataIntegrity(ports: ExistingPartitionIntegrityPorts) {
+  const manifest = await readManifest(ports);
+  const actualCount = await ports.readArtifactByteCount();
+  if (typeof actualCount !== 'string' || !/^(0|[1-9][0-9]{0,19})$/.test(actualCount) ||
+      BigInt(actualCount) > 18_446_744_073_709_551_615n) {
+    throw new CompleteReplayFailure('artifact_unverified');
+  }
+  let code: 'truncated' | 'checksum_invalid' = 'truncated';
+  if (actualCount === manifest.byteCountDecimal) {
+    const digest = await ports.hashArtifact();
+    if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest)) {
+      throw new CompleteReplayFailure('artifact_unverified');
+    }
+    if (digest === manifest.sha256) throw new CompleteReplayFailure('outside_scope');
+    code = 'checksum_invalid';
+  }
+
+  const partition = await ports.readExistingCompletePartition(manifest.ownerDate);
+  if (typeof partition !== 'object' || partition === null || !Object.isFrozen(partition)) {
+    throw new CompleteReplayFailure('native_result_invalid');
+  }
+  const fields = Object.getOwnPropertyDescriptors(partition);
+  const revisionId = fields.revisionId?.value;
+  if (Reflect.ownKeys(fields).length !== 4 || fields.ownerDate?.value !== manifest.ownerDate ||
+      typeof revisionId !== 'string' || !/^[a-f0-9]{64}$/.test(revisionId) ||
+      fields.completeRevisionPresent?.value !== true || fields.partialRevisionPresent?.value !== false) {
+    throw new CompleteReplayFailure('native_result_invalid');
+  }
+  return {
+    schema: 'healthmd.agent_ingest_response',
+    schema_version: 1,
+    outcome: 'rejected',
+    partition: {
+      owner_date: manifest.ownerDate,
+      authoritative: { revision_id: revisionId, completeness: { type: 'complete' } },
+      complete_revision_present: true,
+      partial_revision_present: false,
+    },
+    rejection: { code },
   };
 }

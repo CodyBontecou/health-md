@@ -1,0 +1,31 @@
+{
+  "schema": "healthmd.private_agent_data_existing_partition_integrity_oracle/v1",
+  "source_commit": "5019308dbf947b564f246c64378b038f2eab8b80",
+  "native_receipt_sha256": "cbd5872afb1c4bf699c9c786627dec17ee7b31c267632f69190ad95117522e13",
+  "existing_partition": {
+    "ownerDate": "2026-03-15",
+    "revisionId": "755f2eaea025776e4239a28c802de28f2db13b2c9d27a2494b9ad562eba4cfe3",
+    "completeRevisionPresent": true,
+    "partialRevisionPresent": false
+  },
+  "native_actual_count_decimal": "184",
+  "native_actual_sha256": "755f2eaea025776e4239a28c802de28f2db13b2c9d27a2494b9ad562eba4cfe3",
+  "cases": [
+    {
+      "case": "truncated",
+      "manifest_utf8": "{\n  \"artifact_kind\": \"health_data_daily\",\n  \"artifact_schema\": \"healthmd.health_data\",\n  \"artifact_schema_version\": 8,\n  \"byte_count\": 185,\n  \"completeness\": {\n    \"type\": \"complete\"\n  },\n  \"media_type\": \"application/json\",\n  \"owner_date\": \"2026-03-15\",\n  \"physical_format\": \"json\",\n  \"platform\": \"apple\",\n  \"schema\": \"healthmd.agent_data_ingest\",\n  \"schema_version\": 1,\n  \"sha256\": \"5769a86804f5c3b6ade1f3f66025333a0f15bd03f8e4b3095625c3c3b2018bd5\"\n}\n",
+      "manifest_sha256": "3345e43d542680def3a89d453949b48ef5df826406c5139b1417befefc0671d7",
+      "stdout_utf8": "{\n  \"outcome\": \"rejected\",\n  \"partition\": {\n    \"authoritative\": {\n      \"completeness\": {\n        \"type\": \"complete\"\n      },\n      \"revision_id\": \"755f2eaea025776e4239a28c802de28f2db13b2c9d27a2494b9ad562eba4cfe3\"\n    },\n    \"complete_revision_present\": true,\n    \"owner_date\": \"2026-03-15\",\n    \"partial_revision_present\": false\n  },\n  \"rejection\": {\n    \"code\": \"truncated\"\n  },\n  \"schema\": \"healthmd.agent_ingest_response\",\n  \"schema_version\": 1\n}\n",
+      "stdout_sha256": "a43139b61d65f4a4e2ff69cac9e2fb92c4ffb61ef99606ee351b05c4893dbae8",
+      "stdout_bytes": 452
+    },
+    {
+      "case": "checksum-invalid",
+      "manifest_utf8": "{\n  \"artifact_kind\": \"health_data_daily\",\n  \"artifact_schema\": \"healthmd.health_data\",\n  \"artifact_schema_version\": 8,\n  \"byte_count\": 184,\n  \"completeness\": {\n    \"type\": \"complete\"\n  },\n  \"media_type\": \"application/json\",\n  \"owner_date\": \"2026-03-15\",\n  \"physical_format\": \"json\",\n  \"platform\": \"apple\",\n  \"schema\": \"healthmd.agent_data_ingest\",\n  \"schema_version\": 1,\n  \"sha256\": \"5769a86804f5c3b6ade1f3f66025333a0f15bd03f8e4b3095625c3c3b2018bd5\"\n}\n",
+      "manifest_sha256": "3ea1da119c21e231afd81ef3108b050cd49ff2cbbcc0492e6ac6fef02d4b8c24",
+      "stdout_utf8": "{\n  \"outcome\": \"rejected\",\n  \"partition\": {\n    \"authoritative\": {\n      \"completeness\": {\n        \"type\": \"complete\"\n      },\n      \"revision_id\": \"755f2eaea025776e4239a28c802de28f2db13b2c9d27a2494b9ad562eba4cfe3\"\n    },\n    \"complete_revision_present\": true,\n    \"owner_date\": \"2026-03-15\",\n    \"partial_revision_present\": false\n  },\n  \"rejection\": {\n    \"code\": \"checksum_invalid\"\n  },\n  \"schema\": \"healthmd.agent_ingest_response\",\n  \"schema_version\": 1\n}\n",
+      "stdout_sha256": "219d25e5f564918605f223c2b3baf5f443439c5868455437dfd5e1315cec5891",
+      "stdout_bytes": 459
+    }
+  ]
+}
