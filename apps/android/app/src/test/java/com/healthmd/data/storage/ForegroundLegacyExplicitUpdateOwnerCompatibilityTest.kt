@@ -241,6 +241,173 @@ class ForegroundLegacyExplicitUpdateOwnerCompatibilityTest {
         }
     }
 
+    @Test fun previewAndExplicitUpdateMatchOnIndependentSavedPreimages(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic foreground UPDATE preview/commit comparison only",
+            System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_UPDATE_EFFECT") == "1")
+        val output = Path.of(requireNotNull(System.getenv("HEALTHMD_FOREGROUND_UPDATE_EFFECT_OUTPUT")))
+        require(output.toRealPath() == output && Files.isDirectory(output) &&
+            Files.list(output).use { !it.findAny().isPresent })
+        val root = TypeScriptDailyShadowTestSupport.root()
+        val fixture = Files.readAllBytes(root.resolve(
+            "packages/healthmd-typescript/tests/fixtures/android-frozen-foreground-update-explicit-repeat-native-v1.json",
+        ))
+        assertEquals(22302, fixture.size)
+        assertEquals("1a93952282640cfc6ea50e56d5082f07fe3a9e73061e4655fc4f2a64319f8518", sha256Hex(fixture))
+        val sequence = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(fixture)).jsonObject
+        assertEquals("healthmd.synthetic_native_explicit_update_legacy_sequence", sequence.text("schema"))
+        val steps = sequence.getValue("operations").jsonArray.mapIndexed { index, value ->
+            value.jsonObject.let {
+                assertEquals(index + 1, it.getValue("explicit_action").jsonPrimitive.int)
+                it.getValue("documents").jsonObject
+            }
+        }
+        assertEquals(3, steps.size)
+        val preimages = listOf(sequence.getValue("initial_documents").jsonObject) + steps.dropLast(1)
+        val sample = TypeScriptDailyShadowTestSupport.cases(root).single { it.id == "steps-body-bmi" }
+        val day = sample.data().date
+        val paths = listOf("health/$day.md", "health/$day-bases.md", "health/$day.json", "health/$day.csv")
+        val formats = listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
+        val initial = sample.settings().copy(writeMode = WriteMode.UPDATE,
+            executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
+        assertNull(initial.executionEnginePin)
+        assertFalse(initial.executionEngineAuthorityIsFrozen)
+        assertFalse(AndroidDailyAggregateExportPlanner.supportsNonLegacy(initial))
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+
+        suspend fun observeOwnedClone(
+            parent: Path, name: String, preimage: JsonObject, expected: JsonObject, previewOnly: Boolean,
+        ): JsonObject {
+            val lane = Files.createDirectory(parent.resolve(name))
+            val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true)
+            try {
+                val provider = controller.get()
+                val context = ApplicationProvider.getApplicationContext<Context>()
+                val ids = provider.outputIdsByPath()
+                assertEquals(paths.toSet(), ids.keys)
+                assertEquals(paths.toSet(), preimage.keys)
+                val tree = Uri.parse(ForegroundOwnedDocumentsProvider.TREE_URI)
+                for (path in paths) {
+                    val fixtureItem = preimage.getValue(path).jsonObject
+                    val bytes = Base64.getDecoder().decode(fixtureItem.text("content_base64"))
+                    val target = DocumentsContract.buildDocumentUriUsingTree(tree, ids.getValue(path))
+                    checkNotNull(context.contentResolver.openOutputStream(target, "wt")).use { it.write(bytes) }
+                }
+                assertEquals(preimage, documentsJson(provider.outputBytesByPath()))
+                provider.events.clear(); provider.outputModes.clear(); provider.outputDocumentIds.clear()
+                var contexts = 0
+                var captures = 0
+                var legacyPlans = 0
+                val health = mockk<HealthRepository>()
+                every { health.isBeforeFirstUnlock() } returns false
+                coEvery { health.resolveCaptureContext(any(), any()) } coAnswers { contexts++; clock }
+                coEvery { health.authorizeExerciseRouteConsent(any(), any(), any(), any(), any()) } returns Unit
+                coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+                    captures++
+                    assertEquals(1, contexts)
+                    assertEquals(listOf(day), arg<List<java.time.LocalDate>>(0))
+                    assertEquals(clock.zoneId, arg<ZoneId>(3))
+                    assertFalse(arg<Boolean>(2))
+                    assertFalse(arg<ExportDetailSelection>(6).any)
+                    listOf(sample.data())
+                }
+                val preferences = mockk<SettingsRepository>()
+                coEvery { preferences.getExportFolderUri() } returns ForegroundOwnedDocumentsProvider.TREE_URI
+                val planner = AndroidDailyAggregateExportPlanner(
+                    nativePlanner = DailyAggregateNativePlanBuilder { error("UPDATE chose a native plan") },
+                    rustPlanner = DailyAggregateRustPlanner { error("UPDATE chose a Rust plan") },
+                    idSource = DailyAggregateExportIdSource { error("UPDATE allocated a planning ID") },
+                    typeScriptShadowObserver = DailyAggregateTypeScriptShadowObserver { _, _ ->
+                        error("UPDATE chose an aggregate shadow observer")
+                    },
+                )
+                val repository = ExportRepositoryImpl(FileExportManager(context), MarkdownExporter(),
+                    JsonExporter(), CsvExporter(), ObsidianBasesExporter(), preferences,
+                    dailyAggregatePlanner = LocalDailyAggregateExportPlanner { data, settings ->
+                        assertEquals(sample.data(), data)
+                        assertEquals(WriteMode.UPDATE, settings.writeMode)
+                        assertEquals(clock, settings.executionSleepCaptureContext)
+                        assertTrue(settings.executionSleepCaptureAuthorityIsFrozen)
+                        planner.plan(data, settings).also {
+                            assertSame(LocalDailyAggregatePlanningResult.Legacy, it)
+                            legacyPlans++
+                        }
+                    })
+                val orchestrator = ExportOrchestrator(health, repository)
+                val effect = withInteractiveRouteConsent {
+                    if (previewOnly) {
+                        val preview = orchestrator.previewDates(listOf(day), initial)
+                        assertEquals(1, preview.previewedDateCount)
+                        assertFalse(preview.isTruncated)
+                        val item = preview.days.single()
+                        assertEquals(day, item.date)
+                        assertNull(item.failureReason)
+                        assertTrue(item.sideEffects.isEmpty())
+                        assertEquals(paths, item.files.map { it.relativePath })
+                        assertEquals(formats, item.files.map { it.format })
+                        documentsJson(item.files.associate { file ->
+                            assertEquals(0, file.previewOmittedByteCount)
+                            val bytes = file.content.encodeToByteArray()
+                            assertEquals(file.byteCount, bytes.size)
+                            file.relativePath to bytes
+                        })
+                    } else {
+                        val result = orchestrator.exportDates(listOf(day), initial)
+                        assertTrue(result.isFullSuccess)
+                        assertFalse(result.wasCancelled)
+                        assertFalse(result.usesDurableFolderJournal)
+                        assertTrue(result.retryFolderOperationIds.isEmpty())
+                        documentsJson(provider.outputBytesByPath())
+                    }
+                }
+                val actualStore = documentsJson(provider.outputBytesByPath())
+                Files.write(lane.resolve("effect.json"), effect.toString().encodeToByteArray(), CREATE_NEW)
+                Files.write(lane.resolve("stored-documents.json"), actualStore.toString().encodeToByteArray(), CREATE_NEW)
+                Files.write(lane.resolve("observation.json"), buildJsonObject {
+                    put("capture_contexts", contexts)
+                    put("captures", captures)
+                    put("legacy_plans", legacyPlans)
+                    put("provider_events", JsonArray(provider.events.map(::JsonPrimitive)))
+                    put("output_modes", JsonArray(provider.outputModes.map(::JsonPrimitive)))
+                    put("output_document_ids", JsonArray(provider.outputDocumentIds.map(::JsonPrimitive)))
+                    put("document_ids", JsonObject(provider.outputIdsByPath().mapValues { JsonPrimitive(it.value) }))
+                    put("sentinel_sha256", sha256Hex(provider.sentinelBytes()))
+                }.toString().encodeToByteArray(), CREATE_NEW)
+                assertEquals(listOf(1, 1, 1), listOf(contexts, captures, legacyPlans))
+                assertEquals(ids, provider.outputIdsByPath())
+                assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, provider.sentinelBytes())
+                val events = provider.events.filter { it.startsWith("open:") }
+                if (previewOnly) {
+                    assertTrue(provider.outputModes.isEmpty())
+                    assertTrue(provider.outputDocumentIds.isEmpty())
+                    assertEquals(paths.map { "open:${ids.getValue(it)}:r" }, events)
+                    assertEquals(preimage, actualStore)
+                } else {
+                    assertEquals(sequence.getValue("provider_events"), JsonArray(provider.events.map(::JsonPrimitive)))
+                    assertEquals(sequence.getValue("output_modes"), JsonArray(provider.outputModes.map(::JsonPrimitive)))
+                    assertEquals(sequence.getValue("output_document_ids"), JsonArray(provider.outputDocumentIds.map(::JsonPrimitive)))
+                    assertEquals(expected, actualStore)
+                }
+                assertEquals(expected, effect)
+                return effect
+            } finally {
+                controller.shutdown()
+            }
+        }
+
+        try {
+            for ((index, preimage) in preimages.withIndex()) {
+                val phase = Files.createDirectory(output.resolve("preimage-$index"))
+                val expected = steps[index]
+                val preview = observeOwnedClone(phase, "preview", preimage, expected, previewOnly = true)
+                val written = observeOwnedClone(phase, "write", preimage, expected, previewOnly = false)
+                assertEquals(preview, written)
+            }
+        } catch (error: Throwable) {
+            Files.write(output.resolve("failure.txt"), error.stackTraceToString().encodeToByteArray(), CREATE_NEW)
+            throw error
+        }
+    }
+
     private fun documentsJson(documents: Map<String, ByteArray>): JsonObject = JsonObject(documents.mapValues { (_, bytes) ->
         buildJsonObject {
             put("byte_count", bytes.size); put("sha256", sha256Hex(bytes))
