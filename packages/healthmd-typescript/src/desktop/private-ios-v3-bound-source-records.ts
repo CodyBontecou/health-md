@@ -139,10 +139,10 @@ export async function executePrivateBoundSourceRecordsQuery(
   }
 }
 
-/** Project one native-owned page using the separately bound requested and admitted query bytes. */
-export async function executePrivateBoundSourceRecordsQueryV2(
+/** Acquire the validated native-owned page for either of the existing private renderers. */
+export async function readPrivateBoundSourceRecordsPageV2(
   argumentsUtf8: Uint8Array, capability: NativeBoundSourceRecordsQueryCapabilityV2,
-): Promise<Readonly<{ stdout: string; stderr: ''; exitCode: 0 }>> {
+): Promise<JsonValue> {
   try {
     const input = ownedBytes(argumentsUtf8, 8192);
     const native = dataFields(capability, ['schema', 'schemaVersion', 'invocation', 'queryValidatedPage']);
@@ -175,7 +175,19 @@ export async function executePrivateBoundSourceRecordsQueryV2(
     const value = await losslessJson.parse(response, { maximumBytes: 65536, yieldToHost: tick });
     if (!value.ok) return unavailable();
     nativePage(value.value);
-    return Object.freeze({ stdout: await prettyNativePage(value.value), stderr: '', exitCode: 0 });
+    return value.value;
+  } catch {
+    return unavailable();
+  }
+}
+
+/** Project one native-owned page using the separately bound requested and admitted query bytes. */
+export async function executePrivateBoundSourceRecordsQueryV2(
+  argumentsUtf8: Uint8Array, capability: NativeBoundSourceRecordsQueryCapabilityV2,
+): Promise<Readonly<{ stdout: string; stderr: ''; exitCode: 0 }>> {
+  try {
+    const value = await readPrivateBoundSourceRecordsPageV2(argumentsUtf8, capability);
+    return Object.freeze({ stdout: await prettyNativePage(value), stderr: '', exitCode: 0 });
   } catch {
     return unavailable();
   }

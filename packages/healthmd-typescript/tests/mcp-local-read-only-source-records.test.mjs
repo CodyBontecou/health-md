@@ -1,0 +1,132 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import {
+  PrivateLocalReadOnlySourceRecordsScope, serveSyntheticLocalReadOnlySourceRecords,
+} from '../dist/desktop/mcp-local-read-only-source-records-conformance.js';
+
+const bytes = value => new TextEncoder().encode(value);
+const sha = value => createHash('sha256').update(value).digest('hex');
+const fixtureRaw = readFileSync(new URL('./fixtures/private-bound-source-records-native-v2.json', import.meta.url));
+assert.equal(sha(fixtureRaw), '703b2b77048e056298711fbd363984aa14193b42ba7e4c0b4d12a8d2f65c52c0');
+const fixture = JSON.parse(fixtureRaw);
+const marker = Object.freeze({ schema: 'healthmd.private_local_read_only_source_records', schemaVersion: 1, hasRead: true,
+  requestedQueryJsonUtf8: bytes(fixture.requested_query_json_utf8) });
+const responseSha = 'b07d9c03ad7636d1a2d3c84b1f26fb4553c2aa2cd4b5189b2c3e0953b6644ad2';
+
+function frames(args = fixture.arguments_utf8) {
+  const prefix = [
+    { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {},
+      clientInfo: { name: 'healthmd-c1-readonly-source-records', version: '1' } } },
+    { jsonrpc: '2.0', method: 'notifications/initialized' },
+    ...['healthmd_query', 'healthmd_pairing_start', 'healthmd_export_files'].map((name, index) => (
+      { jsonrpc: '2.0', id: index + 2, method: 'tools/call', params: { name, arguments: {} } })),
+  ].map(value => JSON.stringify(value) + '\n');
+  return [...prefix, '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"healthmd_query","arguments":' +
+    args + '}}\n'];
+}
+async function* input(packets = frames()) {
+  for (const packet of packets) yield bytes(packet);
+}
+function port(invoke) {
+  const invocation = Object.freeze({ schema: 'healthmd.native_bound_query_invocation', schemaVersion: 2,
+    detailLevel: 'lossless', requestedQueryJsonUtf8: bytes(fixture.requested_query_json_utf8),
+    admittedQueryJsonUtf8: bytes(fixture.admitted_query_json_utf8) });
+  return Object.freeze({ schema: 'healthmd.native_bound_source_records_query', schemaVersion: 2, invocation,
+    async queryValidatedPage(requested, admitted) {
+      assert.equal(this.invocation, invocation);
+      assert.deepEqual(requested, bytes(fixture.requested_query_json_utf8));
+      assert.deepEqual(admitted, bytes(fixture.admitted_query_json_utf8));
+      return invoke({ schema: 'healthmd.native_validated_query_page', schemaVersion: 2,
+        requestedQueryJsonUtf8: requested, admittedQueryJsonUtf8: admitted,
+        responseJsonUtf8: bytes(fixture.response_json_utf8) });
+    },
+  });
+}
+
+test('fixed read-only MCP returns both exact original capabilities and the native-owned compact page', async () => {
+  assert.equal(sha(frames().join('')), 'f978920ccd4e2c754e392fb3b8140983bc16c489dd8c81df1796f63899bf23f5');
+  let acquires = 0, calls = 0;
+  const stdout = [];
+  await serveSyntheticLocalReadOnlySourceRecords(marker, input(), async line => {
+    const row = JSON.parse(line);
+    if (row.id < 5) assert.deepEqual([acquires, calls], [0, 0]);
+    stdout.push(line);
+  }, async () => {
+    acquires++;
+    return port(reply => { calls++; return reply; });
+  });
+  const lines = stdout.join('');
+  assert.deepEqual([acquires, calls], [1, 1]);
+  assert.deepEqual([Buffer.byteLength(lines), Buffer.byteLength(stdout.at(-1))], [4352, 3455]);
+  assert.equal(sha(lines), responseSha);
+  assert.deepEqual(stdout.map(line => JSON.parse(line).id), [1, 2, 3, 4, 5]);
+});
+
+test('wrong caller, truncated input and changed hidden tool never acquire the native result', async () => {
+  await assert.rejects(serveSyntheticLocalReadOnlySourceRecords(Object.freeze({ ...marker, hasRead: false }),
+    input(), assert.fail, assert.fail), PrivateLocalReadOnlySourceRecordsScope);
+  const changed = frames();
+  changed[3] = changed[3].replace('healthmd_pairing_start', 'healthmd_pairing_status');
+  for (const wire of [frames().slice(0, 5), changed]) {
+    await assert.rejects(serveSyntheticLocalReadOnlySourceRecords(marker, input(wire), async () => {},
+      assert.fail), PrivateLocalReadOnlySourceRecordsScope);
+  }
+});
+
+test('wrong requested bytes, wrong operation and malformed advanced arguments never acquire the owner', async () => {
+  for (const argumentsText of [
+    fixture.arguments_utf8.replace('"max_items":100', '"max_items":2'),
+    fixture.arguments_utf8.replace('source_record_listing', 'metric_series'),
+    fixture.arguments_utf8.replace('"lossless"', '"summary"'),
+    fixture.arguments_utf8.replace('{"detail_level"', '{"all_pages":false,"detail_level"'),
+    fixture.arguments_utf8.replace('{"detail_level"', '{"all_pages":"false","detail_level"'),
+    '{}', 'null',
+  ]) {
+    const ids = [];
+    await assert.rejects(serveSyntheticLocalReadOnlySourceRecords(marker, input(frames(argumentsText)),
+      async line => { ids.push(JSON.parse(line).id); }, assert.fail), PrivateLocalReadOnlySourceRecordsScope);
+    assert.deepEqual(ids, [1, 2, 3, 4]);
+  }
+});
+
+test('owns the marker bytes before reading input and rejects an accessor marker without invoking it', async () => {
+  const original = bytes(fixture.requested_query_json_utf8);
+  let inputOpened = false;
+  async function* mutatingInput() {
+    original.fill(0);
+    inputOpened = true;
+    yield* input();
+  }
+  let acquired = 0;
+  const observed = [];
+  await serveSyntheticLocalReadOnlySourceRecords(Object.freeze({ ...marker, requestedQueryJsonUtf8: original }),
+    mutatingInput(), async line => { observed.push(line); }, async () => {
+      assert(inputOpened);
+      acquired++;
+      return port(reply => reply);
+    });
+  assert.equal(acquired, 1);
+  assert.equal(sha(observed.join('')), responseSha);
+  inputOpened = false;
+  const malformed = Object.freeze({ ...marker, get requestedQueryJsonUtf8() { assert.fail('marker getter'); } });
+  await assert.rejects(serveSyntheticLocalReadOnlySourceRecords(malformed, mutatingInput(), assert.fail, assert.fail),
+    PrivateLocalReadOnlySourceRecordsScope);
+  assert.equal(inputOpened, false);
+});
+
+test('failed native owner or wrong echoed admission never publishes ID 5', async () => {
+  for (const [wire, outcome, expectedCalls] of [
+    [frames(), () => { throw Error('private refusal'); }, 1],
+    [frames(), reply => ({ ...reply, admittedQueryJsonUtf8: reply.requestedQueryJsonUtf8 }), 1],
+  ]) {
+    const stdout = [];
+    let calls = 0;
+    await assert.rejects(serveSyntheticLocalReadOnlySourceRecords(marker, input(wire),
+      async line => { stdout.push(line); }, async () => port(reply => { calls++; return outcome(reply); })),
+    PrivateLocalReadOnlySourceRecordsScope);
+    assert.equal(calls, expectedCalls);
+    assert.deepEqual(stdout.map(line => JSON.parse(line).id), [1, 2, 3, 4]);
+  }
+});
