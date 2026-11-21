@@ -33,8 +33,8 @@ interface FallbackPresentation {
   readonly calendarTimezone: string;
   readonly rawCaptureStatus: string;
   readonly frontmatter: { readonly date_key: string; readonly type_key: string; readonly type_value: string };
-  readonly customFrontmatter: { readonly fixture: string };
-  readonly placeholder: string;
+  readonly customFrontmatter?: { readonly fixture: string };
+  readonly placeholder?: string;
   readonly steps: MetricLine;
   readonly bodyFat: MetricLine;
 }
@@ -52,8 +52,8 @@ export function renderAppleFallbackBases(schemaVersion: 7 | 8, data: FallbackPre
     '  timestamp_timezone: UTC',
     `${data.frontmatter.date_key}: ${data.ownerDate}`,
     `${data.frontmatter.type_key}: ${data.frontmatter.type_value}`,
-    `fixture: ${data.customFrontmatter.fixture}`,
-    `${data.placeholder}: `,
+    ...(data.customFrontmatter === undefined ? [] : [`fixture: ${data.customFrontmatter.fixture}`]),
+    ...(data.placeholder === undefined ? [] : [`${data.placeholder}: `]),
     `raw_capture_status: ${data.rawCaptureStatus}`,
     'raw_record_count: 0',
     'raw_query_failure_count: 0',

@@ -99,4 +99,7 @@ return Object.freeze({execute});`);
   const fallbackV8Entry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v8-fallback-bases-plan.js'), 'utf8');
   writeBundle('apple-v8-fallback-bases-plan-host.js', 'HealthMdAppleV8FallbackBasesPlanHost',
     ['operations/apple-v8-fallback-bases-plan.js', 'encoding/base64-url.js'], '\nreturn ' + fallbackV8Entry, conformance);
+  const savedV8BasesEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v8-saved-bases-overwrite.js'), 'utf8');
+  writeBundle('apple-v8-saved-bases-overwrite-plan-host.js', 'HealthMdAppleV8SavedBasesOverwritePlanHost',
+    ['operations/apple-v8-saved-bases-overwrite.js', 'encoding/base64-url.js'], '\nreturn ' + savedV8BasesEntry, conformance);
 } finally { rmSync(scratch, { recursive: true, force: true }); }
