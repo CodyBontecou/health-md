@@ -67,13 +67,18 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Base64
 import java.util.TimeZone
+import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -161,12 +166,21 @@ class ForegroundStepFormatFamilyTest {
         verifyManualStepRangeMasks(compare = true, threeDay = true)
     }
 
+    @Test fun actualThreeDayRangeParentCancellationKeepsOnlyPublishedFirstDay(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic owning three-day range cancellation only",
+            System.getenv("HEALTHMD_CANCEL_FOREGROUND_THREE_DAY_MIDDLE") == "1")
+        verifyManualStepRangeMasks(compare = true, threeDay = true, cancelMiddle = true)
+    }
+
     private enum class RangeControl {
         UNMARKED, PRELOADED, PINNED, LOOKALIKE_PATH, ALTERNATE_ORDER,
         FIRST_ABSENT, LAST_ABSENT, EXPLICIT_INTERIOR_EMPTY, DUPLICATE_DAY,
     }
 
-    private suspend fun verifyManualStepRangeMasks(compare: Boolean, threeDay: Boolean = false) {
+    private suspend fun verifyManualStepRangeMasks(
+        compare: Boolean, threeDay: Boolean = false, cancelMiddle: Boolean = false,
+    ) {
+        require(!cancelMiddle || (threeDay && compare))
         val optIn = if (threeDay) "HEALTHMD_CHARACTERIZE_FOREGROUND_THREE_DAY" else
             "HEALTHMD_CHARACTERIZE_FOREGROUND_RANGE_MASKS"
         assumeTrue("Explicit synthetic manual native folder range characterization only", System.getenv(optIn) == "1")
@@ -202,12 +216,14 @@ class ForegroundStepFormatFamilyTest {
             val cases = if (threeDay) listOf("all-success" to null, "interior-absent" to dates[1]) else
                 (1..15).map { "mask-${it.toString().padStart(2, '0')}" to null } +
                     listOf("first-missing" to dates.first(), "last-empty" to dates.last())
-            for ((label, missing) in cases) {
+            val selectedCases = if (cancelMiddle) cases.take(1) else cases
+            for ((label, missing) in selectedCases) {
                 val mask = if (threeDay || missing != null) "mask-05" else label
                 val folder = Files.createDirectory(output.resolve(label))
                 try {
                     nativeRangeCase(dates, dates.map { rows.getValue("$it/$mask") }, missing,
-                        label == "last-empty", folder, preferences, context, oracle?.resolve(label))
+                        label == "last-empty", folder, preferences, context, oracle?.resolve(label),
+                        cancelMiddle = cancelMiddle)
                 } catch (error: AssertionError) {
                     recordFailure(folder, label, error, failures)
                 } catch (error: Exception) {
@@ -215,7 +231,7 @@ class ForegroundStepFormatFamilyTest {
                     recordFailure(folder, label, error, failures)
                 }
             }
-            if (oracle != null) {
+            if (oracle != null && !cancelMiddle) {
                 val controls = Files.createDirectory(output.resolve("controls"))
                 val modes = if (threeDay) RangeControl.entries
                     else RangeControl.entries.takeWhile { it != RangeControl.FIRST_ABSENT }
@@ -281,7 +297,7 @@ class ForegroundStepFormatFamilyTest {
     private suspend fun nativeRangeCase(
         dates: List<LocalDate>, rows: List<JsonObject>, missing: LocalDate?, explicitEmpty: Boolean,
         output: Path, preferences: SettingsRepositoryImpl, context: Application,
-        oracle: Path? = null, control: RangeControl? = null,
+        oracle: Path? = null, control: RangeControl? = null, cancelMiddle: Boolean = false,
     ) {
         val inputs = rows.map { row ->
             val capture = row.text("capture_utf8")
@@ -332,6 +348,7 @@ class ForegroundStepFormatFamilyTest {
             val candidateDates = mutableListOf<LocalDate>()
             val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
             val trace = mutableListOf<MutableList<JsonObject>>()
+            val blockedMiddle = if (cancelMiddle) CompletableDeferred<Unit>() else null
             val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
             var registryReads = 0
             var reads = 0
@@ -395,6 +412,7 @@ class ForegroundStepFormatFamilyTest {
                         hostFactory = {
                             val host = TypeScriptDailyShadowProcessHost().also(hosts::add)
                             val frames = mutableListOf<JsonObject>().also(trace::add)
+                            val middleHost = blockedMiddle != null && hosts.size == 2
                             object : TypeScriptDailyShadowHostClient by host {
                                 override fun execute(controlJSON: String, chunkBase64: String): String {
                                     val response = host.execute(controlJSON, chunkBase64)
@@ -403,6 +421,12 @@ class ForegroundStepFormatFamilyTest {
                                             put("control_utf8", controlJSON)
                                             put("chunk_base64", chunkBase64)
                                             put("response_utf8", response)
+                                        }
+                                        if (middleHost && frames.size == 4 &&
+                                            Json.parseToJsonElement(controlJSON).jsonObject.text("op") == "commitInput") {
+                                            checkNotNull(blockedMiddle).complete(Unit)
+                                            CountDownLatch(1).await()
+                                            error("Middle host interruption barrier returned")
                                         }
                                     }
                                     return response
@@ -462,6 +486,105 @@ class ForegroundStepFormatFamilyTest {
                 }
             }
             val orchestrator = ExportOrchestrator(health, repository)
+            if (blockedMiddle != null) {
+                var returnedResult = false
+                var beforeCancellation = emptyMap<String, ByteArray>()
+                var idsAtBarrier = emptyList<String>()
+                val reason = "fixed synthetic three-day owning range cancellation"
+                coroutineScope {
+                    val operation = async(Dispatchers.Default) {
+                        withInteractiveRouteConsent { orchestrator.exportDates(dates, ownerSettings, onProgress) }
+                            .also { returnedResult = true }
+                    }
+                    withTimeout(20_000) { blockedMiddle.await() }
+                    assertTrue(operation.isActive)
+                    beforeCancellation = destination.outputBytesByPath()
+                    idsAtBarrier = destination.outputDocumentIds.toList()
+                    operation.cancel(CancellationException(reason))
+                    withTimeout(20_000) { operation.join() }
+                    val propagated = runCatching { operation.await() }.exceptionOrNull()
+                    assertTrue(propagated is CancellationException)
+                    assertEquals(reason, propagated?.message)
+                    assertTrue(operation.isCancelled && operation.isCompleted)
+                }
+                val after = destination.outputBytesByPath()
+                val attemptedDates = requests.map { it.data.date }
+                val afterIds = destination.outputIdsByPath()
+                val archived = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(
+                    Files.readAllBytes(checkNotNull(oracle).resolve("actual-range-owner.json")))).jsonObject
+                val archivedDays = archived.getValue("days").jsonArray.map { it.jsonObject }
+                val paths = rows.first().strings("expected_artifact_paths")
+                val publishedIds = paths.map(beforeIds::getValue)
+                write(output.resolve("three-day-cancellation.json"), buildJsonObject {
+                    put("parent_cancellation_propagated", true)
+                    put("returned_result", returnedResult)
+                    put("range_reads", reads); put("id_reads", ids)
+                    put("registry_reads", registryReads)
+                    put("attempted_dates", JsonArray(attemptedDates.map { JsonPrimitive(it.toString()) }))
+                    put("candidate_dates", JsonArray(candidateDates.map { JsonPrimitive(it.toString()) }))
+                    put("candidate_plan_count", candidatePlans.size)
+                    put("selection_count", selections.size); put("evidence_count", evidence.size)
+                    put("native_plans_utf8", JsonArray(nativePlans.map { JsonPrimitive(planJson(it).toString()) }))
+                    put("rust_plans_utf8", JsonArray(rustPlans.map { JsonPrimitive(planJson(it).toString()) }))
+                    put("progress", JsonArray(progress))
+                    put("before_ids", JsonObject(beforeIds.mapValues { JsonPrimitive(it.value) }))
+                    put("after_ids", JsonObject(afterIds.mapValues { JsonPrimitive(it.value) }))
+                    put("writes_at_barrier", JsonArray(idsAtBarrier.map(::JsonPrimitive)))
+                    put("writes_after_cancel", JsonArray(destination.outputDocumentIds.map(::JsonPrimitive)))
+                    put("write_modes", JsonArray(destination.outputModes.map(::JsonPrimitive)))
+                    put("events", JsonArray(destination.events.map(::JsonPrimitive)))
+                    put("at_barrier_sha256_by_path", JsonObject(beforeCancellation.mapValues { JsonPrimitive(sha256Hex(it.value)) }))
+                    put("after_sha256_by_path", JsonObject(after.mapValues { JsonPrimitive(sha256Hex(it.value)) }))
+                    put("sentinel_base64", Base64.getEncoder().encodeToString(destination.sentinelBytes()))
+                    put("accepted_frames", JsonArray(trace.map(::JsonArray)))
+                    put("hosts", JsonArray(hosts.map { host -> buildJsonObject {
+                        put("cancel", host.cancelCalls); put("close", host.closeCalls)
+                        put("alive", host.isProcessAlive); put("diagnostic_bytes", host.diagnosticBytes)
+                    } }))
+                }.toString())
+                for ((path, bytes) in after) {
+                    Files.write(output.resolve(path.substringAfterLast('/')), bytes, CREATE_NEW)
+                }
+
+                assertFalse(returnedResult)
+                assertEquals(dates.take(2), attemptedDates)
+                assertEquals(dates.take(2), candidateDates)
+                assertEquals(1, reads); assertEquals(2, ids)
+                assertEquals(2, registryReads); assertEquals(2, hosts.size)
+                assertEquals(2, configurations.size); assertEquals(2, batches.size); assertEquals(2, renderInputs.size)
+                assertEquals(2, nativePlans.size); assertEquals(2, rustPlans.size)
+                assertEquals(1, selections.size); assertEquals(1, candidatePlans.size); assertEquals(1, evidence.size)
+                assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+                assertSame(nativePlans.first(), (selections.single() as LocalDailyAggregatePlanningResult.Planned).plan)
+                assertEquals(publishedIds, idsAtBarrier)
+                assertEquals(publishedIds, destination.outputDocumentIds)
+                assertEquals(listOf("wt", "wt"), destination.outputModes)
+                assertEquals(beforeIds, afterIds)
+                assertEquals(dates.take(2).map(LocalDate::toString), progress.map { it.text("date") })
+                assertTrue(progress.first().strings("written_ids").isEmpty())
+                assertEquals(publishedIds, progress.last().strings("written_ids"))
+                assertEquals(listOf(0, 1), hosts.map { it.cancelCalls })
+                assertTrue(hosts.all { it.closeCalls == 1 && !it.isProcessAlive && it.diagnosticBytes == 0L })
+                assertEquals(listOf(21, 4), trace.map { it.size })
+                val published = nativePlans.first().items.associate { it.relativePath to it.content }
+                assertEquals(before.keys, beforeCancellation.keys); assertEquals(before.keys, after.keys)
+                for ((path, original) in before) {
+                    assertArrayEquals(published[path] ?: original, beforeCancellation.getValue(path))
+                    assertArrayEquals(beforeCancellation.getValue(path), after.getValue(path))
+                }
+                assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, destination.sentinelBytes())
+                for (index in attemptedDates.indices) {
+                    val expected = Json.parseToJsonElement(archivedDays[index].text("native_plan_utf8")).jsonObject
+                    TypeScriptDailyShadowTestSupport.assertPlan(expected, nativePlans[index], 2)
+                    TypeScriptDailyShadowTestSupport.assertPlan(expected, rustPlans[index], 2)
+                }
+                TypeScriptDailyShadowTestSupport.assertPlan(
+                    Json.parseToJsonElement(archivedDays.first().text("native_plan_utf8")).jsonObject,
+                    candidatePlans.single(), 2)
+                coVerify(exactly = 1) { provider.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) }
+                coVerify(exactly = 0) { provider.fetchHealthData(any()) }
+                return
+            }
             val result = if (control == RangeControl.UNMARKED) {
                 orchestrator.exportDates(dates, ownerSettings, onProgress)
             } else withInteractiveRouteConsent {
