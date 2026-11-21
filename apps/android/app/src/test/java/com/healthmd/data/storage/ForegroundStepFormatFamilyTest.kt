@@ -151,24 +151,42 @@ class ForegroundStepFormatFamilyTest {
         verifyManualStepRangeMasks(compare = true)
     }
 
-    private enum class RangeControl { UNMARKED, PRELOADED, PINNED, LOOKALIKE_PATH, ALTERNATE_ORDER }
+    @Test fun manualThreeDayStepsMarkdownAndJsonPreserveNativeFolderWrites(): Unit = runBlocking {
+        verifyManualStepRangeMasks(compare = false, threeDay = true)
+    }
 
-    private suspend fun verifyManualStepRangeMasks(compare: Boolean) {
-        assumeTrue("Explicit synthetic two-day native folder characterization only",
-            System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_RANGE_MASKS") == "1")
+    @Test fun qualifiedManualThreeDayStepsMarkdownAndJsonCompareBeforeNativeWrites(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic three-day shadow only",
+            System.getenv("HEALTHMD_COMPARE_FOREGROUND_THREE_DAY") == "1")
+        verifyManualStepRangeMasks(compare = true, threeDay = true)
+    }
+
+    private enum class RangeControl {
+        UNMARKED, PRELOADED, PINNED, LOOKALIKE_PATH, ALTERNATE_ORDER,
+        FIRST_ABSENT, LAST_ABSENT, EXPLICIT_INTERIOR_EMPTY, DUPLICATE_DAY,
+    }
+
+    private suspend fun verifyManualStepRangeMasks(compare: Boolean, threeDay: Boolean = false) {
+        val optIn = if (threeDay) "HEALTHMD_CHARACTERIZE_FOREGROUND_THREE_DAY" else
+            "HEALTHMD_CHARACTERIZE_FOREGROUND_RANGE_MASKS"
+        assumeTrue("Explicit synthetic manual native folder range characterization only", System.getenv(optIn) == "1")
         assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
         val library = Path.of(requireNotNull(System.getenv("HEALTHMD_HOST_CORE_LIBRARY")))
         require(Files.isRegularFile(library))
         System.setProperty("uniffi.component.healthmd_core_uniffi.libraryOverride", library.toString())
-        val matrix = Files.readAllBytes(Path.of(requireNotNull(System.getenv("HEALTHMD_FOREGROUND_STEP_FAMILY_MATRIX"))))
-        assertEquals("19fa5c5d50a16092b7514ee776e416cbd45a0ac020aaf38669282d3958112c24", sha256Hex(matrix))
-        val rows = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(matrix))
-            .jsonObject.getValue("cases").jsonArray.map { it.jsonObject }.associateBy { it.text("case_id") }
-        val dates = ExportOrchestrator.dateRange(LocalDate.of(2026, 3, 15), LocalDate.of(2026, 3, 16))
-        val output = Path.of(requireNotNull(System.getenv("HEALTHMD_FOREGROUND_RANGE_MASKS_OUTPUT")))
+        val dates = if (threeDay) ExportOrchestrator.dateRange(LocalDate.of(2026, 7, 27), LocalDate.of(2026, 7, 29))
+            else ExportOrchestrator.dateRange(LocalDate.of(2026, 3, 15), LocalDate.of(2026, 3, 16))
+        val rows = if (threeDay) readThreeDayRangeRows(dates) else {
+            val matrix = Files.readAllBytes(Path.of(requireNotNull(System.getenv("HEALTHMD_FOREGROUND_STEP_FAMILY_MATRIX"))))
+            assertEquals("19fa5c5d50a16092b7514ee776e416cbd45a0ac020aaf38669282d3958112c24", sha256Hex(matrix))
+            Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(matrix))
+                .jsonObject.getValue("cases").jsonArray.map { it.jsonObject }.associateBy { it.text("case_id") }
+        }
+        val outputEnv = if (threeDay) "HEALTHMD_FOREGROUND_THREE_DAY_OUTPUT" else "HEALTHMD_FOREGROUND_RANGE_MASKS_OUTPUT"
+        val output = Path.of(requireNotNull(System.getenv(outputEnv)))
         require(Files.isDirectory(output) && Files.list(output).use { it.findAny().isEmpty })
-        val oracle = if (compare) Path.of(requireNotNull(
-            System.getenv("HEALTHMD_FOREGROUND_RANGE_MASKS_ORACLE"))) else null
+        val oracleEnv = if (threeDay) "HEALTHMD_FOREGROUND_THREE_DAY_ORACLE" else "HEALTHMD_FOREGROUND_RANGE_MASKS_ORACLE"
+        val oracle = if (compare) Path.of(requireNotNull(System.getenv(oracleEnv))) else null
         val context = ApplicationProvider.getApplicationContext<Application>()
         val root = Files.createTempDirectory("healthmd-native-range-masks-")
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -181,10 +199,11 @@ class ForegroundStepFormatFamilyTest {
             val preferences = SettingsRepositoryImpl(store, context)
             preferences.saveExportFolderUri(ForegroundOwnedDocumentsProvider.TREE_URI)
             preferences.setSleepDayAttribution(SleepDayAttribution.NIGHT_BEGINS)
-            val cases = (1..15).map { "mask-${it.toString().padStart(2, '0')}" to null } +
-                listOf("first-missing" to dates.first(), "last-empty" to dates.last())
+            val cases = if (threeDay) listOf("all-success" to null, "interior-absent" to dates[1]) else
+                (1..15).map { "mask-${it.toString().padStart(2, '0')}" to null } +
+                    listOf("first-missing" to dates.first(), "last-empty" to dates.last())
             for ((label, missing) in cases) {
-                val mask = if (missing == null) label else "mask-05"
+                val mask = if (threeDay || missing != null) "mask-05" else label
                 val folder = Files.createDirectory(output.resolve(label))
                 try {
                     nativeRangeCase(dates, dates.map { rows.getValue("$it/$mask") }, missing,
@@ -198,12 +217,23 @@ class ForegroundStepFormatFamilyTest {
             }
             if (oracle != null) {
                 val controls = Files.createDirectory(output.resolve("controls"))
-                for (control in RangeControl.entries) {
+                val modes = if (threeDay) RangeControl.entries
+                    else RangeControl.entries.takeWhile { it != RangeControl.FIRST_ABSENT }
+                for (control in modes) {
                     val label = control.name.lowercase()
                     val folder = Files.createDirectory(controls.resolve(label))
+                    val absent = when (control) {
+                        RangeControl.FIRST_ABSENT -> dates.first()
+                        RangeControl.LAST_ABSENT -> dates.last()
+                        RangeControl.EXPLICIT_INTERIOR_EMPTY -> dates[1]
+                        else -> null
+                    }
+                    val original = if (!threeDay) "mask-05" else if (control == RangeControl.EXPLICIT_INTERIOR_EMPTY)
+                        "interior-absent" else "all-success"
                     try {
-                        nativeRangeCase(dates, dates.map { rows.getValue("$it/mask-05") }, null, false,
-                            folder, preferences, context, oracle.resolve("mask-05"), control)
+                        nativeRangeCase(dates, dates.map { rows.getValue("$it/mask-05") },
+                            absent, control == RangeControl.EXPLICIT_INTERIOR_EMPTY,
+                            folder, preferences, context, oracle.resolve(original), control)
                     } catch (error: AssertionError) {
                         recordFailure(folder, label, error, failures)
                     } catch (error: Exception) {
@@ -218,6 +248,34 @@ class ForegroundStepFormatFamilyTest {
             root.toFile().deleteRecursively()
         }
         assertTrue("Retained native range divergences: $failures", failures.isEmpty())
+    }
+
+    private fun readThreeDayRangeRows(dates: List<LocalDate>): Map<String, JsonObject> {
+        val source = TypeScriptDailyShadowTestSupport.root().resolve(
+            "packages/healthmd-typescript/tests/fixtures/android-frozen-manual-api-eight-day-native-capture-v1.json")
+        val raw = Files.readAllBytes(source)
+        assertEquals(46371, raw.size)
+        assertEquals("f0f2dea27360dce566ecdd2fe90e0f67579deafec922a39eaf6eb6d6f080f6c2", sha256Hex(raw))
+        val corpus = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(raw)).jsonObject
+        val request = corpus.getValue("case").jsonObject.getValue("captured_request").jsonObject
+        val formats = listOf(ExportFormat.MARKDOWN, ExportFormat.JSON)
+        val saved = ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet())
+        assertEquals(dates.map(LocalDate::toString), request.strings("dates").take(dates.size))
+        return request.strings("records_utf8").take(dates.size).zip(dates).associate { (capture, date) ->
+            val data = Json.decodeFromString(HealthData.serializer(), capture)
+            assertEquals(date, data.date)
+            val id = "migration-foreground-three-day-$date"
+            "$date/mask-05" to buildJsonObject {
+                put("capture_utf8", capture)
+                put("capture_sha256", sha256Hex(capture.encodeToByteArray()))
+                put("settings", Json.parseToJsonElement(Json.encodeToString(ExportSettings.serializer(), saved)))
+                put("ids", buildJsonObject {
+                    put("request_id", "$id-request")
+                    put("session_id", "$id-session")
+                })
+                put("expected_artifact_paths", JsonArray(formats.map { JsonPrimitive(saved.aggregateRelativePath(date, it)) }))
+            }
+        }
     }
 
     private suspend fun nativeRangeCase(
@@ -235,9 +293,10 @@ class ForegroundStepFormatFamilyTest {
             }
         }
         assertEquals(dates, inputs.map(HealthData::date))
-        val delivered = inputs.mapNotNull {
+        val present = inputs.mapNotNull {
             if (it.date != missing) it else if (explicitEmpty) HealthData(it.date) else null
         }
+        val delivered = if (control == RangeControl.DUPLICATE_DAY) present + present[1] else present
         val selected = rows.zip(inputs).filter { it.second.date != missing }.map { it.first }
         val settings = Json.decodeFromString(ExportSettings.serializer(), rows.first().getValue("settings").toString())
         assertEquals(settings, Json.decodeFromString(ExportSettings.serializer(), rows.last().getValue("settings").toString()))
@@ -254,7 +313,9 @@ class ForegroundStepFormatFamilyTest {
         assertEquals(requested, saved)
         assertEquals(requested.exportFormats.toList(), saved.exportFormats.toList())
         val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
-        val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true, secondDay = true)
+        val threeDay = dates.size == 3
+        val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = !threeDay,
+            secondDay = !threeDay, julyThreeDayPair = threeDay)
         try {
             val destination = controller.get()
             val beforeIds = destination.outputIdsByPath()
@@ -523,8 +584,8 @@ class ForegroundStepFormatFamilyTest {
                     Files.readAllBytes(oracle.resolve("actual-range-owner.json")))).jsonObject
                 val archivedDays = nativeReport.getValue("days").jsonArray.map { it.jsonObject }
                 for ((index, day) in successfulDates.withIndex()) {
-                    val expected = Json.parseToJsonElement(archivedDays[index].text("native_plan_utf8")).jsonObject
-                    assertEquals(day.toString(), archivedDays[index].text("owner_date"))
+                    val archived = archivedDays.single { it.text("owner_date") == day.toString() }
+                    val expected = Json.parseToJsonElement(archived.text("native_plan_utf8")).jsonObject
                     TypeScriptDailyShadowTestSupport.assertPlan(expected, nativePlans[index], formats.size)
                     TypeScriptDailyShadowTestSupport.assertPlan(expected, rustPlans[index], formats.size)
                     if (expectComparisons) {

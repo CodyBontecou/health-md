@@ -46,8 +46,11 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         march8: Boolean = false,
         journalNames: Boolean = false,
         journalPairDate: String? = null,
+        julyThreeDayPair: Boolean = false,
     ) {
         check(!seeded)
+        require(!julyThreeDayPair || (!fourFormats && !secondDay && !isoWeek && !march8 && !journalNames &&
+            journalPairDate == null))
         require(!secondDay || fourFormats)
         require(!isoWeek || (fourFormats && !secondDay))
         require(!march8 || (fourFormats && !secondDay && !isoWeek))
@@ -82,6 +85,13 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                 "journal-$journalPairDate.md", "text/markdown", File(directory, "journal-pair-markdown.bin"))
             outputs["owned-journal-$journalPairDate-json"] = Output(
                 "journal-$journalPairDate.json", "application/json", File(directory, "journal-pair-json.bin"))
+        }
+        if (julyThreeDayPair) {
+            outputs.clear()
+            for (date in listOf("2026-07-27", "2026-07-28", "2026-07-29")) {
+                outputs["owned-$date-markdown"] = Output("$date.md", "text/markdown", File(directory, "$date.md"))
+                outputs["owned-$date-json"] = Output("$date.json", "application/json", File(directory, "$date.json"))
+            }
         }
         outputs.values.forEach { it.file.writeBytes(OLD_TARGET) }
         sentinel.writeBytes(SENTINEL)
@@ -233,6 +243,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
             march8: Boolean = false,
             journalNames: Boolean = false,
             journalPairDate: String? = null,
+            julyThreeDayPair: Boolean = false,
         ): ContentProviderController<ForegroundOwnedDocumentsProvider> =
             Robolectric.buildContentProvider(ForegroundOwnedDocumentsProvider::class.java).create(ProviderInfo().apply {
                 val app = ApplicationProvider.getApplicationContext<Context>()
@@ -244,7 +255,9 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                 grantUriPermissions = true
                 readPermission = "android.permission.MANAGE_DOCUMENTS"
                 writePermission = "android.permission.MANAGE_DOCUMENTS"
-            }).also { it.get().seed(fourFormats, secondDay, isoWeek, march8, journalNames, journalPairDate) }
+            }).also {
+                it.get().seed(fourFormats, secondDay, isoWeek, march8, journalNames, journalPairDate, julyThreeDayPair)
+            }
     }
 }
 

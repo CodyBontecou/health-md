@@ -152,7 +152,7 @@ class ExportOrchestrator(
             }
         }
 
-        val foregroundShadow = totalDays in 1..2 && durableFolderOperationId == null &&
+        val foregroundShadow = totalDays in 1..3 && durableFolderOperationId == null &&
             operationSettings.exportTarget == ExportTarget.DEVICE_FOLDER &&
             coroutineContext.allowsInteractiveRouteConsent() && QualifiedForegroundTypeScriptShadow.isQualifiedBuild()
 
@@ -172,15 +172,16 @@ class ExportOrchestrator(
                 continue
             }
 
-            val healthDataByDate = try {
-                operationRepository.fetchHealthDataRange(
+            val (capturedCount, healthDataByDate) = try {
+                val capturedDays = operationRepository.fetchHealthDataRange(
                     dates = chunk,
                     dataTypes = effectiveSelection,
                     includeGranularData = settings.shouldFetchGranularData(),
                     detail = settings.captureDetailSelection(),
                     zoneId = captureContext.zoneId,
                     sleepDayAttributionOverride = captureContext.explicitSleepDayAttributionOverride,
-                ).associateBy { it.date }
+                )
+                capturedDays.size to capturedDays.associateBy { it.date }
             } catch (e: CancellationException) {
                 return cancelledResult()
             } catch (e: SecurityException) {
@@ -243,7 +244,8 @@ class ExportOrchestrator(
             val preserveExistingForegroundOwner = foregroundShadow && (totalDays == 1 ||
                 (totalDays == 2 && effectiveSelection.activity &&
                     admitsForegroundStepPair(chunk, healthDataByDate, operationSettings, captureContext)))
-            val compareFreshStepRange = foregroundShadow && !preserveExistingForegroundOwner && totalDays == 2 &&
+            val compareFreshStepRange = foregroundShadow && !preserveExistingForegroundOwner && totalDays in 2..3 &&
+                (totalDays == 2 || capturedCount == healthDataByDate.size) &&
                 settings.executionSleepCaptureContext == null && !settings.executionSleepCaptureAuthorityIsFrozen &&
                 QualifiedForegroundTypeScriptShadow.admitsFreshStepRange(chunk, healthDataByDate, operationSettings)
 

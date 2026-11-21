@@ -232,19 +232,24 @@ internal object QualifiedForegroundTypeScriptShadow {
         capturedByDate: Map<LocalDate, HealthData>,
         settings: ExportSettings,
     ): Boolean {
-        if (dates.size != 2 || dates[1].toEpochDay() - dates[0].toEpochDay() != 1L ||
-            dates.any { it.year !in 1..9999 } || capturedByDate.keys.any { it !in dates } ||
+        if (dates.size !in 2..3 || dates.zipWithNext().any { (left, right) ->
+                right.toEpochDay() - left.toEpochDay() != 1L
+            } || dates.any { it.year !in 1..9999 } || capturedByDate.keys.any { it !in dates } ||
             !settings.includeMetadata || !usesDefaultFlatStepFormats(settings)) return false
+
+        val pairFormats = settings.selectedExportFormats.toList() == markdownAndJson
+        if (dates.size == 3 && (!pairFormats || capturedByDate.size !in 2..3 ||
+                dates.first() !in capturedByDate || dates.last() !in capturedByDate)) return false
 
         var ownerCount = 0
         for (date in dates) {
             val captured = capturedByDate[date] ?: continue
-            if (captured == HealthData(date)) continue
+            if (dates.size == 2 && captured == HealthData(date)) continue
             val steps = captured.activity.steps ?: return false
             if (steps <= 0 || captured != HealthData(date, activity = ActivityData(steps = steps))) return false
             ownerCount++
         }
-        return ownerCount == 2 || (ownerCount == 1 && settings.selectedExportFormats.toList() == markdownAndJson)
+        return ownerCount >= 2 || (dates.size == 2 && ownerCount == 1 && pairFormats)
     }
 
     internal suspend fun <T> withStepRangeDay(date: LocalDate, block: suspend () -> T): T =
