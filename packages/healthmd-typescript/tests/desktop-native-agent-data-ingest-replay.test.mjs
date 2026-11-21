@@ -8,9 +8,11 @@ import { runClosedDesktopCli } from '../dist/desktop/closed-host.js';
 const fixtures = new URL('../../../apps/cli/tests/typescript-host/agent-data/ingest-replay/', import.meta.url);
 const manifest = readFileSync(new URL('manifest.json', fixtures));
 const { owner_date, sha256, byte_count } = JSON.parse(manifest);
+const day = readFileSync(new URL('day.json', fixtures));
 const golden = readFileSync(new URL('receipt.json', fixtures), 'utf8');
 const role = 'private_local_agent_data_sqlite_ingest_replay';
 const completeOverPartial = 'private_local_agent_data_sqlite_ingest_complete_over_partial';
+const fresh = 'private_local_agent_data_sqlite_ingest_fresh_apple_v8';
 const argv = ['--json', 'data', 'ingest'];
 const unavailable = 'healthmd: private native Agent Data ingest replay unavailable\n';
 const uncertain = 'healthmd: private native Agent Data ingest replay outcome unknown\n';
@@ -18,7 +20,7 @@ const usage = 'Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n';
 const expected = Object.freeze({ ownerDate: owner_date, revisionId: sha256, byteCountDecimal: String(byte_count),
   completeRevisionPresent: true, partialRevisionPresent: false });
 
-function setup(settlement, failClose = false, nativeRole = role) {
+function setup(settlement, failClose = false, nativeRole = role, changedDay = false) {
   const stdout = [], stderr = [], calls = [];
   let spent = false;
   const lease = {
@@ -29,6 +31,27 @@ function setup(settlement, failClose = false, nativeRole = role) {
     async promote(request) {
       calls.push('promote');
       assert.deepEqual(request, { ownerDate: owner_date, byteCountDecimal: String(byte_count), sha256 });
+      return settlement;
+    },
+    async readVerifiedArtifact(request) {
+      calls.push('read');
+      assert.deepEqual(request, { ownerDate: owner_date, byteCountDecimal: String(byte_count), sha256 });
+      const bytes = new Uint8Array(day);
+      if (changedDay) bytes[0] = 32;
+      return bytes;
+    },
+    async hashIndexInput(bytes) {
+      calls.push('index-hash');
+      return createHash('sha256').update(bytes).digest('hex');
+    },
+    async promoteFresh(request, index) {
+      calls.push('fresh');
+      assert.deepEqual(request, { ownerDate: owner_date, byteCountDecimal: String(byte_count), sha256 });
+      assert.equal(index.artifact.artifact_id, sha256);
+      assert.equal(index.artifact.record_count_decimal, '1');
+      assert.equal(index.records.length, 1);
+      assert.deepEqual(index.records[0].locator, { type: 'json_pointer', pointer: '/activity/steps' });
+      assert.equal(index.records[0].owner_date, owner_date);
       return settlement;
     },
     async close() { calls.push('close'); if (failClose) throw Error('close failed'); },
@@ -104,6 +127,32 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
       assert.equal(await run(argv, crossed.output, { localAgentDataIngestReplay: crossed.capability }), 1);
       assert.deepEqual(crossed.calls, ['manifest', 'count', 'hash', 'promote', 'close']);
       assert.deepEqual([crossed.stdout, crossed.stderr], [[], [uncertain]]);
+    }
+  });
+
+  test(`${run.name} admits fresh Apple v8 only with verified content and closed native settlement`, async () => {
+    const committed = Object.freeze({ outcome: 'committed', snapshot: expected });
+    const partial = Object.freeze({ outcome: 'committed',
+      snapshot: Object.freeze({ ...expected, partialRevisionPresent: true }) });
+    const knownRollback = Object.freeze({ outcome: 'rolled_back' });
+    const successfulCalls = ['manifest', 'count', 'hash', 'read', 'index-hash', 'index-hash', 'fresh', 'close'];
+    for (const [settlement, failClose, changedDay, exitCode, stdout, stderr, calls] of [
+      [committed, false, false, 0, [golden], [], successfulCalls],
+      [knownRollback, false, false, 1, 'native rollback', [], successfulCalls],
+      [committed, true, false, 1, [], [uncertain], successfulCalls],
+      [partial, false, false, 1, [], [uncertain], successfulCalls],
+      [committed, false, true, 1, [], [unavailable], ['manifest', 'count', 'hash', 'read', 'index-hash', 'close']],
+    ]) {
+      const h = setup(settlement, failClose, fresh, changedDay);
+      assert.equal(await run(argv, h.output, { localAgentDataIngestReplay: h.capability }), exitCode);
+      assert.deepEqual([h.calls, h.stderr], [calls, stderr]);
+      if (stdout === 'native rollback') {
+        assert.equal(h.stdout.length, 1);
+        assert.equal(createHash('sha256').update(h.stdout[0]).digest('hex'),
+          '3afb744c5483a28b172f1489c3094b5cc058eb308e63c541c2eba16cf6b3eee6');
+      } else {
+        assert.deepEqual(h.stdout, stdout);
+      }
     }
   });
 

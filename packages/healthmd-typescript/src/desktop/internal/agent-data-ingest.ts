@@ -1,4 +1,8 @@
 import {
+  prepareFreshCompleteAppleV8Upload, type CompleteIngestFreshReadPorts,
+} from "../../operations/agent-data-ingest-fresh.js";
+import type { FreshAppleV8Index } from "../../operations/agent-data-fresh-v8-index.js";
+import {
   completeAgentDataUploadReceipt, completePreviouslyIndexedAgentDataReceipt, verifyCompleteAgentDataUpload,
   type CompleteIngestReplayPorts,
   type CompleteReplayManifest, type CompleteReplaySnapshot,
@@ -15,13 +19,21 @@ export interface NativeAgentDataIngestReplayLease extends Omit<CompleteIngestRep
   readonly close: () => Promise<void>;
 }
 
-/** Native authority over one physically held, already indexed SQLite revision. */
-export interface NativeAgentDataIngestReplayCapability {
-  readonly role: "private_local_agent_data_sqlite_ingest_replay" |
-    "private_local_agent_data_sqlite_ingest_complete_over_partial";
-  /** Native admission binds the ordinary CLI paths and consumes this lease once. */
-  readonly take: () => Promise<NativeAgentDataIngestReplayLease>;
+interface NativeAgentDataIngestFreshLease extends CompleteIngestFreshReadPorts {
+  readonly promoteFresh: (manifest: CompleteReplayManifest, index: FreshAppleV8Index) => Promise<NativeReplaySettlement>;
+  readonly close: () => Promise<void>;
 }
+
+const freshRole = "private_local_agent_data_sqlite_ingest_fresh_apple_v8";
+
+/** Native admission binds the ordinary CLI paths and consumes this lease once. */
+export type NativeAgentDataIngestReplayCapability =
+  | Readonly<{
+    role: "private_local_agent_data_sqlite_ingest_replay" |
+      "private_local_agent_data_sqlite_ingest_complete_over_partial";
+    take: () => Promise<NativeAgentDataIngestReplayLease>;
+  }>
+  | Readonly<{ role: typeof freshRole; take: () => Promise<NativeAgentDataIngestFreshLease> }>;
 
 const unavailable = "healthmd: private native Agent Data ingest replay unavailable\n";
 const uncertain = "healthmd: private native Agent Data ingest replay outcome unknown\n";
@@ -79,15 +91,26 @@ export async function runBoundAgentDataIngestReplay(value: unknown, output: Desk
     const role: unknown = marker.role?.value;
     const expectsPartial = role === "private_local_agent_data_sqlite_ingest_complete_over_partial";
     if (Reflect.ownKeys(marker).length !== 2 ||
-        (!expectsPartial && role !== "private_local_agent_data_sqlite_ingest_replay") ||
+        (!expectsPartial && role !== "private_local_agent_data_sqlite_ingest_replay" && role !== freshRole) ||
         typeof take !== "function") throw Error();
-    const lease: NativeAgentDataIngestReplayLease = await Reflect.apply(take, value, []);
-    try {
-      const manifest = await verifyCompleteAgentDataUpload(lease);
-      writeRequested = true;
-      result = classifySettlement(await lease.promote(manifest), manifest, expectsPartial);
-    } finally {
-      await lease.close();
+    if (role === freshRole) {
+      const lease: NativeAgentDataIngestFreshLease = await Reflect.apply(take, value, []);
+      try {
+        const { manifest, index } = await prepareFreshCompleteAppleV8Upload(lease);
+        writeRequested = true;
+        result = classifySettlement(await lease.promoteFresh(manifest, index), manifest, false);
+      } finally {
+        await lease.close();
+      }
+    } else {
+      const lease: NativeAgentDataIngestReplayLease = await Reflect.apply(take, value, []);
+      try {
+        const manifest = await verifyCompleteAgentDataUpload(lease);
+        writeRequested = true;
+        result = classifySettlement(await lease.promote(manifest), manifest, expectsPartial);
+      } finally {
+        await lease.close();
+      }
     }
   } catch {
     output.stderr.write(writeRequested ? uncertain : unavailable);
