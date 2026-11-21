@@ -1,0 +1,16 @@
+{
+  "schema": "healthmd.private_mcp_local_read_only_unpaired_doctor_native_fixture/v1",
+  "native_receipt_sha256": "83b3ce8fd70843405c14af2cd8346c16eeec6741a631a270ddffd3762f05877c",
+  "sample": {
+    "cohort": "first",
+    "native_pid": 48171,
+    "stdin_utf8": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"healthmd-c1-readonly-source-records\",\"version\":\"1\"}}}\n{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_doctor\",\"arguments\":{\"unexpected\":true}}}\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_pairing_start\",\"arguments\":{}}}\n{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"healthmd_doctor\",\"arguments\":{}}}\n",
+    "stdin_sha256": "3c5c49d49d8947398b272f2f260ea0e849f74498935e2d37800bc97fdee13111",
+    "stdout_utf8": "{\"id\":1,\"jsonrpc\":\"2.0\",\"result\":{\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Use this local read-only Health.md surface for readiness and typed queries only. Pair the iPhone outside this MCP session with `healthmd direct pair`; pairing and file-export tools are unavailable here. Keep Health.md foreground on the paired iPhone. Prefer healthmd_sleep_sessions for sleep, healthmd_workouts for workouts, and healthmd_metric_chart for metric series. Queries use only the authenticated direct iPhone channel; no Health.md cloud or Mac app is required.\",\"protocolVersion\":\"2025-11-25\",\"serverInfo\":{\"name\":\"healthmd-mcp\",\"version\":\"0.1.0-alpha.7\"}}}\n{\"error\":{\"code\":-32602,\"message\":\"Invalid tool arguments\"},\"id\":2,\"jsonrpc\":\"2.0\"}\n{\"error\":{\"code\":-32602,\"message\":\"Unknown tool\"},\"id\":3,\"jsonrpc\":\"2.0\"}\n{\"id\":4,\"jsonrpc\":\"2.0\",\"result\":{\"content\":[{\"text\":\"{\\\"message\\\":\\\"Run `healthmd direct pair` locally, then scan its QR from Sync > Direct CLI Access > Scan Pairing QR in foreground Health.md.\\\",\\\"next_tool\\\":null,\\\"ready\\\":false,\\\"schema\\\":\\\"healthmd.direct_readiness\\\",\\\"schema_version\\\":1,\\\"status\\\":\\\"not_paired\\\",\\\"wake\\\":{\\\"enabled\\\":false,\\\"enrollment\\\":{\\\"mode\\\":\\\"wait_only\\\",\\\"state\\\":\\\"unavailable\\\"},\\\"timeout_seconds\\\":0}}\",\"type\":\"text\"}],\"isError\":false}}\n",
+    "stdout_sha256": "f3fc5e568502eba2406a8bc237e8d9c47670c11c6ee3f59b9c10da0b13b4d0a6",
+    "stdout_bytes": 1296,
+    "native_proof_sha256": "10290cc6840d7ec19fffc085f37b3cb8fa94c6a3447f9ccec697694f8e8c051f"
+  },
+  "repeat_native_pid": 48172,
+  "repeat_stdout_sha256": "f3fc5e568502eba2406a8bc237e8d9c47670c11c6ee3f59b9c10da0b13b4d0a6"
+}
