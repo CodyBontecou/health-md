@@ -6,6 +6,8 @@ import {
   identifyAppleV7HistoricalArtifact,
   readAppleV7HistoricalRequest,
   renderAppleV7HistoricalJson,
+  requireArchivedAppleV7Tuple,
+  type AppleV7HistoricalRequest,
   type AppleV7HistoricalSha256,
 } from './internal/apple-v7-historical-plan.js';
 
@@ -101,9 +103,14 @@ function renderMarkdown(native: ReturnType<typeof presentation>): Uint8Array {
 /** Compare the retained v7 tuple. Merge and destination operations belong to the native writer. */
 export async function planAppleV7HistoricalJsonMarkdown(input: Uint8Array, sha256: AppleV7HistoricalSha256) {
   const request = await readAppleV7HistoricalRequest(input, schema, presentationKey);
+  requireArchivedAppleV7Tuple(request);
+  return prepareAppleV7HistoricalJsonMarkdown(request)(sha256);
+}
+
+// Admit and prepare this body before receiving the host's hash capability.
+export function prepareAppleV7HistoricalJsonMarkdown(request: AppleV7HistoricalRequest) {
   const native = presentation(request.date, request.steps, String(request.bodyFat));
-  if (request.date !== '2026-07-25' || request.steps !== '1234' || request.bodyFat !== 20.5 ||
-      !matches(request.fields.get(presentationKey), native)) {
+  if (!matches(request.fields.get(presentationKey), native)) {
     throw new AppleV7HistoricalJsonPlanFailure('invalid_request');
   }
 
@@ -111,20 +118,22 @@ export async function planAppleV7HistoricalJsonMarkdown(input: Uint8Array, sha25
   const markdown = renderMarkdown(native);
   const jsonPath = `${scope.base_directory}/${scope.format_directory}/${request.date}.json`;
   const markdownPath = `${scope.base_directory}/${native.format_directory}/${request.date}.md`;
-  const items = [
-    await identifyAppleV7HistoricalArtifact(request, jsonPath, 'application/json', 'overwrite', json, sha256),
-    await identifyAppleV7HistoricalArtifact(request, markdownPath, 'text/markdown; charset=utf-8', 'markdown_merge', markdown, sha256),
-  ] as const;
-  return {
-    plan: {
-      schema: 'healthmd.artifact_plan',
-      artifact_plan_version: 1,
-      request_id: request.requestId,
-      session_id: request.sessionId,
-      profile: scope.profile,
-      items,
-      total_byte_count: json.length + markdown.length,
-    } as const,
-    artifactBytes: [json, markdown] as const,
+  return async (sha256: AppleV7HistoricalSha256) => {
+    const items = [
+      await identifyAppleV7HistoricalArtifact(request, jsonPath, 'application/json', 'overwrite', json, sha256),
+      await identifyAppleV7HistoricalArtifact(request, markdownPath, 'text/markdown; charset=utf-8', 'markdown_merge', markdown, sha256),
+    ] as const;
+    return {
+      plan: {
+        schema: 'healthmd.artifact_plan',
+        artifact_plan_version: 1,
+        request_id: request.requestId,
+        session_id: request.sessionId,
+        profile: scope.profile,
+        items,
+        total_byte_count: json.length + markdown.length,
+      } as const,
+      artifactBytes: [json, markdown] as const,
+    };
   };
 }

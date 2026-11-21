@@ -93,7 +93,11 @@ export async function readAppleV7HistoricalRequest(
   return { requestId, requestIdBytes, sessionId, sessionIdBytes, date, steps, bodyFat, fields };
 }
 
-type AppleV7HistoricalRequest = Awaited<ReturnType<typeof readAppleV7HistoricalRequest>>;
+export type AppleV7HistoricalRequest = Awaited<ReturnType<typeof readAppleV7HistoricalRequest>>;
+
+export function requireArchivedAppleV7Tuple(request: AppleV7HistoricalRequest): void {
+  if (request.date !== '2026-07-25' || request.steps !== '1234' || request.bodyFat !== 20.5) invalid();
+}
 
 export function renderAppleV7HistoricalJson(request: AppleV7HistoricalRequest): Uint8Array {
   // The retained v7 fallback renderer's case-folded keys are fixed in this

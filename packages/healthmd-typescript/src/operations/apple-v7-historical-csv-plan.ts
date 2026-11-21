@@ -5,13 +5,14 @@ import {
   appleV7HistoricalScope as scope,
   identifyAppleV7HistoricalArtifact,
   readAppleV7HistoricalRequest,
+  requireArchivedAppleV7Tuple,
+  type AppleV7HistoricalRequest,
   type AppleV7HistoricalSha256,
 } from './internal/apple-v7-historical-plan.js';
 
 const schema = 'healthmd.apple_v7_historical_daily_csv_comparison';
 const presentationKey = 'csv_presentation';
 const formatDirectory = 'CSV';
-const date = '2026-07-25';
 
 function matchesMetric(value: JsonValue | undefined, expected: readonly string[]): boolean {
   return value?.kind === 'array' && value.items.length === expected.length &&
@@ -38,7 +39,7 @@ function validPresentation(value: JsonValue | undefined, steps: readonly string[
     matchesMetric(metrics.items[0], steps) && matchesMetric(metrics.items[1], body);
 }
 
-function renderBody(steps: readonly string[], body: readonly string[]): Uint8Array {
+function renderBody(date: string, steps: readonly string[], body: readonly string[]): Uint8Array {
   const rows = [
     ['Date', 'Category', 'Metric', 'Value', 'Unit', 'Timestamp'],
     [date, 'Metadata', 'schema', 'healthmd.health_data', '', ''],
@@ -59,28 +60,35 @@ function renderBody(steps: readonly string[], body: readonly string[]): Uint8Arr
 /** Private comparison of the archived v7 fallback CSV, using native SHA authority only. */
 export async function planAppleV7HistoricalCsv(input: Uint8Array, sha256: AppleV7HistoricalSha256) {
   const request = await readAppleV7HistoricalRequest(input, schema, presentationKey);
+  requireArchivedAppleV7Tuple(request);
+  return prepareAppleV7HistoricalCsv(request)(sha256);
+}
+
+// Admit and prepare this body before receiving the host's hash capability.
+export function prepareAppleV7HistoricalCsv(request: AppleV7HistoricalRequest) {
   const steps = ['Activity', 'Steps', request.steps, 'count', ''];
   const body = ['Body', 'Body Fat Percentage', String(request.bodyFat), 'percent', ''];
-  if (request.date !== date || request.steps !== '1234' || request.bodyFat !== 20.5 ||
-      !validPresentation(request.fields.get(presentationKey), steps, body)) {
+  if (!validPresentation(request.fields.get(presentationKey), steps, body)) {
     throw new AppleV7HistoricalJsonPlanFailure('invalid_request');
   }
 
-  const artifactBytes = renderBody(steps, body);
+  const artifactBytes = renderBody(request.date, steps, body);
   const relativePath = `${scope.base_directory}/${formatDirectory}/${request.date}.csv`;
-  const item = await identifyAppleV7HistoricalArtifact(
-    request, relativePath, 'text/csv; charset=utf-8', 'overwrite', artifactBytes, sha256,
-  );
-  return {
-    plan: {
-      schema: 'healthmd.artifact_plan',
-      artifact_plan_version: 1,
-      request_id: request.requestId,
-      session_id: request.sessionId,
-      profile: scope.profile,
-      items: [item],
-      total_byte_count: item.byte_count,
-    },
-    artifactBytes,
-  } as const;
+  return async (sha256: AppleV7HistoricalSha256) => {
+    const item = await identifyAppleV7HistoricalArtifact(
+      request, relativePath, 'text/csv; charset=utf-8', 'overwrite', artifactBytes, sha256,
+    );
+    return {
+      plan: {
+        schema: 'healthmd.artifact_plan',
+        artifact_plan_version: 1,
+        request_id: request.requestId,
+        session_id: request.sessionId,
+        profile: scope.profile,
+        items: [item],
+        total_byte_count: item.byte_count,
+      },
+      artifactBytes,
+    } as const;
+  };
 }
