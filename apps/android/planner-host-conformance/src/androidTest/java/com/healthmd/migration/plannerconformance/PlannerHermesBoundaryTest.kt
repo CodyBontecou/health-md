@@ -3066,6 +3066,35 @@ class PlannerHermesBoundaryTest {
         assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
         val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
         assertEquals(45, cases.size)
+        verifyFreshStepFormatFamily(context, cases)
+    }
+
+    @Test fun qualifiedFreshMetadataDisabledStepFormatFamilyMatchesThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val fixture = readPinnedCorpus(context, "android-frozen-foreground-step-metadata-off-masks-host-frames-v1.json", 605799, "4e850f3f2573894475128cb491f18435a745aaa7ac4da17b21ba564a326e385a")
+        assertEquals("healthmd.synthetic_foreground_step_metadata_off_masks_host_frames", fixture.text("schema"))
+        assertEquals("1", fixture.text("schema_version"))
+        assertEquals("d8b56065d68a77ddb41ad27d3fba5dd5621f2aa5", fixture.text("source_checkpoint"))
+        assertEquals("5589b008ba8f5103bdeda2b5214648ef458bcd37d2ecab352d6bfe5710443f0e", fixture.text("formal_receipt_sha256"))
+        assertEquals("823bdd7d64f8f4dbc39e2857a4ce13cb0a1477874c567b7527a2d8b33de46951",
+            fixture.text("shadow_receipt_sha256"))
+        val donor = readPinnedCorpus(context, "android-frozen-foreground-step-format-family-host-frames-v1.json",
+            838178, fixture.text("reused_corpus_sha256"))
+        assertEquals("0c050af6d221df66209b1f4a836e69f394789cdc0c234e5e27d07345c1030171",
+            fixture.text("reused_corpus_sha256"))
+        val cases = donor.getValue("cases").jsonArray.map { it.jsonObject }
+        val metadataOff = fixture.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(cases.map { it.text("id") }, metadataOff.map { it.text("id") })
+        verifyFreshStepFormatFamily(context, cases, metadataOff)
+    }
+
+    private suspend fun verifyFreshStepFormatFamily(
+        context: Context,
+        cases: List<JsonObject>,
+        metadataOff: List<JsonObject>? = null,
+    ) {
+        assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
+        assertEquals(45, cases.size)
         val core = HealthMdCoreService()
         val nativeBuilder = ProductionDailyAggregateNativePlanBuilder(
             MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter())
@@ -3076,25 +3105,33 @@ class PlannerHermesBoundaryTest {
         var totalFrames = 0
         var totalArtifacts = 0
         val seen = mutableSetOf<String>()
-        for (row in cases) {
+        for ((index, row) in cases.withIndex()) {
+            val off = metadataOff?.get(index)
             assertTrue(seen.add(row.text("id")))
             val data = Json.decodeFromString(HealthData.serializer(), row.text("capture_utf8"))
             val mask = row.getValue("mask").jsonPrimitive.int
             assertTrue(mask in 1..15)
-            val initial = Json.decodeFromString(ExportSettings.serializer(), row.text("initial_settings_utf8"))
+            val donor = Json.decodeFromString(ExportSettings.serializer(), row.text("initial_settings_utf8"))
+            assertTrue(donor.includeMetadata)
+            val initial = if (off == null) donor else donor.copy(includeMetadata = false)
             assertNull(initial.executionSleepCaptureContext)
             assertFalse(initial.executionSleepCaptureAuthorityIsFrozen)
             val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
             val settings = initial.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
-            val expected = Json.parseToJsonElement(row.text("native_plan_utf8")).jsonObject
-            assertEquals(expected, Json.parseToJsonElement(row.text("standalone_rust_plan_utf8")))
+            val expected = Json.parseToJsonElement((off ?: row).text("native_plan_utf8")).jsonObject
+            if (off == null) assertEquals(expected, Json.parseToJsonElement(row.text("standalone_rust_plan_utf8")))
             val ids = DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
             val request = FrozenDailyAggregateExportRequest.capture(data, settings,
                 AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, ids)
             assertTrue(request.usesDefaultFlatStepFormats)
+            assertEquals(off == null, request.includeMetadata)
             val formats = listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
                 .filterIndexed { index, _ -> mask and (1 shl index) != 0 }
             assertEquals(formats, request.formats)
+            if (off != null && ExportFormat.OBSIDIAN_BASES in formats) {
+                val mdSuffix = if (ExportFormat.MARKDOWN in formats) "-bases.md" else ".md"
+                assertEquals("health/${data.date}$mdSuffix", request.relativePath(ExportFormat.OBSIDIAN_BASES))
+            }
             assertEquals(formats.first(), initial.exportFormat)
             assertEquals(formats, initial.exportFormats.toList())
             assertNull(request.captureContext?.exportProfileID)
@@ -3103,14 +3140,17 @@ class PlannerHermesBoundaryTest {
             assertPlan(expected, native, artifactCount = formats.size)
             assertPlan(expected, rust, artifactCount = formats.size)
             assertTrue(ExportArtifactPlanComparator().compare(native, rust).matches)
-            val rawFrames = row.getValue("accepted_candidate_frames").jsonArray.map { it.jsonObject }
-            val frames = appendOwnedHandleTemplates(rawFrames)
-            val semantic = row.text("semantic_result_utf8").encodeToByteArray()
-            val semanticFrame = rawFrames.single {
-                Json.parseToJsonElement(it.text("control_utf8")).jsonObject.text("op") == "readSemanticResult"
-            }
-            val read = Json.parseToJsonElement(semanticFrame.text("response_utf8")).jsonObject.getValue("result").jsonObject
-            assertArrayEquals(semantic, Base64.getDecoder().decode(read.text("chunkBase64")))
+            val frames = if (off == null) {
+                val raw = row.getValue("accepted_candidate_frames").jsonArray.map { it.jsonObject }
+                val semantic = row.text("semantic_result_utf8").encodeToByteArray()
+                val semanticFrame = raw.single {
+                    Json.parseToJsonElement(it.text("control_utf8")).jsonObject.text("op") == "readSemanticResult"
+                }
+                val read = Json.parseToJsonElement(semanticFrame.text("response_utf8")).jsonObject
+                    .getValue("result").jsonObject
+                assertArrayEquals(semantic, Base64.getDecoder().decode(read.text("chunkBase64")))
+                appendOwnedHandleTemplates(raw)
+            } else off.getValue("frames").jsonArray.map { it.jsonArray }
             var candidates = 0
             var registryReads = 0
             var selected: ExportArtifactPlan? = null
