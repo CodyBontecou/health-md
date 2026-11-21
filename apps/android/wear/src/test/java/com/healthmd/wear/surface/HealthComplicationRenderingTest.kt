@@ -1,22 +1,38 @@
 package com.healthmd.wear.surface
 
 import android.content.Context
+import android.content.ContextWrapper
+import android.os.SystemClock
 import androidx.test.core.app.ApplicationProvider
 import androidx.wear.watchface.complications.data.ComplicationType
 import androidx.wear.watchface.complications.data.LongTextComplicationData
 import androidx.wear.watchface.complications.data.NoDataComplicationData
 import androidx.wear.watchface.complications.data.RangedValueComplicationData
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
+import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import com.google.common.truth.Truth.assertThat
 import com.healthmd.wear.sync.WearSnapshotRepository
+import com.healthmd.wear.sync.applyWearSnapshotPayload
+import com.healthmd.wear.sync.deleteLocalWearData
+import com.healthmd.wearable.contract.WearAckReason
 import com.healthmd.wearable.contract.WearHealthDay
 import com.healthmd.wearable.contract.WearHealthSnapshot
+import com.healthmd.wearable.contract.WearHealthSnapshotCodec
+import com.healthmd.wearable.contract.WearSnapshotAck
+import java.io.File
+import java.nio.file.Files
+import java.security.MessageDigest
+import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.LooperMode
+import org.robolectric.shadows.ShadowPausedSystemClock
 
 @RunWith(RobolectricTestRunner::class)
 class HealthComplicationRenderingTest {
@@ -287,6 +303,121 @@ class HealthComplicationRenderingTest {
         assertThat(requireNotNull(preview.monochromaticImage).image.resId).isEqualTo(Metric.BLOOD_OXYGEN.iconRes)
     }
 
+    @Config(instrumentedPackages = ["com.healthmd.wear.surface"])
+    @LooperMode(LooperMode.Mode.PAUSED)
+    @Test fun nativeStepsCallbackRedactsStillPresentCacheAfterDurableClear(): Unit = runBlocking {
+        val now = Instant.parse("2025-01-01T00:01:00Z")
+        val root = Files.createTempDirectory("healthmd-wear-steps-callback-").toFile()
+        val local = object : ContextWrapper(context) {
+            override fun getApplicationContext(): Context = this
+            override fun getNoBackupFilesDir(): File = root
+        }
+        try {
+            // Instrument the sandbox-owned wall-clock call site used by the callback.
+            assertThat(StepsCallbackClockProbe::class.java.classLoader)
+                .isSameInstanceAs(StepsComplicationService::class.java.classLoader)
+            assertThat(StepsCallbackClockProbe::class.java.classLoader)
+                .isSameInstanceAs(Metric::class.java.classLoader)
+            assertThat(SystemClock.setCurrentTimeMillis(now.toEpochMilli())).isTrue()
+            assertThat(SystemClock.uptimeMillis()).isEqualTo(now.toEpochMilli())
+            assertThat(StepsCallbackClockProbe.wallMillis()).isEqualTo(now.toEpochMilli())
+            WearSnapshotRepository.clear(local)
+            val wearFiles = File(root, "wear-health")
+            val cache = File(wearFiles, "snapshot-v1.json")
+            val tombstone = File(wearFiles, "cleared-through-v1")
+            val wire = requireNotNull(javaClass.getResourceAsStream("/fixtures/wear-health-snapshot-v1.json"))
+                .use { it.readNBytes(341) }
+            assertThat(wire.size).isEqualTo(340)
+            assertThat(complicationFixtureSha256(wire))
+                .isEqualTo("7a86e58d1259193f4154150f7659104210a86d80726b4e72d1d8c20b7e6f5f44")
+            assertThat(wire.last().toInt()).isEqualTo(10)
+            val snapshot = requireNotNull(WearHealthSnapshotCodec.decode(wire))
+            assertThat(snapshot.sequence).isEqualTo(7L)
+            assertThat(snapshot.days.single().steps).isEqualTo(8420)
+            val exactStored = wire.copyOf(339)
+            val storedDigest = complicationFixtureSha256(exactStored)
+            assertThat(storedDigest).isEqualTo("86c46a7eb155345c86203ec946b95b4d132bbd928a4cb5ba5e37399bbc77afeb")
+            val donorAccepted = applyWearSnapshotPayload(local, 7, wire)
+            assertThat(donorAccepted.ack).isEqualTo(WearSnapshotAck(7, true, WearAckReason.APPLIED))
+            assertThat(donorAccepted.invalidateSurfaces).isTrue()
+            assertThat(cache.inputStream().use { it.readNBytes(340) }).isEqualTo(exactStored)
+            assertThat(tombstone.exists()).isFalse()
+
+            fun attachedService() = StepsComplicationService().also {
+                RobolectricService.attach(it, local)
+                assertThat(it.noBackupFilesDir).isEqualTo(root)
+            }
+            val request = ComplicationRequest(1, ComplicationType.SHORT_TEXT)
+            val initial = attachedService().onComplicationRequest(request)
+            val initialData = initial.defaultComplicationData as ShortTextComplicationData
+            assertThat(initialData.text.getTextAt(local.resources, now).toString())
+                .isEqualTo(NumberFormat.getNumberInstance().format(8420))
+            assertThat(initial.timelineEntries).isNotEmpty()
+
+            var physicalDeleteCalls = 0
+            WearSnapshotRepository.deleteSnapshotOverride = { file ->
+                assertThat(file).isEqualTo(cache)
+                physicalDeleteCalls++
+                false
+            }
+            val clear = try {
+                deleteLocalWearData(local, 7)
+            } finally {
+                WearSnapshotRepository.deleteSnapshotOverride = null
+            }
+            assertThat(physicalDeleteCalls).isEqualTo(1)
+            assertThat(clear.ack).isEqualTo(WearSnapshotAck(7, false, WearAckReason.INVALID))
+            assertThat(clear.invalidateSurfaces).isTrue()
+            assertThat(tombstone.inputStream().use { it.readNBytes(3) }).isEqualTo("7\n".encodeToByteArray())
+            assertThat(cache.inputStream().use { it.readNBytes(340) }).isEqualTo(exactStored)
+
+            // The production callback is the first native cache reader after the failed unlink.
+            val reattached = attachedService()
+            val removed = reattached.onComplicationRequest(request)
+            assertThat(removed.defaultComplicationData).isInstanceOf(NoDataComplicationData::class.java)
+            assertThat(removed.timelineEntries).isEmpty()
+            assertThat(cache.exists()).isFalse()
+            assertThat(tombstone.inputStream().use { it.readNBytes(3) }).isEqualTo("7\n".encodeToByteArray())
+
+            val delayed = applyWearSnapshotPayload(local, 7, wire)
+            assertThat(delayed.ack).isEqualTo(WearSnapshotAck(7, false, WearAckReason.OUT_OF_ORDER))
+            assertThat(delayed.invalidateSurfaces).isFalse()
+            val stillRemoved = reattached.onComplicationRequest(request)
+            assertThat(stillRemoved.defaultComplicationData).isInstanceOf(NoDataComplicationData::class.java)
+            assertThat(stillRemoved.timelineEntries).isEmpty()
+            assertThat(cache.exists()).isFalse()
+            val barrierBytes = tombstone.inputStream().use { it.readNBytes(3) }
+            assertThat(barrierBytes).isEqualTo("7\n".encodeToByteArray())
+
+            val later = WearHealthSnapshotCodec.encode(snapshot.copy(sequence = 8))
+            val recovered = applyWearSnapshotPayload(local, 8, later)
+            assertThat(recovered.ack).isEqualTo(WearSnapshotAck(8, true, WearAckReason.APPLIED))
+            assertThat(recovered.invalidateSurfaces).isTrue()
+            val laterTimeline = reattached.onComplicationRequest(request)
+            val laterData = laterTimeline.defaultComplicationData as ShortTextComplicationData
+            assertThat(laterData.text.getTextAt(local.resources, now).toString()).isEqualTo(
+                initialData.text.getTextAt(local.resources, now).toString(),
+            )
+            assertThat(laterTimeline.timelineEntries).isNotEmpty()
+            assertThat(tombstone.exists()).isFalse()
+            println("HEALTHMD_WEAR_STEPS_CALLBACK " +
+                "input=${wire.size}:${complicationFixtureSha256(wire)} " +
+                "stored=${exactStored.size}:$storedDigest barrier=${barrierBytes.size}:${complicationFixtureSha256(barrierBytes)} " +
+                "initial=SHORT_TEXT clear=INVALID pending=NO_DATA:${removed.timelineEntries.size} " +
+                "delayed=OUT_OF_ORDER:${stillRemoved.timelineEntries.size} recovered=SHORT_TEXT")
+        } finally {
+            try {
+                WearSnapshotRepository.clear(local)
+                Files.delete(root.toPath())
+            } finally {
+                ShadowPausedSystemClock.reset()
+            }
+        }
+    }
+
+    private fun complicationFixtureSha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
     private fun putSnapshot(capturedAt: Long, day: WearHealthDay) {
         WearSnapshotRepository.apply(context, WearHealthSnapshot(
             sequence = capturedAt,
@@ -298,6 +429,10 @@ class HealthComplicationRenderingTest {
 
     private fun localDate(at: Long): String =
         Instant.ofEpochMilli(at).atZone(ZoneId.of("UTC")).toLocalDate().toString()
+}
+
+private object StepsCallbackClockProbe {
+    fun wallMillis(): Long = System.currentTimeMillis()
 }
 
 /** Attach a service instance without launching Android's binding machinery. */
