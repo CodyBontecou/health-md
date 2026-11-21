@@ -16,32 +16,95 @@ public enum HealthMdAppleV8StepsJSONShadowHostError: String, Error, Sendable {
     case closed = "apple_json_host_closed"
 }
 
-/// Explicit JSON-only shadow prerequisite, with no capture, destination, or engine authority.
-/// The caller owns native plan validation before any effects. No normal app route uses this entry.
-///
-/// All JSC creation, evaluation and release occur on `queue`; no JSValue or callback is exported.
-/// This synchronization is the basis of unchecked Sendable. Calls serialize, including close.
-/// The bounded trusted-program pump is not an interruptible JavaScript execution deadline.
-public final class HealthMdAppleV8StepsJSONShadowHost: @unchecked Sendable {
+/// Bounded read-only comparison for Apple v8 Steps JSON.
+public final class HealthMdAppleV8StepsJSONShadowHost: Sendable {
     public static let maximumRequestBytes = 4_096
     public static let maximumResultBytes = 4_096
+    private let owner: AppleStepsJSONShadowOwner
+
+    static var packagedBundleURL: URL? { AppleStepsJSONProgram.v8.bundleURL }
+
+    public init() throws {
+        owner = try AppleStepsJSONShadowOwner(program: .v8)
+    }
+
+    public func plan(requestJSON: String) throws -> Data { try owner.plan(requestJSON) }
+    public func close() { owner.close() }
+}
+
+public typealias HealthMdAppleV7MaintainedStepsJSONShadowHostError = HealthMdAppleV8StepsJSONShadowHostError
+
+/// Bounded read-only comparison of the captured saved-v7 Steps JSON singleton.
+public final class HealthMdAppleV7MaintainedStepsJSONShadowHost: Sendable {
+    public static let maximumRequestBytes = 8_192
+    public static let maximumResultBytes = 2_048
+    private let owner: AppleStepsJSONShadowOwner
+
+    public init() throws {
+        owner = try AppleStepsJSONShadowOwner(program: .maintainedV7)
+    }
+
+    public func plan(requestJSON: String) throws -> Data { try owner.plan(requestJSON) }
+    public func close() { owner.close() }
+}
+
+private enum AppleStepsJSONProgram {
+    case v8
+    case maintainedV7
+
+    var bundleURL: URL? {
+        let resource = switch self {
+        case .v8: "apple-v8-steps-json-plan-host"
+        case .maintainedV7: "apple-v7-maintained-steps-json-plan-host"
+        }
+        return Bundle.module.url(forResource: resource, withExtension: "js")
+    }
+
+    var global: String {
+        switch self {
+        case .v8: "HealthMdAppleV8StepsJsonPlanHost"
+        case .maintainedV7: "HealthMdAppleV7MaintainedStepsJsonPlanHost"
+        }
+    }
+
+    var rejection: String {
+        switch self {
+        case .v8: "apple_daily_plan_request_rejected"
+        case .maintainedV7: "apple_v7_maintained_steps_json_request_rejected"
+        }
+    }
+
+    var maximumRequestBytes: Int {
+        switch self {
+        case .v8: HealthMdAppleV8StepsJSONShadowHost.maximumRequestBytes
+        case .maintainedV7: HealthMdAppleV7MaintainedStepsJSONShadowHost.maximumRequestBytes
+        }
+    }
+
+    var maximumResultBytes: Int {
+        switch self {
+        case .v8: HealthMdAppleV8StepsJSONShadowHost.maximumResultBytes
+        case .maintainedV7: HealthMdAppleV7MaintainedStepsJSONShadowHost.maximumResultBytes
+        }
+    }
+}
+
+/// The serial queue owns every JavaScriptCore reference, including teardown.
+/// The bounded pump controls protocol exchanges, while JavaScript runs synchronously.
+private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
     private static let maximumBundleBytes = 8 * 1_024 * 1_024
     private static let expectedHashCount = 2
 
-    private let queue = DispatchQueue(label: "healthmd.javascript.apple-v8-json-shadow", qos: .utility)
+    private let program: AppleStepsJSONProgram
+    private let queue = DispatchQueue(label: "healthmd.javascript.apple-steps-json-shadow", qos: .utility)
     private var context: JSContext?
     private var host: JSValue?
     private var begin: JSValue?
     private var isClosed = false
 
-    // Internal test access shares this one authoritative resource; not a caller-selected URL.
-    static var packagedBundleURL: URL? {
-        Bundle.module.url(forResource: "apple-v8-steps-json-plan-host", withExtension: "js")
-    }
-
-    /// Loads only the fixed offline resource produced by package-apple.mjs.
-    public init() throws {
-        guard let url = Self.packagedBundleURL else {
+    init(program: AppleStepsJSONProgram) throws {
+        self.program = program
+        guard let url = program.bundleURL else {
             throw HealthMdAppleV8StepsJSONShadowHostError.bundleUnavailable
         }
         let bytes: Data
@@ -66,26 +129,26 @@ public final class HealthMdAppleV8StepsJSONShadowHost: @unchecked Sendable {
             candidate.exceptionHandler = { context, exception in context?.exception = exception }
             candidate.evaluateScript(script)
             guard candidate.exception == nil,
-                  candidate.evaluateScript(Self.checkEnvironment)?.toBool() == true,
-                  let program = candidate.objectForKeyedSubscript("HealthMdAppleV8StepsJsonPlanHost"),
-                  let start = candidate.evaluateScript(Self.promiseDriver), candidate.exception == nil else {
+                  candidate.evaluateScript(Self.checkEnvironment(program))?.toBool() == true,
+                  let hostValue = candidate.objectForKeyedSubscript(program.global),
+                  let start = candidate.evaluateScript(Self.promiseDriver(program)), candidate.exception == nil else {
                 candidate.exception = nil
                 throw HealthMdAppleV8StepsJSONShadowHostError.initializationFailed
             }
             context = candidate
-            host = program
+            host = hostValue
             begin = start
         }
     }
 
     /// Copies the bounded request and returns exact plan UTF8 bytes without parsing/reserializing.
     /// Known domain refusal and preflight bounds leave this owner usable; protocol faults close it.
-    public func plan(requestJSON: String) throws -> Data {
+    func plan(_ requestJSON: String) throws -> Data {
         try queue.sync {
             guard !isClosed, let context, let host, let begin else {
                 throw HealthMdAppleV8StepsJSONShadowHostError.closed
             }
-            guard requestJSON.utf8.prefix(Self.maximumRequestBytes + 1).count <= Self.maximumRequestBytes else {
+            guard requestJSON.utf8.prefix(program.maximumRequestBytes + 1).count <= program.maximumRequestBytes else {
                 throw HealthMdAppleV8StepsJSONShadowHostError.requestTooLarge
             }
             do {
@@ -102,7 +165,7 @@ public final class HealthMdAppleV8StepsJSONShadowHost: @unchecked Sendable {
     }
 
     /// Waits for an already executing request, releases all JSC references, and never reopens.
-    public func close() {
+    func close() {
         queue.sync { retire() }
     }
 
@@ -120,7 +183,7 @@ public final class HealthMdAppleV8StepsJSONShadowHost: @unchecked Sendable {
     private func execute(_ request: String, context: JSContext, host: JSValue, begin: JSValue) throws -> Data {
         context.exception = nil
         defer { context.exception = nil }
-        guard let state = begin.call(withArguments: [request, Self.maximumResultBytes]), context.exception == nil else {
+        guard let state = begin.call(withArguments: [request, program.maximumResultBytes]), context.exception == nil else {
             throw HealthMdAppleV8StepsJSONShadowHostError.invalidResult
         }
         var hashes = 0
@@ -155,7 +218,7 @@ public final class HealthMdAppleV8StepsJSONShadowHost: @unchecked Sendable {
                       let text = value.toString(), context.exception == nil else {
                     throw HealthMdAppleV8StepsJSONShadowHostError.invalidResult
                 }
-                guard text.utf8.prefix(Self.maximumResultBytes + 1).count <= Self.maximumResultBytes else {
+                guard text.utf8.prefix(program.maximumResultBytes + 1).count <= program.maximumResultBytes else {
                     throw HealthMdAppleV8StepsJSONShadowHostError.resultTooLarge
                 }
                 return Data(text.utf8)
@@ -171,7 +234,7 @@ public final class HealthMdAppleV8StepsJSONShadowHost: @unchecked Sendable {
             throw HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange
         }
         if value.isNull { return nil }
-        let maximumHexLength = 2 * Self.maximumResultBytes
+        let maximumHexLength = 2 * program.maximumResultBytes
         guard value.isString, let length = value.objectForKeyedSubscript("length"),
               length.toDouble() < Double(maximumHexLength), let text = value.toString(), context.exception == nil,
               text.utf8.count < maximumHexLength else {
@@ -199,42 +262,49 @@ public final class HealthMdAppleV8StepsJSONShadowHost: @unchecked Sendable {
         }
     }
 
-    private static let checkEnvironment = """
-    (() => {
-      const host = globalThis.HealthMdAppleV8StepsJsonPlanHost;
-      return typeof host?.execute === "function" && typeof host?.takeHashRequest === "function" &&
-        typeof host?.finishHash === "function" && typeof globalThis.HealthMdAppleV8StepsJsonMarkdownPlanHost === "undefined" &&
-        typeof globalThis.HealthMdRegistryHost === "undefined" && typeof globalThis.__healthmdRegistryComplete === "undefined" &&
-        typeof globalThis.fetch === "undefined" && typeof globalThis.XMLHttpRequest === "undefined" &&
-        typeof globalThis.require === "undefined" && typeof globalThis.crypto === "undefined";
-    })()
-    """
+    private static func checkEnvironment(_ program: AppleStepsJSONProgram) -> String {
+        let other: AppleStepsJSONProgram = program == .v8 ? .maintainedV7 : .v8
+        return """
+        (() => {
+          const host = globalThis.\(program.global);
+          return typeof host?.execute === "function" && typeof host?.takeHashRequest === "function" &&
+            typeof host?.finishHash === "function" && typeof globalThis.\(other.global) === "undefined" &&
+            typeof globalThis.HealthMdAppleV8StepsJsonMarkdownPlanHost === "undefined" &&
+            typeof globalThis.HealthMdAppleV7MaintainedStepsJsonRangePlanHost === "undefined" &&
+            typeof globalThis.HealthMdRegistryHost === "undefined" && typeof globalThis.__healthmdRegistryComplete === "undefined" &&
+            typeof globalThis.fetch === "undefined" && typeof globalThis.XMLHttpRequest === "undefined" &&
+            typeof globalThis.require === "undefined" && typeof globalThis.crypto === "undefined";
+        })()
+        """
+    }
 
-    private static let promiseDriver = """
-    ((input, limit) => {
-      const state = { status: "pending" };
-      const promise = globalThis.HealthMdAppleV8StepsJsonPlanHost.execute(input);
-      if (!(promise instanceof Promise)) return { status: "invalid" };
-      promise.then(value => {
-        if (typeof value !== "string") {
-          state.status = "invalid";
-        } else if (value.length > limit) {
-          state.status = "tooLarge";
-        } else {
-          for (let i = 0; i < value.length; i++) {
-            const c = value.charCodeAt(i);
-            if (c >= 0xd800 && c <= 0xdbff) {
-              const next = value.charCodeAt(++i);
-              if (!(next >= 0xdc00 && next <= 0xdfff)) { state.status = "invalid"; return; }
-            } else if (c >= 0xdc00 && c <= 0xdfff) { state.status = "invalid"; return; }
-          }
-          state.value = value;
-          state.status = "fulfilled";
-        }
-      }, error => {
-        state.status = error?.message === "apple_daily_plan_request_rejected" ? "rejected" : "invalid";
-      });
-      return state;
-    })
-    """
+    private static func promiseDriver(_ program: AppleStepsJSONProgram) -> String {
+        """
+        ((input, limit) => {
+          const state = { status: "pending" };
+          const promise = globalThis.\(program.global).execute(input);
+          if (!(promise instanceof Promise)) return { status: "invalid" };
+          promise.then(value => {
+            if (typeof value !== "string") {
+              state.status = "invalid";
+            } else if (value.length > limit) {
+              state.status = "tooLarge";
+            } else {
+              for (let i = 0; i < value.length; i++) {
+                const c = value.charCodeAt(i);
+                if (c >= 0xd800 && c <= 0xdbff) {
+                  const next = value.charCodeAt(++i);
+                  if (!(next >= 0xdc00 && next <= 0xdfff)) { state.status = "invalid"; return; }
+                } else if (c >= 0xdc00 && c <= 0xdfff) { state.status = "invalid"; return; }
+              }
+              state.value = value;
+              state.status = "fulfilled";
+            }
+          }, error => {
+            state.status = error?.message === "\(program.rejection)" ? "rejected" : "invalid";
+          });
+          return state;
+        })
+        """
+    }
 }

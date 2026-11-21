@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 const packageRoot = new URL('../../../apps/apple/Packages/HealthMdJavaScriptHost/', import.meta.url);
 for (const [source, destination] of [
   ['../dist/registry-host.js', 'Sources/HealthMdJavaScriptHost/Resources/registry-host.js'],
+  ['../dist/apple-v7-maintained-steps-json-plan-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v7-maintained-steps-json-plan-host.js'],
   ['../dist/apple-v8-steps-json-plan-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v8-steps-json-plan-host.js'],
   ['../tests/fixtures/registry-oracle-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/registry-oracle-v1.json'],
   ['../dist/apple-v8-daily-json-host.js', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-daily-json-host.js'],

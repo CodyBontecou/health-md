@@ -77,4 +77,7 @@ return Object.freeze({execute});`);
   const mixedPlanEntry = readFileSync(join(packageRoot, 'scripts/apple-v8-steps-json-markdown-plan-host-entry.js'), 'utf8');
   writeBundle('apple-v8-steps-json-markdown-plan-host.js', 'HealthMdAppleV8StepsJsonMarkdownPlanHost',
     ['operations/apple-v8-steps-json-plan.js', 'encoding/base64-url.js'], '\nreturn ' + mixedPlanEntry);
+  const maintainedV7Entry = readFileSync(join(packageRoot, 'scripts/apple-v7-maintained-steps-json-plan-host-entry.js'), 'utf8');
+  writeBundle('apple-v7-maintained-steps-json-plan-host.js', 'HealthMdAppleV7MaintainedStepsJsonPlanHost',
+    ['operations/apple-v7-maintained-steps-json-plan.js'], '\nreturn ' + maintainedV7Entry);
 } finally { rmSync(scratch, { recursive: true, force: true }); }
