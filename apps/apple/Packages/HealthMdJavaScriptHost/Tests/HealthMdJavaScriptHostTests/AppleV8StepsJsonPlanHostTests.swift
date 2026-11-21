@@ -763,6 +763,98 @@ private func assertAppleV8MixedPlan(
     try assertAppleV8MixedPlan(overlapped, expected: expected, digest: oracle.actual.expected_plan_sha256)
 }
 
+@Test func packagedAppleV8MixedOwnerMatchesCapturedNativeAndRustPlan() throws {
+    let (oracle, _) = try AppleV8MixedPlanOracle.load()
+    let resource = try #require(HealthMdAppleV8StepsJSONMarkdownShadowHost.packagedBundleURL)
+    let asset = try Data(contentsOf: resource)
+    try #require(asset.count == 1_498_853)
+    try #require(sha256Hex(asset) == "bdd261ec7f1f7f7206442bc29b63f0b4ec0707f636ef61a2394ab6f0d5f5e364")
+    let request = try oracle.actual.request()
+    let expected = Data(oracle.actual.expected_plan_utf8.utf8)
+    try #require(expected.count == 1_897)
+    try #require(sha256Hex(expected) == "33243de990d2eb236b66761ed735326b43f3e0e23725b8f90fce76901104248b")
+    let first = try HealthMdAppleV8StepsJSONMarkdownShadowHost()
+    let second = try HealthMdAppleV8StepsJSONMarkdownShadowHost()
+    defer {
+        first.close()
+        second.close()
+    }
+    for owner in [first, second] {
+        let plan = try owner.plan(requestJSON: request)
+        #expect(plan == expected)
+        let decoded = try JSONDecoder().decode(AppleV8PlanBody.self, from: plan)
+        #expect(decoded.items.map(\.relative_path) == ["Health/2026-03-15.json", "Health/2026-03-15.md"])
+        #expect(decoded.items.map(\.write_mode) == ["overwrite", "overwrite"])
+        #expect(decoded.items.map(\.byte_count) == [358, 480])
+        #expect(decoded.total_byte_count == 838)
+        for item in decoded.items {
+            let body = try #require(Data(base64Encoded: item.content_base64))
+            #expect(sha256Hex(body) == item.sha256)
+        }
+    }
+    try #require(oracle.synthetic_controls.count == 3)
+    for control in oracle.synthetic_controls {
+        let controlRequest = try oracle.actual.request(document: control.native_document)
+        let plan = try first.plan(requestJSON: controlRequest)
+        #expect(plan == Data(control.expected_plan_utf8.utf8))
+        #expect(sha256Hex(plan) == control.expected_plan_sha256)
+    }
+}
+
+@Test func packagedAppleV8MixedOwnerKeepsRouteBoundsAndHashCustody() throws {
+    let (oracle, _) = try AppleV8MixedPlanOracle.load()
+    let mixed = try HealthMdAppleV8StepsJSONMarkdownShadowHost()
+    let json = try HealthMdAppleV8StepsJSONShadowHost()
+    defer {
+        mixed.close()
+        json.close()
+    }
+    let request = try oracle.actual.request()
+    let expected = Data(oracle.actual.expected_plan_utf8.utf8)
+    let jsonURL = try #require(Bundle.module.url(
+        forResource: "apple-v8-steps-json-plan-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+    ))
+    let jsonFixture = try Data(contentsOf: jsonURL)
+    try #require(sha256Hex(jsonFixture) == "6c95b0e44087e1369f53a87c55673e482af21b68a687e49a57425be97bc72761")
+    let jsonOracle = try JSONDecoder().decode(AppleV8PlanOracle.self, from: jsonFixture)
+    let jsonRequest = try jsonOracle.request()
+    let duplicateDocument = request.replacingOccurrences(of: "\"folder\":", with: "\"document\":")
+    let extraField = "{\"format\":\"json\"," + String(request.dropFirst())
+    try #require(duplicateDocument != request && extraField != request)
+    for refused in try ["{", "{}",
+                        oracle.actual.request(folder: "../Health"),
+                        duplicateDocument, extraField, jsonRequest] {
+        #expect(throws: HealthMdAppleV8StepsJSONShadowHostError.requestRejected) {
+            try mixed.plan(requestJSON: refused)
+        }
+    }
+    #expect(throws: HealthMdAppleV8StepsJSONShadowHostError.requestRejected) {
+        try json.plan(requestJSON: request)
+    }
+    #expect(throws: HealthMdAppleV8StepsJSONShadowHostError.requestTooLarge) {
+        try mixed.plan(requestJSON: String(repeating: "é", count: 2_048) + "x")
+    }
+    #expect(try mixed.plan(requestJSON: request) == expected)
+    #expect(try json.plan(requestJSON: jsonRequest) == Data(jsonOracle.expected_plan_utf8.utf8))
+
+    // The qualified script refuses this oversized plan after four hash offers. A
+    // late refusal leaves no result bytes and retires the public host's context.
+    let longDocument = AppleV8MixedPlanOracle.Document(
+        lines: [String(repeating: "a", count: 2_200)], trailing_newline: false
+    )
+    let oversizedResult = try oracle.actual.request(document: longDocument)
+    try #require(oversizedResult.utf8.count <= HealthMdAppleV8StepsJSONMarkdownShadowHost.maximumRequestBytes)
+    #expect(throws: HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange) {
+        try mixed.plan(requestJSON: oversizedResult)
+    }
+    #expect(throws: HealthMdAppleV8StepsJSONShadowHostError.closed) {
+        try mixed.plan(requestJSON: request)
+    }
+    let recovered = try HealthMdAppleV8StepsJSONMarkdownShadowHost()
+    defer { recovered.close() }
+    #expect(try recovered.plan(requestJSON: request) == expected)
+}
+
 private struct AppleV7HistoricalPlanOracle: Decodable {
     let request_utf8: String
     let expected_plan_utf8: String

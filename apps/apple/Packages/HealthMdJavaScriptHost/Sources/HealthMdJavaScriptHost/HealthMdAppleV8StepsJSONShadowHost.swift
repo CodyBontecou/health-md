@@ -62,14 +62,32 @@ public final class HealthMdAppleV7MaintainedStepsJSONRangeShadowHost: Sendable {
     public func close() { owner.close() }
 }
 
+/// Bounded read-only comparison of the captured historical Apple v8 JSON and native Markdown plan.
+public final class HealthMdAppleV8StepsJSONMarkdownShadowHost: Sendable {
+    public static let maximumRequestBytes = 4_096
+    public static let maximumResultBytes = 4_096
+    private let owner: AppleStepsJSONShadowOwner
+
+    static var packagedBundleURL: URL? { AppleStepsJSONProgram.v8JSONMarkdown.bundleURL }
+
+    public init() throws {
+        owner = try AppleStepsJSONShadowOwner(program: .v8JSONMarkdown)
+    }
+
+    public func plan(requestJSON: String) throws -> Data { try owner.plan(requestJSON) }
+    public func close() { owner.close() }
+}
+
 private enum AppleStepsJSONProgram: CaseIterable {
     case v8
+    case v8JSONMarkdown
     case maintainedV7
     case maintainedV7Range
 
     var bundleURL: URL? {
         let resource = switch self {
         case .v8: "apple-v8-steps-json-plan-host"
+        case .v8JSONMarkdown: "apple-v8-steps-json-markdown-plan-host"
         case .maintainedV7: "apple-v7-maintained-steps-json-plan-host"
         case .maintainedV7Range: "apple-v7-maintained-steps-json-range-plan-host"
         }
@@ -79,6 +97,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
     var global: String {
         switch self {
         case .v8: "HealthMdAppleV8StepsJsonPlanHost"
+        case .v8JSONMarkdown: "HealthMdAppleV8StepsJsonMarkdownPlanHost"
         case .maintainedV7: "HealthMdAppleV7MaintainedStepsJsonPlanHost"
         case .maintainedV7Range: "HealthMdAppleV7MaintainedStepsJsonRangePlanHost"
         }
@@ -87,6 +106,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
     var rejection: String {
         switch self {
         case .v8: "apple_daily_plan_request_rejected"
+        case .v8JSONMarkdown: "apple_daily_mixed_plan_request_rejected"
         case .maintainedV7: "apple_v7_maintained_steps_json_request_rejected"
         case .maintainedV7Range: "apple_v7_maintained_steps_json_range_request_rejected"
         }
@@ -95,16 +115,23 @@ private enum AppleStepsJSONProgram: CaseIterable {
     var maximumRequestBytes: Int {
         switch self {
         case .v8: HealthMdAppleV8StepsJSONShadowHost.maximumRequestBytes
+        case .v8JSONMarkdown: HealthMdAppleV8StepsJSONMarkdownShadowHost.maximumRequestBytes
         case .maintainedV7: HealthMdAppleV7MaintainedStepsJSONShadowHost.maximumRequestBytes
         case .maintainedV7Range: HealthMdAppleV7MaintainedStepsJSONRangeShadowHost.maximumRequestBytes
         }
     }
 
-    var expectedHashCount: Int { self == .maintainedV7Range ? 4 : 2 }
+    var expectedHashCount: Int {
+        switch self {
+        case .v8JSONMarkdown, .maintainedV7Range: 4
+        case .v8, .maintainedV7: 2
+        }
+    }
 
     var maximumResultBytes: Int {
         switch self {
         case .v8: HealthMdAppleV8StepsJSONShadowHost.maximumResultBytes
+        case .v8JSONMarkdown: HealthMdAppleV8StepsJSONMarkdownShadowHost.maximumResultBytes
         case .maintainedV7: HealthMdAppleV7MaintainedStepsJSONShadowHost.maximumResultBytes
         case .maintainedV7Range: HealthMdAppleV7MaintainedStepsJSONRangeShadowHost.maximumResultBytes
         }
@@ -292,7 +319,6 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
           const host = globalThis.\(program.global);
           return typeof host?.execute === "function" && typeof host?.takeHashRequest === "function" &&
             typeof host?.finishHash === "function" && \(inactiveChecks) &&
-            typeof globalThis.HealthMdAppleV8StepsJsonMarkdownPlanHost === "undefined" &&
             typeof globalThis.HealthMdRegistryHost === "undefined" && typeof globalThis.__healthmdRegistryComplete === "undefined" &&
             typeof globalThis.fetch === "undefined" && typeof globalThis.XMLHttpRequest === "undefined" &&
             typeof globalThis.require === "undefined" && typeof globalThis.crypto === "undefined";

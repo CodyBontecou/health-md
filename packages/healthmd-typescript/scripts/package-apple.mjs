@@ -5,6 +5,7 @@ for (const [source, destination] of [
   ['../dist/apple-v7-maintained-steps-json-plan-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v7-maintained-steps-json-plan-host.js'],
   ['../dist/apple-v7-maintained-steps-json-range-plan-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v7-maintained-steps-json-range-plan-host.js'],
   ['../dist/apple-v8-steps-json-plan-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v8-steps-json-plan-host.js'],
+  ['../dist/apple-v8-steps-json-markdown-plan-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v8-steps-json-markdown-plan-host.js'],
   ['../tests/fixtures/registry-oracle-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/registry-oracle-v1.json'],
   ['../dist/apple-v8-daily-json-host.js', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-daily-json-host.js'],
   ['../tests/fixtures/apple-v8-daily-json-shadow-oracle-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-daily-json-shadow-oracle-v1.json'],
