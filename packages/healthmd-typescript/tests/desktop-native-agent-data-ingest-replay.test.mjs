@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { runDesktopCli } from '../dist/desktop/host.js';
+import { runClosedDesktopCli } from '../dist/desktop/closed-host.js';
+
+const fixtures = new URL('../../../apps/cli/tests/typescript-host/agent-data/ingest-replay/', import.meta.url);
+const manifest = readFileSync(new URL('manifest.json', fixtures));
+const { owner_date, sha256, byte_count } = JSON.parse(manifest);
+const golden = readFileSync(new URL('receipt.json', fixtures), 'utf8');
+const role = 'private_local_agent_data_sqlite_ingest_replay';
+const argv = ['--json', 'data', 'ingest'];
+const unavailable = 'healthmd: private native Agent Data ingest replay unavailable\n';
+const uncertain = 'healthmd: private native Agent Data ingest replay outcome unknown\n';
+const usage = 'Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n';
+const expected = Object.freeze({ ownerDate: owner_date, revisionId: sha256, byteCountDecimal: String(byte_count),
+  completeRevisionPresent: true, partialRevisionPresent: false });
+
+function setup(settlement, failClose = false) {
+  const stdout = [], stderr = [], calls = [];
+  let spent = false;
+  const lease = {
+    async readManifest() { calls.push('manifest'); return new Uint8Array(manifest); },
+    async readArtifactByteCount() { calls.push('count'); return String(byte_count); },
+    async hashArtifact() { calls.push('hash'); return sha256; },
+    async yieldToHost() {},
+    async promote(request) {
+      calls.push('promote');
+      assert.deepEqual(request, { ownerDate: owner_date, byteCountDecimal: String(byte_count), sha256 });
+      return settlement;
+    },
+    async close() { calls.push('close'); if (failClose) throw Error('close failed'); },
+  };
+  const capability = Object.freeze({
+    role,
+    async take() {
+      if (spent) throw Error('spent');
+      spent = true;
+      return lease;
+    },
+  });
+  return { stdout, stderr, calls, capability, output: {
+    stdout: { write(text) { assert.equal(calls.at(-1), 'close'); stdout.push(text); } },
+    stderr: { write(text) { stderr.push(text); } },
+  } };
+}
+
+for (const run of [runDesktopCli, runClosedDesktopCli]) {
+  test(`${run.name} routes only the exact native-owned selector`, async () => {
+    let taken = 0;
+    const capability = Object.freeze({ role, async take() { ++taken; throw Error(); } });
+    const cases = [
+      [argv, Object.create({ localAgentDataIngestReplay: capability })],
+      [argv, {}],
+      [[...argv, '--database', '/private/synthetic.sqlite'], { localAgentDataIngestReplay: capability }],
+      [['data', 'ingest'], { localAgentDataIngestReplay: capability }],
+    ];
+    for (const [words, capabilities] of cases) {
+      const h = setup();
+      assert.equal(await run(words, h.output, capabilities), 2);
+      assert.deepEqual([h.stdout, h.stderr], [[], [usage]]);
+    }
+    const h = setup();
+    assert.equal(await run(argv, h.output, {
+      get localAgentDataIngestReplay() { ++taken; throw Error(); },
+    }), 1);
+    assert.deepEqual([h.stdout, h.stderr], [[], [unavailable]]);
+    assert.equal(taken, 0);
+  });
+
+  test(`${run.name} reports the incumbent write failure only after proven rollback`, async () => {
+    const h = setup(Object.freeze({ outcome: 'rolled_back' }));
+    assert.equal(await run(argv, h.output, { localAgentDataIngestReplay: h.capability }), 1);
+    const [json] = h.stdout;
+    assert.equal(Buffer.byteLength(json), 702);
+    assert.equal(createHash('sha256').update(json).digest('hex'), '3afb744c5483a28b172f1489c3094b5cc058eb308e63c541c2eba16cf6b3eee6');
+    assert.deepEqual(h.calls, ['manifest', 'count', 'hash', 'promote', 'close']);
+    assert.deepEqual(h.stderr, []);
+    assert.equal(await run(argv, h.output, { localAgentDataIngestReplay: h.capability }), 1);
+    assert.equal(h.stdout.length, 1);
+    assert.deepEqual(h.stderr, [unavailable]);
+  });
+
+  test(`${run.name} releases the existing exact receipt after native commit and release`, async () => {
+    const h = setup(Object.freeze({ outcome: 'committed', snapshot: expected }));
+    assert.equal(await run(argv, h.output, { localAgentDataIngestReplay: h.capability }), 0);
+    assert.deepEqual([h.stdout, h.stderr], [[golden], []]);
+    assert.deepEqual(h.calls, ['manifest', 'count', 'hash', 'promote', 'close']);
+  });
+
+  test(`${run.name} withholds outputs after unknown or lost native settlement`, async () => {
+    for (const [settlement, failClose] of [
+      [Object.freeze({ outcome: 'unknown' }), false],
+      [Object.freeze({ outcome: 'committed', snapshot: expected }), true],
+      [Object.freeze({ outcome: 'rolled_back', unrelated: true }), false],
+      [Object.freeze({ outcome: 'committed', snapshot: {} }), false],
+    ]) {
+      const h = setup(settlement, failClose);
+      assert.equal(await run(argv, h.output, { localAgentDataIngestReplay: h.capability }), 1);
+      assert.deepEqual([h.stdout, h.stderr], [[], [uncertain]]);
+      assert.deepEqual(h.calls, ['manifest', 'count', 'hash', 'promote', 'close']);
+    }
+  });
+}

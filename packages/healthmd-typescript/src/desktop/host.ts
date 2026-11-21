@@ -27,5 +27,8 @@ export async function runDesktopCli(
   return runDesktopCliCore(arguments_, output, capabilities, executors, async (binding, target) => {
     const { serveBoundAgentDataStdio } = await import("./internal/agent-data-stdio.js");
     return serveBoundAgentDataStdio(binding, target);
+  }, async (binding, target) => {
+    const { runBoundAgentDataIngestReplay } = await import("./internal/agent-data-ingest.js");
+    return runBoundAgentDataIngestReplay(binding, target);
   });
 }
