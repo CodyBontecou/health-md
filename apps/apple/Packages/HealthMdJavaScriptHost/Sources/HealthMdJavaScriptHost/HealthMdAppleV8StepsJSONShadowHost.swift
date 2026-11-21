@@ -94,10 +94,25 @@ public final class HealthMdAppleV8SavedBasesOverwriteShadowHost: Sendable {
     public func close() { owner.close() }
 }
 
+/// Bounded comparison of native-owned v8 Steps CSV for one captured UTC day.
+public final class HealthMdAppleV8NativeCsvOverwriteShadowHost: Sendable {
+    public static let maximumRequestBytes = 8_192
+    public static let maximumResultBytes = 2_048
+    private let owner: AppleStepsJSONShadowOwner
+
+    public init() throws {
+        owner = try AppleStepsJSONShadowOwner(program: .v8NativeCsvOverwrite)
+    }
+
+    public func plan(requestJSON: String) throws -> Data { try owner.plan(requestJSON) }
+    public func close() { owner.close() }
+}
+
 private enum AppleStepsJSONProgram: CaseIterable {
     case v8
     case v8JSONMarkdown
     case v8SavedBasesOverwrite
+    case v8NativeCsvOverwrite
     case maintainedV7
     case maintainedV7Range
 
@@ -106,6 +121,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .v8: "apple-v8-steps-json-plan-host"
         case .v8JSONMarkdown: "apple-v8-steps-json-markdown-plan-host"
         case .v8SavedBasesOverwrite: "apple-v8-saved-bases-overwrite-plan-host"
+        case .v8NativeCsvOverwrite: "apple-v8-native-csv-overwrite-plan-host"
         case .maintainedV7: "apple-v7-maintained-steps-json-plan-host"
         case .maintainedV7Range: "apple-v7-maintained-steps-json-range-plan-host"
         }
@@ -117,6 +133,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .v8: "HealthMdAppleV8StepsJsonPlanHost"
         case .v8JSONMarkdown: "HealthMdAppleV8StepsJsonMarkdownPlanHost"
         case .v8SavedBasesOverwrite: "HealthMdAppleV8SavedBasesOverwritePlanHost"
+        case .v8NativeCsvOverwrite: "HealthMdAppleV8NativeCsvOverwritePlanHost"
         case .maintainedV7: "HealthMdAppleV7MaintainedStepsJsonPlanHost"
         case .maintainedV7Range: "HealthMdAppleV7MaintainedStepsJsonRangePlanHost"
         }
@@ -127,6 +144,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .v8: "apple_daily_plan_request_rejected"
         case .v8JSONMarkdown: "apple_daily_mixed_plan_request_rejected"
         case .v8SavedBasesOverwrite: "apple_v8_saved_bases_overwrite_request_rejected"
+        case .v8NativeCsvOverwrite: "apple_v8_native_csv_overwrite_request_rejected"
         case .maintainedV7: "apple_v7_maintained_steps_json_request_rejected"
         case .maintainedV7Range: "apple_v7_maintained_steps_json_range_request_rejected"
         }
@@ -137,6 +155,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .v8: HealthMdAppleV8StepsJSONShadowHost.maximumRequestBytes
         case .v8JSONMarkdown: HealthMdAppleV8StepsJSONMarkdownShadowHost.maximumRequestBytes
         case .v8SavedBasesOverwrite: HealthMdAppleV8SavedBasesOverwriteShadowHost.maximumRequestBytes
+        case .v8NativeCsvOverwrite: HealthMdAppleV8NativeCsvOverwriteShadowHost.maximumRequestBytes
         case .maintainedV7: HealthMdAppleV7MaintainedStepsJSONShadowHost.maximumRequestBytes
         case .maintainedV7Range: HealthMdAppleV7MaintainedStepsJSONRangeShadowHost.maximumRequestBytes
         }
@@ -145,7 +164,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
     var expectedHashCount: Int {
         switch self {
         case .v8JSONMarkdown, .maintainedV7Range: 4
-        case .v8, .maintainedV7, .v8SavedBasesOverwrite: 2
+        case .v8, .maintainedV7, .v8SavedBasesOverwrite, .v8NativeCsvOverwrite: 2
         }
     }
 
@@ -154,6 +173,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .v8: HealthMdAppleV8StepsJSONShadowHost.maximumResultBytes
         case .v8JSONMarkdown: HealthMdAppleV8StepsJSONMarkdownShadowHost.maximumResultBytes
         case .v8SavedBasesOverwrite: HealthMdAppleV8SavedBasesOverwriteShadowHost.maximumResultBytes
+        case .v8NativeCsvOverwrite: HealthMdAppleV8NativeCsvOverwriteShadowHost.maximumResultBytes
         case .maintainedV7: HealthMdAppleV7MaintainedStepsJSONShadowHost.maximumResultBytes
         case .maintainedV7Range: HealthMdAppleV7MaintainedStepsJSONRangeShadowHost.maximumResultBytes
         }

@@ -1,6 +1,6 @@
 (() => {
-// Saved native v8 Bases overwrite comparison for the restricted test JavaScriptCore host.
-const planner = modules["operations/apple-v8-saved-bases-overwrite.js"];
+// __OVERWRITE_COMMENT__
+const planner = modules["operations/__OVERWRITE_MODULE__"];
 const {encodeUtf8} = modules["encoding/utf8.js"];
 const {encodeBase64UrlNoPad} = modules["encoding/base64-url.js"];
 const maximumRequestBytes = 8192;
@@ -10,7 +10,7 @@ let exchanges = 0;
 let pending = null;
 
 function rejectRequest() {
-  throw new Error("apple_v8_saved_bases_overwrite_request_rejected");
+  throw new Error("__OVERWRITE_ERROR___request_rejected");
 }
 
 function isDigest(digest) {
@@ -44,7 +44,7 @@ function finishHash(digest) {
   const request = pending;
   pending = null;
   if (!isDigest(digest)) {
-    request.reject(new Error("apple_v8_saved_bases_overwrite_hash_rejected"));
+    request.reject(new Error("__OVERWRITE_ERROR___hash_rejected"));
     return;
   }
   request.resolve(digest);
@@ -62,7 +62,7 @@ async function execute(request) {
   try {
     const input = encodeUtf8(request);
     if (input === undefined || input.length > maximumRequestBytes) rejectRequest();
-    const {plan, artifactBytes} = await planner.planAppleV8SavedBasesOverwrite(input, sha256);
+    const {plan, artifactBytes} = await planner.__OVERWRITE_HANDLER__(input, sha256);
     if (exchanges !== 2 || pending !== null || artifactBytes.length > maximumBytes) rejectRequest();
     const [{byte_count, sha256: digest, ...identity}] = plan.items;
     const result = JSON.stringify({

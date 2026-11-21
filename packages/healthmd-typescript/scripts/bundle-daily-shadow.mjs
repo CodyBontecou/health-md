@@ -99,7 +99,18 @@ return Object.freeze({execute});`);
   const fallbackV8Entry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v8-fallback-bases-plan.js'), 'utf8');
   writeBundle('apple-v8-fallback-bases-plan-host.js', 'HealthMdAppleV8FallbackBasesPlanHost',
     ['operations/apple-v8-fallback-bases-plan.js', 'encoding/base64-url.js'], '\nreturn ' + fallbackV8Entry, conformance);
-  const savedV8BasesEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v8-saved-bases-overwrite.js'), 'utf8');
-  writeBundle('apple-v8-saved-bases-overwrite-plan-host.js', 'HealthMdAppleV8SavedBasesOverwritePlanHost',
-    ['operations/apple-v8-saved-bases-overwrite.js', 'encoding/base64-url.js'], '\nreturn ' + savedV8BasesEntry, conformance);
+  const v8OverwriteEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v8-native-overwrite.js'), 'utf8');
+  for (const [stem, suffix, error, comment] of [
+    ['apple-v8-saved-bases-overwrite', 'SavedBasesOverwrite', 'saved_bases_overwrite',
+      'Saved native v8 Bases overwrite comparison for the restricted test JavaScriptCore host.'],
+    ['apple-v8-native-csv-overwrite', 'NativeCsvOverwrite', 'native_csv_overwrite',
+      'Native v8 CSV overwrite comparison for the restricted JavaScriptCore host.'],
+  ]) {
+    const entry = v8OverwriteEntry.replace('__OVERWRITE_COMMENT__', comment)
+      .replace('__OVERWRITE_MODULE__', stem + '.js')
+      .replaceAll('__OVERWRITE_ERROR__', 'apple_v8_' + error)
+      .replace('__OVERWRITE_HANDLER__', 'planAppleV8' + suffix);
+    writeBundle(stem + '-plan-host.js', 'HealthMdAppleV8' + suffix + 'PlanHost',
+      ['operations/' + stem + '.js', 'encoding/base64-url.js'], '\nreturn ' + entry, conformance);
+  }
 } finally { rmSync(scratch, { recursive: true, force: true }); }
