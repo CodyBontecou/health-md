@@ -92,6 +92,7 @@ test('rejects crossed native frames, historical UPDATE, and malformed metadata b
     tamper('semantic_result', frame => { frame.retained_extensions.push({ key: 'native-only' }); }),
     tamper('semantic_result', frame => { frame.days[0].values[0].value.number.decimal = '9223372036854775808'; }),
     tamper('semantic_result', frame => { frame.days[0].values[0].value.number.decimal = '08500'; }),
+    tamper('semantic_result', frame => { frame.days[0].values[0].value.number.decimal = '-1'; }),
     tamper('semantic_result', frame => { frame.days[0].values[0].value.number.decimal = '8501'; }),
     tamper('render_configuration', frame => { frame.write_mode = 'update'; }),
     tamper('render_configuration', frame => { frame.paths.base_directory = '../Health'; }),
@@ -133,4 +134,27 @@ test('sanitizes digest failures at either exchange and recovers without a partia
     throw new Error('host detail');
   }), failure('hash_unavailable'));
   assert.deepEqual(wire(await planAppleV7MaintainedStepsJson(request, hash)), expected);
+});
+
+test('saved-v7 Steps values at zero and both native integer precision boundaries match locked Rust bytes', async () => {
+  const variants = readFileSync(new URL('./fixtures/apple-v7-maintained-steps-json-variants-v1.json', import.meta.url));
+  assert.equal(sha(variants), '0e03c7c67acbd7fbd55dbce3fa2d88d81e4fcf68616812176c7d2f4191c84b94');
+  const { cases } = JSON.parse(variants);
+  assert.deepEqual(cases.map(row => row.steps_decimal), ['0', '9007199254740992', '9223372036854775807']);
+  for (const row of cases) {
+    const input = Buffer.from(row.request_utf8);
+    const output = Buffer.from(row.expected_plan_utf8);
+    assert.equal(sha(input), row.request_sha256);
+    assert.equal(sha(output), row.expected_plan_sha256);
+    const offers = [];
+    const result = await planAppleV7MaintainedStepsJson(input, async chunks => {
+      const bytes = Buffer.concat(chunks);
+      offers.push(bytes);
+      return sha(bytes);
+    });
+    assert.deepEqual(wire(result), output, row.id);
+    assert.deepEqual(offers.map(bytes => bytes.length), row.hash_offer_byte_counts);
+    assert.deepEqual(offers.map(sha), row.hash_offer_sha256);
+    assert.match(Buffer.from(result.artifactBytes).toString(), new RegExp('"steps" : ' + row.steps_decimal + '(?=\\n)'));
+  }
 });

@@ -1241,7 +1241,9 @@ function semanticSteps(value) {
     const number = fields(fields(fact).get('value')).get('number');
     const decimal = text(fields(number).get('decimal'));
     const steps = numbers_js_1.exactScalars.parseI64(decimal);
-    if (steps !== 8500n || decimal !== steps.toString())
+    // The native planner captures Steps as a nonnegative Swift Int. The semantic,
+    // presentation, and typed document values must agree before any hash is offered.
+    if (steps === undefined || steps < 0n || decimal !== steps.toString())
         invalid();
     matches(value, {
         canonical_model_version: 1, core_api_version: 3, schema: 'healthmd.semantic_result',
