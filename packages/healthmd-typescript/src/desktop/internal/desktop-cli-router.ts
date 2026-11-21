@@ -13,6 +13,9 @@ import {
 } from "../android-v2-status-conformance.js";
 import { readBoundFailedV1JobStatus, type NativeBoundFailedV1JobStatus } from "../legacy-failed-job-status.js";
 import {
+  failedV1ResumeJobId, refuseBoundFailedV1JobResume, type NativeBoundFailedV1JobResume,
+} from "../legacy-failed-job-resume.js";
+import {
   executePrivatePeriodComparisonQuery, type NativeValidatedPeriodComparisonQueryCapability,
 } from "../private-ios-v3-period-comparison.js";
 
@@ -47,6 +50,7 @@ export interface DesktopCapabilities {
   readonly localAgentDataIngestReplay?: NativeAgentDataIngestReplayCapability;
   readonly localDuplicateDirectoryImport?: NativeHostedDuplicateDirectoryImport;
   readonly failedV1JobStatus?: NativeBoundFailedV1JobStatus;
+  readonly failedV1JobResume?: NativeBoundFailedV1JobResume;
   readonly generatedV2JobStatus?: NativeHostedGeneratedAndroidV2Status;
   readonly rawV2JobStatus?: NativeHostedRawAndroidV2Status;
   readonly pairedSources?: NativePairedSourcesPort;
@@ -204,6 +208,24 @@ export async function runDesktopCliCore(
   // Only four qualified plain-text help forms, before any native capability access.
   const help = offlineHelpText(arguments_);
   const isTerminal = "isTTY" in output.stdout && output.stdout.isTTY === true;
+  if (!isTerminal && arguments_.length === 3 && arguments_[0] === "--json" &&
+      arguments_[1] === "resume" && arguments_[2] === failedV1ResumeJobId) {
+    let result: Awaited<ReturnType<typeof refuseBoundFailedV1JobResume>> | undefined;
+    try {
+      const binding = Object.getOwnPropertyDescriptor(capabilities, "failedV1JobResume");
+      if (binding !== undefined) {
+        if (!Object.hasOwn(binding, "value")) throw Error();
+        if (binding.value !== undefined) result = await refuseBoundFailedV1JobResume(binding.value, arguments_[2]);
+      }
+    } catch {
+      output.stderr.write("healthmd: private failed job resume unavailable\n");
+      return 1;
+    }
+    if (result !== undefined) {
+      output.stdout.write(result.stdout);
+      return result.exitCode;
+    }
+  }
   if (!isTerminal && arguments_.length === 4 && arguments_[0] === "--json" &&
       arguments_[1] === "status" && arguments_[2] === "--job") {
     const jobId = arguments_[3]!;

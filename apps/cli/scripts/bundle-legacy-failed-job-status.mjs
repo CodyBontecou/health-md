@@ -9,7 +9,8 @@ import { createHash } from 'node:crypto';
 const repository = fileURLToPath(new URL('../../../', import.meta.url));
 const own = resolve(repository, '.pi/rn-migration');
 const [packageArg, outputArg, compilerArg, profile] = process.argv.slice(2);
-const resumeRouter = profile === "--resume-refusal";
+const hostedResume = profile === "--hosted-resume";
+const resumeRouter = profile === "--resume-refusal" || hostedResume;
 const expiryRouter = profile === "--expiry";
 const router = resumeRouter || expiryRouter;
 const hostedStatus = profile === "--hosted-status";
@@ -49,7 +50,7 @@ command('npm', ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-
 const req = createRequire(join(prefix, 'package.json'));
 const exported = req.resolve('@healthmd/typescript-preview/desktop/host');
 const dist = dirname(dirname(exported));
-const installedOperation = join(dist, expiryRouter
+const installedOperation = join(dist, expiryRouter || hostedResume
   ? 'desktop/legacy-failed-job-resume.js'
   : 'desktop/legacy-failed-job-status.js');
 const installedOperationSha256 = sha(readFileSync(installedOperation));
@@ -93,9 +94,9 @@ function visit(id) {
   active.delete(id);
   modules.set(id, `modules[${JSON.stringify(id)}]=(()=>{const exports=Object.create(null);function require(name){switch(name){${dependencies}default:throw Error("closed module unavailable");}}\n${source}\nreturn Object.freeze(exports);})();\n`);
 }
-if (hostedStatus) visit('desktop/closed-host.js');
+if (hostedStatus || hostedResume) visit('desktop/closed-host.js');
 else if (!expiryRouter) visit('desktop/legacy-failed-job-status.js');
-if (router) visit('desktop/legacy-failed-job-resume.js');
+if (router && !hostedResume) visit('desktop/legacy-failed-job-resume.js');
 const routerBootstrap = router ? `
 void(async()=>{
  if(process.versions.node!=="26.13.0")throw Error("private runtime required");
@@ -140,11 +141,18 @@ void(async()=>{
    loadFailedV1JobStatus:()=>native.loadFailedV1JobStatus(),
  });
  process.exitCode=await modules["desktop/closed-host.js"].runClosedDesktopCli(process.argv.slice(2),
-   {stdout:process.stdout,stderr:process.stderr},Object.freeze({failedV1JobStatus:binding}));
+   {stdout:process.stdout,stderr:process.stderr},Object.freeze({
+     failedV1JobStatus:binding,
+     ${hostedResume ? `failedV1JobResume:Object.freeze({
+       role:"private_failed_v1_job_resume",
+       jobId:"22222222-2222-4222-8222-222222222222",
+       refuseFailedV1JobResume:()=>native.refuseFailedV1JobResume(),
+     }),` : ""}
+   }));
 })().catch(()=>{process.stderr.write("healthmd: private failed job status unavailable\\n");process.exitCode=1;});
 `;
 const program = '"use strict";\nconst modules=Object.create(null);\n' + [...modules.values()].join('');
-const bootstrap=hostedStatus ? program+hostedBootstrap : router ? program+routerBootstrap : statusBootstrap;
+const bootstrap=hostedStatus || hostedResume ? program+hostedBootstrap : router ? program+routerBootstrap : statusBootstrap;
 function cppString(value) {
   const bytes = Buffer.from(value), lines = [];
   for (let at = 0; at < bytes.length; at += 128)
@@ -160,6 +168,7 @@ writeFileSync(join(output, 'bundle-receipt.json'), JSON.stringify({
   scope: 'Local installed Node26.13 ABI prototype only; not production signing',
   privateResumeRouter: resumeRouter,
   ...(hostedStatus ? { privateHostedStatus: true } : {}),
+  ...(hostedResume ? { privateHostedResume: true } : {}),
   ...(expiryRouter ? { privateExpiryRouter: true } : {}),
   tarball,
   tarballSha256: sha(readFileSync(tarball)),

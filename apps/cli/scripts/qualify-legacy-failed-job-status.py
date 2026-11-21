@@ -18,7 +18,7 @@ def metadata(p):
     assert stat.S_ISREG(s.st_mode) and (not stat.S_ISLNK(s.st_mode))
     return {'sha256': h(p), 'bytes': s.st_size, 'mode': stat.S_IMODE(s.st_mode), 'mtime_ns': s.st_mtime_ns}
 
-def main(*, resume_refusal: bool = False, expired_job: bool = False):
+def main(*, resume_refusal: bool = False, expired_job: bool = False, hosted_probe=None):
     assert not (resume_refusal and expired_job)
     router = resume_refusal or expired_job
     description = __doc__
@@ -40,11 +40,15 @@ def main(*, resume_refusal: bool = False, expired_job: bool = False):
             action='store_true',
             help='Explicit historical replay of attested original native clock; normal native OS clock is default'
         )
+    parser.set_defaults(hosted_resume=False)
+    if resume_refusal:
+        parser.add_argument('--hosted-resume', action='store_true')
     if router:
         parser.set_defaults(hosted_status=False)
     else:
         parser.add_argument('--hosted-status', action='store_true')
     args = parser.parse_args()
+    assert hosted_probe is None or args.hosted_resume
     assert (platform.system(), platform.machine()) == ('Darwin', 'arm64') and int(platform.mac_ver()[0].split('.')[0]) >= 26
     B = args.output.resolve()
     assert B.is_relative_to(ROOT / '.pi/rn-migration') and B != ROOT / '.pi/rn-migration' and (not B.exists())
@@ -219,6 +223,12 @@ def main(*, resume_refusal: bool = False, expired_job: bool = False):
     )
     if resume_refusal:
         env['RUSTFLAGS'] += ' --cfg healthmd_legacy_failed_resume_router'
+    if args.hosted_resume:
+        env['RUSTFLAGS'] += ' --cfg healthmd_legacy_hosted_failed_resume'
+        env['CARGO_BUILD_RUSTC_WRAPPER'] = ''
+        env['RUSTC'] = subprocess.check_output(
+            ['rustup','which','--toolchain','1.88.0','rustc'], env=env, text=True
+        ).strip()
     if expired_job:
         env['RUSTFLAGS'] += ' --cfg healthmd_legacy_expired_job_router'
     if args.replay_observed_clock:
@@ -374,7 +384,9 @@ def main(*, resume_refusal: bool = False, expired_job: bool = False):
         reads = [json.loads(x) for x in (proof / ('bridge-' + str(pid) + '.jsonl')).read_bytes().splitlines()]
         assert credential == [{'phase': 'open'}, {'phase': 'drop', 'credential_calls': 0}]
         phases = ['job_record_entered', 'job_record_returned'] if operation == 'status' else ['resume_raw_entered', 'resume_raw_returned']
-        assert reads == [{'phase': phases[0]}, {'phase': phases[1]}]
+        if args.hosted_resume and operation == 'resume':
+            phases = ['v2_job_not_found', 'terminal_v1_admitted', *phases]
+        assert reads == [{'phase': phase} for phase in phases]
         if args.replay_observed_clock:
             clock_proof = json.loads((proof / ('clock-' + str(pid) + '.json')).read_bytes())
             assert clock_proof['selected_original_native_now'] == clock_input['observed_clock_utf8']
@@ -527,6 +539,25 @@ def main(*, resume_refusal: bool = False, expired_job: bool = False):
                     refusal_view = json.loads(out)
                     assert refusal_view == {'version': 1, 'outcome': 'job_not_resumable', 'jobId': ID, 'state': 'failed'}
                     finish('bridge-refusal', before, pid, operation='resume')
+                    if args.hosted_resume:
+                        for label in ('occupied-v2', 'expired-v1'):
+                            fresh(label)
+                            if label == 'occupied-v2':
+                                (state/'jobs-v2'/ID).mkdir(mode=0o700)
+                            else:
+                                expired = FIXTURES/'legacy-v1-expired-job-record-v1.json'
+                                assert h(expired) == '52d97bf58b659f0cc2b969a2184bd53bd49c22db3d8002aa1ec7e8d8d71dbcd5'
+                                shutil.copy2(expired, state/'jobs'/ID/'record.json')
+                                (state/'jobs'/ID/'record.json').chmod(0o600)
+                            held = hosted_inventory()
+                            bad_out, bad_err, bad_pid = run([bridge, 'resume'], P, label, 30, expected_exit=1)
+                            assert (bad_out, bad_err) == (b'', b'healthmd: private failed job status unavailable\n')
+                            assert hosted_inventory() == held
+                            trace = proof/('bridge-'+str(bad_pid)+'.jsonl')
+                            assert trace.read_bytes() == b''
+                            events = [json.loads(x) for x in (proof/(str(bad_pid)+'.jsonl')).read_bytes().splitlines()]
+                            assert events == [{'phase':'open'}, {'phase':'drop','credential_calls':0}]
+                            state.rename(P/(label+'-retained-state'))
 
             def config(directory, installed):
                 include = directory / 'include'
@@ -619,7 +650,7 @@ def main(*, resume_refusal: bool = False, expired_job: bool = False):
                         package,
                         directory,
                         compiler,
-                        *(['--resume-refusal'] if resume_refusal else []),
+                        *(['--hosted-resume' if args.hosted_resume else '--resume-refusal'] if resume_refusal else []),
                         *(['--expiry'] if expired_job else []),
                         *(['--hosted-status'] if args.hosted_status else []),
                     ],
@@ -677,6 +708,21 @@ def main(*, resume_refusal: bool = False, expired_job: bool = False):
                     state.rename(P / (resume_label + '-retained-state'))
                     save(P / 'receipt.json', receipt)
                     continue
+                if args.hosted_resume:
+                    proof_file = directory/'host-proof.json.status'
+                    for label, wrong in (
+                        ('wrong-uuid', ['--json','resume','11111111-1111-4111-8111-111111111111']),
+                        ('status-grammar', ['--json','resume','--job',ID]),
+                        ('extra-flag', ['--json','resume',ID,'--no-wake']),
+                        ('non-json', ['resume',ID]),
+                    ):
+                        assert not state.exists()
+                        out, err, _ = run([binary, *wrong], ROOT, f'cold-resume-{label}-{trial}', 30, expected_exit=1)
+                        assert (out, err) == (b'', b'healthmd: private failed job status unavailable\n')
+                        cold_proof = json.loads(proof_file.read_bytes())
+                        assert cold_proof['node_initialized'] is False and cold_proof['dispatches'] == cold_proof['spawned'] == cold_proof['reaped'] == 0
+                        assert not state.exists()
+                        proof_file.rename(directory/f'cold-resume-{label}.json')
                 before = fresh('installed-' + str(trial))
                 if args.hosted_status:
                     inventory_before = hosted_inventory()
@@ -736,14 +782,21 @@ def main(*, resume_refusal: bool = False, expired_job: bool = False):
                         proof_file.rename(directory / f'host-{label}-proof.json')
                 if resume_refusal:
                     before = fresh('installed-refusal-' + str(trial))
+                    if args.hosted_resume:
+                        held = hosted_inventory()
                     out, err, _ = run(
                         [binary, '--json', 'resume', ID], ROOT, 'installed-refusal-' + str(trial), 30, expected_exit=1,
                     )
                     assert out == refusal_stdout and not err, 'Actual installed refusal differs from immutable RustCLI'
                     refusal_proof, child_pid = installed_host_proof(directory, 'resume')
+                    if args.hosted_resume:
+                        assert hosted_inventory() == held
                     finish('installed-refusal-' + str(trial), before, child_pid, operation='resume')
                     receipt['contexts'][-1].update(host_proof_sha256=h(refusal_proof), whole_stdout_exact=True, public_exit=1)
                     save(P / 'receipt.json', receipt)
+            if hosted_probe is not None:
+                hosted_probe(B, P, bridge, fresh, run, finish, hosted_inventory)
+                save(P/'receipt.json', receipt)
             assert snapshot(rust) == pinned['rust-source']
             current = snapshot(B / 'package-source')
             assert all((current[name] == digest for (name, digest) in pinned['package-source'].items()))

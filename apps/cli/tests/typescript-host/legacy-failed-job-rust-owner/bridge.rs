@@ -80,6 +80,8 @@ fn run() -> Result<(), ()> {
         return write_view(json!({"version":1,"outcome":outcome,"jobId":id.to_string()}));
     }
     if refuse_resume {
+        #[cfg(healthmd_legacy_hosted_failed_resume)]
+        preflight_hosted_failed_resume(&client, id, &mut trace)?;
         writeln!(trace, "{{\"phase\":\"resume_raw_entered\"}}").map_err(|_| ())?;
         trace.sync_all().map_err(|_| ())?;
         let runtime = tokio::runtime::Builder::new_current_thread()
@@ -150,4 +152,64 @@ fn write_view(view: serde_json::Value) -> Result<(), ()> {
     out.write_all(b"\n").map_err(|_| ())?;
     out.flush().map_err(|_| ())?;
     Ok(())
+}
+
+// The hosted proof selects only the exact immutable, unexpired synthetic v1
+// terminal preimage. Rejected expiry and v2 occupancy never reach a mutating loader.
+#[cfg(healthmd_legacy_hosted_failed_resume)]
+fn preflight_hosted_failed_resume(
+    client: &healthmd_client::direct::DirectClient<legacy_job_cli_oracle::NoCredentials>,
+    id: Uuid,
+    trace: &mut std::fs::File,
+) -> Result<(), ()> {
+    use sha2::{Digest as _, Sha256};
+    use std::fs::{read, symlink_metadata};
+    let root = PathBuf::from(env!("HEALTHMD_OLD_JOB_CLI_ROOT"));
+    let v2 = root.join("jobs-v2");
+    let v1 = root.join("jobs");
+    let job = v1.join(id.to_string());
+    for directory in [&root, &v2, &v1, &job] {
+        if !symlink_metadata(directory).map_err(|_| ())?.file_type().is_dir() {
+            return Err(());
+        }
+    }
+    let v2_slot = v2.join(id.to_string());
+    if !matches!(symlink_metadata(v2_slot), Err(e) if e.kind() == std::io::ErrorKind::NotFound) {
+        return Err(());
+    }
+    let record = job.join("record.json");
+    let metadata = symlink_metadata(&record).map_err(|_| ())?;
+    if !metadata.file_type().is_file() || metadata.len() != 941 {
+        return Err(());
+    }
+    let bytes = read(&record).map_err(|_| ())?;
+    let hash = format!("{:x}", Sha256::digest(&bytes));
+    if hash != "d1349b64fe504cd00b0cc9385a5411f11c31f42f4786fc275532462290e9b8a8" {
+        return Err(());
+    }
+    let cutoff = chrono::DateTime::parse_from_rfc3339("2026-11-25T01:17:32Z").map_err(|_| ())?;
+    #[cfg(healthmd_legacy_job_status_replay_clock)]
+    let now = chrono::DateTime::parse_from_rfc3339(env!("HEALTHMD_LEGACY_JOB_OBSERVED_CLOCK"))
+        .map_err(|_| ())?
+        .with_timezone(&chrono::Utc);
+    #[cfg(not(healthmd_legacy_job_status_replay_clock))]
+    let now = chrono::Utc::now();
+    if now >= cutoff.with_timezone(&chrono::Utc) {
+        return Err(());
+    }
+    if !matches!(client.v2_job_record(id), Err(ClientError::JobNotFound)) {
+        return Err(());
+    }
+    trace_phase(trace, "v2_job_not_found")?;
+    let value: healthmd_client::job::JobRecord = serde_json::from_slice(&bytes).map_err(|_| ())?;
+    if value.version != 1
+        || value.state != JobState::Failed
+        || value.request.job_id.0 != id
+        || value.request.response_mode != healthmd_protocol::models::ResponseMode::RawJson
+        || value.request.destination.is_some()
+        || value.expires_at != cutoff.with_timezone(&chrono::Utc)
+    {
+        return Err(());
+    }
+    trace_phase(trace, "terminal_v1_admitted")
 }
