@@ -47,7 +47,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             QUALIFIED_THREE_DAY_INTERIOR_API_SELECTOR,
             QUALIFIED_EIGHT_DAY_DEFAULT_API_SELECTOR,
             QUALIFIED_SCHEDULED_CREATED_API_SELECTOR,
-            LOS_ANGELES_OWNER_SELECTOR,
+            LOS_ANGELES_OWNER_SELECTOR, FRESH_LOS_ANGELES_PAIR_SELECTOR,
             PERSISTED_WORKOUT_OWNER_SELECTOR, MIXED_BODY_OWNER_SELECTOR, DIRECT_APPEND_OWNER_SELECTOR, DIRECT_UPDATE_OWNER_SELECTOR,
             DIRECT_OVERWRITE_OWNER_SELECTOR, DIRECT_MIXED_APPEND_OWNER_SELECTOR, DIRECT_MIXED_UPDATE_OWNER_SELECTOR,
             DIRECT_MIXED_OVERWRITE_OWNER_SELECTOR, DIRECT_ISO_WEEK_OVERWRITE_OWNER_SELECTOR,
@@ -111,6 +111,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val QUALIFIED_THREE_DAY_INTERIOR_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesFreshThreeDayInteriorNoDataThroughPackagedHermes"
         const val QUALIFIED_EIGHT_DAY_DEFAULT_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesFreshEightDayDefaultSplitThroughPackagedHermes"
         const val QUALIFIED_SCHEDULED_CREATED_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedScheduledCreatedJournalComparesEightDayNativePlanThroughPackagedHermes"
+        const val FRESH_LOS_ANGELES_PAIR_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshLosAngelesMarkdownAndJsonMatchThroughPackagedHermes"
         const val LOS_ANGELES_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshLosAngelesUntimedOwnerDay"
         const val PERSISTED_WORKOUT_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshPersistedWorkoutOwnerDay"
         const val MIXED_BODY_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshMixedBodyOwnerDay"

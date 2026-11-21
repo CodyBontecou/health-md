@@ -3238,6 +3238,42 @@ class PlannerHermesBoundaryTest {
         assertEquals(8, totalArtifacts)
     }
 
+    @Test fun qualifiedFreshLosAngelesMarkdownAndJsonMatchThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val corpus = readCorpus(context, "android-frozen-foreground-fresh-la-pair-host-frames-v1.json", 50751, "715abb9888113a2e6c18d49efbdd2ef7580ea52acad570c9e0f8443b87c55084")
+        assertEquals("healthmd.synthetic_foreground_fresh_la_pair_host_frames", corpus.text("schema"))
+        assertEquals(1, corpus.getValue("schema_version").jsonPrimitive.int)
+        assertEquals("402e9884e1818af04ea6bfa6f0a629af423fbc0d", corpus.text("owner_checkpoint"))
+        assertEquals("d257f6d18fa8e8359f32bb3f6415e8e9931c142242477c63d81429e040f0fb88", corpus.text("owner_receipt_sha256"))
+        assertEquals("a471835570186fff2467af3b3ab64958f04e3bb4c12d997f057b34bbba27b397", corpus.text("stable_witness_sha256"))
+        val dates = listOf("2026-03-08", "2026-03-15", "2026-03-16")
+        val rows = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(dates, rows.map { it.text("id") })
+        val formats = listOf(ExportFormat.MARKDOWN, ExportFormat.JSON)
+        for ((index, row) in rows.withIndex()) {
+            val day = dates[index]
+            val data = Json.decodeFromString(HealthData.serializer(), row.text("capture_utf8"))
+            assertEquals(HealthData(java.time.LocalDate.parse(day), activity =
+                com.healthmd.domain.model.ActivityData(steps = listOf(1234, 1234, 2345)[index])), data)
+            val saved = Json.decodeFromString(ExportSettings.serializer(), row.text("settings_utf8"))
+            assertEquals(ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet()), saved)
+            assertEquals(formats, saved.exportFormats.toList())
+            val rawPlan = row.text("artifact_plan_utf8")
+            assertEquals(row.text("standalone_plan_sha256"), sha256(rawPlan.encodeToByteArray()))
+            val plan = Json.parseToJsonElement(rawPlan).jsonObject
+            val items = plan.getValue("items").jsonArray.map { it.jsonObject }
+            assertEquals(listOf("health/$day.md", "health/$day.json"), items.map { it.text("relative_path") })
+            assertEquals(listOf("text/markdown; charset=utf-8", "application/json"), items.map { it.text("media_type") })
+            assertTrue(items.all { it.text("write_mode") == "overwrite" })
+            val frames = appendOwnedHandleTemplates(
+                row.getValue("accepted_candidate_frames").jsonArray.map { it.jsonObject })
+            assertEquals(21, frames.size)
+            verifyQualifiedCapture(context, row, jsonOnly = false, freshCapture = true,
+                captureZone = ZoneId.of("America/Los_Angeles"), verifyTransport = true,
+                expectedArtifactCount = 2, subsetTranscript = frames, freshLosAngelesPair = true)
+        }
+    }
+
     @Test fun qualifiedFreshJournalMarkdownAndJsonMatchThroughPackagedHermes() = runBlocking {
         val context = isolatedContext()
         val corpus = readCorpus(context, "android-frozen-foreground-journal-pair-host-frames-v1.json", 58994, "49fe92f9b202494929fb568514330477d5f6e75fba84e4c52f3d6bf1d953eedb")
@@ -4430,10 +4466,13 @@ class PlannerHermesBoundaryTest {
         ownerTranscript: JsonArray? = null,
         subsetTranscript: List<JsonArray>? = null,
         verifyUnmarked: Boolean = true,
+        freshLosAngelesPair: Boolean = false,
     ) {
         require(verifyTransport || (ownerTranscript == null && subsetTranscript == null))
         require(ownerTranscript == null || subsetTranscript == null)
         require(verifyUnmarked || subsetTranscript != null)
+        require(!freshLosAngelesPair || (freshCapture && verifyUnmarked && !jsonOnly &&
+            subsetTranscript != null && expectedArtifactCount == 2 && captureZone.id == "America/Los_Angeles"))
         val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
         val capturedSettings = frozenSettings(sample)
         val expectedCapture = if (freshCapture) AndroidCaptureContext(captureZone, SleepDayAttribution.NIGHT_BEGINS)
@@ -4465,12 +4504,21 @@ class PlannerHermesBoundaryTest {
         val ownerWires = mutableListOf<OwnerFrameWitness>()
         val subsetWires = mutableListOf<SubsetFrameWitness>()
         var registryReads = 0
+        var nativePlan: ExportArtifactPlan? = null
+        var rustPlan: ExportArtifactPlan? = null
         val observer = if (verifyTransport) {
             val core = HealthMdCoreService()
             val factory = nativeTypeScriptDailyShadowHostFactory(context)
             checkNotNull(QualifiedForegroundTypeScriptShadow.observer(
                 enabled = QualifiedForegroundTypeScriptShadow.isQualifiedBuild(),
                 candidate = {
+                    if (freshLosAngelesPair) {
+                        val native = checkNotNull(nativePlan)
+                        val rust = checkNotNull(rustPlan)
+                        verifyPlan(native)
+                        verifyPlan(rust)
+                        assertTrue(ExportArtifactPlanComparator().compare(native, rust).matches)
+                    }
                     val candidate = NativeTypeScriptDailyShadowPlanner(
                         TypeScriptDailyShadowRegistryProvider {
                             registryReads++
@@ -4498,8 +4546,6 @@ class PlannerHermesBoundaryTest {
         val native = ProductionDailyAggregateNativePlanBuilder(
             MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter())
         val retained = HealthMdRustDailyAggregatePlanner()
-        var nativePlan: ExportArtifactPlan? = null
-        var rustPlan: ExportArtifactPlan? = null
         val nativeCaptures = mutableListOf<AndroidCaptureContext?>()
         val rustCaptures = mutableListOf<AndroidCaptureContext?>()
         val planner = AndroidDailyAggregateExportPlanner(
@@ -4531,14 +4577,30 @@ class PlannerHermesBoundaryTest {
             verifyPlan(withoutScope.plan)
             verifyPlan(checkNotNull(rustPlan))
         }
-        val insideScope = QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) {
+        if (freshLosAngelesPair) {
+            val nonFreshScope = QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) {
+                planner.plan(data, settings)
+            }
+            check(nonFreshScope is LocalDailyAggregatePlanningResult.Planned)
+            assertSame(nativePlan, nonFreshScope.plan)
+            verifyPlan(nonFreshScope.plan)
+            verifyPlan(checkNotNull(rustPlan))
+            assertTrue(candidateRequests.isEmpty())
+            assertTrue(candidatePlans.isEmpty())
+            assertTrue(subsetWires.isEmpty())
+            assertTrue(evidence.isEmpty())
+            assertEquals(0, registryReads)
+        }
+        val insideScope = QualifiedForegroundTypeScriptShadow.withOwnerDay(
+            data.date, freshSingleDay = freshLosAngelesPair,
+        ) {
             planner.plan(data, settings)
         }
         check(insideScope is LocalDailyAggregatePlanningResult.Planned)
         assertSame(nativePlan, insideScope.plan)
         verifyPlan(insideScope.plan)
         verifyPlan(checkNotNull(rustPlan))
-        val expectedCaptures = List(if (verifyUnmarked) 2 else 1) { expectedCapture }
+        val expectedCaptures = List(if (freshLosAngelesPair) 3 else if (verifyUnmarked) 2 else 1) { expectedCapture }
         assertEquals(expectedCaptures, nativeCaptures)
         assertEquals(expectedCaptures, rustCaptures)
         assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
@@ -4547,6 +4609,7 @@ class PlannerHermesBoundaryTest {
             assertEquals(ExportEngineMode.shadow, insideScope.mode)
             val candidate = candidateRequests.single()
             assertSame(data, candidate.data)
+            if (freshLosAngelesPair) assertTrue(candidate.usesFreshLosAngelesStepPair)
             assertEquals(expectedCapture.copy(exportProfileID = AndroidExportProfile.android_frozen_v4.publicProfileId),
                 candidate.captureContext)
             verifyPlan(candidatePlans.single())
