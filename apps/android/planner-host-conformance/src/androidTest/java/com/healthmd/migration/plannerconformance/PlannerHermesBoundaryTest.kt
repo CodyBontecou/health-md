@@ -3274,6 +3274,86 @@ class PlannerHermesBoundaryTest {
         }
     }
 
+    private enum class StepRangeMark { LEGACY_PAIR, FRESH_RANGE }
+
+    @Test fun qualifiedManualTwoDayStepMasksAndNoDataEdgesMatchThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val corpus = readPinnedCorpus(context, "android-frozen-foreground-step-range-masks-host-frames-v1.json", 547754, "6de290a550403a8193ad5647c3e614267a95ec0d78a36e9668935d61a1ec8076")
+        assertEquals("healthmd.synthetic_foreground_step_range_masks_host_frames", corpus.text("schema"))
+        assertEquals(1, corpus.getValue("schema_version").jsonPrimitive.int)
+        assertEquals("f964047626f95dc69ddb3b8779aad64da97a6357", corpus.text("owner_checkpoint"))
+        assertEquals("a1ef93d40df058a5c335a10283ee2713d47fd4719a8227aec2b76fedd4df346f", corpus.text("owner_receipt_sha256"))
+        assertEquals("3758689aa6095a44c3e1b367923c4955aa419438e7bc1233506637dd5b6374e9", corpus.text("stable_witness_sha256"))
+        val dates = listOf(java.time.LocalDate.of(2026, 3, 15), java.time.LocalDate.of(2026, 3, 16))
+        val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals((1..15).map { "mask-${it.toString().padStart(2, '0')}" } +
+            listOf("first-missing", "last-empty"), cases.map { it.text("id") })
+        val fixedFormats = listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        var artifactCount = 0
+        var exchanges = 0
+        var admitted = 0
+        for ((index, row) in cases.withIndex()) {
+            val mask = if (index < 15) index + 1 else 5
+            val formats = fixedFormats.filterIndexed { bit, _ -> mask and (1 shl bit) != 0 }
+            val expectedDates = when (row.text("id")) {
+                "first-missing" -> listOf(dates.last())
+                "last-empty" -> listOf(dates.first())
+                else -> dates
+            }
+            val daily = row.getValue("days").jsonArray.map { it.jsonObject }
+            val inputs = daily.map { Json.decodeFromString(HealthData.serializer(), it.text("capture_utf8")) }
+            assertEquals(expectedDates, inputs.map { it.date })
+            assertEquals(expectedDates, daily.map { java.time.LocalDate.parse(it.text("date")) })
+            for (input in inputs) {
+                val steps = if (input.date == dates.first()) 1234 else 2345
+                assertEquals(HealthData(input.date, activity = com.healthmd.domain.model.ActivityData(steps = steps)), input)
+            }
+            val canonical = ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet())
+            val saved = Json.decodeFromString(ExportSettings.serializer(), daily.first().text("settings_utf8"))
+            assertEquals(canonical, saved)
+            assertEquals(formats, saved.exportFormats.toList())
+            val frozen = saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+            val captured = inputs.associateBy { it.date }.toMutableMap()
+            if (row.text("id") == "last-empty") captured[dates.last()] = HealthData(dates.last())
+            val supplied = row.getValue("supplied_dates").jsonArray.map { it.jsonPrimitive.content }
+            assertEquals(captured.keys.sorted().map { it.toString() }, supplied)
+            assertTrue(QualifiedForegroundTypeScriptShadow.admitsFreshStepRange(dates, captured, frozen))
+            if (row.text("id") == "mask-05") {
+                assertFalse(QualifiedForegroundTypeScriptShadow.admitsFreshStepRange(dates.reversed(), captured, frozen))
+                assertFalse(QualifiedForegroundTypeScriptShadow.admitsFreshStepRange(dates, emptyMap(), frozen))
+                assertFalse(QualifiedForegroundTypeScriptShadow.admitsFreshStepRange(dates, captured,
+                    frozen.copy(includeMetadata = false)))
+                val unsupportedPartial = frozen.copy(exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON))
+                assertFalse(QualifiedForegroundTypeScriptShadow.admitsFreshStepRange(dates,
+                    mapOf(inputs.first().date to inputs.first()), unsupportedPartial))
+            }
+
+            val mark = if (row.text("id") == "mask-15") StepRangeMark.LEGACY_PAIR else StepRangeMark.FRESH_RANGE
+            for (day in daily) {
+                assertEquals(daily.first().text("settings_utf8"), day.text("settings_utf8"))
+                val rawPlan = day.text("artifact_plan_utf8")
+                assertEquals(day.text("standalone_plan_sha256"), sha256(rawPlan.encodeToByteArray()))
+                val plan = Json.parseToJsonElement(rawPlan).jsonObject
+                val items = plan.getValue("items").jsonArray.map { it.jsonObject }
+                val paths = formats.map { canonical.aggregateRelativePath(java.time.LocalDate.parse(day.text("date")), it) }
+                assertEquals(paths, items.map { it.text("relative_path") })
+                assertTrue(items.all { it.text("write_mode") == "overwrite" })
+                val frames = appendOwnedHandleTemplates(
+                    day.getValue("accepted_candidate_frames").jsonArray.map { it.jsonObject })
+                assertEquals(17 + 2 * formats.size, frames.size)
+                verifyQualifiedCapture(context, day, jsonOnly = false, freshCapture = true, verifyTransport = true,
+                    expectedArtifactCount = formats.size, subsetTranscript = frames, stepRangeMark = mark)
+                artifactCount += items.size
+                exchanges += frames.size
+                admitted++
+            }
+        }
+        assertEquals(32, admitted)
+        assertEquals(68, artifactCount)
+        assertEquals(680, exchanges)
+    }
+
     @Test fun qualifiedFreshJournalMarkdownAndJsonMatchThroughPackagedHermes() = runBlocking {
         val context = isolatedContext()
         val corpus = readCorpus(context, "android-frozen-foreground-journal-pair-host-frames-v1.json", 58994, "49fe92f9b202494929fb568514330477d5f6e75fba84e4c52f3d6bf1d953eedb")
@@ -4467,12 +4547,15 @@ class PlannerHermesBoundaryTest {
         subsetTranscript: List<JsonArray>? = null,
         verifyUnmarked: Boolean = true,
         freshLosAngelesPair: Boolean = false,
+        stepRangeMark: StepRangeMark? = null,
     ) {
         require(verifyTransport || (ownerTranscript == null && subsetTranscript == null))
         require(ownerTranscript == null || subsetTranscript == null)
         require(verifyUnmarked || subsetTranscript != null)
         require(!freshLosAngelesPair || (freshCapture && verifyUnmarked && !jsonOnly &&
             subsetTranscript != null && expectedArtifactCount == 2 && captureZone.id == "America/Los_Angeles"))
+        require(stepRangeMark == null || (freshCapture && verifyUnmarked && !jsonOnly && !freshLosAngelesPair &&
+            subsetTranscript != null && captureZone.id == "UTC"))
         val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
         val capturedSettings = frozenSettings(sample)
         val expectedCapture = if (freshCapture) AndroidCaptureContext(captureZone, SleepDayAttribution.NIGHT_BEGINS)
@@ -4512,7 +4595,7 @@ class PlannerHermesBoundaryTest {
             checkNotNull(QualifiedForegroundTypeScriptShadow.observer(
                 enabled = QualifiedForegroundTypeScriptShadow.isQualifiedBuild(),
                 candidate = {
-                    if (freshLosAngelesPair) {
+                    if (freshLosAngelesPair || stepRangeMark != null) {
                         val native = checkNotNull(nativePlan)
                         val rust = checkNotNull(rustPlan)
                         verifyPlan(native)
@@ -4591,10 +4674,14 @@ class PlannerHermesBoundaryTest {
             assertTrue(evidence.isEmpty())
             assertEquals(0, registryReads)
         }
-        val insideScope = QualifiedForegroundTypeScriptShadow.withOwnerDay(
-            data.date, freshSingleDay = freshLosAngelesPair,
-        ) {
-            planner.plan(data, settings)
+        val insideScope = if (stepRangeMark == StepRangeMark.FRESH_RANGE) {
+            QualifiedForegroundTypeScriptShadow.withStepRangeDay(data.date) {
+                planner.plan(data, settings)
+            }
+        } else {
+            QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = freshLosAngelesPair) {
+                planner.plan(data, settings)
+            }
         }
         check(insideScope is LocalDailyAggregatePlanningResult.Planned)
         assertSame(nativePlan, insideScope.plan)
@@ -4610,6 +4697,7 @@ class PlannerHermesBoundaryTest {
             val candidate = candidateRequests.single()
             assertSame(data, candidate.data)
             if (freshLosAngelesPair) assertTrue(candidate.usesFreshLosAngelesStepPair)
+            if (stepRangeMark != null) assertTrue(candidate.usesDefaultFlatStepFormats)
             assertEquals(expectedCapture.copy(exportProfileID = AndroidExportProfile.android_frozen_v4.publicProfileId),
                 candidate.captureContext)
             verifyPlan(candidatePlans.single())
