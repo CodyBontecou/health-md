@@ -376,6 +376,12 @@ NativeIngestFreshStore::initialize(sqlite3 *connection, std::vector<std::uint8_t
   try {
     bool admitted_payload =
         payload_scope == FreshPayloadScope::apple_v8_single_steps && bytes.size() == 186;
+#if defined(HEALTHMD_SYNTHETIC_INGEST_FINALIZED_PARTIAL) && HEALTHMD_SYNTHETIC_INGEST_FINALIZED_PARTIAL == 1
+    if (payload_scope == FreshPayloadScope::apple_v8_finalized_partial_steps) {
+      admitted_payload = bytes.size() == 184 &&
+          digest(view(bytes)) == "755f2eaea025776e4239a28c802de28f2db13b2c9d27a2494b9ad562eba4cfe3";
+    }
+#endif
 #if defined(HEALTHMD_SYNTHETIC_INGEST_FALLBACK) && HEALTHMD_SYNTHETIC_INGEST_FALLBACK == 1
     // Exact actual-Rust-owned 21-byte fixture only. This is not a generic malformed JSON route.
     if (payload_scope == FreshPayloadScope::apple_v8_malformed_json) {
@@ -498,6 +504,9 @@ NativeIngestFreshStore::prepare(const std::string &date, const std::string &coun
     impl_->empty();
     scope(!impl_->token && count == impl_->count && checksum == impl_->checksum);
     scope(canonicalDate(date));
+    if (impl_->payload_scope == FreshPayloadScope::apple_v8_finalized_partial_steps) {
+      scope(date == "2026-03-15");
+    }
     FreshUpload value(new NativeFreshUpload(impl_->owner, date));
     impl_->token = value;
     return value;
@@ -531,7 +540,8 @@ NativeIngestFreshStore::hashIndex(const FreshUpload &value, FreshIndexTranscript
       value->hash_stage_ = 1;
       return std::move(result);
     }
-    scope(impl_->payload_scope == FreshPayloadScope::apple_v8_single_steps &&
+    scope((impl_->payload_scope == FreshPayloadScope::apple_v8_single_steps ||
+           impl_->payload_scope == FreshPayloadScope::apple_v8_finalized_partial_steps) &&
           kind == FreshIndexTranscript::record_identity && value->hash_stage_ == 1);
     auto expected = recordTranscript(impl_->checksum);
     scope(view(bytes) == expected);
@@ -555,12 +565,16 @@ NativeIngestFreshStore::commit(const FreshUpload &value, const FreshDerivedIndex
     scope(impl_->payload_scope != FreshPayloadScope::apple_v8_checksum_mismatch_fixture);
     scope(impl_->owns(value));
     const bool fallback = impl_->payload_scope == FreshPayloadScope::apple_v8_malformed_json;
+    const bool partial = impl_->payload_scope == FreshPayloadScope::apple_v8_finalized_partial_steps;
+    const auto completeness = partial ? "partial" : "complete";
+    const auto covered_date = partial ? std::optional<std::string>(value->owner_date_) : std::nullopt;
+    const auto covered_json = partial ? std::optional<std::string>("[\"" + value->owner_date_ + "\"]") : std::nullopt;
     scope(value->hash_stage_ == (fallback ? 1u : 2u));
     impl_->empty();
     const auto &a = index.artifact;
     scope(a.artifact_id == impl_->checksum && a.relative_path == "ingest/" + impl_->checksum &&
           a.byte_count_decimal == impl_->count && a.media_type == "application/json" &&
-          a.physical_format == "json" && a.capture_status == "complete");
+          a.physical_format == "json" && a.capture_status == completeness);
     scope(a.schemas.size() == 1 && a.schemas[0].schema == "healthmd.health_data" &&
           a.schemas[0].schema_version_decimal == std::optional<std::string>("8"));
     if (fallback) {
@@ -576,7 +590,7 @@ NativeIngestFreshStore::commit(const FreshUpload &value, const FreshDerivedIndex
             r.source_schema_version_decimal == std::optional<std::string>("8") &&
             r.detail_level == "common" &&
             r.owner_date == std::optional<std::string>(value->owner_date_) && !r.start_time &&
-            !r.end_time && r.capture_status == "complete");
+            !r.end_time && r.capture_status == completeness);
     }
     scope(digest(view(impl_->upload)) == impl_->checksum);
     // Allocate the successful result before durable mutation; conversion/move after COMMIT is
@@ -584,7 +598,7 @@ NativeIngestFreshStore::commit(const FreshUpload &value, const FreshDerivedIndex
     static_assert(std::is_nothrow_move_constructible_v<IngestFreshPartition>);
     static_assert(std::is_nothrow_constructible_v<std::variant<IngestFreshPartition, Failure>,
                                                   IngestFreshPartition &&>);
-    IngestFreshPartition result{value->owner_date_, impl_->checksum, impl_->count, true, false};
+    IngestFreshPartition result{value->owner_date_, impl_->checksum, impl_->count, !partial, partial, covered_date};
     exec(impl_->db, "BEGIN");
     transaction = true;
     impl_->empty(true);
@@ -664,8 +678,8 @@ NativeIngestFreshStore::commit(const FreshUpload &value, const FreshDerivedIndex
       Statement q(impl_->db, kPARTITION);
       q.text(1, a.artifact_id);
       q.text(2, value->owner_date_);
-      q.text(3, "complete");
-      q.nullable(4, std::nullopt);
+      q.text(3, completeness);
+      q.nullable(4, covered_json);
       q.number(5, saturated(a.byte_count_decimal));
       q.text(6, providerValue(impl_->providers.partition_accepted_at));
       check(!q.row());
@@ -673,8 +687,13 @@ NativeIngestFreshStore::commit(const FreshUpload &value, const FreshDerivedIndex
     {
       Statement q(impl_->db, kAUTHORITY);
       q.text(1, value->owner_date_);
-      check(q.row() && q.textAt(0) == a.artifact_id && q.textAt(1) == "complete" &&
-            sqlite3_column_type(q.p, 2) == SQLITE_NULL && !q.row());
+      check(q.row() && q.textAt(0) == a.artifact_id && q.textAt(1) == completeness);
+      if (covered_json) {
+        check(q.textAt(2) == *covered_json);
+      } else {
+        check(sqlite3_column_type(q.p, 2) == SQLITE_NULL);
+      }
+      check(!q.row());
     }
     impl_->phase = FreshWritePhase::promotion;
     impl_->finishCommit(transaction);

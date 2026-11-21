@@ -83,7 +83,10 @@ function unsigned(value: JsonValue | undefined): bigint {
   return result;
 }
 
-async function readManifest(ports: Pick<CompleteIngestReplayPorts, 'readManifest' | 'yieldToHost'>): Promise<CompleteReplayManifest> {
+async function readManifest(
+  ports: Pick<CompleteIngestReplayPorts, 'readManifest' | 'yieldToHost'>,
+  scope: 'complete' | 'finalized_partial' = 'complete',
+): Promise<CompleteReplayManifest> {
   const bytes = await ports.readManifest();
   const parsed = await losslessJson.parse(bytes, { maximumBytes: maximumManifestBytes, yieldToHost: () => ports.yieldToHost() });
   if (!parsed.ok || parsed.value.kind !== 'object') incomplete();
@@ -112,8 +115,18 @@ async function readManifest(ports: Pick<CompleteIngestReplayPorts, 'readManifest
   const shape = new Map(completeness.entries.map(({ key, value }) => [key, value]));
   const type = shape.get('type');
   if (type?.kind !== 'string') incomplete();
-  if (type.value !== 'complete') throw new CompleteReplayFailure('outside_scope');
-  if (shape.size !== 1) incomplete();
+  if (type.value !== (scope === 'complete' ? 'complete' : 'partial')) {
+    throw new CompleteReplayFailure('outside_scope');
+  }
+  if (scope === 'complete') {
+    if (shape.size !== 1) incomplete();
+  } else {
+    const finalized = shape.get('finalized'), covered = shape.get('covered_owner_dates');
+    if (shape.size !== 3 || finalized?.kind !== 'boolean' || !finalized.value ||
+        covered?.kind !== 'array' || covered.items.length !== 1 ||
+        covered.items[0]?.kind !== 'string' || covered.items[0].value !== ownerDate ||
+        byteCount !== 184n) incomplete();
+  }
 
   const kind = text('artifact_kind'), platform = text('platform'), schema = text('artifact_schema');
   const version = unsigned(fields.get('artifact_schema_version'));
@@ -134,6 +147,36 @@ export async function verifyCompleteAgentDataUpload(
     throw new CompleteReplayFailure('artifact_unverified');
   }
   return manifest;
+}
+
+/** Closed first-ingest scope only, with exactly one finalized coverage date. */
+export async function verifyFreshFinalizedPartialUpload(
+  ports: Pick<CompleteIngestReplayPorts, 'readManifest' | 'readArtifactByteCount' | 'hashArtifact' | 'yieldToHost'>,
+): Promise<CompleteReplayManifest> {
+  const manifest = await readManifest(ports, 'finalized_partial');
+  if (await ports.readArtifactByteCount() !== manifest.byteCountDecimal || await ports.hashArtifact() !== manifest.sha256) {
+    throw new CompleteReplayFailure('artifact_unverified');
+  }
+  return manifest;
+}
+
+export function freshFinalizedPartialReceipt(manifest: CompleteReplayManifest, state: CompleteReplaySnapshot,
+  coveredOwnerDate: string,
+) {
+  if (state.ownerDate !== manifest.ownerDate || coveredOwnerDate !== manifest.ownerDate ||
+      state.revisionId !== manifest.sha256 || state.byteCountDecimal !== manifest.byteCountDecimal ||
+      state.byteCountDecimal !== '184' || state.completeRevisionPresent !== false || state.partialRevisionPresent !== true) {
+    throw new CompleteReplayFailure('native_result_invalid');
+  }
+  const completeness = { type: 'partial', finalized: true, covered_owner_dates: [coveredOwnerDate] };
+  return {
+    schema: 'healthmd.agent_ingest_response',
+    schema_version: 1,
+    outcome: 'accepted',
+    stored: { byte_count: 184, completeness, revision_id: state.revisionId },
+    partition: { owner_date: state.ownerDate, authoritative: { revision_id: state.revisionId, completeness },
+      complete_revision_present: false, partial_revision_present: true },
+  };
 }
 
 function completeAgentDataReceipt<PartialRevisionPresent extends boolean>(

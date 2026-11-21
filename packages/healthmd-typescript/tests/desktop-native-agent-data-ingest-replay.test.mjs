@@ -170,3 +170,100 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
     }
   });
 }
+
+const partialFixture = JSON.parse(readFileSync(new URL('partial-finalized-first-native-v1.json', fixtures), 'utf8'));
+const partialRole = 'private_local_agent_data_sqlite_ingest_fresh_apple_v8_finalized_partial';
+const partialProof = Object.freeze({
+  ownerDate: '2026-03-15', revisionId: partialFixture.artifact_sha256, byteCountDecimal: '184',
+  completeRevisionPresent: false, partialRevisionPresent: true, coveredOwnerDate: '2026-03-15',
+});
+const partialRaw = Buffer.from(partialFixture.artifact_utf8, 'utf8');
+assert.equal(createHash('sha256').update(partialRaw).digest('hex'), partialFixture.artifact_sha256);
+assert.equal(Buffer.byteLength(partialFixture.stdout_utf8), 766);
+assert.equal(createHash('sha256').update(partialFixture.stdout_utf8).digest('hex'), partialFixture.stdout_sha256);
+function partialHost({ manifestText = partialFixture.manifest_utf8,
+  settlement = Object.freeze({ outcome: 'committed', snapshot: partialProof }),
+  closeFailure = false, nativeRole = partialRole } = {}) {
+  const stdout = [], stderr = [], calls = [];
+  let acquired = false;
+  const capability = Object.freeze({
+    role: nativeRole,
+    async take() {
+      calls.push('take');
+      if (acquired) throw Error('spent');
+      acquired = true;
+      return {
+        async readManifest() { calls.push('manifest'); return new Uint8Array(Buffer.from(manifestText)); },
+        async readArtifactByteCount() { calls.push('count'); return '184'; },
+        async hashArtifact() { calls.push('hash'); return partialFixture.artifact_sha256; },
+        async yieldToHost() {},
+        async readVerifiedArtifact(value) {
+          calls.push('read');
+          assert.deepEqual(value, { ownerDate: partialProof.ownerDate, byteCountDecimal: '184', sha256: partialProof.revisionId });
+          return new Uint8Array(partialRaw);
+        },
+        async hashIndexInput(bytes) { calls.push('index-hash'); return createHash('sha256').update(bytes).digest('hex'); },
+        async promoteFresh(value, index) {
+          calls.push('promote');
+          assert.equal(index.records.length, 1);
+          assert.equal(index.records[0].record_id, partialFixture.record_id);
+          assert.equal(index.records[0].owner_date, value.ownerDate);
+          assert.equal(index.records[0].capture_status, 'partial');
+          assert.equal(index.artifact.capture_status, 'partial');
+          assert.equal(index.artifact.artifact_id, value.sha256);
+          return settlement;
+        },
+        async close() { calls.push('close'); if (closeFailure) throw Error('closed outcome unproved'); },
+      };
+    },
+  });
+  return { capability, calls, stdout, stderr, output: { stdout: { write(v) { stdout.push(v); } },
+    stderr: { write(v) { stderr.push(v); } } } };
+}
+
+for (const run of [runDesktopCli, runClosedDesktopCli]) {
+  test(`${run.name} closes the native finalized partial lease before the exact first-ingest receipt`, async () => {
+    const h = partialHost();
+    assert.equal(await run(argv, h.output, { localAgentDataIngestReplay: h.capability }), 0);
+    assert.deepEqual(h.stdout, [partialFixture.stdout_utf8]);
+    assert.deepEqual(h.stderr, []);
+    assert.deepEqual(h.calls, ['take', 'manifest', 'count', 'hash', 'read', 'index-hash', 'index-hash', 'promote', 'close']);
+    h.stdout.length = 0;
+    assert.equal(await run(argv, h.output, { localAgentDataIngestReplay: h.capability }), 1);
+    assert.deepEqual([h.stdout, h.stderr], [[], [unavailable]]);
+    assert.equal(h.calls.filter(call => call === 'promote').length, 1);
+  });
+
+  test(`${run.name} refuses crossed or nonfinalized partial roles before upload access`, async () => {
+    const cases = [
+      { nativeRole: fresh },
+      { manifestText: partialFixture.manifest_utf8.replace('"finalized": true', '"finalized": false') },
+      { manifestText: partialFixture.manifest_utf8.replace('"type": "partial"', '"type": "complete"') },
+      { manifestText: partialFixture.manifest_utf8.replace('"2026-03-15"', '"2026-03-16"') },
+    ];
+    for (const options of cases) {
+      const h = partialHost(options);
+      assert.equal(await run(argv, h.output, { localAgentDataIngestReplay: h.capability }), 1);
+      assert.deepEqual([h.stdout, h.stderr], [[], [unavailable]]);
+      assert.deepEqual(h.calls, ['take', 'manifest', 'close']);
+    }
+    const occupied = partialHost();
+    assert.equal(await run(argv, occupied.output, {}), 2);
+    assert.deepEqual([occupied.stdout, occupied.stderr, occupied.calls], [[], [usage], []]);
+  });
+
+  test(`${run.name} withholds an unproved partial write or incompatible settlement without retry`, async () => {
+    const badFacts = Object.freeze({ ...partialProof, coveredOwnerDate: '2026-03-16' });
+    for (const options of [
+      { closeFailure: true },
+      { settlement: Object.freeze({ outcome: 'unknown' }) },
+      { settlement: Object.freeze({ outcome: 'committed', snapshot: badFacts }) },
+    ]) {
+      const h = partialHost(options);
+      assert.equal(await run(argv, h.output, { localAgentDataIngestReplay: h.capability }), 1);
+      assert.deepEqual([h.stdout, h.stderr], [[], [uncertain]]);
+      assert.equal(h.calls.filter(call => call === 'promote').length, 1);
+      assert.equal(h.calls.at(-1), 'close');
+    }
+  });
+}

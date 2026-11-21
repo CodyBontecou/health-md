@@ -18,6 +18,7 @@ enum class IngestFreshFailure { outside_scope, unavailable, commit_unknown };
 // Explicit native-only shape selection. No payload sniffing or general fallback admission.
 enum class FreshPayloadScope {
   apple_v8_single_steps,
+  apple_v8_finalized_partial_steps,
   apple_v8_malformed_json,
   // Compile-only initialized-empty rejection witness; prepare/commit are always denied.
   apple_v8_checksum_mismatch_fixture
@@ -64,6 +65,7 @@ struct IngestFreshStatus {
 struct IngestFreshPartition {
   std::string owner_date, revision_id, byte_count_decimal;
   bool complete_revision_present = true, partial_revision_present = false;
+  std::optional<std::string> covered_owner_date = std::nullopt;
 };
 class NativeIngestFreshStore;
 class NativeFreshUpload final {

@@ -1,0 +1,11 @@
+{
+  "schema": "healthmd.synthetic_agent_data_first_finalized_partial/v1",
+  "native_receipt_sha256": "4abe0bc38a1a0681f99c81d7098eed5f75899172669f94dfae5372d6227b932f",
+  "artifact_utf8": "{\"schema\":\"healthmd.health_data\",\"schema_version\":8,\"date\":\"2026-03-15\",\"type\":\"health-data\",\"raw_capture_status\":\"partial\",\"unit_system\":\"metric\",\"units\":{},\"activity\":{\"steps\":9999}}",
+  "artifact_sha256": "755f2eaea025776e4239a28c802de28f2db13b2c9d27a2494b9ad562eba4cfe3",
+  "manifest_utf8": "{\n  \"artifact_kind\": \"health_data_daily\",\n  \"artifact_schema\": \"healthmd.health_data\",\n  \"artifact_schema_version\": 8,\n  \"byte_count\": 184,\n  \"completeness\": {\n    \"covered_owner_dates\": [\n      \"2026-03-15\"\n    ],\n    \"finalized\": true,\n    \"type\": \"partial\"\n  },\n  \"media_type\": \"application/json\",\n  \"owner_date\": \"2026-03-15\",\n  \"physical_format\": \"json\",\n  \"platform\": \"apple\",\n  \"schema\": \"healthmd.agent_data_ingest\",\n  \"schema_version\": 1,\n  \"sha256\": \"755f2eaea025776e4239a28c802de28f2db13b2c9d27a2494b9ad562eba4cfe3\"\n}\n",
+  "manifest_sha256": "a21b2d460fd6364e16d9cb786749fa9f1cdac281cf5b2285079d2cfff799aec1",
+  "stdout_utf8": "{\n  \"outcome\": \"accepted\",\n  \"partition\": {\n    \"authoritative\": {\n      \"completeness\": {\n        \"covered_owner_dates\": [\n          \"2026-03-15\"\n        ],\n        \"finalized\": true,\n        \"type\": \"partial\"\n      },\n      \"revision_id\": \"755f2eaea025776e4239a28c802de28f2db13b2c9d27a2494b9ad562eba4cfe3\"\n    },\n    \"complete_revision_present\": false,\n    \"owner_date\": \"2026-03-15\",\n    \"partial_revision_present\": true\n  },\n  \"schema\": \"healthmd.agent_ingest_response\",\n  \"schema_version\": 1,\n  \"stored\": {\n    \"byte_count\": 184,\n    \"completeness\": {\n      \"covered_owner_dates\": [\n        \"2026-03-15\"\n      ],\n      \"finalized\": true,\n      \"type\": \"partial\"\n    },\n    \"revision_id\": \"755f2eaea025776e4239a28c802de28f2db13b2c9d27a2494b9ad562eba4cfe3\"\n  }\n}\n",
+  "stdout_sha256": "78f97959704399a038d47a89d5de693b1d501353c39ae8a8f79dad6b2fc1f051",
+  "record_id": "e59b6c055c73e6c49a62fbec37a5db9329ad4b14878c4ff57eaa48f94926506e"
+}

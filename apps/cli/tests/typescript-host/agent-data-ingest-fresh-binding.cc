@@ -22,7 +22,15 @@ static_assert(sizeof(healthmd_ingest_fresh_manifest) > 0 && sizeof(healthmd_inge
 constexpr bool isMalformed = healthmd_ingest_fresh_malformed;
 constexpr bool isChecksumRejection = healthmd_ingest_fresh_checksum_rejection;
 static_assert(!isMalformed || !isChecksumRejection);
-static_assert(sizeof(healthmd_ingest_fresh_upload) == (isMalformed || isChecksumRejection ? 21 : 186));
+#if defined(HEALTHMD_SYNTHETIC_INGEST_FINALIZED_PARTIAL)
+static_assert(HEALTHMD_SYNTHETIC_INGEST_FINALIZED_PARTIAL == 1);
+constexpr bool isFinalizedPartial = true;
+#else
+constexpr bool isFinalizedPartial = false;
+#endif
+static_assert(!isFinalizedPartial || (!isMalformed && !isChecksumRejection));
+static_assert(sizeof(healthmd_ingest_fresh_upload) ==
+              (isMalformed || isChecksumRejection ? 21 : (isFinalizedPartial ? 184 : 186)));
 #if defined(HEALTHMD_SYNTHETIC_INGEST_FALLBACK)
 static_assert(isMalformed && HEALTHMD_SYNTHETIC_INGEST_FALLBACK == 1);
 #else
@@ -269,7 +277,9 @@ struct NativeIngestFreshBinding::Impl {
       auto db = OpenOwnedAbsentDatabase();
       if (!db) { binding->close(); return Throw(binding->isolate); }
       constexpr FreshPayloadScope scope = isChecksumRejection ? FreshPayloadScope::apple_v8_checksum_mismatch_fixture
-          : isMalformed ? FreshPayloadScope::apple_v8_malformed_json : FreshPayloadScope::apple_v8_single_steps;
+          : isMalformed ? FreshPayloadScope::apple_v8_malformed_json
+          : isFinalizedPartial ? FreshPayloadScope::apple_v8_finalized_partial_steps
+                               : FreshPayloadScope::apple_v8_single_steps;
       auto opened = NativeIngestFreshStore::initialize(db.release(), std::move(bytes), std::move(providers), scope);
       auto* owner = std::get_if<std::unique_ptr<NativeIngestFreshStore>>(&opened);
       if (!owner || !*owner) { binding->close(); return Throw(binding->isolate); }
@@ -354,13 +364,16 @@ struct NativeIngestFreshBinding::Impl {
       auto reply = v8::Object::New(isolate);
       if (!PutText(context, reply, "ownerDate", *date) || !PutText(context, reply, "revisionId", *digest) ||
           !PutText(context, reply, "byteCountDecimal", *count) ||
-          !Put(context, reply, "completeRevisionPresent", v8::True(isolate)) ||
-          !Put(context, reply, "partialRevisionPresent", v8::False(isolate)) ||
+          !Put(context, reply, "completeRevisionPresent", v8::Boolean::New(isolate, !isFinalizedPartial)) ||
+          !Put(context, reply, "partialRevisionPresent", v8::Boolean::New(isolate, isFinalizedPartial)) ||
+          (isFinalizedPartial && !PutText(context, reply, "coveredOwnerDate", *date)) ||
           !reply->SetIntegrityLevel(context, v8::IntegrityLevel::kFrozen).FromMaybe(false)) return Throw(isolate);
       const auto persisted = binding->session->commit(binding->upload, *index);
       const auto* state = std::get_if<IngestFreshPartition>(&persisted);
       if (!state || state->owner_date != *date || state->byte_count_decimal != *count || state->revision_id != *digest ||
-          !state->complete_revision_present || state->partial_revision_present) {
+          state->complete_revision_present == isFinalizedPartial ||
+          state->partial_revision_present != isFinalizedPartial ||
+          state->covered_owner_date != (isFinalizedPartial ? date : std::nullopt)) {
         binding->close();
         return Throw(isolate);
       }

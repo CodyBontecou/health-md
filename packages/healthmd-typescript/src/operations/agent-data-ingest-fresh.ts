@@ -1,8 +1,8 @@
-import { deriveFreshAppleV8Index } from './agent-data-fresh-v8-index.js';
+import { deriveFreshAppleV8Index, deriveFreshFinalizedPartialAppleV8Index } from './agent-data-fresh-v8-index.js';
 import type { FreshAppleV8Index } from './agent-data-fresh-v8-index.js';
 import { deriveFreshAppleV8MalformedIndex } from './agent-data-fresh-v8-fallback.js';
 import type { FreshAppleV8MalformedIndex } from './agent-data-fresh-v8-fallback.js';
-import { completeAgentDataUploadReceipt, verifyCompleteAgentDataUpload } from './agent-data-ingest-replay.js';
+import { completeAgentDataUploadReceipt, verifyCompleteAgentDataUpload, verifyFreshFinalizedPartialUpload } from './agent-data-ingest-replay.js';
 import type { CompleteIngestReplayPorts, CompleteReplayManifest, CompleteReplaySnapshot } from './agent-data-ingest-replay.js';
 
 export interface CompleteIngestFreshReadPorts extends Omit<CompleteIngestReplayPorts, 'promoteCompleteReplay'> {
@@ -19,6 +19,14 @@ export async function prepareFreshCompleteAppleV8Upload(ports: CompleteIngestFre
   const manifest = Object.freeze(await verifyCompleteAgentDataUpload(ports));
   const payload = await ports.readVerifiedArtifact(manifest);
   const index = await deriveFreshAppleV8Index(payload, manifest, bytes => ports.hashIndexInput(bytes),
+    () => ports.yieldToHost());
+  return { manifest, index };
+}
+
+export async function prepareFreshFinalizedPartialAppleV8Upload(ports: CompleteIngestFreshReadPorts) {
+  const manifest = Object.freeze(await verifyFreshFinalizedPartialUpload(ports));
+  const payload = await ports.readVerifiedArtifact(manifest);
+  const index = await deriveFreshFinalizedPartialAppleV8Index(payload, manifest, bytes => ports.hashIndexInput(bytes),
     () => ports.yieldToHost());
   return { manifest, index };
 }

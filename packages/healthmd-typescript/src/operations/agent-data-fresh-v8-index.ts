@@ -10,10 +10,12 @@ export class FreshAppleV8IndexScope extends Error {
 export class FreshAppleV8IndexNativeFailure extends Error {
   constructor() { super('Native fresh index hash unavailable'); }
 }
-export interface FreshAppleV8Index {
+type FreshCaptureStatus = 'complete' | 'partial';
+
+export interface FreshAppleV8Index<Status extends FreshCaptureStatus = 'complete'> {
   readonly artifact: Readonly<{
     artifact_id: string; relative_path: string; byte_count_decimal: string;
-    media_type: 'application/json'; physical_format: 'json'; capture_status: 'complete';
+    media_type: 'application/json'; physical_format: 'json'; capture_status: Status;
     schemas: readonly Readonly<{ schema: string; schema_version_decimal: string }>[];
     detail_levels: readonly ['common']; record_count_decimal: '1';
   }>;
@@ -22,7 +24,7 @@ export interface FreshAppleV8Index {
     locator: Readonly<{ type: 'json_pointer'; pointer: string }>;
     metric_ids: readonly string[]; source_id: string; source_schema: string;
     source_schema_version_decimal: string; detail_level: 'common';
-    owner_date: string; start_time: null; end_time: null; capture_status: 'complete';
+    owner_date: string; start_time: null; end_time: null; capture_status: Status;
   }>[];
 }
 function scope(condition: unknown): asserts condition { if (!condition) throw new FreshAppleV8IndexScope(); }
@@ -56,38 +58,40 @@ function copyVerified(value: { ownerDate: string; byteCountDecimal: string; sha2
 }
 /**
  * Source: data_backend.rs index_daily_record/index_common_value/finalize_parsed_artifact.
- * First conformance scope only: the known 186-byte complete v8 scalar-steps shape.
+ * Private conformance scope only: one complete or one finalized-partial v8 scalar shape.
  * Source extension identity `.json` and native upload ownership are caller prerequisites.
  * No expected record identity/row enters this function, and no public fallback is decided here.
  */
-export async function deriveFreshAppleV8Index(
+async function deriveScalarV8Index<Status extends FreshCaptureStatus>(
   bytes: Uint8Array,
   verified: { ownerDate: string; byteCountDecimal: string; sha256: string },
   hash: (bytes: Uint8Array) => Promise<string>,
   yieldToHost: () => Promise<void>,
-): Promise<FreshAppleV8Index> {
+  captureStatus: Status,
+): Promise<FreshAppleV8Index<Status>> {
+  const maximum = captureStatus === 'complete' ? 186 : 184;
   const identity = copyVerified(verified);
   scope(bytes instanceof Uint8Array && ArrayBuffer.isView(bytes));
   const prototype = Object.getPrototypeOf(Uint8Array.prototype);
   const byteLength = Object.getOwnPropertyDescriptor(prototype, 'byteLength')?.get;
   const buffer = Object.getOwnPropertyDescriptor(prototype, 'buffer')?.get;
-  scope(byteLength && buffer && byteLength.call(bytes) === 186);
+  scope(byteLength && buffer && byteLength.call(bytes) === maximum);
   const actualBuffer: unknown = buffer.call(bytes);
   scope(typeof SharedArrayBuffer === 'undefined' || !(actualBuffer instanceof SharedArrayBuffer));
   scope(identity.ownerDate.length === 10 && identity.byteCountDecimal.length <= 20 && identity.sha256.length === 64);
-  scope(exactScalars.parseU64(identity.byteCountDecimal) === 186n && identity.byteCountDecimal === '186');
+  scope(exactScalars.parseU64(identity.byteCountDecimal) === BigInt(maximum) && identity.byteCountDecimal === String(maximum));
   scope(/^[0-9a-f]{64}$/.test(identity.sha256));
-  const owned = new Uint8Array(186); owned.set(bytes); // Both bytes and metadata are owned before the first await.
+  const owned = new Uint8Array(maximum); owned.set(bytes); // Both bytes and metadata are owned before the first await.
   await yieldToHost();
   const actual = await hash(new Uint8Array(owned));
   if (typeof actual !== 'string' || !/^[0-9a-f]{64}$/.test(actual)) throw new FreshAppleV8IndexNativeFailure();
   scope(actual === identity.sha256);
-  const parsed = await losslessJson.parse(owned, { maximumBytes: 186, yieldToHost }); scope(parsed.ok);
+  const parsed = await losslessJson.parse(owned, { maximumBytes: maximum, yieldToHost }); scope(parsed.ok);
   const daily = object(parsed.value);
   keys(daily, ['schema', 'schema_version', 'date', 'type', 'raw_capture_status', 'unit_system', 'units', 'activity']);
   const schema = string(field(daily, 'schema'));
   scope(schema === 'healthmd.health_data' && string(field(daily, 'type')) === 'health-data');
-  scope(string(field(daily, 'raw_capture_status')) === 'complete' && string(field(daily, 'unit_system')) === 'metric');
+  scope(string(field(daily, 'raw_capture_status')) === captureStatus && string(field(daily, 'unit_system')) === 'metric');
   const version = field(daily, 'schema_version'); scope(version.kind === 'number');
   const exactVersion = exactScalars.parseSerdeNumber(version.lexeme);
   scope(exactVersion && exactVersion.representation !== 'binary64' && exactScalars.parseU64(exactVersion.decimal) === 8n);
@@ -110,9 +114,23 @@ export async function deriveFreshAppleV8Index(
   const record = Object.freeze({ record_id: recordId, artifact_id: actual,
     locator: Object.freeze({ type: 'json_pointer' as const, pointer }), metric_ids: Object.freeze(metrics),
     source_id: schema, source_schema: schema, source_schema_version_decimal: exactVersion.decimal,
-    detail_level: 'common' as const, owner_date: date, start_time: null, end_time: null, capture_status: 'complete' as const });
+    detail_level: 'common' as const, owner_date: date, start_time: null, end_time: null, capture_status: captureStatus });
   return Object.freeze({ artifact: Object.freeze({ artifact_id: actual, relative_path: `ingest/${actual}`,
     byte_count_decimal: identity.byteCountDecimal, media_type: 'application/json' as const, physical_format: 'json' as const,
-    capture_status: 'complete' as const, schemas: Object.freeze([Object.freeze({ schema, schema_version_decimal: exactVersion.decimal })]),
+    capture_status: captureStatus, schemas: Object.freeze([Object.freeze({ schema, schema_version_decimal: exactVersion.decimal })]),
     detail_levels: Object.freeze(['common'] as const), record_count_decimal: '1' as const }), records: Object.freeze([record]) });
+}
+
+export async function deriveFreshAppleV8Index(
+  bytes: Uint8Array, verified: { ownerDate: string; byteCountDecimal: string; sha256: string },
+  hash: (bytes: Uint8Array) => Promise<string>, yieldToHost: () => Promise<void>,
+): Promise<FreshAppleV8Index> {
+  return deriveScalarV8Index(bytes, verified, hash, yieldToHost, 'complete');
+}
+
+export async function deriveFreshFinalizedPartialAppleV8Index(
+  bytes: Uint8Array, verified: { ownerDate: string; byteCountDecimal: string; sha256: string },
+  hash: (bytes: Uint8Array) => Promise<string>, yieldToHost: () => Promise<void>,
+): Promise<FreshAppleV8Index<'partial'>> {
+  return deriveScalarV8Index(bytes, verified, hash, yieldToHost, 'partial');
 }
