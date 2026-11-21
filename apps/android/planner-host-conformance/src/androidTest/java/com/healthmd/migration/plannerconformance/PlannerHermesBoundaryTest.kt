@@ -3276,6 +3276,71 @@ class PlannerHermesBoundaryTest {
 
     private enum class StepRangeMark { LEGACY_PAIR, FRESH_RANGE }
 
+    @Test fun qualifiedManualThreeDayStepsMarkdownAndJsonMatchThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val corpus = readPinnedCorpus(context, "android-frozen-foreground-three-day-steps-host-frames-v1.json", 87389, "0c8eb5f7d08c6c0901fb70ff7a90faba51a8499af9ab2248af7a7c78f000a695")
+        assertEquals("healthmd.synthetic_foreground_three_day_steps_host_frames", corpus.text("schema"))
+        assertEquals(1, corpus.getValue("schema_version").jsonPrimitive.int)
+        assertEquals("ae62140a47af330f299bc8a9eb5b27a2777492a5", corpus.text("owner_checkpoint"))
+        assertEquals("4f4e05d66c4e9d064b6d8764f9b2b54940c53e6d003f566beb67a782d041ffba", corpus.text("owner_receipt_sha256"))
+        assertEquals("e88534953aa143e1fb9f14aec0608fd7bf74e0ea343c2d04edca9f9b7a7ed82a", corpus.text("stable_witness_sha256"))
+        val dates = (27..29).map { java.time.LocalDate.of(2026, 7, it) }
+        val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("all-success", "interior-absent"), cases.map { it.text("id") })
+        val formats = listOf(ExportFormat.MARKDOWN, ExportFormat.JSON)
+        val canonical = ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet())
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val frozen = canonical.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+        var days = 0
+        var exchanges = 0
+        for (row in cases) {
+            val positive = row.text("id") == "all-success"
+            val expectedDates = if (positive) dates else listOf(dates.first(), dates.last())
+            val daily = row.getValue("days").jsonArray.map { it.jsonObject }
+            val captures = daily.map { Json.decodeFromString(HealthData.serializer(), it.text("capture_utf8")) }
+            assertEquals(expectedDates, captures.map { it.date })
+            assertEquals(expectedDates.map { it.toString() }, daily.map { it.text("date") })
+            assertEquals(expectedDates.map { it.toString() },
+                row.getValue("supplied_dates").jsonArray.map { it.jsonPrimitive.content })
+            val byDate = captures.associateBy { it.date }
+            assertTrue(QualifiedForegroundTypeScriptShadow.admitsFreshStepRange(dates, byDate, frozen))
+            if (positive) {
+                val middle = dates[1]
+                assertFalse(QualifiedForegroundTypeScriptShadow.admitsFreshStepRange(dates, byDate - dates.first(), frozen))
+                assertFalse(QualifiedForegroundTypeScriptShadow.admitsFreshStepRange(dates, byDate - dates.last(), frozen))
+                assertFalse(QualifiedForegroundTypeScriptShadow.admitsFreshStepRange(dates,
+                    byDate + (middle to HealthData(middle)), frozen))
+                assertFalse(QualifiedForegroundTypeScriptShadow.admitsFreshStepRange(dates, byDate,
+                    frozen.copy(exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON))))
+            }
+            for ((index, day) in daily.withIndex()) {
+                val date = expectedDates[index]
+                val count = listOf(11, 22, 33)[dates.indexOf(date)]
+                assertEquals(HealthData(date, activity = com.healthmd.domain.model.ActivityData(steps = count)), captures[index])
+                val settings = Json.decodeFromString(ExportSettings.serializer(), day.text("settings_utf8"))
+                assertEquals(canonical, settings)
+                assertEquals(formats, settings.exportFormats.toList())
+                val digest = day.text("standalone_plan_sha256")
+                val planText = day.text("artifact_plan_utf8")
+                assertEquals(digest, sha256(planText.encodeToByteArray()))
+                val plan = Json.parseToJsonElement(planText).jsonObject
+                val items = plan.getValue("items").jsonArray.map { it.jsonObject }
+                assertEquals(listOf("health/$date.md", "health/$date.json"), items.map { it.text("relative_path") })
+                assertEquals(listOf("text/markdown; charset=utf-8", "application/json"), items.map { it.text("media_type") })
+                assertEquals(listOf(113, 123), items.map { it.getValue("byte_count").jsonPrimitive.int })
+                assertTrue(items.all { it.text("write_mode") == "overwrite" })
+                val frames = appendOwnedHandleTemplates(day.getValue("accepted_candidate_frames").jsonArray.map { it.jsonObject })
+                assertEquals(21, frames.size)
+                verifyQualifiedCapture(context, day, jsonOnly = false, freshCapture = true, verifyTransport = true,
+                    expectedArtifactCount = 2, subsetTranscript = frames, stepRangeMark = StepRangeMark.FRESH_RANGE)
+                days++
+                exchanges += frames.size
+            }
+        }
+        assertEquals(5, days)
+        assertEquals(105, exchanges)
+    }
+
     @Test fun qualifiedManualTwoDayStepMasksAndNoDataEdgesMatchThroughPackagedHermes() = runBlocking {
         val context = isolatedContext()
         val corpus = readPinnedCorpus(context, "android-frozen-foreground-step-range-masks-host-frames-v1.json", 547754, "6de290a550403a8193ad5647c3e614267a95ec0d78a36e9668935d61a1ec8076")
