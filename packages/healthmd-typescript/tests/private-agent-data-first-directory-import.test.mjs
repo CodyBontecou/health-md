@@ -138,3 +138,143 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
     assert.equal(calls, 1);
   });
 }
+
+// These IDs and output hashes come from the two independent interrupted native runs.
+const retryRole = 'private_local_agent_data_directory_import_retry';
+const interrupted = [
+  {
+    store_id: 'dea34b05108c44598f7825cc306bad6f',
+    interrupted_index_revision: '5d6af81928536e24d2d32d86fa3ea3694bff840ae51cb6ffe8cc5893687994d4',
+    index_revision: '263a351532292e10a9d11689cb57a387b48c342898dd809bd63e02d3f5aaaf29',
+    stdout_sha256: '3d2ebe7db4dc66181dc6a9343427a1110a031ffc591f2dbf1c804cf9919096e1',
+  },
+  {
+    store_id: 'ac8d9d84d36648bf926f8c3ab82a4ea1',
+    interrupted_index_revision: 'a316617d0341473e162731f1420602f161717641d4583f95a058108980353afd',
+    index_revision: '4a550d51d2fc570c16283460308f898527b792e330b80365112944ab397d1882',
+    stdout_sha256: '34dd593e0a1a3253bccbcea9f31b0cf239dcd34b4e80f2c7f432bd4fc5a24760',
+  },
+];
+assert.ok(interrupted.every(row => row.interrupted_index_revision !== row.index_revision));
+
+function retryStdout(origin) {
+  const raw = a.stdout_utf8.replace('"duplicate_artifact_count": 0', '"duplicate_artifact_count": 1')
+    .replace('"imported_artifact_count": 5', '"imported_artifact_count": 4')
+    .replace(a.index_revision, origin.index_revision);
+  assert.equal(Buffer.byteLength(raw), 467);
+  assert.equal(sha(raw), origin.stdout_sha256);
+  return raw;
+}
+
+function retryTerminal(origin, patch = {}) {
+  return terminal({ ...origin, stdout_utf8: retryStdout(origin) }, {
+    outcome: 'completed_retry_after_interruption',
+    interruptedIndexRevision: origin.interrupted_index_revision,
+    abandonedAuditCount: 1,
+    auditedImportCount: 2,
+    firstCommittedArtifactId: fixture.source_observations[0].artifactId,
+    ...patch,
+  });
+}
+
+function retryBinding(origin, callback, patch = {}) {
+  return binding(origin, callback, {
+    role: retryRole, interruptedIndexRevision: origin.interrupted_index_revision, ...patch,
+  });
+}
+
+for (const run of [runDesktopCli, runClosedDesktopCli]) {
+  test(`${run.name} writes each exact native restart receipt once after settlement`, async () => {
+    for (const origin of interrupted) {
+      let stdout = '', stderr = '', calls = 0, settle;
+      const pending = new Promise(resolve => { settle = resolve; });
+      const value = retryBinding(origin, function (...args) {
+        assert.equal(this, value);
+        assert.deepEqual(args, []);
+        calls++;
+        return pending;
+      });
+      const caps = { localFirstDirectoryImport: value };
+      const accepted = run(argv, {
+        stdout: { write(text) { stdout += text; } },
+        stderr: { write(text) { stderr += text; } },
+      }, caps);
+      assert.equal(calls, 1);
+      assert.equal(stdout, '');
+      assert.deepEqual(await invoke(run, argv, caps), blocked);
+      settle(retryTerminal(origin));
+      assert.equal(await accepted, 0);
+      assert.equal(stdout, retryStdout(origin));
+      assert.equal(stderr, '');
+      assert.deepEqual(await invoke(run, argv, caps), blocked);
+      assert.equal(calls, 1);
+    }
+  });
+
+  test(`${run.name} refuses retry offer lookalikes without invoking role or callback getters`, async () => {
+    let invoked = 0, getters = 0;
+    const [origin] = interrupted;
+    const read = async () => { invoked++; return retryTerminal(origin); };
+    const valid = retryBinding(origin, read);
+    for (const value of [
+      retryBinding(origin, read, { role }),
+      Object.freeze({ ...valid, get role() { getters++; return retryRole; } }),
+      Object.freeze({ ...valid, get takeTerminalReceipt() { getters++; return read; } }),
+      Object.freeze({ ...valid, get interruptedIndexRevision() { getters++; return origin.interrupted_index_revision; } }),
+      retryBinding(origin, read, { interruptedIndexRevision: origin.index_revision }),
+      retryBinding(origin, read, { interruptedIndexRevision: 'A'.repeat(64) }),
+      retryBinding(origin, read, { interruptedIndexRevision: undefined }),
+      retryBinding(origin, read, { path: 'private boundary' }),
+      binding(origin, read, { role: retryRole }),
+    ]) {
+      assert.deepEqual(await invoke(run, argv, { localFirstDirectoryImport: value }), blocked);
+    }
+    assert.deepEqual(await invoke(run, argv, {
+      localFirstDirectoryImport: valid,
+      get localDuplicateDirectoryImport() { getters++; return {}; },
+    }), blocked);
+    for (const [selector, tty] of [
+      [['--json', 'data', 'ingest'], false], [[...argv, '--directory', 'owned'], false],
+      [argv, true], [['data', 'import'], false],
+    ]) {
+      const caps = { get localFirstDirectoryImport() { getters++; return valid; } };
+      assert.deepEqual(await invoke(run, selector, caps, tty), await invoke(run, selector, {}, tty));
+    }
+    assert.equal(invoked, 0);
+    assert.equal(getters, 0);
+  });
+
+  test(`${run.name} does not publish or re-read crossing and unproved native retry results`, async () => {
+    let calls = 0, getters = 0;
+    const [origin, other] = interrupted;
+    const good = retryTerminal(origin);
+    const ownerReport = good.report;
+    const reversed = Object.freeze([...good.sourceObservations].reverse());
+    const callbacks = [
+      async () => terminal(a),
+      async () => retryTerminal(other),
+      async () => retryTerminal(origin, { interruptedIndexRevision: other.interrupted_index_revision }),
+      async () => retryTerminal(origin, { indexRevision: other.index_revision }),
+      async () => retryTerminal(origin, { firstCommittedArtifactId: fixture.source_observations[1].artifactId }),
+      async () => retryTerminal(origin, { abandonedAuditCount: 0 }),
+      async () => retryTerminal(origin, { auditedImportCount: 1 }),
+      async () => retryTerminal(origin, { outcome: 'unknown' }),
+      async () => retryTerminal(origin, { sourceObservations: reversed }),
+      async () => retryTerminal(origin, { report: Object.freeze({ ...ownerReport, imported_artifact_count: 5 }) }),
+      async () => Object.freeze({ ...good, get abandonedAuditCount() { getters++; return 1; } }),
+      async () => ({ ...good }),
+      async () => { throw Error('private timeout or EOF'); },
+    ];
+    for (const read of callbacks) {
+      const value = retryBinding(origin, () => { calls++; return read(); });
+      const caps = { localFirstDirectoryImport: value };
+      assert.deepEqual(await invoke(run, argv, caps), blocked);
+      assert.deepEqual(await invoke(run, argv, caps), blocked);
+    }
+    assert.deepEqual(await invoke(run, argv, {
+      localFirstDirectoryImport: binding(origin, async () => retryTerminal(origin)),
+    }), blocked);
+    assert.equal(calls, callbacks.length);
+    assert.equal(getters, 0);
+  });
+}

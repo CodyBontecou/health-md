@@ -2,6 +2,7 @@ import { dataFields } from './internal/native-query.js';
 import { writeDesktopJson, type DesktopOutput } from './json.js';
 
 const role = 'private_local_agent_data_first_directory_import';
+const retryRole = 'private_local_agent_data_directory_import_retry';
 const unavailable = 'healthmd: private native Agent Data first directory import unavailable\n';
 const consumed = new WeakSet<object>();
 const nativeId = /^[0-9a-f]{12}4[0-9a-f]{3}[89ab][0-9a-f]{15}$/u;
@@ -34,6 +35,7 @@ const firstReport = {
   status: 'success',
   supersession_observation_count: 0,
 } as const;
+const retryReport = { ...firstReport, duplicate_artifact_count: 1, imported_artifact_count: 4 } as const;
 
 /** A host binds an already completed native import. This port cannot start or modify the store. */
 export interface NativeHostedFirstDirectoryImport {
@@ -42,6 +44,14 @@ export interface NativeHostedFirstDirectoryImport {
   readonly indexRevision: string;
   takeTerminalReceipt(): Promise<unknown>;
 }
+
+export type NativeHostedDirectoryImport = NativeHostedFirstDirectoryImport | {
+  readonly role: typeof retryRole;
+  readonly storeId: string;
+  readonly indexRevision: string;
+  readonly interruptedIndexRevision: string;
+  takeTerminalReceipt(): Promise<unknown>;
+};
 
 function checkSourceOrder(value: unknown): void {
   if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype ||
@@ -58,28 +68,42 @@ function checkSourceOrder(value: unknown): void {
 async function readTerminal(value: unknown) {
   if (value === null || typeof value !== 'object' || !Object.isFrozen(value) ||
       consumed.has(value)) throw Error();
-  const owner = dataFields(value, ['role', 'storeId', 'indexRevision', 'takeTerminalReceipt']);
-  const { storeId, indexRevision, takeTerminalReceipt } = owner;
-  if (owner.role !== role || typeof storeId !== 'string' || !nativeId.test(storeId) ||
+  const offeredRole = Object.getOwnPropertyDescriptor(value, 'role');
+  if (!offeredRole || !Object.hasOwn(offeredRole, 'value')) throw Error();
+  const retry = offeredRole.value === retryRole;
+  if (!retry && offeredRole.value !== role) throw Error();
+  const ownerKeys = ['role', 'storeId', 'indexRevision', 'takeTerminalReceipt'];
+  if (retry) ownerKeys.push('interruptedIndexRevision');
+  const owner = dataFields(value, ownerKeys);
+  const { storeId, indexRevision, interruptedIndexRevision, takeTerminalReceipt } = owner;
+  if (owner.role !== offeredRole.value || typeof storeId !== 'string' || !nativeId.test(storeId) ||
       typeof indexRevision !== 'string' || !revision.test(indexRevision) ||
-      typeof takeTerminalReceipt !== 'function') throw Error();
+      typeof takeTerminalReceipt !== 'function' ||
+      (retry && (typeof interruptedIndexRevision !== 'string' || !revision.test(interruptedIndexRevision) ||
+        interruptedIndexRevision === indexRevision))) throw Error();
   consumed.add(value);
   const reply: unknown = Reflect.apply(takeTerminalReceipt, value, []);
   if (reply === null || typeof reply !== 'object' || Object.getPrototypeOf(reply) !== Promise.prototype ||
       Object.hasOwn(reply, 'then') || Object.hasOwn(reply, 'constructor')) throw Error();
   const result: unknown = await Promise.prototype.then.call(reply);
   if (!Object.isFrozen(result)) throw Error();
-  const terminal = dataFields(result, ['version', 'outcome', 'storeId', 'indexRevision',
-    'auditedImportCount', 'sourceObservations', 'report']);
-  if (terminal.version !== 1 || terminal.outcome !== 'completed_first_import' ||
+  const terminalKeys = ['version', 'outcome', 'storeId', 'indexRevision',
+    'auditedImportCount', 'sourceObservations', 'report'];
+  if (retry) terminalKeys.push('interruptedIndexRevision', 'firstCommittedArtifactId', 'abandonedAuditCount');
+  const terminal = dataFields(result, terminalKeys);
+  if (terminal.version !== 1 ||
+      terminal.outcome !== (retry ? 'completed_retry_after_interruption' : 'completed_first_import') ||
       terminal.storeId !== storeId || terminal.indexRevision !== indexRevision ||
-      terminal.auditedImportCount !== 1) throw Error();
+      terminal.auditedImportCount !== (retry ? 2 : 1)) throw Error();
+  if (retry && (terminal.interruptedIndexRevision !== interruptedIndexRevision ||
+      terminal.firstCommittedArtifactId !== orderedSources[0][1] || terminal.abandonedAuditCount !== 1)) throw Error();
   checkSourceOrder(terminal.sourceObservations);
   if (!Object.isFrozen(terminal.report)) throw Error();
-  const report = dataFields(terminal.report, [...Object.keys(firstReport), 'index_revision']);
+  const expectedReport = retry ? retryReport : firstReport;
+  const report = dataFields(terminal.report, [...Object.keys(expectedReport), 'index_revision']);
   if (report.index_revision !== indexRevision ||
-      Object.entries(firstReport).some(([key, expected]) => report[key] !== expected)) throw Error();
-  return { ...firstReport, index_revision: indexRevision };
+      Object.entries(expectedReport).some(([key, expected]) => report[key] !== expected)) throw Error();
+  return { ...expectedReport, index_revision: indexRevision };
 }
 
 export async function runBoundFirstDirectoryImport(value: unknown, output: DesktopOutput): Promise<0 | 1> {

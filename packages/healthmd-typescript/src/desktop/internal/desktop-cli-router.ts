@@ -24,7 +24,7 @@ import {
 
 import type { NativeAgentDataStdioCapability } from "./agent-data-stdio.js";
 import type { NativeHostedDuplicateDirectoryImport } from "../private-agent-data-duplicate-directory-import.js";
-import { runBoundFirstDirectoryImport, type NativeHostedFirstDirectoryImport } from "../private-agent-data-first-directory-import.js";
+import { runBoundFirstDirectoryImport, type NativeHostedDirectoryImport } from "../private-agent-data-first-directory-import.js";
 import type { NativeAgentDataIngestReplayCapability } from "./agent-data-ingest.js";
 
 import type { NativeValidatedSleepSessionsQueryCapability } from "../private-ios-v3-sleep-sessions.js";
@@ -53,7 +53,7 @@ export interface DesktopCapabilities {
   readonly localAgentDataStdio?: NativeAgentDataStdioCapability;
   readonly localAgentDataIngestReplay?: NativeAgentDataIngestReplayCapability;
   readonly localDuplicateDirectoryImport?: NativeHostedDuplicateDirectoryImport;
-  readonly localFirstDirectoryImport?: NativeHostedFirstDirectoryImport;
+  readonly localFirstDirectoryImport?: NativeHostedDirectoryImport;
   readonly failedV1JobStatus?: NativeBoundFailedV1JobStatus;
   readonly failedV1JobResume?: NativeBoundFailedV1JobResume;
   readonly terminalV1CancelReplay?: NativeTerminalV1CancelReplay;
