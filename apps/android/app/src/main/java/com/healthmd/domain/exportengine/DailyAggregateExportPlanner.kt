@@ -1,6 +1,8 @@
 package com.healthmd.domain.exportengine
 
 import com.healthmd.core.HealthMdCoreService
+import com.healthmd.core.HealthMdRenderErrorCode
+import com.healthmd.core.HealthMdRenderServiceException
 import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.JsonExporter
 import com.healthmd.data.export.MarkdownExporter
@@ -341,6 +343,8 @@ class ProductionDailyAggregateNativePlanBuilder(
 data class DailyAggregateRustPlan(
     val pin: ExportEnginePin,
     val plan: ExportArtifactPlan,
+    /** The original retained shadow attempt failed presentation before a bit-equivalent replay. */
+    internal val recoveredPresentationMismatch: Boolean = false,
 )
 
 /** Concrete Rust work is behind this boundary so JVM orchestration tests need no native library. */
@@ -477,9 +481,29 @@ class HealthMdRustDailyAggregatePlanner(
             semanticResultBytes = semanticResult,
             renderBatches = renderInput.batches,
         )
-        val aggregatePlan = rustEngine.render(input, readiness, registry)
+        var recoveredPresentationMismatch = false
+        val aggregatePlan = try {
+            rustEngine.render(input, readiness, registry)
+        } catch (original: HealthMdRenderServiceException) {
+            if (original.code != HealthMdRenderErrorCode.PRESENTATION_MISMATCH) throw original
+            currentCoroutineContext().ensureActive()
+            val equivalent = try {
+                V5ShadowRenderDecimalCompatibility.equivalentInput(request, input)
+            } catch (_: IllegalArgumentException) {
+                null
+            } ?: throw original
+            currentCoroutineContext().ensureActive()
+            // render always opens a fresh native session and closes it on both acceptance and failure.
+            try {
+                rustEngine.render(equivalent, readiness, registry).also { recoveredPresentationMismatch = true }
+            } catch (replay: HealthMdRenderServiceException) {
+                if (replay.code == HealthMdRenderErrorCode.PRESENTATION_MISMATCH) throw original
+                throw replay
+            }
+        }
         DailyAggregateRustPlan(
             pin = pin,
+            recoveredPresentationMismatch = recoveredPresentationMismatch,
             plan = if (composeNativeSources) AndroidWakeDateSourceProjection.compose(request, aggregatePlan, semanticResult) else aggregatePlan,
         )
     }
@@ -652,6 +676,16 @@ class AndroidDailyAggregateExportPlanner(
                     "shadow native plan was not captured"
                 }
                 val comparison = comparator.compare(shadowNativePlan, rust.plan)
+                if (rust.recoveredPresentationMismatch) {
+                    emitSafely(
+                        ShadowRustFailureDiagnostic(
+                            profile = selectedProfile,
+                            semanticProfileRevision = rust.pin.semanticProfileRevision,
+                            renderProfileRevision = rust.pin.renderProfileRevision,
+                            code = ShadowRustFailureCode.RENDER_FAILED,
+                        ),
+                    )
+                }
                 emitSafely(
                     ShadowComparisonDiagnostic(
                         profile = selectedProfile,
@@ -660,7 +694,10 @@ class AndroidDailyAggregateExportPlanner(
                         comparison = comparison,
                     ),
                 )
-                observedPlan(request, shadowNativePlan, incumbentsMatch = comparison.matches)
+                observedPlan(
+                    request, shadowNativePlan,
+                    incumbentsMatch = comparison.matches && !rust.recoveredPresentationMismatch,
+                )
             }
         }
     }
