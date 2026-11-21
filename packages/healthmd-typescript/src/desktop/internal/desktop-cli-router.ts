@@ -23,6 +23,7 @@ import type { NativeValidatedSleepSessionsQueryCapability } from "../private-ios
 import type { NativeValidatedWorkoutsQueryCapability } from "../private-ios-v3-workouts.js";
 import type { NativeValidatedTrainingAlignmentQueryCapability } from "../private-ios-v3-training-alignment.js";
 import type { NativeValidatedTrainingEvidenceQueryCapability } from "../private-ios-v3-training-evidence.js";
+import type { NativeValidatedCoverageQueryCapability } from "../private-ios-v3-coverage.js";
 import type { NativeValidatedMetricSeriesQueryCapability } from "../private-ios-v3-metric-series.js";
 
 /** Private source-selected pure executor composition; never a caller/native capability. */
@@ -31,6 +32,7 @@ export interface DesktopQueryExecutors {
   readonly workouts: (argumentsUtf8: Uint8Array, capability: NativeValidatedWorkoutsQueryCapability) => Promise<BoundQueryResult>;
   readonly trainingAlignment: (argumentsUtf8: Uint8Array, capability: NativeValidatedTrainingAlignmentQueryCapability) => Promise<BoundQueryResult>;
   readonly trainingEvidence: (argumentsUtf8: Uint8Array, capability: NativeValidatedTrainingEvidenceQueryCapability) => Promise<BoundQueryResult>;
+  readonly coverage: (argumentsUtf8: Uint8Array, capability: NativeValidatedCoverageQueryCapability) => Promise<BoundQueryResult>;
   readonly metricSeries: (argumentsUtf8: Uint8Array, capability: NativeValidatedMetricSeriesQueryCapability) => Promise<BoundQueryResult>;
 }
 
@@ -51,6 +53,7 @@ export interface DesktopCapabilities {
   readonly workouts?: NativeValidatedWorkoutsQueryCapability;
   readonly trainingAlignment?: NativeValidatedTrainingAlignmentQueryCapability;
   readonly trainingEvidence?: NativeValidatedTrainingEvidenceQueryCapability;
+  readonly coverage?: NativeValidatedCoverageQueryCapability;
   readonly metricSeries?: NativeValidatedMetricSeriesQueryCapability;
 }
 
@@ -126,6 +129,17 @@ const metricSeriesArgv = [
   "--timeout", "5", "--wake-timeout", "0", "--no-wake",
 ] as const;
 
+const coverageArguments = JSON.stringify({
+  dates: { type: "all_available" },
+  metrics: { type: "all_available" },
+});
+
+const coverageArgv = [
+  "--json", "--port", "0", "--device", "00000000-0000-4000-8000-000000000002",
+  "query", "healthmd_coverage", "--arguments", coverageArguments,
+  "--timeout", "5", "--wake-timeout", "0", "--no-wake",
+] as const;
+
 const trainingEvidenceArguments = JSON.stringify({
   dates: { range: { end_date: "2026-05-02", start_date: "2026-05-02" }, type: "exact" },
   metrics: { metric_ids: ["steps"], type: "explicit" },
@@ -156,7 +170,7 @@ const trainingAlignmentArgv = [
 
 type BoundQueryResult = Readonly<{ stdout: string; stderr: ''; exitCode: 0 }>;
 
-async function runBoundNativeQuery<Key extends "sleepSessions" | "workouts" | "metricSeries" | "trainingEvidence" | "trainingAlignment">(
+async function runBoundNativeQuery<Key extends "coverage" | "sleepSessions" | "workouts" | "metricSeries" | "trainingEvidence" | "trainingAlignment">(
   capabilities: DesktopCapabilities, output: DesktopOutput, argumentsUtf8: Uint8Array,
   key: Key,
   execute: (argumentsUtf8: Uint8Array, capability: NonNullable<DesktopCapabilities[Key]>) => Promise<BoundQueryResult>,
@@ -297,6 +311,12 @@ export async function runDesktopCliCore(
       metricSeriesArgv.every((argument, index) => arguments_[index] === argument)) {
     const code = await runBoundNativeQuery(capabilities, output, encodeUtf8(metricSeriesArguments)!, "metricSeries",
       executors.metricSeries, "healthmd: private native metric query unavailable\n");
+    if (code !== undefined) return code;
+  }
+  if (!isTerminal && arguments_.length === coverageArgv.length &&
+      coverageArgv.every((argument, index) => arguments_[index] === argument)) {
+    const code = await runBoundNativeQuery(capabilities, output, encodeUtf8(coverageArguments)!, "coverage",
+      executors.coverage, "healthmd: private native coverage query unavailable\n");
     if (code !== undefined) return code;
   }
   if (!isTerminal && arguments_.length === trainingEvidenceArgv.length &&

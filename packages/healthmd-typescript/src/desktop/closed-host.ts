@@ -8,11 +8,13 @@ import { executePrivateSleepSessionsQuery } from "./private-ios-v3-sleep-session
 import { executePrivateWorkoutsQuery } from "./private-ios-v3-workouts.js";
 import { executePrivateTrainingAlignmentQuery } from "./private-ios-v3-training-alignment.js";
 import { executePrivateTrainingEvidenceQuery } from "./private-ios-v3-training-evidence.js";
+import { executePrivateCoverageQuery } from "./private-ios-v3-coverage.js";
 import { executePrivateMetricSeriesQuery } from "./private-ios-v3-metric-series.js";
 
 const executors: DesktopQueryExecutors = Object.freeze<DesktopQueryExecutors>({
   sleepSessions: executePrivateSleepSessionsQuery,
   workouts: executePrivateWorkoutsQuery,
+  coverage: executePrivateCoverageQuery,
   metricSeries: executePrivateMetricSeriesQuery,
   trainingEvidence: executePrivateTrainingEvidenceQuery,
   trainingAlignment: executePrivateTrainingAlignmentQuery,
