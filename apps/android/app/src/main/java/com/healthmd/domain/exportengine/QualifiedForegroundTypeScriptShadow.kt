@@ -139,11 +139,14 @@ internal object QualifiedForegroundTypeScriptShadow {
         settings.folderStructure == ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE && settings.includeMetadata &&
             usesDefaultFlatStepFormats(settings.copy(folderStructure = ""))
 
-    internal fun usesDefaultYearMonthStepFormats(settings: ExportSettings): Boolean {
+    internal fun defaultNestedStepFolder(settings: ExportSettings): FolderOrganization? {
+        val folder = settings.folderOrganization
         val formats = settings.selectedExportFormats.toList()
-        return settings.folderOrganization == FolderOrganization.BY_YEAR_MONTH && settings.folderStructure.isEmpty() &&
-            settings.includeMetadata && (formats == markdownAndJson || formats.singleOrNull() == ExportFormat.OBSIDIAN_BASES) &&
+        if (folder !in nestedStepPresets || settings.folderStructure.isNotEmpty() || !settings.includeMetadata ||
+            (formats != markdownAndJson && formats.singleOrNull() != ExportFormat.OBSIDIAN_BASES)) return null
+        return folder.takeIf {
             matchesDefaultFlatSettings(settings.copy(folderOrganization = FolderOrganization.FLAT), formats)
+        }
     }
 
     internal fun usesFreshLosAngelesStepPair(settings: ExportSettings): Boolean =
@@ -282,7 +285,7 @@ internal object QualifiedForegroundTypeScriptShadow {
         if (!owner.freshSingleDay || owner.date != request.data.date || request.formats == fourFormats ||
             !isPositivePlainStepDay(request.data)) return false
         // Newly admitted saved nested and metadata-off subsets need both incumbent plans.
-        return request.usesDefaultIsoWeekStepFormats || request.usesDefaultYearMonthStepFormats ||
+        return request.usesDefaultIsoWeekStepFormats || request.defaultNestedStepFolder != null ||
             (!request.includeMetadata && request.formats != markdownAndJson && request.usesDefaultFlatStepFormats)
     }
 
@@ -548,10 +551,11 @@ internal object QualifiedForegroundTypeScriptShadow {
             val directory = isoWeekPreset.aggregateSubfolderPath(date) ?: return false
             return matchesFormatPaths(request, incumbent, directory = directory)
         }
-        if (freshSingleDay && request.usesDefaultYearMonthStepFormats &&
+        val nestedStepPreset = request.defaultNestedStepFolder?.let(nestedStepPresets::get)
+        if (freshSingleDay && nestedStepPreset != null &&
             capture.zoneId.id == "UTC" && capture.exportProfileID == null && request.includeMetadata &&
             isPositivePlainStepDay(request.data)) {
-            val directory = yearMonthPreset.aggregateSubfolderPath(request.data.date) ?: return false
+            val directory = nestedStepPreset.aggregateSubfolderPath(request.data.date) ?: return false
             return matchesFormatPaths(request, incumbent, directory = directory)
         }
         // For this newly characterized family every mask, including the previously sampled masks,
@@ -1025,7 +1029,9 @@ internal object QualifiedForegroundTypeScriptShadow {
     }
 
     private val isoWeekPreset = ExportSettings(folderStructure = ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE)
-    private val yearMonthPreset = ExportSettings(folderOrganization = FolderOrganization.BY_YEAR_MONTH)
+    private val nestedStepPresets = listOf(
+        FolderOrganization.BY_YEAR, FolderOrganization.BY_MONTH, FolderOrganization.BY_YEAR_MONTH,
+    ).associateWith { ExportSettings(folderOrganization = it) }
 
     private fun admitsIsoWeekSteps(request: FrozenDailyAggregateExportRequest): Boolean {
         if (!request.usesCanonicalIsoWeekFolder || !request.includeMetadata || request.formats != fourFormats ||

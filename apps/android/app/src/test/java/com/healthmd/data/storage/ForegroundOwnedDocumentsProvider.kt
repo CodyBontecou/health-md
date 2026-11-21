@@ -12,6 +12,7 @@ import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsProvider
+import com.healthmd.domain.model.FolderOrganization
 import java.io.File
 import java.io.FileNotFoundException
 import java.nio.file.Files
@@ -32,13 +33,21 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     private var seeded = false
     private var editScopedNoteDuringAggregate = false
     private var isoWeek = false
-    private var yearMonth = false
-    private val nestedYearFolder: Boolean
-        get() = isoWeek || yearMonth
-    private val nestedFolderName: String
-        get() = if (yearMonth) "03" else "Week 11"
+    private var folderOrganization = FolderOrganization.FLAT
+    private val hasYearFolder: Boolean
+        get() = isoWeek || folderOrganization == FolderOrganization.BY_YEAR ||
+            folderOrganization == FolderOrganization.BY_YEAR_MONTH
+    private val hasLeafFolder: Boolean
+        get() = isoWeek || folderOrganization == FolderOrganization.BY_MONTH ||
+            folderOrganization == FolderOrganization.BY_YEAR_MONTH
+    private val leafFolderName: String
+        get() = if (isoWeek) "Week 11" else "03"
     private val outputFolderPath: String
-        get() = if (nestedYearFolder) "health/2026/$nestedFolderName" else "health"
+        get() = listOfNotNull("health", "2026".takeIf { hasYearFolder }, leafFolderName.takeIf { hasLeafFolder })
+            .joinToString("/")
+
+    private fun isNestedFolder(id: String): Boolean =
+        (hasYearFolder && id == ISO_YEAR_ID) || (hasLeafFolder && id == ISO_WEEK_ID)
     val events = mutableListOf<String>()
     val outputModes = mutableListOf<String>()
     val outputDocumentIds = mutableListOf<String>()
@@ -55,7 +64,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         julyThreeDayPair: Boolean = false,
         scopedNote: ByteArray? = null,
         editScopedNoteDuringAggregate: Boolean = false,
-        yearMonth: Boolean = false,
+        folderOrganization: FolderOrganization = FolderOrganization.FLAT,
     ) {
         check(!seeded)
         require(!editScopedNoteDuringAggregate || scopedNote != null)
@@ -66,7 +75,8 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
             journalPairDate == null))
         require(!secondDay || fourFormats)
         require(!isoWeek || (fourFormats && !secondDay))
-        require(!yearMonth || (fourFormats && !isoWeek && !secondDay && !march8 && !journalNames &&
+        require(folderOrganization == FolderOrganization.FLAT ||
+            (fourFormats && !isoWeek && !secondDay && !march8 && !journalNames &&
             journalPairDate == null && !julyThreeDayPair && scopedNote == null))
         require(!march8 || (fourFormats && !secondDay && !isoWeek))
         require(!journalNames || (fourFormats && !secondDay && !isoWeek && !march8))
@@ -76,7 +86,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                 (secondDay && journalPairDate == "2026-03-16"))
         }
         this.isoWeek = isoWeek
-        this.yearMonth = yearMonth
+        this.folderOrganization = folderOrganization
         val day = if (march8) "2026-03-08" else "2026-03-15"
         if (march8) outputs[TARGET_ID] = Output("$day.json", "application/json", target)
         if (fourFormats) {
@@ -158,9 +168,13 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         val ids = when (parentDocumentId) {
             ROOT_ID -> if (SCOPED_NOTE_ID in outputs) listOf(HEALTH_ID, SENTINEL_ID, DAILY_ID)
                 else listOf(HEALTH_ID, SENTINEL_ID)
-            HEALTH_ID -> if (nestedYearFolder) listOf(ISO_YEAR_ID) else outputs.keys.filter { it != SCOPED_NOTE_ID }
+            HEALTH_ID -> when {
+                hasYearFolder -> listOf(ISO_YEAR_ID)
+                hasLeafFolder -> listOf(ISO_WEEK_ID)
+                else -> outputs.keys.filter { it != SCOPED_NOTE_ID }
+            }
             DAILY_ID -> listOf(SCOPED_NOTE_ID)
-            ISO_YEAR_ID -> listOf(ISO_WEEK_ID)
+            ISO_YEAR_ID -> if (hasLeafFolder) listOf(ISO_WEEK_ID) else outputs.keys.toList()
             ISO_WEEK_ID -> outputs.keys.toList()
             else -> throw FileNotFoundException("Synthetic folder unavailable")
         }
@@ -171,12 +185,12 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean = when (parentDocumentId) {
         ROOT_ID -> documentId == HEALTH_ID || documentId == SENTINEL_ID || documentId in outputs ||
             (documentId == DAILY_ID && SCOPED_NOTE_ID in outputs) ||
-            (nestedYearFolder && (documentId == ISO_YEAR_ID || documentId == ISO_WEEK_ID))
+            isNestedFolder(documentId)
         HEALTH_ID -> (documentId in outputs && documentId != SCOPED_NOTE_ID) ||
-            (nestedYearFolder && (documentId == ISO_YEAR_ID || documentId == ISO_WEEK_ID))
+            isNestedFolder(documentId)
         DAILY_ID -> documentId == SCOPED_NOTE_ID && documentId in outputs
-        ISO_YEAR_ID -> nestedYearFolder && (documentId == ISO_WEEK_ID || documentId in outputs)
-        ISO_WEEK_ID -> nestedYearFolder && documentId in outputs
+        ISO_YEAR_ID -> hasYearFolder && ((hasLeafFolder && documentId == ISO_WEEK_ID) || documentId in outputs)
+        ISO_WEEK_ID -> hasLeafFolder && documentId in outputs
         else -> false
     }
 
@@ -219,7 +233,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     private fun requireKnown(id: String) {
         if (id !in outputs && id !in setOf(ROOT_ID, HEALTH_ID, SENTINEL_ID) &&
             !(id == DAILY_ID && SCOPED_NOTE_ID in outputs) &&
-            !(nestedYearFolder && (id == ISO_YEAR_ID || id == ISO_WEEK_ID))) {
+            !isNestedFolder(id)) {
             throw FileNotFoundException("Synthetic document unavailable")
         }
     }
@@ -236,7 +250,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                     HEALTH_ID -> "health"
                     DAILY_ID -> "Daily"
                     ISO_YEAR_ID -> "2026"
-                    ISO_WEEK_ID -> nestedFolderName
+                    ISO_WEEK_ID -> leafFolderName
                     else -> outputs[id]?.name ?: "unrelated.txt"
                 }
                 DocumentsContract.Document.COLUMN_MIME_TYPE -> when (id) {
@@ -285,7 +299,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
             julyThreeDayPair: Boolean = false,
             scopedNote: ByteArray? = null,
             editScopedNoteDuringAggregate: Boolean = false,
-            yearMonth: Boolean = false,
+            folderOrganization: FolderOrganization = FolderOrganization.FLAT,
         ): ContentProviderController<ForegroundOwnedDocumentsProvider> =
             Robolectric.buildContentProvider(ForegroundOwnedDocumentsProvider::class.java).create(ProviderInfo().apply {
                 val app = ApplicationProvider.getApplicationContext<Context>()
@@ -299,7 +313,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                 writePermission = "android.permission.MANAGE_DOCUMENTS"
             }).also {
                 it.get().seed(fourFormats, secondDay, isoWeek, march8, journalNames, journalPairDate,
-                    julyThreeDayPair, scopedNote, editScopedNoteDuringAggregate, yearMonth)
+                    julyThreeDayPair, scopedNote, editScopedNoteDuringAggregate, folderOrganization)
             }
     }
 }

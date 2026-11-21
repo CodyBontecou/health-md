@@ -86,8 +86,8 @@ class FrozenDailyAggregateExportRequest private constructor(
     internal val usesDefaultFlatStepFormats: Boolean = false,
     /** Native proof of the saved ISO Week preset and otherwise default canonical format settings. */
     internal val usesDefaultIsoWeekStepFormats: Boolean = false,
-    /** Native proof of the saved Year/Month enum and default settings for the two verified format selections. */
-    internal val usesDefaultYearMonthStepFormats: Boolean = false,
+    /** Native proof of an exact saved folder enum and defaults for the two verified format selections. */
+    internal val defaultNestedStepFolder: FolderOrganization? = null,
     /** Native settings and capture proof for the exact canonical Los Angeles Markdown/JSON pair. */
     internal val usesFreshLosAngelesStepPair: Boolean = false,
     /** Separate saved-settings proof for the matched rich summary; not a step-format allowance. */
@@ -106,6 +106,9 @@ class FrozenDailyAggregateExportRequest private constructor(
     /** Set only by the matched fresh foreground owner for the private bounded subset comparison. */
     internal val groupedGranularFormatSubsetForegroundCandidate: Boolean = false,
 ) {
+    internal val usesDefaultYearMonthStepFormats: Boolean
+        get() = defaultNestedStepFolder == FolderOrganization.BY_YEAR_MONTH
+
     val formats: List<ExportFormat> = Collections.unmodifiableList(formats.toList())
     private val storedRelativePaths: Map<ExportFormat, String> =
         Collections.unmodifiableMap(relativePaths.toMap())
@@ -164,7 +167,7 @@ class FrozenDailyAggregateExportRequest private constructor(
             usesVerifiedJournalFilename = usesVerifiedJournalFilename,
             usesDefaultFlatStepFormats = usesDefaultFlatStepFormats,
             usesDefaultIsoWeekStepFormats = usesDefaultIsoWeekStepFormats,
-            usesDefaultYearMonthStepFormats = usesDefaultYearMonthStepFormats,
+            defaultNestedStepFolder = defaultNestedStepFolder,
             usesFreshLosAngelesStepPair = usesFreshLosAngelesStepPair,
             usesDefaultFlatRichSummaryWithoutMetadata = usesDefaultFlatRichSummaryWithoutMetadata,
             usesDefaultFlatGroupedGranular = usesDefaultFlatGroupedGranular,
@@ -238,8 +241,9 @@ class FrozenDailyAggregateExportRequest private constructor(
                     QualifiedForegroundTypeScriptShadow.usesDefaultFlatStepFormats(settings),
                 usesDefaultIsoWeekStepFormats = qualifiedForeground &&
                     QualifiedForegroundTypeScriptShadow.usesDefaultIsoWeekStepFormats(settings),
-                usesDefaultYearMonthStepFormats = qualifiedForeground &&
-                    QualifiedForegroundTypeScriptShadow.usesDefaultYearMonthStepFormats(settings),
+                defaultNestedStepFolder = if (qualifiedForeground) {
+                    QualifiedForegroundTypeScriptShadow.defaultNestedStepFolder(settings)
+                } else null,
                 usesFreshLosAngelesStepPair = qualifiedForeground &&
                     QualifiedForegroundTypeScriptShadow.usesFreshLosAngelesStepPair(settings),
                 usesDefaultFlatRichSummaryWithoutMetadata = qualifiedForeground &&
