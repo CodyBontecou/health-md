@@ -132,7 +132,6 @@ internal object QualifiedForegroundTypeScriptShadow {
     internal fun usesDefaultFlatStepFormats(settings: ExportSettings): Boolean {
         val formats = settings.selectedExportFormats.toList()
         if (formats.isEmpty() || formats != fourFormats.filter(formats::contains)) return false
-        if (!settings.includeMetadata && formats != markdownAndJson) return false
         return matchesDefaultFlatSettings(settings, formats)
     }
 
@@ -265,9 +264,14 @@ internal object QualifiedForegroundTypeScriptShadow {
             usesDefaultFlatStepFormats(settings) && settings.metricSelection.isEnabled("steps") && isPositivePlainStepDay(data)
     }
 
-    internal suspend fun requiresMatchedStepIncumbents(): Boolean {
+    internal suspend fun requiresMatchedStepIncumbents(request: FrozenDailyAggregateExportRequest): Boolean {
         val context = currentCoroutineContext()
-        return context[ForegroundStepRangeDay] != null || context[ForegroundStepPreviewDay] != null
+        if (context[ForegroundStepRangeDay] != null || context[ForegroundStepPreviewDay] != null) return true
+        val owner = context[ForegroundOwnerDay] ?: return false
+        // Newly admitted saved metadata-off subsets need both incumbent plans.
+        return owner.freshSingleDay && owner.date == request.data.date && !request.includeMetadata &&
+            request.formats != markdownAndJson && request.formats != fourFormats &&
+            request.usesDefaultFlatStepFormats && isPositivePlainStepDay(request.data)
     }
 
     internal suspend fun admitsScopedNightNote(data: HealthData, settings: ExportSettings): Boolean {
@@ -532,6 +536,7 @@ internal object QualifiedForegroundTypeScriptShadow {
             else -> false
         }
         if (freshSingleDay && savedStepFormatsMatch &&
+            (request.includeMetadata || request.formats != fourFormats) &&
             capture.exportProfileID == null && request.data.date.year in 1..9999 &&
             (request.data.activity.steps ?: 0) > 0 && admitsSteps(request)) {
             val date = request.data.date
