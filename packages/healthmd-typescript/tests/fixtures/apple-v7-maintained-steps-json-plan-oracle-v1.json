@@ -1,0 +1,53 @@
+{
+  "source": {
+    "native_runtime_receipt_sha256": "bf78b01ee80c9ecdf1ee5aaa661a9d32028972cd5c820da530978e4f1a5c57a0",
+    "independent_rust_replay_receipt_sha256": "c518e767815f7a398ccb73dd17f3670d98306e2fcabbd500d58adff68568147a",
+    "native_witness_sha256": "79473c9314b62ec5d4ada8cfc00ad14ecf6b9399652ecc5d2b443bd6771eccd4",
+    "native_build_baseline": "1bb11b73b7272cab6d3d8ca23abf89f8ae1b2a3c",
+    "integration_baseline": "89c76519ef8a4ac98d2803b56a83d8efb41cfe9f",
+    "saved_pin": {
+      "artifact_plan_version": 1,
+      "calendar_time_zone": "UTC",
+      "canonical_model_version": 1,
+      "core_api_version": 4,
+      "core_source_revision": "c77024b87170260531f8df8fc5b604ad35375466",
+      "engine": "shadow",
+      "profile": "apple_health_data_v7",
+      "public_schema": "healthmd.health_data",
+      "public_schema_version": 7,
+      "registry_sha256": "b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b",
+      "registry_version": 1,
+      "render_input_version": 1,
+      "render_profile_revision": 1,
+      "semantic_input_version": 1,
+      "semantic_profile_revision": 1
+    },
+    "historical_update_core_calls": 0,
+    "frame_bytes_and_sha256": {
+      "semantic_result": {
+        "bytes": 692,
+        "sha256": "2eafcac8c1a4f4d290d3eedb7759a784c60f2cabe3519985bb4663a3ef44ca89"
+      },
+      "render_configuration": {
+        "bytes": 1150,
+        "sha256": "3bc1dc69fe1072d55e88db346cf2ee4ec28b3ff998e8bee81112f8de65735ae3"
+      },
+      "render_batch": {
+        "bytes": 1774,
+        "sha256": "346a0b13174a9627171097670c636afbf275d195feb36bb4249129643ade0c5b"
+      }
+    },
+    "request_sha256": "133531cd97320b4748dcef821b8e3013061e59e8e170d1e7611db7efa999324f",
+    "expected_plan_sha256": "a481136924ef8bb4511742d9436777212c2a1d64919c58c8a6d557ff56597624",
+    "hash_offer_byte_counts": [
+      358,
+      231
+    ],
+    "hash_offer_sha256": [
+      "d2267cc937b08f197c8775698710a620b58f9c27843c6a15eac1ce70af7c5260",
+      "a6dd70b8e49b48563067b16458d906642d46568c435ce39b87f93146c2da3fb6"
+    ]
+  },
+  "request_utf8": "{\"schema\":\"healthmd.private_apple_v7_maintained_steps_json\",\"version\":1,\"semantic_result\":\"{\\\"canonical_model_version\\\":1,\\\"core_api_version\\\":3,\\\"days\\\":[{\\\"owner_date\\\":\\\"2026-03-15\\\",\\\"values\\\":[{\\\"aggregation\\\":\\\"pass_through\\\",\\\"output_key\\\":\\\"steps\\\",\\\"semantic_id\\\":\\\"steps\\\",\\\"source_record_ids\\\":[\\\"apple-daily-2026-03-15-steps\\\"],\\\"value\\\":{\\\"number\\\":{\\\"decimal\\\":\\\"8500\\\",\\\"representation\\\":\\\"unsigned_integer\\\"},\\\"unit\\\":{\\\"id\\\":\\\"count\\\"},\\\"value_type\\\":\\\"number\\\"}}]}],\\\"next_batch_index\\\":1,\\\"profile\\\":\\\"apple_health_data_v7\\\",\\\"profile_revision\\\":1,\\\"records_accepted\\\":1,\\\"records_filtered\\\":0,\\\"registry_sha256\\\":\\\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\\\",\\\"retained_extensions\\\":[],\\\"rollups\\\":[],\\\"schema\\\":\\\"healthmd.semantic_result\\\",\\\"semantic_input_version\\\":1,\\\"session_id\\\":\\\"m6-session\\\",\\\"state\\\":\\\"completed\\\"}\",\"render_configuration\":\"{\\\"api\\\":null,\\\"artifact_plan_version\\\":1,\\\"calendar_time_zone\\\":\\\"UTC\\\",\\\"canonical_model_version\\\":1,\\\"custom_frontmatter\\\":{},\\\"disabled_frontmatter_keys\\\":[],\\\"formats\\\":[\\\"json\\\"],\\\"frontmatter\\\":{\\\"date_key\\\":\\\"date\\\",\\\"include_date\\\":true,\\\"include_type\\\":true,\\\"type_key\\\":\\\"type\\\",\\\"type_value\\\":\\\"health-data\\\"},\\\"group_by_category\\\":true,\\\"include_metadata\\\":true,\\\"include_platform_extensions\\\":false,\\\"locale\\\":\\\"en-US\\\",\\\"markdown\\\":{\\\"bullet\\\":\\\"-\\\",\\\"custom_template\\\":null,\\\"include_summary\\\":true,\\\"section_header_level\\\":2,\\\"use_emoji\\\":false},\\\"paths\\\":{\\\"base_directory\\\":\\\"Health\\\",\\\"bases_suffix\\\":\\\"-bases\\\",\\\"filename_template\\\":\\\"{date}\\\",\\\"folder_template\\\":\\\"\\\",\\\"format_folders\\\":{\\\"csv\\\":\\\"\\\",\\\"json\\\":\\\"\\\",\\\"markdown\\\":\\\"\\\",\\\"obsidian_bases\\\":\\\"\\\"},\\\"rollup_directory\\\":\\\"Rollups\\\"},\\\"placeholder_frontmatter\\\":[],\\\"profile\\\":\\\"apple_health_data_v7\\\",\\\"profile_revision\\\":1,\\\"raw_capture_status\\\":\\\"not_requested\\\",\\\"registry_sha256\\\":\\\"b988fa9a0fea4cf3a0768ee6ad89251a15386c87eb929ce1e46b136fd33b1f4b\\\",\\\"registry_version\\\":1,\\\"render_input_version\\\":1,\\\"render_profile_revision\\\":1,\\\"request_id\\\":\\\"m6-request\\\",\\\"rollups\\\":null,\\\"schema\\\":\\\"healthmd.render_session_config\\\",\\\"session_id\\\":\\\"m6-session\\\",\\\"unit_system\\\":\\\"metric\\\",\\\"write_mode\\\":\\\"overwrite\\\"}\",\"render_batch\":\"{\\\"batch_index\\\":0,\\\"days\\\":[{\\\"archive_diagnostics\\\":{\\\"capture_status\\\":\\\"not_requested\\\",\\\"integrity_warning_count\\\":0,\\\"query_failure_count\\\":0,\\\"record_count\\\":0,\\\"record_schema\\\":null,\\\"record_schema_version\\\":null},\\\"bases_frontmatter_blocks\\\":[],\\\"bases_frontmatter_fields\\\":[],\\\"daily_note\\\":null,\\\"extensions\\\":[],\\\"individual_entries\\\":[],\\\"metrics\\\":[{\\\"category_id\\\":\\\"activity\\\",\\\"category_label\\\":\\\"Activity\\\",\\\"display_value\\\":\\\"8500\\\",\\\"frontmatter_key\\\":\\\"steps\\\",\\\"json_path\\\":[\\\"activity\\\",\\\"steps\\\"],\\\"label\\\":\\\"Steps\\\",\\\"ordinal\\\":0,\\\"output_key\\\":\\\"steps\\\",\\\"public_value\\\":8500,\\\"timestamp\\\":null,\\\"unit\\\":\\\"steps\\\"}],\\\"owner_date\\\":\\\"2026-03-15\\\",\\\"profile_documents\\\":{\\\"csv_rows\\\":null,\\\"json_root\\\":{\\\"entries\\\":[{\\\"key\\\":\\\"activity\\\",\\\"value\\\":{\\\"entries\\\":[{\\\"key\\\":\\\"steps\\\",\\\"value\\\":{\\\"decimal\\\":\\\"8500\\\",\\\"value_type\\\":\\\"number\\\"}}],\\\"value_type\\\":\\\"object\\\"}},{\\\"key\\\":\\\"date\\\",\\\"value\\\":{\\\"value\\\":\\\"2026-03-15\\\",\\\"value_type\\\":\\\"string\\\"}},{\\\"key\\\":\\\"raw_capture_status\\\",\\\"value\\\":{\\\"value\\\":\\\"not_requested\\\",\\\"value_type\\\":\\\"string\\\"}},{\\\"key\\\":\\\"schema\\\",\\\"value\\\":{\\\"value\\\":\\\"healthmd.health_data\\\",\\\"value_type\\\":\\\"string\\\"}},{\\\"key\\\":\\\"schema_version\\\",\\\"value\\\":{\\\"decimal\\\":\\\"7\\\",\\\"value_type\\\":\\\"number\\\"}},{\\\"key\\\":\\\"time_context\\\",\\\"value\\\":{\\\"entries\\\":[{\\\"key\\\":\\\"calendar_timezone\\\",\\\"value\\\":{\\\"value\\\":\\\"UTC\\\",\\\"value_type\\\":\\\"string\\\"}},{\\\"key\\\":\\\"timestamp_timezone\\\",\\\"value\\\":{\\\"value\\\":\\\"UTC\\\",\\\"value_type\\\":\\\"string\\\"}}],\\\"value_type\\\":\\\"object\\\"}},{\\\"key\\\":\\\"type\\\",\\\"value\\\":{\\\"value\\\":\\\"health-data\\\",\\\"value_type\\\":\\\"string\\\"}},{\\\"key\\\":\\\"unit_system\\\",\\\"value\\\":{\\\"value\\\":\\\"metric\\\",\\\"value_type\\\":\\\"string\\\"}},{\\\"key\\\":\\\"units\\\",\\\"value\\\":{\\\"entries\\\":[{\\\"key\\\":\\\"steps\\\",\\\"value\\\":{\\\"value\\\":\\\"steps\\\",\\\"value_type\\\":\\\"string\\\"}}],\\\"value_type\\\":\\\"object\\\"}}],\\\"value_type\\\":\\\"object\\\"},\\\"markdown_body\\\":null,\\\"semantic_output_keys\\\":[\\\"steps\\\"]},\\\"title\\\":\\\"2026-03-15\\\"}],\\\"final_batch\\\":true,\\\"render_input_version\\\":1,\\\"schema\\\":\\\"healthmd.render_input\\\",\\\"session_id\\\":\\\"m6-session\\\"}\"}",
+  "expected_plan_utf8": "{\"schema\":\"healthmd.artifact_plan\",\"artifact_plan_version\":1,\"request_id\":\"m6-request\",\"session_id\":\"m6-session\",\"profile\":\"apple_health_data_v7\",\"items\":[{\"artifact_id\":\"a6dd70b8e49b48563067b16458d906642d46568c435ce39b87f93146c2da3fb6\",\"relative_path\":\"Health/2026-03-15.json\",\"media_type\":\"application/json\",\"write_mode\":\"overwrite\",\"content_base64\":\"ewogICJhY3Rpdml0eSIgOiB7CiAgICAic3RlcHMiIDogODUwMAogIH0sCiAgImRhdGUiIDogIjIwMjYtMDMtMTUiLAogICJyYXdfY2FwdHVyZV9zdGF0dXMiIDogIm5vdF9yZXF1ZXN0ZWQiLAogICJzY2hlbWEiIDogImhlYWx0aG1kLmhlYWx0aF9kYXRhIiwKICAic2NoZW1hX3ZlcnNpb24iIDogNywKICAidGltZV9jb250ZXh0IiA6IHsKICAgICJjYWxlbmRhcl90aW1lem9uZSIgOiAiVVRDIiwKICAgICJ0aW1lc3RhbXBfdGltZXpvbmUiIDogIlVUQyIKICB9LAogICJ0eXBlIiA6ICJoZWFsdGgtZGF0YSIsCiAgInVuaXRfc3lzdGVtIiA6ICJtZXRyaWMiLAogICJ1bml0cyIgOiB7CiAgICAic3RlcHMiIDogInN0ZXBzIgogIH0KfQ==\",\"byte_count\":358,\"sha256\":\"d2267cc937b08f197c8775698710a620b58f9c27843c6a15eac1ce70af7c5260\"}],\"total_byte_count\":358}"
+}
