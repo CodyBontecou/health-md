@@ -226,6 +226,33 @@ internal object QualifiedForegroundTypeScriptShadow {
     suspend fun <T> withOwnerDay(date: LocalDate, freshSingleDay: Boolean = false, block: suspend () -> T): T =
         withContext(ForegroundOwnerDay(date, freshSingleDay)) { block() }
 
+    /** The original one-shot provider result is the scope for this manual range comparison. */
+    internal fun admitsFreshStepRange(
+        dates: List<LocalDate>,
+        capturedByDate: Map<LocalDate, HealthData>,
+        settings: ExportSettings,
+    ): Boolean {
+        if (dates.size != 2 || dates[1].toEpochDay() - dates[0].toEpochDay() != 1L ||
+            dates.any { it.year !in 1..9999 } || capturedByDate.keys.any { it !in dates } ||
+            !settings.includeMetadata || !usesDefaultFlatStepFormats(settings)) return false
+
+        var ownerCount = 0
+        for (date in dates) {
+            val captured = capturedByDate[date] ?: continue
+            if (captured == HealthData(date)) continue
+            val steps = captured.activity.steps ?: return false
+            if (steps <= 0 || captured != HealthData(date, activity = ActivityData(steps = steps))) return false
+            ownerCount++
+        }
+        return ownerCount == 2 || (ownerCount == 1 && settings.selectedExportFormats.toList() == markdownAndJson)
+    }
+
+    internal suspend fun <T> withStepRangeDay(date: LocalDate, block: suspend () -> T): T =
+        withContext(ForegroundStepRangeDay(date)) { block() }
+
+    internal suspend fun hasStepRangeDay(): Boolean =
+        currentCoroutineContext()[ForegroundStepRangeDay] != null
+
     /** Exact already-characterized legacy APPEND payload; no existing destination content enters JS. */
     internal suspend fun admitsAppendOwner(data: HealthData, settings: ExportSettings): Boolean {
         val owner = currentCoroutineContext()[ForegroundOwnerDay] ?: return false
@@ -411,8 +438,15 @@ internal object QualifiedForegroundTypeScriptShadow {
             evidenceSink = evidence,
         )
         return DailyAggregateTypeScriptShadowObserver { request, incumbent ->
-            val owner = currentCoroutineContext()[ForegroundOwnerDay]
-            if (owner != null && owner.date == request.data.date) {
+            val context = currentCoroutineContext()
+            val rangeDay = context[ForegroundStepRangeDay]
+            val owner = context[ForegroundOwnerDay]
+            if (rangeDay != null) {
+                if (!matchedRichOnly && rangeDay.date == request.data.date &&
+                    admitsStepRangeDay(request, incumbent)) {
+                    comparing.observe(request.forFreshForegroundShadow(), incumbent)
+                }
+            } else if (owner != null && owner.date == request.data.date) {
                 val boundedGranular = matchedRichOnly && owner.freshSingleDay &&
                     admitsBoundedGroupedGranular(request, incumbent)
                 val admitted = if (matchedRichOnly) {
@@ -427,6 +461,18 @@ internal object QualifiedForegroundTypeScriptShadow {
                 }
             }
         }
+    }
+
+    private fun admitsStepRangeDay(
+        request: FrozenDailyAggregateExportRequest,
+        incumbent: ExportArtifactPlan,
+    ): Boolean {
+        val capture = request.captureContext ?: return false
+        return request.profile == AndroidExportProfile.android_frozen_v4 && request.mode == ExportEngineMode.shadow &&
+            request.suppliedPin == null && capture.zoneId.id == "UTC" &&
+            capture.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS && capture.exportProfileID == null &&
+            request.usesDefaultFlatStepFormats && request.includeMetadata && request.data.date.year in 1..9999 &&
+            (request.data.activity.steps ?: 0) > 0 && admitsSteps(request) && matchesFlatFormats(request, incumbent)
     }
 
     private fun admits(
@@ -928,6 +974,10 @@ internal object QualifiedForegroundTypeScriptShadow {
         request.metricSelection.effectiveNativeDetailMetricIds.isEmpty() &&
             request.aggregateSubfolder == directory && request.baseName == baseName &&
             fourFormatSuffixes.all { (format, suffix) -> request.relativePath(format) == "$directory/$baseName$suffix" }
+
+    private class ForegroundStepRangeDay(val date: LocalDate) : AbstractCoroutineContextElement(Key) {
+        companion object Key : CoroutineContext.Key<ForegroundStepRangeDay>
+    }
 
     private class ForegroundOwnerDay(val date: LocalDate, val freshSingleDay: Boolean) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<ForegroundOwnerDay>

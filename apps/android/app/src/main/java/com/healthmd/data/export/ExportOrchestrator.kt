@@ -240,9 +240,12 @@ class ExportOrchestrator(
                 continue
             }
 
-            val observeForegroundDays = foregroundShadow && (totalDays == 1 ||
+            val preserveExistingForegroundOwner = foregroundShadow && (totalDays == 1 ||
                 (totalDays == 2 && effectiveSelection.activity &&
                     admitsForegroundStepPair(chunk, healthDataByDate, operationSettings, captureContext)))
+            val compareFreshStepRange = foregroundShadow && !preserveExistingForegroundOwner && totalDays == 2 &&
+                settings.executionSleepCaptureContext == null && !settings.executionSleepCaptureAuthorityIsFrozen &&
+                QualifiedForegroundTypeScriptShadow.admitsFreshStepRange(chunk, healthDataByDate, operationSettings)
 
             for ((index, date) in chunk.withIndex()) {
                 try {
@@ -264,12 +267,16 @@ class ExportOrchestrator(
                 }
 
                 val success = if (durableFolderOperationId == null) {
-                    suspend fun exportDay(): Boolean = if (observeForegroundDays) {
+                    suspend fun exportDay(): Boolean = if (preserveExistingForegroundOwner) {
                         QualifiedForegroundTypeScriptShadow.withOwnerDay(
                             date,
                             freshSingleDay = totalDays == 1 && settings.executionSleepCaptureContext == null &&
                                 !settings.executionSleepCaptureAuthorityIsFrozen,
                         ) {
+                            exportRepository.exportHealthData(filteredData, operationSettings)
+                        }
+                    } else if (compareFreshStepRange) {
+                        QualifiedForegroundTypeScriptShadow.withStepRangeDay(date) {
                             exportRepository.exportHealthData(filteredData, operationSettings)
                         }
                     } else {

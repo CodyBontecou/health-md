@@ -46,8 +46,11 @@ import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.ExportDetailSelection
+import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.ExportTarget
+import com.healthmd.domain.model.FailedDateDetail
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.rawexport.withInteractiveRouteConsent
@@ -136,6 +139,409 @@ class ForegroundStepFormatFamilyTest {
         assumeTrue("Explicit synthetic fresh Los Angeles foreground shadow only",
             System.getenv("HEALTHMD_COMPARE_LA_FOREGROUND_PAIR") == "1")
         verifyMatrix(compare = true, variant = SettingsVariant.LOS_ANGELES_PAIR)
+    }
+
+    @Test fun manualTwoDayStepMasksAndNoDataEdgesUseExactNativeWriter(): Unit = runBlocking {
+        verifyManualStepRangeMasks(compare = false)
+    }
+
+    @Test fun qualifiedManualTwoDayStepMasksAndNoDataEdgesCompareBeforeNativeWrites(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic two-day shadow characterization only",
+            System.getenv("HEALTHMD_COMPARE_FOREGROUND_RANGE_MASKS") == "1")
+        verifyManualStepRangeMasks(compare = true)
+    }
+
+    private enum class RangeControl { UNMARKED, PRELOADED, PINNED, LOOKALIKE_PATH, ALTERNATE_ORDER }
+
+    private suspend fun verifyManualStepRangeMasks(compare: Boolean) {
+        assumeTrue("Explicit synthetic two-day native folder characterization only",
+            System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_RANGE_MASKS") == "1")
+        assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
+        val library = Path.of(requireNotNull(System.getenv("HEALTHMD_HOST_CORE_LIBRARY")))
+        require(Files.isRegularFile(library))
+        System.setProperty("uniffi.component.healthmd_core_uniffi.libraryOverride", library.toString())
+        val matrix = Files.readAllBytes(Path.of(requireNotNull(System.getenv("HEALTHMD_FOREGROUND_STEP_FAMILY_MATRIX"))))
+        assertEquals("19fa5c5d50a16092b7514ee776e416cbd45a0ac020aaf38669282d3958112c24", sha256Hex(matrix))
+        val rows = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(matrix))
+            .jsonObject.getValue("cases").jsonArray.map { it.jsonObject }.associateBy { it.text("case_id") }
+        val dates = ExportOrchestrator.dateRange(LocalDate.of(2026, 3, 15), LocalDate.of(2026, 3, 16))
+        val output = Path.of(requireNotNull(System.getenv("HEALTHMD_FOREGROUND_RANGE_MASKS_OUTPUT")))
+        require(Files.isDirectory(output) && Files.list(output).use { it.findAny().isEmpty })
+        val oracle = if (compare) Path.of(requireNotNull(
+            System.getenv("HEALTHMD_FOREGROUND_RANGE_MASKS_ORACLE"))) else null
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val root = Files.createTempDirectory("healthmd-native-range-masks-")
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val previousZone = TimeZone.getDefault()
+        val failures = mutableListOf<String>()
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+            assertEquals("UTC", ZoneId.systemDefault().id)
+            val store = PreferenceDataStoreFactory.create(scope = scope) { root.resolve("export.preferences_pb").toFile() }
+            val preferences = SettingsRepositoryImpl(store, context)
+            preferences.saveExportFolderUri(ForegroundOwnedDocumentsProvider.TREE_URI)
+            preferences.setSleepDayAttribution(SleepDayAttribution.NIGHT_BEGINS)
+            val cases = (1..15).map { "mask-${it.toString().padStart(2, '0')}" to null } +
+                listOf("first-missing" to dates.first(), "last-empty" to dates.last())
+            for ((label, missing) in cases) {
+                val mask = if (missing == null) label else "mask-05"
+                val folder = Files.createDirectory(output.resolve(label))
+                try {
+                    nativeRangeCase(dates, dates.map { rows.getValue("$it/$mask") }, missing,
+                        label == "last-empty", folder, preferences, context, oracle?.resolve(label))
+                } catch (error: AssertionError) {
+                    recordFailure(folder, label, error, failures)
+                } catch (error: Exception) {
+                    if (error is CancellationException) throw error
+                    recordFailure(folder, label, error, failures)
+                }
+            }
+            if (oracle != null) {
+                val controls = Files.createDirectory(output.resolve("controls"))
+                for (control in RangeControl.entries) {
+                    val label = control.name.lowercase()
+                    val folder = Files.createDirectory(controls.resolve(label))
+                    try {
+                        nativeRangeCase(dates, dates.map { rows.getValue("$it/mask-05") }, null, false,
+                            folder, preferences, context, oracle.resolve("mask-05"), control)
+                    } catch (error: AssertionError) {
+                        recordFailure(folder, label, error, failures)
+                    } catch (error: Exception) {
+                        if (error is CancellationException) throw error
+                        recordFailure(folder, label, error, failures)
+                    }
+                }
+            }
+        } finally {
+            TimeZone.setDefault(previousZone)
+            scope.coroutineContext.job.cancelAndJoin()
+            root.toFile().deleteRecursively()
+        }
+        assertTrue("Retained native range divergences: $failures", failures.isEmpty())
+    }
+
+    private suspend fun nativeRangeCase(
+        dates: List<LocalDate>, rows: List<JsonObject>, missing: LocalDate?, explicitEmpty: Boolean,
+        output: Path, preferences: SettingsRepositoryImpl, context: Application,
+        oracle: Path? = null, control: RangeControl? = null,
+    ) {
+        val inputs = rows.map { row ->
+            val capture = row.text("capture_utf8")
+            assertEquals(row.text("capture_sha256"), sha256Hex(capture.encodeToByteArray()))
+            Json.decodeFromString(HealthData.serializer(), capture).also {
+                val steps = requireNotNull(it.activity.steps)
+                assertTrue(steps > 0)
+                assertEquals(HealthData(it.date, activity = ActivityData(steps = steps)), it)
+            }
+        }
+        assertEquals(dates, inputs.map(HealthData::date))
+        val delivered = inputs.mapNotNull {
+            if (it.date != missing) it else if (explicitEmpty) HealthData(it.date) else null
+        }
+        val selected = rows.zip(inputs).filter { it.second.date != missing }.map { it.first }
+        val settings = Json.decodeFromString(ExportSettings.serializer(), rows.first().getValue("settings").toString())
+        assertEquals(settings, Json.decodeFromString(ExportSettings.serializer(), rows.last().getValue("settings").toString()))
+        val formats = settings.selectedExportFormats.sortedBy(ExportFormat::ordinal)
+        assertEquals(ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet()), settings)
+        val requested = when (control) {
+            RangeControl.LOOKALIKE_PATH -> settings.copy(filenameFormat = "{year}-{month}-{day}")
+            RangeControl.ALTERNATE_ORDER -> settings.copy(exportFormat = formats.last(),
+                exportFormats = formats.reversed().toSet())
+            else -> settings
+        }
+        preferences.updateExportSettings(requested)
+        val saved = preferences.getExportSettings()
+        assertEquals(requested, saved)
+        assertEquals(requested.exportFormats.toList(), saved.exportFormats.toList())
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true, secondDay = true)
+        try {
+            val destination = controller.get()
+            val beforeIds = destination.outputIdsByPath()
+            val before = destination.outputBytesByPath()
+            val progress = mutableListOf<JsonObject>()
+            val requests = mutableListOf<FrozenDailyAggregateExportRequest>()
+            val nativePlans = mutableListOf<ExportArtifactPlan>()
+            val rustPlans = mutableListOf<ExportArtifactPlan>()
+            val selections = mutableListOf<LocalDailyAggregatePlanningResult>()
+            val configurations = mutableListOf<ByteArray>()
+            val batches = mutableListOf<ByteArray>()
+            val renderInputs = mutableListOf<ExportRenderInput>()
+            val candidatePlans = mutableListOf<ExportArtifactPlan>()
+            val candidateDates = mutableListOf<LocalDate>()
+            val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+            val trace = mutableListOf<MutableList<JsonObject>>()
+            val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            var registryReads = 0
+            var reads = 0
+            var ids = 0
+
+            val provider = mockk<HealthConnectDataProvider>()
+            every { provider.providerId } returns "health_connect"
+            every { provider.isBeforeFirstUnlock() } returns false
+            coEvery { provider.authorizeExerciseRouteConsent(any(), any(), any(), any(), any()) } returns Unit
+            coEvery { provider.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+                reads++
+                assertEquals(dates, arg<List<LocalDate>>(0))
+                assertEquals(saved.effectiveDataTypeSelection(), arg<DataTypeSelection>(1))
+                assertFalse(arg<Boolean>(2))
+                assertEquals(clock.zoneId, arg<ZoneId>(3))
+                assertFalse(arg<Boolean>(4))
+                assertEquals(clock.sleepDayAttribution, arg<SleepDayAttribution>(5))
+                assertEquals(ExportDetailSelection(), arg<ExportDetailSelection>(6))
+                assertTrue(destination.outputModes.isEmpty())
+                delivered
+            }
+            val health = HealthRepositoryImpl(HealthProviderRegistry(provider), preferences)
+            val core = spyk(HealthMdCoreService())
+            every { core.createSemanticSession(any()) } answers {
+                configurations += firstArg<ByteArray>().copyOf()
+                val session: HealthMdCoreSemanticSession = callOriginal()
+                spyk(session).also { forwarding ->
+                    every { forwarding.processBatch(any()) } answers {
+                        batches += firstArg<ByteArray>().copyOf()
+                        callOriginal()
+                    }
+                }
+            }
+            val engine = spyk(RustExportEngine(core))
+            every { engine.render(any<ExportRenderInput>(), any(), any()) } answers {
+                renderInputs += firstArg<ExportRenderInput>()
+                callOriginal()
+            }
+            val native = TypeScriptDailyShadowTestSupport.nativePlanner()
+            val retained = HealthMdRustDailyAggregatePlanner(coreService = core, rustEngine = engine,
+                zoneIdProvider = { error("Native range must use its frozen capture clock") })
+            val ownerSettings = when (control) {
+                RangeControl.PRELOADED -> saved.copy(executionSleepCaptureContext = clock,
+                    executionSleepCaptureAuthorityIsFrozen = true)
+                RangeControl.PINNED -> {
+                    val profile = AndroidExportProfile.android_frozen_v4
+                    val pin = ExportEnginePin.create(ExportEngineMode.shadow, profile, clock.zoneId.id,
+                        core.checkReadiness(), core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry))
+                    saved.copy(executionEnginePin = pin, executionEngineAuthorityIsFrozen = true)
+                }
+                else -> saved
+            }
+            val observer = if (oracle == null) null else QualifiedForegroundTypeScriptShadow.observer(
+                enabled = true,
+                candidate = {
+                    val candidate = NativeTypeScriptDailyShadowPlanner(
+                        registryProvider = { request ->
+                            registryReads++
+                            core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
+                        },
+                        hostFactory = {
+                            val host = TypeScriptDailyShadowProcessHost().also(hosts::add)
+                            val frames = mutableListOf<JsonObject>().also(trace::add)
+                            object : TypeScriptDailyShadowHostClient by host {
+                                override fun execute(controlJSON: String, chunkBase64: String): String {
+                                    val response = host.execute(controlJSON, chunkBase64)
+                                    if (Json.parseToJsonElement(response).jsonObject.getValue("ok").jsonPrimitive.boolean) {
+                                        frames += buildJsonObject {
+                                            put("control_utf8", controlJSON)
+                                            put("chunk_base64", chunkBase64)
+                                            put("response_utf8", response)
+                                        }
+                                    }
+                                    return response
+                                }
+                            }
+                        },
+                    )
+                    DailyAggregateTypeScriptCandidatePlanner { request ->
+                        val index = candidateDates.size
+                        candidateDates += request.data.date
+                        assertEquals(requests[index].data.date, request.data.date)
+                        assertSame(requests[index].data, request.data)
+                        assertEquals(requests[index].ids, request.ids)
+                        assertEquals(clock.copy(exportProfileID = "android-frozen-v4"), request.captureContext)
+                        assertNull(request.suppliedPin)
+                        assertTrue(ExportArtifactPlanComparator().compare(nativePlans[index], rustPlans[index]).matches)
+                        val completed = nativePlans.take(index).flatMap { it.items }
+                        assertEquals(completed.map { beforeIds.getValue(it.relativePath) },
+                            destination.outputDocumentIds)
+                        val completedBodies = completed.associate { it.relativePath to it.content }
+                        val contents = destination.outputBytesByPath()
+                        for ((path, bytes) in before) {
+                            assertArrayEquals(completedBodies[path] ?: bytes, contents.getValue(path))
+                        }
+                        assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, destination.sentinelBytes())
+                        candidate.plan(request).also(candidatePlans::add)
+                    }
+                },
+                evidence = TypeScriptDailyShadowEvidenceSink(evidence::add),
+            )
+            val planner = AndroidDailyAggregateExportPlanner(
+                nativePlanner = DailyAggregateNativePlanBuilder { request ->
+                    requests += request
+                    native.plan(request).also(nativePlans::add)
+                },
+                rustPlanner = DailyAggregateRustPlanner { request ->
+                    retained.plan(request).also { rustPlans += it.plan }
+                },
+                idSource = DailyAggregateExportIdSource {
+                    val id = selected[ids++].getValue("ids").jsonObject
+                    DailyAggregateExportIds(id.text("request_id"), id.text("session_id"))
+                },
+                typeScriptShadowObserver = observer,
+            )
+            val repository = ExportRepositoryImpl(FileExportManager(context),
+                MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(), preferences,
+                dailyAggregatePlanner = LocalDailyAggregateExportPlanner { data, operationSettings ->
+                    write(output.resolve("post-filter-${data.date}.json"), Json.encodeToString(HealthData.serializer(), data))
+                    write(output.resolve("settings-${data.date}.json"),
+                        Json.encodeToString(ExportSettings.serializer(), operationSettings))
+                    planner.plan(data, operationSettings).also(selections::add)
+                })
+            val onProgress: (Int, Int, String) -> Unit = { current, total, date ->
+                progress += buildJsonObject {
+                    put("date", date); put("current", current); put("total", total)
+                    put("written_ids", JsonArray(destination.outputDocumentIds.map(::JsonPrimitive)))
+                }
+            }
+            val orchestrator = ExportOrchestrator(health, repository)
+            val result = if (control == RangeControl.UNMARKED) {
+                orchestrator.exportDates(dates, ownerSettings, onProgress)
+            } else withInteractiveRouteConsent {
+                orchestrator.exportDates(dates, ownerSettings, onProgress)
+            }
+            val after = destination.outputBytesByPath()
+            val afterIds = destination.outputIdsByPath()
+            val paths = selected.flatMap { it.strings("expected_artifact_paths") }
+            val report = buildJsonObject {
+                put("requested_dates", JsonArray(dates.map { JsonPrimitive(it.toString()) }))
+                put("supplied_dates", JsonArray(delivered.map { JsonPrimitive(it.date.toString()) }))
+                put("missing_day", missing?.toString())
+                put("missing_provider_row_supplied", explicitEmpty)
+                put("observer_configured", observer != null)
+                if (observer != null) {
+                    put("control", control?.name)
+                    put("candidate_dates", JsonArray(candidateDates.map { JsonPrimitive(it.toString()) }))
+                    put("host_creations", hosts.size)
+                    put("registry_reads", registryReads)
+                    put("evidence_count", evidence.size)
+                    put("candidate_plans_utf8", JsonArray(candidatePlans.map { JsonPrimitive(planJson(it).toString()) }))
+                    put("accepted_frames", JsonArray(trace.map(::JsonArray)))
+                }
+                put("range_reads", reads); put("id_reads", ids)
+                put("success_count", result.successCount); put("total_count", result.totalCount)
+                put("is_full_success", result.isFullSuccess); put("is_partial_success", result.isPartialSuccess)
+                put("was_cancelled", result.wasCancelled)
+                put("uses_durable_folder_journal", result.usesDurableFolderJournal)
+                put("failed_dates", JsonArray(result.failedDateDetails.map { failure -> buildJsonObject {
+                    put("date", failure.date.toString()); put("reason", failure.reason.name)
+                } }))
+                put("progress", JsonArray(progress))
+                put("before_document_ids_by_path", JsonObject(beforeIds.mapValues { JsonPrimitive(it.value) }))
+                put("after_document_ids_by_path", JsonObject(afterIds.mapValues { JsonPrimitive(it.value) }))
+                put("selected_document_ids", JsonArray(destination.outputDocumentIds.map(::JsonPrimitive)))
+                put("output_modes", JsonArray(destination.outputModes.map(::JsonPrimitive)))
+                put("provider_events", JsonArray(destination.events.map(::JsonPrimitive)))
+                put("unselected_sha256_by_path", JsonObject(after.filterKeys { it !in paths }
+                    .mapValues { JsonPrimitive(sha256Hex(it.value)) }))
+                put("sentinel_base64", Base64.getEncoder().encodeToString(destination.sentinelBytes()))
+                put("days", JsonArray(requests.mapIndexed { index, request -> buildJsonObject {
+                    put("owner_date", request.data.date.toString())
+                    put("calendar_time_zone", request.captureContext?.zoneId?.id)
+                    put("capture_profile", request.captureContext?.exportProfileID)
+                    put("supplied_pin_present", request.suppliedPin != null)
+                    put("native_plan_utf8", nativePlans.getOrNull(index)?.let(::planJson)?.toString())
+                    put("rust_plan_utf8", rustPlans.getOrNull(index)?.let(::planJson)?.toString())
+                    put("semantic_configurations_utf8", textArray(configurations.getOrNull(index)?.let(::listOf).orEmpty()))
+                    put("semantic_batches_utf8", textArray(batches.getOrNull(index)?.let(::listOf).orEmpty()))
+                    put("render_inputs", JsonArray(renderInputs.getOrNull(index)?.let { render -> listOf(buildJsonObject {
+                        put("render_configuration_utf8", TypeScriptDailyShadowTestSupport.strictUtf8(render.configurationBytes()))
+                        put("render_batches_utf8", textArray(render.renderBatches()))
+                        put("semantic_result_utf8", TypeScriptDailyShadowTestSupport.strictUtf8(render.semanticResultBytes()))
+                    }) }.orEmpty()))
+                } }))
+            }
+            write(output.resolve("actual-range-owner.json"), report.toString())
+            paths.forEachIndexed { index, path ->
+                after[path]?.let { Files.write(output.resolve("document-$index.bin"), it, CREATE_NEW) }
+            }
+
+            val successfulDates = dates.filterNot { it == missing }
+            assertEquals(successfulDates, requests.map { it.data.date })
+            assertEquals(successfulDates.size, ids)
+            assertEquals(successfulDates.size, result.successCount)
+            assertEquals(dates.size, result.totalCount)
+            assertEquals(missing == null, result.isFullSuccess)
+            assertEquals(missing != null, result.isPartialSuccess)
+            assertEquals(listOfNotNull(missing?.let { FailedDateDetail(it, ExportFailureReason.NO_HEALTH_DATA) }),
+                result.failedDateDetails)
+            assertEquals(ExportTarget.DEVICE_FOLDER, result.target)
+            assertFalse(result.wasCancelled); assertFalse(result.usesDurableFolderJournal)
+            assertTrue(result.remainingDates.isEmpty())
+            assertEquals(1, reads)
+            assertEquals(dates.map(LocalDate::toString), progress.map { it.text("date") })
+            val orderedIds = paths.map(beforeIds::getValue)
+            for ((index, date) in dates.withIndex()) {
+                val previousWrites = successfulDates.count { it.isBefore(date) } * formats.size
+                assertEquals(orderedIds.take(previousWrites), progress[index].strings("written_ids"))
+            }
+            assertEquals(List(orderedIds.size) { "wt" }, destination.outputModes)
+            assertEquals(orderedIds, destination.outputDocumentIds)
+            assertEquals(beforeIds, afterIds)
+            assertEquals(successfulDates.size, configurations.size)
+            assertEquals(successfulDates.size, batches.size)
+            assertEquals(successfulDates.size, renderInputs.size)
+            assertEquals(successfulDates.size, nativePlans.size)
+            assertEquals(successfulDates.size, rustPlans.size)
+            assertEquals(successfulDates.size, selections.size)
+            for ((index, request) in requests.withIndex()) {
+                assertEquals(clock, request.captureContext)
+                assertEquals(ownerSettings.executionEnginePin, request.suppliedPin)
+                assertEquals(AndroidExportProfile.android_frozen_v4, request.profile)
+                assertEquals(ExportEngineMode.shadow, request.mode)
+                assertEquals(formats, request.formats)
+                assertEquals(selected[index].text("capture_utf8"),
+                    Json.encodeToString(HealthData.serializer(), request.data))
+                val kotlin = nativePlans[index]
+                assertSame(kotlin, (selections[index] as LocalDailyAggregatePlanningResult.Planned).plan)
+                assertTrue(ExportArtifactPlanComparator().compare(kotlin, rustPlans[index]).matches)
+                assertEquals(selected[index].strings("expected_artifact_paths"), kotlin.items.map { it.relativePath })
+                for (item in kotlin.items) {
+                    assertEquals(ExportArtifactWriteMode.overwrite, item.writeMode)
+                    assertArrayEquals(item.content, after.getValue(item.relativePath))
+                }
+            }
+            before.forEach { (path, bytes) ->
+                assertArrayEquals(ForegroundOwnedDocumentsProvider.OLD_TARGET, bytes)
+                if (path !in paths) assertArrayEquals(bytes, after.getValue(path))
+            }
+            assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, destination.sentinelBytes())
+            if (oracle != null) {
+                val expectComparisons = control == null
+                val expectedDays = if (expectComparisons) successfulDates else emptyList()
+                assertEquals(expectedDays, candidateDates)
+                assertEquals(expectedDays.size, hosts.size)
+                assertEquals(expectedDays.size, registryReads)
+                assertEquals(expectedDays.size, evidence.size)
+                val nativeReport = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(
+                    Files.readAllBytes(oracle.resolve("actual-range-owner.json")))).jsonObject
+                val archivedDays = nativeReport.getValue("days").jsonArray.map { it.jsonObject }
+                for ((index, day) in successfulDates.withIndex()) {
+                    val expected = Json.parseToJsonElement(archivedDays[index].text("native_plan_utf8")).jsonObject
+                    assertEquals(day.toString(), archivedDays[index].text("owner_date"))
+                    TypeScriptDailyShadowTestSupport.assertPlan(expected, nativePlans[index], formats.size)
+                    TypeScriptDailyShadowTestSupport.assertPlan(expected, rustPlans[index], formats.size)
+                    if (expectComparisons) {
+                        assertTrue((evidence[index] as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+                        TypeScriptDailyShadowTestSupport.assertPlan(expected, candidatePlans[index], formats.size)
+                        val host = hosts[index]
+                        assertEquals(17 + formats.size * 2, trace[index].size)
+                        assertEquals(1, host.closeCalls); assertEquals(0, host.cancelCalls)
+                        assertFalse(host.isProcessAlive); assertEquals(0L, host.diagnosticBytes)
+                    }
+                }
+            }
+            coVerify(exactly = 1) { provider.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) }
+            coVerify(exactly = 0) { provider.fetchHealthData(any()) }
+        } finally {
+            controller.shutdown()
+        }
     }
 
     private enum class SettingsVariant { DEFAULT, METADATA_DISABLED, JOURNAL_FILENAME, LOS_ANGELES_PAIR }
