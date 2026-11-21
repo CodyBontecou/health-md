@@ -24,5 +24,8 @@ const executors: DesktopQueryExecutors = Object.freeze<DesktopQueryExecutors>({
 export async function runDesktopCli(
   arguments_: readonly string[], output: DesktopOutput, capabilities: DesktopCapabilities = {},
 ): Promise<0 | 1 | 2> {
-  return runDesktopCliCore(arguments_, output, capabilities, executors);
+  return runDesktopCliCore(arguments_, output, capabilities, executors, async (binding, target) => {
+    const { serveBoundAgentDataStdio } = await import("./internal/agent-data-stdio.js");
+    return serveBoundAgentDataStdio(binding, target);
+  });
 }

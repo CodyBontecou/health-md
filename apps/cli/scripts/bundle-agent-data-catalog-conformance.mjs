@@ -16,6 +16,7 @@ const corpora = {
  'ui-resources': ['ui-negotiation-rust-v1.json', 'dbc7e0f7dd9ef6cb4b843f2da14cde1fdf1b4d4e4e1e5759fd39834eb8fb4aba'],
  'stdio-boundaries': ['stdio-boundaries-rust-v1.json', 'e8fc6922b18a4f532ab53466d3ceecf51f81eb95b5a483d5a8446b934317017d'],
  'stdio-eof': ['stdio-eof-rust-v1.json', 'a088dff392ca741b0b529f5c2cd5c707396cab37a270825cadf39772b5e4e0d9'],
+ 'configured-stdio-entry': ['configured-stdio-five-tool-rust-v1.json', '128be869429bc0fe4ad340902fe68acc52698ee50bf6ff0af7f9674736ecaf71'],
  'five-tool': ['five-tool-session-rust-v1.json', '44bf96155ad35c1b3c18c0493f62c8251e34e79e8c46ccc97a125834012be619'],
  'shared-reads': ['shared-reads-rust-v1.json', '29431d479fb45cdab5df3622ed7b0f16a9da7e2150970893718e864ae6ef4387'],
  'shared-records': ['shared-records-rust-v1.json', 'e719e441dcc133a7aa8ae2cb3920cb60f6cb088b851c76a352f2a5402bf58a9f'],
@@ -58,7 +59,8 @@ const stdioBoundaries = operation === 'stdio-boundaries';
 const stdioControls = operation === 'stdio-eof' || stdioBoundaries;
 const uiResources = operation === 'ui-resources';
 const pureControlProfile = stdioControls || uiResources;
-const fiveTool = operation === 'five-tool';
+const configuredEntry = operation === 'configured-stdio-entry';
+const fiveTool = operation === 'five-tool' || configuredEntry;
 const sharedReads = operation === 'shared-reads';
 const sharedRecords = operation === 'shared-records';
 const metadataRpcIds = operation === 'metadata-session-rpc-ids';
@@ -135,6 +137,7 @@ function visit(id) {
 }
 visit('desktop/agent-data-catalog-conformance.js');
 visit('desktop/internal/mcp-frames.js');
+if (configuredEntry) visit('desktop/closed-host.js');
 const version = readFileSync(join(repository, 'apps/cli/Cargo.toml'), 'utf8').match(/^version\s*=\s*"([^"]+)"/m)?.[1];
 if (!version) throw Error('Missing owning product version');
 const program = '"use strict";\nif(process.versions.node!=="26.13.0")throw Error("closed runtime unavailable");\nconst modules=Object.create(null);\n' + [...modules.values()].join('');
@@ -268,7 +271,48 @@ void (async()=>{
  if(s.cursorCreates!==1||s.cursorSigns!==0||s.cursorVerifies!==0||s.cursorCloses!==1||s.cursorLive!==0||s.cursorRandomFills!==1||s.cursorSignedBytes!=="0"||s.cursorVerifiedBytes!=="0")throw Error("EOF cursor retirement failed");
 })().catch(()=>{process.stderr.write("healthmd: synthetic EOF cancellation qualification failed\\n");process.exitCode=1;});
 `;
-const bootstrap = program + (eofActive ? eofScheduled : activeCancel ? scheduled : ordinary);
+const configured = `
+void (async () => {
+ const native = globalThis.__healthmdAgentDataNative;
+ const startup = native.stats();
+ if (startup.grantReads !== 1 || startup.databaseOpens !== 1 || startup.snapshotCalls !== 1 ||
+     startup.metadataLoads !== 1 || startup.verifiedPayloadReads !== 0) throw Error("native store was not already held");
+ const decoder = new TextDecoder("utf-8", {ignoreBOM: true});
+ let spent = false;
+ let final;
+ const capability = Object.freeze({
+  role: "private_local_agent_data_sqlite_stdio",
+  async take() {
+   if (spent) throw Error("native owner already consumed");
+   spent = true;
+   return Object.freeze({
+    records: native, sha256: native.sha256, cursorMac: native.cursorMac,
+    productVersion: ${JSON.stringify(version)}, input: process.stdin,
+    decodeUtf8Lossy: decoder.decode.bind(decoder),
+    write: line => new Promise((resolve,reject) => process.stdout.write(line, error => error ? reject(error) : resolve())),
+    async close() {
+     if (final !== undefined) throw Error("native owner already retired");
+     final = native.stats();
+     native.closeConfiguredStdio();
+    },
+   });
+  },
+ });
+ const {runClosedDesktopCli} = modules["desktop/closed-host.js"];
+ const code = await runClosedDesktopCli(process.argv.slice(2), {stdout:process.stdout,stderr:process.stderr},
+   Object.freeze({localAgentDataStdio:capability}));
+ if (code !== 0) { process.exitCode = code; return; }
+ if (!spent || native.stats().databaseOpens !== 0 || !final ||
+     final.grantReads !== 1 || final.databaseOpens !== 1 || final.snapshotCalls !== 7 ||
+     final.metadataLoads !== 7 || final.payloadReadAttempts !== 5 || final.verifiedPayloadReads !== 5 ||
+     final.verifiedPayloadBytes !== 7439 || final.hashCreates !== 6 || final.hashFinishes !== 6 ||
+     final.hashUpdates !== 6 || final.hashLive !== 0 || final.hashDiscards !== 0 ||
+     final.cursorCreates !== 1 || final.cursorCloses !== 1 || final.cursorRandomFills !== 1 ||
+     final.cursorLive !== 0 || final.cursorSigns !== 0 || final.cursorVerifies !== 0)
+   throw Error("native serving counters did not match");
+})().catch(() => {process.stderr.write("healthmd: configured Agent Data host qualification failed\\n");process.exitCode=1;});
+`;
+const bootstrap = program + (configuredEntry ? configured : eofActive ? eofScheduled : activeCancel ? scheduled : ordinary);
 const db = readFileSync(join(fixtureRoot, 'catalog-store-v1.sqlite'));
 if (sha(db) !== '4648ddab8ade75d7ae157651133220ec08430b9b011453c4c86db531af8e096f') throw Error('Immutable database changed');
 const store = join(out, 'store'); mkdirSync(store, { mode: 0o700 });

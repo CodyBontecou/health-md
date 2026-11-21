@@ -10,6 +10,8 @@ import {
   executePrivatePeriodComparisonQuery, type NativeValidatedPeriodComparisonQueryCapability,
 } from "../private-ios-v3-period-comparison.js";
 
+import type { NativeAgentDataStdioCapability } from "./agent-data-stdio.js";
+
 import type { NativeValidatedSleepSessionsQueryCapability } from "../private-ios-v3-sleep-sessions.js";
 import type { NativeValidatedWorkoutsQueryCapability } from "../private-ios-v3-workouts.js";
 import type { NativeValidatedMetricSeriesQueryCapability } from "../private-ios-v3-metric-series.js";
@@ -21,8 +23,11 @@ export interface DesktopQueryExecutors {
   readonly metricSeries: (argumentsUtf8: Uint8Array, capability: NativeValidatedMetricSeriesQueryCapability) => Promise<BoundQueryResult>;
 }
 
+type AgentDataStdioExecutor = (capability: unknown, output: DesktopOutput) => Promise<0 | 1>;
+
 /** Capabilities are supplied by a qualified native host, never argv/env or a fixture loader. */
 export interface DesktopCapabilities {
+  readonly localAgentDataStdio?: NativeAgentDataStdioCapability;
   readonly pairedSources?: NativePairedSourcesPort;
   readonly unorderedPairedSources?: NativeUnorderedPairedSourcesPort;
   readonly periodComparison?: NativeValidatedPeriodComparisonQueryCapability;
@@ -130,11 +135,25 @@ async function runBoundNativeQuery<Key extends "sleepSessions" | "workouts" | "m
 /** The installed executable and the isolated consumer use this same command handler. */
 export async function runDesktopCliCore(
   arguments_: readonly string[], output: DesktopOutput, capabilities: DesktopCapabilities,
-  executors: DesktopQueryExecutors,
+  executors: DesktopQueryExecutors, agentDataStdio: AgentDataStdioExecutor,
 ): Promise<0 | 1 | 2> {
   // Only four qualified plain-text help forms, before any native capability access.
   const help = offlineHelpText(arguments_);
   const isTerminal = "isTTY" in output.stdout && output.stdout.isTTY === true;
+  // Native matches the actual database/grant argv and forwards only this
+  // path-free command selector alongside the opaque, already-open owner.
+  const mcpAt = arguments_[0] === "--json" ? 1 : 0;
+  if (!isTerminal && arguments_.length === mcpAt + 2 &&
+      arguments_[mcpAt] === "mcp" && arguments_[mcpAt + 1] === "serve-data") {
+    const binding = Object.getOwnPropertyDescriptor(capabilities, "localAgentDataStdio");
+    if (binding !== undefined) {
+      if (!Object.hasOwn(binding, "value")) {
+        output.stderr.write("healthmd: private native Agent Data stdio unavailable\n");
+        return 1;
+      }
+      if (binding.value !== undefined) return agentDataStdio(binding.value, output);
+    }
+  }
   if (help !== undefined && !isTerminal) {
     output.stdout.write(help);
     return 0;

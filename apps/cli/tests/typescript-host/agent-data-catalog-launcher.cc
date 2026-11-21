@@ -35,6 +35,10 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#if defined(HEALTHMD_SYNTHETIC_AGENT_DATA_STDIO_ENTRY)
+#include <stdexcept>
+#include <unistd.h>
+#endif
 extern char** environ;
 #if NODE_MAJOR_VERSION != 26 || NODE_MINOR_VERSION != 13 || NODE_PATCH_VERSION != 0
 #error "The isolated conformance host requires pinned Node26.13.0 headers/runtime."
@@ -64,6 +68,9 @@ struct NativeState {
  std::unique_ptr<SyntheticSnapshotBarrier> snapshot_barrier; // Outlives CommonEnvironmentSetup cleanup.
 #endif
  std::unique_ptr<AgentDataSqliteCatalog> store;
+#if defined(HEALTHMD_SYNTHETIC_AGENT_DATA_STDIO_ENTRY)
+ bool configured_retired = false;
+#endif
  bool grant_ready=false, index_ready=false;
  std::vector<PayloadToken> payload_tokens;
  NativeValueSha256Session hashes;
@@ -75,6 +82,9 @@ struct NativeState {
 #endif
  bool cursorReady() const noexcept { return grant_ready&&index_ready; }
  AgentDataSqliteCatalog& get(){
+#if defined(HEALTHMD_SYNTHETIC_AGENT_DATA_STDIO_ENTRY)
+  if (configured_retired) throw std::runtime_error("configured owner retired");
+#endif
   if(!store)store=std::make_unique<AgentDataSqliteCatalog>(std::string(healthmd_agent_data_database_path),std::string(healthmd_agent_data_grant_path));
   return *store;
  }
@@ -432,6 +442,24 @@ void Stats(const v8::FunctionCallbackInfo<v8::Value>& args){
   args.GetReturnValue().Set(reply);
  }catch(...){Throw(isolate);}
 }
+#if defined(HEALTHMD_SYNTHETIC_AGENT_DATA_STDIO_ENTRY)
+void CloseConfiguredStdio(const v8::FunctionCallbackInfo<v8::Value>& args) {
+ auto* isolate = args.GetIsolate();
+ auto* state = State(args);
+ if (!state || args.Length() != 0 || !state->store || state->configured_retired) {
+  Throw(isolate); return;
+ }
+ state->configured_retired = true;
+ state->grant_ready = false;
+ state->index_ready = false;
+ state->payload_tokens.clear();
+ state->hash_tokens.clear();
+ state->hashes.close();
+ state->cursor_tokens.clear();
+ state->cursors.closeAll();
+ state->store.reset();
+}
+#endif
 #if defined(HEALTHMD_SYNTHETIC_INGEST_REPLAY) || defined(HEALTHMD_SYNTHETIC_INGEST_FRESH) || defined(HEALTHMD_SYNTHETIC_INGEST_V1_UPGRADE)
 [[maybe_unused]] // Legacy callback references remain compiled, but no legacy port is installed in this profile.
 #endif
@@ -457,6 +485,11 @@ bool InstallNative(v8::Local<v8::Context> context,NativeState* state){
 #if defined(HEALTHMD_SYNTHETIC_AGENT_DATA_CANCEL_BARRIER)
  state->snapshot_barrier=SyntheticSnapshotBarrier::install(context,object);
  if(!state->snapshot_barrier)return false;
+#endif
+#if defined(HEALTHMD_SYNTHETIC_AGENT_DATA_STDIO_ENTRY)
+ v8::Local<v8::Function> close;
+ if (!v8::Function::New(context, CloseConfiguredStdio, v8::External::New(isolate,state)).ToLocal(&close) ||
+     !Put(context, object, "closeConfiguredStdio", close)) return false;
 #endif
  return object->SetIntegrityLevel(context,v8::IntegrityLevel::kFrozen).FromMaybe(false)&&
   context->Global()->DefineOwnProperty(context,v8::String::NewFromUtf8Literal(isolate,"__healthmdAgentDataNative"),object,static_cast<v8::PropertyAttribute>(v8::ReadOnly|v8::DontDelete)).FromMaybe(false);
@@ -649,6 +682,25 @@ int main(int argc,char** argv){
  try{
   NativeState state;std::vector<std::string> arguments;
   for(int i=1;i<argc;++i)arguments.emplace_back(argv[i]);
+#if defined(HEALTHMD_SYNTHETIC_AGENT_DATA_STDIO_ENTRY)
+  const std::vector<std::string> exact{"mcp", "serve-data", "--database", std::string(healthmd_agent_data_database_path),
+      "--grant", std::string(healthmd_agent_data_grant_path)};
+  if (!arguments.empty() && arguments.front() == "--json") arguments.erase(arguments.begin());
+  if (arguments != exact || isatty(STDOUT_FILENO) != 0) {
+   std::fputs("healthmd: private native Agent Data stdio unavailable\n", stderr);
+   return 2;
+  }
+  // Open through the same native owner now, before Node sees any command.
+  // Keep the connection and cached grant. The normal session takes a new
+  // initial snapshot rather than relying on stale preflight observations.
+  auto& store = state.get();
+  if (!std::holds_alternative<std::string>(store.loadGrant()) ||
+      !std::holds_alternative<AgentDataCatalogSnapshot>(store.loadSnapshot())) {
+   std::fputs("healthmd: private native Agent Data stdio unavailable\n", stderr);
+   return 1;
+  }
+  arguments = {"mcp", "serve-data"};
+#endif
   const int result = RunNode(arguments,&state);
 #if defined(HEALTHMD_SYNTHETIC_INGEST_V1_UPGRADE)
   if (!state.ingest_upgrade || !WriteUpgradeAudit(state.ingest_upgrade->audit())) return 1;

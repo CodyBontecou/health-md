@@ -33,8 +33,10 @@ def inventory(root):
     return result
 
 
-def transcript(binary, requests, environment, cwd, *, close_after_last_frame=False, write_steps=None):
-    child = subprocess.Popen([str(binary), '--json', 'mcp', 'serve-data'], cwd=cwd, env=environment,
+def transcript(binary, requests, environment, cwd, *, close_after_last_frame=False, write_steps=None, arguments=None):
+    if arguments is None:
+        arguments = ['--json', 'mcp', 'serve-data']
+    child = subprocess.Popen([str(binary), *arguments], cwd=cwd, env=environment,
                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                              start_new_session=True)
     output = bytearray()
@@ -85,6 +87,7 @@ def main():
     parser.add_argument('--stdio-boundaries', action='store_true')
     parser.add_argument('--stdio-eof', action='store_true')
     parser.add_argument('--five-tool', action='store_true')
+    parser.add_argument('--configured-stdio-entry', action='store_true')
     parser.add_argument('--shared-reads', action='store_true')
     parser.add_argument('--shared-records', action='store_true')
     parser.add_argument('--metadata-session-rpc-ids', action='store_true')
@@ -123,7 +126,7 @@ def main():
     parser.add_argument('--simdjson-prefix', type=Path, required=True)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    if sum(bool(x) for x in [args.eof_active, args.active_cancel, args.ui_resources, args.stdio_boundaries, args.stdio_eof, args.five_tool, args.shared_reads, args.shared_records, args.metadata_session_rpc_ids, args.metadata_session, args.artifacts_all_pages, args.record_read_all_pages, args.records_all_pages, args.catalog_all_pages, args.artifact_read_cursor, args.artifacts_cursor, args.record_read_cursor, args.records_cursor, args.catalog_cursor_boundaries, args.catalog_cursor_controls, args.catalog_cursor, args.artifact_metadata_case, args.artifact_boundary_case, args.artifacts_case, args.artifacts_bulk_case, args.record_read_case, args.archive_record_read_case, args.record_read_boundary_case, args.records_edge_case, args.records_expansion_case, args.records_case, args.records_failure_case, args.failure_case]) > 1:
+    if sum(bool(x) for x in [args.eof_active, args.active_cancel, args.ui_resources, args.stdio_boundaries, args.stdio_eof, args.five_tool, args.configured_stdio_entry, args.shared_reads, args.shared_records, args.metadata_session_rpc_ids, args.metadata_session, args.artifacts_all_pages, args.record_read_all_pages, args.records_all_pages, args.catalog_all_pages, args.artifact_read_cursor, args.artifacts_cursor, args.record_read_cursor, args.records_cursor, args.catalog_cursor_boundaries, args.catalog_cursor_controls, args.catalog_cursor, args.artifact_metadata_case, args.artifact_boundary_case, args.artifacts_case, args.artifacts_bulk_case, args.record_read_case, args.archive_record_read_case, args.record_read_boundary_case, args.records_edge_case, args.records_expansion_case, args.records_case, args.records_failure_case, args.failure_case]) > 1:
         parser.error('Choose one records or startup-failure profile.')
     if args.artifacts_cursor_admission_probe and args.failure_case != 'content-revision-missing':
         parser.error('--artifacts-cursor-admission-probe requires --failure-case content-revision-missing')
@@ -141,8 +144,9 @@ def main():
     records_cursor_profile = args.records_cursor or args.records_cursor_admission_probe
     stdio_controls = args.stdio_eof or args.stdio_boundaries
     pure_control_profile = stdio_controls or args.ui_resources
+    args.five_tool |= args.configured_stdio_entry
     cursor_profile = args.catalog_cursor or args.catalog_cursor_controls or args.catalog_cursor_boundaries or records_cursor_profile or args.record_read_cursor or artifacts_cursor_profile or args.artifact_read_cursor or args.catalog_all_pages or args.records_all_pages or args.record_read_all_pages or args.artifacts_all_pages or args.metadata_session or args.metadata_session_rpc_ids or args.shared_records or args.shared_reads or args.five_tool or pure_control_profile or args.active_cancel or args.eof_active
-    operation = 'record-read-archive' if args.archive_record_read_case else 'eof-active' if args.eof_active else 'active-cancel' if args.active_cancel else 'ui-resources' if args.ui_resources else 'stdio-boundaries' if args.stdio_boundaries else 'stdio-eof' if args.stdio_eof else 'five-tool' if args.five_tool else 'shared-reads' if args.shared_reads else 'shared-records' if args.shared_records else 'metadata-session-rpc-ids' if args.metadata_session_rpc_ids else 'metadata-session' if args.metadata_session else 'artifacts-all-pages' if args.artifacts_all_pages else 'record-read-all-pages' if args.record_read_all_pages else 'records-all-pages' if args.records_all_pages else 'catalog-all-pages' if args.catalog_all_pages else 'artifact-read-cursor' if args.artifact_read_cursor else 'artifacts-cursor' if artifacts_cursor_profile else 'record-read-cursor' if args.record_read_cursor else 'records-cursor' if records_cursor_profile else 'catalog-cursor-boundaries' if args.catalog_cursor_boundaries else 'catalog-cursor-controls' if args.catalog_cursor_controls else 'catalog-cursor' if args.catalog_cursor else 'artifacts-metadata' if args.artifact_metadata_case else 'artifacts-boundaries' if args.artifact_boundary_case else 'artifacts' if args.artifacts_case else 'artifacts-bulk' if args.artifacts_bulk_case else 'record-read-probe' if args.hash_binding_probe else 'record-read' if args.record_read_case else 'record-read-boundaries' if args.record_read_boundary_case else 'records-edges' if args.records_edge_case else 'records-expansion' if args.records_expansion_case else 'records' if args.records_case or args.records_failure_case else 'catalog'
+    operation = 'record-read-archive' if args.archive_record_read_case else 'eof-active' if args.eof_active else 'active-cancel' if args.active_cancel else 'ui-resources' if args.ui_resources else 'stdio-boundaries' if args.stdio_boundaries else 'stdio-eof' if args.stdio_eof else 'configured-stdio-entry' if args.configured_stdio_entry else 'five-tool' if args.five_tool else 'shared-reads' if args.shared_reads else 'shared-records' if args.shared_records else 'metadata-session-rpc-ids' if args.metadata_session_rpc_ids else 'metadata-session' if args.metadata_session else 'artifacts-all-pages' if args.artifacts_all_pages else 'record-read-all-pages' if args.record_read_all_pages else 'records-all-pages' if args.records_all_pages else 'catalog-all-pages' if args.catalog_all_pages else 'artifact-read-cursor' if args.artifact_read_cursor else 'artifacts-cursor' if artifacts_cursor_profile else 'record-read-cursor' if args.record_read_cursor else 'records-cursor' if records_cursor_profile else 'catalog-cursor-boundaries' if args.catalog_cursor_boundaries else 'catalog-cursor-controls' if args.catalog_cursor_controls else 'catalog-cursor' if args.catalog_cursor else 'artifacts-metadata' if args.artifact_metadata_case else 'artifacts-boundaries' if args.artifact_boundary_case else 'artifacts' if args.artifacts_case else 'artifacts-bulk' if args.artifacts_bulk_case else 'record-read-probe' if args.hash_binding_probe else 'record-read' if args.record_read_case else 'record-read-boundaries' if args.record_read_boundary_case else 'records-edges' if args.records_edge_case else 'records-expansion' if args.records_expansion_case else 'records' if args.records_case or args.records_failure_case else 'catalog'
     if (platform.system(), platform.machine()) != ('Darwin', 'arm64'):
         parser.error('Only synthetic macOS arm64 closed rollback-journal scope is qualified here.')
     node = args.node_prefix.resolve() / 'bin/node'
@@ -272,6 +276,16 @@ def main():
         fixture = json.loads(corpus.read_text())
         row = dict(fixture['actual'])
         row['requests_ndjson_utf8'] = fixture['inputs_ndjson_utf8']
+    if args.configured_stdio_entry:
+        corpus = fixtures / 'configured-stdio-five-tool-rust-v1.json'
+        assert sha(corpus) == '128be869429bc0fe4ad340902fe68acc52698ee50bf6ff0af7f9674736ecaf71'
+        configured_fixture = json.loads(corpus.read_text())
+        assert configured_fixture['schema'] == 'healthmd.migration_configured_sqlite_five_tool_actual_rust/v1'
+        row = configured_fixture['actual']
+        assert row['requests_bytes'] == 1134 and row['stdout_bytes'] == 16006
+        for prefix, raw in (('requests', row['requests_ndjson_utf8'].encode()), ('stdout', row['stdout_utf8'].encode())):
+            assert len(raw) == row[prefix + '_bytes'] and hashlib.sha256(raw).hexdigest() == row[prefix + '_sha256']
+        assert row['stderr_utf8'] == '' and row['exit'] == 0
     if args.shared_reads:
         corpus = fixtures / 'shared-reads-rust-v1.json'
         requests = fixtures / 'shared-reads-requests-v1.ndjson'
@@ -404,7 +418,9 @@ def main():
                 command += ['-DHEALTHMD_SYNTHETIC_CURSOR_ADMISSION_PROBE=1']
             if args.active_cancel or args.eof_active:
                 command += ['-DHEALTHMD_SYNTHETIC_AGENT_DATA_CANCEL_BARRIER=1', str(host / 'agent-data-cancel-barrier.cc')]
-            if cursor_profile and not pure_control_profile and not args.active_cancel and not args.eof_active:
+            if args.configured_stdio_entry:
+                command += ['-DHEALTHMD_SYNTHETIC_AGENT_DATA_STDIO_ENTRY=1']
+            if cursor_profile and not pure_control_profile and not args.active_cancel and not args.eof_active and not args.configured_stdio_entry:
                 command += ['-DHEALTHMD_SYNTHETIC_CURSOR_FIXED_KEY=1']
             if args.hash_binding_probe:
                 command += ['-DHEALTHMD_SYNTHETIC_HASH_BINDING_PROBE=1']
@@ -433,6 +449,37 @@ def main():
                 assert observed['binary_sha256'] == receipt['binary_sha256']
                 assert inventory(bundle / 'store') == store_before and inventory(fixtures) == fixtures_before
                 receipt['eof_active_replay'] = observed
+            configured_arguments = None
+            if args.configured_stdio_entry:
+                database, grant = bundle / 'store/store.sqlite', bundle / 'store/grant.json'
+                provenance = configured_fixture['provenance']
+                assert sha(database) == provenance['database_sha256'] and sha(grant) == provenance['grant_sha256']
+                assert receipt['bundle']['database_sha256'] == provenance['database_sha256']
+                assert receipt['bundle']['grant_sha256'] == provenance['grant_sha256']
+                configured_arguments = ['mcp', 'serve-data', '--database', str(database), '--grant', str(grant)]
+                refusal = b'healthmd: private native Agent Data stdio unavailable\n'
+                for label, changed in (
+                    ('missing-owner-arguments', ['mcp', 'serve-data']),
+                    ('cross-database', [*configured_arguments[:3], str(output / 'unknown.sqlite'), *configured_arguments[4:]]),
+                    ('cross-grant', [*configured_arguments[:5], str(output / 'unknown.json')]),
+                    ('cross-index', [*configured_arguments, '--index', str(output / 'unknown.index')]),
+                    ('cross-transport', [*configured_arguments, '--serve-transport', 'streamable-http']),
+                ):
+                    with subprocess.Popen([str(binary), *changed], cwd=output, env=environment,
+                                          stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                          stderr=subprocess.PIPE) as trial:
+                        try:
+                            status = trial.wait(timeout=10)  # Keep stdin open: no frames and no EOF before exit.
+                            stdout, stderr = trial.communicate()
+                        finally:
+                            if trial.poll() is None:
+                                trial.kill()
+                                trial.wait(timeout=5)
+                    assert (status, stdout, stderr) == (2, b'', refusal)
+                    assert inventory(bundle / 'store') == store_before
+                    receipt['checks'].append({'kind': 'configured argv refusal', 'case': label, 'argv': changed,
+                                              'exit': status, 'stdout_bytes': len(stdout),
+                                              'stderr_bytes': len(stderr), 'stdin_held_open_until_exit': True})
             for case in [] if args.active_cancel or args.eof_active else stdio_cases or [row]:
                 for repeat in range(2):
                     if args.failure_case:
@@ -454,9 +501,18 @@ def main():
                             requests = b''.join(chunk for chunk, _ in case['write_steps'])
                         else:
                             requests = bytes.fromhex(case['stdin_hex']) if args.stdio_eof else case['requests_ndjson_utf8'].encode()
-                        code, stdout, stderr = transcript(binary, requests, environment, output,
+                        stream_environment = environment
+                        if configured_arguments is not None and repeat == 1:
+                            blocked = output / 'nonexistent-configured-preload.cjs'
+                            assert not blocked.exists()
+                            stream_environment = {**environment, 'NODE_OPTIONS': f'--require={blocked}',
+                                                  'NODE_PATH': str(output / 'nonexistent-module-root'),
+                                                  'OPENSSL_CONF': str(output / 'nonexistent-openssl.cnf')}
+                        code, stdout, stderr = transcript(binary, requests, stream_environment, output,
                                                           close_after_last_frame=args.stdio_eof,
-                                                          write_steps=case.get('write_steps'))
+                                                          write_steps=case.get('write_steps'),
+                                                          arguments=None if configured_arguments is None else
+                                                          (['--json'] if repeat == 0 else []) + configured_arguments)
                     name = f"{case['case_id']}-{repeat}" if stdio_controls else f'run-{repeat}'
                     (output / f'{name}.stdout').write_bytes(stdout)
                     (output / f'{name}.stderr').write_bytes(stderr)
@@ -464,6 +520,9 @@ def main():
                              'stdout_sha256': hashlib.sha256(stdout).hexdigest(), 'stderr_bytes': len(stderr)}
                     if stdio_controls:
                         check.update(case=case['case_id'], stdin_sha256=hashlib.sha256(requests).hexdigest())
+                    if args.configured_stdio_entry:
+                        check.update(environment_preload_probe=bool(repeat), stdout_bytes=len(stdout),
+                                     stdin_sha256=hashlib.sha256(requests).hexdigest())
                     receipt['checks'].append(check)
                     save()
                     assert (code, stdout, stderr) == (case['exit'], case['stdout_utf8'].encode(), case['stderr_utf8'].encode()), 'Rust transcript mismatch'
