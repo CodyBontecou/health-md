@@ -23,6 +23,7 @@ for (const [source, destination] of [
     'apple-v7-historical-four-format-plan-host.js',
     'apple-v7-historical-structural-four-format-plan-host.js',
     'apple-v8-fallback-bases-plan-host.js',
+    'apple-v11-f-range-json-shadow-host.js',
   ].map(name => ['../build/apple-host-conformance/' + name, 'Tests/HealthMdJavaScriptHostTests/Fixtures/' + name]),
 ]) {
   const bytes = readFileSync(new URL(source, import.meta.url));

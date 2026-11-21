@@ -130,4 +130,7 @@ return Object.freeze({execute});`);
     writeBundle(stem + '-plan-host.js', 'HealthMdAppleV8' + suffix + 'PlanHost',
       ['operations/' + stem + '.js', 'encoding/base64-url.js'], '\nreturn ' + entry, conformance);
   }
+  const fRangeEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-f-range-json-shadow.js'), 'utf8');
+  writeBundle('apple-v11-f-range-json-shadow-host.js', 'HealthMdAppleV11FRangeJsonShadowHost',
+    ['operations/internal/apple-v11-f-range-json-shadow.js'], '\nreturn ' + fRangeEntry, conformance);
 } finally { rmSync(scratch, { recursive: true, force: true }); }
