@@ -12,11 +12,13 @@ import {
 
 import type { NativeValidatedSleepSessionsQueryCapability } from "../private-ios-v3-sleep-sessions.js";
 import type { NativeValidatedWorkoutsQueryCapability } from "../private-ios-v3-workouts.js";
+import type { NativeValidatedMetricSeriesQueryCapability } from "../private-ios-v3-metric-series.js";
 
 /** Private source-selected pure executor composition; never a caller/native capability. */
 export interface DesktopQueryExecutors {
   readonly sleepSessions: (argumentsUtf8: Uint8Array, capability: NativeValidatedSleepSessionsQueryCapability) => Promise<BoundQueryResult>;
   readonly workouts: (argumentsUtf8: Uint8Array, capability: NativeValidatedWorkoutsQueryCapability) => Promise<BoundQueryResult>;
+  readonly metricSeries: (argumentsUtf8: Uint8Array, capability: NativeValidatedMetricSeriesQueryCapability) => Promise<BoundQueryResult>;
 }
 
 /** Capabilities are supplied by a qualified native host, never argv/env or a fixture loader. */
@@ -26,6 +28,7 @@ export interface DesktopCapabilities {
   readonly periodComparison?: NativeValidatedPeriodComparisonQueryCapability;
   readonly sleepSessions?: NativeValidatedSleepSessionsQueryCapability;
   readonly workouts?: NativeValidatedWorkoutsQueryCapability;
+  readonly metricSeries?: NativeValidatedMetricSeriesQueryCapability;
 }
 
 // The qualified native owner binds this complete argument vector, including transport selectors.
@@ -86,9 +89,23 @@ const workoutsArgv = [
   "--timeout", "5", "--wake-timeout", "0", "--no-wake",
 ] as const;
 
+const metricSeriesArguments = JSON.stringify({
+  dates: { range: { end_date: "2026-03-16", start_date: "2026-03-15" }, type: "exact" },
+  metrics: { metric_ids: ["steps"], type: "explicit" },
+  page: { max_bytes: 262144, max_items: 250 },
+  sources: { type: "all_available" },
+});
+
+// This is the exact argv from the held native metric-series witness.
+const metricSeriesArgv = [
+  "--json", "--port", "0", "--device", "00000000-0000-4000-8000-000000000002",
+  "query", "healthmd_metric_chart", "--arguments", metricSeriesArguments,
+  "--timeout", "5", "--wake-timeout", "0", "--no-wake",
+] as const;
+
 type BoundQueryResult = Readonly<{ stdout: string; stderr: ''; exitCode: 0 }>;
 
-async function runBoundNativeQuery<Key extends "sleepSessions" | "workouts">(
+async function runBoundNativeQuery<Key extends "sleepSessions" | "workouts" | "metricSeries">(
   capabilities: DesktopCapabilities, output: DesktopOutput, argumentsUtf8: Uint8Array,
   key: Key,
   execute: (argumentsUtf8: Uint8Array, capability: NonNullable<DesktopCapabilities[Key]>) => Promise<BoundQueryResult>,
@@ -151,6 +168,12 @@ export async function runDesktopCliCore(
       workoutsArgv.every((argument, index) => arguments_[index] === argument)) {
     const code = await runBoundNativeQuery(capabilities, output, encodeUtf8(workoutsArgv[8])!, "workouts",
       executors.workouts, "healthmd: private native workout query unavailable\n");
+    if (code !== undefined) return code;
+  }
+  if (!isTerminal && arguments_.length === metricSeriesArgv.length &&
+      metricSeriesArgv.every((argument, index) => arguments_[index] === argument)) {
+    const code = await runBoundNativeQuery(capabilities, output, encodeUtf8(metricSeriesArguments)!, "metricSeries",
+      executors.metricSeries, "healthmd: private native metric query unavailable\n");
     if (code !== undefined) return code;
   }
   if (positional[0] !== "direct" || positional[1] !== "devices"

@@ -8,6 +8,8 @@ import { pathToFileURL } from 'node:url';
 const dist = process.env.HEALTHMD_PRIVATE_METRIC_SERIES_TEST_DIST ?? new URL('../dist/', import.meta.url).pathname;
 const { executePrivateMetricSeriesQuery, PrivateIosV3MetricSeriesScope } = await import(
   pathToFileURL(resolve(dist, 'desktop/private-ios-v3-metric-series.js')));
+const { runDesktopCli } = await import(pathToFileURL(resolve(dist, 'desktop/host.js')));
+const { runClosedDesktopCli } = await import(pathToFileURL(resolve(dist, 'desktop/closed-host.js')));
 const fixtureBytes = readFileSync(new URL('./fixtures/private-ios-v3-metric-series-native-v1.json', import.meta.url));
 assert.equal(createHash('sha256').update(fixtureBytes).digest('hex'),
   'edef35052b4d9e7126eb94aa9f03051d66a24a670096b24584f5024dfe94b7a7');
@@ -33,6 +35,67 @@ const exact = (result, entry = sample) => {
   assert.equal(result.exitCode, entry.exit);
   assert.ok(Object.isFrozen(result));
 };
+
+const argv = [
+  '--json', '--port', '0', '--device', '00000000-0000-4000-8000-000000000002',
+  'query', 'healthmd_metric_chart', '--arguments', sample.arguments_utf8,
+  '--timeout', '5', '--wake-timeout', '0', '--no-wake',
+];
+const usage = { exitCode: 2, stdout: '', stderr: 'Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n' };
+async function invoke(host, arguments_, ports, isTTY = false) {
+  let stdout = '';
+  let stderr = '';
+  const exitCode = await host(arguments_, {
+    stdout: { isTTY, write(value) { stdout += value; } },
+    stderr: { write(value) { stderr += value; } },
+  }, ports);
+  return { exitCode, stdout, stderr };
+}
+
+test('both desktop hosts route the bound metric query once and match the incumbent transcript', async () => {
+  for (const host of [runDesktopCli, runClosedDesktopCli]) {
+    for (const entry of fixture.cases) {
+      let calls = 0;
+      const metricSeries = capability(async function (request) {
+        calls += 1;
+        assert.equal(this, metricSeries);
+        assert.deepEqual(request, bytes(entry.query_json_utf8));
+        return frame(entry.response_json_utf8, entry.query_json_utf8);
+      });
+      assert.deepEqual(await invoke(host, argv, { metricSeries }), {
+        exitCode: entry.exit, stdout: entry.stdout_utf8, stderr: entry.stderr_utf8,
+      });
+      assert.equal(calls, 1);
+    }
+  }
+});
+
+test('metric dispatch requires exact non-TTY argv and an own native capability', async () => {
+  for (const host of [runDesktopCli, runClosedDesktopCli]) {
+    let gets = 0;
+    let calls = 0;
+    const sentinel = capability(async () => { calls += 1; return frame(); });
+    const ports = { get metricSeries() { gets += 1; return sentinel; } };
+    const drift = [
+      [2, '17647'], [4, '00000000-0000-4000-8000-00000000A002'],
+      [6, 'healthmd_source_records'], [8, sample.arguments_utf8 + ' '], [10, '6'], [12, '1'],
+    ];
+    for (const [index, replacement] of drift) {
+      assert.deepEqual(await invoke(host, argv.map((value, at) => at === index ? replacement : value), ports), usage);
+    }
+    assert.deepEqual(await invoke(host, argv, ports, true), usage);
+    assert.deepEqual(await invoke(host, argv), usage);
+    assert.deepEqual(await invoke(host, argv, Object.create({ metricSeries: sentinel })), usage);
+    const unavailable = { exitCode: 1, stdout: '', stderr: 'healthmd: private native metric query unavailable\n' };
+    assert.deepEqual(await invoke(host, argv, ports), unavailable);
+    assert.deepEqual(await invoke(host, argv, { metricSeries: capability(async () => {
+      calls += 1;
+      return frame('{}');
+    }) }), unavailable);
+    assert.equal(gets, 0);
+    assert.equal(calls, 1);
+  }
+});
 
 test('synthetic capability projects both actual native metric pages without claiming composition', async () => {
   for (const entry of fixture.cases) {

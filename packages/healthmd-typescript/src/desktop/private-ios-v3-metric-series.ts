@@ -135,7 +135,7 @@ export function assertPrivateMetricSeriesPage(value: JsonValue): void {
   integer(amount.get('value')!, true); // Native count is i64; no JS Number conversion.
 }
 
-/** Private fixed source scope, one native validated nonempty summary page. No public route. */
+/** Private fixed source scope, one native validated nonempty summary page. */
 export async function executePrivateMetricSeriesQuery(
   argumentsUtf8: Uint8Array, capability: NativeValidatedMetricSeriesQueryCapability,
 ): Promise<Readonly<{ stdout: string; stderr: ''; exitCode: 0 }>> {
