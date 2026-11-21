@@ -321,10 +321,20 @@ public final class HealthMdDailyShadowHostRuntimeTest {
 
     /** Separate new eight-case failure scope; requires explicit authorization after APK build. */
     @Test public void packagedHermesFailureOnlyApiMatchesAllEightNativeProducerCases() throws Exception {
+        assertFailureOnlyCases("android-frozen-api-failure-native-capture-v1.json", 106240,
+                "2631568d3c3b8d01bcb49c38b09b4c8fae408318dc44d3ec127235ccc930a572", 8, "no_health_data");
+    }
+
+    @Test public void packagedHermesBeforeFirstUnlockApiMatchesExactNativeProducer() throws Exception {
+        assertFailureOnlyCases("android-frozen-api-device-locked-native-capture-v1.json", 23770,
+                "7fd3b19c1c2bd705e543af9e12f46572eec704457b83ed4f46c4277d6b841af7", 1, "device_locked");
+    }
+
+    private void assertFailureOnlyCases(String asset, int byteCount, String digest, int caseCount, String reason) throws Exception {
         isolatedContext();
         Context context = InstrumentationRegistry.getInstrumentation().getContext();
         byte[] fixture;
-        try (InputStream input = context.getAssets().open("android-frozen-api-failure-native-capture-v1.json");
+        try (InputStream input = context.getAssets().open(asset);
                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             byte[] chunk = new byte[8192]; int count;
             while ((count = input.read(chunk)) != -1) {
@@ -333,10 +343,10 @@ public final class HealthMdDailyShadowHostRuntimeTest {
             }
             fixture = output.toByteArray();
         }
-        assertEquals(106240, fixture.length);
-        assertEquals("2631568d3c3b8d01bcb49c38b09b4c8fae408318dc44d3ec127235ccc930a572", sha256(fixture));
+        assertEquals(byteCount, fixture.length);
+        assertEquals(digest, sha256(fixture));
         JSONArray cases = new JSONObject(new String(fixture, StandardCharsets.UTF_8)).getJSONArray("cases");
-        assertEquals(8, cases.length());
+        assertEquals(caseCount, cases.length());
         for (int i = 0; i < cases.length(); i++) {
             JSONObject sample = cases.getJSONObject(i);
             assertFalse(sample.getBoolean("native_api_units"));
@@ -355,9 +365,13 @@ public final class HealthMdDailyShadowHostRuntimeTest {
             JSONObject api = configuration.getJSONObject("api");
             JSONArray failures = api.getJSONArray("failed_date_details"); assertEquals(1, failures.length());
             JSONObject failure = failures.getJSONObject(0);
-            assertEquals("no_health_data", failure.getString("reason"));
+            assertEquals(reason, failure.getString("reason"));
             assertEquals(failure.getString("owner_date") + "T00:00:00Z", failure.getString("timestamp"));
-            if (!failure.isNull("error_details")) {
+            if ("device_locked".equals(reason)) {
+                assertTrue(failure.isNull("error_details"));
+                assertEquals(7, api.getInt("max_days_per_batch"));
+                assertEquals(8388608, api.getInt("max_encoded_bytes"));
+            } else if (!failure.isNull("error_details")) {
                 String details = failure.getString("error_details");
                 for (int j = 0; j < details.length(); j++) assertTrue(details.charAt(j) >= 0x20 && details.charAt(j) <= 0x7e);
             }
@@ -367,7 +381,7 @@ public final class HealthMdDailyShadowHostRuntimeTest {
             JSONObject plan = new JSONObject(sample.getString("full_rust_artifact_plan_utf8"));
             assertEquals(1, plan.getJSONArray("items").length());
             assertEquals("api_post", plan.getJSONArray("items").getJSONObject(0).getString("write_mode"));
-            assertApiScenario(sample, "render_configuration_utf8", "render_batches_utf8", "full_rust_artifact_plan_utf8", 1, "failure.no_health_data");
+            assertApiScenario(sample, "render_configuration_utf8", "render_batches_utf8", "full_rust_artifact_plan_utf8", 1, "failure." + reason);
         }
     }
 
@@ -1106,13 +1120,14 @@ public final class HealthMdDailyShadowHostRuntimeTest {
             String planKey, int expectedCount, String inputClass) throws Exception {
         assertTrue("fixed provenance class", inputClass.equals("original.default_false")
                 || inputClass.equals("candidate.native_api_units.v1") || inputClass.equals("derived.combined_five")
-                || inputClass.equals("failure.no_health_data") || inputClass.equals("mixed.adjacent_no_health_data")
+                || inputClass.equals("failure.no_health_data") || inputClass.equals("failure.device_locked")
+                || inputClass.equals("mixed.adjacent_no_health_data")
                 || inputClass.equals("two_success.native_api_units.v1") || inputClass.equals("api.berlin.sleep"));
         assertPlanScenario(input, configurationKey, batchesKey, planKey, expectedCount, inputClass,
                 "android_frozen_v4_api_v1_shadow");
     }
 
-    /** Exact readout is shared; the old API wrapper keeps its original closed provenance allowlist. */
+    /** Exact readout is shared; the API wrapper restricts its own capture provenance. */
     private static void assertPlanScenario(JSONObject input, String configurationKey, String batchesKey,
             String planKey, int expectedCount, String inputClass, String operation) throws Exception {
         assertTrue("fixed operation and provenance", (operation.equals("android_frozen_v4_daily_overwrite_shadow")

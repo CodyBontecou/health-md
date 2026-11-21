@@ -69,7 +69,7 @@ class ComparingTypeScriptApiShadowObserver(
         val failure = request.failedDateDetails.singleOrNull() ?: return false
         if (request.calendarTimeZone != "UTC") return false
         if (request.requestedDates.size == 1) return request.records.isEmpty() && failure.date == request.requestedDates.single() &&
-            admitsTypeScriptApiFailureOnly(failure.reason, failure.errorDetails)
+            admitsTypeScriptApiFailureOnly(request, failure)
         return failure.reason == ExportFailureReason.NO_HEALTH_DATA &&
             failure.errorDetails?.all { it.code in 0x20..0x7e } != false &&
             request.requestedDates.size == 2 && request.records.size == 1 &&

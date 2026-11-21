@@ -19,6 +19,12 @@ const deniedBytes = readFileSync(new URL('./fixtures/android-frozen-api-access-d
 assert.equal(createHash('sha256').update(deniedBytes).digest('hex'), '462fa8deabcbe8ec5b77d5cf5bcd120afd236c83b1688b4dab6989250ccbe8a3');
 const deniedCases = JSON.parse(deniedBytes).cases;
 assert.deepEqual(deniedCases.map(input => input.max_encoded_bytes), ['1', '8388608']);
+const lockedBytes = readFileSync(new URL('./fixtures/android-frozen-api-device-locked-native-capture-v1.json', import.meta.url));
+assert.equal(lockedBytes.length, 23770);
+assert.equal(createHash('sha256').update(lockedBytes).digest('hex'), '7fd3b19c1c2bd705e543af9e12f46572eec704457b83ed4f46c4277d6b841af7');
+const lockedCases = JSON.parse(lockedBytes).cases;
+assert.deepEqual(lockedCases.map(input => input.case_id), ['device-locked-null-details']);
+const [locked] = lockedCases;
 
 async function exercise(create, input) {
   assert.equal(input.successful_capture_count, 0);
@@ -55,9 +61,9 @@ async function exercise(create, input) {
     assert.equal((await success(control, command('artifactDescriptor', { index: 0 }))).artifactId, item.artifact_id);
   } finally { await dispose(control, host); }
 }
-async function semantic(session) {
-  await session.acceptSemanticConfiguration(Buffer.from(first.semantic_configuration_utf8));
-  for (const batch of first.semantic_batches_utf8) await session.processSemanticBatch(Buffer.from(batch));
+async function semantic(session, input = first) {
+  await session.acceptSemanticConfiguration(Buffer.from(input.semantic_configuration_utf8));
+  for (const batch of input.semantic_batches_utf8) await session.processSemanticBatch(Buffer.from(batch));
 }
 async function rendered(session, configuration = first.render_configuration_utf8) {
   await session.acceptRenderConfiguration(Buffer.from(configuration));
@@ -72,6 +78,13 @@ test('access-denied empty captures emit the exact incumbent envelope at both byt
   for (const input of deniedCases) await exercise(createDailyShadowControl, input);
 });
 
+test('before-first-unlock emits the exact retained failure-only plan at the observed default limits', async () => {
+  const native = JSON.parse(locked.native_api_plan_utf8);
+  assert.deepEqual(native, locked.native_api_plan);
+  assert.deepEqual(JSON.parse(locked.full_rust_artifact_plan_utf8), native);
+  await exercise(createDailyShadowControl, locked);
+});
+
 test('restricted static bundle executes empty-capture plans without ambient authority or local helper files', async () => {
   const ambient = ['process', 'require', 'module', 'Buffer', 'Date', 'Intl', 'TextEncoder', 'TextDecoder',
     'crypto', 'fetch', 'XMLHttpRequest', 'WebSocket', 'setTimeout', 'setInterval', 'setImmediate', 'queueMicrotask'];
@@ -79,7 +92,27 @@ test('restricted static bundle executes empty-capture plans without ambient auth
     { codeGeneration: { strings: false, wasm: false } });
   runInContext(readFileSync(new URL('../dist/daily-shadow-host.js', import.meta.url), 'utf8'), context, { timeout: 2000 });
   for (const name of ambient) assert.equal(runInContext(`typeof ${name}`, context), 'undefined');
-  for (const input of [...cases, ...deniedCases]) await exercise(context.HealthMdDailyShadowHost.createControl, input);
+  for (const input of [...cases, ...deniedCases, locked]) await exercise(context.HealthMdDailyShadowHost.createControl, input);
+});
+
+test('before-first-unlock rejects details and different limits before allocating an artifact', async () => {
+  for (const mutate of [
+    c => { c.api.failed_date_details[0].error_details = ''; },
+    c => { c.api.max_days_per_batch = 1; },
+    c => { c.api.max_encoded_bytes = 1; },
+  ]) {
+    const host = createShadowTestPorts(), session = createAndroidFrozenApiShadowSession(host.ports);
+    try {
+      await semantic(session, locked);
+      const config = JSON.parse(locked.render_configuration_utf8);
+      mutate(config);
+      await assert.rejects(session.acceptRenderConfiguration(Buffer.from(JSON.stringify(config))), { code: 'host_scope_unsupported' });
+      assert.equal(host.inspection().hashCount, 0);
+      await session.acceptRenderConfiguration(Buffer.from(locked.render_configuration_utf8));
+      await session.processRenderBatch(Buffer.from(locked.render_batches_utf8[0]));
+      assert.equal((await session.finish()).totalByteCountDecimal, '487');
+    } finally { await session.dispose(); await host.dispose(); }
+  }
 });
 
 test('closed failure admission remains transactional and does not enable the empty local operation', async () => {

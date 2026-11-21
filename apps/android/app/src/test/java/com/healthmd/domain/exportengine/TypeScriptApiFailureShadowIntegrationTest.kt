@@ -21,6 +21,10 @@ class TypeScriptApiFailureShadowIntegrationTest {
         compareExactFailureCases(TypeScriptApiFailureFixture.accessDeniedCases(), ExportFailureReason.ACCESS_DENIED)
     }
 
+    @Test fun beforeFirstUnlockUsesOwnEmptySemanticsAndExactNativeApiPlanWithObserver() = runTest {
+        compareExactFailureCases(listOf(TypeScriptApiFailureFixture.deviceLocked()), ExportFailureReason.DEVICE_LOCKED)
+    }
+
     private suspend fun compareExactFailureCases(fixtures: List<TypeScriptApiFailureFixture>,
         reason: ExportFailureReason = ExportFailureReason.NO_HEALTH_DATA) {
         val registry = TypeScriptDailyShadowProcessHost().use { TypeScriptDailyShadowTestSupport.registry(it) }
@@ -74,7 +78,15 @@ class TypeScriptApiFailureShadowIntegrationTest {
         val requests = listOf(fixture.request(reason = ExportFailureReason.UNKNOWN),
             fixture.request(reason = ExportFailureReason.ACCESS_DENIED, details = ""),
             fixture.request(reason = ExportFailureReason.ACCESS_DENIED, details = "synthetic_failure"), fixture.request(details = "\u0085"),
-            fixture.request(zone = "Etc/UTC")) + pins.map { fixture.request(mode = it.engine, pin = it) }
+            fixture.request(zone = "Etc/UTC")) + pins.map { fixture.request(mode = it.engine, pin = it) } +
+            TypeScriptApiFailureFixture.deviceLocked().let { locked ->
+                listOf(
+                    locked.request(reason = ExportFailureReason.DEVICE_LOCKED, details = ""),
+                    locked.request(reason = ExportFailureReason.DEVICE_LOCKED, mode = ExportEngineMode.legacy),
+                    locked.request(reason = ExportFailureReason.DEVICE_LOCKED, maxDays = 1),
+                    locked.request(reason = ExportFailureReason.DEVICE_LOCKED, maxBytes = 1uL),
+                )
+            }
         for (invalid in requests) {
             var reads = 0; var creates = 0
             try {
@@ -154,7 +166,8 @@ internal class TypeScriptApiFailureFixture(val value: JsonObject) {
     fun text(key: String) = value.getValue(key).jsonPrimitive.content
     fun texts(key: String) = value.getValue(key).jsonArray.map { it.jsonPrimitive.content }
     fun request(details: String? = originalDetails(), reason: ExportFailureReason = ExportFailureReason.NO_HEALTH_DATA,
-        zone: String = "UTC", mode: ExportEngineMode = ExportEngineMode.shadow, pin: ExportEnginePin? = null): FrozenAPIExportRequest {
+        zone: String = "UTC", mode: ExportEngineMode = ExportEngineMode.shadow, pin: ExportEnginePin? = null,
+        maxDays: Int? = null, maxBytes: ULong? = null): FrozenAPIExportRequest {
         val config = Json.parseToJsonElement(text("render_configuration_utf8")).jsonObject
         val api = config.getValue("api").jsonObject
         val date = LocalDate.parse(api.getValue("date_range_start").jsonPrimitive.content)
@@ -162,8 +175,8 @@ internal class TypeScriptApiFailureFixture(val value: JsonObject) {
             executionSleepCaptureContext = AndroidCaptureContext(ZoneId.of(zone), SleepDayAttribution.NIGHT_BEGINS, "android-frozen-v4"))
         return FrozenAPIExportRequest.capture(listOf(date), emptyList(), listOf(FailedDateDetail(date, reason, details)), settings,
             mode, APIExportIds(config.getValue("request_id").jsonPrimitive.content, config.getValue("session_id").jsonPrimitive.content),
-            zone, Instant.parse(text("clock")), maxDaysPerBatch = api.getValue("max_days_per_batch").jsonPrimitive.int,
-            maxEncodedBytes = text("max_encoded_bytes").toULong())
+            zone, Instant.parse(text("clock")), maxDaysPerBatch = maxDays ?: api.getValue("max_days_per_batch").jsonPrimitive.int,
+            maxEncodedBytes = maxBytes ?: text("max_encoded_bytes").toULong())
     }
     private fun originalDetails(): String? {
         val value = Json.parseToJsonElement(text("render_configuration_utf8")).jsonObject.getValue("api").jsonObject
@@ -188,6 +201,16 @@ internal class TypeScriptApiFailureFixture(val value: JsonObject) {
         }
         private const val ACCESS_DENIED_FIXTURE_BYTES = 25982
         private const val ACCESS_DENIED_FIXTURE_SHA256 = "462fa8deabcbe8ec5b77d5cf5bcd120afd236c83b1688b4dab6989250ccbe8a3"
+
+        fun deviceLocked(): TypeScriptApiFailureFixture {
+            val path = "packages/healthmd-typescript/tests/fixtures/android-frozen-api-device-locked-native-capture-v1.json"
+            val bytes = Files.readAllBytes(TypeScriptDailyShadowTestSupport.root().resolve(path))
+            assertEquals(23770, bytes.size)
+            assertEquals("7fd3b19c1c2bd705e543af9e12f46572eec704457b83ed4f46c4277d6b841af7", sha256Hex(bytes))
+            val input = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject
+                .getValue("cases").jsonArray.single().jsonObject
+            return TypeScriptApiFailureFixture(input).also { assertEquals("device-locked-null-details", it.text("case_id")) }
+        }
 
         fun planFrom(value: JsonObject): ExportArtifactPlan {
             val item = value.getValue("items").jsonArray.single().jsonObject

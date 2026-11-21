@@ -173,24 +173,30 @@ tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
 }
 
 // Failure-only API corpus has a separate runtime permission gate.
-val apiFailureFixture = rootProject.layout.projectDirectory.file(
-    "../../packages/healthmd-typescript/tests/fixtures/android-frozen-api-failure-native-capture-v1.json",
+val apiFailureFixtures = listOf(
+    Triple(apiShadowFixtureDirectory.file("android-frozen-api-failure-native-capture-v1.json"),
+        106240, "2631568d3c3b8d01bcb49c38b09b4c8fae408318dc44d3ec127235ccc930a572"),
+    Triple(apiShadowFixtureDirectory.file("android-frozen-api-device-locked-native-capture-v1.json"),
+        23770, "7fd3b19c1c2bd705e543af9e12f46572eec704457b83ed4f46c4277d6b841af7"),
 )
 val apiFailureTestAssets = layout.buildDirectory.dir("generated/api-failure-runtime-test-assets")
 android.sourceSets.getByName("androidTest").assets.srcDir(apiFailureTestAssets)
 val packageApiFailureRuntimeFixture = tasks.register("packageApiFailureRuntimeFixture") {
-    inputs.file(apiFailureFixture)
+    inputs.files(apiFailureFixtures.map { it.first })
     outputs.dir(apiFailureTestAssets)
     doLast {
-        val bytes = apiFailureFixture.asFile.readBytes()
-        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
-            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
-        check(bytes.size == 106240 && digest == "2631568d3c3b8d01bcb49c38b09b4c8fae408318dc44d3ec127235ccc930a572") {
-            "Immutable failure-only native API fixture changed"
+        for ((fixture, byteCount, expectedDigest) in apiFailureFixtures) {
+            val source = fixture.asFile
+            val bytes = source.readBytes()
+            val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+                .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+            check(bytes.size == byteCount && digest == expectedDigest) {
+                "Immutable failure-only native API fixture changed: ${source.name}"
+            }
+            val destination = apiFailureTestAssets.get().file(source.name).asFile
+            destination.parentFile.mkdirs()
+            destination.writeBytes(bytes)
         }
-        val destination = apiFailureTestAssets.get().file("android-frozen-api-failure-native-capture-v1.json").asFile
-        destination.parentFile.mkdirs()
-        destination.writeBytes(bytes)
     }
 }
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {

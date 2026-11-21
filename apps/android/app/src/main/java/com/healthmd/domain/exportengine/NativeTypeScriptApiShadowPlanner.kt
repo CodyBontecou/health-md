@@ -32,10 +32,13 @@ import kotlinx.serialization.json.*
 private typealias Descriptor = NativeTypeScriptDailyShadowPlanner.Companion.Descriptor
 
 /** Only observed failure-only inputs; mixed-day admission retains its separate reason guard. */
-internal fun admitsTypeScriptApiFailureOnly(reason: ExportFailureReason, details: String?): Boolean =
-    when (reason) {
-        ExportFailureReason.NO_HEALTH_DATA -> details?.all { it.code in 0x20..0x7e } != false
-        ExportFailureReason.ACCESS_DENIED -> details == null
+internal fun admitsTypeScriptApiFailureOnly(request: FrozenAPIExportRequest, failure: FailedDateDetail): Boolean =
+    when (failure.reason) {
+        ExportFailureReason.NO_HEALTH_DATA -> failure.errorDetails?.all { it.code in 0x20..0x7e } != false
+        ExportFailureReason.ACCESS_DENIED -> failure.errorDetails == null
+        ExportFailureReason.DEVICE_LOCKED -> failure.errorDetails == null && request.mode == ExportEngineMode.shadow &&
+            request.maxDaysPerBatch == FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_DAYS &&
+            request.maxEncodedBytes == FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_BYTES
         else -> false
     }
 
@@ -330,7 +333,7 @@ class NativeTypeScriptApiShadowPlanner(
             val failedDay = request.failedDateDetails.singleOrNull()
             if (request.requestedDates.size == 1 && request.records.isEmpty() && failedDay != null && request.calendarTimeZone == "UTC" &&
                 failedDay.date == request.requestedDates.single() &&
-                admitsTypeScriptApiFailureOnly(failedDay.reason, failedDay.errorDetails)) return Outcome.FAILURE_ONLY_DAY
+                admitsTypeScriptApiFailureOnly(request, failedDay)) return Outcome.FAILURE_ONLY_DAY
             if (request.mode == ExportEngineMode.shadow && request.requestedDates.size == 2 && request.records.size == 1 && failedDay != null &&
                 request.calendarTimeZone == "UTC" && request.records.single().date == request.requestedDates.first() &&
                 failedDay.date == request.requestedDates.last() && failedDay.date == request.records.single().date.plusDays(1) &&

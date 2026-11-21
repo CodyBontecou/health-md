@@ -297,9 +297,12 @@ function validateConfig(c: V, semantic: V, s: ExactScalarCodec, operation: 'loca
     } else if (semanticDays.length === 0 && failures.length === 1) {
       const failure = failures[0]!, details = get(failure, 'error_details');
       const reason = t(failure, 'reason');
+      const target = get(api, 'max_encoded_bytes');
+      const lockedWithDefaultLimits = reason === 'device_locked' && n(api, 'max_days_per_batch') === 7 &&
+        target.kind === 'number' && target.lexeme === '8388608';
       const admittedFailure = reason === 'no_health_data'
         ? details.kind === 'null' || !/[^\u0020-\u007e]/u.test(text(details))
-        : reason === 'access_denied' && details.kind === 'null';
+        : details.kind === 'null' && (reason === 'access_denied' || lockedWithDefaultLimits);
       if (t(c, 'calendar_time_zone') !== 'UTC' || n(semantic, 'records_accepted') !== 0 ||
           n(semantic, 'records_filtered') !== 0 || a(semantic, 'retained_extensions').length ||
           strings(get(c, 'formats')).length !== 1 || !admittedFailure ||
