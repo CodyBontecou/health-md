@@ -731,7 +731,7 @@ private fun planned(
     formats = Collections.unmodifiableList(formats.toList()),
 )
 
-private fun validatePlanShape(
+internal fun validatePlanShape(
     plan: ExportArtifactPlan,
     request: FrozenDailyAggregateExportRequest,
 ) {

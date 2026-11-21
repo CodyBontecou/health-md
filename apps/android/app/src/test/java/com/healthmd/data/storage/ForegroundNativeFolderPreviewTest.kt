@@ -17,6 +17,7 @@ import com.healthmd.domain.exportengine.AndroidExportProfile
 import com.healthmd.domain.exportengine.DailyAggregateExportIds
 import com.healthmd.domain.exportengine.ExportArtifactPlan
 import com.healthmd.domain.exportengine.ExportEngineMode
+import com.healthmd.domain.exportengine.FolderPreviewPlanCandidate
 import com.healthmd.domain.exportengine.FrozenDailyAggregateExportRequest
 import com.healthmd.domain.exportengine.HealthMdRustDailyAggregatePlanner
 import com.healthmd.domain.exportengine.LocalDailyAggregatePlanningResult
@@ -48,12 +49,18 @@ import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.time.ZoneId
 import java.util.Base64
 import java.util.TimeZone
+import java.util.concurrent.CountDownLatch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -91,9 +98,19 @@ class ForegroundNativeFolderPreviewTest {
         verifyPreview(compare = true)
     }
 
-    private enum class Control { PRELOADED, DUPLICATE_DATE, LOOKALIKE_PATH, RUST_FAILED, HOST_FAILED }
+    @Test fun injectedTypeScriptOnlyProducesActualPreviewWithNativeFallback(): Unit = runBlocking {
+        assumeTrue("Explicit isolated actual preview planner only",
+            System.getenv("HEALTHMD_INJECT_FOREGROUND_FOLDER_PREVIEW") == "1")
+        verifyPreview(compare = false, inject = true)
+    }
 
-    private suspend fun verifyPreview(compare: Boolean) {
+    private enum class Control {
+        PRELOADED, DUPLICATE_DATE, LOOKALIKE_PATH, RUST_FAILED, HOST_FAILED,
+        INVALID_PLAN, INJECTION_DISABLED, PARENT_CANCEL,
+    }
+
+    private suspend fun verifyPreview(compare: Boolean, inject: Boolean = false) {
+        require(!compare || !inject)
         assumeTrue("Explicit synthetic device-folder preview oracle only",
             System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_FOLDER_PREVIEW") == "1")
         assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
@@ -132,21 +149,24 @@ class ForegroundNativeFolderPreviewTest {
                 val key = "2026-03-15/$name"
                 val exact = readOracle(oracle, key, evidence.getValue(key))
                 capture(rows.getValue(key), exact, configured, context, Files.createDirectory(output.resolve(name)),
-                    compare = compare)
+                    compare = compare, inject = inject)
             }
             val key = "2026-03-16/mask-05"
             val exact = readOracle(oracle, key, evidence.getValue(key))
             capture(rows.getValue(key), exact, unset, context, Files.createDirectory(output.resolve("unset-folder")),
-                compare = compare)
+                compare = compare, inject = inject)
             capture(rows.getValue(key), exact, unset, context, Files.createDirectory(output.resolve("no-data")),
-                noData = true, compare = compare)
-            if (compare) {
+                noData = true, compare = compare, inject = inject)
+            if (compare || inject) {
                 val controls = Files.createDirectory(output.resolve("controls"))
                 val sample = "2026-03-15/mask-05"
                 val expected = readOracle(oracle, sample, evidence.getValue(sample))
-                for (control in Control.entries) {
+                val modes = if (inject) Control.entries.filter { it != Control.RUST_FAILED }
+                    else Control.entries.takeWhile { it != Control.INVALID_PLAN }
+                for (control in modes) {
                     capture(rows.getValue(sample), expected, configured, context,
-                        Files.createDirectory(controls.resolve(control.name.lowercase())), compare = true, control = control)
+                        Files.createDirectory(controls.resolve(control.name.lowercase())),
+                        compare = compare, control = control, inject = inject)
                 }
             }
         } finally {
@@ -165,6 +185,7 @@ class ForegroundNativeFolderPreviewTest {
         noData: Boolean = false,
         compare: Boolean = false,
         control: Control? = null,
+        inject: Boolean = false,
     ) {
         val captureUtf8 = row.text("capture_utf8")
         assertEquals(row.text("capture_sha256"), sha256Hex(captureUtf8.encodeToByteArray()))
@@ -215,6 +236,55 @@ class ForegroundNativeFolderPreviewTest {
             var candidates = 0
             var registryReads = 0
             var host: TypeScriptDailyShadowProcessHost? = null
+            val selectedCandidatePlans = mutableListOf<ExportArtifactPlan>()
+            val paused = if (control == Control.PARENT_CANCEL) CompletableDeferred<Unit>() else null
+            val injected = if (!inject || control == Control.INJECTION_DISABLED) null else FolderPreviewPlanCandidate(
+                renderer = DailyAggregateTypeScriptCandidatePlanner { request ->
+                    candidates++
+                    assertEquals(1, reads)
+                    assertTrue(documents.events.isEmpty())
+                    assertEquals(0, requests.size)
+                    assertEquals(data, request.data)
+                    assertEquals(clock.copy(exportProfileID = "android-frozen-v4"), request.captureContext)
+                    assertNull(request.suppliedPin)
+                    val ts = NativeTypeScriptDailyShadowPlanner(registryProvider = {
+                        registryReads++
+                        HealthMdCoreService().getMetricRegistry(it.profile.coreProfile, it.profile.contractVersions.registry)
+                    }, hostFactory = {
+                        val process = TypeScriptDailyShadowProcessHost().also { host = it }
+                        object : TypeScriptDailyShadowHostClient by process {
+                            override fun execute(controlJSON: String, chunkBase64: String): String {
+                                if (control == Control.HOST_FAILED && frames.size == 1) {
+                                    error("fixed synthetic preview host interruption")
+                                }
+                                val response = process.execute(controlJSON, chunkBase64)
+                                if (Json.parseToJsonElement(response).jsonObject.getValue("ok").jsonPrimitive.boolean) {
+                                    frames += buildJsonObject {
+                                        put("control_utf8", controlJSON)
+                                        put("chunk_base64", chunkBase64)
+                                        put("response_utf8", response)
+                                    }
+                                    if (paused != null && frames.size == 4 &&
+                                        Json.parseToJsonElement(controlJSON).jsonObject.text("op") == "commitInput") {
+                                        paused.complete(Unit)
+                                        CountDownLatch(1).await()
+                                        error("Expected owning preview parent interruption")
+                                    }
+                                }
+                                return response
+                            }
+                        }
+                    })
+                    val plan = ts.plan(request)
+                    TypeScriptDailyShadowTestSupport.assertPlan(expected, plan, formats.size)
+                    selectedCandidatePlans += plan
+                    if (control == Control.INVALID_PLAN) {
+                        ExportArtifactPlan(plan.schema, plan.artifactPlanVersion, plan.requestId, plan.sessionId,
+                            plan.profile, plan.items.reversed())
+                    } else plan
+                },
+                ids = { DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id")) },
+            )
             val observer = if (!compare) null else QualifiedForegroundTypeScriptShadow.observer(
                 enabled = true,
                 candidate = {
@@ -275,20 +345,70 @@ class ForegroundNativeFolderPreviewTest {
             val exports = ExportRepositoryImpl(FileExportManager(context), MarkdownExporter(),
                 JsonExporter(), CsvExporter(), ObsidianBasesExporter(), preferences,
                 dailyAggregatePlanner = { captured, operationSettings ->
+                    check(!inject || (control != null && control != Control.PARENT_CANCEL)) {
+                        "Isolated TypeScript preview attempted to run the native planner"
+                    }
                     planner.plan(captured, operationSettings).also { selection ->
                         check(selection is LocalDailyAggregatePlanningResult.Planned)
                         assertEquals(ExportEngineMode.shadow, selection.mode)
                         assertSame(nativePlans.single(), selection.plan)
                         returnedNativePlan = true
                     }
-                })
+                },
+                folderPreviewPlanCandidate = injected,
+            )
             val progress = mutableListOf<String>()
             val dates = if (control == Control.DUPLICATE_DATE) listOf(date, date) else listOf(date)
             val ownerSettings = if (control == Control.PRELOADED) saved.copy(executionSleepCaptureContext = clock,
                 executionSleepCaptureAuthorityIsFrozen = true) else saved
-            val result = ExportOrchestrator(health, exports).previewDates(dates, ownerSettings) { current, total, owner ->
+            val orchestrator = ExportOrchestrator(health, exports)
+            suspend fun preview() = orchestrator.previewDates(dates, ownerSettings) { current, total, owner ->
                 progress += "$current/$total/$owner"
             }
+            if (paused != null) {
+                var returned = false
+                coroutineScope {
+                    val operation = async(Dispatchers.Default) { preview().also { returned = true } }
+                    withTimeout(20_000) { paused.await() }
+                    val reason = "fixed synthetic owning preview cancellation"
+                    assertTrue(operation.isActive)
+                    operation.cancel(CancellationException(reason))
+                    withTimeout(20_000) { operation.join() }
+                    val error = runCatching { operation.await() }.exceptionOrNull()
+                    assertTrue(error is CancellationException)
+                    assertEquals(reason, error?.message)
+                    assertTrue(operation.isCancelled && operation.isCompleted)
+                }
+                val process = checkNotNull(host)
+                val observed = buildJsonObject {
+                    put("case", row.text("case_id"))
+                    put("returned", returned); put("source_reads", reads)
+                    put("registry_reads", registryReads); put("candidate_calls", candidates)
+                    put("native_calls", requests.size); put("rust_calls", rustPlans.size)
+                    put("progress", JsonArray(progress.map(::JsonPrimitive)))
+                    put("document_events", JsonArray(documents.events.map(::JsonPrimitive)))
+                    put("frames", JsonArray(frames))
+                    put("cancel", process.cancelCalls); put("close", process.closeCalls)
+                    put("alive", process.isProcessAlive); put("diagnostic_bytes", process.diagnosticBytes)
+                }
+                Files.write(output.resolve("preview-cancelled.json"), observed.toString().encodeToByteArray(), CREATE_NEW)
+                assertFalse(returned)
+                assertEquals(1, reads); assertEquals(1, registryReads); assertEquals(1, candidates)
+                assertTrue(requests.isEmpty() && rustPlans.isEmpty() && selectedCandidatePlans.isEmpty())
+                assertEquals(listOf("1/1/$date"), progress)
+                assertEquals(4, frames.size)
+                assertEquals(1, process.cancelCalls); assertEquals(1, process.closeCalls)
+                assertFalse(process.isProcessAlive); assertEquals(0L, process.diagnosticBytes)
+                assertTrue(documents.events.isEmpty())
+                assertEquals(beforeIds, documents.outputIdsByPath())
+                for ((path, body) in before) assertArrayEquals(body, documents.outputBytesByPath().getValue(path))
+                assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, documents.sentinelBytes())
+                coVerify(exactly = 1) { provider.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) }
+                coVerify(exactly = 0) { provider.authorizeExerciseRouteConsent(any(), any(), any(), any(), any()) }
+                return
+            }
+            val result = preview()
+
             val observed = buildJsonObject {
                 put("case", row.text("case_id")); put("no_data", noData)
                 put("saved_folder", preferences.getExportFolderUri() != null)
@@ -298,6 +418,16 @@ class ForegroundNativeFolderPreviewTest {
                 put("source_reads", reads); put("returned_native_plan", returnedNativePlan)
                 put("progress", JsonArray(progress.map(::JsonPrimitive)))
                 put("document_events", JsonArray(documents.events.map(::JsonPrimitive)))
+                if (inject) {
+                    put("control", control?.let { JsonPrimitive(it.name) } ?: kotlinx.serialization.json.JsonNull)
+                    put("candidate_calls", candidates); put("registry_reads", registryReads)
+                    put("native_calls", requests.size); put("rust_calls", rustPlans.size)
+                    put("frames", JsonArray(frames))
+                    put("host", host?.let { proc -> buildJsonObject {
+                        put("close", proc.closeCalls); put("cancel", proc.cancelCalls)
+                        put("alive", proc.isProcessAlive); put("diagnostic_bytes", proc.diagnosticBytes)
+                    } } ?: kotlinx.serialization.json.JsonNull)
+                }
                 if (compare) {
                     put("control", control?.name)
                     put("candidate_calls", candidates)
@@ -337,20 +467,25 @@ class ForegroundNativeFolderPreviewTest {
             assertFalse(result.isTruncated); assertFalse(result.isRangeArtifact)
             assertEquals(listOf("1/1/$date"), progress)
             assertEquals(1, reads)
-            assertEquals(!noData, returnedNativePlan)
-            assertEquals(result.previewedDateCount, requests.size)
-            assertEquals(result.previewedDateCount, nativePlans.size)
-            assertEquals(result.previewedDateCount, rustPlans.size)
+            val selectedInjected = inject && !noData && control == null
+            val expectedNativeCalls = if (noData || selectedInjected) 0 else 1
+            assertEquals(expectedNativeCalls > 0, returnedNativePlan)
+            assertEquals(expectedNativeCalls, requests.size)
+            assertEquals(expectedNativeCalls, nativePlans.size)
+            assertEquals(expectedNativeCalls, rustPlans.size)
             if (noData) {
                 assertTrue(result.days.isEmpty())
                 assertEquals(0, result.totalByteCount); assertEquals(0, result.totalFileCount)
             } else {
-                val request = requests.single()
-                assertEquals(clock, request.captureContext); assertEquals(data, request.data)
-                assertEquals(AndroidExportProfile.android_frozen_v4, request.profile)
-                assertNull(request.suppliedPin)
-                TypeScriptDailyShadowTestSupport.assertPlan(expected, nativePlans.single(), formats.size)
-                TypeScriptDailyShadowTestSupport.assertPlan(expected, rustPlans.single(), formats.size)
+                val plan = if (selectedInjected) selectedCandidatePlans.single() else {
+                    val request = requests.single()
+                    assertEquals(clock, request.captureContext); assertEquals(data, request.data)
+                    assertEquals(AndroidExportProfile.android_frozen_v4, request.profile)
+                    assertNull(request.suppliedPin)
+                    TypeScriptDailyShadowTestSupport.assertPlan(expected, nativePlans.single(), formats.size)
+                    TypeScriptDailyShadowTestSupport.assertPlan(expected, rustPlans.single(), formats.size)
+                    nativePlans.single()
+                }
                 assertEquals(formats.size, result.totalFileCount)
                 assertEquals(expected.text("total_byte_count").toInt(), result.totalByteCount)
                 val preview = result.days.single()
@@ -360,11 +495,26 @@ class ForegroundNativeFolderPreviewTest {
                 assertEquals(formats, preview.files.map { it.format })
                 assertEquals(row.getValue("expected_artifact_paths").jsonArray.map { it.jsonPrimitive.content },
                     preview.files.map { it.relativePath })
-                for ((file, artifact) in preview.files.zip(nativePlans.single().items)) {
+                for ((file, artifact) in preview.files.zip(plan.items)) {
                     assertEquals(artifact.relativePath, file.relativePath)
                     assertEquals(artifact.byteCount.toInt(), file.byteCount)
                     assertArrayEquals(artifact.content, file.content.encodeToByteArray())
                     assertEquals(0, file.previewOmittedByteCount); assertEquals("", file.previewTailContent)
+                }
+            }
+            if (inject) {
+                val expectHost = selectedInjected || control == Control.HOST_FAILED || control == Control.INVALID_PLAN
+                assertEquals(if (expectHost) 1 else 0, candidates)
+                assertEquals(if (expectHost) 1 else 0, registryReads)
+                assertEquals(if (selectedInjected || control == Control.INVALID_PLAN) 1 else 0, selectedCandidatePlans.size)
+                if (expectHost) {
+                    val proc = checkNotNull(host)
+                    val failed = control == Control.HOST_FAILED
+                    assertEquals(1, proc.closeCalls); assertEquals(if (failed) 1 else 0, proc.cancelCalls)
+                    assertFalse(proc.isProcessAlive); assertEquals(0L, proc.diagnosticBytes)
+                    assertEquals(if (failed) 1 else 17 + formats.size * 2, frames.size)
+                } else {
+                    assertNull(host); assertTrue(frames.isEmpty())
                 }
             }
             if (compare) {

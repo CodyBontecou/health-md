@@ -19,6 +19,7 @@ import com.healthmd.domain.exportengine.DailyAggregateTypeScriptShadowObserver
 import com.healthmd.domain.exportengine.ExportArtifactPlanItem
 import com.healthmd.domain.exportengine.artifactIdHex
 import com.healthmd.domain.exportengine.sha256Hex as shadowArtifactSha256Hex
+import com.healthmd.domain.exportengine.FolderPreviewPlanCandidate
 import com.healthmd.domain.exportengine.FrozenDailyAggregateExportRequest
 import com.healthmd.domain.exportengine.portableArtifactPathKey
 import com.healthmd.domain.exportengine.validateRelativePath
@@ -113,6 +114,7 @@ class ExportRepositoryImpl(
         DailyAggregateExportIds(UUID.randomUUID().toString(), UUID.randomUUID().toString())
     },
     private val foregroundScopedNightNoteShadow: ForegroundScopedNightNoteShadow? = null,
+    private val folderPreviewPlanCandidate: FolderPreviewPlanCandidate? = null,
 ) : ExportRepository {
 
     private val dailyNoteInjector = DailyNoteInjector()
@@ -689,6 +691,10 @@ class ExportRepositoryImpl(
             )
         }
 
+        folderPreviewPlanCandidate?.select(data, settings)?.let { selection ->
+            val preview = previewPlan(data, selection.plan, selection.formats, settings, folderUri)
+            if (preview.failureReason == null) return preview
+        }
         val selection = try {
             dailyAggregatePlanner.plan(data, settings)
         } catch (error: Throwable) {
@@ -699,7 +705,8 @@ class ExportRepositoryImpl(
             LocalDailyAggregatePlanningResult.Legacy ->
                 previewLegacy(folderUri, data, settings)
             is LocalDailyAggregatePlanningResult.Failed -> planningFailurePreview(data)
-            is LocalDailyAggregatePlanningResult.Planned -> previewPlan(data, selection, settings, folderUri)
+            is LocalDailyAggregatePlanningResult.Planned ->
+                previewPlan(data, selection.plan, selection.formats, settings, folderUri)
         }
     }
 
@@ -812,7 +819,7 @@ class ExportRepositoryImpl(
         val (frozenData, frozenSettings) = freezeWakeDateNote(data, settings)
         val folderUri = settingsRepository.getExportFolderUri()
         val output = materializeWakeDateNote(frozenData, frozenSettings, folderUri)
-        val preview = previewPlan(frozenData, output.aggregate, frozenSettings, folderUri)
+        val preview = previewPlan(frozenData, output.aggregate.plan, output.aggregate.formats, frozenSettings, folderUri)
         preview.copy(sideEffects = preview.sideEffects + listOf(ExportPreviewSideEffect(
             type = ExportPreviewSideEffectType.DAILY_NOTE, relativePath = output.note.relativePath,
             action = when (output.result) {
@@ -1123,11 +1130,12 @@ class ExportRepositoryImpl(
 
     private fun previewPlan(
         data: HealthData,
-        selection: LocalDailyAggregatePlanningResult.Planned,
+        plan: ExportArtifactPlan,
+        formats: List<ExportFormat>,
         settings: ExportSettings, folderUri: String?,
     ): ExportPreviewDay {
-        if (selection.plan.items.size != selection.formats.size) return planningFailurePreview(data)
-        val files = selection.plan.items.zip(selection.formats).map { (item, format) ->
+        if (plan.items.size != formats.size) return planningFailurePreview(data)
+        val files = plan.items.zip(formats).map { (item, format) ->
             val bytes = item.content
             val content = bytes.decodeToString()
             if (!content.encodeToByteArray().contentEquals(bytes)) return planningFailurePreview(data)
@@ -1140,7 +1148,7 @@ class ExportRepositoryImpl(
             )
         }
         val entries = individualEntrySideEffects(data, settings)
-        if (!distinctOutputPaths(selection.plan, entries.map { it.relativePath })) return planningFailurePreview(data)
+        if (!distinctOutputPaths(plan, entries.map { it.relativePath })) return planningFailurePreview(data)
         return ExportPreviewDay(
             date = data.date,
             files = files,

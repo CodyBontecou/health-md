@@ -259,6 +259,12 @@ internal object QualifiedForegroundTypeScriptShadow {
     internal suspend fun <T> withStepPreviewDay(date: LocalDate, block: suspend () -> T): T =
         withContext(ForegroundStepPreviewDay(date)) { block() }
 
+    internal suspend fun admitsStepPreviewCandidate(data: HealthData, settings: ExportSettings): Boolean {
+        val preview = currentCoroutineContext()[ForegroundStepPreviewDay] ?: return false
+        return isQualifiedBuild() && preview.date == data.date && settings.includeMetadata &&
+            usesDefaultFlatStepFormats(settings) && settings.metricSelection.isEnabled("steps") && isPositivePlainStepDay(data)
+    }
+
     internal suspend fun requiresMatchedStepIncumbents(): Boolean {
         val context = currentCoroutineContext()
         return context[ForegroundStepRangeDay] != null || context[ForegroundStepPreviewDay] != null
@@ -489,6 +495,12 @@ internal object QualifiedForegroundTypeScriptShadow {
         }
     }
 
+    private fun isPositivePlainStepDay(data: HealthData): Boolean {
+        val steps = data.activity.steps ?: return false
+        return steps > 0 && data.date.year in 1..9999 &&
+            data == HealthData(data.date, activity = ActivityData(steps = steps))
+    }
+
     private fun admitsDefaultStepPlan(
         request: FrozenDailyAggregateExportRequest,
         incumbent: ExportArtifactPlan,
@@ -497,8 +509,9 @@ internal object QualifiedForegroundTypeScriptShadow {
         return request.profile == AndroidExportProfile.android_frozen_v4 && request.mode == ExportEngineMode.shadow &&
             request.suppliedPin == null && capture.zoneId.id == "UTC" &&
             capture.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS && capture.exportProfileID == null &&
-            request.usesDefaultFlatStepFormats && request.includeMetadata && request.data.date.year in 1..9999 &&
-            (request.data.activity.steps ?: 0) > 0 && admitsSteps(request) && matchesFlatFormats(request, incumbent)
+            request.usesDefaultFlatStepFormats && request.includeMetadata &&
+            request.metricSelection.isEnabled("steps") && isPositivePlainStepDay(request.data) &&
+            matchesFlatFormats(request, incumbent)
     }
 
     private fun admits(
