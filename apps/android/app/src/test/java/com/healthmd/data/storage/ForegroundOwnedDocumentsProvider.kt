@@ -65,6 +65,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         scopedNote: ByteArray? = null,
         editScopedNoteDuringAggregate: Boolean = false,
         folderOrganization: FolderOrganization = FolderOrganization.FLAT,
+        journalAlternateFourFormats: Boolean = false,
     ) {
         check(!seeded)
         require(!editScopedNoteDuringAggregate || scopedNote != null)
@@ -111,6 +112,13 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                 "journal-$journalPairDate.md", "text/markdown", File(directory, "journal-pair-markdown.bin"))
             outputs["owned-journal-$journalPairDate-json"] = Output(
                 "journal-$journalPairDate.json", "application/json", File(directory, "journal-pair-json.bin"))
+        }
+        if (journalAlternateFourFormats) {
+            require(journalPairDate == "2026-03-16" && secondDay)
+            outputs["owned-journal-2026-03-16-bases"] = Output(
+                "journal-2026-03-16-bases.md", "text/markdown", File(directory, "journal-alternate-bases.bin"))
+            outputs["owned-journal-2026-03-16-csv"] = Output(
+                "journal-2026-03-16.csv", "text/csv", File(directory, "journal-alternate-csv.bin"))
         }
         if (julyThreeDayPair) {
             outputs.clear()
@@ -300,6 +308,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
             scopedNote: ByteArray? = null,
             editScopedNoteDuringAggregate: Boolean = false,
             folderOrganization: FolderOrganization = FolderOrganization.FLAT,
+            journalAlternateFourFormats: Boolean = false,
         ): ContentProviderController<ForegroundOwnedDocumentsProvider> =
             Robolectric.buildContentProvider(ForegroundOwnedDocumentsProvider::class.java).create(ProviderInfo().apply {
                 val app = ApplicationProvider.getApplicationContext<Context>()
@@ -313,7 +322,8 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                 writePermission = "android.permission.MANAGE_DOCUMENTS"
             }).also {
                 it.get().seed(fourFormats, secondDay, isoWeek, march8, journalNames, journalPairDate,
-                    julyThreeDayPair, scopedNote, editScopedNoteDuringAggregate, folderOrganization)
+                    julyThreeDayPair, scopedNote, editScopedNoteDuringAggregate, folderOrganization,
+                    journalAlternateFourFormats)
             }
     }
 }

@@ -121,13 +121,19 @@ internal object QualifiedForegroundTypeScriptShadow {
         configuredFrozenV4: String = BuildConfig.EXPORT_ENGINE_ANDROID_FROZEN_V4,
     ): Boolean = debug && buildType == "debug" && configuredFrozenV4 == "shadow"
 
-    fun usesVerifiedJournalFilename(settings: ExportSettings): Boolean =
-        settings.filenameFormat == "journal-{date}" && settings.subfolder == "health" &&
-            settings.folderStructure.isEmpty() && settings.folderOrganization == FolderOrganization.FLAT &&
-            settings.dataTypes == journalDataTypes && settings.executionEnginePin == null &&
-            !settings.executionEngineAuthorityIsFrozen && settings.executionProviderCaptureAuthority == null &&
-            !settings.executionProviderCaptureAuthorityIsFrozen &&
-            AndroidDailyAggregateExportPlanner.supportsNonLegacy(settings)
+    fun usesVerifiedJournalFilename(settings: ExportSettings): Boolean {
+        if (settings.filenameFormat != "journal-{date}" || settings.subfolder != "health" ||
+            settings.folderStructure.isNotEmpty() || settings.folderOrganization != FolderOrganization.FLAT ||
+            settings.dataTypes != journalDataTypes || settings.executionEnginePin != null ||
+            settings.executionEngineAuthorityIsFrozen || settings.executionProviderCaptureAuthority != null ||
+            settings.executionProviderCaptureAuthorityIsFrozen ||
+            !AndroidDailyAggregateExportPlanner.supportsNonLegacy(settings)) return false
+        if (settings.selectedExportFormats.toList() != fourFormats) return true
+        val expected = ExportSettings(exportFormat = ExportFormat.MARKDOWN, exportFormats = fourFormats.toSet(),
+            filenameFormat = "journal-{date}", dataTypes = journalDataTypes)
+        return settings.executionSleepCaptureAuthorityIsFrozen &&
+            settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false) == expected
+    }
 
     internal fun usesDefaultFlatStepFormats(settings: ExportSettings): Boolean {
         val formats = settings.selectedExportFormats.toList()
@@ -286,7 +292,7 @@ internal object QualifiedForegroundTypeScriptShadow {
         val owner = context[ForegroundOwnerDay] ?: return false
         if (!owner.freshSingleDay || owner.date != request.data.date || !isPositivePlainStepDay(request.data)) return false
         if (request.defaultNestedStepFolder != null) return true
-        if (request.formats == fourFormats) return false
+        if (request.formats == fourFormats) return request.usesVerifiedJournalFilename
         // Saved ISO Week and metadata-off subsets need both incumbent plans.
         return request.usesDefaultIsoWeekStepFormats ||
             (!request.includeMetadata && request.formats != markdownAndJson && request.usesDefaultFlatStepFormats)
@@ -590,7 +596,8 @@ internal object QualifiedForegroundTypeScriptShadow {
             "UTC" -> (admitsArtifacts(request) &&
                 (admitsSteps(request) || admitsProviderBodySummary(request) ||
                     admitsProviderSleep(request) || admitsProviderWorkout(request))) ||
-                admitsIsoWeekSteps(request) || admitsMarkdownOnlySteps(request) || admitsJournalFilename(request) ||
+                admitsIsoWeekSteps(request) || admitsMarkdownOnlySteps(request) ||
+                (freshSingleDay && admitsJournalFilename(request, incumbent)) ||
                 admitsBodySummaryFormatSubset(request, incumbent)
             "America/Los_Angeles" -> request.formats == fourFormats && request.includeMetadata &&
                 request.metricSelection == MetricSelectionState() && admitsFourFormatPaths(request, "health") &&
@@ -1043,10 +1050,12 @@ internal object QualifiedForegroundTypeScriptShadow {
         return admitsFourFormatPaths(request, directory)
     }
 
-    private fun admitsJournalFilename(request: FrozenDailyAggregateExportRequest): Boolean =
+    private fun admitsJournalFilename(
+        request: FrozenDailyAggregateExportRequest, incumbent: ExportArtifactPlan,
+    ): Boolean =
         request.usesVerifiedJournalFilename && request.captureContext?.exportProfileID == null &&
             request.formats == fourFormats && request.includeMetadata && request.metricSelection == MetricSelectionState() &&
-            request.data == journalCapture && admitsFourFormatPaths(request, "health", "journal-$journalDay")
+            isPositivePlainStepDay(request.data) && matchesFormatPaths(request, incumbent, baseName = "journal-${request.data.date}")
 
     private fun admitsFourFormatPaths(
         request: FrozenDailyAggregateExportRequest,

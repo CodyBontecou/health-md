@@ -27,6 +27,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         val allowed = setOf(SELECTOR, WEEK_FOLDER_SELECTOR, QUALIFIED_SHADOW_SELECTOR, METADATA_DISABLED_SELECTOR,
             QUALIFIED_FOUR_FORMAT_SELECTOR, QUALIFIED_MARKDOWN_ONLY_SELECTOR, QUALIFIED_CUSTOM_DATE_KEY_SELECTOR,
             FRESH_CAPTURE_SELECTOR, SCHEDULED_FIRST_CAPTURE_SELECTOR, JOURNAL_FILENAME_OWNER_SELECTOR,
+            JOURNAL_ALTERNATE_FOUR_FORMATS_SELECTOR,
             SCHEDULED_SINGLETON_FAMILY_SELECTOR,
             SCHEDULED_TWO_DAY_RANGE_SELECTOR, TODAY_REFRESH_SLOTS_SELECTOR, SCHEDULED_DRIVE_RENDERER_SELECTOR,
             FOREGROUND_GATEWAY_RENDERER_SELECTOR, FOREGROUND_RICH_SUMMARY_SELECTOR, FOREGROUND_RICH_METADATA_OFF_SELECTOR,
@@ -109,6 +110,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val QUALIFIED_FRESH_BERLIN_DETAIL_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshBerlinDetailMatchesAllFourNativePlansThroughPackagedHermes"
         const val FOREGROUND_RICH_METADATA_OFF_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshRichSummaryWithoutMetadataMatchesThroughPackagedHermes"
         const val JOURNAL_FILENAME_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesSavedJournalFilenameThroughPackagedHermes"
+        const val JOURNAL_ALTERNATE_FOUR_FORMATS_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshAlternateJournalAllFourFormatsMatchThroughPackagedHermes"
         const val GROUPED_DETAIL_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshGroupedDetailThroughPackagedHermes"
         const val FOREGROUND_GROUPED_GRANULAR_METADATA_OFF_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshFourFormatGranularMetadataOffMatchesThroughPackagedHermes"
         const val FOREGROUND_BOUNDED_GROUPED_GRANULAR_MASK_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshGroupedGranularFormatMasksMatchThroughPackagedHermes"

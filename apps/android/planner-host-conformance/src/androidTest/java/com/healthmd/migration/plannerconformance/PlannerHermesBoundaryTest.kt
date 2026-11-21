@@ -2585,7 +2585,48 @@ class PlannerHermesBoundaryTest {
             "health/journal-2026-03-15.json", "health/journal-2026-03-15.csv"),
             items.map { it.text("relative_path") })
         verifyQualifiedCapture(context, sample, jsonOnly = false, freshCapture = true,
-            verifyTransport = true, ownerTranscript = owner.getValue("owner_transcript").jsonArray)
+            verifyTransport = true, ownerTranscript = owner.getValue("owner_transcript").jsonArray,
+            freshJournalFourFormats = true)
+    }
+
+    @Test fun qualifiedFreshAlternateJournalAllFourFormatsMatchThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val corpus = readPinnedCorpus(context, "android-frozen-foreground-journal-alternate-four-formats-host-frames-v1.json",
+            19230, "5bad0fd0b1f10136a6189470572b07c134f9729ca387f43e8631669de301166a")
+        assertEquals("healthmd.synthetic_foreground_journal_alternate_four_formats_host_frames", corpus.text("schema"))
+        assertEquals("1", corpus.text("schema_version"))
+        assertEquals("4d5e20bc543c6ea9d7cfb2801df97d187f039ab80b02fa36b583dbd86553a734", corpus.text("combined_host_receipt_sha256"))
+        assertEquals("49d5690d755be07bc51b29025ec1a02153e7032b543964f0524d30991a36e161", corpus.text("shadow_receipt_sha256"))
+        assertEquals("82b3611b758e552806415be5383ec0c2888a864c9129c974dd4eb482cc23fbf8", corpus.text("native_witness_sha256"))
+        val sample = corpus.getValue("cases").jsonArray.single().jsonObject
+        assertEquals("2026-03-16/mask-15", sample.text("id"))
+        assertEquals("51d7c37fb2c4daf6dfc4565ddc4c0b2e53d2061db8d835a28a0433a585e42a24",
+            sha256(sample.text("capture_utf8").encodeToByteArray()))
+        val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
+        assertEquals(HealthData(LocalDate.of(2026, 3, 16),
+            activity = com.healthmd.domain.model.ActivityData(steps = 2345)), data)
+        val settings = frozenSettings(sample)
+        assertEquals("journal-{date}", settings.filenameFormat)
+        assertEquals(listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV),
+            settings.selectedExportFormats.toList())
+        assertTrue(settings.includeMetadata && settings.groupByCategory)
+        assertNull(settings.executionEnginePin)
+        val text = sample.text("artifact_plan_utf8")
+        val plan = Json.parseToJsonElement(text).jsonObject
+        val rawRust = sample.text("standalone_rust_plan_utf8")
+        assertEquals("a3c9a61bd1892614ffa0ecc88b784444c7f578a7580e2e3f0cf39aca7355aa87",
+            sha256(rawRust.encodeToByteArray()))
+        assertEquals(plan, Json.parseToJsonElement(rawRust).jsonObject)
+        assertEquals("378", plan.text("total_byte_count"))
+        val items = plan.getValue("items").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("118", "55", "125", "80"), items.map { it.text("byte_count") })
+        assertEquals(listOf("health/journal-2026-03-16.md", "health/journal-2026-03-16-bases.md",
+            "health/journal-2026-03-16.json", "health/journal-2026-03-16.csv"),
+            items.map { it.text("relative_path") })
+        val frames = sample.getValue("frames").jsonArray.map { it.jsonArray }
+        assertEquals(25, frames.size)
+        verifyQualifiedCapture(context, sample, jsonOnly = false, freshCapture = true,
+            verifyTransport = true, subsetTranscript = frames, freshJournalFourFormats = true)
     }
 
     @Test fun qualifiedBuildObservesFreshGroupedDetailThroughPackagedHermes() = runBlocking {
@@ -5077,6 +5118,7 @@ class PlannerHermesBoundaryTest {
         verifyUnmarked: Boolean = true,
         freshLosAngelesPair: Boolean = false,
         stepRangeMark: StepRangeMark? = null,
+        freshJournalFourFormats: Boolean = false,
     ) {
         require(verifyTransport || (ownerTranscript == null && subsetTranscript == null))
         require(ownerTranscript == null || subsetTranscript == null)
@@ -5085,6 +5127,10 @@ class PlannerHermesBoundaryTest {
             subsetTranscript != null && expectedArtifactCount == 2 && captureZone.id == "America/Los_Angeles"))
         require(stepRangeMark == null || (freshCapture && verifyUnmarked && !jsonOnly && !freshLosAngelesPair &&
             subsetTranscript != null && captureZone.id == "UTC"))
+        require(!freshJournalFourFormats || (freshCapture && verifyUnmarked && !jsonOnly &&
+            expectedArtifactCount == 4 && captureZone.id == "UTC" && stepRangeMark == null &&
+            (ownerTranscript != null || subsetTranscript != null)))
+        val freshSingleOwner = freshLosAngelesPair || freshJournalFourFormats
         val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
         val capturedSettings = frozenSettings(sample)
         val expectedCapture = if (freshCapture) AndroidCaptureContext(captureZone, SleepDayAttribution.NIGHT_BEGINS)
@@ -5124,7 +5170,7 @@ class PlannerHermesBoundaryTest {
             checkNotNull(QualifiedForegroundTypeScriptShadow.observer(
                 enabled = QualifiedForegroundTypeScriptShadow.isQualifiedBuild(),
                 candidate = {
-                    if (freshLosAngelesPair || stepRangeMark != null) {
+                    if (freshSingleOwner || stepRangeMark != null) {
                         val native = checkNotNull(nativePlan)
                         val rust = checkNotNull(rustPlan)
                         verifyPlan(native)
@@ -5189,7 +5235,7 @@ class PlannerHermesBoundaryTest {
             verifyPlan(withoutScope.plan)
             verifyPlan(checkNotNull(rustPlan))
         }
-        if (freshLosAngelesPair) {
+        if (freshSingleOwner) {
             val nonFreshScope = QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) {
                 planner.plan(data, settings)
             }
@@ -5200,6 +5246,7 @@ class PlannerHermesBoundaryTest {
             assertTrue(candidateRequests.isEmpty())
             assertTrue(candidatePlans.isEmpty())
             assertTrue(subsetWires.isEmpty())
+            assertTrue(ownerWires.isEmpty())
             assertTrue(evidence.isEmpty())
             assertEquals(0, registryReads)
         }
@@ -5208,7 +5255,7 @@ class PlannerHermesBoundaryTest {
                 planner.plan(data, settings)
             }
         } else {
-            QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = freshLosAngelesPair) {
+            QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = freshSingleOwner) {
                 planner.plan(data, settings)
             }
         }
@@ -5216,7 +5263,7 @@ class PlannerHermesBoundaryTest {
         assertSame(nativePlan, insideScope.plan)
         verifyPlan(insideScope.plan)
         verifyPlan(checkNotNull(rustPlan))
-        val expectedCaptures = List(if (freshLosAngelesPair) 3 else if (verifyUnmarked) 2 else 1) { expectedCapture }
+        val expectedCaptures = List(if (freshSingleOwner) 3 else if (verifyUnmarked) 2 else 1) { expectedCapture }
         assertEquals(expectedCaptures, nativeCaptures)
         assertEquals(expectedCaptures, rustCaptures)
         assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
@@ -5226,6 +5273,10 @@ class PlannerHermesBoundaryTest {
             val candidate = candidateRequests.single()
             assertSame(data, candidate.data)
             if (freshLosAngelesPair) assertTrue(candidate.usesFreshLosAngelesStepPair)
+            if (freshJournalFourFormats) {
+                assertTrue(candidate.usesVerifiedJournalFilename)
+                assertFalse(candidate.usesVerifiedJournalPair)
+            }
             if (stepRangeMark != null) assertTrue(candidate.usesDefaultFlatStepFormats)
             assertEquals(expectedCapture.copy(exportProfileID = AndroidExportProfile.android_frozen_v4.publicProfileId),
                 candidate.captureContext)

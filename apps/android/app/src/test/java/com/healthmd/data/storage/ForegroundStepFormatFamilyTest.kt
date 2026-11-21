@@ -23,6 +23,9 @@ import com.healthmd.domain.exportengine.DailyAggregateRustPlanner
 import com.healthmd.domain.exportengine.DailyAggregateTypeScriptCandidatePlanner
 import com.healthmd.domain.exportengine.ExportArtifactPlan
 import com.healthmd.domain.exportengine.ExportArtifactPlanComparator
+import com.healthmd.domain.exportengine.ExportArtifactPlanValidationException
+import com.healthmd.domain.exportengine.ExportArtifactPlanValidationIssue
+import com.healthmd.domain.exportengine.artifactIdHex
 import com.healthmd.domain.exportengine.ExportArtifactWriteMode
 import com.healthmd.domain.exportengine.ExportEngineMode
 import com.healthmd.domain.exportengine.ExportEnginePin
@@ -96,6 +99,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -186,6 +190,10 @@ class ForegroundStepFormatFamilyTest {
         assumeTrue("Explicit synthetic metadata-disabled foreground shadow only",
             System.getenv("HEALTHMD_COMPARE_METADATA_DISABLED_FOREGROUND") == "1")
         verifyMatrix(compare = true, variant = SettingsVariant.METADATA_DISABLED)
+    }
+
+    @Test fun qualifiedSavedJournalAlternateFourFormatsUseExactNativeWrites(): Unit = runBlocking {
+        verifyMatrix(compare = true, variant = SettingsVariant.JOURNAL_ALTERNATE_FOUR_FORMATS)
     }
 
     @Test fun savedJournalMarkdownAndJsonMatchNativeWriterAcrossDates(): Unit = runBlocking {
@@ -791,7 +799,8 @@ class ForegroundStepFormatFamilyTest {
     }
 
     private enum class SettingsVariant(val savedFolder: FolderOrganization? = null, val expectedDirectory: String? = null) {
-        DEFAULT, METADATA_DISABLED, METADATA_DISABLED_MASKS, JOURNAL_FILENAME, LOS_ANGELES_PAIR, ISO_WEEK_MASKS,
+        DEFAULT, METADATA_DISABLED, METADATA_DISABLED_MASKS, JOURNAL_FILENAME, JOURNAL_ALTERNATE_FOUR_FORMATS,
+        LOS_ANGELES_PAIR, ISO_WEEK_MASKS,
         YEAR_MONTH(FolderOrganization.BY_YEAR_MONTH, "health/2026/03"),
         YEAR_MONTH_FOUR_FORMATS(FolderOrganization.BY_YEAR_MONTH, "health/2026/03"),
         YEAR(FolderOrganization.BY_YEAR, "health/2026"),
@@ -812,6 +821,8 @@ class ForegroundStepFormatFamilyTest {
         val metadataDisabled = variant == SettingsVariant.METADATA_DISABLED
         val metadataMasks = variant == SettingsVariant.METADATA_DISABLED_MASKS
         val isoWeek = variant == SettingsVariant.ISO_WEEK_MASKS
+        val journalAlternate = variant == SettingsVariant.JOURNAL_ALTERNATE_FOUR_FORMATS
+        require(!journalAlternate || compare)
         val yearMonth = variant == SettingsVariant.YEAR_MONTH
         val yearMonthFourFormats = variant == SettingsVariant.YEAR_MONTH_FOUR_FORMATS
         require(markedMode == Mode.MARKED || (yearMonthFourFormats && markedMode == Mode.MARKED_GUARD_CLOSED))
@@ -821,6 +832,7 @@ class ForegroundStepFormatFamilyTest {
             SettingsVariant.METADATA_DISABLED -> "HEALTHMD_CHARACTERIZE_METADATA_DISABLED_FOREGROUND"
             SettingsVariant.METADATA_DISABLED_MASKS -> "HEALTHMD_CHARACTERIZE_METADATA_OFF_STEP_MASKS"
             SettingsVariant.JOURNAL_FILENAME -> "HEALTHMD_CHARACTERIZE_JOURNAL_FOREGROUND_PAIR"
+            SettingsVariant.JOURNAL_ALTERNATE_FOUR_FORMATS -> "HEALTHMD_COMPARE_JOURNAL_ALTERNATE_FOUR_FORMATS"
             SettingsVariant.LOS_ANGELES_PAIR -> "HEALTHMD_CHARACTERIZE_LA_FOREGROUND_PAIR"
             SettingsVariant.ISO_WEEK_MASKS -> "HEALTHMD_CHARACTERIZE_FOREGROUND_ISO_WEEK_MASKS"
             SettingsVariant.YEAR_MONTH -> "HEALTHMD_CHARACTERIZE_FOREGROUND_YEAR_MONTH"
@@ -842,6 +854,7 @@ class ForegroundStepFormatFamilyTest {
         assertEquals(dateMasks, rows.map { it.text("case_id") })
 
         val selected = when {
+            journalAlternate -> listOf(rows.single { it.text("case_id") == "2026-03-16/mask-15" })
             yearMonthFourFormats -> listOf(rows.single { it.text("case_id") == "2026-03-15/mask-15" })
             variant.savedFolder != null -> listOf("2026-03-15/mask-02", "2026-03-15/mask-05").map { id ->
                 rows.single { it.text("case_id") == id }
@@ -866,6 +879,7 @@ class ForegroundStepFormatFamilyTest {
             SettingsVariant.METADATA_DISABLED -> readPairAnchor(selected[1].text("capture_utf8"),
                 "android-frozen-metadata-disabled-native-capture-v1.json",
                 "c0a003b5bb43b252d22b308966e89d19944dad146ebc6a884693f47b96cc54f7")
+            SettingsVariant.JOURNAL_ALTERNATE_FOUR_FORMATS -> null
             SettingsVariant.JOURNAL_FILENAME -> readPairAnchor(selected[1].text("capture_utf8"),
                 "android-frozen-foreground-journal-filename-host-frames-v1.json",
                 "0d86942273e59bad68dadbb619b5c47ac42360e080fb5a31e47b563d8d3dec7b")
@@ -879,6 +893,7 @@ class ForegroundStepFormatFamilyTest {
             SettingsVariant.METADATA_DISABLED -> "HEALTHMD_METADATA_DISABLED_FOREGROUND_OUTPUT"
             SettingsVariant.METADATA_DISABLED_MASKS -> "HEALTHMD_METADATA_OFF_STEP_MASKS_OUTPUT"
             SettingsVariant.JOURNAL_FILENAME -> "HEALTHMD_JOURNAL_FOREGROUND_PAIR_OUTPUT"
+            SettingsVariant.JOURNAL_ALTERNATE_FOUR_FORMATS -> "HEALTHMD_JOURNAL_ALTERNATE_FOUR_FORMATS_OUTPUT"
             SettingsVariant.LOS_ANGELES_PAIR -> "HEALTHMD_LA_FOREGROUND_PAIR_OUTPUT"
             SettingsVariant.ISO_WEEK_MASKS -> "HEALTHMD_FOREGROUND_ISO_WEEK_MASKS_OUTPUT"
             SettingsVariant.YEAR_MONTH -> "HEALTHMD_FOREGROUND_YEAR_MONTH_OUTPUT"
@@ -893,7 +908,7 @@ class ForegroundStepFormatFamilyTest {
         val previousZone = TimeZone.getDefault()
         val failures = mutableListOf<String>()
         val oracle = if (compare && variant.savedFolder == null && !isoWeek && !metadataMasks && !losAngeles &&
-            variant != SettingsVariant.JOURNAL_FILENAME) {
+            variant != SettingsVariant.JOURNAL_FILENAME && !journalAlternate) {
             Path.of(requireNotNull(System.getenv("HEALTHMD_FOREGROUND_STEP_FAMILY_ORACLE")))
         } else null
         val savedFolderOracle = if (compare && variant.savedFolder != null) {
@@ -910,6 +925,9 @@ class ForegroundStepFormatFamilyTest {
         } else null
         val metadataMasksOracle = if (compare && metadataMasks) {
             Path.of(requireNotNull(System.getenv("HEALTHMD_METADATA_OFF_STEP_MASKS_ORACLE")))
+        } else null
+        val journalAlternateOracle = if (journalAlternate) {
+            Path.of(requireNotNull(System.getenv("HEALTHMD_JOURNAL_ALTERNATE_FOUR_FORMATS_ORACLE")))
         } else null
         val journalOracle = if (compare && variant == SettingsVariant.JOURNAL_FILENAME) {
             Path.of(requireNotNull(System.getenv("HEALTHMD_JOURNAL_FOREGROUND_PAIR_ORACLE")))
@@ -933,6 +951,8 @@ class ForegroundStepFormatFamilyTest {
             val cases = selected.map { it to if (compare) markedMode else Mode.NATIVE }
             val controls = when {
                 markedMode == Mode.MARKED_GUARD_CLOSED -> emptyList()
+                journalAlternate -> listOf(Mode.UNMARKED, Mode.LOOKALIKE_PATH, Mode.PINNED, Mode.PRELOADED,
+                    Mode.RUST_UNAVAILABLE).map { selected.single() to it }
                 savedFolderOracle != null -> {
                     val controlRow = if (yearMonthFourFormats) selected.single() else
                         selected.single { it.text("case_id") == "2026-03-15/mask-02" }
@@ -975,6 +995,8 @@ class ForegroundStepFormatFamilyTest {
                 val caseId = row.text("case_id")
                 val date = caseId.substringBefore("/")
                 val label = when {
+                    journalAlternate && mode.compared -> caseId
+                    journalAlternate -> "controls/${mode.name.lowercase()}/$caseId"
                     (metadataMasks || isoWeek || variant.savedFolder != null) &&
                         (mode == Mode.NATIVE || mode.compared || mode == Mode.MARKED_GUARD_CLOSED) -> caseId
                     variant.savedFolder != null -> "controls/${mode.name.lowercase()}/$caseId"
@@ -993,6 +1015,7 @@ class ForegroundStepFormatFamilyTest {
                     SettingsVariant.METADATA_DISABLED -> metadataOracle?.resolve(date)
                     SettingsVariant.METADATA_DISABLED_MASKS -> metadataMasksOracle?.resolve(caseId)
                     SettingsVariant.JOURNAL_FILENAME -> journalOracle?.resolve(date)
+                    SettingsVariant.JOURNAL_ALTERNATE_FOUR_FORMATS -> journalAlternateOracle?.resolve(caseId)
                     SettingsVariant.LOS_ANGELES_PAIR -> losAngelesOracle?.resolve(date)
                     SettingsVariant.ISO_WEEK_MASKS -> isoWeekOracle?.resolve(caseId)
                     SettingsVariant.YEAR_MONTH, SettingsVariant.YEAR_MONTH_FOUR_FORMATS,
@@ -1055,7 +1078,8 @@ class ForegroundStepFormatFamilyTest {
         val donorSettings = Json.decodeFromString(ExportSettings.serializer(), row.getValue("settings").toString())
         val formats = donorSettings.selectedExportFormats.sortedBy(ExportFormat::ordinal)
         assertEquals(ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet()), donorSettings)
-        val journal = variant == SettingsVariant.JOURNAL_FILENAME
+        val journalAlternate = variant == SettingsVariant.JOURNAL_ALTERNATE_FOUR_FORMATS
+        val journal = variant == SettingsVariant.JOURNAL_FILENAME || journalAlternate
         val isoWeek = variant == SettingsVariant.ISO_WEEK_MASKS
         val lookalikeTemplate = when (variant.savedFolder) {
             FolderOrganization.BY_YEAR -> "{year}"
@@ -1071,7 +1095,8 @@ class ForegroundStepFormatFamilyTest {
                 donorSettings.copy(folderOrganization = checkNotNull(variant.savedFolder))
             SettingsVariant.METADATA_DISABLED, SettingsVariant.METADATA_DISABLED_MASKS ->
                 donorSettings.copy(includeMetadata = false)
-            SettingsVariant.JOURNAL_FILENAME -> donorSettings.copy(filenameFormat = "journal-{date}",
+            SettingsVariant.JOURNAL_FILENAME, SettingsVariant.JOURNAL_ALTERNATE_FOUR_FORMATS ->
+                donorSettings.copy(filenameFormat = "journal-{date}",
                 dataTypes = DataTypeSelection().deselectAll().copy(activity = true))
         }
         val savedSettings = when (mode) {
@@ -1112,7 +1137,8 @@ class ForegroundStepFormatFamilyTest {
         val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true,
             secondDay = seed == "secondDay", isoWeek = isoWeek, march8 = seed == "march8", journalNames = originalJournalSeed,
             journalPairDate = data.date.toString().takeIf { journal && !originalJournalSeed },
-            folderOrganization = variant.savedFolder ?: FolderOrganization.FLAT)
+            folderOrganization = variant.savedFolder ?: FolderOrganization.FLAT,
+            journalAlternateFourFormats = journalAlternate)
         val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
         try {
             val destination = controller.get()
@@ -1155,7 +1181,19 @@ class ForegroundStepFormatFamilyTest {
             val core = spyk(HealthMdCoreService())
             val pinned = if (mode == Mode.PINNED) {
                 val profile = AndroidExportProfile.android_frozen_v4
-                ExportEnginePin.create(ExportEngineMode.shadow, profile, clock.zoneId.id,
+                if (journalAlternate) {
+                    val snapshot = Files.readAllBytes(Path.of(requireNotNull(
+                        System.getenv("HEALTHMD_JOURNAL_ALTERNATE_PERSISTED_PIN_SNAPSHOT"))))
+                    assertEquals("5d272a44187d6decbf780d228115b1b9580af828466294f6b643607ec5110b10", sha256Hex(snapshot))
+                    val saved = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(snapshot))
+                        .jsonObject.getValue("enginePin")
+                    Json.decodeFromString(ExportEnginePin.serializer(), saved.toString()).also {
+                        assertEquals(ExportEngineMode.shadow, it.engine)
+                        assertEquals(profile, it.profile)
+                        assertEquals(clock.zoneId.id, it.ianaTimeZone)
+                        assertEquals("c2745e940ea23baa16dcf58d816f75fc26644cfe", it.coreSourceRevision)
+                    }
+                } else ExportEnginePin.create(ExportEngineMode.shadow, profile, clock.zoneId.id,
                     core.checkReadiness(), core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry))
             } else null
             val ownerSettings = when {
@@ -1285,9 +1323,12 @@ class ForegroundStepFormatFamilyTest {
                     put("foreground_proof", "fresh-los-angeles-markdown-json")
                     put("observer_configured", observer != null)
                 }
-                if (oracle != null) {
-                    if (variant == SettingsVariant.YEAR_MONTH_FOUR_FORMATS) {
+                if (oracle != null || journalAlternate) {
+                    if (journalAlternate || variant == SettingsVariant.YEAR_MONTH_FOUR_FORMATS) {
                         put("observer_configured", observer != null)
+                    }
+                    if (journalAlternate && pinned != null) {
+                        put("supplied_core_source_revision", pinned.coreSourceRevision)
                     }
                     put("owner_mode", mode.name)
                     put("candidate_requests", candidates.size)
@@ -1367,7 +1408,7 @@ class ForegroundStepFormatFamilyTest {
             if (journal) {
                 val verifiedSettings = mode != Mode.LOOKALIKE_PATH && mode != Mode.PINNED
                 assertEquals(verifiedSettings, request.usesVerifiedJournalFilename)
-                assertEquals(verifiedSettings, request.usesVerifiedJournalPair)
+                assertEquals(verifiedSettings && !journalAlternate, request.usesVerifiedJournalPair)
             }
             val anchorDate = if (losAngeles) LocalDate.of(2026, 3, 8) else LocalDate.of(2026, 3, 15)
             if (anchor != null && data.date == anchorDate) {
@@ -1461,6 +1502,27 @@ class ForegroundStepFormatFamilyTest {
                     assertTrue(evidence.isEmpty()); assertTrue(candidates.isEmpty()); assertTrue(hosts.isEmpty())
                     assertTrue(accepted.isEmpty()); assertEquals(0, registryReads)
                 }
+            }
+            if (journalAlternate) {
+                val counts = listOf(evidence.size, candidates.size, hosts.size, accepted.size, registryReads)
+                val pathIssue = assertThrows(ExportArtifactPlanValidationException::class.java) {
+                    kotlin.items.first().copy(relativePath = "../journal-2026-03-16.md")
+                }
+                assertEquals(ExportArtifactPlanValidationIssue.RELATIVE_PATH, pathIssue.issue)
+                val first = kotlin.items.first()
+                val crossed = "health/journal-2026-03-15.md"
+                val crossedItem = first.copy(
+                    relativePath = crossed,
+                    artifactId = artifactIdHex(kotlin.requestId, kotlin.sessionId, kotlin.profile, crossed,
+                        first.mediaType, first.writeMode, first.sha256),
+                )
+                val crossedPlan = ExportArtifactPlan(kotlin.schema, kotlin.artifactPlanVersion, kotlin.requestId,
+                    kotlin.sessionId, kotlin.profile, listOf(crossedItem) + kotlin.items.drop(1))
+                QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
+                    checkNotNull(observer).observe(request, crossedPlan)
+                }
+                assertEquals(counts, listOf(evidence.size, candidates.size, hosts.size, accepted.size, registryReads))
+                assertEquals(paths.map(beforeIds::getValue), destination.outputDocumentIds)
             }
             coVerify(exactly = 1) { provider.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) }
             coVerify(exactly = 0) { provider.fetchHealthData(any()) }
