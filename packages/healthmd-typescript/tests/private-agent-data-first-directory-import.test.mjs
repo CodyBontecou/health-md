@@ -278,3 +278,144 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
     assert.equal(getters, 0);
   });
 }
+
+// Independently captured first-audit CLI wires from the two invalid-only native stores.
+const invalidOnlyRole = 'private_local_agent_data_invalid_only_directory_import';
+const invalidOnlyOrigins = [
+  {
+    store_id: '3c95aa7ee7764cdb81ed8799016cfb73',
+    index_revision: 'f9dfdff6c1953171f4eaef57badf06c5cbcc669e35d72dbd2431e508b6349273',
+    stdout_sha256: '79283cd0cf4d231c3ff74137e19e73f0539e8d9415cd9e57a5040f879315a4e3',
+  },
+  {
+    store_id: 'd8e91331d4ac4765b65f492b1327cab2',
+    index_revision: 'b5d38816e2cb4015f858e6af9d78684559e9e1cdeb05aa66a86842547569224f',
+    stdout_sha256: '6902e78e0cd00da0989784926c851c6a24e6f8cdaf7b049af1c73d74af925e4d',
+  },
+];
+
+function invalidOnlyStdout(origin) {
+  const raw = a.stdout_utf8.replace('"artifact_count": 5', '"artifact_count": 0')
+    .replace('"imported_artifact_count": 5', '"imported_artifact_count": 0')
+    .replace('"record_count": 8', '"record_count": 0')
+    .replace('"scanned_file_count": 6', '"scanned_file_count": 1')
+    .replace(a.index_revision, origin.index_revision);
+  assert.equal(Buffer.byteLength(raw), 467);
+  assert.equal(sha(raw), origin.stdout_sha256);
+  return raw;
+}
+
+const invalidOnlySources = Object.freeze([
+  Object.freeze({ ordinal: 0, kind: 'invalid', artifactId: null }),
+  Object.freeze({ ordinal: 1, kind: 'excluded_unsupported', artifactId: null }),
+]);
+
+function invalidOnlyTerminal(origin, patch = {}) {
+  return terminal({ ...origin, stdout_utf8: invalidOnlyStdout(origin) }, {
+    outcome: 'completed_invalid_only_first_import',
+    initialIndexRevision: origin.index_revision,
+    sourceObservations: invalidOnlySources,
+    ...patch,
+  });
+}
+
+function invalidOnlyBinding(origin, callback, patch = {}) {
+  return binding(origin, callback, {
+    role: invalidOnlyRole, initialIndexRevision: origin.index_revision, ...patch,
+  });
+}
+
+for (const run of [runDesktopCli, runClosedDesktopCli]) {
+  test(`${run.name} projects only a settled invalid-only first audit with the unchanged native seed`, async () => {
+    for (const origin of invalidOnlyOrigins) {
+      let stdout = '', stderr = '', calls = 0, settle;
+      const pending = new Promise(resolve => { settle = resolve; });
+      const value = invalidOnlyBinding(origin, function (...args) {
+        assert.equal(this, value);
+        assert.deepEqual(args, []);
+        calls++;
+        return pending;
+      });
+      const caps = { localFirstDirectoryImport: value };
+      const waiting = run(argv, {
+        stdout: { write(text) { stdout += text; } },
+        stderr: { write(text) { stderr += text; } },
+      }, caps);
+      assert.equal(calls, 1);
+      assert.equal(stdout, '');
+      assert.deepEqual(await invoke(run, argv, caps), blocked);
+      settle(invalidOnlyTerminal(origin));
+      assert.equal(await waiting, 0);
+      assert.equal(stdout, invalidOnlyStdout(origin));
+      assert.equal(stderr, '');
+      assert.deepEqual(await invoke(run, argv, caps), blocked);
+      assert.equal(calls, 1);
+    }
+  });
+
+  test(`${run.name} refuses changed, crossed or unowned invalid-only admissions before dispatch`, async () => {
+    let calls = 0, getters = 0;
+    const [origin, other] = invalidOnlyOrigins;
+    const read = async () => { calls++; return invalidOnlyTerminal(origin); };
+    const value = invalidOnlyBinding(origin, read);
+    const offers = [
+      invalidOnlyBinding(origin, read, { initialIndexRevision: other.index_revision }),
+      invalidOnlyBinding(origin, read, { initialIndexRevision: undefined }),
+      invalidOnlyBinding(origin, read, { role: retryRole }),
+      invalidOnlyBinding(origin, read, { role }),
+      invalidOnlyBinding(origin, read, { path: 'private boundary' }),
+      Object.freeze({ ...value, get role() { getters++; return invalidOnlyRole; } }),
+      Object.freeze({ ...value, get initialIndexRevision() { getters++; return origin.index_revision; } }),
+      Object.freeze({ ...value, get takeTerminalReceipt() { getters++; return read; } }),
+    ];
+    for (const offer of offers) {
+      assert.deepEqual(await invoke(run, argv, { localFirstDirectoryImport: offer }), blocked);
+    }
+    assert.deepEqual(await invoke(run, argv, {
+      localFirstDirectoryImport: value,
+      get localDuplicateDirectoryImport() { getters++; return {}; },
+    }), blocked);
+    for (const [selector, tty] of [
+      [['--json', 'data', 'ingest'], false],
+      [[...argv, '--directory', 'owned'], false],
+      [argv, true],
+      [['data', 'import'], false],
+    ]) {
+      const caps = { get localFirstDirectoryImport() { getters++; return value; } };
+      assert.deepEqual(await invoke(run, selector, caps, tty), await invoke(run, selector, {}, tty));
+    }
+    assert.deepEqual(await invoke(run, argv, {}), fallback);
+    assert.equal(calls, 0);
+    assert.equal(getters, 0);
+  });
+
+  test(`${run.name} withholds retry, excluded-only and unproved terminal receipts`, async () => {
+    let calls = 0, getters = 0;
+    const [origin, other] = invalidOnlyOrigins;
+    const exact = invalidOnlyTerminal(origin);
+    for (const make of [
+      () => terminal(a),
+      () => retryTerminal(interrupted[0]),
+      () => invalidOnlyTerminal(other),
+      () => invalidOnlyTerminal(origin, { auditedImportCount: 2 }),
+      () => invalidOnlyTerminal(origin, { initialIndexRevision: other.index_revision }),
+      () => invalidOnlyTerminal(origin, { indexRevision: other.index_revision }),
+      () => invalidOnlyTerminal(origin, { sourceObservations: Object.freeze([invalidOnlySources[1]]) }),
+      () => invalidOnlyTerminal(origin, { sourceObservations: Object.freeze([...invalidOnlySources].reverse()) }),
+      () => invalidOnlyTerminal(origin, { report: Object.freeze({ ...exact.report, invalid_file_count: 0 }) }),
+      () => invalidOnlyTerminal(origin, { report: Object.freeze({ ...exact.report, artifact_count: 1 }) }),
+      () => Object.freeze({ ...exact, get initialIndexRevision() { getters++; return origin.index_revision; } }),
+      () => { throw Error('private EOF'); },
+    ]) {
+      const value = invalidOnlyBinding(origin, async () => { calls++; return make(); });
+      const caps = { localFirstDirectoryImport: value };
+      assert.deepEqual(await invoke(run, argv, caps), blocked);
+      assert.deepEqual(await invoke(run, argv, caps), blocked);
+    }
+    assert.deepEqual(await invoke(run, argv, {
+      localFirstDirectoryImport: binding(origin, async () => invalidOnlyTerminal(origin)),
+    }), blocked);
+    assert.equal(calls, 12);
+    assert.equal(getters, 0);
+  });
+}
