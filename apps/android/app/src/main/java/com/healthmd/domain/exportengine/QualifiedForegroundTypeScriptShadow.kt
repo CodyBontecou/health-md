@@ -135,6 +135,10 @@ internal object QualifiedForegroundTypeScriptShadow {
         return matchesDefaultFlatSettings(settings, formats)
     }
 
+    internal fun usesFreshLosAngelesStepPair(settings: ExportSettings): Boolean =
+        settings.includeMetadata && settings.selectedExportFormats.toList() == markdownAndJson &&
+            matchesDefaultFlatSettings(settings, markdownAndJson, calendarZoneId = "America/Los_Angeles")
+
     internal fun usesDefaultFlatRichSummaryWithoutMetadata(settings: ExportSettings): Boolean {
         val formats = settings.selectedExportFormats.toList()
         return !settings.includeMetadata && formats.isNotEmpty() && formats == fourFormats.filter(formats::contains) &&
@@ -175,9 +179,10 @@ internal object QualifiedForegroundTypeScriptShadow {
         settings: ExportSettings,
         formats: List<ExportFormat>,
         includeGranularData: Boolean = false,
+        calendarZoneId: String = "UTC",
     ): Boolean {
         val capture = settings.executionSleepCaptureContext ?: return false
-        if (!settings.executionSleepCaptureAuthorityIsFrozen || capture.zoneId.id != "UTC" ||
+        if (!settings.executionSleepCaptureAuthorityIsFrozen || capture.zoneId.id != calendarZoneId ||
             capture.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || capture.exportProfileID != null) return false
         val defaults = ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet(),
             includeMetadata = settings.includeMetadata, includeGranularData = includeGranularData)
@@ -436,8 +441,13 @@ internal object QualifiedForegroundTypeScriptShadow {
             !request.groupByCategory) return false
         // For this newly characterized family every mask, including the previously sampled masks,
         // must agree with the actual native plan before a host starts. Other proven routes keep their gates.
-        if (freshSingleDay && (request.usesDefaultFlatStepFormats || request.usesVerifiedJournalPair) &&
-            capture.zoneId.id == "UTC" && capture.exportProfileID == null && request.data.date.year in 1..9999 &&
+        val savedStepFormatsMatch = when (capture.zoneId.id) {
+            "UTC" -> request.usesDefaultFlatStepFormats || request.usesVerifiedJournalPair
+            "America/Los_Angeles" -> request.usesFreshLosAngelesStepPair
+            else -> false
+        }
+        if (freshSingleDay && savedStepFormatsMatch &&
+            capture.exportProfileID == null && request.data.date.year in 1..9999 &&
             (request.data.activity.steps ?: 0) > 0 && admitsSteps(request)) {
             val date = request.data.date
             val baseName = if (request.usesVerifiedJournalPair) "journal-$date" else date.toString()

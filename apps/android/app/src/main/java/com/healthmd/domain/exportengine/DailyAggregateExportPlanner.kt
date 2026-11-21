@@ -84,6 +84,8 @@ class FrozenDailyAggregateExportRequest private constructor(
     internal val usesVerifiedJournalFilename: Boolean = false,
     /** Native proof of the saved flat defaults and both persisted format selectors. */
     internal val usesDefaultFlatStepFormats: Boolean = false,
+    /** Native settings and capture proof for the exact canonical Los Angeles Markdown/JSON pair. */
+    internal val usesFreshLosAngelesStepPair: Boolean = false,
     /** Separate saved-settings proof for the matched rich summary; not a step-format allowance. */
     internal val usesDefaultFlatRichSummaryWithoutMetadata: Boolean = false,
     /** Exact saved foreground defaults with the historical uniform detail switch enabled. */
@@ -157,6 +159,7 @@ class FrozenDailyAggregateExportRequest private constructor(
             usesCanonicalIsoWeekFolder = usesCanonicalIsoWeekFolder,
             usesVerifiedJournalFilename = usesVerifiedJournalFilename,
             usesDefaultFlatStepFormats = usesDefaultFlatStepFormats,
+            usesFreshLosAngelesStepPair = usesFreshLosAngelesStepPair,
             usesDefaultFlatRichSummaryWithoutMetadata = usesDefaultFlatRichSummaryWithoutMetadata,
             usesDefaultFlatGroupedGranular = usesDefaultFlatGroupedGranular,
             usesDefaultFlatGroupedGranularWithoutMetadata = usesDefaultFlatGroupedGranularWithoutMetadata,
@@ -227,6 +230,8 @@ class FrozenDailyAggregateExportRequest private constructor(
                 usesVerifiedJournalFilename = QualifiedForegroundTypeScriptShadow.usesVerifiedJournalFilename(settings),
                 usesDefaultFlatStepFormats = qualifiedForeground &&
                     QualifiedForegroundTypeScriptShadow.usesDefaultFlatStepFormats(settings),
+                usesFreshLosAngelesStepPair = qualifiedForeground &&
+                    QualifiedForegroundTypeScriptShadow.usesFreshLosAngelesStepPair(settings),
                 usesDefaultFlatRichSummaryWithoutMetadata = qualifiedForeground &&
                     QualifiedForegroundTypeScriptShadow.usesDefaultFlatRichSummaryWithoutMetadata(settings),
                 usesDefaultFlatGroupedGranular = qualifiedForeground &&
@@ -651,7 +656,9 @@ class AndroidDailyAggregateExportPlanner(
         incumbentPlan: ExportArtifactPlan,
         incumbentsMatch: Boolean = false,
     ): LocalDailyAggregatePlanningResult.Planned {
-        typeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
+        if (incumbentsMatch || !request.usesFreshLosAngelesStepPair) {
+            typeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
+        }
         if (incumbentsMatch) {
             scheduledFolderTypeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
             scheduledDriveTypeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }

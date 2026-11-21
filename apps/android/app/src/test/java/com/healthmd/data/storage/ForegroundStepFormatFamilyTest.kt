@@ -128,19 +128,31 @@ class ForegroundStepFormatFamilyTest {
         verifyMatrix(compare = true, variant = SettingsVariant.JOURNAL_FILENAME)
     }
 
-    private enum class SettingsVariant { DEFAULT, METADATA_DISABLED, JOURNAL_FILENAME }
+    @Test fun freshLosAngelesMarkdownAndJsonMatchNativeWriterAcrossDates(): Unit = runBlocking {
+        verifyMatrix(compare = false, variant = SettingsVariant.LOS_ANGELES_PAIR)
+    }
+
+    @Test fun qualifiedFreshLosAngelesMarkdownAndJsonMatchBeforeWriteAcrossDates(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic fresh Los Angeles foreground shadow only",
+            System.getenv("HEALTHMD_COMPARE_LA_FOREGROUND_PAIR") == "1")
+        verifyMatrix(compare = true, variant = SettingsVariant.LOS_ANGELES_PAIR)
+    }
+
+    private enum class SettingsVariant { DEFAULT, METADATA_DISABLED, JOURNAL_FILENAME, LOS_ANGELES_PAIR }
 
     private enum class Mode(val compared: Boolean = false) {
         NATIVE, MARKED(true), UNMARKED, LOOKALIKE_PATH, ALTERNATE_ORDER, PINNED, PRELOADED,
-        METADATA_ENABLED_MARKED(true),
+        METADATA_ENABLED_MARKED(true), ALIAS_ZONE,
     }
 
     private suspend fun verifyMatrix(compare: Boolean, variant: SettingsVariant = SettingsVariant.DEFAULT) {
         val metadataDisabled = variant == SettingsVariant.METADATA_DISABLED
+        val losAngeles = variant == SettingsVariant.LOS_ANGELES_PAIR
         val optIn = when (variant) {
             SettingsVariant.DEFAULT -> "HEALTHMD_CHARACTERIZE_FOREGROUND_STEP_FORMAT_FAMILY"
             SettingsVariant.METADATA_DISABLED -> "HEALTHMD_CHARACTERIZE_METADATA_DISABLED_FOREGROUND"
             SettingsVariant.JOURNAL_FILENAME -> "HEALTHMD_CHARACTERIZE_JOURNAL_FOREGROUND_PAIR"
+            SettingsVariant.LOS_ANGELES_PAIR -> "HEALTHMD_CHARACTERIZE_LA_FOREGROUND_PAIR"
         }
         assumeTrue("Explicit synthetic foreground family characterization only", System.getenv(optIn) == "1")
         assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
@@ -165,11 +177,16 @@ class ForegroundStepFormatFamilyTest {
             SettingsVariant.JOURNAL_FILENAME -> readPairAnchor(selected[1].text("capture_utf8"),
                 "android-frozen-foreground-journal-filename-host-frames-v1.json",
                 "0d86942273e59bad68dadbb619b5c47ac42360e080fb5a31e47b563d8d3dec7b")
+            SettingsVariant.LOS_ANGELES_PAIR -> readPairAnchor(selected.first().text("capture_utf8"),
+                "android-frozen-nonautc-local-native-capture-v1.json",
+                "11190b0c18dde231e9b57eb1f2c032c6a906588ec62cdcd3b993650e1b338381",
+                caseId = "native-local-timezone-los-angeles")
         }
         val outputVariable = when (variant) {
             SettingsVariant.DEFAULT -> "HEALTHMD_FOREGROUND_STEP_FAMILY_OUTPUT"
             SettingsVariant.METADATA_DISABLED -> "HEALTHMD_METADATA_DISABLED_FOREGROUND_OUTPUT"
             SettingsVariant.JOURNAL_FILENAME -> "HEALTHMD_JOURNAL_FOREGROUND_PAIR_OUTPUT"
+            SettingsVariant.LOS_ANGELES_PAIR -> "HEALTHMD_LA_FOREGROUND_PAIR_OUTPUT"
         }
         val output = Path.of(requireNotNull(System.getenv(outputVariable)))
         require(Files.isDirectory(output) && Files.list(output).use { it.findAny().isEmpty })
@@ -178,7 +195,7 @@ class ForegroundStepFormatFamilyTest {
         val preferenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val previousZone = TimeZone.getDefault()
         val failures = mutableListOf<String>()
-        val oracle = if (compare && variant != SettingsVariant.JOURNAL_FILENAME) {
+        val oracle = if (compare && !losAngeles && variant != SettingsVariant.JOURNAL_FILENAME) {
             Path.of(requireNotNull(System.getenv("HEALTHMD_FOREGROUND_STEP_FAMILY_ORACLE")))
         } else null
         val journalOracle = if (compare && variant == SettingsVariant.JOURNAL_FILENAME) {
@@ -187,9 +204,13 @@ class ForegroundStepFormatFamilyTest {
         val metadataOracle = if (compare && metadataDisabled) {
             Path.of(requireNotNull(System.getenv("HEALTHMD_METADATA_DISABLED_FOREGROUND_ORACLE")))
         } else null
+        val losAngelesOracle = if (compare && losAngeles) {
+            Path.of(requireNotNull(System.getenv("HEALTHMD_LA_FOREGROUND_PAIR_ORACLE")))
+        } else null
         try {
-            TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
-            assertEquals("UTC", ZoneId.systemDefault().id)
+            val zone = if (losAngeles) "America/Los_Angeles" else "UTC"
+            TimeZone.setDefault(TimeZone.getTimeZone(zone))
+            assertEquals(zone, ZoneId.systemDefault().id)
             val preferences = PreferenceDataStoreFactory.create(scope = preferenceScope) {
                 preferencesRoot.resolve("export.preferences_pb").toFile()
             }
@@ -198,6 +219,11 @@ class ForegroundStepFormatFamilyTest {
             settings.setSleepDayAttribution(SleepDayAttribution.NIGHT_BEGINS)
             val cases = selected.map { it to if (compare) Mode.MARKED else Mode.NATIVE }
             val controls = when {
+                losAngelesOracle != null -> {
+                    val thirdDay = selected.single { it.text("case_id") == "2026-03-16/mask-05" }
+                    listOf(Mode.UNMARKED, Mode.PRELOADED, Mode.PINNED, Mode.LOOKALIKE_PATH,
+                        Mode.ALTERNATE_ORDER, Mode.ALIAS_ZONE).map { thirdDay to it }
+                }
                 journalOracle != null -> {
                     val thirdDay = selected.single { it.text("case_id") == "2026-03-16/mask-05" }
                     listOf(Mode.UNMARKED, Mode.PRELOADED, Mode.PINNED, Mode.LOOKALIKE_PATH).map { thirdDay to it }
@@ -231,8 +257,10 @@ class ForegroundStepFormatFamilyTest {
                     SettingsVariant.DEFAULT -> oracle?.resolve(caseId)
                     SettingsVariant.METADATA_DISABLED -> metadataOracle?.resolve(date)
                     SettingsVariant.JOURNAL_FILENAME -> journalOracle?.resolve(date)
+                    SettingsVariant.LOS_ANGELES_PAIR -> losAngelesOracle?.resolve(date)
                 }
                 try {
+                    if (mode == Mode.ALIAS_ZONE) TimeZone.setDefault(TimeZone.getTimeZone("US/Pacific"))
                     characterize(row, directory, settings, context, mode, expected, caseVariant,
                         anchor.takeUnless { caseVariant == SettingsVariant.DEFAULT })
                 } catch (error: AssertionError) {
@@ -240,6 +268,8 @@ class ForegroundStepFormatFamilyTest {
                 } catch (error: Exception) {
                     if (error is CancellationException) throw error
                     recordFailure(directory, label, error, failures)
+                } finally {
+                    if (mode == Mode.ALIAS_ZONE) TimeZone.setDefault(TimeZone.getTimeZone(zone))
                 }
             }
         } finally {
@@ -250,14 +280,25 @@ class ForegroundStepFormatFamilyTest {
         assertTrue("Retained marked foreground divergences: $failures", failures.isEmpty())
     }
 
-    private fun readPairAnchor(expectedCapture: String, fixture: String, digest: String): Map<String, JsonObject> {
+    private fun readPairAnchor(
+        expectedCapture: String,
+        fixture: String,
+        digest: String,
+        caseId: String? = null,
+    ): Map<String, JsonObject> {
         val root = TypeScriptDailyShadowTestSupport.root()
         val path = root.resolve("packages/healthmd-typescript/tests/fixtures").resolve(fixture)
         val raw = Files.readAllBytes(path)
         assertEquals(digest, sha256Hex(raw))
-        val prior = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(raw)).jsonObject
-            .getValue("cases").jsonArray.single().jsonObject
+        val cases = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(raw)).jsonObject
+            .getValue("cases").jsonArray
+        val prior = if (caseId == null) cases.single().jsonObject
+            else cases.map { it.jsonObject }.single { it.text("id") == caseId }
         assertEquals(expectedCapture, prior.text("capture_utf8"))
+        if (caseId != null) {
+            assertEquals("America/Los_Angeles", prior.text("calendar_time_zone"))
+            assertTrue(prior.getValue("all_incumbent_artifact_bytes_match").jsonPrimitive.boolean)
+        }
         return Json.parseToJsonElement(prior.text("artifact_plan_utf8")).jsonObject.getValue("items").jsonArray
             .map { it.jsonObject }.associateBy { it.text("relative_path") }
     }
@@ -275,8 +316,9 @@ class ForegroundStepFormatFamilyTest {
         val formats = donorSettings.selectedExportFormats.sortedBy(ExportFormat::ordinal)
         assertEquals(ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet()), donorSettings)
         val journal = variant == SettingsVariant.JOURNAL_FILENAME
+        val losAngeles = variant == SettingsVariant.LOS_ANGELES_PAIR
         val requested = when (variant) {
-            SettingsVariant.DEFAULT -> donorSettings
+            SettingsVariant.DEFAULT, SettingsVariant.LOS_ANGELES_PAIR -> donorSettings
             SettingsVariant.METADATA_DISABLED -> donorSettings.copy(includeMetadata = false)
             SettingsVariant.JOURNAL_FILENAME -> donorSettings.copy(filenameFormat = "journal-{date}",
                 dataTypes = DataTypeSelection().deselectAll().copy(activity = true))
@@ -299,7 +341,12 @@ class ForegroundStepFormatFamilyTest {
         val paths = if (journal) defaultPaths.map { "health/journal-${it.substringAfterLast('/')}" } else defaultPaths
         assertEquals(paths, formats.map { settings.aggregateRelativePath(data.date, it) })
         val ids = row.getValue("ids").jsonObject.let { DailyAggregateExportIds(it.text("request_id"), it.text("session_id")) }
-        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val expectedZone = when {
+            mode == Mode.ALIAS_ZONE -> "US/Pacific"
+            losAngeles -> "America/Los_Angeles"
+            else -> "UTC"
+        }
+        val clock = AndroidCaptureContext(ZoneId.of(expectedZone), SleepDayAttribution.NIGHT_BEGINS)
         val seed = row.text("provider_seed")
         val originalJournalSeed = journal && seed == "usual"
         val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true,
@@ -373,7 +420,7 @@ class ForegroundStepFormatFamilyTest {
             }
             val native = TypeScriptDailyShadowTestSupport.nativePlanner()
             val retained = HealthMdRustDailyAggregatePlanner(coreService = core, rustEngine = engine,
-                zoneIdProvider = { error("Fresh native owner must use its captured UTC context") })
+                zoneIdProvider = { error("Fresh native owner must use its captured $expectedZone context") })
             val observer = if (oracle == null) null else QualifiedForegroundTypeScriptShadow.observer(
                 enabled = true,
                 candidate = {
@@ -472,6 +519,10 @@ class ForegroundStepFormatFamilyTest {
                 }))
                 put("sentinel_base64", base64.encodeToString(destination.sentinelBytes()))
                 put("boundary_failure_classes", JsonArray(boundaryFailures.map { JsonPrimitive(it.javaClass.name) }))
+                if (losAngeles) {
+                    put("foreground_proof", "fresh-los-angeles-markdown-json")
+                    put("observer_configured", observer != null)
+                }
                 if (oracle != null) {
                     put("owner_mode", mode.name)
                     put("candidate_requests", candidates.size)
@@ -504,14 +555,33 @@ class ForegroundStepFormatFamilyTest {
             assertTrue(result.failedDateDetails.isEmpty())
             val kotlin = nativePlans.single()
             val rust = rustPlans.single()
+            if (losAngeles) {
+                val verifiedSettings = mode !in setOf(Mode.PINNED, Mode.LOOKALIKE_PATH,
+                    Mode.ALTERNATE_ORDER, Mode.ALIAS_ZONE)
+                assertEquals(verifiedSettings, request.usesFreshLosAngelesStepPair)
+            }
             if (journal) {
                 val verifiedSettings = mode != Mode.LOOKALIKE_PATH && mode != Mode.PINNED
                 assertEquals(verifiedSettings, request.usesVerifiedJournalFilename)
                 assertEquals(verifiedSettings, request.usesVerifiedJournalPair)
             }
-            if (anchor != null && data.date == LocalDate.of(2026, 3, 15)) {
+            val anchorDate = if (losAngeles) LocalDate.of(2026, 3, 8) else LocalDate.of(2026, 3, 15)
+            if (anchor != null && data.date == anchorDate) {
                 val selected = planJson(kotlin).getValue("items").jsonArray.map { it.jsonObject }
-                assertEquals(paths.map(anchor::getValue), selected)
+                val anchored = paths.map(anchor::getValue)
+                if (losAngeles) {
+                    // The four-format anchor used a different request/session. Existing file bytes
+                    // remain immutable. This pair's IDs must agree independently in Kotlin and Rust.
+                    assertEquals(anchored.map { JsonObject(it - "artifact_id") },
+                        selected.map { JsonObject(it - "artifact_id") })
+                } else {
+                    assertEquals(anchored, selected)
+                }
+            }
+            if (losAngeles && oracle == null) {
+                assertNull(observer)
+                assertTrue(candidates.isEmpty() && hosts.isEmpty() && evidence.isEmpty())
+                assertEquals(0, registryReads)
             }
             val winner = selections.single() as LocalDailyAggregatePlanningResult.Planned
             assertEquals(ExportEngineMode.shadow, winner.mode)
@@ -569,7 +639,7 @@ class ForegroundStepFormatFamilyTest {
                     assertFalse(host.isProcessAlive); assertEquals(0L, host.diagnosticBytes)
 
                     if (row.text("case_id") == "2026-03-16/mask-03" ||
-                        (journal && row.text("case_id") == "2026-03-16/mask-05")) {
+                        ((journal || losAngeles) && row.text("case_id") == "2026-03-16/mask-05")) {
                         val reordered = ExportArtifactPlan(kotlin.schema, kotlin.artifactPlanVersion, kotlin.requestId,
                             kotlin.sessionId, kotlin.profile, kotlin.items.reversed())
                         QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
