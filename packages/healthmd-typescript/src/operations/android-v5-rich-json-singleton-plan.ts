@@ -32,6 +32,18 @@ const nativePairFrames = {
   },
 } as const;
 
+const measuredStepsBodyFrames = {
+  renderConfiguration: nativeFrames.renderConfiguration,
+  renderBatch: {
+    length: 2_239, sha256: 'ca6d43e821739c8c9a463ec0c0fb2882dc68cfacad7944ca114346a21bddfbd8',
+  },
+  semanticResult: {
+    length: 1_478, sha256: 'd217825b7769c601628d3ed2ca9013aedbaa651ed36089c65b302407e94ddc9e',
+  },
+} as const;
+
+const measuredStepsBodyKeys = ['steps', 'weight_kg', 'height_m', 'bmi'] as const;
+type JsonScope = 'rich-json' | 'rich-json-csv' | 'measured-steps-body-json';
 const registryDigest = '56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99';
 type NativeFrame = keyof typeof nativeFrames;
 type FrameIdentity = { readonly length: number; readonly sha256: string };
@@ -185,13 +197,14 @@ async function readFrame(
 
 function verifyPresentationKeys(
   semanticDay: ReadonlyMap<string, JsonValue>, renderDay: ReadonlyMap<string, JsonValue>,
-  documents: ReadonlyMap<string, JsonValue>,
+  documents: ReadonlyMap<string, JsonValue>, count: number, requiredKeys?: readonly string[],
 ): void {
   const outputKeys = array(documents.get('semantic_output_keys')).map(string);
   const uniqueKeys = new Set(outputKeys);
   const semanticValues = array(semanticDay.get('values'));
   const renderMetrics = array(renderDay.get('metrics'));
-  if (outputKeys.length !== 148 || uniqueKeys.size !== 148 || semanticValues.length !== 148 || renderMetrics.length !== 148) invalid();
+  if (outputKeys.length !== count || uniqueKeys.size !== count || semanticValues.length !== count || renderMetrics.length !== count ||
+      requiredKeys?.some(key => !uniqueKeys.has(key))) invalid();
   const semanticKeys = new Set(semanticValues.map(value => string(object(value).get('output_key'))));
   const renderKeys = new Set(renderMetrics.map(value => string(object(value).get('output_key'))));
   if (outputKeys.some(key => !semanticKeys.has(key) || !renderKeys.has(key))) invalid();
@@ -327,24 +340,28 @@ function snapshotNativeSizedFrames(frames: RichFrames, identity: FrameIdentities
 }
 
 async function prepareRichJson(
-  ports: AndroidV5RichJsonSingletonPorts, frames: RichFrames, pair: boolean,
+  ports: AndroidV5RichJsonSingletonPorts, frames: RichFrames, scope: JsonScope,
   binding?: AndroidV5BoundRichJsonCsvBinding, nativeSized?: FrameIdentities,
 ) {
-  const identity = nativeSized ?? (binding === undefined ? (pair ? nativePairFrames : nativeFrames) : {
+  const pair = scope === 'rich-json-csv';
+  const measured = scope === 'measured-steps-body-json';
+  const recordCount = measured ? measuredStepsBodyKeys.length : 148;
+  const identity = measured ? measuredStepsBodyFrames : nativeSized ?? (binding === undefined ? (pair ? nativePairFrames : nativeFrames) : {
     renderConfiguration: { length: liveFrameLengths.renderConfiguration, sha256: binding.frameSha256.renderConfiguration },
     renderBatch: { length: liveFrameLengths.renderBatch, sha256: binding.frameSha256.renderBatch },
     semanticResult: { length: liveFrameLengths.semanticResult, sha256: binding.frameSha256.semanticResult },
   });
-  const owned = nativeSized === undefined ? {
+  const verifyBeforeParse = nativeSized !== undefined || measured;
+  const owned = !verifyBeforeParse ? {
     renderConfiguration: snapshot(identity.renderConfiguration, frames.renderConfiguration),
     renderBatch: snapshot(identity.renderBatch, frames.renderBatch),
     semanticResult: snapshot(identity.semanticResult, frames.semanticResult),
   } : snapshotNativeSizedFrames(frames, identity);
-  // No grammar or cooperative parser work is exposed before all sized frame digests match.
-  if (nativeSized !== undefined) {
+  // No grammar or cooperative parser work is exposed before all measured frame digests match.
+  if (verifyBeforeParse) {
     for (const name of nativeSizedFrameNames) await readFrame(identity[name], owned[name], ports, 'verify');
   }
-  const mode = nativeSized === undefined ? 'read' : 'parse';
+  const mode = verifyBeforeParse ? 'parse' : 'read';
   const configValue = await readFrame(identity.renderConfiguration, owned.renderConfiguration, ports, mode);
   const config = object(configValue);
   const batch = object(await readFrame(identity.renderBatch, owned.renderBatch, ports, mode));
@@ -370,7 +387,7 @@ async function prepareRichJson(
     schema: 'healthmd.semantic_result', semantic_input_version: 1, canonical_model_version: 1,
     core_api_version: 3, session_id: sessionId, next_batch_index: 1, state: 'completed',
     profile: androidV5SparseStepsProfile, profile_revision: 1, registry_sha256: registryDigest,
-    records_accepted: 148, records_filtered: 10,
+    records_accepted: recordCount, records_filtered: measured ? 0 : 10,
   });
 
   const renderDayValue = only(batch.get('days'));
@@ -397,7 +414,7 @@ async function prepareRichJson(
   } else {
     expectFields(documents, { csv_rows: null });
   }
-  verifyPresentationKeys(semanticDay, renderDay, documents);
+  verifyPresentationKeys(semanticDay, renderDay, documents, recordCount, measured ? measuredStepsBodyKeys : undefined);
 
   const root = orderedObject(object(documents.get('json_root')));
   expectFields(object(root.get('date')), { value_type: 'string', value: date });
@@ -405,6 +422,7 @@ async function prepareRichJson(
   expectFields(object(root.get('units')), { value_type: 'string', value: 'imperial' });
   expectFields(object(root.get('schemaProfile')), { value_type: 'string', value: 'android-analytical-v5' });
   expectFields(object(root.get('schemaVersion')), { value_type: 'number', decimal: '5' });
+  if (measured) verifyMeasuredJsonShape(root);
   const artifactBytes = utf8(renderOrderedJson(documents.get('json_root'), 0));
   if (artifactBytes.length > 16_384) invalid();
   return {
@@ -423,6 +441,20 @@ async function prepareRichJson(
   };
 }
 
+function verifyMeasuredJsonShape(root: ReadonlyMap<string, JsonValue>): void {
+  function numbers(value: JsonValue | undefined, keys: readonly string[]): void {
+    const fields = orderedObject(object(value));
+    const observed = Array.from(fields.keys());
+    if (observed.length !== keys.length || keys.some((key, index) => observed[index] !== key)) invalid();
+    for (const field of fields.values()) expectFields(object(field), { value_type: 'number' });
+  }
+  const keys = ['date', 'type', 'units', 'schemaProfile', 'schemaVersion', 'activity', 'body'];
+  const observed = Array.from(root.keys());
+  if (observed.length !== keys.length || keys.some((key, index) => observed[index] !== key)) invalid();
+  numbers(root.get('activity'), ['steps']);
+  numbers(root.get('body'), ['weight', 'height', 'bmi']);
+}
+
 /** Private synthetic replay of one exact native-custody cohort. Native supplies the completed semantic result
  * and the ordered Kotlin presentation tree. This operation only renders and identifies an in-memory artifact.
  * The pinned digest set is a fixture admission boundary, independent of native route or persisted engine authority.
@@ -431,7 +463,24 @@ export async function planAndroidV5RichJsonSingleton(
   ports: AndroidV5RichJsonSingletonPorts,
   frames: RichFrames,
 ): Promise<{ readonly plan: AndroidV5RichJsonSingletonPlan; readonly artifactBytes: Uint8Array }> {
-  const prepared = await prepareRichJson(ports, frames, false);
+  return renderJsonSingleton(ports, frames, 'rich-json');
+}
+
+/** Offline comparison of the one measured native Steps/body JSON cohort. The admitted
+ * frames carry the original ordered owner presentation and separately reduced semantic facts.
+ * Byte identity binds the qualified equivalent render spelling, with no new dispatcher route.
+ */
+export function planAndroidV5MeasuredStepsBodyJson(
+  ports: AndroidV5RichJsonSingletonPorts,
+  frames: RichFrames,
+): ReturnType<typeof planAndroidV5RichJsonSingleton> {
+  return renderJsonSingleton(ports, frames, 'measured-steps-body-json');
+}
+
+async function renderJsonSingleton(
+  ports: AndroidV5RichJsonSingletonPorts, frames: RichFrames, scope: Exclude<JsonScope, 'rich-json-csv'>,
+): ReturnType<typeof planAndroidV5RichJsonSingleton> {
+  const prepared = await prepareRichJson(ports, frames, scope);
   const artifactBytes = prepared.artifactBytes;
   let artifact: AndroidV5RichJsonSingletonPlan['items'][0];
   try {
@@ -454,7 +503,7 @@ export async function planAndroidV5RichJsonCsv(
   ports: AndroidV5RichJsonSingletonPorts,
   frames: RichFrames,
 ): Promise<{ readonly plan: AndroidV5RichJsonCsvPlan; readonly artifactBytes: readonly [Uint8Array, Uint8Array] }> {
-  return renderRichJsonCsv(ports, await prepareRichJson(ports, frames, true));
+  return renderRichJsonCsv(ports, await prepareRichJson(ports, frames, 'rich-json-csv'));
 }
 
 /** Native-bound live pair. The trusted native adapter supplies original custody hashes and actual IDs. */
@@ -463,7 +512,7 @@ export async function planAndroidV5BoundRichJsonCsv(
   frames: RichFrames,
   binding: AndroidV5BoundRichJsonCsvBinding,
 ): Promise<{ readonly plan: AndroidV5RichJsonCsvPlan; readonly artifactBytes: readonly [Uint8Array, Uint8Array] }> {
-  return renderRichJsonCsv(ports, await prepareRichJson(ports, frames, true, snapshotNativeBinding(binding)));
+  return renderRichJsonCsv(ports, await prepareRichJson(ports, frames, 'rich-json-csv', snapshotNativeBinding(binding)));
 }
 
 /**
@@ -478,7 +527,7 @@ export async function planAndroidV5NativeSizedRichJsonCsv(
 ): Promise<{ readonly plan: AndroidV5RichJsonCsvPlan; readonly artifactBytes: readonly [Uint8Array, Uint8Array] }> {
   const owner = snapshotNativeBinding(binding, 5);
   const identity = nativeSizedIdentities(bindingField(binding, 'frameByteLength'), owner);
-  return renderRichJsonCsv(ports, await prepareRichJson(ports, frames, true, owner, identity));
+  return renderRichJsonCsv(ports, await prepareRichJson(ports, frames, 'rich-json-csv', owner, identity));
 }
 
 async function renderRichJsonCsv(
