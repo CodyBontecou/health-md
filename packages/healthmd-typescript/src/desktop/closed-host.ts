@@ -5,12 +5,14 @@ import { runBoundAgentDataIngestReplay } from "./internal/agent-data-ingest.js";
 import { serveBoundAgentDataStdio } from "./internal/agent-data-stdio.js";
 import { executePrivateSleepSessionsQuery } from "./private-ios-v3-sleep-sessions.js";
 import { executePrivateWorkoutsQuery } from "./private-ios-v3-workouts.js";
+import { executePrivateTrainingEvidenceQuery } from "./private-ios-v3-training-evidence.js";
 import { executePrivateMetricSeriesQuery } from "./private-ios-v3-metric-series.js";
 
 const executors: DesktopQueryExecutors = Object.freeze<DesktopQueryExecutors>({
   sleepSessions: executePrivateSleepSessionsQuery,
   workouts: executePrivateWorkoutsQuery,
   metricSeries: executePrivateMetricSeriesQuery,
+  trainingEvidence: executePrivateTrainingEvidenceQuery,
 });
 
 // Imported modules are pure definitions. Capability admission, exact argv/TTY

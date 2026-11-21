@@ -8,6 +8,8 @@ import { pathToFileURL } from 'node:url';
 const dist = process.env.HEALTHMD_PRIVATE_TRAINING_EVIDENCE_TEST_DIST ?? new URL('../dist/', import.meta.url).pathname;
 const { executePrivateTrainingEvidenceQuery, PrivateIosV3TrainingEvidenceScope } = await import(
   pathToFileURL(resolve(dist, 'desktop/private-ios-v3-training-evidence.js')));
+const { runDesktopCli } = await import(pathToFileURL(resolve(dist, 'desktop/host.js')));
+const { runClosedDesktopCli } = await import(pathToFileURL(resolve(dist, 'desktop/closed-host.js')));
 const digest = value => createHash('sha256').update(value).digest('hex');
 const fixtureBytes = readFileSync(new URL('./fixtures/private-ios-v3-training-evidence-native-v1.json', import.meta.url));
 assert.equal(digest(fixtureBytes), '1a700aae575d1d141217641b8a644dcd271351c8453e47cbe371c609886f4093');
@@ -134,3 +136,66 @@ test('test port preserves opaque native IDs, wide counts, and nanosecond metadat
   assert.equal(projected.packet.metadata.generated_at, page.packet.metadata.generated_at);
   assert.equal(projected.metadata.history_assessment.observed_at, page.metadata.history_assessment.observed_at);
 });
+
+const usage = 'Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n';
+const unavailable = 'healthmd: private native training evidence query unavailable\n';
+const argvFor = sample => [
+  '--json', '--port', '0', '--device', '00000000-0000-4000-8000-00000000A002',
+  'query', 'healthmd_training_evidence', '--arguments', sample.arguments_utf8,
+  '--timeout', '5', '--wake-timeout', '0', '--no-wake',
+];
+
+
+for (const run of [runDesktopCli, runClosedDesktopCli]) {
+  async function dispatch(argv, scope, isTTY = false) {
+    const stdout = [], stderr = [];
+    const exit = await run(argv, {
+      stdout: { isTTY, write(text) { stdout.push(text); } },
+      stderr: { write(text) { stderr.push(text); } },
+    }, scope);
+    return { exit, stdout, stderr };
+  }
+
+  test(`${run.name} dispatches exactly the frozen training evidence command`, async () => {
+    for (const sample of fixture.cases) {
+      let calls = 0;
+      const trainingEvidence = capability(async query => {
+        calls++;
+        assert.deepEqual(query, bytes(sample.query_json_utf8));
+        return frame(sample);
+      });
+      assert.deepEqual(await dispatch(argvFor(sample), { trainingEvidence }),
+        { exit: 0, stdout: [sample.stdout_utf8], stderr: [] });
+      assert.equal(calls, 1);
+    }
+  });
+
+  test(`${run.name} leaves crossed or absent training evidence scope on the existing fallback`, async () => {
+    let reads = 0;
+    const trainingEvidence = capability(async () => { reads++; return frame(); });
+    const scope = { trainingEvidence };
+    const changed = (at, value) => argvFor(entry).map((argument, index) => index === at ? value : argument);
+    for (const [argv, host, tty] of [
+      [argvFor(entry), {}], [argvFor(entry), Object.create(scope)], [argvFor(entry), scope, true],
+      [changed(2, '1'), scope], [changed(4, '00000000-0000-4000-8000-000000000003'), scope],
+      [changed(8, entry.arguments_utf8 + ' '), scope], [changed(10, '6'), scope],
+      [changed(12, '1'), scope], [argvFor(entry).slice(0, -1), scope],
+    ]) assert.deepEqual(await dispatch(argv, host, tty), { exit: 2, stdout: [], stderr: [usage] });
+    assert.equal(reads, 0);
+  });
+
+  test(`${run.name} refuses invalid training evidence authority and native page without releasing stdout`, async () => {
+    let gets = 0, calls = 0;
+    const good = capability(async () => { calls++; return frame(); });
+    const refused = { exit: 1, stdout: [], stderr: [unavailable] };
+    for (const host of [
+      { get trainingEvidence() { gets++; return good; } },
+      { trainingEvidence: Object.freeze({ ...good, schemaVersion: 2 }) },
+    ]) assert.deepEqual(await dispatch(argvFor(entry), host), refused);
+    assert.equal(gets, 0);
+    assert.equal(calls, 0);
+    const invalid = capability(async () => { calls++; return { ...frame(), queryJsonUtf8: bytes('{}') }; });
+    assert.deepEqual(await dispatch(argvFor(entry), { trainingEvidence: invalid }), refused);
+    assert.equal(calls, 1);
+  });
+}

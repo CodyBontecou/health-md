@@ -20,12 +20,14 @@ import type { NativeAgentDataIngestReplayCapability } from "./agent-data-ingest.
 
 import type { NativeValidatedSleepSessionsQueryCapability } from "../private-ios-v3-sleep-sessions.js";
 import type { NativeValidatedWorkoutsQueryCapability } from "../private-ios-v3-workouts.js";
+import type { NativeValidatedTrainingEvidenceQueryCapability } from "../private-ios-v3-training-evidence.js";
 import type { NativeValidatedMetricSeriesQueryCapability } from "../private-ios-v3-metric-series.js";
 
 /** Private source-selected pure executor composition; never a caller/native capability. */
 export interface DesktopQueryExecutors {
   readonly sleepSessions: (argumentsUtf8: Uint8Array, capability: NativeValidatedSleepSessionsQueryCapability) => Promise<BoundQueryResult>;
   readonly workouts: (argumentsUtf8: Uint8Array, capability: NativeValidatedWorkoutsQueryCapability) => Promise<BoundQueryResult>;
+  readonly trainingEvidence: (argumentsUtf8: Uint8Array, capability: NativeValidatedTrainingEvidenceQueryCapability) => Promise<BoundQueryResult>;
   readonly metricSeries: (argumentsUtf8: Uint8Array, capability: NativeValidatedMetricSeriesQueryCapability) => Promise<BoundQueryResult>;
 }
 
@@ -43,6 +45,7 @@ export interface DesktopCapabilities {
   readonly periodComparison?: NativeValidatedPeriodComparisonQueryCapability;
   readonly sleepSessions?: NativeValidatedSleepSessionsQueryCapability;
   readonly workouts?: NativeValidatedWorkoutsQueryCapability;
+  readonly trainingEvidence?: NativeValidatedTrainingEvidenceQueryCapability;
   readonly metricSeries?: NativeValidatedMetricSeriesQueryCapability;
 }
 
@@ -118,9 +121,22 @@ const metricSeriesArgv = [
   "--timeout", "5", "--wake-timeout", "0", "--no-wake",
 ] as const;
 
+const trainingEvidenceArguments = JSON.stringify({
+  dates: { range: { end_date: "2026-05-02", start_date: "2026-05-02" }, type: "exact" },
+  metrics: { metric_ids: ["steps"], type: "explicit" },
+  page: { max_bytes: 65536, max_items: 1 },
+});
+
+// Exact native Summary command. Other argument/transport scopes stay with the incumbent.
+const trainingEvidenceArgv = [
+  "--json", "--port", "0", "--device", "00000000-0000-4000-8000-00000000A002",
+  "query", "healthmd_training_evidence", "--arguments", trainingEvidenceArguments,
+  "--timeout", "5", "--wake-timeout", "0", "--no-wake",
+] as const;
+
 type BoundQueryResult = Readonly<{ stdout: string; stderr: ''; exitCode: 0 }>;
 
-async function runBoundNativeQuery<Key extends "sleepSessions" | "workouts" | "metricSeries">(
+async function runBoundNativeQuery<Key extends "sleepSessions" | "workouts" | "metricSeries" | "trainingEvidence">(
   capabilities: DesktopCapabilities, output: DesktopOutput, argumentsUtf8: Uint8Array,
   key: Key,
   execute: (argumentsUtf8: Uint8Array, capability: NonNullable<DesktopCapabilities[Key]>) => Promise<BoundQueryResult>,
@@ -248,6 +264,12 @@ export async function runDesktopCliCore(
       metricSeriesArgv.every((argument, index) => arguments_[index] === argument)) {
     const code = await runBoundNativeQuery(capabilities, output, encodeUtf8(metricSeriesArguments)!, "metricSeries",
       executors.metricSeries, "healthmd: private native metric query unavailable\n");
+    if (code !== undefined) return code;
+  }
+  if (!isTerminal && arguments_.length === trainingEvidenceArgv.length &&
+      trainingEvidenceArgv.every((argument, index) => arguments_[index] === argument)) {
+    const code = await runBoundNativeQuery(capabilities, output, encodeUtf8(trainingEvidenceArguments)!, "trainingEvidence",
+      executors.trainingEvidence, "healthmd: private native training evidence query unavailable\n");
     if (code !== undefined) return code;
   }
   const positional = arguments_.filter(argument => argument !== "--json");
