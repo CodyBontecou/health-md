@@ -75,7 +75,34 @@ class APIEightDayNativeOwnerCharacterizationTest {
         runOwner(Files.createDirectory(parent.resolve("reversed")), observed = true, reversedCaller = true)
     }
 
-    private suspend fun runOwner(output: Path, observed: Boolean, reversedCaller: Boolean) {
+    @Test fun contiguousManualRangesCaptureEachNativeBodyAndCompleteRetainedPlan(): Unit = runBlocking {
+        val output = contiguousRangeOutput("NATIVE")
+        for (count in 3..7) {
+            runOwner(Files.createDirectory(output.resolve(count.toString())), observed = false,
+                reversedCaller = false, dayCount = count)
+        }
+    }
+
+    @Test fun contiguousManualRangesCompareNodeBeforeNativeUploads(): Unit = runBlocking {
+        val output = contiguousRangeOutput("SHADOW")
+        for (count in 3..7) {
+            runOwner(Files.createDirectory(output.resolve(count.toString())), observed = true,
+                reversedCaller = false, dayCount = count)
+        }
+        runOwner(Files.createDirectory(output.resolve("5-reversed")), observed = true, reversedCaller = true, dayCount = 5)
+    }
+
+    private fun contiguousRangeOutput(mode: String): Path {
+        assumeTrue("Explicit synthetic contiguous manual API owner only",
+            System.getenv("HEALTHMD_CHARACTERIZE_MANUAL_API_CONTIGUOUS_$mode") == "1")
+        val output = Path.of(requireNotNull(System.getenv("HEALTHMD_MANUAL_API_CONTIGUOUS_${mode}_OUTPUT")))
+        require(output.isAbsolute && Files.isDirectory(output) && output.toRealPath() == output &&
+            Files.list(output).use { !it.findAny().isPresent })
+        return output
+    }
+
+    private suspend fun runOwner(output: Path, observed: Boolean, reversedCaller: Boolean, dayCount: Int = 8) {
+        require(dayCount in 3..8)
         val library = Path.of(requireNotNull(System.getenv("HEALTHMD_HOST_CORE_LIBRARY")))
         require(Files.isRegularFile(library))
         val property = "uniffi.component.healthmd_core_uniffi.libraryOverride"
@@ -83,7 +110,7 @@ class APIEightDayNativeOwnerCharacterizationTest {
         val oldZone = TimeZone.getDefault()
         val zone = ZoneId.of("UTC")
         val first = LocalDate.of(2026, 7, 27)
-        val dates = (0L until 8L).map(first::plusDays)
+        val dates = List(dayCount) { first.plusDays(it.toLong()) }
         val callerDates = if (reversedCaller) dates.reversed() else dates
         val shouldObserve = observed && !reversedCaller
         val steps = dates.mapIndexed { index, day -> day to (index + 1) * 11L }.toMap()
@@ -123,6 +150,20 @@ class APIEightDayNativeOwnerCharacterizationTest {
         assertEquals("f0f2dea27360dce566ecdd2fe90e0f67579deafec922a39eaf6eb6d6f080f6c2", sha256Hex(fixtureBytes))
         val fixture = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(fixtureBytes)).jsonObject.getValue("case").jsonObject
         fun fixtureText(name: String) = fixture.getValue(name).jsonPrimitive.content
+        val rangeOracle = if (dayCount == 8) null else {
+            val oraclePath = TypeScriptDailyShadowTestSupport.root().resolve(
+                "packages/healthmd-typescript/tests/fixtures/android-frozen-api-success-range-rust-v1.json")
+            val bytes = Files.readAllBytes(oraclePath)
+            assertEquals("bc494736b78f153cd4a0230630b6a1b663b1ec94f42953209bbf2f954bb32cc5", sha256Hex(bytes))
+            val manifest = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject
+            assertEquals("healthmd.migration.android-v4-api-success-range-rust/v1", manifest.getValue("schema").jsonPrimitive.content)
+            assertEquals(sha256Hex(fixtureBytes), manifest.getValue("donor_sha256").jsonPrimitive.content)
+            manifest.getValue("cases").jsonArray.map { it.jsonObject }.single {
+                it.getValue("count").jsonPrimitive.int == dayCount && !it.getValue("gap").jsonPrimitive.boolean &&
+                    it.getValue("cancel_after_probe") is JsonNull
+            }
+        }
+
         var semanticBatches = 0
         var result: ExportResult? = null
         fun bytes(name: String, content: ByteArray) { Files.write(output.resolve(name), content, CREATE_NEW) }
@@ -376,26 +417,48 @@ class APIEightDayNativeOwnerCharacterizationTest {
             assertEquals(selected, retained)
             assertTrue(ExportArtifactPlanComparator().compare(selected, retained).matches)
             assertTrue((diagnostics.single() as ShadowComparisonDiagnostic).comparison.matches)
-            assertEquals(Json.parseToJsonElement(fixtureText("native_api_plan_utf8")), planJson(selected))
-            assertEquals(Json.parseToJsonElement(fixtureText("artifact_plan_utf8")), planJson(checkNotNull(fullRustPlan)))
+            val expectedFull = if (rangeOracle == null) {
+                assertEquals(Json.parseToJsonElement(fixtureText("native_api_plan_utf8")), planJson(selected))
+                Json.parseToJsonElement(fixtureText("artifact_plan_utf8")).jsonObject
+            } else {
+                val finish = rangeOracle.getValue("finish").jsonArray.first().jsonObject
+                assertTrue(finish.getValue("ok").jsonPrimitive.boolean)
+                val bytes = Base64.getDecoder().decode(finish.getValue("bytes_base64").jsonPrimitive.content)
+                assertEquals(finish.getValue("sha256").jsonPrimitive.content, sha256Hex(bytes))
+                assertEquals(rangeOracle.getValue("semantic_result_sha256").jsonPrimitive.content,
+                    sha256Hex(Files.readAllBytes(output.resolve("semantic-result.json"))))
+                Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject
+            }
+            assertEquals(expectedFull, planJson(checkNotNull(fullRustPlan)))
             if (shouldObserve) {
                 val actualHost = checkNotNull(host)
                 assertEquals(List(4) { 1 }, listOf(candidateCreations, candidateCalls, registryReads, hostCreations))
                 assertEquals(selected, checkNotNull(candidatePlan))
                 assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
-                val expectedUploads = listOf("semantic_configuration" to fixtureText("semantic_configuration_utf8")) +
-                    fixture.getValue("semantic_batches_utf8").jsonArray.map { "semantic_batch" to it.jsonPrimitive.content } +
-                    listOf("render_configuration" to fixtureText("render_configuration_utf8")) +
-                    fixture.getValue("render_batches_utf8").jsonArray.map { "render_batch" to it.jsonPrimitive.content }
-                assertEquals(8, fixture.getValue("semantic_batches_utf8").jsonArray.size)
-                assertEquals(1, fixture.getValue("render_batches_utf8").jsonArray.size)
+                val expectedUploads = if (rangeOracle == null) {
+                    assertEquals(8, fixture.getValue("semantic_batches_utf8").jsonArray.size)
+                    assertEquals(1, fixture.getValue("render_batches_utf8").jsonArray.size)
+                    (listOf("semantic_configuration" to fixtureText("semantic_configuration_utf8")) +
+                        fixture.getValue("semantic_batches_utf8").jsonArray.map { "semantic_batch" to it.jsonPrimitive.content } +
+                        listOf("render_configuration" to fixtureText("render_configuration_utf8")) +
+                        fixture.getValue("render_batches_utf8").jsonArray.map { "render_batch" to it.jsonPrimitive.content })
+                        .map { (kind, text) -> kind to text.encodeToByteArray() }
+                } else {
+                    fun captured(name: String) = Files.readAllBytes(output.resolve(name))
+                    listOf("semantic_configuration" to captured("semantic-configuration.json")) +
+                        List(dayCount) { "semantic_batch" to captured("semantic-batch-${ordinal(it)}.json") } +
+                        listOf("render_configuration" to captured("render-configuration.json"),
+                            "render_batch" to captured("render-batch-000.json"))
+                }
                 assertEquals(expectedUploads.size, actualHost.uploads.size)
                 expectedUploads.zip(actualHost.uploads).forEach { (expected, actual) ->
                     assertEquals(expected.first, actual.first)
-                    assertArrayEquals(expected.second.encodeToByteArray(), actual.second)
+                    assertArrayEquals(expected.second, actual.second)
                     assertFalse(TypeScriptDailyShadowTestSupport.strictUtf8(actual.second).contains(endpoint))
                 }
-                val semantic = ByteArray(fixtureText("semantic_result_utf8").encodeToByteArray().size)
+                val expectedSemantic = if (rangeOracle == null) fixtureText("semantic_result_utf8").encodeToByteArray()
+                    else Files.readAllBytes(output.resolve("semantic-result.json"))
+                val semantic = ByteArray(expectedSemantic.size)
                 var nextOffset = 0
                 actualHost.semanticReads.forEach { (offset, content) ->
                     assertEquals(nextOffset, offset)
@@ -403,8 +466,10 @@ class APIEightDayNativeOwnerCharacterizationTest {
                     nextOffset += content.size
                 }
                 assertEquals(semantic.size, nextOffset)
-                assertArrayEquals(fixtureText("semantic_result_utf8").encodeToByteArray(), semantic)
-                assertEquals("5398800d509e6e6e4b683293da0f8ceb4afd903ff16287d4d7fccaaee4249372", sha256Hex(semantic))
+                assertArrayEquals(expectedSemantic, semantic)
+                val expectedSemanticHash = rangeOracle?.getValue("semantic_result_sha256")?.jsonPrimitive?.content
+                    ?: "5398800d509e6e6e4b683293da0f8ceb4afd903ff16287d4d7fccaaee4249372"
+                assertEquals(expectedSemanticHash, sha256Hex(semantic))
                 assertEquals(1, actualHost.closeCalls); assertEquals(0, actualHost.cancelCalls)
                 assertEquals(0L, actualHost.diagnosticBytes); assertFalse(actualHost.isProcessAlive)
                 assertEquals(traceOrdinal, acceptedFrames.size)
@@ -418,7 +483,8 @@ class APIEightDayNativeOwnerCharacterizationTest {
                 assertEquals("open", controls.first().getValue("op").jsonPrimitive.content)
                 assertEquals("disposeSession", controls.last().getValue("op").jsonPrimitive.content)
                 assertEquals(1, controls.count { it.getValue("op").jsonPrimitive.content == "finishPlan" })
-                assertEquals(10, controls.count { it.getValue("op").jsonPrimitive.content == "artifactDescriptor" })
+                assertEquals(checkNotNull(fullRustPlan).items.size,
+                    controls.count { it.getValue("op").jsonPrimitive.content == "artifactDescriptor" })
                 json("accepted-host-trace.json", buildJsonObject {
                     put("observed_packet_count", acceptedFrames.size)
                     put("frames", JsonArray(acceptedFrames))
@@ -427,16 +493,22 @@ class APIEightDayNativeOwnerCharacterizationTest {
                 assertEquals(List(4) { 0 }, listOf(candidateCreations, candidateCalls, registryReads, hostCreations))
                 assertTrue(evidence.isEmpty()); assertTrue(acceptedFrames.isEmpty()); assertNull(host)
             }
-            val batchDates = listOf(dates.take(7), dates.takeLast(1))
-            assertEquals(2, selected.items.size)
-            assertEquals(2, payloads.size)
+            val batchDates = dates.chunked(FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_DAYS)
+            assertEquals(batchDates.size, selected.items.size)
+            assertEquals(batchDates.size, payloads.size)
             for ((index, ownerDates) in batchDates.withIndex()) {
                 val item = selected.items[index]
                 assertEquals("api/${ids.requestId}-${index.toString().padStart(4, '0')}.json", item.relativePath)
                 assertEquals(ExportArtifactWriteMode.api_post, item.writeMode)
                 assertEquals("application/json", item.mediaType)
                 assertArrayEquals(item.content, payloads[index])
-                assertArrayEquals(fixture.getValue("native_api_bodies_utf8").jsonArray[index].jsonPrimitive.content.encodeToByteArray(), payloads[index])
+                val expectedBody = if (rangeOracle == null) {
+                    fixture.getValue("native_api_bodies_utf8").jsonArray[index].jsonPrimitive.content.encodeToByteArray()
+                } else {
+                    val expectedItem = expectedFull.getValue("items").jsonArray[dayCount + index].jsonObject
+                    Base64.getDecoder().decode(expectedItem.getValue("content_base64").jsonPrimitive.content)
+                }
+                assertArrayEquals(expectedBody, payloads[index])
                 val body = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(payloads[index])).jsonObject
                 assertEquals(ownerDates.size, body.getValue("record_count").jsonPrimitive.int)
                 val range = body.getValue("date_range").jsonObject
@@ -448,10 +520,10 @@ class APIEightDayNativeOwnerCharacterizationTest {
             }
             val expectedHelpers = dates.map { "health/$it.json" }
             assertEquals(expectedHelpers + selected.items.map { it.relativePath }, checkNotNull(fullRustPlan).items.map { it.relativePath })
-            assertEquals(8, semanticBatches)
-            assertEquals(dates.mapIndexed { index, day -> Triple(index + 1, 8, day.toString()) }, progress)
-            assertEquals(8, checkNotNull(result).successCount)
-            assertEquals(8, checkNotNull(result).totalCount)
+            assertEquals(dayCount, semanticBatches)
+            assertEquals(dates.mapIndexed { index, day -> Triple(index + 1, dayCount, day.toString()) }, progress)
+            assertEquals(dayCount, checkNotNull(result).successCount)
+            assertEquals(dayCount, checkNotNull(result).totalCount)
             assertTrue(checkNotNull(result).failedDateDetails.isEmpty())
             assertFalse(checkNotNull(result).wasCancelled)
         } catch (error: Throwable) {

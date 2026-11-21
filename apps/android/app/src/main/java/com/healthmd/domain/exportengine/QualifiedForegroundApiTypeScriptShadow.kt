@@ -71,7 +71,7 @@ internal object QualifiedForegroundApiTypeScriptShadow {
     fun admitsRequestedDates(dates: List<LocalDate>, settings: ExportSettings? = null): Boolean {
         val count = dates.size
         val supportedCount = count in 1..2 ||
-            settings?.dataTypes == activityOnly && (count == 3 || count == 8)
+            settings?.dataTypes == activityOnly && count in 3..8
         return supportedCount && dates.zipWithNext().all { (first, second) ->
             second.toEpochDay() - first.toEpochDay() == 1L
         }
@@ -98,8 +98,8 @@ internal object QualifiedForegroundApiTypeScriptShadow {
                 2 -> request.failedDateDetails.isEmpty() && isStepsOnly(records.last(), dates.last())
                 else -> false
             }
-            3 -> admitsTypeScriptApiThreeDayInteriorFailure(request)
-            else -> admitsTypeScriptApiEightDayDefaultSplit(request)
+            else -> admitsTypeScriptApiThreeDayInteriorFailure(request) ||
+                admitsTypeScriptApiContiguousSuccessfulDays(request)
         }
         return request.mode == ExportEngineMode.shadow && request.profile == AndroidExportProfile.android_frozen_v4 &&
             request.envelopeVersion == 1 && request.suppliedPin == null && !settings.executionEngineAuthorityIsFrozen &&

@@ -62,11 +62,15 @@ internal fun admitsTypeScriptApiThreeDayInteriorFailure(request: FrozenAPIExport
     return admitsTypeScriptDefaultStepsApiInputs(request)
 }
 
-/** Lower candidate only. The foreground owner keeps its independent date and capture admission. */
-internal fun admitsTypeScriptApiEightDayDefaultSplit(request: FrozenAPIExportRequest): Boolean {
+/** Scheduled comparison remains closed over the original eight-day split. */
+internal fun admitsTypeScriptApiEightDayDefaultSplit(request: FrozenAPIExportRequest): Boolean =
+    request.requestedDates.size == 8 && admitsTypeScriptApiContiguousSuccessfulDays(request)
+
+/** Candidate input shape. The foreground owner still checks original date and capture authority. */
+internal fun admitsTypeScriptApiContiguousSuccessfulDays(request: FrozenAPIExportRequest): Boolean {
     val dates = request.requestedDates
     if (request.mode != ExportEngineMode.shadow || request.suppliedPin != null || request.calendarTimeZone != "UTC" ||
-        !request.settings.executionSleepCaptureAuthorityIsFrozen || dates.size != 8 ||
+        !request.settings.executionSleepCaptureAuthorityIsFrozen || dates.size !in 3..8 ||
         dates.zipWithNext().any { (left, right) -> right.toEpochDay() - left.toEpochDay() != 1L } ||
         request.records.map { it.date } != dates || request.failedDateDetails.isNotEmpty() ||
         request.maxDaysPerBatch != FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_DAYS ||
@@ -113,7 +117,7 @@ class NativeTypeScriptApiShadowPlanner(
 ) : APITypeScriptCandidatePlanner {
     private enum class Outcome {
         SUCCESSFUL_DAY, FAILURE_ONLY_DAY, MIXED_ADJACENT_DAYS, TWO_SUCCESSFUL_ADJACENT_DAYS,
-        THREE_DAY_INTERIOR_FAILURE, EIGHT_DAY_DEFAULT_SPLIT,
+        THREE_DAY_INTERIOR_FAILURE, CONTIGUOUS_SUCCESSFUL_DAYS,
     }
     override suspend fun plan(request: FrozenAPIExportRequest): ExportArtifactPlan =
         runInterruptible(dispatcher) {
@@ -170,7 +174,7 @@ class NativeTypeScriptApiShadowPlanner(
                 exactNumber(semanticRoot.getValue("next_batch_index"), batches.size)
                 val days = semanticRoot["days"] as? JsonArray ?: invalid()
                 if (outcome == Outcome.TWO_SUCCESSFUL_ADJACENT_DAYS || outcome == Outcome.THREE_DAY_INTERIOR_FAILURE ||
-                    outcome == Outcome.EIGHT_DAY_DEFAULT_SPLIT) {
+                    outcome == Outcome.CONTIGUOUS_SUCCESSFUL_DAYS) {
                     if (days.map { (it as? JsonObject)?.text("owner_date") } != request.records.map { it.date.toString() }) invalid()
                 } else if (outcome != Outcome.FAILURE_ONLY_DAY) {
                     if (days.size != 1 || (days.single() as? JsonObject)?.text("owner_date") != request.records.single().date.toString()) invalid()
@@ -182,9 +186,10 @@ class NativeTypeScriptApiShadowPlanner(
                         if ((semanticRoot[key] as? JsonArray)?.isEmpty() != true) invalid()
                     }
                 }
-                if (outcome == Outcome.EIGHT_DAY_DEFAULT_SPLIT) {
-                    if (batches.size != 8) invalid()
-                    exactNumber(semanticRoot["records_accepted"] ?: invalid(), 8)
+                if (outcome == Outcome.CONTIGUOUS_SUCCESSFUL_DAYS) {
+                    val successfulDays = request.records.size
+                    if (batches.size != successfulDays) invalid()
+                    exactNumber(semanticRoot["records_accepted"] ?: invalid(), successfulDays)
                     exactNumber(semanticRoot["records_filtered"] ?: invalid(), 0)
                     if ((semanticRoot["rollups"] as? JsonArray)?.isEmpty() != true ||
                         (semanticRoot["retained_extensions"] as? JsonArray)?.isEmpty() != true) invalid()
@@ -204,7 +209,7 @@ class NativeTypeScriptApiShadowPlanner(
                 exactNumber(header.getValue("artifactPlanVersion"), 1)
                 val firstApiIndex = when (outcome) {
                     Outcome.FAILURE_ONLY_DAY -> 0
-                    Outcome.EIGHT_DAY_DEFAULT_SPLIT -> 8
+                    Outcome.CONTIGUOUS_SUCCESSFUL_DAYS -> request.records.size
                     Outcome.TWO_SUCCESSFUL_ADJACENT_DAYS, Outcome.THREE_DAY_INTERIOR_FAILURE -> 2
                     else -> 1
                 }
@@ -216,7 +221,9 @@ class NativeTypeScriptApiShadowPlanner(
                     if ((request.maxDaysPerBatch == 1 || request.maxEncodedBytes == 1uL) && count != (firstApiIndex + 2).toString()) invalid()
                     count.toInt()
                 } else {
-                    val count = firstApiIndex + if (outcome == Outcome.EIGHT_DAY_DEFAULT_SPLIT) 2 else 1
+                    val apiBatches = if (outcome == Outcome.CONTIGUOUS_SUCCESSFUL_DAYS &&
+                        firstApiIndex > request.maxDaysPerBatch) 2 else 1
+                    val count = firstApiIndex + apiBatches
                     exactNumber(artifactCountValue, count)
                     count
                 }
@@ -319,7 +326,7 @@ class NativeTypeScriptApiShadowPlanner(
                 request.records.single().date == request.requestedDates.single()) return Outcome.SUCCESSFUL_DAY
             if (admitsTypeScriptApiTwoSuccessfulDays(request)) return Outcome.TWO_SUCCESSFUL_ADJACENT_DAYS
             if (admitsTypeScriptApiThreeDayInteriorFailure(request)) return Outcome.THREE_DAY_INTERIOR_FAILURE
-            if (admitsTypeScriptApiEightDayDefaultSplit(request)) return Outcome.EIGHT_DAY_DEFAULT_SPLIT
+            if (admitsTypeScriptApiContiguousSuccessfulDays(request)) return Outcome.CONTIGUOUS_SUCCESSFUL_DAYS
             val failedDay = request.failedDateDetails.singleOrNull()
             if (request.requestedDates.size == 1 && request.records.isEmpty() && failedDay != null && request.calendarTimeZone == "UTC" &&
                 failedDay.date == request.requestedDates.single() &&

@@ -65,7 +65,7 @@ class ComparingTypeScriptApiShadowObserver(
             request.records.single().date == request.requestedDates.single()) return true
         if (admitsTypeScriptApiTwoSuccessfulDays(request)) return true
         if (admitsTypeScriptApiThreeDayInteriorFailure(request)) return true
-        if (admitsTypeScriptApiEightDayDefaultSplit(request)) return true
+        if (admitsTypeScriptApiContiguousSuccessfulDays(request)) return true
         val failure = request.failedDateDetails.singleOrNull() ?: return false
         if (request.calendarTimeZone != "UTC") return false
         if (request.requestedDates.size == 1) return request.records.isEmpty() && failure.date == request.requestedDates.single() &&
