@@ -28,7 +28,7 @@ import kotlinx.coroutines.withContext
 /** Build- and request-qualified evidence for a fresh manual API upload. */
 internal object QualifiedForegroundApiTypeScriptShadow {
     fun isQualifiedBuild(
-        debug: Boolean = BuildConfig.DEBUG,
+        debug: Boolean = BuildConfig.EXPORT_ENGINE_DEBUGGABLE,
         buildType: String = BuildConfig.BUILD_TYPE,
         configuredApiFrozenV4: String = BuildConfig.EXPORT_ENGINE_API_V1_FROZEN_V4,
     ): Boolean = debug && buildType == "debug" && configuredApiFrozenV4 == "shadow"
