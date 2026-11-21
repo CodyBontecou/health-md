@@ -24,7 +24,10 @@ import {
 
 import type { NativeAgentDataStdioCapability } from "./agent-data-stdio.js";
 import type { NativeHostedDuplicateDirectoryImport } from "../private-agent-data-duplicate-directory-import.js";
-import { runBoundFirstDirectoryImport, type NativeHostedDirectoryImport } from "../private-agent-data-first-directory-import.js";
+import {
+  runBoundFirstDirectoryImport, runBoundInvalidOnlyDirectoryRetry,
+  type NativeHostedDirectoryImport, type NativeHostedInvalidOnlyDirectoryRetry,
+} from "../private-agent-data-first-directory-import.js";
 import type { NativeAgentDataIngestReplayCapability } from "./agent-data-ingest.js";
 
 import type { NativeValidatedSleepSessionsQueryCapability } from "../private-ios-v3-sleep-sessions.js";
@@ -54,6 +57,7 @@ export interface DesktopCapabilities {
   readonly localAgentDataIngestReplay?: NativeAgentDataIngestReplayCapability;
   readonly localDuplicateDirectoryImport?: NativeHostedDuplicateDirectoryImport;
   readonly localFirstDirectoryImport?: NativeHostedDirectoryImport;
+  readonly localInvalidOnlyDirectoryRetry?: NativeHostedInvalidOnlyDirectoryRetry;
   readonly failedV1JobStatus?: NativeBoundFailedV1JobStatus;
   readonly failedV1JobResume?: NativeBoundFailedV1JobResume;
   readonly terminalV1CancelReplay?: NativeTerminalV1CancelReplay;
@@ -307,6 +311,16 @@ export async function runDesktopCliCore(
     // Native already admitted the path-bearing argv and physically held synthetic inputs.
     const first = Object.getOwnPropertyDescriptor(capabilities, "localFirstDirectoryImport");
     const binding = Object.getOwnPropertyDescriptor(capabilities, "localDuplicateDirectoryImport");
+    const retry = Object.getOwnPropertyDescriptor(capabilities, "localInvalidOnlyDirectoryRetry");
+    if (retry !== undefined && (!Object.hasOwn(retry, "value") || retry.value !== undefined)) {
+      if (!Object.hasOwn(retry, "value") ||
+          (first !== undefined && (!Object.hasOwn(first, "value") || first.value !== undefined)) ||
+          (binding !== undefined && (!Object.hasOwn(binding, "value") || binding.value !== undefined))) {
+        output.stderr.write("healthmd: private native Agent Data first directory import unavailable\n");
+        return 1;
+      }
+      return runBoundInvalidOnlyDirectoryRetry(retry.value, output);
+    }
     if (first !== undefined && (!Object.hasOwn(first, "value") || first.value !== undefined)) {
       if (!Object.hasOwn(first, "value") ||
           (binding !== undefined && (!Object.hasOwn(binding, "value") || binding.value !== undefined))) {
