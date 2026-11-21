@@ -11,6 +11,12 @@ export interface NativeBoundGeneratedAndroidV2StatusPort {
   readBoundGeneratedAndroidV2Status(): Promise<unknown>;
 }
 
+/** Supplied only by the qualified native owner of the retained raw status job. */
+export interface NativeHostedRawAndroidV2Status extends NativeBoundAndroidV2StatusPort {
+  readonly role: 'private_raw_v2_job_status';
+  readonly jobId: typeof rawAndroidV2StatusJobId;
+}
+
 /** Supplied only by the qualified native owner of this generated job status. */
 export interface NativeHostedGeneratedAndroidV2Status extends NativeBoundGeneratedAndroidV2StatusPort {
   readonly role: 'private_completed_generated_v2_job_status';
@@ -24,7 +30,7 @@ export class PrivateBoundAndroidV2StatusScope extends Error {
   }
 }
 
-const jobId = '01234567-89ab-4cde-8012-3456789abcee';
+export const rawAndroidV2StatusJobId = '01234567-89ab-4cde-8012-3456789abcee';
 const rawProduct = 'android_provider_native_snapshot_v1';
 export const generatedAndroidV2StatusJobId = '01234567-89ab-4cde-8012-3456789acf01';
 const generatedProduct = 'generated_files_v1';
@@ -65,6 +71,16 @@ export function readBoundGeneratedAndroidV2Status(port: NativeBoundGeneratedAndr
   return readPrivateStatus(port, 'readBoundGeneratedAndroidV2Status');
 }
 
+export async function readHostedRawAndroidV2Status(binding: unknown, requestedJobId: string) {
+  if (requestedJobId !== rawAndroidV2StatusJobId) return unavailable();
+  const [role, admittedJobId, read] = ownData(binding, ['role', 'jobId', 'readBoundAndroidV2Status']);
+  if (role !== 'private_raw_v2_job_status' || admittedJobId !== requestedJobId ||
+      typeof read !== 'function') return unavailable();
+  return readBoundAndroidV2Status({
+    readBoundAndroidV2Status() { return Reflect.apply(read, binding, []); },
+  });
+}
+
 export async function readHostedGeneratedAndroidV2Status(binding: unknown, requestedJobId: string) {
   if (requestedJobId !== generatedAndroidV2StatusJobId) return unavailable();
   const [role, admittedJobId, read] = ownData(binding, ['role', 'jobId', 'readBoundGeneratedAndroidV2Status']);
@@ -102,7 +118,7 @@ async function readPrivateStatus(
           /[\u0000-\u001f\u007f-\u009f\ud800-\udfff]/u.test(destination)) return unavailable();
       message = 'Direct export completed.';
     } else {
-      if (retainedId !== jobId || product !== rawProduct || destination !== null ||
+      if (retainedId !== rawAndroidV2StatusJobId || product !== rawProduct || destination !== null ||
           (state !== 'cancellation_pending' && state !== 'cancelled')) return unavailable();
       message = state === 'cancellation_pending'
         ? 'Direct export cancellation is pending acknowledgement.'

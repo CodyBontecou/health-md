@@ -286,6 +286,16 @@ function hostedGenerated(read, jobId = generatedView.jobId) {
   });
 }
 
+const rawId = fixtures[0].view.jobId;
+const rawArgv = ['--json', 'status', '--job', rawId];
+const rawRefusal = 'healthmd: private raw job status unavailable\n';
+
+function hostedRaw(read, jobId = rawId) {
+  return Object.freeze({
+    role: 'private_raw_v2_job_status', jobId, readBoundAndroidV2Status: read,
+  });
+}
+
 for (const run of [runDesktopCli, runClosedDesktopCli]) {
   async function execute(argv, capabilities, terminal = false) {
     const stdout = [], stderr = [];
@@ -296,6 +306,72 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
     return { exit, stdout, stderr };
   }
 
+  test(`${run.name} sends both retained raw cancellation states through one bound callback`, async () => {
+    for (const { view, stdout } of fixtures) {
+      let calls = 0;
+      const binding = hostedRaw(async function (...args) {
+        assert.deepEqual(args, []);
+        assert.equal(this, binding);
+        calls++;
+        return view;
+      });
+      const caps = new Proxy({ rawV2JobStatus: binding }, {
+        getOwnPropertyDescriptor(target, key) {
+          assert.equal(key, 'rawV2JobStatus');
+          return Reflect.getOwnPropertyDescriptor(target, key);
+        },
+      });
+      assert.deepEqual(await execute(rawArgv, caps), { exit: 0, stdout: [stdout], stderr: [] });
+      assert.equal(calls, 1);
+    }
+  });
+
+  test(`${run.name} refuses crossed, missing and malformed raw authority before reading`, async () => {
+    let calls = 0, getters = 0;
+    const read = async () => { calls++; return fixtures[0].view; };
+    const binding = hostedRaw(read);
+    const caps = { rawV2JobStatus: binding };
+    for (const [argv, authority, tty] of [
+      [rawArgv, {}], [rawArgv, Object.create(caps)], [rawArgv, caps, true],
+      [generatedArgv, caps], [['status', '--job', rawId], caps], [['--json', 'status'], caps],
+      [[...rawArgv, '--no-wake'], caps], [['--json', 'cancel', rawId], caps],
+    ]) assert.deepEqual(await execute(argv, authority, tty), { exit: 2, stdout: [], stderr: [offlineUsage] });
+    for (const authority of [
+      { get rawV2JobStatus() { getters++; return binding; } },
+      { rawV2JobStatus: hostedRaw(read, generatedView.jobId) },
+      { rawV2JobStatus: { ...binding, role: 'private_completed_generated_v2_job_status' } },
+      { rawV2JobStatus: { ...binding, [Symbol('extra')]: 1 } },
+      { rawV2JobStatus: { ...binding, get readBoundAndroidV2Status() { getters++; return read; } } },
+    ]) assert.deepEqual(await execute(rawArgv, authority), { exit: 1, stdout: [], stderr: [rawRefusal] });
+    assert.equal(calls, 0);
+    assert.equal(getters, 0);
+  });
+
+  test(`${run.name} retains v1 fallback after an absent v2 binding`, async () => {
+    for (const [argv, key] of [[rawArgv, 'rawV2JobStatus'], [generatedArgv, 'generatedV2JobStatus']]) {
+      const lookedUp = [];
+      const caps = new Proxy({ [key]: undefined }, {
+        getOwnPropertyDescriptor(target, field) {
+          lookedUp.push(field);
+          return Reflect.getOwnPropertyDescriptor(target, field);
+        },
+      });
+      assert.deepEqual(await execute(argv, caps), { exit: 2, stdout: [], stderr: [offlineUsage] });
+      assert.deepEqual(lookedUp, [key, 'failedV1JobStatus']);
+    }
+  });
+
+  test(`${run.name} releases no raw status on native rejection or changed product and state`, async () => {
+    const rejected = [generatedView, { ...fixtures[0].view, state: 'completed' }];
+    for (const value of rejected) {
+      assert.deepEqual(await execute(rawArgv, { rawV2JobStatus: hostedRaw(async () => value) }),
+        { exit: 1, stdout: [], stderr: [rawRefusal] });
+    }
+    const nativeError = hostedRaw(async () => { throw Error('native private detail'); });
+    assert.deepEqual(await execute(rawArgv, { rawV2JobStatus: nativeError }),
+      { exit: 1, stdout: [], stderr: [rawRefusal] });
+  });
+
   test(`${run.name} sends the scoped generated status through one native callback`, async () => {
     let calls = 0;
     const binding = hostedGenerated(async function (...args) {
@@ -304,10 +380,12 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
       calls++;
       return generatedView;
     });
-    const caps = {
-      generatedV2JobStatus: binding,
-      get failedV1JobStatus() { assert.fail('v2 route must not access the v1 capability'); },
-    };
+    const caps = new Proxy({ generatedV2JobStatus: binding }, {
+      getOwnPropertyDescriptor(target, key) {
+        assert.equal(key, 'generatedV2JobStatus');
+        return Reflect.getOwnPropertyDescriptor(target, key);
+      },
+    });
     const expected = await readBoundGeneratedAndroidV2Status(generatedPort(generatedView));
     assert.deepEqual(await execute(generatedArgv, caps), { exit: 0, stdout: [expected.stdout], stderr: [] });
     assert.equal(calls, 1);

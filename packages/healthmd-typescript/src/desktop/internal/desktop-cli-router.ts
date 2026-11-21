@@ -8,6 +8,7 @@ import { offlineQueryParseFailure } from "../query-parse-error.js";
 import { runOfflineSchemaCli } from "../schema-host.js";
 import {
   generatedAndroidV2StatusJobId, readHostedGeneratedAndroidV2Status, type NativeHostedGeneratedAndroidV2Status,
+  rawAndroidV2StatusJobId, readHostedRawAndroidV2Status, type NativeHostedRawAndroidV2Status,
 } from "../android-v2-status-conformance.js";
 import { readBoundFailedV1JobStatus, type NativeBoundFailedV1JobStatus } from "../legacy-failed-job-status.js";
 import {
@@ -36,6 +37,7 @@ export interface DesktopCapabilities {
   readonly localAgentDataIngestReplay?: NativeAgentDataIngestReplayCapability;
   readonly failedV1JobStatus?: NativeBoundFailedV1JobStatus;
   readonly generatedV2JobStatus?: NativeHostedGeneratedAndroidV2Status;
+  readonly rawV2JobStatus?: NativeHostedRawAndroidV2Status;
   readonly pairedSources?: NativePairedSourcesPort;
   readonly unorderedPairedSources?: NativeUnorderedPairedSourcesPort;
   readonly periodComparison?: NativeValidatedPeriodComparisonQueryCapability;
@@ -150,15 +152,22 @@ export async function runDesktopCliCore(
   const isTerminal = "isTTY" in output.stdout && output.stdout.isTTY === true;
   if (!isTerminal && arguments_.length === 4 && arguments_[0] === "--json" &&
       arguments_[1] === "status" && arguments_[2] === "--job") {
-    if (arguments_[3] === generatedAndroidV2StatusJobId) {
-      const generated = Object.getOwnPropertyDescriptor(capabilities, "generatedV2JobStatus");
-      if (generated !== undefined && (!Object.hasOwn(generated, "value") || generated.value !== undefined)) {
-        let result: Awaited<ReturnType<typeof readHostedGeneratedAndroidV2Status>>;
+    const jobId = arguments_[3]!;
+    const v2 = jobId === generatedAndroidV2StatusJobId
+      ? ["generatedV2JobStatus", readHostedGeneratedAndroidV2Status, "healthmd: private generated job status unavailable\n"] as const
+      : jobId === rawAndroidV2StatusJobId
+        ? ["rawV2JobStatus", readHostedRawAndroidV2Status, "healthmd: private raw job status unavailable\n"] as const
+        : undefined;
+    if (v2 !== undefined) {
+      const [key, read, unavailable] = v2;
+      const binding = Object.getOwnPropertyDescriptor(capabilities, key);
+      if (binding !== undefined && (!Object.hasOwn(binding, "value") || binding.value !== undefined)) {
+        let result: Awaited<ReturnType<typeof read>>;
         try {
-          if (!Object.hasOwn(generated, "value")) throw Error();
-          result = await readHostedGeneratedAndroidV2Status(generated.value, arguments_[3]);
+          if (!Object.hasOwn(binding, "value")) throw Error();
+          result = await read(binding.value, jobId);
         } catch {
-          output.stderr.write("healthmd: private generated job status unavailable\n");
+          output.stderr.write(unavailable);
           return 1;
         }
         output.stdout.write(result.stdout);
