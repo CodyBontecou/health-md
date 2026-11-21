@@ -1155,6 +1155,7 @@ default: throw new Error("host_unavailable");
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.planAppleV7MaintainedStepsJson = planAppleV7MaintainedStepsJson;
+exports.planAppleV7MaintainedStepsJsonRange = planAppleV7MaintainedStepsJsonRange;
 const agent_data_time_js_1 = require("../domain/agent-data-time.js");
 const json_js_1 = require("../encoding/json.js");
 const numbers_js_1 = require("../encoding/numbers.js");
@@ -1162,7 +1163,9 @@ const utf8_js_1 = require("../encoding/utf8.js");
 const apple_v7_historical_plan_js_1 = require("./internal/apple-v7-historical-plan.js");
 const requestSchema = 'healthmd.private_apple_v7_maintained_steps_json';
 const maximumInputBytes = 8192;
+const rangeSchema = 'healthmd.private_apple_v7_maintained_steps_json_range';
 const maximumFrameBytes = 2048;
+const maximumRangeFrameBytes = 4096;
 const archivedIdentity = { requestId: 'm6-request', sessionId: 'm6-session', ownerDate: '2026-03-15' };
 const frameKeys = ['schema', 'version', 'semantic_result', 'render_configuration', 'render_batch'];
 const profile = apple_v7_historical_plan_js_1.appleV7HistoricalScope.profile;
@@ -1197,10 +1200,10 @@ function fields(value, keys) {
         invalid();
     return result;
 }
-function only(value) {
-    if (value?.kind !== 'array' || value.items.length !== 1)
+function arrayItems(value, length) {
+    if (value?.kind !== 'array' || value.items.length !== length)
         invalid();
-    return value.items[0];
+    return value.items;
 }
 function text(value) {
     if (value?.kind !== 'string')
@@ -1243,33 +1246,44 @@ function operationId(value) {
         invalid();
     return id;
 }
-function semanticSteps(value, sessionId) {
-    const day = fields(only(fields(value).get('days')));
-    const ownerDate = text(day.get('owner_date'));
+function civilOwnerDate(value) {
+    const ownerDate = text(value);
+    const civil = (0, agent_data_time_js_1.parseAgentDataStoredDate)(ownerDate);
     if (!/^\d{4}-\d{2}-\d{2}$/u.test(ownerDate) || ownerDate.startsWith('0000-') ||
-        ownerDate.startsWith('9999-') || (0, agent_data_time_js_1.parseAgentDataStoredDate)(ownerDate)?.text !== ownerDate)
+        ownerDate.startsWith('9999-') || civil?.text !== ownerDate)
         invalid();
-    const fact = only(day.get('values'));
-    const number = fields(fields(fact).get('value')).get('number');
-    const decimal = text(fields(number).get('decimal'));
-    const steps = numbers_js_1.exactScalars.parseI64(decimal);
-    // The native planner captures Steps as a nonnegative Swift Int. The semantic,
-    // presentation, and typed document values must agree before any hash is offered.
-    if (steps === undefined || steps < 0n || decimal !== steps.toString())
-        invalid();
+    return civil;
+}
+function semanticSteps(value, sessionId, dayCount) {
+    const days = arrayItems(fields(value).get('days'), dayCount).map((item) => {
+        const day = fields(item);
+        const ownerDate = civilOwnerDate(day.get('owner_date')).text;
+        const fact = fields(arrayItems(day.get('values'), 1)[0]);
+        const number = fields(fields(fact.get('value')).get('number'));
+        const decimal = text(number.get('decimal'));
+        const steps = numbers_js_1.exactScalars.parseI64(decimal);
+        // The native planner captures Steps as a nonnegative Swift Int. The semantic,
+        // presentation, and typed document values must agree before any hash is offered.
+        if (steps === undefined || steps < 0n || decimal !== steps.toString())
+            invalid();
+        return { ownerDate, steps };
+    });
     matches(value, {
         canonical_model_version: 1, core_api_version: 3, schema: 'healthmd.semantic_result',
         profile, profile_revision: 1, registry_sha256: registry.registry_sha256,
         retained_extensions: [], rollups: [], next_batch_index: 1,
-        records_accepted: 1, records_filtered: 0, semantic_input_version: 1, session_id: sessionId,
+        records_accepted: dayCount, records_filtered: 0, semantic_input_version: 1, session_id: sessionId,
         state: 'completed',
-        days: [{ owner_date: ownerDate, values: [{
-                        aggregation: 'pass_through', output_key: 'steps', semantic_id: 'steps',
-                        source_record_ids: [`apple-daily-${ownerDate}-steps`],
-                        value: { number: { decimal, representation: 'unsigned_integer' }, unit: { id: 'count' }, value_type: 'number' },
-                    }] }],
+        days: days.map(({ ownerDate, steps }) => ({
+            owner_date: ownerDate, values: [{
+                    aggregation: 'pass_through', output_key: 'steps', semantic_id: 'steps',
+                    source_record_ids: [`apple-daily-${ownerDate}-steps`],
+                    value: { number: { decimal: steps.toString(), representation: 'unsigned_integer' },
+                        unit: { id: 'count' }, value_type: 'number' },
+                }],
+        })),
     });
-    return { ownerDate, steps };
+    return days;
 }
 const configuration = {
     schema: 'healthmd.render_session_config', artifact_plan_version: 1, render_input_version: 1,
@@ -1285,27 +1299,29 @@ const configuration = {
         format_folders: { csv: '', json: '', markdown: '', obsidian_bases: '' }, rollup_directory: 'Rollups',
     },
 };
-function renderDayDocument(batch, ownerDate, steps, sessionId) {
+function renderDayContract({ ownerDate, steps }) {
+    return {
+        owner_date: ownerDate, title: ownerDate,
+        archive_diagnostics: {
+            capture_status: 'not_requested', integrity_warning_count: 0, query_failure_count: 0,
+            record_count: 0, record_schema: null, record_schema_version: null,
+        },
+        bases_frontmatter_blocks: [], bases_frontmatter_fields: [], daily_note: null,
+        extensions: [], individual_entries: [],
+        metrics: [{
+                category_id: 'activity', category_label: 'Activity', display_value: steps.toString(),
+                frontmatter_key: 'steps', json_path: ['activity', 'steps'], label: 'Steps', ordinal: 0,
+                output_key: 'steps', public_value: steps, timestamp: null, unit: 'steps',
+            }],
+        profile_documents: { csv_rows: null, json_root: profileRoot, markdown_body: null, semantic_output_keys: ['steps'] },
+    };
+}
+function renderDayDocuments(batch, days, sessionId) {
     matches(batch, {
         schema: 'healthmd.render_input', render_input_version: 1, batch_index: 0, final_batch: true, session_id: sessionId,
-        days: [{
-                owner_date: ownerDate, title: ownerDate,
-                archive_diagnostics: {
-                    capture_status: 'not_requested', integrity_warning_count: 0, query_failure_count: 0,
-                    record_count: 0, record_schema: null, record_schema_version: null,
-                },
-                bases_frontmatter_blocks: [], bases_frontmatter_fields: [], daily_note: null,
-                extensions: [], individual_entries: [],
-                metrics: [{
-                        category_id: 'activity', category_label: 'Activity', display_value: steps.toString(),
-                        frontmatter_key: 'steps', json_path: ['activity', 'steps'], label: 'Steps', ordinal: 0,
-                        output_key: 'steps', public_value: steps, timestamp: null, unit: 'steps',
-                    }],
-                profile_documents: { csv_rows: null, json_root: profileRoot, markdown_body: null, semantic_output_keys: ['steps'] },
-            }],
+        days: days.map(renderDayContract),
     });
-    const day = fields(only(fields(batch).get('days')));
-    return fields(day.get('profile_documents')).get('json_root');
+    return arrayItems(fields(batch).get('days'), days.length).map(day => fields(fields(day).get('profile_documents')).get('json_root'));
 }
 function renderDocument(actual, contract, depth = 0) {
     if (typeof contract === 'string') {
@@ -1337,6 +1353,20 @@ function renderDocument(actual, contract, depth = 0) {
     });
     return `{\n${lines.join(',\n')}\n${indent}}`;
 }
+async function prepareJsonArtifacts(request, requestId, sessionId, days, frameLimit) {
+    const config = await parse(utf8(text(request.get('render_configuration'))), frameLimit);
+    matches(config, { ...configuration, request_id: requestId, session_id: sessionId });
+    const batch = await parse(utf8(text(request.get('render_batch'))), frameLimit);
+    const documents = renderDayDocuments(batch, days, sessionId);
+    return days.map(({ ownerDate, steps }, index) => ({
+        path: `Health/${ownerDate}.json`,
+        bytes: utf8(renderDocument(documents[index], {
+            activity: { steps }, date: ownerDate, raw_capture_status: 'not_requested', schema: 'healthmd.health_data',
+            schema_version: 7n, time_context: { calendar_timezone: 'UTC', timestamp_timezone: 'UTC' },
+            type: 'health-data', unit_system: 'metric', units: { steps: 'steps' },
+        })),
+    }));
+}
 /** Read-only comparison for the captured saved-v7 native Steps JSON overwrite. */
 async function planAppleV7MaintainedStepsJson(input, sha256) {
     if (!(input instanceof Uint8Array))
@@ -1353,19 +1383,11 @@ async function planAppleV7MaintainedStepsJson(input, sha256) {
     // from the outer boundary before checking the frames that echo it.
     const requestId = hasBoundIdentity ? operationId(request.get('request_id')) : archivedIdentity.requestId;
     const sessionId = hasBoundIdentity ? operationId(request.get('session_id')) : archivedIdentity.sessionId;
-    const { ownerDate, steps } = semanticSteps(await parse(utf8(text(request.get('semantic_result'))), maximumFrameBytes), sessionId);
-    if (!hasBoundIdentity && ownerDate !== archivedIdentity.ownerDate)
+    const days = semanticSteps(await parse(utf8(text(request.get('semantic_result'))), maximumFrameBytes), sessionId, 1);
+    if (!hasBoundIdentity && days[0].ownerDate !== archivedIdentity.ownerDate)
         invalid();
-    const config = await parse(utf8(text(request.get('render_configuration'))), maximumFrameBytes);
-    matches(config, { ...configuration, request_id: requestId, session_id: sessionId });
-    const batch = await parse(utf8(text(request.get('render_batch'))), maximumFrameBytes);
-    const document = renderDayDocument(batch, ownerDate, steps, sessionId);
-    const artifactBytes = utf8(renderDocument(document, {
-        activity: { steps }, date: ownerDate, raw_capture_status: 'not_requested', schema: 'healthmd.health_data',
-        schema_version: 7n, time_context: { calendar_timezone: 'UTC', timestamp_timezone: 'UTC' },
-        type: 'health-data', unit_system: 'metric', units: { steps: 'steps' },
-    }));
-    const item = await (0, apple_v7_historical_plan_js_1.identifyAppleV7HistoricalArtifact)({ requestIdBytes: utf8(requestId), sessionIdBytes: utf8(sessionId) }, `Health/${ownerDate}.json`, mediaType, writeMode, artifactBytes, sha256);
+    const artifact = (await prepareJsonArtifacts(request, requestId, sessionId, days, maximumFrameBytes))[0];
+    const item = await (0, apple_v7_historical_plan_js_1.identifyAppleV7HistoricalArtifact)({ requestIdBytes: utf8(requestId), sessionIdBytes: utf8(sessionId) }, artifact.path, mediaType, writeMode, artifact.bytes, sha256);
     return {
         plan: {
             schema: 'healthmd.artifact_plan',
@@ -1376,7 +1398,43 @@ async function planAppleV7MaintainedStepsJson(input, sha256) {
             items: [item],
             total_byte_count: item.byte_count,
         },
-        artifactBytes,
+        artifactBytes: artifact.bytes,
+    };
+}
+/** Read-only comparison of a two-day saved-v7 local JSON overwrite without rollups. */
+async function planAppleV7MaintainedStepsJsonRange(input, sha256) {
+    if (!(input instanceof Uint8Array))
+        invalid();
+    if (input.byteLength > maximumInputBytes)
+        throw new apple_v7_historical_plan_js_1.AppleV7HistoricalJsonPlanFailure('request_too_large');
+    const request = fields(await parse(new Uint8Array(input), maximumInputBytes), [...frameKeys, 'request_id', 'session_id', 'daily_output_owner_dates']);
+    matches(request.get('schema'), rangeSchema);
+    matches(request.get('version'), 1);
+    const requestId = operationId(request.get('request_id'));
+    const sessionId = operationId(request.get('session_id'));
+    const dates = arrayItems(request.get('daily_output_owner_dates'), 2).map(civilOwnerDate);
+    if (dates[1].days !== dates[0].days + 1n)
+        invalid();
+    const days = semanticSteps(await parse(utf8(text(request.get('semantic_result'))), maximumRangeFrameBytes), sessionId, 2);
+    if (days.some(({ ownerDate }, index) => ownerDate !== dates[index].text))
+        invalid();
+    const artifacts = await prepareJsonArtifacts(request, requestId, sessionId, days, maximumRangeFrameBytes);
+    const identity = { requestIdBytes: utf8(requestId), sessionIdBytes: utf8(sessionId) };
+    const items = [];
+    for (const artifact of artifacts) {
+        items.push(await (0, apple_v7_historical_plan_js_1.identifyAppleV7HistoricalArtifact)(identity, artifact.path, mediaType, writeMode, artifact.bytes, sha256));
+    }
+    return {
+        plan: {
+            schema: 'healthmd.artifact_plan',
+            artifact_plan_version: 1,
+            request_id: requestId,
+            session_id: sessionId,
+            profile,
+            items,
+            total_byte_count: items.reduce((total, item) => total + item.byte_count, 0),
+        },
+        artifactBytes: artifacts.map(artifact => artifact.bytes),
     };
 }
 
