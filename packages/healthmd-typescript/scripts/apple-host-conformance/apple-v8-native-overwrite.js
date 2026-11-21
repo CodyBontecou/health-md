@@ -4,7 +4,7 @@ const planner = modules["operations/__OVERWRITE_MODULE__"];
 const {encodeUtf8} = modules["encoding/utf8.js"];
 const {encodeBase64UrlNoPad} = modules["encoding/base64-url.js"];
 const maximumRequestBytes = 8192;
-const maximumBytes = 2048;
+const maximumBytes = __OVERWRITE_MAXIMUM_BYTES__;
 let running = false;
 let exchanges = 0;
 let pending = null;
@@ -18,7 +18,7 @@ function isDigest(digest) {
 }
 
 function sha256(chunks) {
-  if (!running || pending !== null || exchanges >= 2) rejectRequest();
+  if (!running || pending !== null || exchanges >= __OVERWRITE_HASH_COUNT__) rejectRequest();
   let count = 0;
   let hex = "";
   for (const chunk of chunks) {
@@ -63,12 +63,7 @@ async function execute(request) {
     const input = encodeUtf8(request);
     if (input === undefined || input.length > maximumRequestBytes) rejectRequest();
     const {plan, artifactBytes} = await planner.__OVERWRITE_HANDLER__(input, sha256);
-    if (exchanges !== 2 || pending !== null || artifactBytes.length > maximumBytes) rejectRequest();
-    const [{byte_count, sha256: digest, ...identity}] = plan.items;
-    const result = JSON.stringify({
-      ...plan,
-      items: [{...identity, content_base64: base64(artifactBytes), byte_count, sha256: digest}],
-    });
+__OVERWRITE_RESULT__
     const resultBytes = encodeUtf8(result);
     if (resultBytes === undefined || resultBytes.length > maximumBytes) rejectRequest();
     return result;

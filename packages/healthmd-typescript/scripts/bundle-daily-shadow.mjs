@@ -100,16 +100,33 @@ return Object.freeze({execute});`);
   writeBundle('apple-v8-fallback-bases-plan-host.js', 'HealthMdAppleV8FallbackBasesPlanHost',
     ['operations/apple-v8-fallback-bases-plan.js', 'encoding/base64-url.js'], '\nreturn ' + fallbackV8Entry, conformance);
   const v8OverwriteEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v8-native-overwrite.js'), 'utf8');
-  for (const [stem, suffix, error, comment] of [
+  const singleArtifactResult = `    if (exchanges !== 2 || pending !== null || artifactBytes.length > maximumBytes) rejectRequest();
+    const [{byte_count, sha256: digest, ...identity}] = plan.items;
+    const result = JSON.stringify({
+      ...plan,
+      items: [{...identity, content_base64: base64(artifactBytes), byte_count, sha256: digest}],
+    });`;
+  const fourArtifactResult = `    if (exchanges !== 8 || pending !== null || artifactBytes.length !== 4 || plan.items.length !== 4) rejectRequest();
+    const result = JSON.stringify({
+      ...plan,
+      items: plan.items.map(({byte_count, sha256: digest, ...identity}, index) =>
+        ({...identity, content_base64: base64(artifactBytes[index]), byte_count, sha256: digest})),
+    });`;
+  for (const [stem, suffix, error, comment, hashCount, maximumBytes, result] of [
     ['apple-v8-saved-bases-overwrite', 'SavedBasesOverwrite', 'saved_bases_overwrite',
-      'Saved native v8 Bases overwrite comparison for the restricted test JavaScriptCore host.'],
+      'Saved native v8 Bases overwrite comparison for the restricted test JavaScriptCore host.', 2, 2048, singleArtifactResult],
     ['apple-v8-native-csv-overwrite', 'NativeCsvOverwrite', 'native_csv_overwrite',
-      'Native v8 CSV overwrite comparison for the restricted JavaScriptCore host.'],
+      'Native v8 CSV overwrite comparison for the restricted JavaScriptCore host.', 2, 2048, singleArtifactResult],
+    ['apple-v8-saved-all-four-overwrite', 'SavedAllFourOverwrite', 'saved_all_four_overwrite',
+      'Saved native v8 four-format overwrite comparison for the restricted JavaScriptCore host.', 8, 4096, fourArtifactResult],
   ]) {
     const entry = v8OverwriteEntry.replace('__OVERWRITE_COMMENT__', comment)
       .replace('__OVERWRITE_MODULE__', stem + '.js')
       .replaceAll('__OVERWRITE_ERROR__', 'apple_v8_' + error)
-      .replace('__OVERWRITE_HANDLER__', 'planAppleV8' + suffix);
+      .replace('__OVERWRITE_HANDLER__', 'planAppleV8' + suffix)
+      .replace('__OVERWRITE_HASH_COUNT__', String(hashCount))
+      .replace('__OVERWRITE_MAXIMUM_BYTES__', String(maximumBytes))
+      .replace('__OVERWRITE_RESULT__', result);
     writeBundle(stem + '-plan-host.js', 'HealthMdAppleV8' + suffix + 'PlanHost',
       ['operations/' + stem + '.js', 'encoding/base64-url.js'], '\nreturn ' + entry, conformance);
   }
