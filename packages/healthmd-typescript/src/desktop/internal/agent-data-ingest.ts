@@ -1,5 +1,6 @@
 import {
-  completeAgentDataUploadReceipt, verifyCompleteAgentDataUpload, type CompleteIngestReplayPorts,
+  completeAgentDataUploadReceipt, completePreviouslyIndexedAgentDataReceipt, verifyCompleteAgentDataUpload,
+  type CompleteIngestReplayPorts,
   type CompleteReplayManifest, type CompleteReplaySnapshot,
 } from "../../operations/agent-data-ingest-replay.js";
 import { writeDesktopJson, type DesktopOutput } from "../json.js";
@@ -14,9 +15,10 @@ export interface NativeAgentDataIngestReplayLease extends Omit<CompleteIngestRep
   readonly close: () => Promise<void>;
 }
 
-/** Native authority over one already complete, physically held SQLite WAL partition. */
+/** Native authority over one physically held, already indexed SQLite revision. */
 export interface NativeAgentDataIngestReplayCapability {
-  readonly role: "private_local_agent_data_sqlite_ingest_replay";
+  readonly role: "private_local_agent_data_sqlite_ingest_replay" |
+    "private_local_agent_data_sqlite_ingest_complete_over_partial";
   /** Native admission binds the ordinary CLI paths and consumes this lease once. */
   readonly take: () => Promise<NativeAgentDataIngestReplayLease>;
 }
@@ -29,7 +31,9 @@ function descriptors(value: unknown) {
   return Object.getOwnPropertyDescriptors(value);
 }
 
-function classifySettlement(value: NativeReplaySettlement, manifest: CompleteReplayManifest) {
+function classifySettlement(
+  value: NativeReplaySettlement, manifest: CompleteReplayManifest, expectsPartial: boolean,
+) {
   const fields = descriptors(value);
   const outcome: unknown = fields.outcome?.value;
   if (outcome === "rolled_back" || outcome === "unknown") {
@@ -40,12 +44,15 @@ function classifySettlement(value: NativeReplaySettlement, manifest: CompleteRep
   const fact = descriptors(fields.snapshot?.value);
   if (Reflect.ownKeys(fact).length !== 5 || fact.ownerDate?.value !== manifest.ownerDate ||
       fact.revisionId?.value !== manifest.sha256 || fact.byteCountDecimal?.value !== manifest.byteCountDecimal ||
-      fact.completeRevisionPresent?.value !== true || fact.partialRevisionPresent?.value !== false) throw Error();
+      fact.completeRevisionPresent?.value !== true || fact.partialRevisionPresent?.value !== expectsPartial) throw Error();
   const snapshot: CompleteReplaySnapshot = {
     ownerDate: manifest.ownerDate, revisionId: manifest.sha256, byteCountDecimal: manifest.byteCountDecimal,
-    completeRevisionPresent: true, partialRevisionPresent: false,
+    completeRevisionPresent: true, partialRevisionPresent: expectsPartial,
   };
-  return { outcome, document: completeAgentDataUploadReceipt(manifest, snapshot) } as const;
+  const document = expectsPartial
+    ? completePreviouslyIndexedAgentDataReceipt(manifest, snapshot)
+    : completeAgentDataUploadReceipt(manifest, snapshot);
+  return { outcome, document } as const;
 }
 
 const knownIngestFailure = {
@@ -69,13 +76,16 @@ export async function runBoundAgentDataIngestReplay(value: unknown, output: Desk
   try {
     const marker = descriptors(value);
     const take: unknown = marker.take?.value;
-    if (Reflect.ownKeys(marker).length !== 2 || marker.role?.value !== "private_local_agent_data_sqlite_ingest_replay" ||
+    const role: unknown = marker.role?.value;
+    const expectsPartial = role === "private_local_agent_data_sqlite_ingest_complete_over_partial";
+    if (Reflect.ownKeys(marker).length !== 2 ||
+        (!expectsPartial && role !== "private_local_agent_data_sqlite_ingest_replay") ||
         typeof take !== "function") throw Error();
     const lease: NativeAgentDataIngestReplayLease = await Reflect.apply(take, value, []);
     try {
       const manifest = await verifyCompleteAgentDataUpload(lease);
       writeRequested = true;
-      result = classifySettlement(await lease.promote(manifest), manifest);
+      result = classifySettlement(await lease.promote(manifest), manifest, expectsPartial);
     } finally {
       await lease.close();
     }

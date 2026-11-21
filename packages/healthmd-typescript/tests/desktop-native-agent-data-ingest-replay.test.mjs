@@ -10,6 +10,7 @@ const manifest = readFileSync(new URL('manifest.json', fixtures));
 const { owner_date, sha256, byte_count } = JSON.parse(manifest);
 const golden = readFileSync(new URL('receipt.json', fixtures), 'utf8');
 const role = 'private_local_agent_data_sqlite_ingest_replay';
+const completeOverPartial = 'private_local_agent_data_sqlite_ingest_complete_over_partial';
 const argv = ['--json', 'data', 'ingest'];
 const unavailable = 'healthmd: private native Agent Data ingest replay unavailable\n';
 const uncertain = 'healthmd: private native Agent Data ingest replay outcome unknown\n';
@@ -17,7 +18,7 @@ const usage = 'Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n';
 const expected = Object.freeze({ ownerDate: owner_date, revisionId: sha256, byteCountDecimal: String(byte_count),
   completeRevisionPresent: true, partialRevisionPresent: false });
 
-function setup(settlement, failClose = false) {
+function setup(settlement, failClose = false, nativeRole = role) {
   const stdout = [], stderr = [], calls = [];
   let spent = false;
   const lease = {
@@ -33,7 +34,7 @@ function setup(settlement, failClose = false) {
     async close() { calls.push('close'); if (failClose) throw Error('close failed'); },
   };
   const capability = Object.freeze({
-    role,
+    role: nativeRole,
     async take() {
       if (spent) throw Error('spent');
       spent = true;
@@ -87,6 +88,23 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
     assert.equal(await run(argv, h.output, { localAgentDataIngestReplay: h.capability }), 0);
     assert.deepEqual([h.stdout, h.stderr], [[golden], []]);
     assert.deepEqual(h.calls, ['manifest', 'count', 'hash', 'promote', 'close']);
+  });
+
+  test(`${run.name} distinguishes complete-over-partial and completed replay settlements`, async () => {
+    const partial = Object.freeze({ ...expected, partialRevisionPresent: true });
+    const scoped = setup(Object.freeze({ outcome: 'committed', snapshot: partial }), false, completeOverPartial);
+    assert.equal(await run(argv, scoped.output, { localAgentDataIngestReplay: scoped.capability }), 0);
+    assert.deepEqual(scoped.calls, ['manifest', 'count', 'hash', 'promote', 'close']);
+    assert.deepEqual(scoped.stderr, []);
+    assert.equal(scoped.stdout.length, 1);
+    assert.equal(JSON.parse(scoped.stdout[0]).partition.partial_revision_present, true);
+
+    for (const [nativeRole, snapshot] of [[role, partial], [completeOverPartial, expected]]) {
+      const crossed = setup(Object.freeze({ outcome: 'committed', snapshot }), false, nativeRole);
+      assert.equal(await run(argv, crossed.output, { localAgentDataIngestReplay: crossed.capability }), 1);
+      assert.deepEqual(crossed.calls, ['manifest', 'count', 'hash', 'promote', 'close']);
+      assert.deepEqual([crossed.stdout, crossed.stderr], [[], [uncertain]]);
+    }
   });
 
   test(`${run.name} withholds outputs after unknown or lost native settlement`, async () => {

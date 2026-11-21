@@ -160,11 +160,15 @@ export function completeAgentDataUploadReceipt(manifest: CompleteReplayManifest,
   return completeAgentDataReceipt(manifest, state, false);
 }
 
+export function completePreviouslyIndexedAgentDataReceipt(manifest: CompleteReplayManifest, state: CompleteReplaySnapshot) {
+  return completeAgentDataReceipt(manifest, state, true);
+}
+
 /** Register the verified complete revision using native authority over the retained partial partition. */
 export async function registerCompleteAgentDataOverPartial(ports: CompleteOverPartialPorts) {
   const { ownerDate, byteCountDecimal, sha256 } = await verifyCompleteAgentDataUpload(ports);
   const state = await ports.registerPreviouslyIndexedComplete(ownerDate, byteCountDecimal, sha256);
-  return completeAgentDataReceipt({ ownerDate, byteCountDecimal, sha256 }, state, true);
+  return completePreviouslyIndexedAgentDataReceipt({ ownerDate, byteCountDecimal, sha256 }, state);
 }
 
 /** Pure orchestration over narrowly bound native read and transaction capabilities. */
