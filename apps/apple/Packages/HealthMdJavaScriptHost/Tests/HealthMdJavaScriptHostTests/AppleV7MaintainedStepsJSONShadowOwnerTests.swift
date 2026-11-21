@@ -59,3 +59,62 @@ private struct MaintainedStepsOracle: Decodable {
     }
     #expect(try maintained.plan(requestJSON: oracle.request_utf8) == Data(oracle.expected_plan_utf8.utf8))
 }
+
+private struct MaintainedStepsRangeOracle: Decodable {
+    struct Row: Decodable {
+        let request_utf8: String
+        let expected_plan_utf8: String
+    }
+    let `case`: Row
+
+    static func load() throws -> Row {
+        let url = try #require(Bundle.module.url(
+            forResource: "apple-v7-maintained-steps-json-range-oracle-v1",
+            withExtension: "json", subdirectory: "Fixtures"
+        ))
+        let bytes = try Data(contentsOf: url)
+        let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+        try #require(digest == "a09c399a932326b38b6aee5e84825334ec6d4614255323fb5af6f09722171448")
+        return try JSONDecoder().decode(Self.self, from: bytes).`case`
+    }
+}
+
+@Test func packagedAppleV7MaintainedStepsRangeOwnerMatchesLockedRust() throws {
+    let rangeOracle = try MaintainedStepsRangeOracle.load()
+    let singletonOracle = try MaintainedStepsOracle.load()
+    let first = try HealthMdAppleV7MaintainedStepsJSONRangeShadowHost()
+    let second = try HealthMdAppleV7MaintainedStepsJSONRangeShadowHost()
+    let singleton = try HealthMdAppleV7MaintainedStepsJSONShadowHost()
+    defer {
+        first.close()
+        second.close()
+        singleton.close()
+    }
+    let expected = Data(rangeOracle.expected_plan_utf8.utf8)
+    try #require(expected.count == 1_723)
+    for owner in [first, second] {
+        #expect(try owner.plan(requestJSON: rangeOracle.request_utf8) == expected)
+    }
+
+    #expect(throws: HealthMdAppleV7MaintainedStepsJSONShadowHostError.requestRejected) {
+        try first.plan(requestJSON: singletonOracle.request_utf8)
+    }
+    #expect(throws: HealthMdAppleV7MaintainedStepsJSONShadowHostError.requestRejected) {
+        try singleton.plan(requestJSON: rangeOracle.request_utf8)
+    }
+    let duplicateDay = rangeOracle.request_utf8.replacingOccurrences(of: "2026-03-16", with: "2026-03-15")
+    try #require(duplicateDay != rangeOracle.request_utf8)
+    #expect(throws: HealthMdAppleV7MaintainedStepsJSONShadowHostError.requestRejected) {
+        try first.plan(requestJSON: duplicateDay)
+    }
+    #expect(throws: HealthMdAppleV7MaintainedStepsJSONShadowHostError.requestTooLarge) {
+        try first.plan(requestJSON: String(repeating: "é", count: 4_097))
+    }
+    #expect(try first.plan(requestJSON: rangeOracle.request_utf8) == expected)
+    #expect(try singleton.plan(requestJSON: singletonOracle.request_utf8) == Data(singletonOracle.expected_plan_utf8.utf8))
+    first.close()
+    #expect(throws: HealthMdAppleV7MaintainedStepsJSONShadowHostError.closed) {
+        try first.plan(requestJSON: rangeOracle.request_utf8)
+    }
+    #expect(try second.plan(requestJSON: rangeOracle.request_utf8) == expected)
+}

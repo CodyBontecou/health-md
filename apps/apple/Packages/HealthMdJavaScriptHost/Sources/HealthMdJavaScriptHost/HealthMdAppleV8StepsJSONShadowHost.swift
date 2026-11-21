@@ -48,14 +48,30 @@ public final class HealthMdAppleV7MaintainedStepsJSONShadowHost: Sendable {
     public func close() { owner.close() }
 }
 
-private enum AppleStepsJSONProgram {
+/// Bounded read-only comparison for two adjacent saved-v7 Steps JSON owner dates.
+public final class HealthMdAppleV7MaintainedStepsJSONRangeShadowHost: Sendable {
+    public static let maximumRequestBytes = 8_192
+    public static let maximumResultBytes = 2_048
+    private let owner: AppleStepsJSONShadowOwner
+
+    public init() throws {
+        owner = try AppleStepsJSONShadowOwner(program: .maintainedV7Range)
+    }
+
+    public func plan(requestJSON: String) throws -> Data { try owner.plan(requestJSON) }
+    public func close() { owner.close() }
+}
+
+private enum AppleStepsJSONProgram: CaseIterable {
     case v8
     case maintainedV7
+    case maintainedV7Range
 
     var bundleURL: URL? {
         let resource = switch self {
         case .v8: "apple-v8-steps-json-plan-host"
         case .maintainedV7: "apple-v7-maintained-steps-json-plan-host"
+        case .maintainedV7Range: "apple-v7-maintained-steps-json-range-plan-host"
         }
         return Bundle.module.url(forResource: resource, withExtension: "js")
     }
@@ -64,6 +80,7 @@ private enum AppleStepsJSONProgram {
         switch self {
         case .v8: "HealthMdAppleV8StepsJsonPlanHost"
         case .maintainedV7: "HealthMdAppleV7MaintainedStepsJsonPlanHost"
+        case .maintainedV7Range: "HealthMdAppleV7MaintainedStepsJsonRangePlanHost"
         }
     }
 
@@ -71,6 +88,7 @@ private enum AppleStepsJSONProgram {
         switch self {
         case .v8: "apple_daily_plan_request_rejected"
         case .maintainedV7: "apple_v7_maintained_steps_json_request_rejected"
+        case .maintainedV7Range: "apple_v7_maintained_steps_json_range_request_rejected"
         }
     }
 
@@ -78,13 +96,17 @@ private enum AppleStepsJSONProgram {
         switch self {
         case .v8: HealthMdAppleV8StepsJSONShadowHost.maximumRequestBytes
         case .maintainedV7: HealthMdAppleV7MaintainedStepsJSONShadowHost.maximumRequestBytes
+        case .maintainedV7Range: HealthMdAppleV7MaintainedStepsJSONRangeShadowHost.maximumRequestBytes
         }
     }
+
+    var expectedHashCount: Int { self == .maintainedV7Range ? 4 : 2 }
 
     var maximumResultBytes: Int {
         switch self {
         case .v8: HealthMdAppleV8StepsJSONShadowHost.maximumResultBytes
         case .maintainedV7: HealthMdAppleV7MaintainedStepsJSONShadowHost.maximumResultBytes
+        case .maintainedV7Range: HealthMdAppleV7MaintainedStepsJSONRangeShadowHost.maximumResultBytes
         }
     }
 }
@@ -93,7 +115,6 @@ private enum AppleStepsJSONProgram {
 /// The bounded pump controls protocol exchanges, while JavaScript runs synchronously.
 private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
     private static let maximumBundleBytes = 8 * 1_024 * 1_024
-    private static let expectedHashCount = 2
 
     private let program: AppleStepsJSONProgram
     private let queue = DispatchQueue(label: "healthmd.javascript.apple-steps-json-shadow", qos: .utility)
@@ -196,7 +217,7 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
                     context.evaluateScript("void 0")
                     continue
                 }
-                guard hashes < Self.expectedHashCount,
+                guard hashes < program.expectedHashCount,
                       try takeHashRequest(context: context, host: host) == nil else {
                     throw HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange
                 }
@@ -213,7 +234,7 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
             case "tooLarge":
                 throw HealthMdAppleV8StepsJSONShadowHostError.resultTooLarge
             case "fulfilled":
-                guard hashes == Self.expectedHashCount, try takeHashRequest(context: context, host: host) == nil,
+                guard hashes == program.expectedHashCount, try takeHashRequest(context: context, host: host) == nil,
                       let value = state.objectForKeyedSubscript("value"), value.isString,
                       let text = value.toString(), context.exception == nil else {
                     throw HealthMdAppleV8StepsJSONShadowHostError.invalidResult
@@ -263,14 +284,15 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
     }
 
     private static func checkEnvironment(_ program: AppleStepsJSONProgram) -> String {
-        let other: AppleStepsJSONProgram = program == .v8 ? .maintainedV7 : .v8
+        let inactiveChecks = AppleStepsJSONProgram.allCases.filter { $0 != program }.map {
+            "typeof globalThis.\($0.global) === \"undefined\""
+        }.joined(separator: " && ")
         return """
         (() => {
           const host = globalThis.\(program.global);
           return typeof host?.execute === "function" && typeof host?.takeHashRequest === "function" &&
-            typeof host?.finishHash === "function" && typeof globalThis.\(other.global) === "undefined" &&
+            typeof host?.finishHash === "function" && \(inactiveChecks) &&
             typeof globalThis.HealthMdAppleV8StepsJsonMarkdownPlanHost === "undefined" &&
-            typeof globalThis.HealthMdAppleV7MaintainedStepsJsonRangePlanHost === "undefined" &&
             typeof globalThis.HealthMdRegistryHost === "undefined" && typeof globalThis.__healthmdRegistryComplete === "undefined" &&
             typeof globalThis.fetch === "undefined" && typeof globalThis.XMLHttpRequest === "undefined" &&
             typeof globalThis.require === "undefined" && typeof globalThis.crypto === "undefined";
