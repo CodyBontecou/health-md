@@ -1,0 +1,23 @@
+{
+  "outcome": "rejected",
+  "partition": {
+    "authoritative": {
+      "completeness": {
+        "covered_owner_dates": [
+          "2026-03-15"
+        ],
+        "finalized": true,
+        "type": "partial"
+      },
+      "revision_id": "755f2eaea025776e4239a28c802de28f2db13b2c9d27a2494b9ad562eba4cfe3"
+    },
+    "complete_revision_present": false,
+    "owner_date": "2026-03-15",
+    "partial_revision_present": true
+  },
+  "rejection": {
+    "code": "truncated"
+  },
+  "schema": "healthmd.agent_ingest_response",
+  "schema_version": 1
+}

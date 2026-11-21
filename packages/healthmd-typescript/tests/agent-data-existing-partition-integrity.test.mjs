@@ -6,6 +6,7 @@ import { writeDesktopJson } from '../dist/desktop/json.js';
 import {
   rejectCompleteAgentDataChecksum,
   rejectExistingPartitionAgentDataIntegrity as rejectExisting,
+  rejectRecoveredPartitionAgentDataIntegrity as rejectRecovered,
 } from '../dist/operations/agent-data-ingest-replay.js';
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -20,6 +21,12 @@ function bound(sample, {
   manifest = sample.manifest_utf8, partition = original,
 } = {}) {
   const calls = [];
+  async function readPartition(ownerDate) {
+    calls.push('partition');
+    assert.equal(arguments.length, 1);
+    assert.equal(ownerDate, original.ownerDate);
+    return partition;
+  }
   const mutate = () => { calls.push('mutation'); assert.fail('mutation not admitted'); };
   return {
     calls,
@@ -27,12 +34,8 @@ function bound(sample, {
       async readManifest() { calls.push('manifest'); return Buffer.from(manifest); },
       async readArtifactByteCount() { calls.push('length'); return count; },
       async hashArtifact() { calls.push('hash'); return digest; },
-      async readExistingCompletePartition(ownerDate) {
-        calls.push('partition');
-        assert.equal(arguments.length, 1);
-        assert.equal(ownerDate, original.ownerDate);
-        return partition;
-      },
+      readExistingCompletePartition: readPartition,
+      readExistingPartition: readPartition,
       get promoteCompleteReplay() { return mutate(); },
       get beginTransaction() { return mutate(); },
       async yieldToHost() {},
@@ -107,4 +110,54 @@ test('the earlier fresh-store checksum path keeps its original unscoped envelope
     rejection: { code: 'checksum_invalid' },
   });
   assert.deepEqual(calls, ['manifest', 'length', 'hash']);
+});
+
+test('recovered base-only and WAL views reproduce the exact incumbent integrity refusals', async () => {
+  const partialWire = readFileSync(new URL('./fixtures/agent-data-existing-partial-integrity-response-v1.json', import.meta.url));
+  assert.equal(partialWire.byteLength, 545);
+  assert.equal(hash(partialWire), 'f042224fcbd9690c91b3b8a43dbe4f6160ac40ee04553a0beae73589c1c0f99d');
+  const partial = Object.freeze({
+    ownerDate: '2026-03-15',
+    revisionId: '755f2eaea025776e4239a28c802de28f2db13b2c9d27a2494b9ad562eba4cfe3',
+    completeRevisionPresent: false,
+    partialRevisionPresent: true,
+    completeness: Object.freeze({ type: 'partial', finalized: true, coveredOwnerDates: Object.freeze(['2026-03-15']) }),
+  });
+  for (const [partition, expected] of [[partial, partialWire], [original, Buffer.from(truncated.stdout_utf8)]]) {
+    const { calls, ports } = bound(truncated, { partition });
+    const result = await rejectRecovered(ports);
+    let stdout = '';
+    writeDesktopJson(result, { stdout: { write: chunk => { stdout += chunk; } }, stderr: { write: assert.fail } });
+    assert.deepEqual(Buffer.from(stdout), expected);
+    assert.deepEqual(calls, ['manifest', 'length', 'partition']);
+  }
+  const legacy = bound(truncated, { partition: partial });
+  await assert.rejects(rejectExisting(legacy.ports), { code: 'native_result_invalid' });
+});
+
+test('recovered partial coverage must be frozen finite own data and preserves stored order', async () => {
+  const dates = Object.freeze(['2026-03-16', '2026-03-15']);
+  const custody = Object.freeze({ type: 'partial', finalized: true, coveredOwnerDates: dates });
+  const partial = Object.freeze({
+    ...original, completeRevisionPresent: false, partialRevisionPresent: true, completeness: custody,
+  });
+  const boundPartial = bound(truncated, { partition: partial });
+  const authority = (await rejectRecovered(boundPartial.ports)).partition.authoritative;
+  assert.deepEqual(authority.completeness, { type: 'partial', finalized: true, covered_owner_dates: dates });
+  assert.notEqual(authority.completeness.covered_owner_dates, dates);
+  let reads = 0;
+  const accessor = ['2026-03-15'];
+  Object.defineProperty(accessor, '0', { get() { reads++; return '2026-03-15'; } });
+  for (const coverage of [
+    { ...custody }, Object.freeze({ ...custody, finalized: false }),
+    Object.freeze({ ...custody, extra: true }), Object.freeze({ ...custody, coveredOwnerDates: [...dates] }),
+    ...[[], Array(401).fill(dates[0]), ['2026-02-30'], ['2026-03-5'], [dates[0], dates[0]], Array(1), accessor].map(
+      coveredOwnerDates => Object.freeze({ ...custody, coveredOwnerDates: Object.freeze(coveredOwnerDates) }),
+    ),
+  ]) {
+    const { calls, ports } = bound(truncated, { partition: Object.freeze({ ...partial, completeness: coverage }) });
+    await assert.rejects(rejectRecovered(ports), { code: 'native_result_invalid' });
+    assert.deepEqual(calls, ['manifest', 'length', 'partition']);
+  }
+  assert.equal(reads, 0);
 });

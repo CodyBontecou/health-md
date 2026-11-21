@@ -4,6 +4,7 @@ import type { JsonValue } from '../encoding/types.js';
 
 const maximumManifestBytes = 1_048_576;
 const maximumArtifactBytes = 67_108_864n;
+const maximumCoveredOwnerDates = 400;
 
 /** Private complete replay scope. The native owner opens the isolated existing DB first. */
 export interface CompleteIngestReplayPorts {
@@ -27,10 +28,28 @@ type ExistingCompletePartition = Pick<
   CompleteReplaySnapshot, 'ownerDate' | 'revisionId' | 'completeRevisionPresent' | 'partialRevisionPresent'
 >;
 
-interface ExistingPartitionIntegrityPorts extends Pick<
+type IntegrityReadPorts = Pick<
   CompleteIngestReplayPorts, 'readManifest' | 'readArtifactByteCount' | 'hashArtifact' | 'yieldToHost'
-> {
+>;
+
+interface ExistingPartitionIntegrityPorts extends IntegrityReadPorts {
   readExistingCompletePartition(ownerDate: string): Promise<ExistingCompletePartition>;
+}
+
+interface ExistingPartialPartition {
+  readonly ownerDate: string;
+  readonly revisionId: string;
+  readonly completeRevisionPresent: false;
+  readonly partialRevisionPresent: true;
+  readonly completeness: {
+    readonly type: 'partial';
+    readonly finalized: true;
+    readonly coveredOwnerDates: readonly string[];
+  };
+}
+
+interface RecoveredPartitionIntegrityPorts extends IntegrityReadPorts {
+  readExistingPartition(ownerDate: string): Promise<ExistingCompletePartition | ExistingPartialPartition>;
 }
 
 export interface CompleteReplayManifest {
@@ -175,8 +194,7 @@ export async function rejectCompleteAgentDataChecksum(
   };
 }
 
-/** Private complete upload refusal over one existing native-owned complete partition. */
-export async function rejectExistingPartitionAgentDataIntegrity(ports: ExistingPartitionIntegrityPorts) {
+async function verifiedIntegrityRefusal(ports: IntegrityReadPorts) {
   const manifest = await readManifest(ports);
   const actualCount = await ports.readArtifactByteCount();
   if (typeof actualCount !== 'string' || !/^(0|[1-9][0-9]{0,19})$/.test(actualCount) ||
@@ -193,27 +211,95 @@ export async function rejectExistingPartitionAgentDataIntegrity(ports: ExistingP
     code = 'checksum_invalid';
   }
 
-  const partition = await ports.readExistingCompletePartition(manifest.ownerDate);
-  if (typeof partition !== 'object' || partition === null || !Object.isFrozen(partition)) {
-    throw new CompleteReplayFailure('native_result_invalid');
+  return { ownerDate: manifest.ownerDate, code };
+}
+
+function invalidPartition(): never {
+  throw new CompleteReplayFailure('native_result_invalid');
+}
+
+function frozenFields(value: unknown, count: number) {
+  if (typeof value !== 'object' || value === null || !Object.isFrozen(value)) invalidPartition();
+  const fields = Object.getOwnPropertyDescriptors(value);
+  if (Reflect.ownKeys(fields).length !== count) invalidPartition();
+  return fields;
+}
+
+function finalizedCoverage(value: unknown): readonly string[] {
+  const fields = frozenFields(value, 3);
+  if (fields.type?.value !== 'partial' || fields.finalized?.value !== true) invalidPartition();
+  const dates: unknown = fields.coveredOwnerDates?.value;
+  if (!Array.isArray(dates) || dates.length === 0 || dates.length > maximumCoveredOwnerDates) invalidPartition();
+  const descriptors = frozenFields(dates, dates.length + 1);
+  const result = new Set<string>();
+  for (let index = 0; index < dates.length; index++) {
+    const date: unknown = descriptors[String(index)]?.value;
+    if (typeof date !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date) ||
+        parseAgentDataStoredDate(date) === undefined || result.has(date)) invalidPartition();
+    result.add(date);
   }
-  const fields = Object.getOwnPropertyDescriptors(partition);
-  const revisionId = fields.revisionId?.value;
-  if (Reflect.ownKeys(fields).length !== 4 || fields.ownerDate?.value !== manifest.ownerDate ||
-      typeof revisionId !== 'string' || !/^[a-f0-9]{64}$/.test(revisionId) ||
-      fields.completeRevisionPresent?.value !== true || fields.partialRevisionPresent?.value !== false) {
-    throw new CompleteReplayFailure('native_result_invalid');
+  return [...result];
+}
+
+function partitionRevision(fields: PropertyDescriptorMap, ownerDate: string): string {
+  const revisionId: unknown = fields.revisionId?.value;
+  if (fields.ownerDate?.value !== ownerDate ||
+      typeof revisionId !== 'string' || !/^[a-f0-9]{64}$/.test(revisionId)) invalidPartition();
+  return revisionId;
+}
+
+function completeAuthority(value: unknown, ownerDate: string) {
+  const fields = frozenFields(value, 4);
+  const revisionId = partitionRevision(fields, ownerDate);
+  if (fields.completeRevisionPresent?.value !== true || fields.partialRevisionPresent?.value !== false) {
+    invalidPartition();
   }
+  return { revisionId, complete: true, completeness: { type: 'complete' } };
+}
+
+function recoveredAuthority(value: unknown, ownerDate: string) {
+  if (typeof value === 'object' && value !== null &&
+      Object.getOwnPropertyDescriptor(value, 'completeRevisionPresent')?.value === true) {
+    return completeAuthority(value, ownerDate);
+  }
+  const fields = frozenFields(value, 5);
+  const revisionId = partitionRevision(fields, ownerDate);
+  if (fields.completeRevisionPresent?.value !== false || fields.partialRevisionPresent?.value !== true) {
+    invalidPartition();
+  }
+  return { revisionId, complete: false,
+    completeness: { type: 'partial', finalized: true, covered_owner_dates: finalizedCoverage(fields.completeness?.value) } };
+}
+
+function integrityReceipt<Completeness>(
+  refusal: Awaited<ReturnType<typeof verifiedIntegrityRefusal>>,
+  { revisionId, complete, completeness }: { revisionId: string; complete: boolean; completeness: Completeness },
+) {
+  const { ownerDate, code } = refusal;
   return {
     schema: 'healthmd.agent_ingest_response',
     schema_version: 1,
     outcome: 'rejected',
     partition: {
-      owner_date: manifest.ownerDate,
-      authoritative: { revision_id: revisionId, completeness: { type: 'complete' } },
-      complete_revision_present: true,
-      partial_revision_present: false,
+      owner_date: ownerDate,
+      authoritative: { revision_id: revisionId, completeness },
+      complete_revision_present: complete,
+      partial_revision_present: !complete,
     },
     rejection: { code },
   };
+}
+
+/** Private complete upload refusal over one existing native-owned complete partition. */
+export async function rejectExistingPartitionAgentDataIntegrity(ports: ExistingPartitionIntegrityPorts) {
+  const refusal = await verifiedIntegrityRefusal(ports);
+  const partition = await ports.readExistingCompletePartition(refusal.ownerDate);
+  return integrityReceipt(refusal, completeAuthority(partition, refusal.ownerDate));
+}
+
+/** Project the refusal using the exact recovered native authoritative partition. */
+export async function rejectRecoveredPartitionAgentDataIntegrity(ports: RecoveredPartitionIntegrityPorts) {
+  const refusal = await verifiedIntegrityRefusal(ports);
+  const partition = await ports.readExistingPartition(refusal.ownerDate);
+  return integrityReceipt(refusal, recoveredAuthority(partition, refusal.ownerDate));
 }
