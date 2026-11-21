@@ -22,6 +22,7 @@ import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FailedDateDetail
+import com.healthmd.domain.model.FolderOrganization
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.WorkoutRouteAccess
@@ -3155,7 +3156,34 @@ class PlannerHermesBoundaryTest {
             assertEquals(com.healthmd.domain.model.FolderOrganization.BY_YEAR_MONTH, settings.folderOrganization)
             assertEquals("", settings.folderStructure)
         }
-        verifyFreshStepFormatFamily(context, cases, cases, yearMonth = true)
+        verifyFreshStepFormatFamily(context, cases, cases, savedFolder = FolderOrganization.BY_YEAR_MONTH)
+    }
+
+    @Test fun qualifiedSavedYearAndMonthStepFormatFamiliesMatchThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val fixture = readPinnedCorpus(context, "android-frozen-foreground-step-year-and-month-host-frames-v1.json", 53464, "ae7ba7cbe0cd01c5f0e465fb62e72162aaaa38288dcc4e9e71457ad9d3420068")
+        assertEquals("healthmd.synthetic_foreground_step_year_and_month_host_frames", fixture.text("schema"))
+        assertEquals("1", fixture.text("schema_version"))
+        assertEquals("6d874f0f75e3e7c887b0c265f4cf320a2bf22d3d", fixture.text("source_checkpoint"))
+        assertEquals("42f994f108c227829fda08d33b9ef114bad95394f370117574342b61ef0e6f3c", fixture.text("formal_receipt_sha256"))
+        assertEquals("c736c1843e89b2d2abd783bff9735bb12d78ef2ec8fadbd7524a178ca070d869", fixture.text("shadow_receipt_sha256"))
+        val scopes = fixture.getValue("scopes").jsonArray.map { it.jsonObject }
+        val folders = listOf(FolderOrganization.BY_YEAR, FolderOrganization.BY_MONTH)
+        assertEquals(folders.map { it.name }, scopes.map { it.text("saved_folder") })
+        for ((folder, group) in folders.zip(scopes)) {
+            val cases = group.getValue("cases").jsonArray.map { it.jsonObject }
+            assertEquals(listOf("2026-03-15/mask-02", "2026-03-15/mask-05"), cases.map { it.text("id") })
+            assertEquals(listOf(2, 5), cases.map { it.getValue("mask").jsonPrimitive.int })
+            for (sample in cases) {
+                val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
+                val settings = Json.decodeFromString(ExportSettings.serializer(), sample.text("initial_settings_utf8"))
+                assertEquals(HealthData(LocalDate.of(2026, 3, 15),
+                    activity = com.healthmd.domain.model.ActivityData(steps = 1234)), data)
+                assertEquals(folder, settings.folderOrganization)
+                assertEquals("", settings.folderStructure)
+            }
+            verifyFreshStepFormatFamily(context, cases, cases, savedFolder = folder)
+        }
     }
 
     private suspend fun verifyFreshStepFormatFamily(
@@ -3164,23 +3192,32 @@ class PlannerHermesBoundaryTest {
         observed: List<JsonObject>? = null,
         isoWeek: Boolean = false,
         isoWeekRollover: Boolean = false,
-        yearMonth: Boolean = false,
+        savedFolder: FolderOrganization? = null,
     ) {
         assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
         require(!isoWeekRollover || isoWeek)
+        require(savedFolder == null || (!isoWeek && savedFolder != FolderOrganization.FLAT))
         val expectedCount = when {
-            yearMonth -> 2
+            savedFolder != null -> 2
             isoWeekRollover -> 4
             isoWeek -> 15
             else -> 45
         }
         val nestedDirectory = when {
-            yearMonth -> "health/2026/03"
+            savedFolder == FolderOrganization.BY_YEAR -> "health/2026"
+            savedFolder == FolderOrganization.BY_MONTH -> "health/03"
+            savedFolder == FolderOrganization.BY_YEAR_MONTH -> "health/2026/03"
             isoWeekRollover -> "health/2026/Week 53"
             isoWeek -> "health/2026/Week 11"
             else -> "health"
         }
-        val nested = isoWeek || yearMonth
+        val nested = isoWeek || savedFolder != null
+        val lookalikeTemplate = when (savedFolder) {
+            FolderOrganization.BY_YEAR -> "{year}"
+            FolderOrganization.BY_MONTH -> "{month}"
+            FolderOrganization.BY_YEAR_MONTH -> "{year}/{month}"
+            else -> nestedDirectory.removePrefix("health/")
+        }
         assertEquals(expectedCount, cases.size)
         val core = HealthMdCoreService()
         val nativeBuilder = ProductionDailyAggregateNativePlanBuilder(
@@ -3201,7 +3238,7 @@ class PlannerHermesBoundaryTest {
             val donor = Json.decodeFromString(ExportSettings.serializer(), row.text("initial_settings_utf8"))
             assertTrue(donor.includeMetadata)
             val initial = when {
-                yearMonth -> donor
+                savedFolder != null -> donor
                 isoWeek -> donor.copy(folderStructure = ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE)
                 observedCase != null -> donor.copy(includeMetadata = false)
                 else -> donor
@@ -3217,7 +3254,8 @@ class PlannerHermesBoundaryTest {
                 AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, ids)
             assertEquals(!nested, request.usesDefaultFlatStepFormats)
             assertEquals(isoWeek, request.usesDefaultIsoWeekStepFormats)
-            assertEquals(yearMonth, request.usesDefaultYearMonthStepFormats)
+            assertEquals(savedFolder, request.defaultNestedStepFolder)
+            assertEquals(savedFolder == FolderOrganization.BY_YEAR_MONTH, request.usesDefaultYearMonthStepFormats)
             assertEquals(initial.includeMetadata, request.includeMetadata)
             val formats = listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
                 .filterIndexed { index, _ -> mask and (1 shl index) != 0 }
@@ -3264,7 +3302,8 @@ class PlannerHermesBoundaryTest {
                     DailyAggregateTypeScriptCandidatePlanner { supplied ->
                         assertEquals(!nested, supplied.usesDefaultFlatStepFormats)
                         assertEquals(isoWeek, supplied.usesDefaultIsoWeekStepFormats)
-                        assertEquals(yearMonth, supplied.usesDefaultYearMonthStepFormats)
+                        assertEquals(savedFolder, supplied.defaultNestedStepFolder)
+                        assertEquals(savedFolder == FolderOrganization.BY_YEAR_MONTH, supplied.usesDefaultYearMonthStepFormats)
                         assertEquals(data, supplied.data)
                         assertEquals(clock.copy(exportProfileID = supplied.profile.publicProfileId), supplied.captureContext)
                         planner.plan(supplied).also { selected = it }
@@ -3280,25 +3319,24 @@ class PlannerHermesBoundaryTest {
                     QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date.minusDays(1), freshSingleDay = true) {
                         observer.observe(request, native)
                     }
-                    val template = if (yearMonth) "{year}/{month}" else nestedDirectory.removePrefix("health/")
                     val lookalike = FrozenDailyAggregateExportRequest.capture(data,
-                        settings.copy(folderStructure = template), request.profile, request.mode, ids)
+                        settings.copy(folderStructure = lookalikeTemplate), request.profile, request.mode, ids)
                     assertEquals(request.relativePath(ExportFormat.OBSIDIAN_BASES),
                         lookalike.relativePath(ExportFormat.OBSIDIAN_BASES))
                     assertFalse(lookalike.usesDefaultIsoWeekStepFormats)
-                    assertFalse(lookalike.usesDefaultYearMonthStepFormats)
+                    assertNull(lookalike.defaultNestedStepFolder)
                     QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
                         observer.observe(lookalike, native)
                     }
                 }
-                if (yearMonth) {
+                if (savedFolder != null) {
                     val pin = ExportEnginePin.create(request.mode, request.profile, clock.zoneId.id, core.checkReadiness(),
                         core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry))
                     val pinned = FrozenDailyAggregateExportRequest.capture(data,
                         settings.copy(executionEnginePin = pin, executionEngineAuthorityIsFrozen = true),
                         request.profile, request.mode, ids)
                     assertEquals(pin, pinned.suppliedPin)
-                    assertFalse(pinned.usesDefaultYearMonthStepFormats)
+                    assertNull(pinned.defaultNestedStepFolder)
                     val pinnedNative = nativeBuilder.plan(pinned)
                     val pinnedRust = rustBuilder.plan(pinned)
                     assertEquals(pin, pinnedRust.pin)
@@ -3312,7 +3350,7 @@ class PlannerHermesBoundaryTest {
                 assertTrue(transports.isEmpty()); assertTrue(evidence.isEmpty()); assertNull(selected)
             }
             observer.observe(request, native)
-            if ((isoWeekRollover && row.text("id") == "2027-01-01/mask-02") || (yearMonth && mask == 2)) {
+            if ((isoWeekRollover && row.text("id") == "2027-01-01/mask-02") || (savedFolder != null && mask == 2)) {
                 var retainedAttempts = 0
                 val diagnostics = mutableListOf<ShadowExportDiagnostic>()
                 val fallback = AndroidDailyAggregateExportPlanner(
@@ -3346,7 +3384,8 @@ class PlannerHermesBoundaryTest {
             assertEquals(clock, request.captureContext)
             assertEquals(!nested, request.usesDefaultFlatStepFormats)
             assertEquals(isoWeek, request.usesDefaultIsoWeekStepFormats)
-            assertEquals(yearMonth, request.usesDefaultYearMonthStepFormats)
+            assertEquals(savedFolder, request.defaultNestedStepFolder)
+            assertEquals(savedFolder == FolderOrganization.BY_YEAR_MONTH, request.usesDefaultYearMonthStepFormats)
             assertPlan(expected, native, artifactCount = formats.size)
             totalHosts += transports.size
             totalFrames += frames.size
@@ -3354,13 +3393,13 @@ class PlannerHermesBoundaryTest {
         }
         assertEquals(expectedCount, totalHosts)
         assertEquals(when {
-            yearMonth -> 40
+            savedFolder != null -> 40
             isoWeekRollover -> 80
             isoWeek -> 319
             else -> 957
         }, totalFrames)
         assertEquals(when {
-            yearMonth -> 3
+            savedFolder != null -> 3
             isoWeekRollover -> 6
             isoWeek -> 32
             else -> 96
