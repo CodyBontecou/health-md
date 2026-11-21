@@ -3114,14 +3114,40 @@ class PlannerHermesBoundaryTest {
         verifyFreshStepFormatFamily(context, cases, observed, isoWeek = true)
     }
 
+    @Test fun qualifiedSavedIsoWeekRolloverSingleDaysMatchThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val fixture = readPinnedCorpus(context, "android-frozen-foreground-step-iso-week-rollover-host-frames-v1.json", 53980, "bbb6981963dc2a396a5861c06d64714ecc03a19fc142f148d38baf9ef69233e9")
+        assertEquals("healthmd.synthetic_foreground_step_iso_week_rollover_host_frames", fixture.text("schema"))
+        assertEquals("1", fixture.text("schema_version"))
+        assertEquals("9ded2b664aeb48ea9af199497cb1e612ec0e3c81", fixture.text("source_checkpoint"))
+        assertEquals("0497adf859b7c3e02b610b537650f354de3356f05f27246c17d8c3bbd59f368a",
+            fixture.text("formal_receipt_sha256"))
+        assertEquals("0a95155326fec28facb767efd8e89d3de12b31b8262b81282b1839dd7eb262ae",
+            fixture.text("shadow_receipt_sha256"))
+        val cases = fixture.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("2026-12-31/mask-02", "2026-12-31/mask-05", "2027-01-01/mask-02", "2027-01-01/mask-05"),
+            cases.map { it.text("id") })
+        assertEquals(listOf(2, 5, 2, 5), cases.map { it.getValue("mask").jsonPrimitive.int })
+        for (sample in cases) {
+            val date = LocalDate.parse(sample.text("id").substringBefore('/'))
+            val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
+            assertEquals(HealthData(date, activity = com.healthmd.domain.model.ActivityData(steps = 1234)), data)
+        }
+        verifyFreshStepFormatFamily(context, cases, cases, isoWeek = true, isoWeekRollover = true)
+    }
+
     private suspend fun verifyFreshStepFormatFamily(
         context: Context,
         cases: List<JsonObject>,
         observed: List<JsonObject>? = null,
         isoWeek: Boolean = false,
+        isoWeekRollover: Boolean = false,
     ) {
         assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
-        assertEquals(if (isoWeek) 15 else 45, cases.size)
+        require(!isoWeekRollover || isoWeek)
+        val expectedCount = if (isoWeekRollover) 4 else if (isoWeek) 15 else 45
+        val isoWeekDirectory = if (isoWeekRollover) "health/2026/Week 53" else "health/2026/Week 11"
+        assertEquals(expectedCount, cases.size)
         val core = HealthMdCoreService()
         val nativeBuilder = ProductionDailyAggregateNativePlanBuilder(
             MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter())
@@ -3162,7 +3188,7 @@ class PlannerHermesBoundaryTest {
             assertEquals(formats, request.formats)
             if (observedCase != null && ExportFormat.OBSIDIAN_BASES in formats) {
                 val mdSuffix = if (ExportFormat.MARKDOWN in formats) "-bases.md" else ".md"
-                val directory = if (isoWeek) "health/2026/Week 11" else "health"
+                val directory = if (isoWeek) isoWeekDirectory else "health"
                 assertEquals("$directory/${data.date}$mdSuffix", request.relativePath(ExportFormat.OBSIDIAN_BASES))
             }
             assertEquals(formats.first(), initial.exportFormat)
@@ -3219,7 +3245,7 @@ class PlannerHermesBoundaryTest {
                         observer.observe(request, native)
                     }
                     val lookalike = FrozenDailyAggregateExportRequest.capture(data,
-                        settings.copy(folderStructure = "2026/Week 11"), request.profile, request.mode, ids)
+                        settings.copy(folderStructure = isoWeekDirectory.removePrefix("health/")), request.profile, request.mode, ids)
                     assertEquals(request.relativePath(ExportFormat.OBSIDIAN_BASES),
                         lookalike.relativePath(ExportFormat.OBSIDIAN_BASES))
                     assertFalse(lookalike.usesDefaultIsoWeekStepFormats)
@@ -3231,6 +3257,28 @@ class PlannerHermesBoundaryTest {
                 assertTrue(transports.isEmpty()); assertTrue(evidence.isEmpty()); assertNull(selected)
             }
             observer.observe(request, native)
+            if (isoWeekRollover && row.text("id") == "2027-01-01/mask-02") {
+                var retainedAttempts = 0
+                val diagnostics = mutableListOf<ShadowExportDiagnostic>()
+                val fallback = AndroidDailyAggregateExportPlanner(
+                    nativePlanner = nativeBuilder,
+                    rustPlanner = DailyAggregateRustPlanner {
+                        retainedAttempts++
+                        error("Synthetic retained planner unavailable")
+                    },
+                    diagnosticSink = ShadowExportDiagnosticSink(diagnostics::add),
+                    idSource = DailyAggregateExportIdSource { ids },
+                    typeScriptShadowObserver = observer,
+                )
+                val selectedFallback = QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
+                    fallback.plan(data, settings)
+                } as LocalDailyAggregatePlanningResult.Planned
+                assertEquals(1, retainedAttempts)
+                assertTrue(diagnostics.single() is ShadowRustFailureDiagnostic)
+                assertEquals(ExportEngineMode.shadow, selectedFallback.mode)
+                assertEquals(formats, selectedFallback.formats)
+                assertPlan(expected, selectedFallback.plan, artifactCount = 1)
+            }
             assertEquals(0, candidates); assertEquals(0, registryReads)
             assertTrue(transports.isEmpty()); assertTrue(evidence.isEmpty())
             QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
@@ -3248,9 +3296,9 @@ class PlannerHermesBoundaryTest {
             totalFrames += frames.size
             totalArtifacts += native.items.size
         }
-        assertEquals(if (isoWeek) 15 else 45, totalHosts)
-        assertEquals(if (isoWeek) 319 else 957, totalFrames)
-        assertEquals(if (isoWeek) 32 else 96, totalArtifacts)
+        assertEquals(expectedCount, totalHosts)
+        assertEquals(if (isoWeekRollover) 80 else if (isoWeek) 319 else 957, totalFrames)
+        assertEquals(if (isoWeekRollover) 6 else if (isoWeek) 32 else 96, totalArtifacts)
     }
 
     @Test fun qualifiedFreshMetadataDisabledMarkdownAndJsonMatchThroughPackagedHermes() = runBlocking {
