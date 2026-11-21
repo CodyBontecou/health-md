@@ -2883,9 +2883,7 @@ private struct AppleV8SavedBasesOverwriteOracle: Decodable {
     let oracleURL = try #require(Bundle.module.url(
         forResource: stem + "-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
     ))
-    let scriptURL = try #require(Bundle.module.url(
-        forResource: stem + "-plan-host", withExtension: "js", subdirectory: "Fixtures"
-    ))
+    let scriptURL = try #require(HealthMdAppleV8SavedBasesOverwriteShadowHost.packagedBundleURL)
     let bytes = try Data(contentsOf: oracleURL)
     try #require(bytes.count == 9_398)
     try #require(sha256Hex(bytes) == "ad360f348cc64a2db88e860994cd942642d99d32582f7bc9cee2ac843d3c6170")
@@ -2912,7 +2910,7 @@ private struct AppleV8SavedBasesOverwriteOracle: Decodable {
     #expect(body.count == item.byte_count && sha256Hex(body) == item.sha256)
 
     let scriptBytes = try Data(contentsOf: scriptURL)
-    // package-apple --check verifies the generated test asset against this exact source.
+    // package-apple --check verifies the generated asset against this exact source.
     try #require(!scriptBytes.isEmpty && scriptBytes.count < 96_000)
     let script = try #require(String(data: scriptBytes, encoding: .utf8))
     let first = try AppleV8PlanTestHost(script: script, route: .savedV8BasesOverwrite)
@@ -2942,4 +2940,22 @@ private struct AppleV8SavedBasesOverwriteOracle: Decodable {
         }
         #expect(try first.execute(oracle.request_utf8).plan == expected)
     }
+
+    let maintained = try HealthMdAppleV8SavedBasesOverwriteShadowHost()
+    let independent = try HealthMdAppleV8SavedBasesOverwriteShadowHost()
+    defer { maintained.close(); independent.close() }
+    #expect(try maintained.plan(requestJSON: oracle.request_utf8) == expected)
+    #expect(throws: HealthMdAppleV8StepsJSONShadowHostError.requestRejected) {
+        try maintained.plan(requestJSON: crossed)
+    }
+    #expect(throws: HealthMdAppleV8StepsJSONShadowHostError.requestTooLarge) {
+        try maintained.plan(requestJSON: String(repeating: "é", count: 4_097))
+    }
+    #expect(try maintained.plan(requestJSON: oracle.request_utf8) == expected)
+    maintained.close()
+    maintained.close()
+    #expect(throws: HealthMdAppleV8StepsJSONShadowHostError.closed) {
+        try maintained.plan(requestJSON: oracle.request_utf8)
+    }
+    #expect(try independent.plan(requestJSON: oracle.request_utf8) == expected)
 }

@@ -14,6 +14,7 @@ let package = Package(
             .copy("Resources/apple-v7-maintained-steps-json-range-plan-host.js"),
             .copy("Resources/apple-v8-steps-json-plan-host.js"),
             .copy("Resources/apple-v8-steps-json-markdown-plan-host.js"),
+            .copy("Resources/apple-v8-saved-bases-overwrite-plan-host.js"),
         ]),
         .testTarget(
             name: "HealthMdJavaScriptHostTests",
