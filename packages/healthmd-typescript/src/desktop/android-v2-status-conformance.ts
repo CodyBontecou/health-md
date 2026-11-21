@@ -11,6 +11,12 @@ export interface NativeBoundGeneratedAndroidV2StatusPort {
   readBoundGeneratedAndroidV2Status(): Promise<unknown>;
 }
 
+/** Supplied only by the qualified native owner of this generated job status. */
+export interface NativeHostedGeneratedAndroidV2Status extends NativeBoundGeneratedAndroidV2StatusPort {
+  readonly role: 'private_completed_generated_v2_job_status';
+  readonly jobId: typeof generatedAndroidV2StatusJobId;
+}
+
 export class PrivateBoundAndroidV2StatusScope extends Error {
   constructor() {
     super('Private Android job status unavailable.');
@@ -20,7 +26,7 @@ export class PrivateBoundAndroidV2StatusScope extends Error {
 
 const jobId = '01234567-89ab-4cde-8012-3456789abcee';
 const rawProduct = 'android_provider_native_snapshot_v1';
-const generatedJobId = '01234567-89ab-4cde-8012-3456789acf01';
+export const generatedAndroidV2StatusJobId = '01234567-89ab-4cde-8012-3456789acf01';
 const generatedProduct = 'generated_files_v1';
 const unavailable = (): never => { throw new PrivateBoundAndroidV2StatusScope(); };
 
@@ -59,6 +65,16 @@ export function readBoundGeneratedAndroidV2Status(port: NativeBoundGeneratedAndr
   return readPrivateStatus(port, 'readBoundGeneratedAndroidV2Status');
 }
 
+export async function readHostedGeneratedAndroidV2Status(binding: unknown, requestedJobId: string) {
+  if (requestedJobId !== generatedAndroidV2StatusJobId) return unavailable();
+  const [role, admittedJobId, read] = ownData(binding, ['role', 'jobId', 'readBoundGeneratedAndroidV2Status']);
+  if (role !== 'private_completed_generated_v2_job_status' ||
+      admittedJobId !== requestedJobId || typeof read !== 'function') return unavailable();
+  return readBoundGeneratedAndroidV2Status({
+    readBoundGeneratedAndroidV2Status() { return Reflect.apply(read, binding, []); },
+  });
+}
+
 async function readPrivateStatus(
   port: NativeBoundAndroidV2StatusPort | NativeBoundGeneratedAndroidV2StatusPort,
   method: keyof NativeBoundAndroidV2StatusPort | keyof NativeBoundGeneratedAndroidV2StatusPort,
@@ -81,7 +97,7 @@ async function readPrivateStatus(
     if (version !== 2 || failure !== null) return unavailable();
     let message: string;
     if (method === 'readBoundGeneratedAndroidV2Status') {
-      if (retainedId !== generatedJobId || product !== generatedProduct || state !== 'completed' ||
+      if (retainedId !== generatedAndroidV2StatusJobId || product !== generatedProduct || state !== 'completed' ||
           typeof destination !== 'string' || !destination.startsWith('/') || destination.length > 512 ||
           /[\u0000-\u001f\u007f-\u009f\ud800-\udfff]/u.test(destination)) return unavailable();
       message = 'Direct export completed.';
