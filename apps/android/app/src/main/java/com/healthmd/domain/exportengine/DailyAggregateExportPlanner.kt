@@ -86,6 +86,8 @@ class FrozenDailyAggregateExportRequest private constructor(
     internal val usesDefaultFlatStepFormats: Boolean = false,
     /** Native proof of the saved ISO Week preset and otherwise default canonical format settings. */
     internal val usesDefaultIsoWeekStepFormats: Boolean = false,
+    /** Native proof of the saved Year/Month enum and default settings for the two verified format selections. */
+    internal val usesDefaultYearMonthStepFormats: Boolean = false,
     /** Native settings and capture proof for the exact canonical Los Angeles Markdown/JSON pair. */
     internal val usesFreshLosAngelesStepPair: Boolean = false,
     /** Separate saved-settings proof for the matched rich summary; not a step-format allowance. */
@@ -162,6 +164,7 @@ class FrozenDailyAggregateExportRequest private constructor(
             usesVerifiedJournalFilename = usesVerifiedJournalFilename,
             usesDefaultFlatStepFormats = usesDefaultFlatStepFormats,
             usesDefaultIsoWeekStepFormats = usesDefaultIsoWeekStepFormats,
+            usesDefaultYearMonthStepFormats = usesDefaultYearMonthStepFormats,
             usesFreshLosAngelesStepPair = usesFreshLosAngelesStepPair,
             usesDefaultFlatRichSummaryWithoutMetadata = usesDefaultFlatRichSummaryWithoutMetadata,
             usesDefaultFlatGroupedGranular = usesDefaultFlatGroupedGranular,
@@ -235,6 +238,8 @@ class FrozenDailyAggregateExportRequest private constructor(
                     QualifiedForegroundTypeScriptShadow.usesDefaultFlatStepFormats(settings),
                 usesDefaultIsoWeekStepFormats = qualifiedForeground &&
                     QualifiedForegroundTypeScriptShadow.usesDefaultIsoWeekStepFormats(settings),
+                usesDefaultYearMonthStepFormats = qualifiedForeground &&
+                    QualifiedForegroundTypeScriptShadow.usesDefaultYearMonthStepFormats(settings),
                 usesFreshLosAngelesStepPair = qualifiedForeground &&
                     QualifiedForegroundTypeScriptShadow.usesFreshLosAngelesStepPair(settings),
                 usesDefaultFlatRichSummaryWithoutMetadata = qualifiedForeground &&

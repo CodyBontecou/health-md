@@ -32,8 +32,13 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     private var seeded = false
     private var editScopedNoteDuringAggregate = false
     private var isoWeek = false
+    private var yearMonth = false
+    private val nestedYearFolder: Boolean
+        get() = isoWeek || yearMonth
+    private val nestedFolderName: String
+        get() = if (yearMonth) "03" else "Week 11"
     private val outputFolderPath: String
-        get() = if (isoWeek) "health/2026/Week 11" else "health"
+        get() = if (nestedYearFolder) "health/2026/$nestedFolderName" else "health"
     val events = mutableListOf<String>()
     val outputModes = mutableListOf<String>()
     val outputDocumentIds = mutableListOf<String>()
@@ -50,6 +55,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         julyThreeDayPair: Boolean = false,
         scopedNote: ByteArray? = null,
         editScopedNoteDuringAggregate: Boolean = false,
+        yearMonth: Boolean = false,
     ) {
         check(!seeded)
         require(!editScopedNoteDuringAggregate || scopedNote != null)
@@ -60,6 +66,8 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
             journalPairDate == null))
         require(!secondDay || fourFormats)
         require(!isoWeek || (fourFormats && !secondDay))
+        require(!yearMonth || (fourFormats && !isoWeek && !secondDay && !march8 && !journalNames &&
+            journalPairDate == null && !julyThreeDayPair && scopedNote == null))
         require(!march8 || (fourFormats && !secondDay && !isoWeek))
         require(!journalNames || (fourFormats && !secondDay && !isoWeek && !march8))
         if (journalPairDate != null) {
@@ -68,6 +76,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                 (secondDay && journalPairDate == "2026-03-16"))
         }
         this.isoWeek = isoWeek
+        this.yearMonth = yearMonth
         val day = if (march8) "2026-03-08" else "2026-03-15"
         if (march8) outputs[TARGET_ID] = Output("$day.json", "application/json", target)
         if (fourFormats) {
@@ -149,7 +158,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         val ids = when (parentDocumentId) {
             ROOT_ID -> if (SCOPED_NOTE_ID in outputs) listOf(HEALTH_ID, SENTINEL_ID, DAILY_ID)
                 else listOf(HEALTH_ID, SENTINEL_ID)
-            HEALTH_ID -> if (isoWeek) listOf(ISO_YEAR_ID) else outputs.keys.filter { it != SCOPED_NOTE_ID }
+            HEALTH_ID -> if (nestedYearFolder) listOf(ISO_YEAR_ID) else outputs.keys.filter { it != SCOPED_NOTE_ID }
             DAILY_ID -> listOf(SCOPED_NOTE_ID)
             ISO_YEAR_ID -> listOf(ISO_WEEK_ID)
             ISO_WEEK_ID -> outputs.keys.toList()
@@ -162,12 +171,12 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean = when (parentDocumentId) {
         ROOT_ID -> documentId == HEALTH_ID || documentId == SENTINEL_ID || documentId in outputs ||
             (documentId == DAILY_ID && SCOPED_NOTE_ID in outputs) ||
-            (isoWeek && (documentId == ISO_YEAR_ID || documentId == ISO_WEEK_ID))
+            (nestedYearFolder && (documentId == ISO_YEAR_ID || documentId == ISO_WEEK_ID))
         HEALTH_ID -> (documentId in outputs && documentId != SCOPED_NOTE_ID) ||
-            (isoWeek && (documentId == ISO_YEAR_ID || documentId == ISO_WEEK_ID))
+            (nestedYearFolder && (documentId == ISO_YEAR_ID || documentId == ISO_WEEK_ID))
         DAILY_ID -> documentId == SCOPED_NOTE_ID && documentId in outputs
-        ISO_YEAR_ID -> isoWeek && (documentId == ISO_WEEK_ID || documentId in outputs)
-        ISO_WEEK_ID -> isoWeek && documentId in outputs
+        ISO_YEAR_ID -> nestedYearFolder && (documentId == ISO_WEEK_ID || documentId in outputs)
+        ISO_WEEK_ID -> nestedYearFolder && documentId in outputs
         else -> false
     }
 
@@ -210,7 +219,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     private fun requireKnown(id: String) {
         if (id !in outputs && id !in setOf(ROOT_ID, HEALTH_ID, SENTINEL_ID) &&
             !(id == DAILY_ID && SCOPED_NOTE_ID in outputs) &&
-            !(isoWeek && (id == ISO_YEAR_ID || id == ISO_WEEK_ID))) {
+            !(nestedYearFolder && (id == ISO_YEAR_ID || id == ISO_WEEK_ID))) {
             throw FileNotFoundException("Synthetic document unavailable")
         }
     }
@@ -227,7 +236,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                     HEALTH_ID -> "health"
                     DAILY_ID -> "Daily"
                     ISO_YEAR_ID -> "2026"
-                    ISO_WEEK_ID -> "Week 11"
+                    ISO_WEEK_ID -> nestedFolderName
                     else -> outputs[id]?.name ?: "unrelated.txt"
                 }
                 DocumentsContract.Document.COLUMN_MIME_TYPE -> when (id) {
@@ -276,6 +285,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
             julyThreeDayPair: Boolean = false,
             scopedNote: ByteArray? = null,
             editScopedNoteDuringAggregate: Boolean = false,
+            yearMonth: Boolean = false,
         ): ContentProviderController<ForegroundOwnedDocumentsProvider> =
             Robolectric.buildContentProvider(ForegroundOwnedDocumentsProvider::class.java).create(ProviderInfo().apply {
                 val app = ApplicationProvider.getApplicationContext<Context>()
@@ -289,7 +299,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
                 writePermission = "android.permission.MANAGE_DOCUMENTS"
             }).also {
                 it.get().seed(fourFormats, secondDay, isoWeek, march8, journalNames, journalPairDate,
-                    julyThreeDayPair, scopedNote, editScopedNoteDuringAggregate)
+                    julyThreeDayPair, scopedNote, editScopedNoteDuringAggregate, yearMonth)
             }
     }
 }
