@@ -657,7 +657,7 @@ class AndroidDailyAggregateExportPlanner(
         incumbentsMatch: Boolean = false,
     ): LocalDailyAggregatePlanningResult.Planned {
         if (incumbentsMatch || (!request.usesFreshLosAngelesStepPair &&
-                !QualifiedForegroundTypeScriptShadow.hasStepRangeDay())) {
+                !QualifiedForegroundTypeScriptShadow.requiresMatchedStepIncumbents())) {
             typeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
         }
         if (incumbentsMatch) {

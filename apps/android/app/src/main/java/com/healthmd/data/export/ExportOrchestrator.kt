@@ -375,6 +375,10 @@ class ExportOrchestrator(
         }
 
         val operationSettings = settings.withCaptureAuthority(captureContext)
+        val compareFreshFolderPreview = dates.size == 1 && settings.exportTarget == ExportTarget.DEVICE_FOLDER &&
+            settings.executionSleepCaptureContext == null && !settings.executionSleepCaptureAuthorityIsFrozen &&
+            QualifiedForegroundTypeScriptShadow.isQualifiedBuild() && operationSettings.includeMetadata &&
+            QualifiedForegroundTypeScriptShadow.usesDefaultFlatStepFormats(operationSettings)
 
         // Match iOS: show the most recent days with data, rendering at most five while
         // checking a wider window so an empty today does not make the preview look empty.
@@ -401,6 +405,10 @@ class ExportOrchestrator(
 
                     if (!filteredData.hasAnyData) {
                         ExportPreviewDay(date = date, failureReason = ExportFailureReason.NO_HEALTH_DATA)
+                    } else if (compareFreshFolderPreview) {
+                        QualifiedForegroundTypeScriptShadow.withStepPreviewDay(date) {
+                            exportRepository.previewHealthData(filteredData, operationSettings)
+                        }
                     } else {
                         exportRepository.previewHealthData(filteredData, operationSettings)
                     }

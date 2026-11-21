@@ -256,8 +256,13 @@ internal object QualifiedForegroundTypeScriptShadow {
     internal suspend fun <T> withStepRangeDay(date: LocalDate, block: suspend () -> T): T =
         withContext(ForegroundStepRangeDay(date)) { block() }
 
-    internal suspend fun hasStepRangeDay(): Boolean =
-        currentCoroutineContext()[ForegroundStepRangeDay] != null
+    internal suspend fun <T> withStepPreviewDay(date: LocalDate, block: suspend () -> T): T =
+        withContext(ForegroundStepPreviewDay(date)) { block() }
+
+    internal suspend fun requiresMatchedStepIncumbents(): Boolean {
+        val context = currentCoroutineContext()
+        return context[ForegroundStepRangeDay] != null || context[ForegroundStepPreviewDay] != null
+    }
 
     internal suspend fun admitsScopedNightNote(data: HealthData, settings: ExportSettings): Boolean {
         val owner = currentCoroutineContext()[ForegroundOwnerDay] ?: return false
@@ -458,11 +463,13 @@ internal object QualifiedForegroundTypeScriptShadow {
         )
         return DailyAggregateTypeScriptShadowObserver { request, incumbent ->
             val context = currentCoroutineContext()
-            val rangeDay = context[ForegroundStepRangeDay]
+            val previewDate = context[ForegroundStepPreviewDay]?.date
+            val rangeDate = context[ForegroundStepRangeDay]?.date
+            val boundedStepDate = previewDate ?: rangeDate
             val owner = context[ForegroundOwnerDay]
-            if (rangeDay != null) {
-                if (!matchedRichOnly && rangeDay.date == request.data.date &&
-                    admitsStepRangeDay(request, incumbent)) {
+            if (boundedStepDate != null) {
+                if (!matchedRichOnly && boundedStepDate == request.data.date &&
+                    admitsDefaultStepPlan(request, incumbent)) {
                     comparing.observe(request.forFreshForegroundShadow(), incumbent)
                 }
             } else if (owner != null && owner.date == request.data.date) {
@@ -482,7 +489,7 @@ internal object QualifiedForegroundTypeScriptShadow {
         }
     }
 
-    private fun admitsStepRangeDay(
+    private fun admitsDefaultStepPlan(
         request: FrozenDailyAggregateExportRequest,
         incumbent: ExportArtifactPlan,
     ): Boolean {
@@ -993,6 +1000,10 @@ internal object QualifiedForegroundTypeScriptShadow {
         request.metricSelection.effectiveNativeDetailMetricIds.isEmpty() &&
             request.aggregateSubfolder == directory && request.baseName == baseName &&
             fourFormatSuffixes.all { (format, suffix) -> request.relativePath(format) == "$directory/$baseName$suffix" }
+
+    private class ForegroundStepPreviewDay(val date: LocalDate) : AbstractCoroutineContextElement(Key) {
+        companion object Key : CoroutineContext.Key<ForegroundStepPreviewDay>
+    }
 
     private class ForegroundStepRangeDay(val date: LocalDate) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<ForegroundStepRangeDay>
