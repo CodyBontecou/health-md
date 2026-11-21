@@ -66,6 +66,7 @@ val fixtures = listOf(
     Triple("android-frozen-foreground-step-iso-week-masks-host-frames-v1.json", 203602, "9c292f66df1e9c27b5e0ae11a00bef1674993a1a3a6e3ee978eee27483b03483"),
     Triple("android-frozen-foreground-step-iso-week-rollover-host-frames-v1.json", 53980, "bbb6981963dc2a396a5861c06d64714ecc03a19fc142f148d38baf9ef69233e9"),
     Triple("android-frozen-foreground-step-year-month-host-frames-v1.json", 26955, "4deb18288a81c484a357755d4c8534c3415a61c4d265a2282432e394ffcc6f14"),
+    Triple("android-frozen-foreground-step-year-month-four-formats-host-frames-v1.json", 16736, "f37f8384887c8bfd89fa18cf7f8ecb06b4889ec41151d693c8ac9c5c8984f090"),
     Triple("android-frozen-foreground-step-year-and-month-host-frames-v1.json", 53464, "ae7ba7cbe0cd01c5f0e465fb62e72162aaaa38288dcc4e9e71457ad9d3420068"),
     Triple("android-frozen-foreground-fresh-la-pair-host-frames-v1.json", 50751, "715abb9888113a2e6c18d49efbdd2ef7580ea52acad570c9e0f8443b87c55084"),
     Triple("android-frozen-foreground-three-day-steps-host-frames-v1.json", 87389, "0c8eb5f7d08c6c0901fb70ff7a90faba51a8499af9ab2248af7a7c78f000a695"),

@@ -88,7 +88,7 @@ class FrozenDailyAggregateExportRequest private constructor(
     internal val usesDefaultFlatStepFormats: Boolean = false,
     /** Native proof of the saved ISO Week preset and otherwise default canonical format settings. */
     internal val usesDefaultIsoWeekStepFormats: Boolean = false,
-    /** Native proof of an exact saved folder enum and defaults for the two verified format selections. */
+    /** Native proof of an exact saved folder enum and defaults for the qualified format selections. */
     internal val defaultNestedStepFolder: FolderOrganization? = null,
     /** Native settings and capture proof for the exact canonical Los Angeles Markdown/JSON pair. */
     internal val usesFreshLosAngelesStepPair: Boolean = false,

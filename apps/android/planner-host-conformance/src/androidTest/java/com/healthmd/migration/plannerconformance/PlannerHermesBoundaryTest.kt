@@ -3186,6 +3186,31 @@ class PlannerHermesBoundaryTest {
         }
     }
 
+    @Test fun qualifiedSavedYearMonthAllFourStepFormatsMatchThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val fixture = readPinnedCorpus(context,
+            "android-frozen-foreground-step-year-month-four-formats-host-frames-v1.json",
+            16736, "f37f8384887c8bfd89fa18cf7f8ecb06b4889ec41151d693c8ac9c5c8984f090")
+        assertEquals("healthmd.synthetic_foreground_step_year_month_four_formats_host_frames", fixture.text("schema"))
+        assertEquals("1", fixture.text("schema_version"))
+        assertEquals("a5c3c165c3daa63bdecc6f6e0f3e0fa89360d416", fixture.text("source_checkpoint"))
+        assertEquals("39da71c37e9eafd0214d748ade5183672dcf742912ebe0f72325e4db4cbc5c9f", fixture.text("combined_host_receipt_sha256"))
+        assertEquals("039b551cc8b9f9d84f0bf16adb41324e398523a2fd67470c1a639c886e5ed9a5", fixture.text("shadow_receipt_sha256"))
+        assertEquals("86195e7bd3f0b3afe078a7843dea413e79e0a65e3e37261ff2c228637cb6cff2", fixture.text("native_receipt_sha256"))
+        val sample = fixture.getValue("cases").jsonArray.single().jsonObject
+        assertEquals("2026-03-15/mask-15", sample.text("id"))
+        assertEquals(15, sample.getValue("mask").jsonPrimitive.int)
+        val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
+        val settings = Json.decodeFromString(ExportSettings.serializer(), sample.text("initial_settings_utf8"))
+        assertEquals(HealthData(LocalDate.of(2026, 3, 15),
+            activity = com.healthmd.domain.model.ActivityData(steps = 1234)), data)
+        assertEquals(FolderOrganization.BY_YEAR_MONTH, settings.folderOrganization)
+        assertEquals("", settings.folderStructure)
+        val cases = listOf(sample)
+        verifyFreshStepFormatFamily(context, cases, cases,
+            savedFolder = FolderOrganization.BY_YEAR_MONTH, savedYearMonthAllFormats = true)
+    }
+
     private suspend fun verifyFreshStepFormatFamily(
         context: Context,
         cases: List<JsonObject>,
@@ -3193,11 +3218,15 @@ class PlannerHermesBoundaryTest {
         isoWeek: Boolean = false,
         isoWeekRollover: Boolean = false,
         savedFolder: FolderOrganization? = null,
+        savedYearMonthAllFormats: Boolean = false,
     ) {
         assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
         require(!isoWeekRollover || isoWeek)
         require(savedFolder == null || (!isoWeek && savedFolder != FolderOrganization.FLAT))
+        require(!savedYearMonthAllFormats || (savedFolder == FolderOrganization.BY_YEAR_MONTH &&
+            observed == cases && cases.single().getValue("mask").jsonPrimitive.int == 15))
         val expectedCount = when {
+            savedYearMonthAllFormats -> 1
             savedFolder != null -> 2
             isoWeekRollover -> 4
             isoWeek -> 15
@@ -3311,9 +3340,8 @@ class PlannerHermesBoundaryTest {
                 },
                 evidence = TypeScriptDailyShadowEvidenceSink(evidence::add),
             ))
-            // The new Bases-only mask requires the actual fresh singleton mark. Older previously
-            // qualified overlapping Markdown/JSON/all-four paths deliberately keep their own gates.
-            if (mask == 2) {
+            // These candidates require the real fresh singleton mark and saved preset.
+            if (mask == 2 || savedYearMonthAllFormats) {
                 QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date) { observer.observe(request, native) }
                 if (nested) {
                     QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date.minusDays(1), freshSingleDay = true) {
@@ -3321,8 +3349,7 @@ class PlannerHermesBoundaryTest {
                     }
                     val lookalike = FrozenDailyAggregateExportRequest.capture(data,
                         settings.copy(folderStructure = lookalikeTemplate), request.profile, request.mode, ids)
-                    assertEquals(request.relativePath(ExportFormat.OBSIDIAN_BASES),
-                        lookalike.relativePath(ExportFormat.OBSIDIAN_BASES))
+                    assertEquals(formats.map(request::relativePath), formats.map(lookalike::relativePath))
                     assertFalse(lookalike.usesDefaultIsoWeekStepFormats)
                     assertNull(lookalike.defaultNestedStepFolder)
                     QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
@@ -3340,8 +3367,8 @@ class PlannerHermesBoundaryTest {
                     val pinnedNative = nativeBuilder.plan(pinned)
                     val pinnedRust = rustBuilder.plan(pinned)
                     assertEquals(pin, pinnedRust.pin)
-                    assertPlan(expected, pinnedNative, artifactCount = 1)
-                    assertPlan(expected, pinnedRust.plan, artifactCount = 1)
+                    assertPlan(expected, pinnedNative, artifactCount = formats.size)
+                    assertPlan(expected, pinnedRust.plan, artifactCount = formats.size)
                     QualifiedForegroundTypeScriptShadow.withOwnerDay(data.date, freshSingleDay = true) {
                         observer.observe(pinned, pinnedNative)
                     }
@@ -3350,7 +3377,8 @@ class PlannerHermesBoundaryTest {
                 assertTrue(transports.isEmpty()); assertTrue(evidence.isEmpty()); assertNull(selected)
             }
             observer.observe(request, native)
-            if ((isoWeekRollover && row.text("id") == "2027-01-01/mask-02") || (savedFolder != null && mask == 2)) {
+            if (savedYearMonthAllFormats || (isoWeekRollover && row.text("id") == "2027-01-01/mask-02") ||
+                (savedFolder != null && mask == 2)) {
                 var retainedAttempts = 0
                 val diagnostics = mutableListOf<ShadowExportDiagnostic>()
                 val fallback = AndroidDailyAggregateExportPlanner(
@@ -3370,7 +3398,7 @@ class PlannerHermesBoundaryTest {
                 assertTrue(diagnostics.single() is ShadowRustFailureDiagnostic)
                 assertEquals(ExportEngineMode.shadow, selectedFallback.mode)
                 assertEquals(formats, selectedFallback.formats)
-                assertPlan(expected, selectedFallback.plan, artifactCount = 1)
+                assertPlan(expected, selectedFallback.plan, artifactCount = formats.size)
             }
             assertEquals(0, candidates); assertEquals(0, registryReads)
             assertTrue(transports.isEmpty()); assertTrue(evidence.isEmpty())
@@ -3393,12 +3421,14 @@ class PlannerHermesBoundaryTest {
         }
         assertEquals(expectedCount, totalHosts)
         assertEquals(when {
+            savedYearMonthAllFormats -> 25
             savedFolder != null -> 40
             isoWeekRollover -> 80
             isoWeek -> 319
             else -> 957
         }, totalFrames)
         assertEquals(when {
+            savedYearMonthAllFormats -> 4
             savedFolder != null -> 3
             isoWeekRollover -> 6
             isoWeek -> 32

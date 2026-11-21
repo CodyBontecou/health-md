@@ -142,8 +142,10 @@ internal object QualifiedForegroundTypeScriptShadow {
     internal fun defaultNestedStepFolder(settings: ExportSettings): FolderOrganization? {
         val folder = settings.folderOrganization
         val formats = settings.selectedExportFormats.toList()
+        val admittedFormats = formats == markdownAndJson || formats.singleOrNull() == ExportFormat.OBSIDIAN_BASES ||
+            (folder == FolderOrganization.BY_YEAR_MONTH && formats == fourFormats)
         if (folder !in nestedStepPresets || settings.folderStructure.isNotEmpty() || !settings.includeMetadata ||
-            (formats != markdownAndJson && formats.singleOrNull() != ExportFormat.OBSIDIAN_BASES)) return null
+            !admittedFormats) return null
         return folder.takeIf {
             matchesDefaultFlatSettings(settings.copy(folderOrganization = FolderOrganization.FLAT), formats)
         }
@@ -282,10 +284,11 @@ internal object QualifiedForegroundTypeScriptShadow {
         val context = currentCoroutineContext()
         if (context[ForegroundStepRangeDay] != null || context[ForegroundStepPreviewDay] != null) return true
         val owner = context[ForegroundOwnerDay] ?: return false
-        if (!owner.freshSingleDay || owner.date != request.data.date || request.formats == fourFormats ||
-            !isPositivePlainStepDay(request.data)) return false
-        // Newly admitted saved nested and metadata-off subsets need both incumbent plans.
-        return request.usesDefaultIsoWeekStepFormats || request.defaultNestedStepFolder != null ||
+        if (!owner.freshSingleDay || owner.date != request.data.date || !isPositivePlainStepDay(request.data)) return false
+        if (request.defaultNestedStepFolder != null) return true
+        if (request.formats == fourFormats) return false
+        // Saved ISO Week and metadata-off subsets need both incumbent plans.
+        return request.usesDefaultIsoWeekStepFormats ||
             (!request.includeMetadata && request.formats != markdownAndJson && request.usesDefaultFlatStepFormats)
     }
 
