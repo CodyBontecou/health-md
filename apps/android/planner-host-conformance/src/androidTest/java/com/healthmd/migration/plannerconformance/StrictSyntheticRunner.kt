@@ -41,6 +41,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             FOREGROUND_BOUNDED_GROUPED_GRANULAR_MASK_SELECTOR,
             FOREGROUND_GROUPED_GRANULAR_METADATA_OFF_SELECTOR,
             FORMAT_SUBSETS_OWNER_SELECTOR, FOREGROUND_APPEND_OWNER_SELECTOR, STEP_FORMAT_FAMILY_OWNER_SELECTOR,
+            ISOLATED_FOLDER_PREVIEW_CANDIDATE_SELECTOR,
             METADATA_PAIR_OWNER_SELECTOR, JOURNAL_PAIR_OWNER_SELECTOR, UPDATE_PAYLOAD_OWNER_SELECTOR,
             QUALIFIED_API_SELECTOR, QUALIFIED_MIXED_API_SELECTOR,
             QUALIFIED_NO_DATA_RANGE_API_SELECTOR, QUALIFIED_NO_DATA_RANGE_CANCEL_SELECTOR, QUALIFIED_TWO_SUCCESS_API_SELECTOR,
@@ -68,6 +69,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val SHIPPING_CANCEL_SELECTOR = "com.healthmd.migration.plannerconformance.ShippingCancellationHermesTest#pendingNativeCallbackCancellationPreservesThePackagedHost"
         const val SEAL_TRUST_SELECTOR = "com.healthmd.migration.plannerconformance.DirectTrustStoreCustodyTest#sealSyntheticTrustInIsolatedKeyStore"
         const val REOPEN_TRUST_SELECTOR = "com.healthmd.migration.plannerconformance.DirectTrustStoreCustodyTest#reopenSyntheticTrustThenForgetOwnedState"
+        const val ISOLATED_FOLDER_PREVIEW_CANDIDATE_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#isolatedFolderPreviewCandidateUsesPackagedHermesOnlyWithinPreviewScope"
         const val STEP_FORMAT_FAMILY_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshStepFormatFamilyMatchesAllFortyFiveNativePlansThroughPackagedHermes"
         const val METADATA_PAIR_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshMetadataDisabledMarkdownAndJsonMatchThroughPackagedHermes"
         const val UPDATE_PAYLOAD_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshForegroundUpdateComparesOnlyGeneratedPayloadsThroughPackagedHermes"

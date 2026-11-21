@@ -132,6 +132,11 @@
       "sha256": "82e59c79770e5483a2409fcc67d2b3823cf895f0e42a209b6e77a8b3a6a51766"
     },
     {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/FolderPreviewPlanCandidate.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "b176a06d24a3dec53c34f4fe3be492f6c1d5d90fc9ff284d4912b59076925049"
+    },
+    {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeTypeScriptApiShadowPlanner.kt",
       "package": "com.healthmd.domain.exportengine",
       "sha256": "a2cc9f2b168c7983a9765609e95f7c70316055d9488ab5a5179ee80009110391"

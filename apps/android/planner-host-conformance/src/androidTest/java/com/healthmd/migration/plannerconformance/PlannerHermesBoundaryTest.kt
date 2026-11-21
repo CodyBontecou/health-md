@@ -2971,6 +2971,73 @@ class PlannerHermesBoundaryTest {
         transports.single().assertExact(sample)
     }
 
+    @Test fun isolatedFolderPreviewCandidateUsesPackagedHermesOnlyWithinPreviewScope() = runBlocking {
+        val context = isolatedContext()
+        val corpus = readPinnedCorpus(context, "android-frozen-foreground-step-format-family-host-frames-v1.json",
+            838178, "0c050af6d221df66209b1f4a836e69f394789cdc0c234e5e27d07345c1030171")
+        val sample = findCase(corpus, "2026-03-15/mask-05")
+        val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
+        val date = java.time.LocalDate.of(2026, 3, 15)
+        assertEquals(HealthData(date, activity = com.healthmd.domain.model.ActivityData(steps = 1234)), data)
+        val saved = Json.decodeFromString(ExportSettings.serializer(), sample.text("initial_settings_utf8"))
+        val formats = listOf(ExportFormat.MARKDOWN, ExportFormat.JSON)
+        assertEquals(ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet()), saved)
+        assertEquals(formats, saved.exportFormats.toList())
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val settings = saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+        val expected = Json.parseToJsonElement(sample.text("standalone_rust_plan_utf8")).jsonObject
+        assertEquals(expected, Json.parseToJsonElement(sample.text("native_plan_utf8")))
+        val items = expected.getValue("items").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("health/$date.md", "health/$date.json"), items.map { it.text("relative_path") })
+        assertEquals(listOf(118, 125), items.map { it.getValue("byte_count").jsonPrimitive.int })
+        val ids = DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
+        val frames = appendOwnedHandleTemplates(sample.getValue("accepted_candidate_frames").jsonArray.map { it.jsonObject })
+        assertEquals(21, frames.size)
+        assertTrue(QualifiedForegroundTypeScriptShadow.isQualifiedBuild())
+        val core = HealthMdCoreService()
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        val hosts = mutableListOf<SubsetFrameWitness>()
+        var candidateCalls = 0
+        var registryReads = 0
+        var issuedIds = 0
+        val renderer = NativeTypeScriptDailyShadowPlanner(
+            registryProvider = {
+                registryReads++
+                core.getMetricRegistry(it.profile.coreProfile, it.profile.contractVersions.registry)
+            },
+            hostFactory = { SubsetFrameWitness(factory.create(), frames, expectedUploads = 4).also(hosts::add) },
+        )
+        val candidate = FolderPreviewPlanCandidate(renderer = DailyAggregateTypeScriptCandidatePlanner { request ->
+            candidateCalls++
+            assertSame(data, request.data)
+            assertEquals(ids, request.ids)
+            assertEquals(formats, request.formats)
+            assertEquals(clock.copy(exportProfileID = request.profile.publicProfileId), request.captureContext)
+            assertNull(request.suppliedPin)
+            renderer.plan(request)
+        }, ids = {
+            issuedIds++
+            ids
+        })
+        assertNull(candidate.select(data, settings))
+        QualifiedForegroundTypeScriptShadow.withStepPreviewDay(date.minusDays(1)) {
+            assertNull(candidate.select(data, settings))
+        }
+        assertEquals(0, issuedIds)
+        assertEquals(0, candidateCalls)
+        assertEquals(0, registryReads)
+        assertTrue(hosts.isEmpty())
+        val selected = QualifiedForegroundTypeScriptShadow.withStepPreviewDay(date) {
+            checkNotNull(candidate.select(data, settings))
+        }
+        assertEquals(1, issuedIds)
+        assertEquals(1, candidateCalls)
+        assertEquals(1, registryReads)
+        assertEquals(formats, selected.formats)
+        assertPlan(expected, selected.plan, artifactCount = 2)
+        hosts.single().assertComplete()
+    }
+
     @Test fun qualifiedFreshStepFormatFamilyMatchesAllFortyFiveNativePlansThroughPackagedHermes() = runBlocking {
         val context = isolatedContext()
         val input = context.assets.open("android-frozen-foreground-step-format-family-host-frames-v1.json").use { stream ->
