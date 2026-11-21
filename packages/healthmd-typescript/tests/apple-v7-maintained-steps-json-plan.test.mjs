@@ -158,3 +158,61 @@ test('saved-v7 Steps values at zero and both native integer precision boundaries
     assert.match(Buffer.from(result.artifactBytes).toString(), new RegExp('"steps" : ' + row.steps_decimal + '(?=\\n)'));
   }
 });
+
+const civilBytes = readFileSync(new URL('./fixtures/apple-v7-maintained-steps-json-civil-v2.json', import.meta.url));
+assert.equal(sha(civilBytes), '0104238e97c75cb39a7d49c146924aa79d976fc7e85ee142bf7e9bb5a997db05');
+const civil = JSON.parse(civilBytes);
+
+test('bound saved-v7 operation IDs and civil dates reproduce exact locked Rust plans', async () => {
+  assert.deepEqual(civil.cases.map(row => row.owner_date), ['2026-03-08', '2028-02-29', '2027-01-01']);
+  for (const row of civil.cases) {
+    const input = Buffer.from(row.request_utf8);
+    const output = Buffer.from(row.expected_plan_utf8);
+    assert.equal(sha(input), row.request_sha256);
+    assert.equal(sha(output), row.expected_plan_sha256);
+    const offers = [];
+    const result = await planAppleV7MaintainedStepsJson(input, async chunks => {
+      const bytes = Buffer.concat(chunks);
+      offers.push(bytes);
+      return sha(bytes);
+    });
+    assert.deepEqual(wire(result), output, row.id);
+    assert.equal(result.plan.items[0].relative_path, `Health/${row.owner_date}.json`);
+    assert.equal(JSON.parse(Buffer.from(result.artifactBytes)).date, row.owner_date);
+    assert.deepEqual(offers.map(bytes => bytes.length), row.hash_offer_byte_counts);
+    assert.deepEqual(offers.map(sha), row.hash_offer_sha256);
+  }
+});
+
+test('bound v2 refuses invalid dates, crossed frames and unsupported IDs before hashing', async () => {
+  const row = civil.cases[0];
+  const bound = JSON.parse(row.request_utf8);
+  const changes = [
+    { ...bound, request_id: 'another-request' },
+    { ...bound, session_id: 'another-session' },
+    { ...bound, request_id: 'unsafe/name' },
+    { ...bound, session_id: 'a'.repeat(129) },
+    { ...bound, session_id: 'terminal\n' },
+    { ...bound, request_id: '' },
+    { ...bound, session_id: 'élan' },
+    { ...bound, version: 1 },
+  ].map(value => JSON.stringify(value));
+  for (const date of ['2026-02-29', '2026-03-8', '0000-03-08', '9999-03-08']) {
+    // Replace the date consistently. The canonical date check still refuses it.
+    changes.push(row.request_utf8.replaceAll(row.owner_date, date));
+  }
+  const unrelatedBatch = JSON.parse(bound.render_batch);
+  unrelatedBatch.days[0].owner_date = '2026-03-09';
+  changes.push(JSON.stringify({ ...bound, render_batch: JSON.stringify(unrelatedBatch) }));
+  const unrelatedSemantic = JSON.parse(bound.semantic_result);
+  unrelatedSemantic.days[0].values[0].source_record_ids = ['apple-daily-2026-03-09-steps'];
+  changes.push(JSON.stringify({ ...bound, semantic_result: JSON.stringify(unrelatedSemantic) }));
+  let offers = 0;
+  for (const candidate of changes) {
+    await assert.rejects(planAppleV7MaintainedStepsJson(Buffer.from(candidate), async () => {
+      offers++;
+      return '0'.repeat(64);
+    }), failure('invalid_request'));
+  }
+  assert.equal(offers, 0);
+});

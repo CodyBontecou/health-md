@@ -1,6 +1,253 @@
 globalThis.HealthMdAppleV7MaintainedStepsJsonPlanHost = (() => {
 "use strict";
 const modules = Object.create(null);
+modules["domain/agent-data-time.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.parseAgentDataStoredInstant = exports.parseAgentDataGrantInstant = exports.parseAgentDataStoredDate = exports.parseAgentDataGrantDate = void 0;
+exports.compareAgentDataInstants = compareAgentDataInstants;
+exports.formatAgentDataUtcInstant = formatAgentDataUtcInstant;
+/* Source-adapted parsing rules from Chrono 0.4.45 format/parse.rs,
+ * format/scan.rs and naive/date/mod.rs. Selected MIT license:
+ * Copyright (c) 2014, Kang Seonghoon.
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
+const MIN_YEAR = -262143, MAX_YEAR = 262142;
+const leap = (year) => year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+const lengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+function floor(a, b) { const q = a / b; return a % b < 0n ? q - 1n : q; }
+function yearDays(year) {
+    const y = BigInt(year);
+    return 365n * y + floor(y + 3n, 4n) - floor(y + 99n, 100n) + floor(y + 399n, 400n) - 719528n;
+}
+const MIN_SECONDS = yearDays(MIN_YEAR) * 86400n;
+const MAX_SECONDS = yearDays(MAX_YEAR + 1) * 86400n - 1n;
+function canonicalYear(year) {
+    return year < 0 ? '-' + String(-year).padStart(4, '0') : year > 9999 ? '+' + String(year) : String(year).padStart(4, '0');
+}
+function civil(year, month, day) {
+    if (year < MIN_YEAR || year > MAX_YEAR || month < 1 || month > 12 || day < 1 || day > lengths[month - 1] + (month === 2 && leap(year) ? 1 : 0))
+        return undefined;
+    let ordinal = day - 1;
+    for (let m = 1; m < month; m++)
+        ordinal += lengths[m - 1] + (m === 2 && leap(year) ? 1 : 0);
+    return { days: yearDays(year) + BigInt(ordinal), text: `${canonicalYear(year)}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}` };
+}
+// Rust char::is_whitespace, deliberately not ECMAScript trim (which includes BOM).
+function whitespace(c) {
+    return (c >= 9 && c <= 13) || c === 32 || c === 0x85 || c === 0xa0 || c === 0x1680 || (c >= 0x2000 && c <= 0x200a) || c === 0x2028 || c === 0x2029 || c === 0x202f || c === 0x205f || c === 0x3000;
+}
+function validScalars(s) {
+    for (const c of s) {
+        const cp = c.codePointAt(0);
+        if (cp >= 0xd800 && cp <= 0xdfff)
+            return false;
+    }
+    return true;
+}
+class Scan {
+    s;
+    at = 0;
+    constructor(s) {
+        this.s = s;
+    }
+    space() { while (this.at < this.s.length && whitespace(this.s.charCodeAt(this.at)))
+        this.at++; }
+    literal(c) { if (!this.s.startsWith(c, this.at))
+        return false; this.at += c.length; return true; }
+    number(max, trim = true) {
+        if (trim)
+            this.space();
+        const first = this.at;
+        let n = 0n;
+        while (this.at - first < max && this.at < this.s.length) {
+            const d = this.s.charCodeAt(this.at) - 48;
+            if (d < 0 || d > 9)
+                break;
+            n = n * 10n + BigInt(d);
+            this.at++;
+            if (n > 9223372036854775807n)
+                return undefined;
+        }
+        return this.at === first ? undefined : Number(n);
+    }
+    year() {
+        this.space();
+        let sign = 1, signed = false;
+        if (this.literal('-')) {
+            sign = -1;
+            signed = true;
+        }
+        else if (this.literal('+'))
+            signed = true;
+        const n = this.number(signed ? this.s.length : 4, false);
+        return n === undefined ? undefined : n * sign;
+    }
+}
+function dateParts(p, spaces) {
+    const y = p.year();
+    if (spaces)
+        p.space();
+    if (!p.literal('-'))
+        return undefined;
+    const m = p.number(2);
+    if (spaces)
+        p.space();
+    if (!p.literal('-'))
+        return undefined;
+    const d = p.number(2);
+    return y === undefined || m === undefined || d === undefined ? undefined : civil(y, m, d);
+}
+function parseDate(input, relaxed) {
+    if (!validScalars(input))
+        return undefined;
+    const p = new Scan(input), date = dateParts(p, relaxed);
+    if (relaxed)
+        p.space();
+    return p.at === input.length ? date : undefined;
+}
+const parseAgentDataGrantDate = (input) => parseDate(input, true);
+exports.parseAgentDataGrantDate = parseAgentDataGrantDate;
+const parseAgentDataStoredDate = (input) => parseDate(input, false);
+exports.parseAgentDataStoredDate = parseAgentDataStoredDate;
+function fraction(p) {
+    if (!p.literal('.'))
+        return 0;
+    const first = p.at;
+    let n = 0, used = 0;
+    while (p.at < p.s.length) {
+        const d = p.s.charCodeAt(p.at) - 48;
+        if (d < 0 || d > 9)
+            break;
+        if (used < 9) {
+            n = n * 10 + d;
+            used++;
+        }
+        p.at++;
+    }
+    if (p.at === first)
+        return undefined;
+    while (used++ < 9)
+        n *= 10;
+    return n;
+}
+function offset(p, relaxed) {
+    if (p.literal('Z') || p.literal('z'))
+        return 0;
+    if (relaxed && /^(?:UTC|utc|Utc|UTc|uTC|uTc|utC|UtC)/.test(p.s.slice(p.at, p.at + 3))) {
+        p.at += 3;
+        return 0;
+    }
+    let sign = 1;
+    if (p.literal('-') || p.literal('−'))
+        sign = -1;
+    else if (!p.literal('+'))
+        return undefined;
+    // Chrono offset hours and minutes are exactly TWO ASCII digits even in relaxed mode.
+    const two = () => { const start = p.at, n = p.number(2, false); return p.at - start === 2 ? n : undefined; };
+    const h = two();
+    if (relaxed) {
+        while (p.at < p.s.length && (p.s[p.at] === ':' || whitespace(p.s.charCodeAt(p.at))))
+            p.at++;
+    }
+    else if (!p.literal(':'))
+        return undefined;
+    const m = two();
+    return h === undefined || m === undefined || h > 23 || m > 59 ? undefined : sign * (h * 3600 + m * 60);
+}
+function parseInstant(input, relaxed) {
+    if (!validScalars(input))
+        return undefined;
+    const p = new Scan(input);
+    let date;
+    if (relaxed)
+        date = dateParts(p, true);
+    else {
+        if (input.length < 19 || !/^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}/.test(input))
+            return undefined;
+        date = civil(Number(input.slice(0, 4)), Number(input.slice(5, 7)), Number(input.slice(8, 10)));
+        p.at = 10;
+    }
+    if (!date || !(p.literal('T') || p.literal('t') || p.literal(' ')))
+        return undefined;
+    const hour = p.number(2, relaxed);
+    if (relaxed)
+        p.space();
+    if (!p.literal(':'))
+        return undefined;
+    const minute = p.number(2, relaxed);
+    if (relaxed)
+        p.space();
+    if (!p.literal(':'))
+        return undefined;
+    const second = p.number(2, relaxed), nanos = fraction(p);
+    if (hour === undefined || minute === undefined || second === undefined || nanos === undefined || hour > 23 || minute > 59 || second > 60)
+        return undefined;
+    if (relaxed)
+        p.space();
+    const zone = offset(p, relaxed);
+    if (relaxed)
+        p.space();
+    if (zone === undefined || p.at !== input.length)
+        return undefined;
+    const seconds = date.days * 86400n + BigInt(hour * 3600 + minute * 60 + Math.min(second, 59) - zone);
+    if (seconds < MIN_SECONDS || seconds > MAX_SECONDS)
+        return undefined;
+    return { seconds, nanos: nanos + (second === 60 ? 1000000000 : 0) };
+}
+const parseAgentDataGrantInstant = (input) => parseInstant(input, true);
+exports.parseAgentDataGrantInstant = parseAgentDataGrantInstant;
+const parseAgentDataStoredInstant = (input) => parseInstant(input, false);
+exports.parseAgentDataStoredInstant = parseAgentDataStoredInstant;
+function compareAgentDataInstants(a, b) {
+    return a.seconds < b.seconds ? -1 : a.seconds > b.seconds ? 1 : a.nanos < b.nanos ? -1 : a.nanos > b.nanos ? 1 : 0;
+}
+function formatAgentDataUtcInstant(instant) {
+    const { seconds, nanos } = instant;
+    if (typeof seconds !== 'bigint' || seconds < MIN_SECONDS || seconds > MAX_SECONDS || !Number.isInteger(nanos) || nanos < 0 || nanos >= 2000000000 || (nanos >= 1000000000 && ((seconds % 60n + 60n) % 60n !== 59n)))
+        throw Error('Invalid Agent Data instant');
+    const days = floor(seconds, 86400n);
+    let rem = Number(seconds - days * 86400n);
+    const z = days + 719528n, era = floor(z, 146097n);
+    let y = Number(era * 400n), d = Number(z - era * 146097n);
+    while (d >= (leap(y) ? 366 : 365)) {
+        d -= leap(y) ? 366 : 365;
+        y++;
+    }
+    let m = 1;
+    while (d >= lengths[m - 1] + (m === 2 && leap(y) ? 1 : 0)) {
+        d -= lengths[m - 1] + (m === 2 && leap(y) ? 1 : 0);
+        m++;
+    }
+    const date = civil(y, m, d + 1);
+    const h = Math.floor(rem / 3600);
+    rem %= 3600;
+    const min = Math.floor(rem / 60), sec = rem % 60 + (nanos >= 1000000000 ? 1 : 0), sub = nanos % 1000000000;
+    const f = sub === 0 ? '' : '.' + String(sub).padStart(9, '0').slice(0, sub % 1000000 === 0 ? 3 : sub % 1000 === 0 ? 6 : 9);
+    return `${date.text}T${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}${f}Z`;
+}
+
+return Object.freeze(exports);
+})();
 modules["encoding/utf8.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -719,253 +966,6 @@ exports.losslessJson = {
 
 return Object.freeze(exports);
 })();
-modules["domain/agent-data-time.js"] = (() => {
-const exports = Object.create(null);
-function require(name) { switch (name) {
-
-default: throw new Error("host_unavailable");
-} }
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.parseAgentDataStoredInstant = exports.parseAgentDataGrantInstant = exports.parseAgentDataStoredDate = exports.parseAgentDataGrantDate = void 0;
-exports.compareAgentDataInstants = compareAgentDataInstants;
-exports.formatAgentDataUtcInstant = formatAgentDataUtcInstant;
-/* Source-adapted parsing rules from Chrono 0.4.45 format/parse.rs,
- * format/scan.rs and naive/date/mod.rs. Selected MIT license:
- * Copyright (c) 2014, Kang Seonghoon.
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- * The above copyright notice and this permission notice shall be included in
- * all copies or substantial portions of the Software.
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
- * THE SOFTWARE.
- */
-const MIN_YEAR = -262143, MAX_YEAR = 262142;
-const leap = (year) => year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-const lengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-function floor(a, b) { const q = a / b; return a % b < 0n ? q - 1n : q; }
-function yearDays(year) {
-    const y = BigInt(year);
-    return 365n * y + floor(y + 3n, 4n) - floor(y + 99n, 100n) + floor(y + 399n, 400n) - 719528n;
-}
-const MIN_SECONDS = yearDays(MIN_YEAR) * 86400n;
-const MAX_SECONDS = yearDays(MAX_YEAR + 1) * 86400n - 1n;
-function canonicalYear(year) {
-    return year < 0 ? '-' + String(-year).padStart(4, '0') : year > 9999 ? '+' + String(year) : String(year).padStart(4, '0');
-}
-function civil(year, month, day) {
-    if (year < MIN_YEAR || year > MAX_YEAR || month < 1 || month > 12 || day < 1 || day > lengths[month - 1] + (month === 2 && leap(year) ? 1 : 0))
-        return undefined;
-    let ordinal = day - 1;
-    for (let m = 1; m < month; m++)
-        ordinal += lengths[m - 1] + (m === 2 && leap(year) ? 1 : 0);
-    return { days: yearDays(year) + BigInt(ordinal), text: `${canonicalYear(year)}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}` };
-}
-// Rust char::is_whitespace, deliberately not ECMAScript trim (which includes BOM).
-function whitespace(c) {
-    return (c >= 9 && c <= 13) || c === 32 || c === 0x85 || c === 0xa0 || c === 0x1680 || (c >= 0x2000 && c <= 0x200a) || c === 0x2028 || c === 0x2029 || c === 0x202f || c === 0x205f || c === 0x3000;
-}
-function validScalars(s) {
-    for (const c of s) {
-        const cp = c.codePointAt(0);
-        if (cp >= 0xd800 && cp <= 0xdfff)
-            return false;
-    }
-    return true;
-}
-class Scan {
-    s;
-    at = 0;
-    constructor(s) {
-        this.s = s;
-    }
-    space() { while (this.at < this.s.length && whitespace(this.s.charCodeAt(this.at)))
-        this.at++; }
-    literal(c) { if (!this.s.startsWith(c, this.at))
-        return false; this.at += c.length; return true; }
-    number(max, trim = true) {
-        if (trim)
-            this.space();
-        const first = this.at;
-        let n = 0n;
-        while (this.at - first < max && this.at < this.s.length) {
-            const d = this.s.charCodeAt(this.at) - 48;
-            if (d < 0 || d > 9)
-                break;
-            n = n * 10n + BigInt(d);
-            this.at++;
-            if (n > 9223372036854775807n)
-                return undefined;
-        }
-        return this.at === first ? undefined : Number(n);
-    }
-    year() {
-        this.space();
-        let sign = 1, signed = false;
-        if (this.literal('-')) {
-            sign = -1;
-            signed = true;
-        }
-        else if (this.literal('+'))
-            signed = true;
-        const n = this.number(signed ? this.s.length : 4, false);
-        return n === undefined ? undefined : n * sign;
-    }
-}
-function dateParts(p, spaces) {
-    const y = p.year();
-    if (spaces)
-        p.space();
-    if (!p.literal('-'))
-        return undefined;
-    const m = p.number(2);
-    if (spaces)
-        p.space();
-    if (!p.literal('-'))
-        return undefined;
-    const d = p.number(2);
-    return y === undefined || m === undefined || d === undefined ? undefined : civil(y, m, d);
-}
-function parseDate(input, relaxed) {
-    if (!validScalars(input))
-        return undefined;
-    const p = new Scan(input), date = dateParts(p, relaxed);
-    if (relaxed)
-        p.space();
-    return p.at === input.length ? date : undefined;
-}
-const parseAgentDataGrantDate = (input) => parseDate(input, true);
-exports.parseAgentDataGrantDate = parseAgentDataGrantDate;
-const parseAgentDataStoredDate = (input) => parseDate(input, false);
-exports.parseAgentDataStoredDate = parseAgentDataStoredDate;
-function fraction(p) {
-    if (!p.literal('.'))
-        return 0;
-    const first = p.at;
-    let n = 0, used = 0;
-    while (p.at < p.s.length) {
-        const d = p.s.charCodeAt(p.at) - 48;
-        if (d < 0 || d > 9)
-            break;
-        if (used < 9) {
-            n = n * 10 + d;
-            used++;
-        }
-        p.at++;
-    }
-    if (p.at === first)
-        return undefined;
-    while (used++ < 9)
-        n *= 10;
-    return n;
-}
-function offset(p, relaxed) {
-    if (p.literal('Z') || p.literal('z'))
-        return 0;
-    if (relaxed && /^(?:UTC|utc|Utc|UTc|uTC|uTc|utC|UtC)/.test(p.s.slice(p.at, p.at + 3))) {
-        p.at += 3;
-        return 0;
-    }
-    let sign = 1;
-    if (p.literal('-') || p.literal('−'))
-        sign = -1;
-    else if (!p.literal('+'))
-        return undefined;
-    // Chrono offset hours and minutes are exactly TWO ASCII digits even in relaxed mode.
-    const two = () => { const start = p.at, n = p.number(2, false); return p.at - start === 2 ? n : undefined; };
-    const h = two();
-    if (relaxed) {
-        while (p.at < p.s.length && (p.s[p.at] === ':' || whitespace(p.s.charCodeAt(p.at))))
-            p.at++;
-    }
-    else if (!p.literal(':'))
-        return undefined;
-    const m = two();
-    return h === undefined || m === undefined || h > 23 || m > 59 ? undefined : sign * (h * 3600 + m * 60);
-}
-function parseInstant(input, relaxed) {
-    if (!validScalars(input))
-        return undefined;
-    const p = new Scan(input);
-    let date;
-    if (relaxed)
-        date = dateParts(p, true);
-    else {
-        if (input.length < 19 || !/^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}/.test(input))
-            return undefined;
-        date = civil(Number(input.slice(0, 4)), Number(input.slice(5, 7)), Number(input.slice(8, 10)));
-        p.at = 10;
-    }
-    if (!date || !(p.literal('T') || p.literal('t') || p.literal(' ')))
-        return undefined;
-    const hour = p.number(2, relaxed);
-    if (relaxed)
-        p.space();
-    if (!p.literal(':'))
-        return undefined;
-    const minute = p.number(2, relaxed);
-    if (relaxed)
-        p.space();
-    if (!p.literal(':'))
-        return undefined;
-    const second = p.number(2, relaxed), nanos = fraction(p);
-    if (hour === undefined || minute === undefined || second === undefined || nanos === undefined || hour > 23 || minute > 59 || second > 60)
-        return undefined;
-    if (relaxed)
-        p.space();
-    const zone = offset(p, relaxed);
-    if (relaxed)
-        p.space();
-    if (zone === undefined || p.at !== input.length)
-        return undefined;
-    const seconds = date.days * 86400n + BigInt(hour * 3600 + minute * 60 + Math.min(second, 59) - zone);
-    if (seconds < MIN_SECONDS || seconds > MAX_SECONDS)
-        return undefined;
-    return { seconds, nanos: nanos + (second === 60 ? 1000000000 : 0) };
-}
-const parseAgentDataGrantInstant = (input) => parseInstant(input, true);
-exports.parseAgentDataGrantInstant = parseAgentDataGrantInstant;
-const parseAgentDataStoredInstant = (input) => parseInstant(input, false);
-exports.parseAgentDataStoredInstant = parseAgentDataStoredInstant;
-function compareAgentDataInstants(a, b) {
-    return a.seconds < b.seconds ? -1 : a.seconds > b.seconds ? 1 : a.nanos < b.nanos ? -1 : a.nanos > b.nanos ? 1 : 0;
-}
-function formatAgentDataUtcInstant(instant) {
-    const { seconds, nanos } = instant;
-    if (typeof seconds !== 'bigint' || seconds < MIN_SECONDS || seconds > MAX_SECONDS || !Number.isInteger(nanos) || nanos < 0 || nanos >= 2000000000 || (nanos >= 1000000000 && ((seconds % 60n + 60n) % 60n !== 59n)))
-        throw Error('Invalid Agent Data instant');
-    const days = floor(seconds, 86400n);
-    let rem = Number(seconds - days * 86400n);
-    const z = days + 719528n, era = floor(z, 146097n);
-    let y = Number(era * 400n), d = Number(z - era * 146097n);
-    while (d >= (leap(y) ? 366 : 365)) {
-        d -= leap(y) ? 366 : 365;
-        y++;
-    }
-    let m = 1;
-    while (d >= lengths[m - 1] + (m === 2 && leap(y) ? 1 : 0)) {
-        d -= lengths[m - 1] + (m === 2 && leap(y) ? 1 : 0);
-        m++;
-    }
-    const date = civil(y, m, d + 1);
-    const h = Math.floor(rem / 3600);
-    rem %= 3600;
-    const min = Math.floor(rem / 60), sec = rem % 60 + (nanos >= 1000000000 ? 1 : 0), sub = nanos % 1000000000;
-    const f = sub === 0 ? '' : '.' + String(sub).padStart(9, '0').slice(0, sub % 1000000 === 0 ? 3 : sub % 1000 === 0 ? 6 : 9);
-    return `${date.text}T${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}${f}Z`;
-}
-
-return Object.freeze(exports);
-})();
 modules["operations/internal/apple-v7-historical-plan.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -1145,6 +1145,7 @@ return Object.freeze(exports);
 modules["operations/apple-v7-maintained-steps-json-plan.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
+case "../domain/agent-data-time.js": return modules["domain/agent-data-time.js"];
 case "../encoding/json.js": return modules["encoding/json.js"];
 case "../encoding/numbers.js": return modules["encoding/numbers.js"];
 case "../encoding/utf8.js": return modules["encoding/utf8.js"];
@@ -1154,6 +1155,7 @@ default: throw new Error("host_unavailable");
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.planAppleV7MaintainedStepsJson = planAppleV7MaintainedStepsJson;
+const agent_data_time_js_1 = require("../domain/agent-data-time.js");
 const json_js_1 = require("../encoding/json.js");
 const numbers_js_1 = require("../encoding/numbers.js");
 const utf8_js_1 = require("../encoding/utf8.js");
@@ -1161,9 +1163,8 @@ const apple_v7_historical_plan_js_1 = require("./internal/apple-v7-historical-pl
 const requestSchema = 'healthmd.private_apple_v7_maintained_steps_json';
 const maximumInputBytes = 8192;
 const maximumFrameBytes = 2048;
-const requestId = 'm6-request';
-const sessionId = 'm6-session';
-const ownerDate = '2026-03-15';
+const archivedIdentity = { requestId: 'm6-request', sessionId: 'm6-session', ownerDate: '2026-03-15' };
+const frameKeys = ['schema', 'version', 'semantic_result', 'render_configuration', 'render_batch'];
 const profile = apple_v7_historical_plan_js_1.appleV7HistoricalScope.profile;
 const registry = { registry_sha256: apple_v7_historical_plan_js_1.appleV7HistoricalScope.registry_sha256, registry_version: 1 };
 const mediaType = 'application/json';
@@ -1235,9 +1236,20 @@ function matches(actual, expected) {
             matches(members.get(key), value);
     }
 }
-function semanticSteps(value) {
-    const day = only(fields(value).get('days'));
-    const fact = only(fields(day).get('values'));
+function operationId(value) {
+    const id = text(value);
+    // Accept IDs shared by the native artifact plan and the Rust semantic/render sessions.
+    if (!id || id.length > 128 || /[^A-Za-z0-9._:@-]/u.test(id))
+        invalid();
+    return id;
+}
+function semanticSteps(value, sessionId) {
+    const day = fields(only(fields(value).get('days')));
+    const ownerDate = text(day.get('owner_date'));
+    if (!/^\d{4}-\d{2}-\d{2}$/u.test(ownerDate) || ownerDate.startsWith('0000-') ||
+        ownerDate.startsWith('9999-') || (0, agent_data_time_js_1.parseAgentDataStoredDate)(ownerDate)?.text !== ownerDate)
+        invalid();
+    const fact = only(day.get('values'));
     const number = fields(fields(fact).get('value')).get('number');
     const decimal = text(fields(number).get('decimal'));
     const steps = numbers_js_1.exactScalars.parseI64(decimal);
@@ -1257,12 +1269,12 @@ function semanticSteps(value) {
                         value: { number: { decimal, representation: 'unsigned_integer' }, unit: { id: 'count' }, value_type: 'number' },
                     }] }],
     });
-    return steps;
+    return { ownerDate, steps };
 }
 const configuration = {
     schema: 'healthmd.render_session_config', artifact_plan_version: 1, render_input_version: 1,
     canonical_model_version: 1, profile, profile_revision: 1, render_profile_revision: 1,
-    ...registry, calendar_time_zone: 'UTC', locale: 'en-US', session_id: sessionId, request_id: requestId,
+    ...registry, calendar_time_zone: 'UTC', locale: 'en-US',
     formats: ['json'], write_mode: writeMode, unit_system: 'metric', raw_capture_status: 'not_requested',
     group_by_category: true, include_metadata: true, include_platform_extensions: false,
     api: null, rollups: null, custom_frontmatter: {}, disabled_frontmatter_keys: [], placeholder_frontmatter: [],
@@ -1273,7 +1285,7 @@ const configuration = {
         format_folders: { csv: '', json: '', markdown: '', obsidian_bases: '' }, rollup_directory: 'Rollups',
     },
 };
-function renderDayDocument(batch, steps) {
+function renderDayDocument(batch, ownerDate, steps, sessionId) {
     matches(batch, {
         schema: 'healthmd.render_input', render_input_version: 1, batch_index: 0, final_batch: true, session_id: sessionId,
         days: [{
@@ -1331,12 +1343,23 @@ async function planAppleV7MaintainedStepsJson(input, sha256) {
         invalid();
     if (input.byteLength > maximumInputBytes)
         throw new apple_v7_historical_plan_js_1.AppleV7HistoricalJsonPlanFailure('request_too_large');
-    const request = fields(await parse(new Uint8Array(input), maximumInputBytes), ['schema', 'version', 'semantic_result', 'render_configuration', 'render_batch']);
+    const envelope = await parse(new Uint8Array(input), maximumInputBytes);
+    const version = fields(envelope).get('version');
+    const hasBoundIdentity = version?.kind === 'number' && version.lexeme === '2';
+    const request = fields(envelope, hasBoundIdentity ? [...frameKeys, 'request_id', 'session_id'] : frameKeys);
     matches(request.get('schema'), requestSchema);
-    matches(request.get('version'), 1);
-    const steps = semanticSteps(await parse(utf8(text(request.get('semantic_result'))), maximumFrameBytes));
-    matches(await parse(utf8(text(request.get('render_configuration'))), maximumFrameBytes), configuration);
-    const document = renderDayDocument(await parse(utf8(text(request.get('render_batch'))), maximumFrameBytes), steps);
+    matches(version, hasBoundIdentity ? 2 : 1);
+    // Version 1 retains the archived operation. Version 2 takes the identity
+    // from the outer boundary before checking the frames that echo it.
+    const requestId = hasBoundIdentity ? operationId(request.get('request_id')) : archivedIdentity.requestId;
+    const sessionId = hasBoundIdentity ? operationId(request.get('session_id')) : archivedIdentity.sessionId;
+    const { ownerDate, steps } = semanticSteps(await parse(utf8(text(request.get('semantic_result'))), maximumFrameBytes), sessionId);
+    if (!hasBoundIdentity && ownerDate !== archivedIdentity.ownerDate)
+        invalid();
+    const config = await parse(utf8(text(request.get('render_configuration'))), maximumFrameBytes);
+    matches(config, { ...configuration, request_id: requestId, session_id: sessionId });
+    const batch = await parse(utf8(text(request.get('render_batch'))), maximumFrameBytes);
+    const document = renderDayDocument(batch, ownerDate, steps, sessionId);
     const artifactBytes = utf8(renderDocument(document, {
         activity: { steps }, date: ownerDate, raw_capture_status: 'not_requested', schema: 'healthmd.health_data',
         schema_version: 7n, time_context: { calendar_timezone: 'UTC', timestamp_timezone: 'UTC' },

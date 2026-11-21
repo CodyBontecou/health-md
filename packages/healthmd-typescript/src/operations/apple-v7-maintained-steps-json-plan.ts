@@ -1,3 +1,4 @@
+import { parseAgentDataStoredDate } from '../domain/agent-data-time.js';
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
@@ -12,9 +13,8 @@ import {
 const requestSchema = 'healthmd.private_apple_v7_maintained_steps_json';
 const maximumInputBytes = 8192;
 const maximumFrameBytes = 2048;
-const requestId = 'm6-request';
-const sessionId = 'm6-session';
-const ownerDate = '2026-03-15';
+const archivedIdentity = { requestId: 'm6-request', sessionId: 'm6-session', ownerDate: '2026-03-15' };
+const frameKeys = ['schema', 'version', 'semantic_result', 'render_configuration', 'render_batch'];
 const profile = appleV7HistoricalScope.profile;
 const registry = { registry_sha256: appleV7HistoricalScope.registry_sha256, registry_version: 1 };
 const mediaType = 'application/json';
@@ -81,9 +81,19 @@ function matches(actual: JsonValue | undefined, expected: CaptureValue): void {
   }
 }
 
-function semanticSteps(value: JsonValue): bigint {
-  const day = only(fields(value).get('days'));
-  const fact = only(fields(day).get('values'));
+function operationId(value: JsonValue | undefined): string {
+  const id = text(value);
+  // Accept IDs shared by the native artifact plan and the Rust semantic/render sessions.
+  if (!id || id.length > 128 || /[^A-Za-z0-9._:@-]/u.test(id)) invalid();
+  return id;
+}
+
+function semanticSteps(value: JsonValue, sessionId: string): { ownerDate: string; steps: bigint } {
+  const day = fields(only(fields(value).get('days')));
+  const ownerDate = text(day.get('owner_date'));
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(ownerDate) || ownerDate.startsWith('0000-') ||
+      ownerDate.startsWith('9999-') || parseAgentDataStoredDate(ownerDate)?.text !== ownerDate) invalid();
+  const fact = only(day.get('values'));
   const number = fields(fields(fact).get('value')).get('number');
   const decimal = text(fields(number).get('decimal'));
   const steps = exactScalars.parseI64(decimal);
@@ -102,13 +112,13 @@ function semanticSteps(value: JsonValue): bigint {
       value: { number: { decimal, representation: 'unsigned_integer' }, unit: { id: 'count' }, value_type: 'number' },
     }] }],
   });
-  return steps;
+  return { ownerDate, steps };
 }
 
-const configuration: CaptureValue = {
+const configuration: Fields = {
   schema: 'healthmd.render_session_config', artifact_plan_version: 1, render_input_version: 1,
   canonical_model_version: 1, profile, profile_revision: 1, render_profile_revision: 1,
-  ...registry, calendar_time_zone: 'UTC', locale: 'en-US', session_id: sessionId, request_id: requestId,
+  ...registry, calendar_time_zone: 'UTC', locale: 'en-US',
   formats: ['json'], write_mode: writeMode, unit_system: 'metric', raw_capture_status: 'not_requested',
   group_by_category: true, include_metadata: true, include_platform_extensions: false,
   api: null, rollups: null, custom_frontmatter: {}, disabled_frontmatter_keys: [], placeholder_frontmatter: [],
@@ -120,7 +130,7 @@ const configuration: CaptureValue = {
   },
 };
 
-function renderDayDocument(batch: JsonValue, steps: bigint): JsonValue {
+function renderDayDocument(batch: JsonValue, ownerDate: string, steps: bigint, sessionId: string): JsonValue {
   matches(batch, {
     schema: 'healthmd.render_input', render_input_version: 1, batch_index: 0, final_batch: true, session_id: sessionId,
     days: [{
@@ -175,14 +185,23 @@ function renderDocument(actual: JsonValue | undefined, contract: Document | stri
 export async function planAppleV7MaintainedStepsJson(input: Uint8Array, sha256: AppleV7HistoricalSha256) {
   if (!(input instanceof Uint8Array)) invalid();
   if (input.byteLength > maximumInputBytes) throw new AppleV7HistoricalJsonPlanFailure('request_too_large');
-  const request = fields(await parse(new Uint8Array(input), maximumInputBytes),
-    ['schema', 'version', 'semantic_result', 'render_configuration', 'render_batch']);
+  const envelope = await parse(new Uint8Array(input), maximumInputBytes);
+  const version = fields(envelope).get('version');
+  const hasBoundIdentity = version?.kind === 'number' && version.lexeme === '2';
+  const request = fields(envelope, hasBoundIdentity ? [...frameKeys, 'request_id', 'session_id'] : frameKeys);
   matches(request.get('schema'), requestSchema);
-  matches(request.get('version'), 1);
+  matches(version, hasBoundIdentity ? 2 : 1);
 
-  const steps = semanticSteps(await parse(utf8(text(request.get('semantic_result'))), maximumFrameBytes));
-  matches(await parse(utf8(text(request.get('render_configuration'))), maximumFrameBytes), configuration);
-  const document = renderDayDocument(await parse(utf8(text(request.get('render_batch'))), maximumFrameBytes), steps);
+  // Version 1 retains the archived operation. Version 2 takes the identity
+  // from the outer boundary before checking the frames that echo it.
+  const requestId = hasBoundIdentity ? operationId(request.get('request_id')) : archivedIdentity.requestId;
+  const sessionId = hasBoundIdentity ? operationId(request.get('session_id')) : archivedIdentity.sessionId;
+  const { ownerDate, steps } = semanticSteps(await parse(utf8(text(request.get('semantic_result'))), maximumFrameBytes), sessionId);
+  if (!hasBoundIdentity && ownerDate !== archivedIdentity.ownerDate) invalid();
+  const config = await parse(utf8(text(request.get('render_configuration'))), maximumFrameBytes);
+  matches(config, { ...configuration, request_id: requestId, session_id: sessionId });
+  const batch = await parse(utf8(text(request.get('render_batch'))), maximumFrameBytes);
+  const document = renderDayDocument(batch, ownerDate, steps, sessionId);
   const artifactBytes = utf8(renderDocument(document, {
     activity: { steps }, date: ownerDate, raw_capture_status: 'not_requested', schema: 'healthmd.health_data',
     schema_version: 7n, time_context: { calendar_timezone: 'UTC', timestamp_timezone: 'UTC' },

@@ -2444,8 +2444,8 @@ private struct AppleV7MaintainedStepsHostFixture: Decodable {
     try #require(expected.count == 953 && sha256Hex(expected) == oracle.source.expected_plan_sha256)
     try #require(oracle.source.hash_offer_byte_counts == [358, 231])
     let scriptBytes = try Data(contentsOf: scriptURL)
-    try #require(scriptBytes.count == 58511)
-    try #require(sha256Hex(scriptBytes) == "1a0cfa8d12787353e30b079e624afc57e33e46f5c4660ebf80aa377525d83009")
+    try #require(scriptBytes.count == 60083)
+    try #require(sha256Hex(scriptBytes) == "87be727ae141b9dcdbdeecf44a7a3dd822aa4bed9744c33b93b6afb6cdcc014c")
     let script = try #require(String(data: scriptBytes, encoding: .utf8))
     let first = try AppleV8PlanTestHost(script: script, route: .maintainedV7StepsJson)
     let second = try AppleV8PlanTestHost(script: script, route: .maintainedV7StepsJson)
@@ -2516,6 +2516,30 @@ private struct AppleV7MaintainedStepsVariants: Decodable {
     let variants = try JSONDecoder().decode(AppleV7MaintainedStepsVariants.self, from: fixture)
     #expect(variants.cases.map(\.id) == ["zero-steps", "binary64-contiguous-bound", "swift-int64-max"])
     #expect(variants.cases.map(\.steps_decimal) == ["0", "9007199254740992", "9223372036854775807"])
+    let script = try String(contentsOf: scriptURL, encoding: .utf8)
+    let host = try AppleV8PlanTestHost(script: script, route: .maintainedV7StepsJson)
+    for variant in variants.cases {
+        let expected = Data(variant.expected_plan_utf8.utf8)
+        try #require(sha256Hex(Data(variant.request_utf8.utf8)) == variant.request_sha256)
+        try #require(sha256Hex(expected) == variant.expected_plan_sha256)
+        let result = try host.execute(variant.request_utf8)
+        #expect(result.plan == expected)
+        #expect(result.hashedInputs.map(\.count) == variant.hash_offer_byte_counts)
+        #expect(result.hashedInputs.map(sha256Hex) == variant.hash_offer_sha256)
+    }
+}
+
+@Test func packagedAppleV7MaintainedStepsMatchesLockedRustCivilIdentity() throws {
+    let fixtureURL = try #require(Bundle.module.url(
+        forResource: "apple-v7-maintained-steps-json-civil-v2", withExtension: "json", subdirectory: "Fixtures"
+    ))
+    let scriptURL = try #require(Bundle.module.url(
+        forResource: "apple-v7-maintained-steps-json-plan-host", withExtension: "js", subdirectory: "Fixtures"
+    ))
+    let fixture = try Data(contentsOf: fixtureURL)
+    try #require(sha256Hex(fixture) == "0104238e97c75cb39a7d49c146924aa79d976fc7e85ee142bf7e9bb5a997db05")
+    let variants = try JSONDecoder().decode(AppleV7MaintainedStepsVariants.self, from: fixture)
+    #expect(variants.cases.count == 3)
     let script = try String(contentsOf: scriptURL, encoding: .utf8)
     let host = try AppleV8PlanTestHost(script: script, route: .maintainedV7StepsJson)
     for variant in variants.cases {
