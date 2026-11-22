@@ -8,6 +8,9 @@ const conditionNames = [
 
 export type V7Section = (typeof conditionNames)[number];
 
+// Kotlin substitutes the planned and medical lists before the completed workout list.
+const summaryOrder = [...conditionNames.filter(section => section !== 'workouts'), 'workouts'] as const;
+
 const summaryTokens: Readonly<Record<V7Section, string>> = {
   sleep: 'sleep_metrics',
   activity: 'activity_metrics',
@@ -85,7 +88,7 @@ export function renderV7CustomMarkdown(template: string, day: string, summaries:
     template = template.replace(pattern, (_match, contents: string) => summaries.has(section) ? contents : '');
   }
   template = substitute(template, 'date', day, maximumBytes);
-  for (const section of conditionNames) {
+  for (const section of summaryOrder) {
     template = substitute(template, summaryTokens[section], summaries.get(section) ?? '', maximumBytes);
   }
   return substitute(template, 'metrics', metrics, maximumBytes);

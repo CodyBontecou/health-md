@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { renderV7CustomMarkdown } from '../dist/operations/internal/android-v7-markdown-template.js';
 import { mergeAndroidMarkdown } from '../dist/render/android-markdown-merge.js';
 import { renderAndroidV7FolderDestinationPreview } from '../dist/operations/internal/android-v7-folder-destination-preview.js';
 import { renderAndroidV7FourFormatPreview } from '../dist/operations/internal/android-v7-four-format-preview.js';
@@ -563,6 +564,14 @@ test('saved Markdown templates match Kotlin metadata, summaries, detail sections
   const customTemplate = '$& {{#sleep}}no sleep{{/sleep}}{{#body}}{{body_metrics}}{{/body}}{{#missing}}literal{{/missing}}';
   const result = await renderAndroidV7FourFormatPreview(configure({ style: 'CUSTOM', customTemplate }), sparse);
   assert.equal(Buffer.from(result.markdown).toString(), '$& - **Weight:** 75.5 kg\n{{#missing}}literal{{/missing}}');
+
+  const references = new Map([
+    ['planned_workouts', 'Planned {{medical_resources_metrics}}'],
+    ['medical_resources', '$& then {{workout_list}}'],
+    ['workouts', 'workout {{planned_workout_list}}'],
+  ]);
+  assert.equal(renderV7CustomMarkdown('{{planned_workout_list}}', '2026-03-15', references, '', 20_000),
+    'Planned $& then workout {{planned_workout_list}}');
 
   const oversized = { style: 'CUSTOM', customTemplate: '{{metrics}}'.repeat(1000) };
   const basesOnly = { ...saved, exportFormat: 'OBSIDIAN_BASES', exportFormats: ['OBSIDIAN_BASES'],
