@@ -88,15 +88,21 @@ val fixtures = listOf(
 val fixtureAssets = layout.buildDirectory.dir("generated/synthetic-test-assets")
 val packageFixture = tasks.register("packageSyntheticPlannerFixture") {
     inputs.files(fixtures.map { (name, _, _) -> fixtureDirectory.file(name) })
+    inputs.property("fixtureInventory", fixtures.map { (name, size, sha) -> "$name:$size:$sha" })
     outputs.dir(fixtureAssets)
     doLast {
+        val output = fixtureAssets.get()
         for ((name, size, expectedSha) in fixtures) {
             val bytes = fixtureDirectory.file(name).asFile.readBytes()
             val sha = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
             check(bytes.size == size && sha == expectedSha) { "Frozen planner fixture changed: $name" }
-            val target = fixtureAssets.get().file(name).asFile
+            val target = output.file(name).asFile
             target.parentFile.mkdirs()
             target.writeBytes(bytes)
+        }
+        val declared = fixtures.mapTo(mutableSetOf()) { it.first }
+        for (stale in output.asFile.listFiles().orEmpty().filter { it.name !in declared }) {
+            check(stale.isFile && stale.delete()) { "Failed to remove stale staged planner fixture: ${stale.name}" }
         }
     }
 }
