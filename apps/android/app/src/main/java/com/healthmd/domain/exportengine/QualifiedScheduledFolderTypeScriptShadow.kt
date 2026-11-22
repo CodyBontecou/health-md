@@ -147,8 +147,8 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
 
     private fun captureKind(settings: ExportSettings, ownerDayCount: Int, ownerFormats: List<ExportFormat>): CaptureKind? {
         if (settings.dataTypes == activityOnly) return CaptureKind.STEPS
-        if (settings.dataTypes != activityAndBody || ownerDayCount != 1 || ownerFormats != formats ||
-            settings.exportFormat != ExportFormat.MARKDOWN || settings.exportFormats != formats.toSet() ||
+        if (settings.dataTypes != activityAndBody || ownerDayCount != 1 ||
+            settings.exportFormat != ExportFormat.MARKDOWN || settings.exportFormats != ownerFormats.toSet() ||
             settings.exportTarget != ExportTarget.DEVICE_FOLDER || settings.scheduledExportTarget != ExportTarget.DEVICE_FOLDER ||
             settings.writeMode != WriteMode.OVERWRITE || settings.detailOverrides.isNotEmpty() ||
             settings.captureDetailSelection() != ExportDetailSelection() ||

@@ -154,6 +154,48 @@ class ScheduledProfileHistoricalFolderWorkerTest {
     }
 
     @Test
+    fun freshMixedActivityBodyWorkerComparesSavedFormatSubsetsBeforeNativeWrites(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic scheduled mixed-body shadow",
+            System.getenv("HEALTHMD_CHARACTERIZE_SCHEDULED_MIXED_BODY_SHADOW") == "1")
+        val donor = mixedBodyDonor()
+        val formats = donor.settings.selectedExportFormats.sortedBy(ExportFormat::ordinal)
+        val allItems = donor.plan.getValue("items").jsonArray
+        val fullMask = (1 shl formats.size) - 1
+        for (mask in 1 until fullMask) {
+            val indices = formats.indices.filter { mask and (1 shl it) != 0 }
+            val selected = indices.mapTo(mutableSetOf(), formats::get)
+            val items = indices.map { index ->
+                val item = allItems[index].jsonObject
+                if (formats[index] != ExportFormat.OBSIDIAN_BASES || ExportFormat.MARKDOWN in selected) {
+                    item
+                } else {
+                    // The frozen filename adds the suffix only to disambiguate a Markdown sibling.
+                    val path = "health/${donor.data.date}.md"
+                    val artifactId = artifactIdHex(
+                        donor.ids.requestId, donor.ids.sessionId, AndroidExportProfile.android_frozen_v4,
+                        path, item.getValue("media_type").jsonPrimitive.content, ExportArtifactWriteMode.overwrite,
+                        item.getValue("sha256").jsonPrimitive.content,
+                    )
+                    JsonObject(item + mapOf("relative_path" to JsonPrimitive(path), "artifact_id" to JsonPrimitive(artifactId)))
+                }
+            }
+            val plan = buildJsonObject {
+                donor.plan.forEach { (key, value) -> put(key, value) }
+                put("items", JsonArray(items))
+                put("total_byte_count", items.sumOf {
+                    it.jsonObject.getValue("byte_count").jsonPrimitive.content.toLong()
+                })
+            }
+            exercise(
+                ComparisonCase.FRESH,
+                donor.copy(label = "mixed-body-mask-$mask",
+                    settings = donor.settings.copy(exportFormats = selected), plan = plan),
+                mixedBody = true,
+            )
+        }
+    }
+
+    @Test
     fun existingMixedActivityBodyCapturingDoesNotOpenCandidate(): Unit = runBlocking {
         assumeTrue("Explicit synthetic scheduled mixed-body shadow",
             System.getenv("HEALTHMD_CHARACTERIZE_SCHEDULED_MIXED_BODY_SHADOW") == "1")
@@ -196,7 +238,12 @@ class ScheduledProfileHistoricalFolderWorkerTest {
         }
 
         assertTrue(admits())
-        assertFalse(admits(workerSettings = settings.copy(exportFormats = setOf(ExportFormat.MARKDOWN))))
+        val markdownOnly = settings.copy(exportFormats = setOf(ExportFormat.MARKDOWN))
+        assertTrue(admits(workerSettings = markdownOnly))
+        assertFalse(admits(workerSettings = settings.copy(exportFormats = emptySet())))
+        assertFalse(admits(workerSettings = markdownOnly, preparedSettings = settings))
+        assertFalse(admits(workerSettings = markdownOnly,
+            preparedSettings = settings.copy(exportFormats = setOf(ExportFormat.JSON))))
         assertFalse(admits(workerSettings = settings.copy(exportFormat = ExportFormat.JSON)))
         assertFalse(admits(workerSettings = settings.copy(includeMetadata = false)))
         assertFalse(admits(workerSettings = settings.copy(folderOrganization = FolderOrganization.BY_YEAR)))
@@ -1491,8 +1538,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                 }
             }
             val date = ownerData.date
-            val csvPath = expected.last().first
-            assertEquals("health/$date.csv", csvPath)
+            val retryPath = expected.last().first
             val zone = ZoneId.of("UTC")
             val fire = if (donor == null) Instant.parse("2026-03-16T08:00:00Z").toEpochMilli()
                 else date.plusDays(1).atTime(8, 0).atZone(zone).toInstant().toEpochMilli()
@@ -1562,7 +1608,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                 stateDirectory.resolve("journal").also { check(it.mkdir()) }
             val store = ScheduledFolderExportJournalStore(directory)
             assertEquals(ScheduledFolderJournalLoad.Missing, store.load(operationId))
-            val destination = ScheduledFolderExportDurabilityTest.InMemoryDurableDestination(failFirstWriteFor = csvPath)
+            val destination = ScheduledFolderExportDurabilityTest.InMemoryDurableDestination(failFirstWriteFor = retryPath)
 
             var capturing: ScheduledFolderExportJournal? = null
             val permissions = mockk<PermissionController>()
@@ -1881,12 +1927,11 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             assertEquals(ListenableWorker.Result.retry(), firstResult)
             assertEquals(LIVE_FOLDER, folder)
             assertNotNull(capturing)
-            TypeScriptDailyShadowTestSupport.assertPlan(ownerPlan, checkNotNull(nativePlan))
+            TypeScriptDailyShadowTestSupport.assertPlan(ownerPlan, checkNotNull(nativePlan), expected.size)
             if (comparison == ComparisonCase.RUST_FAILURE) {
                 assertNull(rustPlan)
                 assertTrue(diagnostics.single() is ShadowRustFailureDiagnostic)
             } else if (mixedBody) {
-                assertEquals(713uL, checkNotNull(nativePlan).totalByteCount)
                 when (val diagnostic = diagnostics.single()) {
                     is ShadowComparisonDiagnostic -> {
                         val direct = ExportArtifactPlanComparator().compare(checkNotNull(nativePlan), checkNotNull(rustPlan))
@@ -1894,12 +1939,12 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                         assertEquals(direct.dimensions, diagnostic.comparison.dimensions)
                         assertEquals(1, firstSemanticCalls); assertEquals(1, firstRenderCalls)
                         if (comparison == ComparisonCase.FRESH) assertTrue(direct.matches)
-                        if (direct.matches) TypeScriptDailyShadowTestSupport.assertPlan(ownerPlan, checkNotNull(rustPlan))
+                        if (direct.matches) TypeScriptDailyShadowTestSupport.assertPlan(ownerPlan, checkNotNull(rustPlan), expected.size)
                     }
                     is ShadowRustFailureDiagnostic -> assertTrue(nativeFailures.isNotEmpty())
                 }
             } else {
-                TypeScriptDailyShadowTestSupport.assertPlan(ownerPlan, checkNotNull(rustPlan))
+                TypeScriptDailyShadowTestSupport.assertPlan(ownerPlan, checkNotNull(rustPlan), expected.size)
                 assertTrue((diagnostics.single() as ShadowComparisonDiagnostic).comparison.matches)
             }
             assertTrue(evidence.single() is TypeScriptDailyShadowEvidence.Skipped)
@@ -1908,7 +1953,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             assertEquals(expectedCandidates, registryReads)
             assertEquals(expectedCandidates, hosts.size)
             if (comparison == ComparisonCase.FRESH) {
-                TypeScriptDailyShadowTestSupport.assertPlan(ownerPlan, checkNotNull(candidatePlan))
+                TypeScriptDailyShadowTestSupport.assertPlan(ownerPlan, checkNotNull(candidatePlan), expected.size)
                 val compared = scheduledEvidence.single() as TypeScriptDailyShadowEvidence.Compared
                 assertTrue(compared.comparison.matches)
                 val host = hosts.single()
@@ -1957,14 +2002,14 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             assertEquals(snapshotJson, residual.settingsSnapshotJson)
             assertEquals(PROFILE_FOLDER, residual.folderUri)
             assertEquals(ExportFailureReason.FILE_WRITE_ERROR, history.single().failureReason)
-            val acknowledgements = List(3) { ScheduledFolderArtifactState.ACKNOWLEDGED }
+            val acknowledgements = List(expected.size - 1) { ScheduledFolderArtifactState.ACKNOWLEDGED }
             assertJournal(partial, checkNotNull(capturing), checkNotNull(nativePlan),
                 acknowledgements + ScheduledFolderArtifactState.STAGING_BOUND)
             expected.dropLast(1).forEach { (path, bytes) ->
                 assertArrayEquals(bytes, destination.content(path))
                 assertEquals(1, destination.successfulWriteCount(path))
             }
-            assertNull(destination.content(csvPath))
+            assertNull(destination.content(retryPath))
 
             // Persist a different profile version and then reopen the same private DataStore.
             liveSettings = sourceSettings.copy(exportFormats = setOf(ExportFormat.MARKDOWN), includeMetadata = false)
@@ -2008,7 +2053,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             assertEquals(listOf(0, 1), history.map { it.successCount })
             assertEquals(listOf(date, date), history.map { it.dateRangeStart })
             assertEquals(listOf("Synthetic schedule folder", "Synthetic schedule folder"), history.map { it.targetLabel })
-            assertEquals(4, history.last().fileCount)
+            assertEquals(expected.size, history.last().fileCount)
             assertNull(history.last().failureReason)
             coVerify(exactly = 1) { client.aggregate(any()) }
             coVerify(exactly = 1) { permissions.getGrantedPermissions() }
