@@ -1,0 +1,203 @@
+use std::{
+    fs,
+    io::Write,
+    path::{Path, PathBuf},
+    process::{Command, Output, Stdio},
+};
+
+use base64::{Engine, engine::general_purpose::STANDARD};
+use healthmd_protocol::{
+    foundation::{android_v2_request_fingerprint, canonicalize_android_v2_envelope},
+    v2,
+};
+use serde::Deserialize;
+
+use super::encode_v2_plaintext;
+
+#[derive(Deserialize)]
+struct Vector {
+    request_json_base64: String,
+    request_fingerprint: String,
+    envelope_json_base64: Option<String>,
+    request_unnamed_reference_json_base64: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Candidate {
+    envelope_base64: String,
+    fingerprint: String,
+}
+
+fn candidate(node: &Path, mode: &str, payload: &[u8]) -> Output {
+    let package = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../../packages/healthmd-typescript")
+        .canonicalize()
+        .expect("TypeScript preview package is available");
+    let runner = package.join("tests/helpers/direct-v2-native.mjs");
+    let mut child = Command::new(node)
+        .env_clear()
+        .arg("--permission")
+        .arg(format!("--allow-fs-read={}", runner.display()))
+        .arg(format!(
+            "--allow-fs-read={}/*",
+            package.join("dist").display()
+        ))
+        .arg(runner)
+        .arg(mode)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("pinned Node process starts");
+    child.stdin.take().unwrap().write_all(payload).unwrap();
+    child.wait_with_output().expect("Node process completes")
+}
+
+fn compare(node: &Path, payload: &[u8], fingerprint: Option<&str>, fixture: Option<&str>) {
+    let request: v2::ExportRequest = serde_json::from_slice(payload).unwrap();
+    let native =
+        encode_v2_plaintext(&v2::Envelope::new(v2::Message::ExportRequest(request))).unwrap();
+    let native_fingerprint = android_v2_request_fingerprint(payload).unwrap();
+    if let Some(expected) = fixture {
+        assert!(
+            native == STANDARD.decode(expected).unwrap(),
+            "native envelope changed"
+        );
+    }
+    if let Some(expected) = fingerprint {
+        assert!(native_fingerprint == expected, "native fingerprint changed");
+    }
+    let output = candidate(node, "export-request", payload);
+    assert!(
+        output.status.success() && output.stderr.is_empty(),
+        "candidate failed"
+    );
+    let portable: Candidate = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(
+        native == STANDARD.decode(portable.envelope_base64).unwrap(),
+        "envelope diverged"
+    );
+    assert!(
+        native_fingerprint == portable.fingerprint,
+        "fingerprint diverged"
+    );
+}
+
+#[test]
+#[ignore = "requires a built TypeScript package and an explicitly selected Node binary"]
+fn synthetic_v2_export_requests_match_typescript_at_the_pre_encryption_boundary() {
+    let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+    assert!(node.is_absolute());
+
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../../packages/contracts/direct-protocol/v2/fixtures");
+    for name in ["interop.json", "profile-policy-reference.json"] {
+        let fixture: Vector =
+            serde_json::from_slice(&fs::read(fixtures.join(name)).unwrap()).unwrap();
+        let mut request = STANDARD.decode(fixture.request_json_base64).unwrap();
+        compare(
+            &node,
+            &request,
+            Some(&fixture.request_fingerprint),
+            fixture.envelope_json_base64.as_deref(),
+        );
+        if let Some(unnamed) = fixture.request_unnamed_reference_json_base64 {
+            compare(&node, &STANDARD.decode(unnamed).unwrap(), None, None);
+        }
+
+        request.push(b'\n');
+        assert!(android_v2_request_fingerprint(&request).is_err());
+        let rejected = candidate(&node, "export-request", &request);
+        assert_eq!(rejected.status.code(), Some(2));
+        assert!(rejected.stdout.is_empty());
+        assert!(rejected.stderr == b"Direct v2 export request unavailable.\n");
+    }
+}
+
+#[test]
+#[ignore = "requires a built TypeScript package and an explicitly selected Node binary"]
+fn synthetic_v2_transfer_acknowledgements_match_typescript_at_the_pre_encryption_boundary() {
+    let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+    assert!(node.is_absolute());
+    let id = "11111111-2222-4333-8444-555555555555";
+    let digest = "a".repeat(64);
+    let binding = format!(r#""session_id":"{id}","job_id":"{id}""#);
+    let partition =
+        format!(r#"{binding},"partition_index":9007199254740993,"partition_sha256":"{digest}""#);
+    let cases = [
+        (
+            "transfer_disposition",
+            format!(r#"{partition},"disposition":"already_committed""#),
+        ),
+        (
+            "transfer_disposition",
+            format!(r#"{partition},"disposition":"needed""#),
+        ),
+        (
+            "transfer_disposition",
+            format!(r#"{partition},"disposition":"rejected","message":"synthetic rejection""#),
+        ),
+        (
+            "transfer_chunk_acknowledgement",
+            format!(
+                r#""transfer_id":"{id}","sequence":2147483647,"accepted":true,"sha256":"{digest}""#
+            ),
+        ),
+        (
+            "transfer_partition_acknowledgement",
+            format!(r#"{partition},"transfer_id":"{id}","accepted":false"#),
+        ),
+        (
+            "transfer_final_acknowledgement",
+            format!(
+                r#"{binding},"accepted":true,"total_partitions":1,"total_bytes":9223372036854775807,"final_partition_sha256":"{digest}","response_byte_count":9007199254740993,"response_sha256":"{digest}""#
+            ),
+        ),
+        (
+            "transfer_final_acknowledgement",
+            format!(r#"{binding},"accepted":true,"total_partitions":0,"total_bytes":0"#),
+        ),
+    ];
+    let frame = |kind: &str, fields: &str| {
+        format!(r#"{{"type":"{kind}","protocol_version":2,"payload":{{{fields}}}}}"#)
+    };
+    for (kind, fields) in cases {
+        let input = frame(kind, &fields);
+        let message = serde_json::from_str::<v2::Envelope>(&input).unwrap();
+        let native = encode_v2_plaintext(&message).unwrap();
+        assert!(canonicalize_android_v2_envelope(input.as_bytes()).unwrap() == native);
+        let portable = candidate(&node, "transfer-acknowledgement", input.as_bytes());
+        assert!(
+            portable.status.success() && portable.stderr.is_empty(),
+            "candidate failed"
+        );
+        assert!(
+            portable.stdout == native,
+            "transfer acknowledgement diverged"
+        );
+    }
+    for input in [
+        frame(
+            "transfer_disposition",
+            &format!(r#"{partition},"disposition":"needed","message":null"#),
+        ),
+        frame(
+            "transfer_chunk_acknowledgement",
+            &format!(
+                r#""transfer_id":"{id}","sequence":2147483648,"accepted":true,"sha256":"{digest}""#
+            ),
+        ),
+        frame(
+            "transfer_final_acknowledgement",
+            &format!(
+                r#"{binding},"accepted":true,"total_partitions":1,"total_bytes":9223372036854775808"#
+            ),
+        ),
+    ] {
+        assert!(canonicalize_android_v2_envelope(input.as_bytes()).is_err());
+        let portable = candidate(&node, "transfer-acknowledgement", input.as_bytes());
+        assert_eq!(portable.status.code(), Some(2));
+        assert!(portable.stdout.is_empty());
+        assert!(portable.stderr == b"Direct v2 transfer acknowledgement unavailable.\n");
+    }
+}
