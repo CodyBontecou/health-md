@@ -34,7 +34,11 @@ using Clock = std::chrono::steady_clock;
 using namespace std::chrono_literals;
 constexpr char expectedCdHash[] = "08c588c2e7cb2031b47f2608aa5a16bdbfd76be4";
 constexpr char installedNode[] = "/libexec/healthmd-node";
+#if defined(HEALTHMD_C1_QUERY_CATALOG_SHADOW)
+constexpr size_t expectedBytes = 5576;
+#else
 constexpr size_t expectedBytes = 1762;
+#endif
 struct Audit {
   const char* outcome = "unavailable";
   int spawned = 0, stopped = 0, authenticated = 0, resumed = 0, reaped = 0;
@@ -400,7 +404,12 @@ int run(const unsigned char* expected, Audit& audit) {
 }
 } // namespace
 
-extern "C" void healthmd_c1_observe_installed_schema(const unsigned char* expected, size_t length) noexcept {
+#if defined(HEALTHMD_C1_QUERY_CATALOG_SHADOW)
+extern "C" void healthmd_c1_observe_installed_query_catalog(const unsigned char* expected, size_t length) noexcept
+#else
+extern "C" void healthmd_c1_observe_installed_schema(const unsigned char* expected, size_t length) noexcept
+#endif
+{
   if (expected == nullptr || length != expectedBytes) return;
   Audit audit;
   try {

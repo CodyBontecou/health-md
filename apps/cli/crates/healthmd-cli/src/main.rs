@@ -7,7 +7,10 @@ mod guidance;
 #[cfg(all(
     target_os = "macos",
     target_arch = "aarch64",
-    healthmd_installed_schema_shadow
+    any(
+        healthmd_installed_schema_shadow,
+        healthmd_installed_query_catalog_shadow
+    )
 ))]
 mod installed_offline_schema_shadow;
 #[allow(unexpected_cfgs)]
@@ -20,6 +23,13 @@ mod offline_schema_shadow;
     healthmd_installed_schema_shadow
 ))]
 compile_error!("Choose one private offline schema shadow provider.");
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    healthmd_installed_query_catalog_shadow,
+    any(healthmd_dev_schema_shadow, healthmd_installed_schema_shadow)
+))]
+compile_error!("Choose a separate private query catalog shadow build.");
 mod output;
 
 use std::{
@@ -775,6 +785,32 @@ fn offline_schema_shadow_eligible(
             .all(|(word, expected)| word.as_os_str() == std::ffi::OsStr::new(expected))
 }
 
+#[allow(unexpected_cfgs)]
+#[cfg(any(
+    test,
+    all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        healthmd_installed_query_catalog_shadow
+    )
+))]
+fn offline_query_catalog_shadow_eligible(
+    argv: &[std::ffi::OsString],
+    cli: &Cli,
+    mode: output::OutputMode,
+    terminal: bool,
+) -> bool {
+    const SELECTOR: [&str; 2] = ["--json", "query"];
+    !terminal
+        && mode == output::OutputMode::Json
+        && matches!(&cli.command, Command::Query(options) if options.operation.is_none() && options.arguments.is_none())
+        && argv.len() == SELECTOR.len()
+        && argv
+            .iter()
+            .zip(SELECTOR)
+            .all(|(word, expected)| word.as_os_str() == std::ffi::OsStr::new(expected))
+}
+
 fn main() -> ExitCode {
     std::panic::set_hook(Box::new(|_| {
         eprintln!(
@@ -839,11 +875,24 @@ fn main() -> ExitCode {
     let output_mode = output::OutputMode::resolve(cli.json, cli.human, io::stdout().is_terminal());
     let error_context = guidance::ErrorContext::from_cli(&cli);
     if let Some(value) = incomplete_command_guidance(&cli) {
-        return if write_value_stdout(&value, output_mode).is_ok() {
-            ExitCode::SUCCESS
-        } else {
-            ExitCode::from(1)
-        };
+        if write_value_stdout(&value, output_mode).is_err() {
+            return ExitCode::from(1);
+        }
+        #[allow(unexpected_cfgs)]
+        #[cfg(all(
+            target_os = "macos",
+            target_arch = "aarch64",
+            healthmd_installed_query_catalog_shadow
+        ))]
+        if offline_query_catalog_shadow_eligible(
+            &raw_arguments[1..],
+            &cli,
+            output_mode,
+            io::stdout().is_terminal(),
+        ) {
+            installed_offline_schema_shadow::observe(&value);
+        }
+        return ExitCode::SUCCESS;
     }
     if let Command::Mcp(McpArgs {
         command: Some(McpCommand::Schema(options)),
@@ -2809,6 +2858,56 @@ const fn command_name(command: &Command) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn offline_query_catalog_shadow_requires_exact_piped_json_discovery() {
+        for (words, allowed) in [
+            (&["--json", "query"][..], true),
+            (&["query", "--json"][..], false),
+            (&["query"][..], false),
+            (&["--json", "query", "healthmd_sleep_sessions"][..], false),
+            (
+                &[
+                    "--json",
+                    "query",
+                    "healthmd_sleep_sessions",
+                    "--arguments",
+                    "{}",
+                ][..],
+                false,
+            ),
+            (&["--json", "query", "--timeout", "5"][..], false),
+            (
+                &["--json", "mcp", "schema", "--data", "healthmd_data_catalog"][..],
+                false,
+            ),
+        ] {
+            let args = words
+                .iter()
+                .copied()
+                .map(std::ffi::OsString::from)
+                .collect::<Vec<_>>();
+            let cli = Cli::try_parse_from(std::iter::once("healthmd").chain(words.iter().copied()))
+                .expect("fixture CLI arguments parse");
+            assert_eq!(
+                offline_query_catalog_shadow_eligible(&args, &cli, output::OutputMode::Json, false),
+                allowed,
+                "{words:?}",
+            );
+            assert!(!offline_query_catalog_shadow_eligible(
+                &args,
+                &cli,
+                output::OutputMode::Json,
+                true,
+            ));
+            assert!(!offline_query_catalog_shadow_eligible(
+                &args,
+                &cli,
+                output::OutputMode::Human,
+                false,
+            ));
+        }
+    }
 
     #[test]
     fn ingest_gateway_defaults_to_loopback_8791_and_accepts_explicit_bind() {

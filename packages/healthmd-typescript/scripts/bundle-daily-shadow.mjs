@@ -165,12 +165,12 @@ return Object.freeze({execute});`);
   // Keep the native desktop provider's fixed stdin program outside the npm package.
   const desktop = join(packageRoot, 'build', 'desktop-host');
   mkdirSync(desktop, { recursive: true });
-  const desktopModules = closedModules(['desktop/schema-host.js'], (id, source, dependencies) => {
+  const desktopClosure = entry => closedModules([entry], (id, source, dependencies) => {
     if (/\bimport\s*(?:\(|[{'"*])|\beval\s*\(|\bnew\s+Function\b/.test(source)) throw Error('Desktop schema dynamic code');
     const imports = [...dependencies].map(([name, target]) => `case ${JSON.stringify(name)}:return modules[${JSON.stringify(target)}];`).join('\n');
     return `modules[${JSON.stringify(id)}]=(()=>{const exports=Object.create(null);function require(name){switch(name){${imports}default:throw Error("closed module unavailable");}}\n${source}\nreturn Object.freeze(exports);})();\n`;
   });
-  writeFileSync(join(desktop, 'offline-data-catalog-shadow.cjs'), '"use strict";\nconst modules=Object.create(null);\n' + desktopModules + `
+  writeFileSync(join(desktop, 'offline-data-catalog-shadow.cjs'), '"use strict";\nconst modules=Object.create(null);\n' + desktopClosure('desktop/schema-host.js') + `
 if (process.versions.node !== "24.3.0" || !process.permission ||
     process.permission.has("child") || process.permission.has("fs.write")) throw Error();
 const args = Object.freeze(["--json","mcp","schema","--data","healthmd_data_catalog"]);
@@ -178,6 +178,16 @@ const status = modules["desktop/schema-host.js"].runOfflineSchemaCli(args,{
   stdout:{write(chunk){process.stdout.write(chunk);}},
   stderr:{write(){throw Error();}},
 });
+if (status !== 0) throw Error();
+`);
+  writeFileSync(join(desktop, 'offline-query-catalog-shadow.cjs'), '"use strict";\nconst modules=Object.create(null);\n' + desktopClosure('desktop/query-discovery-host.js') + `
+if (process.versions.node !== "24.3.0" || !process.permission ||
+    process.permission.has("child") || process.permission.has("fs.write")) throw Error();
+const args = Object.freeze(["--json","query"]);
+const status = modules["desktop/query-discovery-host.js"].runQueryDiscovery(args,{
+  stdout:{write(chunk){process.stdout.write(chunk);}},
+  stderr:{write(){throw Error();}},
+},false);
 if (status !== 0) throw Error();
 `);
 } finally { rmSync(scratch, { recursive: true, force: true }); }

@@ -23,16 +23,19 @@ CRATE = CLI / "crates/healthmd-cli"
 NATIVE = CLI / "native/installed-schema-shadow"
 MANIFEST = CRATE / "Cargo.toml"
 ASSET = Path("packages/healthmd-typescript/build/desktop-host/offline-data-catalog-shadow.cjs")
+QUERY_ASSET = ASSET.with_name("offline-query-catalog-shadow.cjs")
+# Seal only after isolated generation and exact native-oracle comparison.
+QUERY_ASSET_SEAL = (86517, "aedde58619bebe23284d0b8dc36535ce1a0040efdf634706e9d3fc45b7609dab")
 SCOPES = (CLI / "Cargo.toml", CLI / "Cargo.lock", CLI / "rust-toolchain.toml",
           CLI / "crates", Path("packages/healthmd-core-rust"), Path("packages/contracts"))
 TOOLCHAIN = "1.88.0"
 PINNED = {
     ASSET: "24e32038d85ee779aad520151f69872705f5d39aa653d934ae9d5fa576034f08",
-    CRATE / "src/main.rs": "65ca619e8112b38d0dc44a7c8b867f992886cc05213678969f203b783db328ec",
+    CRATE / "src/main.rs": "ea085b97a63592548794516277b80695475f2e6b25c1168e032e8386f304969f",
     CRATE / "src/offline_schema_shadow.rs": "e4380872609c346f8061340fe0aba849c7a3e8aa750825ebe4a7f6e44283ee2a",
     CRATE / "src/installed_offline_schema_shadow.rs": "20bca42c858623671d28a00797cb3d7aedefc1aacfd69be6c54376a68d4ccf85",
-    NATIVE / "provider.cc": "2ec1331454914f064f636175f6e1b91afaf5dea32eb1b594b61ef12cbb8139ee",
-    NATIVE / "bridge.rs": "54381be67fc5b9273c5b69543553e64eddd4805c87d8dd1fd82c01f2a24258e3",
+    NATIVE / "provider.cc": "8963ff02c2ef9c6e6c1cc0873f7c679d44c42fbbad8c5810223f722e0e23f72d",
+    NATIVE / "bridge.rs": "f4442e467935580927873223d27b9e654202a9fc1a8a31ead2c5567bf25e63ae",
 }
 
 
@@ -185,19 +188,33 @@ def main():
     mode = options.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true", help="Validate fixed inputs without building.")
     mode.add_argument("--run-id", help="Create one local output under .pi/cli-installed-schema-shadow.")
+    options.add_argument("--query-catalog", action="store_true", help="Select only the fixed piped query catalog observer.")
     args = options.parse_args()
     require(platform.system() == "Darwin" and platform.machine() == "arm64",
             "This explicit local schema shadow build requires macOS arm64.")
-    inputs = {name: checked_file(ROOT / name, sha) for name, sha in PINNED.items()}
-    closure = inputs[ASSET]
-    require(len(closure) == 95_949, "The fixed schema bootstrap length changed.")
+    pins = dict(PINNED)
+    closure_path, closure_length = ASSET, 95_949
+    cfg = "healthmd_installed_schema_shadow"
+    symbol = b"healthmd_c1_observe_installed_schema"
+    provider_flags, bridge_flags = [], []
+    if args.query_catalog:
+        require(QUERY_ASSET_SEAL is not None, "The fixed query catalog bootstrap has not been sealed.")
+        closure_length, pins[QUERY_ASSET] = QUERY_ASSET_SEAL
+        closure_path = QUERY_ASSET
+        cfg = "healthmd_installed_query_catalog_shadow"
+        symbol = b"healthmd_c1_observe_installed_query_catalog"
+        provider_flags = ["-DHEALTHMD_C1_QUERY_CATALOG_SHADOW=1"]
+        bridge_flags = ["--cfg", "healthmd_c1_query_catalog_shadow_bridge"]
+    inputs = {name: checked_file(ROOT / name, sha) for name, sha in pins.items()}
+    closure = inputs[closure_path]
+    require(len(closure) == closure_length, "The selected fixed desktop bootstrap length changed.")
     if args.check:
         print("Verified exact local macOS arm64 schema shadow inputs.")
         return
     require(re.fullmatch(r"[a-z][a-z0-9-]{0,20}", args.run_id) is not None,
             "Use a short, lowercase local run ID.")
     os.umask(0o077)
-    alias = "healthmd-catalog-shadow-local-" + args.run_id
+    alias = ("healthmd-query-catalog-shadow-local-" if args.query_catalog else "healthmd-catalog-shadow-local-") + args.run_id
     run = ROOT / ".pi/cli-installed-schema-shadow" / args.run_id
     run.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     require(run.parent.resolve(strict=True) == run.parent, "The local output root cannot be a symlink.")
@@ -222,7 +239,7 @@ def main():
                  CARGO_BUILD_RUSTC_WRAPPER="", MACOSX_DEPLOYMENT_TARGET="13.5")
     trace = []
     result = {"status": "incomplete", "source": revision, "source_archive_sha256": source_hash,
-              "fixed_inputs": {str(path): sha for path, sha in PINNED.items()}, "steps": trace}
+              "fixed_inputs": {str(path): sha for path, sha in pins.items()}, "steps": trace}
     obj = run / "provider.o"
     static = run / "libhealthmd_c1_provider.a"
     wrapper = run / "libhealthmd_darwin_provider.rlib"
@@ -233,11 +250,11 @@ def main():
     try:
         step(run, "compile-provider", ["/usr/bin/clang++", "-c", "-std=c++20", "-Wall", "-Wextra",
              "-Werror", "-O2", "-mmacosx-version-min=13.5", "-I", run,
-             provider_source, "-o", obj], run, clean, trace, 30)
+             *provider_flags, provider_source, "-o", obj], run, clean, trace, 30)
         step(run, "archive-provider", ["/usr/bin/ar", "rcs", static, obj], run, clean, trace, 30)
         step(run, "compile-safe-bridge", [compiler, "--edition=2024", "--crate-name",
              "healthmd_darwin_provider", "--crate-type", "rlib", "-C", "opt-level=2",
-             "-L", f"native={run}", bridge_source, "-o", wrapper], run, clean, trace, 30)
+             "-L", f"native={run}", *bridge_flags, bridge_source, "-o", wrapper], run, clean, trace, 30)
         debug = target / "debug"
         with queue():
             normal = debug / "healthmd"
@@ -246,8 +263,7 @@ def main():
             try:
                 step(run, "link", [tool, "run", TOOLCHAIN, "cargo", "rustc", "--locked", "--offline",
                      "--package", "healthmd-cli", "--bin", alias, "-j", "2", "--message-format=json",
-                     "--", "--cfg", "healthmd_installed_schema_shadow",
-                     "--check-cfg=cfg(healthmd_installed_schema_shadow)", "--extern",
+                     "--", "--cfg", cfg, f"--check-cfg=cfg({cfg})", "--extern",
                      f"healthmd_darwin_provider={wrapper}", "-L", f"native={run}",
                      "-l", "framework=Security", "-l", "framework=CoreFoundation",
                      "-l", "dylib=c++", "-l", "dylib=bsm"], source / CLI, cargo, trace, 900)
@@ -258,7 +274,7 @@ def main():
                         and chosen["executable"] == str(debug / alias) and not chosen["fresh"],
                         "The linker did not report the exact local synthetic alias.")
                 binary = (debug / alias).read_bytes()
-                require(b"healthmd_c1_observe_installed_schema" in binary and
+                require(symbol in binary and
                         b"/libexec/healthmd-node" in binary and
                         b"HEALTHMD_DEV_SCHEMA_SHADOW_CONFIG" not in binary and
                         b"validation_timed_out" not in binary,
