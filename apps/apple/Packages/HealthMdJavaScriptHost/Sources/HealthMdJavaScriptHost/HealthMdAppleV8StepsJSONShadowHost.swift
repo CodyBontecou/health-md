@@ -122,12 +122,25 @@ public final class HealthMdAppleV8SavedAllFourOverwriteShadowHost: Sendable {
     public func close() { owner.close() }
 }
 
+/// Compares the four saved v8 Steps artifacts for a validated UTC owner day.
+public final class HealthMdAppleV8SavedAllFourUTCDateOverwriteShadowHost: Sendable {
+    private let owner: AppleStepsJSONShadowOwner
+
+    public init() throws {
+        owner = try AppleStepsJSONShadowOwner(program: .v8SavedAllFourUTCDateOverwrite)
+    }
+
+    public func plan(requestJSON: String) throws -> Data { try owner.plan(requestJSON) }
+    public func close() { owner.close() }
+}
+
 private enum AppleStepsJSONProgram: CaseIterable {
     case v8
     case v8JSONMarkdown
     case v8SavedBasesOverwrite
     case v8NativeCsvOverwrite
     case v8SavedAllFourOverwrite
+    case v8SavedAllFourUTCDateOverwrite
     case maintainedV7
     case maintainedV7Range
 
@@ -138,6 +151,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .v8SavedBasesOverwrite: "apple-v8-saved-bases-overwrite-plan-host"
         case .v8NativeCsvOverwrite: "apple-v8-native-csv-overwrite-plan-host"
         case .v8SavedAllFourOverwrite: "apple-v8-saved-all-four-overwrite-plan-host"
+        case .v8SavedAllFourUTCDateOverwrite: "apple-v8-saved-all-four-utc-date-overwrite-host"
         case .maintainedV7: "apple-v7-maintained-steps-json-plan-host"
         case .maintainedV7Range: "apple-v7-maintained-steps-json-range-plan-host"
         }
@@ -151,6 +165,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .v8SavedBasesOverwrite: "HealthMdAppleV8SavedBasesOverwritePlanHost"
         case .v8NativeCsvOverwrite: "HealthMdAppleV8NativeCsvOverwritePlanHost"
         case .v8SavedAllFourOverwrite: "HealthMdAppleV8SavedAllFourOverwritePlanHost"
+        case .v8SavedAllFourUTCDateOverwrite: "HealthMdAppleV8SavedAllFourOverwriteUTCDateProbe"
         case .maintainedV7: "HealthMdAppleV7MaintainedStepsJsonPlanHost"
         case .maintainedV7Range: "HealthMdAppleV7MaintainedStepsJsonRangePlanHost"
         }
@@ -163,6 +178,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .v8SavedBasesOverwrite: "apple_v8_saved_bases_overwrite_request_rejected"
         case .v8NativeCsvOverwrite: "apple_v8_native_csv_overwrite_request_rejected"
         case .v8SavedAllFourOverwrite: "apple_v8_saved_all_four_overwrite_request_rejected"
+        case .v8SavedAllFourUTCDateOverwrite: "apple_v8_date_probe_request_rejected"
         case .maintainedV7: "apple_v7_maintained_steps_json_request_rejected"
         case .maintainedV7Range: "apple_v7_maintained_steps_json_range_request_rejected"
         }
@@ -174,7 +190,8 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .v8JSONMarkdown: HealthMdAppleV8StepsJSONMarkdownShadowHost.maximumRequestBytes
         case .v8SavedBasesOverwrite: HealthMdAppleV8SavedBasesOverwriteShadowHost.maximumRequestBytes
         case .v8NativeCsvOverwrite: HealthMdAppleV8NativeCsvOverwriteShadowHost.maximumRequestBytes
-        case .v8SavedAllFourOverwrite: HealthMdAppleV8SavedAllFourOverwriteShadowHost.maximumRequestBytes
+        case .v8SavedAllFourOverwrite, .v8SavedAllFourUTCDateOverwrite:
+            HealthMdAppleV8SavedAllFourOverwriteShadowHost.maximumRequestBytes
         case .maintainedV7: HealthMdAppleV7MaintainedStepsJSONShadowHost.maximumRequestBytes
         case .maintainedV7Range: HealthMdAppleV7MaintainedStepsJSONRangeShadowHost.maximumRequestBytes
         }
@@ -183,7 +200,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
     var expectedHashCount: Int {
         switch self {
         case .v8JSONMarkdown, .maintainedV7Range: 4
-        case .v8SavedAllFourOverwrite: 8
+        case .v8SavedAllFourOverwrite, .v8SavedAllFourUTCDateOverwrite: 8
         case .v8, .maintainedV7, .v8SavedBasesOverwrite, .v8NativeCsvOverwrite: 2
         }
     }
@@ -194,7 +211,8 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .v8JSONMarkdown: HealthMdAppleV8StepsJSONMarkdownShadowHost.maximumResultBytes
         case .v8SavedBasesOverwrite: HealthMdAppleV8SavedBasesOverwriteShadowHost.maximumResultBytes
         case .v8NativeCsvOverwrite: HealthMdAppleV8NativeCsvOverwriteShadowHost.maximumResultBytes
-        case .v8SavedAllFourOverwrite: HealthMdAppleV8SavedAllFourOverwriteShadowHost.maximumResultBytes
+        case .v8SavedAllFourOverwrite, .v8SavedAllFourUTCDateOverwrite:
+            HealthMdAppleV8SavedAllFourOverwriteShadowHost.maximumResultBytes
         case .maintainedV7: HealthMdAppleV7MaintainedStepsJSONShadowHost.maximumResultBytes
         case .maintainedV7Range: HealthMdAppleV7MaintainedStepsJSONRangeShadowHost.maximumResultBytes
         }
@@ -212,6 +230,7 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
     private var host: JSValue?
     private var begin: JSValue?
     private var isClosed = false
+    private var lastHashToken: Int32 = 0
 
     init(program: AppleStepsJSONProgram) throws {
         self.program = program
@@ -312,8 +331,16 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
                     throw HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange
                 }
                 hashes += 1
-                let digest = SHA256.hash(data: input).map { String(format: "%02x", $0) }.joined()
-                host.invokeMethod("finishHash", withArguments: [digest])
+                let digest = SHA256.hash(data: input.bytes).map { String(format: "%02x", $0) }.joined()
+                if let token = input.token {
+                    lastHashToken = token
+                    let accepted = host.invokeMethod("finishHash", withArguments: [token, digest])
+                    guard accepted?.isBoolean == true, accepted?.toBool() == true else {
+                        throw HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange
+                    }
+                } else {
+                    host.invokeMethod("finishHash", withArguments: [digest])
+                }
                 guard context.exception == nil else { throw HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange }
             case "rejected":
                 guard hashes == 0, try takeHashRequest(context: context, host: host) == nil,
@@ -340,11 +367,25 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
         throw HealthMdAppleV8StepsJSONShadowHostError.invalidResult
     }
 
-    private func takeHashRequest(context: JSContext, host: JSValue) throws -> Data? {
-        guard let value = host.invokeMethod("takeHashRequest", withArguments: []), context.exception == nil else {
+    private func takeHashRequest(context: JSContext, host: JSValue) throws -> (bytes: Data, token: Int32?)? {
+        guard let offer = host.invokeMethod("takeHashRequest", withArguments: []), context.exception == nil else {
             throw HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange
         }
-        if value.isNull { return nil }
+        if offer.isNull { return nil }
+        let value: JSValue
+        let token: Int32?
+        if program == .v8SavedAllFourUTCDateOverwrite {
+            guard offer.isObject, let offered = offer.objectForKeyedSubscript("token"), offered.isNumber,
+                  let hex = offer.objectForKeyedSubscript("hex"), context.exception == nil,
+                  let exact = Int32(exactly: offered.toDouble()), exact > lastHashToken else {
+                throw HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange
+            }
+            token = exact
+            value = hex
+        } else {
+            token = nil
+            value = offer
+        }
         let maximumHexLength = 2 * program.maximumResultBytes
         guard value.isString, let length = value.objectForKeyedSubscript("length"),
               length.toDouble() < Double(maximumHexLength), let text = value.toString(), context.exception == nil,
@@ -362,7 +403,7 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
             }
             bytes.append((high << 4) | low)
         }
-        return bytes
+        return (bytes, token)
     }
 
     private static func nibble(_ byte: UInt8) -> UInt8? {

@@ -3401,9 +3401,12 @@ private struct AppleV8UTCDatePlanCorpus: Decodable {
     let media = ["text/csv; charset=utf-8", "application/json", "text/markdown; charset=utf-8", "text/markdown; charset=utf-8"]
     let primary = try AppleV8PlanTestHost(script: script, route: .savedV8AllFourUTCDateOverwrite)
     let independent = try AppleV8PlanTestHost(script: script, route: .savedV8AllFourUTCDateOverwrite)
+    let packaged = try HealthMdAppleV8SavedAllFourUTCDateOverwriteShadowHost()
+    defer { packaged.close() }
     for (entry, digest) in zip(entries, plans) {
         let expected = Data(entry.expected_plan_utf8.utf8)
         try #require(expected.count == 3_598 && sha256Hex(expected) == digest)
+        #expect(try packaged.plan(requestJSON: entry.request_utf8) == expected)
         for host in [primary, independent] {
             let result = try host.execute(entry.request_utf8)
             #expect(result.plan == expected)
@@ -3435,9 +3438,20 @@ private struct AppleV8UTCDatePlanCorpus: Decodable {
         let invalid = leap.request_utf8.replacingOccurrences(of: original, with: replacement)
         try #require(invalid != leap.request_utf8)
         #expect(throws: AppleV8PlanHostFailure.promiseRejected) { try primary.execute(invalid) }
+        #expect(throws: HealthMdAppleV8StepsJSONShadowHostError.requestRejected) {
+            try packaged.plan(requestJSON: invalid)
+        }
     }
     #expect(throws: AppleV8PlanHostFailure.requestTooLarge) {
         try primary.execute(String(repeating: "é", count: 4_097))
+    }
+    #expect(throws: HealthMdAppleV8StepsJSONShadowHostError.requestTooLarge) {
+        try packaged.plan(requestJSON: String(repeating: "é", count: 4_097))
+    }
+    #expect(try packaged.plan(requestJSON: leap.request_utf8) == Data(leap.expected_plan_utf8.utf8))
+    packaged.close()
+    #expect(throws: HealthMdAppleV8StepsJSONShadowHostError.closed) {
+        try packaged.plan(requestJSON: leap.request_utf8)
     }
     for exchange in [1, 8] {
         #expect(throws: AppleV8PlanHostFailure.cancelledAtHash(exchange: exchange)) {

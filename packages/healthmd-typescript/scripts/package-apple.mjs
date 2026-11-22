@@ -10,6 +10,7 @@ for (const [source, destination] of [
   ['../build/apple-host-conformance/apple-v8-native-csv-overwrite-plan-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v8-native-csv-overwrite-plan-host.js'],
   ['../tests/fixtures/apple-v8-native-csv-overwrite-oracle-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-native-csv-overwrite-oracle-v1.json'],
   ['../build/apple-host-conformance/apple-v8-saved-all-four-overwrite-plan-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v8-saved-all-four-overwrite-plan-host.js'],
+  ['../build/apple-host-conformance/apple-v8-saved-all-four-utc-date-overwrite-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v8-saved-all-four-utc-date-overwrite-host.js'],
   ['../tests/fixtures/apple-v8-saved-all-four-overwrite-oracle-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-saved-all-four-overwrite-oracle-v1.json'],
   ['../tests/fixtures/registry-oracle-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/registry-oracle-v1.json'],
   ['../dist/apple-v8-daily-json-host.js', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-daily-json-host.js'],
