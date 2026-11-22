@@ -51,6 +51,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             STEP_FORMAT_FAMILY_YEAR_AND_MONTH_SELECTOR,
             ISOLATED_FOLDER_PREVIEW_CANDIDATE_SELECTOR,
             METADATA_PAIR_OWNER_SELECTOR, JOURNAL_PAIR_OWNER_SELECTOR, UPDATE_PAYLOAD_OWNER_SELECTOR,
+            QUALIFIED_MANUAL_BERLIN_DETAIL_API_SELECTOR,
             QUALIFIED_MANUAL_BERLIN_API_SELECTOR,
             QUALIFIED_API_SELECTOR, QUALIFIED_MIXED_API_SELECTOR,
             QUALIFIED_NO_DATA_RANGE_API_SELECTOR, QUALIFIED_NO_DATA_RANGE_CANCEL_SELECTOR, QUALIFIED_TWO_SUCCESS_API_SELECTOR,
@@ -123,6 +124,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val FOREGROUND_APPEND_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshForegroundAppendOwnerComparesOnlyPayloadThroughPackagedHermes"
         const val FORMAT_SUBSETS_OWNER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesAllForegroundFormatSubsetsThroughPackagedHermes"
         const val FRESH_CAPTURE_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshUnlabeledHistoricalCapture"
+        const val QUALIFIED_MANUAL_BERLIN_DETAIL_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesFreshManualBerlinDetailThroughPackagedHermes"
         const val QUALIFIED_MANUAL_BERLIN_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesFreshManualBerlinSummaryThroughPackagedHermes"
         const val QUALIFIED_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesFreshManualArtifactThroughPackagedHermes"
         const val QUALIFIED_MIXED_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesFreshMixedBodyManualArtifactThroughPackagedHermes"
