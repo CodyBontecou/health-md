@@ -41,6 +41,7 @@ private enum AppleV8PlanTestRoute {
     case wakeDateV11FullPlan
     case wakeDateV11FRangeJson
     case wakeDateV11FDailyJson
+    case wakeDateV11FFullJson
     case wakeDateV11DailyJson
     case wakeDateV11DailyCsv
     case wakeDateV11DailyMarkdown
@@ -69,6 +70,7 @@ private enum AppleV8PlanTestRoute {
         case .wakeDateV11FullPlan: "HealthMdAppleV11SleepFullPlanHost"
         case .wakeDateV11FRangeJson: "HealthMdAppleV11FRangeJsonShadowHost"
         case .wakeDateV11FDailyJson: "HealthMdAppleV11FDailyJsonShadowHost"
+        case .wakeDateV11FFullJson: "HealthMdAppleV11FFullJsonShadowHost"
         case .wakeDateV11DailyJson: "HealthMdAppleV11SleepDailyJsonPlanHost"
         case .wakeDateV11DailyCsv: "HealthMdAppleV11SleepDailyCsvPlanHost"
         case .wakeDateV11DailyMarkdown: "HealthMdAppleV11SleepDailyMarkdownPlanHost"
@@ -99,6 +101,7 @@ private enum AppleV8PlanTestRoute {
         case .wakeDateV11FullPlan: "apple_v11_full_plan_request_rejected"
         case .wakeDateV11FRangeJson: "apple_v11_f_range_json_request_rejected"
         case .wakeDateV11FDailyJson: "apple_v11_f_daily_json_request_rejected"
+        case .wakeDateV11FFullJson: "apple_v11_f_full_json_request_rejected"
         case .wakeDateV11DailyJson: "apple_v11_daily_json_request_rejected"
         case .wakeDateV11DailyCsv: "apple_v11_daily_csv_request_rejected"
         case .wakeDateV11DailyMarkdown: "apple_v11_daily_markdown_request_rejected"
@@ -115,24 +118,29 @@ private enum AppleV8PlanTestRoute {
     }
 
     var forbiddenGlobals: [String] {
-        [Self.json, .fallbackV8Bases, .savedV8BasesOverwrite, .jsonAndMarkdown, .historicalV7Json, .wakeDateV11Range, .wakeDateV11RangeCsv, .wakeDateV11RangeMarkdown, .wakeDateV11RangeBases, .wakeDateV11RangeCombined, .wakeDateV11FullPlan, .wakeDateV11FRangeJson, .wakeDateV11FDailyJson, .wakeDateV11DailyJson, .wakeDateV11DailyCsv, .wakeDateV11DailyMarkdown, .wakeDateV11DailyBases, .historicalV7JsonMarkdown, .wakeDateV11Workout, .historicalV7WeeklySteps, .historicalV7Csv, .historicalV7FourFormats, .historicalV7StructuralFourFormats, .maintainedV7StepsJson, .maintainedV7StepsJsonRange].filter { $0 != self }.map(\.global)
+        [Self.json, .fallbackV8Bases, .savedV8BasesOverwrite, .jsonAndMarkdown, .historicalV7Json, .wakeDateV11Range, .wakeDateV11RangeCsv, .wakeDateV11RangeMarkdown, .wakeDateV11RangeBases, .wakeDateV11RangeCombined, .wakeDateV11FullPlan, .wakeDateV11FRangeJson, .wakeDateV11FDailyJson, .wakeDateV11FFullJson, .wakeDateV11DailyJson, .wakeDateV11DailyCsv, .wakeDateV11DailyMarkdown, .wakeDateV11DailyBases, .historicalV7JsonMarkdown, .wakeDateV11Workout, .historicalV7WeeklySteps, .historicalV7Csv, .historicalV7FourFormats, .historicalV7StructuralFourFormats, .maintainedV7StepsJson, .maintainedV7StepsJsonRange].filter { $0 != self }.map(\.global)
     }
 
     var supportsHashCancellation: Bool {
-        self == .wakeDateV11RangeCombined || self == .wakeDateV11FullPlan || self == .wakeDateV11FRangeJson || self == .wakeDateV11FDailyJson
+        self == .wakeDateV11RangeCombined || self == .wakeDateV11FullPlan || self == .wakeDateV11FRangeJson || self == .wakeDateV11FDailyJson || self == .wakeDateV11FFullJson
     }
     var cancellationMessage: String {
+        if self == .wakeDateV11FFullJson { return "apple_v11_f_full_json_cancelled" }
         if self == .wakeDateV11FDailyJson { return "apple_v11_f_daily_json_cancelled" }
         if self == .wakeDateV11FRangeJson { return "apple_v11_f_range_json_cancelled" }
         return self == .wakeDateV11FullPlan ? "apple_v11_full_plan_cancelled" : "apple_v11_range_combined_cancelled"
     }
-    var maximumPromiseTurns: Int { self == .wakeDateV11FullPlan ? 96 : 32 }
+    var maximumPromiseTurns: Int {
+        if self == .wakeDateV11FFullJson { return 64 }
+        return self == .wakeDateV11FullPlan ? 96 : 32
+    }
     var usesTokenizedHashes: Bool {
         supportsHashCancellation || self == .wakeDateV11DailyJson || self == .wakeDateV11DailyCsv ||
             self == .wakeDateV11DailyMarkdown || self == .wakeDateV11DailyBases
     }
 
     var hashCount: Int {
+        if self == .wakeDateV11FFullJson { return 11 }
         if self == .wakeDateV11FDailyJson { return 6 }
         if self == .wakeDateV11FRangeJson { return 5 }
         if self == .wakeDateV11FullPlan { return 24 }
@@ -144,6 +152,7 @@ private enum AppleV8PlanTestRoute {
     }
     var maximumBytes: Int {
         if self == .fallbackV8Bases || self == .savedV8BasesOverwrite { return 2_048 }
+        if self == .wakeDateV11FFullJson { return 8_192 }
         if self == .wakeDateV11FDailyJson { return 4_096 }
         if self == .wakeDateV11FRangeJson { return 8_192 }
         if self == .wakeDateV11FullPlan { return 32_768 }
@@ -165,6 +174,7 @@ private enum AppleV8PlanTestRoute {
     var maximumRequestBytes: Int {
         if self == .fallbackV8Bases || self == .savedV8BasesOverwrite { return 8_192 }
         if self == .maintainedV7StepsJson || self == .maintainedV7StepsJsonRange { return 8_192 }
+        if self == .wakeDateV11FFullJson { return 12_288 }
         if self == .wakeDateV11FDailyJson { return 8_192 }
         if self == .wakeDateV11FRangeJson { return 12_288 }
         if usesTokenizedHashes { return 2_048 }
@@ -3126,6 +3136,92 @@ private struct AppleV8SavedBasesOverwriteOracle: Decodable {
     }
     #expect(throws: AppleV8PlanHostFailure.corruptHashRejected(exchange: 6)) {
         try first.execute(oracle.request_utf8, custody: .corruptDigest(exchange: 6))
+    }
+    #expect(try first.execute(oracle.request_utf8).plan == expected)
+}
+
+@Test func packagedAppleV11FFullJsonMatchesRawRustPlan() throws {
+    let fixtureURL = try #require(Bundle.module.url(
+        forResource: "apple-v11-f-full-json-shadow-host-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+    ))
+    let scriptURL = try #require(Bundle.module.url(
+        forResource: "apple-v11-f-full-json-shadow-host", withExtension: "js", subdirectory: "Fixtures"
+    ))
+    let fixture = try Data(contentsOf: fixtureURL)
+    try #require(sha256Hex(fixture) == "c85c3548d54455f30ea5170538fd39d2c89320e0df2c48e1e121c53450931e07")
+    let oracle = try JSONDecoder().decode(AppleV11RangePlanOracle.self, from: fixture)
+    let request = Data(oracle.request_utf8.utf8)
+    let expected = Data(oracle.expected_plan_utf8.utf8)
+    try #require(sha256Hex(request) == oracle.request_sha256)
+    try #require(expected.count == 6_210)
+    try #require(sha256Hex(expected) == oracle.expected_plan_sha256)
+    try #require(oracle.hash_offer_bytes == [1_617, 2_170, 3_919, 2_716, 310, 1_617, 3_919, 601, 282, 480, 282])
+
+    let scriptBytes = try Data(contentsOf: scriptURL)
+    try #require(sha256Hex(scriptBytes) == "f28b1761a384aa703db18f2ca3e4140a932e56f2cffda071a5621957ed83f4f1")
+    let script = try #require(String(data: scriptBytes, encoding: .utf8))
+    let frames = try JSONDecoder().decode([String].self, from: request)
+    try #require(frames.count == 3)
+
+    let first = try AppleV8PlanTestHost(script: script, route: .wakeDateV11FFullJson)
+    let second = try AppleV8PlanTestHost(script: script, route: .wakeDateV11FFullJson)
+    for host in [first, second] {
+        let result = try host.execute(oracle.request_utf8)
+        #expect(result.plan == expected)
+        #expect(result.hashedInputs.map(\.count) == oracle.hash_offer_bytes)
+        #expect(result.hashedInputs.map(sha256Hex) == oracle.hash_offer_sha256)
+        try #require(result.hashedInputs.count == 11)
+        #expect(Array(result.hashedInputs.prefix(3)) == frames.map { Data($0.utf8) })
+        #expect(result.hashedInputs[5] == Data(frames[0].utf8))
+        #expect(result.hashedInputs[6] == Data(frames[2].utf8))
+        let raw = try #require(JSONSerialization.jsonObject(with: result.plan) as? [String: Any])
+        #expect(raw["artifact_plan_version"] as? Int == 2)
+        #expect(raw["schema"] as? String == "healthmd.artifact_plan")
+        let plan = try JSONDecoder().decode(AppleV8PlanBody.self, from: result.plan)
+        #expect(plan.profile == "apple_health_data_v11")
+        #expect(plan.request_id == "apple-v11-live-range-json-probe")
+        #expect(plan.session_id == "apple-v11-live-range-json-probe-session")
+        #expect(plan.total_byte_count == 3_797)
+        #expect(plan.items.map(\.relative_path) == [
+            "Health/2026-11-01.json", "Health/2026-11-02.json",
+            "Health/Rollups/Range/2026-10-31_to_2026-11-03.json",
+        ])
+        #expect(plan.items.map(\.byte_count) == [601, 480, 2_716])
+        try #require(plan.items.count == 3)
+        let artifactOffers = [7, 9, 3]
+        for (index, item) in plan.items.enumerated() {
+            let body = try #require(Data(base64Encoded: item.content_base64))
+            let offer = artifactOffers[index]
+            #expect(item.media_type == "application/json")
+            #expect(item.write_mode == "overwrite")
+            #expect(body == result.hashedInputs[offer])
+            #expect(item.sha256 == sha256Hex(body))
+            #expect(item.artifact_id == sha256Hex(result.hashedInputs[offer + 1]))
+            #expect(body.last == (index == 2 ? 0x0a : 0x7d))
+        }
+    }
+
+    let reversed = String(decoding: try JSONEncoder().encode(Array(frames.reversed())), as: UTF8.self)
+    #expect(throws: AppleV8PlanHostFailure.promiseRejected) { try first.execute(reversed) }
+    let invalidFrames = [
+        (0, "\"profile_revision\":2", "\"profile_revision\":3"),
+        (1, "4020800000000000", "4020900000000000"),
+        (2, "\"final_batch\":true", "\"final_batch\":null"),
+    ]
+    for (index, match, replacement) in invalidFrames {
+        var changed = frames
+        changed[index] = changed[index].replacingOccurrences(of: match, with: replacement)
+        try #require(changed[index] != frames[index])
+        let invalidRequest = String(decoding: try JSONEncoder().encode(changed), as: UTF8.self)
+        #expect(throws: AppleV8PlanHostFailure.promiseRejected) {
+            try first.execute(invalidRequest, expectedRejectedHashCount: index + 1)
+        }
+    }
+    #expect(throws: AppleV8PlanHostFailure.cancelledAtHash(exchange: 11)) {
+        try first.execute(oracle.request_utf8, custody: .cancelOutstandingHash(exchange: 11))
+    }
+    #expect(throws: AppleV8PlanHostFailure.corruptHashRejected(exchange: 11)) {
+        try first.execute(oracle.request_utf8, custody: .corruptDigest(exchange: 11))
     }
     #expect(try first.execute(oracle.request_utf8).plan == expected)
 }
