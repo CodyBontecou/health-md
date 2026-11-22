@@ -10,7 +10,8 @@ mod guidance;
     any(
         healthmd_installed_schema_shadow,
         healthmd_installed_query_catalog_shadow,
-        healthmd_installed_mcp_initialize_shadow
+        healthmd_installed_mcp_initialize_shadow,
+        healthmd_installed_mcp_catalog_shadow
     )
 ))]
 mod installed_offline_schema_shadow;
@@ -43,6 +44,19 @@ compile_error!("Choose a separate private query catalog shadow build.");
     )
 ))]
 compile_error!("Choose a separate private MCP initialize shadow build.");
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    target_arch = "aarch64",
+    healthmd_installed_mcp_catalog_shadow,
+    any(
+        healthmd_dev_schema_shadow,
+        healthmd_installed_schema_shadow,
+        healthmd_installed_query_catalog_shadow,
+        healthmd_installed_mcp_initialize_shadow
+    )
+))]
+compile_error!("Choose a separate private MCP catalog shadow build.");
 mod output;
 
 use std::{
@@ -1060,10 +1074,30 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
             mcp::serve_data(backing).await
         };
         #[allow(unexpected_cfgs)]
+        #[cfg(all(
+            target_os = "macos",
+            target_arch = "aarch64",
+            healthmd_installed_mcp_catalog_shadow
+        ))]
+        let result = if options.transport == DataServeTransport::Stdio
+            && matches!(&backing, mcp::DataServeOptions::Database { .. })
+        {
+            mcp::serve_data_with_catalog_observer(
+                backing,
+                installed_offline_schema_shadow::observe_catalog,
+            )
+            .await
+        } else {
+            mcp::serve_data(backing).await
+        };
+        #[allow(unexpected_cfgs)]
         #[cfg(not(all(
             target_os = "macos",
             target_arch = "aarch64",
-            healthmd_installed_mcp_initialize_shadow
+            any(
+                healthmd_installed_mcp_initialize_shadow,
+                healthmd_installed_mcp_catalog_shadow
+            )
         )))]
         let result = mcp::serve_data(backing).await;
         if let Err(error) = result {

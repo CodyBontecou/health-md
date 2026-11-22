@@ -1,4 +1,7 @@
 import { dataCatalog } from '../generated/data-catalog.js';
+import {
+  compareAgentDataInstants, formatAgentDataUtcInstant, parseAgentDataStoredDate, parseAgentDataStoredInstant,
+} from '../domain/agent-data-time.js';
 import { incumbentMaximumDecodedBytes } from './internal/mcp-frames.js';
 import { AgentDataQueryWaiters } from './internal/mcp-query-waiters.js';
 import { openAgentDataSession } from '../operations/agent-data-session.js';
@@ -82,6 +85,80 @@ export async function observeAgentDataInitialize(frame: Uint8Array): Promise<Uin
   if (reply?.byteLength !== 534) throw new AgentDataConformanceScope();
   return reply;
 }
+const observedCatalogFrame = '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"healthmd_data_catalog","arguments":{}}}';
+
+function hasExactKeys(value: JsonValue, expected: readonly string[]): boolean {
+  return value.kind === 'object' && value.entries.length === expected.length
+    && new Set(value.entries.map(entry => entry.key)).size === expected.length
+    && keys(value, expected);
+}
+
+function validObservedCoverage(coverage: JsonValue): boolean {
+  if (!hasExactKeys(coverage, ['first_owner_date', 'first_time', 'last_owner_date', 'last_time'])) return false;
+  const firstDay = field(coverage, 'first_owner_date');
+  const lastDay = field(coverage, 'last_owner_date');
+  if (firstDay?.kind !== 'null' || lastDay?.kind !== 'null') {
+    if (firstDay?.kind !== 'string' || lastDay?.kind !== 'string') return false;
+    const from = parseAgentDataStoredDate(firstDay.value), to = parseAgentDataStoredDate(lastDay.value);
+    if (from?.text !== firstDay.value || to?.text !== lastDay.value || from.days > to.days) return false;
+  }
+  const firstTime = field(coverage, 'first_time');
+  const lastTime = field(coverage, 'last_time');
+  if (firstTime?.kind === 'null' && lastTime?.kind === 'null') return true;
+  if (firstTime?.kind !== 'string' || lastTime?.kind !== 'string') return false;
+  const from = parseAgentDataStoredInstant(firstTime.value), to = parseAgentDataStoredInstant(lastTime.value);
+  return from !== undefined && to !== undefined && formatAgentDataUtcInstant(from) === firstTime.value
+    && formatAgentDataUtcInstant(to) === lastTime.value && compareAgentDataInstants(from, to) <= 0;
+}
+
+function validObservedCatalogItem(item: JsonValue): boolean {
+  if (!hasExactKeys(item, ['coverage', 'detail_level', 'metric_id', 'record_count', 'source_id', 'type'])) return false;
+  const source = string(field(item, 'source_id'));
+  const metric = string(field(item, 'metric_id'));
+  const detail = string(field(item, 'detail_level'));
+  const count = field(item, 'record_count');
+  const coverage = field(item, 'coverage');
+  if (!source || !metric?.startsWith(source + '#') || metric.length <= source.length + 1
+    || (detail !== 'common' && detail !== 'lossless') || string(field(item, 'type')) !== 'metric'
+    || count?.kind !== 'number' || coverage === undefined) return false;
+  const parsed = exactScalars.parseSerdeNumber(count.lexeme);
+  const records = parsed && parsed.representation !== 'binary64' ? exactScalars.parseU64(parsed.decimal) : undefined;
+  return records !== undefined && records > 0n && validObservedCoverage(coverage);
+}
+
+/** Renders one native-authorized catalog page admitted by the installed synthetic scope. */
+export async function observeAgentDataCatalog(frame: Uint8Array, nativePage: Uint8Array): Promise<Uint8Array> {
+  if (frame.byteLength !== 103 || decodeUtf8(frame) !== observedCatalogFrame || nativePage.byteLength !== 2523) {
+    throw new AgentDataConformanceScope();
+  }
+  const parsed = await losslessJson.parse(nativePage, { maximumBytes: 2523, yieldToHost: pause });
+  if (!parsed.ok) throw new AgentDataConformanceScope();
+  const page = parsed.value;
+  const items = field(page, 'items');
+  const receipt = field(page, 'receipt');
+  if (!hasExactKeys(page, ['items', 'next_cursor', 'operation', 'receipt', 'schema', 'schema_version'])
+    || string(field(page, 'schema')) !== 'healthmd.agent_query_response'
+    || integer(field(page, 'schema_version'), 1n) !== 1 || string(field(page, 'operation')) !== 'catalog'
+    || field(page, 'next_cursor')?.kind !== 'null' || items?.kind !== 'array' || items.items.length !== 8
+    || !items.items.every(validObservedCatalogItem) || receipt === undefined
+    || !hasExactKeys(receipt, ['index_revision', 'policy_enforced', 'returned_items', 'source_kind'])
+    || string(field(receipt, 'source_kind')) !== 'database' || integer(field(receipt, 'returned_items'), 8n) !== 8) {
+    throw new AgentDataConformanceScope();
+  }
+  const enforced = field(receipt, 'policy_enforced');
+  const indexRevision = string(field(receipt, 'index_revision'));
+  if (enforced?.kind !== 'boolean' || !enforced.value || indexRevision?.length !== 64 || !/^[0-9a-f]+$/.test(indexRevision)) {
+    throw new AgentDataConformanceScope();
+  }
+
+  const session = createSession('0.1.0-alpha.7', 'catalog', async () => ({
+    items: items.items, indexRevision, nextOffset: null,
+  }));
+  const reply = await session.handle(frame);
+  if (reply?.byteLength !== 2908) throw new AgentDataConformanceScope();
+  return reply;
+}
+
 /** Uses the real shared grant/catalog operation; never accepts prefiltered results. */
 export async function openAgentDataCatalogConformance(
   port: NativeAgentDataCatalogPort, productVersion: string,

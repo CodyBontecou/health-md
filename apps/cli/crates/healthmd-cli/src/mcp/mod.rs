@@ -291,7 +291,7 @@ pub async fn serve_read_only(options: ServeOptions) -> Result<(), ServeError> {
 ///
 /// Returns [`DataStoreOpenError`] when the backing store, grant, or index is invalid.
 pub async fn serve_data(options: DataServeOptions) -> Result<(), DataStoreOpenError> {
-    serve_data_stdio(options, None).await
+    serve_data_stdio(options, None, None).await
 }
 
 type InitializeObserver = fn(frame: &[u8], native_reply: &str);
@@ -307,16 +307,33 @@ pub async fn serve_data_with_initialize_observer(
     observer: fn(&[u8], &str),
 ) -> Result<(), DataStoreOpenError> {
     let observer = matches!(&options, DataServeOptions::Database { .. }).then_some(observer);
-    serve_data_stdio(options, observer).await
+    serve_data_stdio(options, observer, None).await
+}
+
+type CatalogObserver = fn(frame: &[u8], authorized_page: &[u8], native_reply: &str);
+
+/// Internal composition for the isolated build-only catalog rendering shadow.
+///
+/// # Errors
+///
+/// Returns the ordinary data-stdio open error when the backing store is invalid.
+#[doc(hidden)]
+pub async fn serve_data_with_catalog_observer(
+    options: DataServeOptions,
+    observer: fn(&[u8], &[u8], &str),
+) -> Result<(), DataStoreOpenError> {
+    let observer = matches!(&options, DataServeOptions::Database { .. }).then_some(observer);
+    serve_data_stdio(options, None, observer).await
 }
 
 async fn serve_data_stdio(
     options: DataServeOptions,
-    observer: Option<InitializeObserver>,
+    initialize_observer: Option<InitializeObserver>,
+    catalog_observer: Option<CatalogObserver>,
 ) -> Result<(), DataStoreOpenError> {
     let backend = open_data_backend(options)?;
     let dispatcher = stdio_dispatcher(Arc::new(backend), StdioSurface::Data);
-    serve_dispatcher(dispatcher, observer).await;
+    serve_dispatcher(dispatcher, initialize_observer, catalog_observer).await;
     Ok(())
 }
 
@@ -417,7 +434,7 @@ pub async fn ingest_data(
 async fn serve_stdio(options: ServeOptions, surface: StdioSurface) -> Result<(), ServeError> {
     let backend = direct_backend::DirectIphoneBackend::open(&options)?;
     let dispatcher = stdio_dispatcher(Arc::new(backend), surface);
-    serve_dispatcher(dispatcher, None).await;
+    serve_dispatcher(dispatcher, None, None).await;
     Ok(())
 }
 
@@ -438,10 +455,64 @@ fn take_initialize_observer(
         .filter(|_| line.complete && line.bytes.as_slice() == OBSERVED_INITIALIZE)
 }
 
+// Exact first five physical lines of the frozen synthetic SQLite session.
+const CATALOG_PREFIX: [&[u8]; 5] = [
+    OBSERVED_INITIALIZE,
+    br#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
+    br#"{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}"#,
+    br#"{"jsonrpc":"2.0","id":3,"method":"ping","params":{}}"#,
+    br#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"healthmd_data_catalog","arguments":{}}}"#,
+];
+const CATALOG_WIRE_SHA256: &str =
+    "320329724dc5177251bc435b02b7ed2e59e8a56a12ca33096f982e51d4a687ec";
+const CATALOG_PAGE_SHA256: &str =
+    "a8c7f29fcad22b6bba380a01bff06a65488a1d5cad1820946bab89ff97cd06c9";
+
+struct CatalogAdmission {
+    observer: CatalogObserver,
+    next: usize,
+}
+
+fn advance_catalog(
+    admission: &mut Option<CatalogAdmission>,
+    line: &StdioLine,
+) -> Option<CatalogObserver> {
+    let mut state = admission.take()?;
+    if !line.complete || line.bytes.as_slice() != CATALOG_PREFIX[state.next] {
+        return None;
+    }
+    state.next += 1;
+    if state.next == CATALOG_PREFIX.len() {
+        return Some(state.observer);
+    }
+    *admission = Some(state);
+    None
+}
+
+fn frozen_catalog_page(native_reply: &str) -> Option<String> {
+    // Admit only the immutable synthetic wire before extracting the actual
+    // granted bytes; no other response can enter the provider.
+    if native_reply.len() != 2908
+        || data_backend::sha256_hex(native_reply.as_bytes()) != CATALOG_WIRE_SHA256
+    {
+        return None;
+    }
+    let message: Value = serde_json::from_str(native_reply).ok()?;
+    let page = message.pointer("/result/content/0/text")?.as_str()?;
+    if page.len() != 2523 || data_backend::sha256_hex(page.as_bytes()) != CATALOG_PAGE_SHA256 {
+        return None;
+    }
+    Some(page.to_owned())
+}
+
+type PendingCatalog = (CatalogObserver, Vec<u8>);
+type StdioCompletion = (Option<String>, Option<String>, Option<PendingCatalog>);
+
 #[allow(clippy::too_many_lines)]
 async fn serve_dispatcher(
     dispatcher: Arc<healthmd_mcp::JsonRpcSession>,
     mut initialize_observer: Option<InitializeObserver>,
+    catalog_observer: Option<CatalogObserver>,
 ) {
     let (line_sender, mut line_receiver) = mpsc::channel::<StdioLine>(32);
     std::thread::spawn(move || {
@@ -495,10 +566,12 @@ async fn serve_dispatcher(
 
     let mut output = BufWriter::new(tokio::io::stdout());
     let (notification_sender, mut notification_receiver) = mpsc::channel::<String>(64);
-    let mut tasks: JoinSet<(Option<String>, Option<String>)> = JoinSet::new();
+    let mut tasks = JoinSet::<StdioCompletion>::new();
     let mut in_flight: HashMap<String, CancellationToken> = HashMap::new();
     let mut input_open = true;
-    let mut initialize_observation = None;
+    let mut observation = None;
+    let mut catalog_admission =
+        catalog_observer.map(|observer| CatalogAdmission { observer, next: 0 });
 
     while input_open || !tasks.is_empty() {
         tokio::select! {
@@ -511,6 +584,7 @@ async fn serve_dispatcher(
                     continue
                 };
                 let observe = take_initialize_observer(&mut initialize_observer, &line);
+                let catalog = advance_catalog(&mut catalog_admission, &line);
                 let raw_line = line.bytes;
                 let line = String::from_utf8_lossy(&raw_line).trim().to_owned();
                 if line.is_empty() { continue; }
@@ -580,7 +654,7 @@ async fn serve_dispatcher(
                         if let Some(observe) = observe.filter(|_| flushed) {
                             // The native reply is already flushed. The bounded provider is
                             // independent of the MCP dispatcher and cannot publish a wire reply.
-                            initialize_observation = Some(tokio::task::spawn_blocking(move || {
+                            observation = Some(tokio::task::spawn_blocking(move || {
                                 observe(&raw_line, &response);
                             }));
                         }
@@ -588,12 +662,14 @@ async fn serve_dispatcher(
                 } else {
                     let dispatcher = Arc::clone(&dispatcher);
                     let notifications = notification_sender.clone();
+                    let catalog = catalog.map(|observer| (observer, raw_line));
                     tasks.spawn(async move {
                         (
                             key,
                             dispatcher
                                 .handle_with_notifications(&line, cancellation, notifications)
                                 .await,
+                            catalog,
                         )
                     });
                 }
@@ -604,19 +680,28 @@ async fn serve_dispatcher(
                 }
             }
             completion = tasks.join_next(), if !tasks.is_empty() => {
-                if let Some(Ok((key, response))) = completion {
+                if let Some(Ok((key, response, catalog))) = completion {
                     if let Some(key) = key { in_flight.remove(&key); }
                     while let Ok(notification) = notification_receiver.try_recv() {
                         write_line(&mut output, &notification).await;
                     }
-                    if let Some(response) = response { write_line(&mut output, &response).await; }
+                    if let Some(response) = response {
+                        let flushed = write_line(&mut output, &response).await;
+                        if let Some((observe, raw_line)) = catalog.filter(|_| flushed && response.len() == 2908) {
+                            observation = Some(tokio::task::spawn_blocking(move || {
+                                if let Some(page) = frozen_catalog_page(&response) {
+                                    observe(&raw_line, page.as_bytes(), &response);
+                                }
+                            }));
+                        }
+                    }
                 }
             }
         }
     }
     // The opt-in observer owns a bounded child. At EOF, let it finish cleanup
     // before dropping the runtime. Live requests never wait for observation.
-    if let Some(observation) = initialize_observation {
+    if let Some(observation) = observation {
         let _ = observation.await;
     }
 }
@@ -777,6 +862,49 @@ mod tests {
             );
             assert!(take_initialize_observer(&mut observer_slot, &exact).is_none());
         }
+    }
+
+    fn catalog_observer(_: &[u8], _: &[u8], _: &str) {}
+
+    #[test]
+    fn catalog_shadow_admits_only_one_exact_prefix() {
+        let start = || {
+            Some(CatalogAdmission {
+                observer: catalog_observer,
+                next: 0,
+            })
+        };
+        let frame = |body: &[u8], complete| StdioLine {
+            bytes: body.to_vec(),
+            complete,
+        };
+
+        let mut admission = start();
+        for (offset, body) in CATALOG_PREFIX.iter().enumerate() {
+            assert_eq!(
+                advance_catalog(&mut admission, &frame(body, true)).is_some(),
+                offset == CATALOG_PREFIX.len() - 1,
+            );
+        }
+        assert!(admission.is_none());
+        assert!(advance_catalog(&mut admission, &frame(CATALOG_PREFIX[4], true)).is_none());
+
+        for at in 0..CATALOG_PREFIX.len() {
+            let mut admission = start();
+            for (offset, body) in CATALOG_PREFIX.iter().enumerate() {
+                assert!(advance_catalog(&mut admission, &frame(body, offset != at)).is_none());
+            }
+            assert!(admission.is_none());
+        }
+        let mut admission = start();
+        assert!(advance_catalog(&mut admission, &frame(CATALOG_PREFIX[4], true)).is_none());
+        assert!(admission.is_none());
+    }
+
+    #[test]
+    fn catalog_shadow_rejects_any_other_wire_before_extracting_the_page() {
+        assert!(frozen_catalog_page(&" ".repeat(2908)).is_none());
+        assert!(frozen_catalog_page("").is_none());
     }
 
     #[derive(Default)]

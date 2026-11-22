@@ -35,7 +35,11 @@ using Clock = std::chrono::steady_clock;
 using namespace std::chrono_literals;
 constexpr char expectedCdHash[] = "08c588c2e7cb2031b47f2608aa5a16bdbfd76be4";
 constexpr char installedNode[] = "/libexec/healthmd-node";
-#if defined(HEALTHMD_C1_MCP_INITIALIZE_SHADOW)
+#if defined(HEALTHMD_C1_MCP_CATALOG_SHADOW)
+constexpr size_t expectedBytes = 2909;
+constexpr size_t catalogFrameBytes = 103;
+constexpr size_t catalogPageBytes = 2523;
+#elif defined(HEALTHMD_C1_MCP_INITIALIZE_SHADOW)
 constexpr size_t expectedBytes = 535;
 constexpr size_t initializeFrameBytes = 106;
 #elif defined(HEALTHMD_C1_QUERY_CATALOG_SHADOW)
@@ -406,9 +410,40 @@ int run(const unsigned char* expected, std::string_view program, Audit& audit) {
   audit.outcome="match";
   return 0;
 }
+#if defined(HEALTHMD_C1_MCP_CATALOG_SHADOW) || defined(HEALTHMD_C1_MCP_INITIALIZE_SHADOW)
+// A fixed-width ASCII hex literal carries data without injecting program text or arguments.
+void appendHex(std::string& program, const unsigned char* bytes, size_t length) {
+  constexpr char hex[] = "0123456789abcdef";
+  for (size_t i = 0; i < length; ++i) {
+    program.push_back(hex[bytes[i] >> 4]);
+    program.push_back(hex[bytes[i] & 0x0f]);
+  }
+}
+#endif
 } // namespace
 
-#if defined(HEALTHMD_C1_MCP_INITIALIZE_SHADOW)
+#if defined(HEALTHMD_C1_MCP_CATALOG_SHADOW)
+extern "C" void healthmd_c1_observe_installed_mcp_catalog(
+    const unsigned char* frame, size_t frameLength,
+    const unsigned char* page, size_t pageLength,
+    const unsigned char* expected, size_t length) noexcept {
+  if (frame == nullptr || frameLength != catalogFrameBytes ||
+      page == nullptr || pageLength != catalogPageBytes ||
+      expected == nullptr || length != expectedBytes) return;
+  Audit audit;
+  try {
+    std::string program(reinterpret_cast<const char*>(installedClosure), sizeof(installedClosure));
+    program.append("\nobserveAgentDataCatalogHex(\"");
+    appendHex(program,frame,frameLength);
+    program.append("\",\"");
+    appendHex(program,page,pageLength);
+    program.append("\");\n");
+    (void)run(expected,program,audit);
+  } catch (...) {
+    audit.outcome="unavailable";
+  }
+}
+#elif defined(HEALTHMD_C1_MCP_INITIALIZE_SHADOW)
 extern "C" void healthmd_c1_observe_installed_mcp_initialize(
     const unsigned char* frame, size_t frameLength,
     const unsigned char* expected, size_t length) noexcept {
@@ -416,15 +451,9 @@ extern "C" void healthmd_c1_observe_installed_mcp_initialize(
       expected == nullptr || length != expectedBytes) return;
   Audit audit;
   try {
-    // The frame is data in a fixed-width ASCII hex literal. No input byte
-    // can alter the closed program or contribute an interpreter argument.
-    constexpr char hex[] = "0123456789abcdef";
     std::string program(reinterpret_cast<const char*>(installedClosure), sizeof(installedClosure));
     program.append("\nobserveAgentDataInitializeHex(\"");
-    for (size_t i = 0; i < frameLength; ++i) {
-      program.push_back(hex[frame[i] >> 4]);
-      program.push_back(hex[frame[i] & 0x0f]);
-    }
+    appendHex(program,frame,frameLength);
     program.append("\");\n");
     (void)run(expected,program,audit);
   } catch (...) {
