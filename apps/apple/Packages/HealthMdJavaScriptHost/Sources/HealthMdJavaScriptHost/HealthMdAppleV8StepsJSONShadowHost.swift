@@ -131,6 +131,13 @@ public final class HealthMdAppleV8SavedAllFourUTCDateOverwriteShadowHost: Sendab
     }
 
     public func plan(requestJSON: String) throws -> Data { try owner.plan(requestJSON) }
+
+    /// The callback must be safe to read from the host queue. Cancellation releases any
+    /// offered SHA token before returning and leaves this host available for another request.
+    public func plan(requestJSON: String, checkingCancellation: @Sendable () -> Bool) throws -> Data {
+        try owner.plan(requestJSON, checkingCancellation: checkingCancellation)
+    }
+
     public func close() { owner.close() }
 }
 
@@ -273,7 +280,7 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
 
     /// Copies the bounded request and returns exact plan UTF8 bytes without parsing/reserializing.
     /// Known domain refusal and preflight bounds leave this owner usable; protocol faults close it.
-    func plan(_ requestJSON: String) throws -> Data {
+    func plan(_ requestJSON: String, checkingCancellation: @Sendable () -> Bool = { false }) throws -> Data {
         try queue.sync {
             guard !isClosed, let context, let host, let begin else {
                 throw HealthMdAppleV8StepsJSONShadowHostError.closed
@@ -281,8 +288,13 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
             guard requestJSON.utf8.prefix(program.maximumRequestBytes + 1).count <= program.maximumRequestBytes else {
                 throw HealthMdAppleV8StepsJSONShadowHostError.requestTooLarge
             }
+            guard !checkingCancellation() else { throw CancellationError() }
             do {
-                return try execute(requestJSON, context: context, host: host, begin: begin)
+                return try execute(requestJSON, context: context, host: host, begin: begin,
+                                   checkingCancellation: checkingCancellation)
+            } catch is CancellationError {
+                context.exception = nil
+                throw CancellationError()
             } catch let error as HealthMdAppleV8StepsJSONShadowHostError {
                 context.exception = nil
                 if error != .requestRejected { retire() }
@@ -310,13 +322,20 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
         queue.sync { retire() }
     }
 
-    private func execute(_ request: String, context: JSContext, host: JSValue, begin: JSValue) throws -> Data {
+    private func execute(
+        _ request: String,
+        context: JSContext,
+        host: JSValue,
+        begin: JSValue,
+        checkingCancellation: @Sendable () -> Bool
+    ) throws -> Data {
         context.exception = nil
         defer { context.exception = nil }
         guard let state = begin.call(withArguments: [request, program.maximumResultBytes]), context.exception == nil else {
             throw HealthMdAppleV8StepsJSONShadowHostError.invalidResult
         }
         var hashes = 0
+        var cancelledOffer = false
         for _ in 0..<32 {
             let status = state.objectForKeyedSubscript("status")?.toString()
             guard context.exception == nil else { throw HealthMdAppleV8StepsJSONShadowHostError.invalidResult }
@@ -334,6 +353,14 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
                 let digest = SHA256.hash(data: input.bytes).map { String(format: "%02x", $0) }.joined()
                 if let token = input.token {
                     lastHashToken = token
+                    if checkingCancellation() {
+                        let accepted = host.invokeMethod("cancel", withArguments: [token])
+                        guard !cancelledOffer, context.exception == nil,
+                              accepted?.isBoolean == true, accepted?.toBool() == true else {
+                            throw HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange
+                        }
+                        cancelledOffer = true
+                    }
                     let accepted = host.invokeMethod("finishHash", withArguments: [token, digest])
                     guard accepted?.isBoolean == true, accepted?.toBool() == true else {
                         throw HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange
@@ -342,6 +369,12 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
                     host.invokeMethod("finishHash", withArguments: [digest])
                 }
                 guard context.exception == nil else { throw HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange }
+            case "cancelled":
+                guard cancelledOffer, try takeHashRequest(context: context, host: host) == nil,
+                      state.objectForKeyedSubscript("value")?.isUndefined == true else {
+                    throw HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange
+                }
+                throw CancellationError()
             case "rejected":
                 guard hashes == 0, try takeHashRequest(context: context, host: host) == nil,
                       state.objectForKeyedSubscript("value")?.isUndefined == true else {
@@ -351,7 +384,8 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
             case "tooLarge":
                 throw HealthMdAppleV8StepsJSONShadowHostError.resultTooLarge
             case "fulfilled":
-                guard hashes == program.expectedHashCount, try takeHashRequest(context: context, host: host) == nil,
+                guard !cancelledOffer, hashes == program.expectedHashCount,
+                      try takeHashRequest(context: context, host: host) == nil,
                       let value = state.objectForKeyedSubscript("value"), value.isString,
                       let text = value.toString(), context.exception == nil else {
                     throw HealthMdAppleV8StepsJSONShadowHostError.invalidResult
@@ -359,6 +393,7 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
                 guard text.utf8.prefix(program.maximumResultBytes + 1).count <= program.maximumResultBytes else {
                     throw HealthMdAppleV8StepsJSONShadowHostError.resultTooLarge
                 }
+                guard !checkingCancellation() else { throw CancellationError() }
                 return Data(text.utf8)
             default:
                 throw HealthMdAppleV8StepsJSONShadowHostError.invalidResult
@@ -453,7 +488,13 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
               state.status = "fulfilled";
             }
           }, error => {
-            state.status = error?.message === "\(program.rejection)" ? "rejected" : "invalid";
+            if (error?.message === "\(program.rejection)") {
+              state.status = "rejected";
+            } else if (error?.message === "apple_v8_date_probe_cancelled") {
+              state.status = "cancelled";
+            } else {
+              state.status = "invalid";
+            }
           });
           return state;
         })

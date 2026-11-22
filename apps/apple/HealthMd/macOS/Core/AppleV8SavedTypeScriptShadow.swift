@@ -3,6 +3,7 @@ import Foundation
 import HealthMdCoreRust
 import HealthMdJavaScriptHost
 import OSLog
+import os
 
 /// The packaged program currently accepts the saved v8 UTC Steps overwrite contract.
 nonisolated enum AppleV8SavedTypeScriptShadow {
@@ -84,17 +85,25 @@ nonisolated enum AppleV8SavedTypeScriptShadow {
         guard !Task.isCancelled,
               incumbent.artifacts.count == 4,
               incumbent.artifacts.allSatisfy({ $0.role == .file && $0.writeMode == .overwrite }) else { return }
-        let worker = Task.detached(priority: .utility) { compare(request, incumbent: incumbent) }
+        let cancellation = OSAllocatedUnfairLock(initialState: false)
+        let worker = Task.detached(priority: .utility) {
+            compare(request, incumbent: incumbent, checkingCancellation: { cancellation.withLock { $0 } })
+        }
         let outcome = await withTaskCancellationHandler {
             await worker.value
         } onCancel: {
+            cancellation.withLock { $0 = true }
             worker.cancel()
         }
         guard !Task.isCancelled else { return }
         log.debug("Saved Apple v8 TypeScript comparison: \(outcome.rawValue, privacy: .public)")
     }
 
-    private static func compare(_ request: Request, incumbent: NativeExportArtifactPlan) -> Outcome {
+    private static func compare(
+        _ request: Request,
+        incumbent: NativeExportArtifactPlan,
+        checkingCancellation: @Sendable () -> Bool
+    ) -> Outcome {
         do {
             try Task.checkCancellation()
             let bytes = try JSONEncoder().encode(request)
@@ -102,7 +111,7 @@ nonisolated enum AppleV8SavedTypeScriptShadow {
                   let json = String(data: bytes, encoding: .utf8) else { return .unavailable }
             let host = try HealthMdAppleV8SavedAllFourUTCDateOverwriteShadowHost()
             defer { host.close() }
-            let result = try host.plan(requestJSON: json)
+            let result = try host.plan(requestJSON: json, checkingCancellation: checkingCancellation)
             try Task.checkCancellation()
             return try JSONDecoder().decode(ComparedPlan.self, from: result).matches(incumbent)
                 ? .matched : .mismatched

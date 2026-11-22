@@ -2,6 +2,7 @@ import CryptoKit
 import Foundation
 import JavaScriptCore
 import Testing
+import os
 @testable import HealthMdJavaScriptHost
 
 private enum AppleV8PlanHostFailure: Error, Equatable {
@@ -3448,7 +3449,25 @@ private struct AppleV8UTCDatePlanCorpus: Decodable {
     #expect(throws: HealthMdAppleV8StepsJSONShadowHostError.requestTooLarge) {
         try packaged.plan(requestJSON: String(repeating: "é", count: 4_097))
     }
-    #expect(try packaged.plan(requestJSON: leap.request_utf8) == Data(leap.expected_plan_utf8.utf8))
+    let exactLeapPlan = Data(leap.expected_plan_utf8.utf8)
+    #expect(try packaged.plan(requestJSON: leap.request_utf8) == exactLeapPlan)
+    #expect(throws: CancellationError.self) {
+        try packaged.plan(requestJSON: leap.request_utf8, checkingCancellation: { true })
+    }
+    for exchange in [1, 8] {
+        let probes = OSAllocatedUnfairLock(initialState: 0)
+        #expect(throws: CancellationError.self) {
+            try packaged.plan(requestJSON: leap.request_utf8, checkingCancellation: {
+                probes.withLock { count in
+                    count += 1
+                    // The first probe occurs before the JavaScript request starts.
+                    return count == exchange + 1
+                }
+            })
+        }
+        #expect(probes.withLock { $0 } == exchange + 1)
+        #expect(try packaged.plan(requestJSON: leap.request_utf8) == exactLeapPlan)
+    }
     packaged.close()
     #expect(throws: HealthMdAppleV8StepsJSONShadowHostError.closed) {
         try packaged.plan(requestJSON: leap.request_utf8)
