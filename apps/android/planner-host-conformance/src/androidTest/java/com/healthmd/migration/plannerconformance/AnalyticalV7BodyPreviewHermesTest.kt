@@ -72,7 +72,7 @@ class AnalyticalV7BodyPreviewHermesTest {
         }, evidence::add))
 
         fun preview(data: HealthData): ExportPreviewDay {
-            val content = JsonExporter().export(data, settings.formatCustomization, captureContext = clock,
+            val content = JsonExporter().export(data, settings.formatCustomization,
                 detail = settings.exportDetailSelection())
             assertEquals(wire("preview_v7"), content)
             return ExportPreviewDay(data.date, files = listOf(
