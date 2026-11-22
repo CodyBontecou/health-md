@@ -139,4 +139,7 @@ return Object.freeze({execute});`);
   const fFullEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-f-full-json-shadow.js'), 'utf8');
   writeBundle('apple-v11-f-full-json-shadow-host.js', 'HealthMdAppleV11FFullJsonShadowHost',
     ['operations/internal/apple-v11-f-full-json-shadow.js'], '\nreturn ' + fFullEntry, conformance);
+  const fSemanticEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-f-sleep-semantics.js'), 'utf8');
+  writeBundle('apple-v11-f-sleep-semantics-host.js', 'HealthMdAppleV11FSleepSemanticsHost',
+    ['operations/internal/apple-v11-f-sleep-semantics.js', 'operations/internal/apple-v11-f-full-json-shadow.js'], '\nreturn ' + fSemanticEntry, conformance);
 } finally { rmSync(scratch, { recursive: true, force: true }); }
