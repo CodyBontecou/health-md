@@ -26,21 +26,23 @@ ASSET = Path("packages/healthmd-typescript/build/desktop-host/offline-data-catal
 QUERY_ASSET = ASSET.with_name("offline-query-catalog-shadow.cjs")
 INITIALIZE_ASSET = ASSET.with_name("agent-data-initialize-shadow.cjs")
 MCP_CATALOG_ASSET = ASSET.with_name("agent-data-catalog-shadow.cjs")
+MCP_RECORDS_ASSET = ASSET.with_name("agent-data-records-shadow.cjs")
 # Seal only after isolated generation and exact native-oracle comparison.
 QUERY_ASSET_SEAL = (86517, "aedde58619bebe23284d0b8dc36535ce1a0040efdf634706e9d3fc45b7609dab")
-INITIALIZE_ASSET_SEAL = (194434, "6794fb3cc287c56bf68d248e7465e58cc28be77a674ee208bc51aef33ade5de1")
-MCP_CATALOG_ASSET_SEAL = (194592, "af5ab166bfea373df0a5d9958631a3e203b7704a33bfbfff5ddb3c41631083b9")
+INITIALIZE_ASSET_SEAL = (198871, "1616098b83f80d1f216d38dfa7e90ab5ae08ad84761ba83a809a66f5d3290d3a")
+MCP_CATALOG_ASSET_SEAL = (199029, "5ba93efe0cab73c84349eefac30725e19771caf745be984f65016bff37af5c97")
+MCP_RECORDS_ASSET_SEAL = (199029, "831f77c21e32a4591ab91f58256157871e7fe4894b165e8c4d1343a1321fbbbb")
 SCOPES = (CLI / "Cargo.toml", CLI / "Cargo.lock", CLI / "rust-toolchain.toml",
           CLI / "crates", Path("packages/healthmd-core-rust"), Path("packages/contracts"))
 TOOLCHAIN = "1.88.0"
 PINNED = {
     ASSET: "24e32038d85ee779aad520151f69872705f5d39aa653d934ae9d5fa576034f08",
-    CRATE / "src/mcp/mod.rs": "a8fd948156a079cf76b263c671e26929e6734c2f19f1ca41821769047f2644e9",
-    CRATE / "src/main.rs": "9d5da91dedcdc7e4894f4528af0ceee4aef810328fcbf4b4509dcfc7d5985309",
+    CRATE / "src/mcp/mod.rs": "a9ade568a24de10a4eee58844220d62e57d65466d99491fb75623d8bc602afe5",
+    CRATE / "src/main.rs": "818487eb6e3b40232d7b22bbe7c6636e4753888f219eb0a86406d0844649b0b1",
     CRATE / "src/offline_schema_shadow.rs": "e4380872609c346f8061340fe0aba849c7a3e8aa750825ebe4a7f6e44283ee2a",
-    CRATE / "src/installed_offline_schema_shadow.rs": "c926591349b10b5be02e20d3d348430edfb1690fd2beb6dfd3cef39a8946d11b",
-    NATIVE / "provider.cc": "aed92983f63dd21dab828239d5433dccac82f5d5bff5730bbae5cd4d947bf191",
-    NATIVE / "bridge.rs": "d4c79e77dcf7297f2a65ecfe9a28e3a206d36b8186f5002cc8882d99255dc763",
+    CRATE / "src/installed_offline_schema_shadow.rs": "d29e760906db302390d806ad04cf561688b1f35cad9bac3fb43f97aaed588fb5",
+    NATIVE / "provider.cc": "55472af7f5465275de4b469fc819efcf30f5164b374adb7f01adfdb25a2f93c8",
+    NATIVE / "bridge.rs": "47a0c2749a18f0905e9850e7dc5a71ebe209d38e0fa87b8ec2e10627e3be258f",
 }
 
 
@@ -197,6 +199,7 @@ def main():
     operation.add_argument("--query-catalog", action="store_true", help="Select only the fixed piped query catalog observer.")
     operation.add_argument("--mcp-initialize", action="store_true", help="Select only the SQLite Agent Data stdio initialize observer.")
     operation.add_argument("--mcp-catalog", action="store_true", help="Select only the SQLite Agent Data stdio catalog observer.")
+    operation.add_argument("--mcp-records", action="store_true", help="Select only the SQLite Agent Data stdio terminal records observer.")
     args = options.parse_args()
     require(platform.system() == "Darwin" and platform.machine() == "arm64",
             "This explicit local schema shadow build requires macOS arm64.")
@@ -232,6 +235,15 @@ def main():
         provider_flags = ["-DHEALTHMD_C1_MCP_CATALOG_SHADOW=1"]
         bridge_flags = ["--cfg", "healthmd_c1_mcp_catalog_shadow_bridge"]
         alias_prefix = "healthmd-mcp-catalog-shadow-local-"
+    if args.mcp_records:
+        require(MCP_RECORDS_ASSET_SEAL is not None, "The fixed MCP records bootstrap has not been sealed.")
+        closure_length, pins[MCP_RECORDS_ASSET] = MCP_RECORDS_ASSET_SEAL
+        closure_path = MCP_RECORDS_ASSET
+        cfg = "healthmd_installed_mcp_records_shadow"
+        symbol = b"healthmd_c1_observe_installed_mcp_records"
+        provider_flags = ["-DHEALTHMD_C1_MCP_RECORDS_SHADOW=1"]
+        bridge_flags = ["--cfg", "healthmd_c1_mcp_records_shadow_bridge"]
+        alias_prefix = "healthmd-mcp-records-shadow-local-"
     inputs = {name: checked_file(ROOT / name, sha) for name, sha in pins.items()}
     closure = inputs[closure_path]
     require(len(closure) == closure_length, "The selected fixed desktop bootstrap length changed.")

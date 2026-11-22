@@ -310,7 +310,7 @@ pub async fn serve_data_with_initialize_observer(
     serve_data_stdio(options, observer, None).await
 }
 
-type CatalogObserver = fn(frame: &[u8], authorized_page: &[u8], native_reply: &str);
+type DataPageObserver = fn(frame: &[u8], authorized_page: &[u8], native_reply: &str);
 
 /// Internal composition for the isolated build-only catalog rendering shadow.
 ///
@@ -322,18 +322,42 @@ pub async fn serve_data_with_catalog_observer(
     options: DataServeOptions,
     observer: fn(&[u8], &[u8], &str),
 ) -> Result<(), DataStoreOpenError> {
-    let observer = matches!(&options, DataServeOptions::Database { .. }).then_some(observer);
-    serve_data_stdio(options, None, observer).await
+    serve_data_with_page_observer(options, &CATALOG_FRAME, observer).await
+}
+
+/// Internal composition for the isolated build-only terminal records rendering shadow.
+/// # Errors
+/// Returns the ordinary data-stdio open error when the backing store is invalid.
+#[doc(hidden)]
+pub async fn serve_data_with_records_observer(
+    options: DataServeOptions,
+    observer: fn(&[u8], &[u8], &str),
+) -> Result<(), DataStoreOpenError> {
+    serve_data_with_page_observer(options, &RECORDS_FRAME, observer).await
+}
+
+async fn serve_data_with_page_observer(
+    options: DataServeOptions,
+    target: &'static FrozenPage,
+    observer: DataPageObserver,
+) -> Result<(), DataStoreOpenError> {
+    let admission =
+        matches!(&options, DataServeOptions::Database { .. }).then_some(DataPageAdmission {
+            target,
+            observer,
+            next: 0,
+        });
+    serve_data_stdio(options, None, admission).await
 }
 
 async fn serve_data_stdio(
     options: DataServeOptions,
     initialize_observer: Option<InitializeObserver>,
-    catalog_observer: Option<CatalogObserver>,
+    page_admission: Option<DataPageAdmission>,
 ) -> Result<(), DataStoreOpenError> {
     let backend = open_data_backend(options)?;
     let dispatcher = stdio_dispatcher(Arc::new(backend), StdioSurface::Data);
-    serve_dispatcher(dispatcher, initialize_observer, catalog_observer).await;
+    serve_dispatcher(dispatcher, initialize_observer, page_admission).await;
     Ok(())
 }
 
@@ -455,64 +479,88 @@ fn take_initialize_observer(
         .filter(|_| line.complete && line.bytes.as_slice() == OBSERVED_INITIALIZE)
 }
 
-// Exact first five physical lines of the frozen synthetic SQLite session.
-const CATALOG_PREFIX: [&[u8]; 5] = [
+// Exact first physical lines of the frozen synthetic SQLite session.
+const FROZEN_STDIO_PREFIX: [&[u8]; 7] = [
     OBSERVED_INITIALIZE,
     br#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
     br#"{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}"#,
     br#"{"jsonrpc":"2.0","id":3,"method":"ping","params":{}}"#,
     br#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"healthmd_data_catalog","arguments":{}}}"#,
+    br#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"healthmd_data_artifacts","arguments":{}}}"#,
+    br#"{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"healthmd_data_records","arguments":{"metrics":{"type":"all_available"},"detail_level":"common"}}}"#,
 ];
-const CATALOG_WIRE_SHA256: &str =
-    "320329724dc5177251bc435b02b7ed2e59e8a56a12ca33096f982e51d4a687ec";
-const CATALOG_PAGE_SHA256: &str =
-    "a8c7f29fcad22b6bba380a01bff06a65488a1d5cad1820946bab89ff97cd06c9";
 
-struct CatalogAdmission {
-    observer: CatalogObserver,
+struct FrozenPage {
+    prefix_lines: usize,
+    wire_bytes: usize,
+    wire_sha256: &'static str,
+    page_bytes: usize,
+    page_sha256: &'static str,
+}
+
+static CATALOG_FRAME: FrozenPage = FrozenPage {
+    prefix_lines: 5,
+    wire_bytes: 2908,
+    wire_sha256: "320329724dc5177251bc435b02b7ed2e59e8a56a12ca33096f982e51d4a687ec",
+    page_bytes: 2523,
+    page_sha256: "a8c7f29fcad22b6bba380a01bff06a65488a1d5cad1820946bab89ff97cd06c9",
+};
+
+static RECORDS_FRAME: FrozenPage = FrozenPage {
+    prefix_lines: 7,
+    wire_bytes: 2208,
+    wire_sha256: "c916e2f733fd5a3b5460975345f1a07db7e74d6652dab698a39e7edef2bb73c1",
+    page_bytes: 1917,
+    page_sha256: "882049e9a0e72bf5ccc226a977d5e1dbf68bac7280270fbda800ce1e59966aad",
+};
+
+struct DataPageAdmission {
+    target: &'static FrozenPage,
+    observer: DataPageObserver,
     next: usize,
 }
 
-fn advance_catalog(
-    admission: &mut Option<CatalogAdmission>,
+fn advance_data_page(
+    admission: &mut Option<DataPageAdmission>,
     line: &StdioLine,
-) -> Option<CatalogObserver> {
+) -> Option<(&'static FrozenPage, DataPageObserver)> {
     let mut state = admission.take()?;
-    if !line.complete || line.bytes.as_slice() != CATALOG_PREFIX[state.next] {
+    if !line.complete || line.bytes.as_slice() != FROZEN_STDIO_PREFIX[state.next] {
         return None;
     }
     state.next += 1;
-    if state.next == CATALOG_PREFIX.len() {
-        return Some(state.observer);
+    if state.next == state.target.prefix_lines {
+        return Some((state.target, state.observer));
     }
     *admission = Some(state);
     None
 }
 
-fn frozen_catalog_page(native_reply: &str) -> Option<String> {
-    // Admit only the immutable synthetic wire before extracting the actual
-    // granted bytes; no other response can enter the provider.
-    if native_reply.len() != 2908
-        || data_backend::sha256_hex(native_reply.as_bytes()) != CATALOG_WIRE_SHA256
+fn frozen_data_page(target: &FrozenPage, native_reply: &str) -> Option<String> {
+    // Match the synthetic wire before extracting any result from the actual granted response.
+    if native_reply.len() != target.wire_bytes
+        || data_backend::sha256_hex(native_reply.as_bytes()) != target.wire_sha256
     {
         return None;
     }
     let message: Value = serde_json::from_str(native_reply).ok()?;
     let page = message.pointer("/result/content/0/text")?.as_str()?;
-    if page.len() != 2523 || data_backend::sha256_hex(page.as_bytes()) != CATALOG_PAGE_SHA256 {
+    if page.len() != target.page_bytes
+        || data_backend::sha256_hex(page.as_bytes()) != target.page_sha256
+    {
         return None;
     }
     Some(page.to_owned())
 }
 
-type PendingCatalog = (CatalogObserver, Vec<u8>);
-type StdioCompletion = (Option<String>, Option<String>, Option<PendingCatalog>);
+type PendingDataPage = (&'static FrozenPage, DataPageObserver, Vec<u8>);
+type StdioCompletion = (Option<String>, Option<String>, Option<PendingDataPage>);
 
 #[allow(clippy::too_many_lines)]
 async fn serve_dispatcher(
     dispatcher: Arc<healthmd_mcp::JsonRpcSession>,
     mut initialize_observer: Option<InitializeObserver>,
-    catalog_observer: Option<CatalogObserver>,
+    mut page_admission: Option<DataPageAdmission>,
 ) {
     let (line_sender, mut line_receiver) = mpsc::channel::<StdioLine>(32);
     std::thread::spawn(move || {
@@ -570,9 +618,6 @@ async fn serve_dispatcher(
     let mut in_flight: HashMap<String, CancellationToken> = HashMap::new();
     let mut input_open = true;
     let mut observation = None;
-    let mut catalog_admission =
-        catalog_observer.map(|observer| CatalogAdmission { observer, next: 0 });
-
     while input_open || !tasks.is_empty() {
         tokio::select! {
             line = line_receiver.recv(), if input_open => {
@@ -584,7 +629,7 @@ async fn serve_dispatcher(
                     continue
                 };
                 let observe = take_initialize_observer(&mut initialize_observer, &line);
-                let catalog = advance_catalog(&mut catalog_admission, &line);
+                let observed_page = advance_data_page(&mut page_admission, &line);
                 let raw_line = line.bytes;
                 let line = String::from_utf8_lossy(&raw_line).trim().to_owned();
                 if line.is_empty() { continue; }
@@ -662,14 +707,14 @@ async fn serve_dispatcher(
                 } else {
                     let dispatcher = Arc::clone(&dispatcher);
                     let notifications = notification_sender.clone();
-                    let catalog = catalog.map(|observer| (observer, raw_line));
+                    let observed_page = observed_page.map(|(target, observer)| (target, observer, raw_line));
                     tasks.spawn(async move {
                         (
                             key,
                             dispatcher
                                 .handle_with_notifications(&line, cancellation, notifications)
                                 .await,
-                            catalog,
+                            observed_page,
                         )
                     });
                 }
@@ -680,16 +725,16 @@ async fn serve_dispatcher(
                 }
             }
             completion = tasks.join_next(), if !tasks.is_empty() => {
-                if let Some(Ok((key, response, catalog))) = completion {
+                if let Some(Ok((key, response, observed_page))) = completion {
                     if let Some(key) = key { in_flight.remove(&key); }
                     while let Ok(notification) = notification_receiver.try_recv() {
                         write_line(&mut output, &notification).await;
                     }
                     if let Some(response) = response {
                         let flushed = write_line(&mut output, &response).await;
-                        if let Some((observe, raw_line)) = catalog.filter(|_| flushed && response.len() == 2908) {
+                        if let Some((target, observe, raw_line)) = observed_page.filter(|(target, _, _)| flushed && response.len() == target.wire_bytes) {
                             observation = Some(tokio::task::spawn_blocking(move || {
-                                if let Some(page) = frozen_catalog_page(&response) {
+                                if let Some(page) = frozen_data_page(target, &response) {
                                     observe(&raw_line, page.as_bytes(), &response);
                                 }
                             }));
@@ -864,47 +909,57 @@ mod tests {
         }
     }
 
-    fn catalog_observer(_: &[u8], _: &[u8], _: &str) {}
+    fn data_page_observer(_: &[u8], _: &[u8], _: &str) {}
 
     #[test]
-    fn catalog_shadow_admits_only_one_exact_prefix() {
-        let start = || {
-            Some(CatalogAdmission {
-                observer: catalog_observer,
-                next: 0,
-            })
-        };
+    fn data_page_shadows_admit_only_their_exact_prefixes() {
         let frame = |body: &[u8], complete| StdioLine {
             bytes: body.to_vec(),
             complete,
         };
+        for target in [&CATALOG_FRAME, &RECORDS_FRAME] {
+            let start = || {
+                Some(DataPageAdmission {
+                    target,
+                    observer: data_page_observer,
+                    next: 0,
+                })
+            };
+            let prefix = &FROZEN_STDIO_PREFIX[..target.prefix_lines];
+            let selected = prefix[prefix.len() - 1];
 
-        let mut admission = start();
-        for (offset, body) in CATALOG_PREFIX.iter().enumerate() {
-            assert_eq!(
-                advance_catalog(&mut admission, &frame(body, true)).is_some(),
-                offset == CATALOG_PREFIX.len() - 1,
-            );
-        }
-        assert!(admission.is_none());
-        assert!(advance_catalog(&mut admission, &frame(CATALOG_PREFIX[4], true)).is_none());
-
-        for at in 0..CATALOG_PREFIX.len() {
             let mut admission = start();
-            for (offset, body) in CATALOG_PREFIX.iter().enumerate() {
-                assert!(advance_catalog(&mut admission, &frame(body, offset != at)).is_none());
+            for (offset, body) in prefix.iter().enumerate() {
+                let offered = advance_data_page(&mut admission, &frame(body, true));
+                if let Some((offered_target, _)) = offered {
+                    assert!(std::ptr::eq(offered_target, target));
+                }
+                assert_eq!(offered.is_some(), offset == prefix.len() - 1);
             }
             assert!(admission.is_none());
+            assert!(advance_data_page(&mut admission, &frame(selected, true)).is_none());
+
+            for at in 0..prefix.len() {
+                let mut admission = start();
+                for (offset, body) in prefix.iter().enumerate() {
+                    assert!(
+                        advance_data_page(&mut admission, &frame(body, offset != at)).is_none()
+                    );
+                }
+                assert!(admission.is_none());
+            }
+            let mut admission = start();
+            assert!(advance_data_page(&mut admission, &frame(selected, true)).is_none());
+            assert!(admission.is_none());
         }
-        let mut admission = start();
-        assert!(advance_catalog(&mut admission, &frame(CATALOG_PREFIX[4], true)).is_none());
-        assert!(admission.is_none());
     }
 
     #[test]
-    fn catalog_shadow_rejects_any_other_wire_before_extracting_the_page() {
-        assert!(frozen_catalog_page(&" ".repeat(2908)).is_none());
-        assert!(frozen_catalog_page("").is_none());
+    fn data_page_shadows_reject_other_wires_before_extracting_the_page() {
+        for target in [&CATALOG_FRAME, &RECORDS_FRAME] {
+            assert!(frozen_data_page(target, &" ".repeat(target.wire_bytes)).is_none());
+            assert!(frozen_data_page(target, "").is_none());
+        }
     }
 
     #[derive(Default)]

@@ -159,6 +159,75 @@ export async function observeAgentDataCatalog(frame: Uint8Array, nativePage: Uin
   return reply;
 }
 
+const observedRecordsFrame = '{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"healthmd_data_records","arguments":{"metrics":{"type":"all_available"},"detail_level":"common"}}}';
+
+function isObservedDigest(value: string | undefined): boolean {
+  return value?.length === 64 && /^[0-9a-f]+$/.test(value);
+}
+
+function validObservedRecord(item: JsonValue): boolean {
+  if (!hasExactKeys(item, ['artifact', 'capture_status', 'detail_level', 'end_time', 'inline',
+    'locator', 'metric_ids', 'owner_date', 'record_id', 'source_id', 'start_time', 'type', 'value'])) return false;
+  const source = string(field(item, 'source_id'));
+  const ownerDate = string(field(item, 'owner_date'));
+  const inline = field(item, 'inline');
+  const value = field(item, 'value');
+  if (source !== 'healthmd.health_data' || string(field(item, 'type')) !== 'record'
+    || string(field(item, 'detail_level')) !== 'common' || string(field(item, 'capture_status')) !== 'complete'
+    || ownerDate === undefined || parseAgentDataStoredDate(ownerDate)?.text !== ownerDate
+    || field(item, 'start_time')?.kind !== 'null' || field(item, 'end_time')?.kind !== 'null'
+    || inline?.kind !== 'boolean' || !inline.value || value?.kind !== 'number'
+    || !isObservedDigest(string(field(item, 'record_id')))) return false;
+  const number = exactScalars.parseSerdeNumber(value.lexeme);
+  if (!number || number.representation === 'binary64') return false;
+
+  const artifact = field(item, 'artifact');
+  const locator = field(item, 'locator');
+  const metrics = field(item, 'metric_ids');
+  if (artifact === undefined || !hasExactKeys(artifact, ['artifact_id', 'schema', 'schema_version'])
+    || !isObservedDigest(string(field(artifact, 'artifact_id'))) || string(field(artifact, 'schema')) !== source
+    || integer(field(artifact, 'schema_version'), 8n) !== 8
+    || locator === undefined || !hasExactKeys(locator, ['pointer', 'type'])
+    || string(field(locator, 'type')) !== 'json_pointer' || metrics?.kind !== 'array'
+    || metrics.items.length !== 1) return false;
+  const pointer = string(field(locator, 'pointer'));
+  return pointer !== undefined && pointer.startsWith('/') && !pointer.includes('\0')
+    && !/~(?:[^01]|$)/.test(pointer) && string(metrics.items[0]) === source + '#' + pointer;
+}
+
+/** Renders the one terminal synthetic records page whose exact bytes were admitted in Rust. */
+export async function observeAgentDataRecords(frame: Uint8Array, nativePage: Uint8Array): Promise<Uint8Array> {
+  if (frame.byteLength !== 161 || decodeUtf8(frame) !== observedRecordsFrame || nativePage.byteLength !== 1917) {
+    throw new AgentDataConformanceScope();
+  }
+  const parsed = await losslessJson.parse(nativePage, { maximumBytes: 1917, yieldToHost: pause });
+  if (!parsed.ok) throw new AgentDataConformanceScope();
+  const page = parsed.value;
+  const items = field(page, 'items');
+  const receipt = field(page, 'receipt');
+  if (!hasExactKeys(page, ['items', 'next_cursor', 'operation', 'receipt', 'schema', 'schema_version'])
+    || string(field(page, 'schema')) !== 'healthmd.agent_query_response'
+    || integer(field(page, 'schema_version'), 1n) !== 1 || string(field(page, 'operation')) !== 'records'
+    || field(page, 'next_cursor')?.kind !== 'null' || items?.kind !== 'array' || items.items.length !== 3
+    || !items.items.every(validObservedRecord) || receipt === undefined
+    || !hasExactKeys(receipt, ['index_revision', 'policy_enforced', 'returned_items', 'source_kind'])
+    || string(field(receipt, 'source_kind')) !== 'database' || integer(field(receipt, 'returned_items'), 3n) !== 3) {
+    throw new AgentDataConformanceScope();
+  }
+  const enforced = field(receipt, 'policy_enforced');
+  const indexRevision = string(field(receipt, 'index_revision'));
+  if (enforced?.kind !== 'boolean' || !enforced.value || indexRevision === undefined || !isObservedDigest(indexRevision)) {
+    throw new AgentDataConformanceScope();
+  }
+
+  const session = createSession('0.1.0-alpha.7', 'records', async () => ({
+    items: items.items, indexRevision, nextOffset: null,
+  }));
+  const reply = await session.handle(frame);
+  if (reply?.byteLength !== 2208) throw new AgentDataConformanceScope();
+  return reply;
+}
+
 /** Uses the real shared grant/catalog operation; never accepts prefiltered results. */
 export async function openAgentDataCatalogConformance(
   port: NativeAgentDataCatalogPort, productVersion: string,
