@@ -149,7 +149,7 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
     private fun captureKind(settings: ExportSettings, ownerDayCount: Int, ownerFormats: List<ExportFormat>): CaptureKind? {
         if (settings.dataTypes == activityOnly) return CaptureKind.STEPS
         // The explicit format set selects the artifacts; the saved primary is bound at capture.
-        if (settings.dataTypes != activityAndBody || ownerDayCount != 1 || settings.exportFormats != ownerFormats.toSet() ||
+        if (settings.dataTypes != activityAndBody || ownerDayCount !in 1..2 || settings.exportFormats != ownerFormats.toSet() ||
             settings.exportTarget != ExportTarget.DEVICE_FOLDER || settings.scheduledExportTarget != ExportTarget.DEVICE_FOLDER ||
             settings.writeMode != WriteMode.OVERWRITE || settings.detailOverrides.isNotEmpty() ||
             settings.captureDetailSelection() != ExportDetailSelection() ||
