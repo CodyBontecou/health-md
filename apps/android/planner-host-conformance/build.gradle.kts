@@ -113,6 +113,35 @@ val packageFixture = tasks.register("packageSyntheticPlannerFixture") {
         }
     }
 }
+val setupFixture = rootProject.layout.projectDirectory.file(
+    "../../packages/contracts/shared-setup/v2/fixtures/transaction-scenarios-v1.json",
+)
+val setupBundle = rootProject.layout.projectDirectory.file(
+    "../../packages/healthmd-typescript/build/shared-setup-host-conformance/shared-setup-candidate-host.js",
+)
+val setupEntry = layout.projectDirectory.file("src/androidTest/js/shared-setup-candidate-entry.js")
+val setupGlue = rootProject.layout.projectDirectory.file("typescript-host/src/main/js/daily-shadow-native-glue.js")
+val setupAssets = layout.buildDirectory.dir("generated/shared-setup-test-assets")
+val packageSetupFixture = tasks.register("packageSharedSetupCandidateFixture") {
+    dependsOn(":typescript-host:buildHealthMdRegistryBundle")
+    inputs.files(setupFixture, setupBundle, setupEntry, setupGlue)
+    outputs.dir(setupAssets)
+    doLast {
+        val source = setupFixture.asFile.readBytes()
+        val sha = MessageDigest.getInstance("SHA-256").digest(source).joinToString("") { "%02x".format(it.toInt() and 255) }
+        check(source.size == 24794 && sha == "2f72266daa4ac8d0a61e724b7eb9cada5528593d50f5b8f0de28dff4bb5d9deb") {
+            "Frozen Shared Setup transaction fixture changed"
+        }
+        val directory = setupAssets.get()
+        directory.asFile.mkdirs()
+        directory.file("transaction-scenarios-v1.json").asFile.writeBytes(source)
+        directory.file("healthmd-shared-setup-candidate.android.js").asFile.writeText(
+            setupBundle.asFile.readText() +
+                "\nconst sharedSetupFixture = " + source.toString(Charsets.UTF_8) + ";\n" +
+                setupEntry.asFile.readText() + "\n" + setupGlue.asFile.readText(),
+        )
+    }
+}
 android {
     namespace = "com.healthmd.migration.plannerconformance"
     testNamespace = testPackage
@@ -127,6 +156,7 @@ android {
         }
     }
     sourceSets.getByName("androidTest").assets.srcDir(fixtureAssets)
+    sourceSets.getByName("androidTest").assets.srcDir(setupAssets)
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -149,7 +179,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
 }
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
-    dependsOn(prepareOwnerJar, packageFixture)
+    dependsOn(prepareOwnerJar, packageFixture, packageSetupFixture)
 }
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>()
     .matching { it.name == "compileDebugAndroidTestKotlin" }.configureEach {

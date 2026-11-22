@@ -28,6 +28,7 @@ val buildRegistryBundle = tasks.register<Exec>("buildHealthMdRegistryBundle") {
         })
     }
     outputs.dir(typescriptPackage.dir("dist"))
+    outputs.file(typescriptPackage.file("build/shared-setup-host-conformance/shared-setup-candidate-host.js"))
     // Dependencies must already be installed with frozen npm ci. Never install from a native build.
     commandLine("npm", "run", "build")
 }
