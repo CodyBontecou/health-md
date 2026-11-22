@@ -59,6 +59,35 @@ PY
 wear_artifact="${1:-wear/build/outputs/apk/debug/wear-debug.apk}"
 phone_artifact="${2:-}"
 require_signing_attestation="${WEAR_REQUIRE_SIGNING_ATTESTATION:-false}"
+
+validate_native_wear_payload() {
+  python3 - "$1" <<'PY' || fail "Wear artifact runtime payload"
+import sys
+from zipfile import BadZipFile, ZipFile
+
+phone_assets = {
+    "healthmd-daily-shadow.android.js",
+    "healthmd-registry.android.js",
+    "index.android.bundle",
+}
+phone_libraries = {"libjsi.so", "libreactnative.so", "libreactnativejni.so"}
+
+try:
+    with ZipFile(sys.argv[1]) as archive:
+        for entry in archive.infolist():
+            *parents, name = entry.filename.lower().split("/")
+            phone_asset = "assets" in parents and name in phone_assets
+            phone_library = "lib" in parents and name.endswith(".so") and (
+                name in phone_libraries or name.startswith(("libhermes", "libhealthmd_core"))
+            )
+            if phone_asset or phone_library:
+                print(f"Phone runtime payload in Wear archive: {entry.filename!r}", file=sys.stderr)
+                sys.exit(1)
+except (BadZipFile, OSError):
+    sys.exit("Unreadable Wear archive")
+PY
+}
+
 if [[ "$require_signing_attestation" == true ]]; then
   [[ -f "$wear_artifact" ]] || fail "Wear AAB required for signing attestation"
   [[ "$wear_artifact" == *.aab ]] || fail "strict signing attestation requires a Wear AAB"
@@ -82,6 +111,7 @@ case "$wear_artifact" in
     test "$wear_name" = "$phone_name" || fail "version names differ"
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
     unzip -tqq "$wear_artifact" || fail "invalid Wear AAB ZIP"
+    validate_native_wear_payload "$wear_artifact"
     # Parse the actual AAPT2 protobuf manifest rather than grepping opaque bytes or trusting source
     # Gradle values. Dependencies are resolved from the pinned local Gradle cache; validation fails
     # closed if CI has not resolved the Android plugin's matching protobuf runtime.
@@ -141,6 +171,7 @@ case "$wear_artifact" in
     [[ "$packaged_package" == "$wear_package" && "$packaged_code" == "$wear_code" &&
        "$packaged_name" == "$wear_name" ]] || fail "packaged identity"
     printf '%s\n' "$badging" | grep -Fq "uses-feature: name='android.hardware.type.watch'" || fail "packaged watch feature"
+    validate_native_wear_payload "$wear_artifact"
     ;;
   *) fail "unsupported Wear artifact type (expected .apk or .aab): $wear_artifact" ;;
 esac

@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from zipfile import ZipFile
 
 ANDROID = Path(__file__).resolve().parents[2]
 
@@ -78,7 +79,9 @@ class AndroidDeferredWearScopeTest(unittest.TestCase):
         self.aapt.parent.mkdir(parents=True)
         self.aapt.write_text('''#!/usr/bin/env python3
 import json, sys
-apk=json.load(open(sys.argv[-1]))
+from zipfile import ZipFile
+with ZipFile(sys.argv[-1]) as archive:
+    apk = json.loads(archive.read("AndroidManifest.xml"))
 print("package: name='com.healthmd.android' versionCode='%s' versionName='%s'" % (apk['code'], apk['version']))
 print("uses-feature: name='android.hardware.type.watch'")
 ''')
@@ -87,7 +90,15 @@ print("uses-feature: name='android.hardware.type.watch'")
                         REVIEW_TEST_REPO=str(self.repo), ANDROID_HOME=str(self.sdk),
                         WEAR_REQUIRE_SIGNING_ATTESTATION="false")
         self.apk = self.android / "wear-test.apk"
-        self.apk.write_text(json.dumps({"code": 1000054, "version": "2.3.3"}))
+        self.write_apk()
+
+    def write_apk(self, version: str = "2.3.3", code: int = 1000054, extra: str | None = None) -> None:
+        with ZipFile(self.apk, "w") as archive:
+            archive.writestr("AndroidManifest.xml", json.dumps({"code": code, "version": version}))
+            archive.writestr("classes.dex", b"synthetic dex")
+            archive.writestr("lib/arm64-v8a/libandroidx.graphics.path.so", b"synthetic native rendering library")
+            if extra:
+                archive.writestr(extra, b"synthetic phone payload")
 
     def set_version(self, module: str, name: str, code: int) -> None:
         path = self.android / module / "build.gradle.kts"
@@ -103,7 +114,7 @@ print("uses-feature: name='android.hardware.type.watch'")
         self.write_scope()
         if align_versions:
             self.set_version("wear", "2.3.4", 1000054)
-            self.apk.write_text(json.dumps({"code": 1000054, "version": "2.3.4"}))
+            self.write_apk(version="2.3.4")
 
     def run_script(self, name: str, *args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(["bash", str(self.android / "scripts" / name), *args],
@@ -179,12 +190,36 @@ print("uses-feature: name='android.hardware.type.watch'")
 
     def test_deferred_apk_keeps_its_packaged_identity_validation(self) -> None:
         self.assert_result(self.run_script("validate-wear-artifact.sh", str(self.apk)), True, "Wear artifact contract valid")
-        self.apk.write_text(json.dumps({"code": 1000055, "version": "2.3.3"}))
+        self.write_apk(code=1000055)
         self.assert_result(self.run_script("validate-wear-artifact.sh", str(self.apk)), False, "packaged identity")
         for version in ("2.3.2", "2x3x3"):
             with self.subTest(version=version):
-                self.apk.write_text(json.dumps({"code": 1000054, "version": version}))
+                self.write_apk(version=version)
                 self.assert_result(self.run_script("validate-wear-artifact.sh", str(self.apk)), False, "packaged identity")
+
+    def test_wear_apk_rejects_packaged_phone_runtime(self) -> None:
+        for payload in (
+            "assets/healthmd-registry.android.js",
+            "assets/healthmd-daily-shadow.android.js",
+            "assets/index.android.bundle",
+            "lib/arm64-v8a/libhermes.so",
+            "lib/arm64-v8a/libreactnative.so",
+            "lib/arm64-v8a/libjsi.so",
+            "lib/arm64-v8a/libhealthmd_core_uniffi.so",
+        ):
+            with self.subTest(payload=payload):
+                self.write_apk(extra=payload)
+                self.assert_result(self.run_script("validate-wear-artifact.sh", str(self.apk)), False, repr(payload))
+
+    def test_paired_wear_aab_checks_payload_in_all_modules(self) -> None:
+        self.activate_wear(align_versions=True)
+        phone = self.android / "phone.aab"
+        wear = self.android / "wear.aab"
+        phone.touch()
+        with ZipFile(wear, "w") as archive:
+            archive.writestr("feature/lib/arm64-v8a/libhermesvm.so", b"synthetic phone payload")
+        self.assert_result(self.run_script("validate-wear-artifact.sh", str(wear), str(phone)), False,
+                           "Phone runtime payload in Wear archive: 'feature/lib/arm64-v8a/libhermesvm.so'")
 
     def test_active_apk_requires_matching_source_versions(self) -> None:
         self.activate_wear()
