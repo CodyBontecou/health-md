@@ -3,6 +3,9 @@
 #[cfg(test)]
 mod direct_denial_test_support;
 mod guidance;
+#[allow(unexpected_cfgs)]
+#[cfg(all(target_os = "macos", healthmd_dev_schema_shadow))]
+mod offline_schema_shadow;
 mod output;
 
 use std::{
@@ -807,7 +810,19 @@ fn main() -> ExitCode {
     }) = &cli.command
     {
         return match mcp_schema(options) {
-            Ok(value) if write_value_stdout(&value, output_mode).is_ok() => ExitCode::SUCCESS,
+            Ok(value) if write_value_stdout(&value, output_mode).is_ok() => {
+                #[allow(unexpected_cfgs)]
+                #[cfg(all(target_os = "macos", healthmd_dev_schema_shadow))]
+                if offline_schema_shadow::eligible(
+                    &raw_arguments[1..],
+                    options,
+                    output_mode,
+                    io::stdout().is_terminal(),
+                ) {
+                    offline_schema_shadow::observe(&value);
+                }
+                ExitCode::SUCCESS
+            }
             Ok(_) => ExitCode::from(1),
             Err(error) => {
                 let value = guidance::command_error(&error, &error_context);
