@@ -145,4 +145,7 @@ return Object.freeze({execute});`);
   const utcDateEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v8-saved-all-four-utc-date-overwrite.js'), 'utf8');
   writeBundle('apple-v8-saved-all-four-utc-date-overwrite-host.js', 'HealthMdAppleV8SavedAllFourOverwriteUTCDateProbe',
     ['operations/internal/apple-v8-saved-all-four-utc-date-overwrite.js', 'encoding/base64-url.js'], '\nreturn ' + utcDateEntry, conformance);
+  const incrementalSleepEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-sleep-range-session.js'), 'utf8');
+  writeBundle('apple-v11-sleep-range-session-host.js', 'HealthMdAppleV11SleepRangeSessionHost',
+    ['operations/internal/apple-v11-sleep-range-session.js'], '\nreturn ' + incrementalSleepEntry, conformance);
 } finally { rmSync(scratch, { recursive: true, force: true }); }

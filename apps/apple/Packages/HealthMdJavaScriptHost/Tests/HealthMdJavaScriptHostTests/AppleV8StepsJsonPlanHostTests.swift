@@ -44,6 +44,7 @@ private enum AppleV8PlanTestRoute {
     case wakeDateV11FDailyJson
     case wakeDateV11FFullJson
     case wakeDateV11FSleepSemantics
+    case wakeDateV11SleepRangeSession
     case wakeDateV11DailyJson
     case wakeDateV11DailyCsv
     case wakeDateV11DailyMarkdown
@@ -75,6 +76,7 @@ private enum AppleV8PlanTestRoute {
         case .wakeDateV11FDailyJson: "HealthMdAppleV11FDailyJsonShadowHost"
         case .wakeDateV11FFullJson: "HealthMdAppleV11FFullJsonShadowHost"
         case .wakeDateV11FSleepSemantics: "HealthMdAppleV11FSleepSemanticsHost"
+        case .wakeDateV11SleepRangeSession: "HealthMdAppleV11SleepRangeSessionHost"
         case .wakeDateV11DailyJson: "HealthMdAppleV11SleepDailyJsonPlanHost"
         case .wakeDateV11DailyCsv: "HealthMdAppleV11SleepDailyCsvPlanHost"
         case .wakeDateV11DailyMarkdown: "HealthMdAppleV11SleepDailyMarkdownPlanHost"
@@ -108,6 +110,7 @@ private enum AppleV8PlanTestRoute {
         case .wakeDateV11FDailyJson: "apple_v11_f_daily_json_request_rejected"
         case .wakeDateV11FFullJson: "apple_v11_f_full_json_request_rejected"
         case .wakeDateV11FSleepSemantics: "apple_v11_f_sleep_semantics_request_rejected"
+        case .wakeDateV11SleepRangeSession: "apple_v11_sleep_range_session_request_rejected"
         case .wakeDateV11DailyJson: "apple_v11_daily_json_request_rejected"
         case .wakeDateV11DailyCsv: "apple_v11_daily_csv_request_rejected"
         case .wakeDateV11DailyMarkdown: "apple_v11_daily_markdown_request_rejected"
@@ -124,7 +127,7 @@ private enum AppleV8PlanTestRoute {
     }
 
     var forbiddenGlobals: [String] {
-        [Self.json, .fallbackV8Bases, .savedV8BasesOverwrite, .savedV8AllFourUTCDateOverwrite, .jsonAndMarkdown, .historicalV7Json, .wakeDateV11Range, .wakeDateV11RangeCsv, .wakeDateV11RangeMarkdown, .wakeDateV11RangeBases, .wakeDateV11RangeCombined, .wakeDateV11FullPlan, .wakeDateV11FRangeJson, .wakeDateV11FDailyJson, .wakeDateV11FFullJson, .wakeDateV11FSleepSemantics, .wakeDateV11DailyJson, .wakeDateV11DailyCsv, .wakeDateV11DailyMarkdown, .wakeDateV11DailyBases, .historicalV7JsonMarkdown, .wakeDateV11Workout, .historicalV7WeeklySteps, .historicalV7Csv, .historicalV7FourFormats, .historicalV7StructuralFourFormats, .maintainedV7StepsJson, .maintainedV7StepsJsonRange].filter { $0 != self }.map(\.global)
+        [Self.json, .fallbackV8Bases, .savedV8BasesOverwrite, .savedV8AllFourUTCDateOverwrite, .jsonAndMarkdown, .historicalV7Json, .wakeDateV11Range, .wakeDateV11RangeCsv, .wakeDateV11RangeMarkdown, .wakeDateV11RangeBases, .wakeDateV11RangeCombined, .wakeDateV11FullPlan, .wakeDateV11FRangeJson, .wakeDateV11FDailyJson, .wakeDateV11FFullJson, .wakeDateV11FSleepSemantics, .wakeDateV11SleepRangeSession, .wakeDateV11DailyJson, .wakeDateV11DailyCsv, .wakeDateV11DailyMarkdown, .wakeDateV11DailyBases, .historicalV7JsonMarkdown, .wakeDateV11Workout, .historicalV7WeeklySteps, .historicalV7Csv, .historicalV7FourFormats, .historicalV7StructuralFourFormats, .maintainedV7StepsJson, .maintainedV7StepsJsonRange].filter { $0 != self }.map(\.global)
     }
 
     var supportsHashCancellation: Bool {
@@ -156,7 +159,7 @@ private enum AppleV8PlanTestRoute {
         if self == .wakeDateV11FullPlan { return 24 }
         if supportsHashCancellation || self == .historicalV7FourFormats ||
             self == .historicalV7StructuralFourFormats { return 8 }
-        if self == .wakeDateV11Workout { return 0 }
+        if self == .wakeDateV11Workout || self == .wakeDateV11SleepRangeSession { return 0 }
         if self == .historicalV7WeeklySteps || self == .maintainedV7StepsJsonRange { return 4 }
         return self == .jsonAndMarkdown || self == .historicalV7JsonMarkdown ? 4 : 2
     }
@@ -3446,4 +3449,116 @@ private struct AppleV8UTCDatePlanCorpus: Decodable {
     }
     let ordinary = try primary.execute(leap.request_utf8, custody: .staleHashCompletion(token: 1))
     #expect(ordinary.plan == Data(leap.expected_plan_utf8.utf8))
+}
+
+private struct AppleV11SleepRangeSessionOracle: Decodable {
+    struct Step: Codable {
+        let op: String
+        let json: String?
+        let cancelled: Bool?
+        let cancel_after_probe: Int?
+    }
+
+    struct Result: Decodable {
+        struct Failure: Decodable {
+            let code: String
+        }
+        let ok: Bool
+        let byte_count: Int?
+        let bytes_base64: String?
+        let sha256: String?
+        let error: Failure?
+    }
+
+    struct Scenario: Decodable {
+        let name: String
+        let steps: [Step]
+        let results: [Result]
+    }
+
+    let cases: [Scenario]
+    let render_configuration_utf8: String
+    let render_batch_utf8: String
+    let raw_plan_utf8: String
+}
+
+@Test func packagedAppleV11SleepRangeSessionMatchesEveryRustResponse() throws {
+    let fixtureURL = try #require(Bundle.module.url(
+        forResource: "apple-v11-sleep-range-session-host-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+    ))
+    let scriptURL = try #require(Bundle.module.url(
+        forResource: "apple-v11-sleep-range-session-host", withExtension: "js", subdirectory: "Fixtures"
+    ))
+    let renderingURL = try #require(Bundle.module.url(
+        forResource: "apple-v11-f-full-json-shadow-host", withExtension: "js", subdirectory: "Fixtures"
+    ))
+    let fixture = try Data(contentsOf: fixtureURL)
+    try #require(sha256Hex(fixture) == "05ad854dc84f02b1c5f0d5d73c5b39240d7e863d1b930edc516a6190d6bf66da")
+    let oracle = try JSONDecoder().decode(AppleV11SleepRangeSessionOracle.self, from: fixture)
+    try #require(oracle.cases.count == 7)
+    let scriptBytes = try Data(contentsOf: scriptURL)
+    try #require(sha256Hex(scriptBytes) == "665d9a0e57dc43ff7923b879dd6efc894b43b143024b8baf527f4506f3702dc0")
+    let script = try #require(String(data: scriptBytes, encoding: .utf8))
+    let encoder = JSONEncoder()
+    let ok = Data(#"{"ok":true}"#.utf8)
+
+    var computedFCompletion: Data?
+    for scenario in oracle.cases {
+        let host = try AppleV8PlanTestHost(script: script, route: .wakeDateV11SleepRangeSession)
+        try #require(scenario.steps.count == scenario.results.count)
+        for (index, pair) in zip(scenario.steps, scenario.results).enumerated() {
+            let (step, expected) = pair
+            let request = String(decoding: try encoder.encode(step), as: UTF8.self)
+            let actual = try host.execute(request)
+            #expect(actual.hashedInputs.isEmpty)
+            if expected.ok, let encoded = expected.bytes_base64 {
+                let expectedBytes = try #require(Data(base64Encoded: encoded))
+                #expect(actual.plan == expectedBytes)
+                #expect(actual.plan.count == expected.byte_count)
+                #expect(sha256Hex(actual.plan) == expected.sha256)
+                if scenario.name == "archived-f", index == scenario.steps.count - 1 {
+                    computedFCompletion = actual.plan
+                }
+            } else if expected.ok {
+                #expect(actual.plan == ok)
+            } else {
+                let code = try #require(expected.error?.code)
+                #expect(actual.plan == Data("{\"error\":\"\(code)\"}".utf8))
+            }
+        }
+    }
+
+    let completion = try #require(computedFCompletion)
+    #expect(completion.count == 2_170)
+    let renderingBytes = try Data(contentsOf: renderingURL)
+    try #require(sha256Hex(renderingBytes) == "f28b1761a384aa703db18f2ca3e4140a932e56f2cffda071a5621957ed83f4f1")
+    let rendering = try #require(String(data: renderingBytes, encoding: .utf8))
+    let renderer = try AppleV8PlanTestHost(script: rendering, route: .wakeDateV11FFullJson)
+    let renderingFrames = [oracle.render_configuration_utf8, String(decoding: completion, as: UTF8.self), oracle.render_batch_utf8]
+    let renderingRequest = String(decoding: try encoder.encode(renderingFrames), as: UTF8.self)
+    let rendered = try renderer.execute(renderingRequest)
+    #expect(rendered.plan == Data(oracle.raw_plan_utf8.utf8))
+    #expect(rendered.plan.count == 6_210)
+    #expect(rendered.hashedInputs.map(\.count) == [1_617, 2_170, 3_919, 2_716, 310, 1_617, 3_919, 601, 282, 480, 282])
+    try #require(rendered.hashedInputs.count == 11)
+    #expect(rendered.hashedInputs[1] == completion)
+
+    let archived = try #require(oracle.cases.first { $0.name == "archived-f" })
+    try #require(archived.steps.count == 3)
+    let disposing = try AppleV8PlanTestHost(script: script, route: .wakeDateV11SleepRangeSession)
+    for step in archived.steps.prefix(2) {
+        _ = try disposing.execute(String(decoding: try encoder.encode(step), as: UTF8.self))
+    }
+    #expect(try disposing.execute(#"{"op":"dispose"}"#).plan == ok)
+    #expect(try disposing.execute(#"{"op":"dispose"}"#).plan == ok)
+    let final = String(decoding: try encoder.encode(archived.steps[2]), as: UTF8.self)
+    #expect(try disposing.execute(final).plan == Data(#"{"error":"semantic_session_disposed"}"#.utf8))
+
+    var declinedConfig = try #require(archived.steps[0].json)
+    declinedConfig = declinedConfig.replacingOccurrences(of: #""registry_version":2"#, with: #""registry_version":3"#)
+    let decline = AppleV11SleepRangeSessionOracle.Step(op: "semantic_open", json: declinedConfig,
+                                                      cancelled: nil, cancel_after_probe: nil)
+    let unsupported = try AppleV8PlanTestHost(script: script, route: .wakeDateV11SleepRangeSession)
+    #expect(try unsupported.execute(String(decoding: try encoder.encode(decline), as: UTF8.self)).plan
+        == Data(#"{"error":"unsupported_authority"}"#.utf8))
 }
