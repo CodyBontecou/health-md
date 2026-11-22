@@ -2,6 +2,7 @@ const magic = Uint8Array.of(72, 77, 68, 68, 73, 82, 67, 84); // HMDDIRCT
 const version = 1;
 const headerBytes = 66;
 const maximumPayloadBytes = 512 * 1024;
+export const maximumDirectBinaryFrameBytes = headerBytes + maximumPayloadBytes;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const hexadecimal = /^[0-9a-f]+$/;
 
@@ -73,7 +74,7 @@ export async function encodeDirectBinaryChunk(chunk: DirectBinaryChunk, sha256: 
 
 /** Verifies layout and payload digest without interpreting the payload or advancing a transfer. */
 export async function decodeDirectBinaryChunk(input: Uint8Array, sha256: Hash): Promise<DirectBinaryChunk> {
-  if (input.length > headerBytes + maximumPayloadBytes) throw new DirectBinaryFrameError('too_large');
+  if (input.length > maximumDirectBinaryFrameBytes) throw new DirectBinaryFrameError('too_large');
   if (input.length < headerBytes) throw new DirectBinaryFrameError('invalid_frame');
   const frame = new Uint8Array(input);
   if (!magic.every((byte, index) => byte === frame[index])) throw new DirectBinaryFrameError('invalid_frame');

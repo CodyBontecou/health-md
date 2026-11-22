@@ -6,6 +6,7 @@ use std::{
 };
 
 use base64::{Engine, engine::general_purpose::STANDARD};
+use chrono::{Timelike as _, Utc};
 use healthmd_protocol::{
     TRANSFER_FRAME_BYTES,
     foundation::{
@@ -16,8 +17,14 @@ use healthmd_protocol::{
     v2,
 };
 use serde::Deserialize;
+use uuid::Uuid;
 
 use super::{decode_v2_plaintext, encode_v2_plaintext};
+use crate::{
+    storage::StorageLayout,
+    v2_job::{V2JobRecord, V2JobStore},
+    v2_receiver::{V2ArtifactReceiver, raw_snapshot_fixture},
+};
 
 #[derive(Deserialize)]
 struct Vector {
@@ -89,6 +96,89 @@ fn synthetic_v2_binary_chunks_match_the_native_and_swift_frames() {
         assert!(rejected.stdout.is_empty());
         assert!(rejected.stderr == b"Direct binary transfer frame unavailable.\n");
     }
+}
+
+#[test]
+#[ignore = "requires a built TypeScript package and an explicitly selected Node binary"]
+fn synthetic_v2_partition_receiver_matches_native_commit_and_replay() {
+    let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+    assert!(node.is_absolute());
+    let temporary = tempfile::TempDir::new().unwrap();
+    let layout = StorageLayout {
+        root: temporary.path().join("data"),
+    };
+    let jobs = V2JobStore::new(layout.clone()).unwrap();
+    let fixture = raw_snapshot_fixture(
+        Utc::now().with_nanosecond(0).unwrap(),
+        Uuid::from_u128(1),
+        Uuid::from_u128(2),
+        Uuid::from_u128(3),
+    );
+    jobs.save(&V2JobRecord::new(fixture.request.clone(), None))
+        .unwrap();
+    let mut receiver = V2ArtifactReceiver::new(layout.clone(), jobs.clone());
+    receiver
+        .prepare(
+            fixture.request.clone(),
+            fixture.accepted.clone(),
+            fixture.session.clone(),
+        )
+        .unwrap();
+    receiver.store_manifest(fixture.manifest.clone()).unwrap();
+    let open = v2::TransferOpen {
+        session: fixture.session.clone(),
+        partition: fixture.partition,
+    };
+    let encode = |message| encode_v2_plaintext(&v2::Envelope::new(message)).unwrap();
+    let expected = [
+        v2::Message::TransferDisposition(receiver.disposition(open.clone()).unwrap()),
+        v2::Message::TransferChunkAcknowledgement(
+            receiver.receive_binary_frame(&fixture.frame).unwrap(),
+        ),
+        v2::Message::TransferPartitionAcknowledgement(
+            receiver.commit_partition(&fixture.complete).unwrap(),
+        ),
+    ]
+    .map(&encode);
+    let request = |replay| {
+        serde_json::to_vec(&serde_json::json!({
+        "open": STANDARD.encode(encode(v2::Message::TransferOpen(open.clone()))),
+        "chunk": STANDARD.encode(&fixture.frame),
+        "complete": STANDARD.encode(encode(v2::Message::TransferPartitionComplete(fixture.complete.clone()))),
+        "replay": replay,
+    })).unwrap()
+    };
+    let output = |replay| {
+        let actual = candidate(&node, "partition-receiver", &request(replay));
+        assert!(
+            actual.status.success() && actual.stderr.is_empty(),
+            "candidate failed"
+        );
+        let bytes: Vec<String> = serde_json::from_slice(&actual.stdout).unwrap();
+        bytes
+            .into_iter()
+            .map(|item| STANDARD.decode(item).unwrap())
+            .collect::<Vec<_>>()
+    };
+    assert!(
+        output(false) == expected,
+        "native partition acknowledgements diverged"
+    );
+
+    let mut resumed = V2ArtifactReceiver::new(layout, jobs);
+    resumed
+        .prepare(fixture.request, fixture.accepted, fixture.session)
+        .unwrap();
+    resumed.store_manifest(fixture.manifest).unwrap();
+    let disposition = resumed.disposition(open.clone()).unwrap();
+    assert_eq!(
+        disposition.disposition,
+        v2::TransferDispositionKind::AlreadyCommitted
+    );
+    assert!(
+        output(true) == [encode(v2::Message::TransferDisposition(disposition))],
+        "replayed disposition diverged"
+    );
 }
 
 #[derive(Deserialize)]
