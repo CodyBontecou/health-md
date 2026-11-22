@@ -5,6 +5,7 @@ import { canonicalizeDirectV2TransferAcknowledgement } from '../../dist/protocol
 import { canonicalizeDirectV2SourceTransferControl } from '../../dist/protocol/direct-v2-transfer-source.js';
 import { decodeDirectBinaryChunk, encodeDirectBinaryChunk } from '../../dist/protocol/direct-transfer-binary-frame.js';
 import { createDirectV2PartitionReceiver } from '../../dist/protocol/direct-v2-partition-receiver.js';
+import { createDirectV2CompletionReceiver } from '../../dist/protocol/direct-v2-completion-receiver.js';
 
 const mode = process.argv[2];
 const transfer = {
@@ -18,16 +19,17 @@ const messages = {
   'binary-chunk': 'Direct binary transfer frame unavailable.\n',
   'partition-receiver': 'Direct v2 partition receiver unavailable.\n',
   'partition-bridge': 'Direct v2 partition bridge unavailable.\n',
+  'completion-bridge': 'Direct v2 completion bridge unavailable.\n',
 };
 
 const sha256 = async bytes => createHash('sha256').update(bytes).digest('hex');
 const yieldToHost = async () => {};
 
-async function partitionBridge() {
+async function withNativeBridge(run) {
   const reader = createInterface({ input: process.stdin, crlfDelay: Infinity });
   const lines = reader[Symbol.asyncIterator]();
   const timeout = setTimeout(() => {
-    process.stderr.write(messages['partition-bridge']);
+    process.stderr.write(messages[mode]);
     process.exit(2);
   }, 10_000);
   const send = value => process.stdout.write(JSON.stringify(value) + '\n');
@@ -44,35 +46,59 @@ async function partitionBridge() {
       if (reply.ok !== true) throw Error('native refusal');
       return reply;
     };
-    const receiver = createDirectV2PartitionReceiver({
-      sha256, yieldToHost,
-      async prepare(bytes) { return (await nativeCall('prepare', bytes)).disposition; },
-      async append(bytes) { await nativeCall('append', bytes); },
-      async commit(bytes) { await nativeCall('commit', bytes); },
-    });
-    const replies = [];
-    const perform = async (method, encoded) => {
-      const bytes = await receiver[method](Buffer.from(encoded, 'base64'));
-      replies.push(Buffer.from(bytes).toString('base64'));
-      return bytes;
-    };
-    let outcome;
-    try {
-      const disposition = JSON.parse(Buffer.from(await perform('open', input.open))).payload.disposition;
-      if (disposition === 'needed') {
-        await perform('chunk', input.chunk);
-        await perform('complete', input.complete);
-        outcome = 'committed';
-      } else {
-        outcome = 'already_committed';
-      }
-    } catch {
-      outcome = 'refused';
-    }
-    send({ outcome, replies });
+    send(await run(input, nativeCall));
   } finally {
     reader.close();
     clearTimeout(timeout);
+  }
+}
+
+async function partitionBridge(input, nativeCall) {
+  const receiver = createDirectV2PartitionReceiver({
+    sha256, yieldToHost,
+    async prepare(bytes) { return (await nativeCall('prepare', bytes)).disposition; },
+    async append(bytes) { await nativeCall('append', bytes); },
+    async commit(bytes) { await nativeCall('commit', bytes); },
+  });
+  const replies = [];
+  const perform = async (method, encoded) => {
+    const bytes = await receiver[method](Buffer.from(encoded, 'base64'));
+    replies.push(Buffer.from(bytes).toString('base64'));
+    return bytes;
+  };
+  let outcome;
+  try {
+    const disposition = JSON.parse(Buffer.from(await perform('open', input.open))).payload.disposition;
+    if (disposition === 'needed') {
+      await perform('chunk', input.chunk);
+      await perform('complete', input.complete);
+      outcome = 'committed';
+    } else {
+      outcome = 'already_committed';
+    }
+  } catch {
+    outcome = 'refused';
+  }
+  return { outcome, replies };
+}
+
+async function completionBridge(input, nativeCall) {
+  const receiver = await createDirectV2CompletionReceiver(Buffer.from(input.session, 'base64'), {
+    yieldToHost,
+    async finalize(bytes) { return Buffer.from((await nativeCall('finalize', bytes)).acknowledgement, 'base64'); },
+    async confirm(bytes) { await nativeCall('confirm', bytes); },
+  });
+  let acknowledgement;
+  try {
+    acknowledgement = Buffer.from(await receiver.finalize(Buffer.from(input.finalize, 'base64'))).toString('base64');
+    if (input.confirmation) {
+      await receiver.confirm(Buffer.from(input.confirmation, 'base64'));
+      return { outcome: 'confirmed', replies: [acknowledgement] };
+    }
+    receiver.close();
+    return { outcome: 'finalized', replies: [acknowledgement] };
+  } catch {
+    return { outcome: 'refused', replies: acknowledgement ? [acknowledgement] : [] };
   }
 }
 
@@ -101,7 +127,9 @@ async function partitionTranscript(input, sha256, yieldToHost) {
 // Stdin is written by the native conformance test. Stdout is reserved for its exact result.
 try {
   if (mode === 'partition-bridge') {
-    await partitionBridge();
+    await withNativeBridge(partitionBridge);
+  } else if (mode === 'completion-bridge') {
+    await withNativeBridge(completionBridge);
   } else {
     const chunks = [];
     let size = 0;

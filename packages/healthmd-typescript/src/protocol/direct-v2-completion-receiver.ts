@@ -1,0 +1,110 @@
+import { losslessJson } from '../encoding/json.js';
+import { fields, label, type Fields } from './direct-v2-json-shape.js';
+import { canonicalizeDirectV2TransferAcknowledgement } from './direct-v2-transfer-acknowledgement.js';
+import { canonicalizeDirectV2SourceTransferControl } from './direct-v2-transfer-source.js';
+
+export interface DirectV2CompletionPorts {
+  yieldToHost(): Promise<void>;
+  /** Native verifies the complete journal and publishes the durable response before resolving. */
+  finalize(ownedRequest: Uint8Array): Promise<Uint8Array>;
+  /** Native records peer confirmation and retires its own spool. */
+  confirm(ownedConfirmation: Uint8Array): Promise<void>;
+}
+
+export class DirectV2CompletionUnavailable extends Error {
+  constructor() {
+    super('Private Direct v2 transfer completion is unavailable.');
+    this.name = 'DirectV2CompletionUnavailable';
+  }
+}
+
+const maximumControlBytes = 4096;
+function unavailable(): never {
+  throw new DirectV2CompletionUnavailable();
+}
+
+function numberToken(payload: Fields, key: string): string | undefined {
+  const value = payload.get(key);
+  return value?.kind === 'number' ? value.lexeme : undefined;
+}
+
+/** Binds an authenticated source session. A reopened receiver must replay finalization before confirming. */
+export async function createDirectV2CompletionReceiver(admittedSession: Uint8Array, ports: DirectV2CompletionPorts) {
+  const yieldToHost = () => ports.yieldToHost();
+  async function control(input: Uint8Array, kind: string, source = true) {
+    if (input.length > maximumControlBytes) return unavailable();
+    const canonicalize = source
+      ? canonicalizeDirectV2SourceTransferControl
+      : canonicalizeDirectV2TransferAcknowledgement;
+    const bytes = await canonicalize(input, yieldToHost);
+    const parsed = await losslessJson.parse(bytes, { maximumBytes: maximumControlBytes, yieldToHost });
+    const envelope = parsed.ok ? fields(parsed.value) : undefined;
+    const value = envelope?.get('payload');
+    const payload = value && fields(value);
+    if (!payload || label(envelope, 'type') !== kind) return unavailable();
+    return { bytes, payload };
+  }
+
+  let session: Fields;
+  try {
+    session = (await control(admittedSession, 'transfer_session')).payload;
+  } catch {
+    return unavailable();
+  }
+  const jobId = label(session, 'job_id');
+  const sessionId = label(session, 'session_id');
+  const fingerprint = label(session, 'request_fingerprint');
+  let phase: 'awaiting_finalize' | 'awaiting_confirmation' | 'completed' = 'awaiting_finalize';
+  let closed = false;
+  let busy = false;
+
+  async function run<T>(operation: () => Promise<T>): Promise<T> {
+    if (closed || busy) return unavailable();
+    busy = true;
+    try {
+      const result = await operation();
+      if (closed) return unavailable();
+      return result;
+    } catch {
+      closed = true;
+      return unavailable();
+    } finally {
+      busy = false;
+    }
+  }
+
+  return {
+    finalize(input: Uint8Array): Promise<Uint8Array> {
+      return run(async () => {
+        if (phase !== 'awaiting_finalize') return unavailable();
+        const request = await control(input, 'transfer_finalize');
+        if (closed || label(request.payload, 'job_id') !== jobId || label(request.payload, 'session_id') !== sessionId ||
+            label(request.payload, 'request_fingerprint') !== fingerprint) return unavailable();
+
+        const acknowledgement = await control(await ports.finalize(request.bytes), 'transfer_final_acknowledgement', false);
+        const accepted = acknowledgement.payload.get('accepted');
+        if (accepted?.kind !== 'boolean' || !accepted.value ||
+            label(acknowledgement.payload, 'job_id') !== jobId || label(acknowledgement.payload, 'session_id') !== sessionId ||
+            numberToken(acknowledgement.payload, 'total_partitions') !== numberToken(request.payload, 'total_partitions') ||
+            numberToken(acknowledgement.payload, 'total_bytes') !== numberToken(request.payload, 'total_bytes') ||
+            label(acknowledgement.payload, 'final_partition_sha256') !== label(request.payload, 'final_partition_sha256')) {
+          return unavailable();
+        }
+        phase = 'awaiting_confirmation';
+        return acknowledgement.bytes;
+      });
+    },
+    confirm(input: Uint8Array): Promise<void> {
+      return run(async () => {
+        if (phase !== 'awaiting_confirmation') return unavailable();
+        const confirmation = await control(input, 'completion_confirmed');
+        if (closed || label(confirmation.payload, 'job_id') !== jobId) return unavailable();
+        await ports.confirm(confirmation.bytes);
+        phase = 'completed';
+      });
+    },
+    close(): void {
+      closed = true;
+    },
+  };
+}
