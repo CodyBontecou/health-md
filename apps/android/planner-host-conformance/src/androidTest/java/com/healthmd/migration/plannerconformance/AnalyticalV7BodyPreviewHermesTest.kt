@@ -5,8 +5,8 @@ import android.app.Application
 import android.content.pm.PackageManager
 import androidx.test.platform.app.InstrumentationRegistry
 import com.healthmd.data.export.JsonExporter
-import com.healthmd.domain.exportengine.QualifiedAnalyticalV7BodyPreviewShadow
-import com.healthmd.domain.exportengine.QualifiedAnalyticalV7BodyPreviewShadow.Comparison
+import com.healthmd.domain.exportengine.QualifiedAnalyticalV7PreviewShadow
+import com.healthmd.domain.exportengine.QualifiedAnalyticalV7PreviewShadow.Comparison
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostClient
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostFactory
 import com.healthmd.domain.model.AndroidCaptureContext
@@ -30,14 +30,26 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class AnalyticalV7BodyPreviewHermesTest {
-    @Test fun nativeBodyPreviewMatchesPackagedHermesAndRetires() = runBlocking {
+    @Test fun nativeBodyPreviewMatchesPackagedHermesAndRetires() = verifyPreview(
+        "android-v7-body-native-preview-v1.json", 13677,
+        "b46c757d1191b177cfaa98cfcfed21e9d79b55d91ebe42e74b071d756fef7be9",
+        "renderV7BodyPreview",
+    )
+
+    @Test fun nativeExpansionPreviewMatchesPackagedHermesAndRetires() = verifyPreview(
+        "android-v7-three-group-native-preview-v1.json", 42076,
+        "2f1df1664ae85de2da4e63de33149f3e3b0324850d80670125c3ee5c38262c43",
+        "renderV7ExpansionPreview",
+    )
+
+    private fun verifyPreview(fixtureName: String, size: Int, digest: String, renderOperation: String) = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals(StrictSyntheticRunner.PACKAGE, context.packageName)
         assertEquals(Application::class.java, context.applicationContext.javaClass)
         assertEquals(PackageManager.PERMISSION_DENIED, context.checkSelfPermission(Manifest.permission.INTERNET))
-        val fixture = context.assets.open("android-v7-body-native-preview-v1.json").use { it.readBytes() }
-        assertEquals(13677, fixture.size)
-        assertEquals("b46c757d1191b177cfaa98cfcfed21e9d79b55d91ebe42e74b071d756fef7be9", sha(fixture))
+        val fixture = context.assets.open(fixtureName).use { it.readBytes() }
+        assertEquals(size, fixture.size)
+        assertEquals(digest, sha(fixture))
         val corpus = Json.parseToJsonElement(fixture.decodeToString()).jsonObject
         fun wire(name: String): String = corpus.getValue(name).jsonObject.getValue("utf8").jsonPrimitive.content
         val saved = Json.decodeFromString(ExportSettings.serializer(), wire("settings"))
@@ -49,15 +61,15 @@ class AnalyticalV7BodyPreviewHermesTest {
         var opened: TypeScriptDailyShadowHostClient? = null
         var closes = 0
         var cancels = 0
-        val factory = QualifiedAnalyticalV7BodyPreviewShadow.hostFactory(context)
-        val observer = checkNotNull(QualifiedAnalyticalV7BodyPreviewShadow.observer(TypeScriptDailyShadowHostFactory {
+        val factory = QualifiedAnalyticalV7PreviewShadow.hostFactory(context)
+        val observer = checkNotNull(QualifiedAnalyticalV7PreviewShadow.observer(TypeScriptDailyShadowHostFactory {
             check(opened == null)
             val host = factory.create().also { opened = it }
             object : TypeScriptDailyShadowHostClient by host {
                 override fun execute(controlJSON: String, chunkBase64: String): String {
                     val bytes = Base64.getDecoder().decode(chunkBase64)
                     val index = controls.size
-                    val operation = listOf("acceptV7BodyPreviewSettings", "renderV7BodyPreview", "disposeSession")[index]
+                    val operation = listOf("acceptV7BodyPreviewSettings", renderOperation, "disposeSession")[index]
                     assertEquals("""{"version":1,"op":"$operation"}""", controlJSON)
                     assertEquals(listOf(wire("settings"), wire("capture"), "")[index], bytes.decodeToString())
                     controls += operation
@@ -81,12 +93,12 @@ class AnalyticalV7BodyPreviewHermesTest {
         }
 
         observer.observe(source, settings, preview(source))
-        QualifiedAnalyticalV7BodyPreviewShadow.withFreshOwner(1, settings, settings, source) { captured ->
+        QualifiedAnalyticalV7PreviewShadow.withFreshOwner(1, settings, settings, source) { captured ->
             observer.observe(captured, settings, preview(captured))
         }
         assertEquals(null, opened)
 
-        QualifiedAnalyticalV7BodyPreviewShadow.withFreshOwner(1, saved, settings, source) { captured ->
+        QualifiedAnalyticalV7PreviewShadow.withFreshOwner(1, saved, settings, source) { captured ->
             assertNotSame(source, captured)
             val incumbent = preview(captured)
             observer.observe(captured, settings, incumbent)

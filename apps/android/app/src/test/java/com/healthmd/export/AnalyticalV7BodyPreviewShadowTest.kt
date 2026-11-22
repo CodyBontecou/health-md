@@ -7,11 +7,11 @@ import com.healthmd.data.export.MarkdownExporter
 import com.healthmd.data.export.ObsidianBasesExporter
 import com.healthmd.data.storage.ExportRepositoryImpl
 import com.healthmd.data.storage.FileExportManager
-import com.healthmd.domain.exportengine.QualifiedAnalyticalV7BodyPreviewShadow
-import com.healthmd.domain.exportengine.QualifiedAnalyticalV7BodyPreviewShadow.Comparison
+import com.healthmd.domain.exportengine.QualifiedAnalyticalV7PreviewShadow
+import com.healthmd.domain.exportengine.QualifiedAnalyticalV7PreviewShadow.Comparison
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostClient
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostFactory
-import com.healthmd.domain.model.ActivityData
+import com.healthmd.domain.model.HeartData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportDetailChoice
 import com.healthmd.domain.model.ExportDetailGroup
@@ -35,14 +35,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AnalyticalV7BodyPreviewShadowTest {
-    @Test fun nativePreviewOwnsMatchMismatchRefusalAndUnqualifiedRequests() = runTest {
+    @Test fun bodyPreviewKeepsKotlinAuthority() = verifyNativePreview(expanded = false)
+
+    @Test fun threeGroupPreviewKeepsKotlinAuthority() = verifyNativePreview(expanded = true)
+
+    private fun verifyNativePreview(expanded: Boolean) = runTest {
         val fixture = ExportSignatureFixtures.syntheticDayV7
-        val source = HealthData(fixture.date, body = fixture.body)
+        val source = if (expanded) HealthData(fixture.date, activity = fixture.activity, body = fixture.body, nutrition = fixture.nutrition)
+        else HealthData(fixture.date, body = fixture.body)
         val date = source.date
         val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
-        val saved = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON),
+        val bodySettings = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON),
             includeMetadata = false, formatCustomization = FormatCustomization.analyticalDefault())
             .withDetailChoice(ExportDetailGroup.BODY, ExportDetailChoice.DETAILED)
+        val saved = if (expanded) bodySettings
+            .withDetailChoice(ExportDetailGroup.ACTIVITY, ExportDetailChoice.DETAILED)
+            .withDetailChoice(ExportDetailGroup.NUTRITION, ExportDetailChoice.DETAILED)
+        else bodySettings
+        val operation = if (expanded) "renderV7ExpansionPreview" else "renderV7BodyPreview"
         val captured = saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
         val exporter = JsonExporter()
         val expected = exporter.export(source, saved.formatCustomization, detail = saved.exportDetailSelection())
@@ -61,7 +71,7 @@ class AnalyticalV7BodyPreviewShadowTest {
         var closes = 0
         var cancels = 0
         var candidate = expected
-        val observer = QualifiedAnalyticalV7BodyPreviewShadow.observer(TypeScriptDailyShadowHostFactory {
+        val observer = QualifiedAnalyticalV7PreviewShadow.observer(TypeScriptDailyShadowHostFactory {
             hosts++
             object : TypeScriptDailyShadowHostClient {
                 override fun execute(controlJSON: String, chunkBase64: String): String {
@@ -71,7 +81,7 @@ class AnalyticalV7BodyPreviewShadowTest {
                             assertEquals(saved, Json.decodeFromString(ExportSettings.serializer(), chunk))
                             """{"ok":true,"result":null}"""
                         }
-                        """{"version":1,"op":"renderV7BodyPreview"}""" -> {
+                        """{"version":1,"op":"$operation"}""" -> {
                             assertEquals(source, Json.decodeFromString(HealthData.serializer(), chunk))
                             val result = if (candidate == "*") candidate
                             else Base64.getEncoder().encodeToString(candidate.encodeToByteArray())
@@ -89,7 +99,7 @@ class AnalyticalV7BodyPreviewShadowTest {
             }
         }, evidence::add)
         val repository = ExportRepositoryImpl(manager, MarkdownExporter(), exporter, CsvExporter(),
-            ObsidianBasesExporter(), preferences, analyticalV7BodyPreviewObserver = checkNotNull(observer))
+            ObsidianBasesExporter(), preferences, analyticalV7PreviewObserver = checkNotNull(observer))
         val orchestrator = ExportOrchestrator(health, repository)
 
         for (reply in listOf(expected, "different", "*")) {
@@ -102,7 +112,7 @@ class AnalyticalV7BodyPreviewShadowTest {
         assertEquals(expected, repository.previewHealthData(source, captured).files.single().content)
         assertEquals(expected, orchestrator.previewDates(listOf(date), captured).days.single().files.single().content)
         assertEquals(2, orchestrator.previewDates(listOf(date, date.minusDays(1)), saved).previewedDateCount)
-        offered = source.copy(activity = ActivityData(steps = 123))
+        offered = source.copy(heart = HeartData(restingHeartRate = 60.0))
         assertEquals(1, orchestrator.previewDates(listOf(date), saved).previewedDateCount)
         assertEquals(3, hosts)
         verify(exactly = 0) { manager.writeFileAtRelativePath(any(), any(), any(), any()) }

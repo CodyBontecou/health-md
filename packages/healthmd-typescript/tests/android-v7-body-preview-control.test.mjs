@@ -34,3 +34,21 @@ test('closed bundle refuses crossed frames and cancels before publishing output'
   assert.equal(JSON.parse(await running).error.code, 'host_cancelled');
   assert.equal(await control.execute(frame('disposeSession'), ''), ok(null));
 });
+
+test('expansion frames carry the full native document and reject a crossed settings contract', async () => {
+  const expanded = JSON.parse(await readFile(new URL('./fixtures/android-v7-three-group-native-preview-v1.json', import.meta.url)));
+  const globals = {};
+  runInNewContext(bundle, globals);
+  for (const [settings, operation, exact] of [
+    [expanded.settings.utf8, 'renderV7ExpansionPreview', true],
+    [fixture.settings.utf8, 'renderV7ExpansionPreview', false],
+    [expanded.settings.utf8, 'renderV7BodyPreview', false],
+  ]) {
+    const control = globals.HealthMdDailyShadowHost.createControl();
+    assert.equal(await control.execute(frame('acceptV7BodyPreviewSettings'), base64(settings)), ok(null));
+    const response = await control.execute(frame(operation), base64(expanded.capture.utf8));
+    if (exact) assert.equal(response, ok(base64(expanded.preview_v7.utf8)));
+    else assert.equal(JSON.parse(response).error.code, 'invalid_request');
+    assert.equal(await control.execute(frame('disposeSession'), ''), ok(null));
+  }
+});

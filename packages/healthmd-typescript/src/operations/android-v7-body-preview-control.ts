@@ -1,11 +1,13 @@
 import { decodeBase64UrlNoPad } from '../encoding/base64-url-decode.js';
 import { encodeBase64UrlNoPad } from '../encoding/base64-url.js';
 import type { DailyShadowControl } from './daily-shadow-control.js';
+import { renderAndroidV7ExpansionJsonPreview } from './internal/android-v7-expansion-json-preview.js';
 import { renderAndroidV7BodyJsonPreview } from './internal/android-v7-body-json-preview.js';
 
 const maximumFrameBytes = 16_384;
 const configure = '{"version":1,"op":"acceptV7BodyPreviewSettings"}';
-const render = '{"version":1,"op":"renderV7BodyPreview"}';
+const renderBody = '{"version":1,"op":"renderV7BodyPreview"}';
+const renderExpansion = '{"version":1,"op":"renderV7ExpansionPreview"}';
 const dispose = '{"version":1,"op":"disposeSession"}';
 
 function encode(bytes: Uint8Array): string {
@@ -43,12 +45,13 @@ export function createV7BodyPreviewControl(): DailyShadowControl {
         state = 'configured';
         return success(null);
       }
-      if (control !== render || state !== 'configured' || !settings) return failure('render', 'invalid_request');
+      if ((control !== renderBody && control !== renderExpansion) || state !== 'configured' || !settings) return failure('render', 'invalid_request');
       const capture = decode(body);
       state = 'rendering';
       try {
         if (!capture) return failure('render', 'invalid_request');
-        const output = await renderAndroidV7BodyJsonPreview(settings, capture);
+        const renderer = control === renderExpansion ? renderAndroidV7ExpansionJsonPreview : renderAndroidV7BodyJsonPreview;
+        const output = await renderer(settings, capture);
         if (cancelled) return failure('host', 'host_cancelled');
         return success(encode(output));
       } catch {
