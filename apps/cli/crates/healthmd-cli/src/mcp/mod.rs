@@ -291,9 +291,32 @@ pub async fn serve_read_only(options: ServeOptions) -> Result<(), ServeError> {
 ///
 /// Returns [`DataStoreOpenError`] when the backing store, grant, or index is invalid.
 pub async fn serve_data(options: DataServeOptions) -> Result<(), DataStoreOpenError> {
+    serve_data_stdio(options, None).await
+}
+
+type InitializeObserver = fn(frame: &[u8], native_reply: &str);
+
+/// Internal executable composition for the isolated build-only initialize shadow.
+///
+/// # Errors
+///
+/// Returns the ordinary data-stdio open error when the backing store is invalid.
+#[doc(hidden)]
+pub async fn serve_data_with_initialize_observer(
+    options: DataServeOptions,
+    observer: fn(&[u8], &str),
+) -> Result<(), DataStoreOpenError> {
+    let observer = matches!(&options, DataServeOptions::Database { .. }).then_some(observer);
+    serve_data_stdio(options, observer).await
+}
+
+async fn serve_data_stdio(
+    options: DataServeOptions,
+    observer: Option<InitializeObserver>,
+) -> Result<(), DataStoreOpenError> {
     let backend = open_data_backend(options)?;
     let dispatcher = stdio_dispatcher(Arc::new(backend), StdioSurface::Data);
-    serve_dispatcher(dispatcher).await;
+    serve_dispatcher(dispatcher, observer).await;
     Ok(())
 }
 
@@ -394,13 +417,33 @@ pub async fn ingest_data(
 async fn serve_stdio(options: ServeOptions, surface: StdioSurface) -> Result<(), ServeError> {
     let backend = direct_backend::DirectIphoneBackend::open(&options)?;
     let dispatcher = stdio_dispatcher(Arc::new(backend), surface);
-    serve_dispatcher(dispatcher).await;
+    serve_dispatcher(dispatcher, None).await;
     Ok(())
 }
 
+// First request (before LF) of configured-stdio-five-tool-rust-v1.json.
+const OBSERVED_INITIALIZE: &[u8; 106] = br#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{}}}"#;
+
+struct StdioLine {
+    bytes: Vec<u8>,
+    complete: bool,
+}
+
+fn take_initialize_observer(
+    observer: &mut Option<InitializeObserver>,
+    line: &StdioLine,
+) -> Option<InitializeObserver> {
+    observer
+        .take()
+        .filter(|_| line.complete && line.bytes.as_slice() == OBSERVED_INITIALIZE)
+}
+
 #[allow(clippy::too_many_lines)]
-async fn serve_dispatcher(dispatcher: Arc<healthmd_mcp::JsonRpcSession>) {
-    let (line_sender, mut line_receiver) = mpsc::channel::<Vec<u8>>(32);
+async fn serve_dispatcher(
+    dispatcher: Arc<healthmd_mcp::JsonRpcSession>,
+    mut initialize_observer: Option<InitializeObserver>,
+) {
+    let (line_sender, mut line_receiver) = mpsc::channel::<StdioLine>(32);
     std::thread::spawn(move || {
         let stdin = std::io::stdin();
         let mut reader = stdin.lock();
@@ -413,7 +456,10 @@ async fn serve_dispatcher(dispatcher: Arc<healthmd_mcp::JsonRpcSession>) {
             if available.is_empty() {
                 if !line.is_empty() || overflow {
                     let value = if overflow { b"{".to_vec() } else { line };
-                    let _ = line_sender.blocking_send(value);
+                    let _ = line_sender.blocking_send(StdioLine {
+                        bytes: value,
+                        complete: false,
+                    });
                 }
                 break;
             }
@@ -435,8 +481,12 @@ async fn serve_dispatcher(dispatcher: Arc<healthmd_mcp::JsonRpcSession>) {
                 } else {
                     std::mem::take(&mut line)
                 };
+                let frame = StdioLine {
+                    bytes: value,
+                    complete: !overflow,
+                };
                 overflow = false;
-                if line_sender.blocking_send(value).is_err() {
+                if line_sender.blocking_send(frame).is_err() {
                     break;
                 }
             }
@@ -448,6 +498,7 @@ async fn serve_dispatcher(dispatcher: Arc<healthmd_mcp::JsonRpcSession>) {
     let mut tasks: JoinSet<(Option<String>, Option<String>)> = JoinSet::new();
     let mut in_flight: HashMap<String, CancellationToken> = HashMap::new();
     let mut input_open = true;
+    let mut initialize_observation = None;
 
     while input_open || !tasks.is_empty() {
         tokio::select! {
@@ -459,7 +510,9 @@ async fn serve_dispatcher(dispatcher: Arc<healthmd_mcp::JsonRpcSession>) {
                     }
                     continue
                 };
-                let line = String::from_utf8_lossy(&line).trim().to_owned();
+                let observe = take_initialize_observer(&mut initialize_observer, &line);
+                let raw_line = line.bytes;
+                let line = String::from_utf8_lossy(&raw_line).trim().to_owned();
                 if line.is_empty() { continue; }
                 let parsed: Option<Value> = serde_json::from_str(&line).ok();
                 if parsed.as_ref().and_then(|value| value.get("method")).and_then(Value::as_str)
@@ -522,7 +575,16 @@ async fn serve_dispatcher(dispatcher: Arc<healthmd_mcp::JsonRpcSession>) {
                         )
                         .await;
                     if let Some(key) = key.as_ref() { in_flight.remove(key); }
-                    if let Some(response) = response { write_line(&mut output, &response).await; }
+                    if let Some(response) = response {
+                        let flushed = write_line(&mut output, &response).await;
+                        if let Some(observe) = observe.filter(|_| flushed) {
+                            // The native reply is already flushed. The bounded provider is
+                            // independent of the MCP dispatcher and cannot publish a wire reply.
+                            initialize_observation = Some(tokio::task::spawn_blocking(move || {
+                                observe(&raw_line, &response);
+                            }));
+                        }
+                    }
                 } else {
                     let dispatcher = Arc::clone(&dispatcher);
                     let notifications = notification_sender.clone();
@@ -551,6 +613,11 @@ async fn serve_dispatcher(dispatcher: Arc<healthmd_mcp::JsonRpcSession>) {
                 }
             }
         }
+    }
+    // The opt-in observer owns a bounded child. At EOF, let it finish cleanup
+    // before dropping the runtime. Live requests never wait for observation.
+    if let Some(observation) = initialize_observation {
+        let _ = observation.await;
     }
 }
 
@@ -643,14 +710,14 @@ pub async fn serve_http(
     .map_err(HttpServeError::Http)
 }
 
-async fn write_line(output: &mut BufWriter<tokio::io::Stdout>, value: &str) {
+async fn write_line(output: &mut (impl tokio::io::AsyncWrite + Unpin), value: &str) -> bool {
     if output.write_all(value.as_bytes()).await.is_err() {
-        return;
+        return false;
     }
     if output.write_all(b"\n").await.is_err() {
-        return;
+        return false;
     }
-    let _ = output.flush().await;
+    output.flush().await.is_ok()
 }
 
 fn request_key(value: &Value) -> String {
@@ -682,6 +749,35 @@ mod tests {
     };
 
     use super::*;
+
+    #[test]
+    fn initialize_shadow_takes_only_the_first_exact_lf_completed_frame() {
+        fn observer(_: &[u8], _: &str) {}
+
+        let exact = StdioLine {
+            bytes: OBSERVED_INITIALIZE.to_vec(),
+            complete: true,
+        };
+        let mut observer_slot: Option<InitializeObserver> = Some(observer);
+        assert!(take_initialize_observer(&mut observer_slot, &exact).is_some());
+        assert!(take_initialize_observer(&mut observer_slot, &exact).is_none());
+
+        let mut prefixed = vec![b' '];
+        prefixed.extend_from_slice(OBSERVED_INITIALIZE);
+        for (bytes, complete) in [
+            (Vec::new(), true),
+            (prefixed, true),
+            (b"{".to_vec(), false),
+            (OBSERVED_INITIALIZE.to_vec(), false),
+        ] {
+            let mut observer_slot: Option<InitializeObserver> = Some(observer);
+            assert!(
+                take_initialize_observer(&mut observer_slot, &StdioLine { bytes, complete })
+                    .is_none()
+            );
+            assert!(take_initialize_observer(&mut observer_slot, &exact).is_none());
+        }
+    }
 
     #[derive(Default)]
     struct FixtureBackend {

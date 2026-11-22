@@ -1,7 +1,33 @@
 // Compiled separately for the isolated one-operation Darwin provider.
-// The CLI links only this safe, fixed-length function.
+// The CLI links only the safe, fixed-length observer selected for this build.
 #![deny(unsafe_op_in_unsafe_fn)]
 
+#[cfg(healthmd_c1_mcp_initialize_shadow_bridge)]
+#[link(name = "healthmd_c1_provider", kind = "static")]
+unsafe extern "C" {
+    fn healthmd_c1_observe_installed_mcp_initialize(
+        frame: *const u8,
+        frame_length: usize,
+        expected: *const u8,
+        expected_length: usize,
+    );
+}
+
+#[cfg(healthmd_c1_mcp_initialize_shadow_bridge)]
+pub fn observe_initialize(frame: &[u8; 106], expected: &[u8; 535]) {
+    // SAFETY: Both references are valid for this synchronous call. The native
+    // function checks their lengths, retains no pointers and catches exceptions.
+    unsafe {
+        healthmd_c1_observe_installed_mcp_initialize(
+            frame.as_ptr(),
+            frame.len(),
+            expected.as_ptr(),
+            expected.len(),
+        )
+    }
+}
+
+#[cfg(not(healthmd_c1_mcp_initialize_shadow_bridge))]
 #[link(name = "healthmd_c1_provider", kind = "static")]
 unsafe extern "C" {
     #[cfg_attr(
@@ -15,11 +41,18 @@ unsafe extern "C" {
     fn observe_installed_exact(expected: *const u8, length: usize);
 }
 
-#[cfg(healthmd_c1_query_catalog_shadow_bridge)]
+#[cfg(all(
+    not(healthmd_c1_mcp_initialize_shadow_bridge),
+    healthmd_c1_query_catalog_shadow_bridge
+))]
 const EXPECTED_BYTES: usize = 5576;
-#[cfg(not(healthmd_c1_query_catalog_shadow_bridge))]
+#[cfg(not(any(
+    healthmd_c1_mcp_initialize_shadow_bridge,
+    healthmd_c1_query_catalog_shadow_bridge
+)))]
 const EXPECTED_BYTES: usize = 1762;
 
+#[cfg(not(healthmd_c1_mcp_initialize_shadow_bridge))]
 pub fn observe_exact(expected: &[u8; EXPECTED_BYTES]) {
     // SAFETY: This slice remains valid for the call. The reviewed native
     // function checks the fixed length and borrows it only for a synchronous

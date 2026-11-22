@@ -24,18 +24,21 @@ NATIVE = CLI / "native/installed-schema-shadow"
 MANIFEST = CRATE / "Cargo.toml"
 ASSET = Path("packages/healthmd-typescript/build/desktop-host/offline-data-catalog-shadow.cjs")
 QUERY_ASSET = ASSET.with_name("offline-query-catalog-shadow.cjs")
+INITIALIZE_ASSET = ASSET.with_name("agent-data-initialize-shadow.cjs")
 # Seal only after isolated generation and exact native-oracle comparison.
 QUERY_ASSET_SEAL = (86517, "aedde58619bebe23284d0b8dc36535ce1a0040efdf634706e9d3fc45b7609dab")
+INITIALIZE_ASSET_SEAL = (189382, "588cf3197a0e76c9237338a980838eeaf6c3dfe18ede4ae8720aaeeb0a28a184")
 SCOPES = (CLI / "Cargo.toml", CLI / "Cargo.lock", CLI / "rust-toolchain.toml",
           CLI / "crates", Path("packages/healthmd-core-rust"), Path("packages/contracts"))
 TOOLCHAIN = "1.88.0"
 PINNED = {
     ASSET: "24e32038d85ee779aad520151f69872705f5d39aa653d934ae9d5fa576034f08",
-    CRATE / "src/main.rs": "ea085b97a63592548794516277b80695475f2e6b25c1168e032e8386f304969f",
+    CRATE / "src/mcp/mod.rs": "1c65a94676d8bec0bebb4fd147e684aa4107478c7b740d71362b9994c645854f",
+    CRATE / "src/main.rs": "ac757babac2bb79880a59fb0930b5440d30a82e58d7ee29df08532d06caa1a12",
     CRATE / "src/offline_schema_shadow.rs": "e4380872609c346f8061340fe0aba849c7a3e8aa750825ebe4a7f6e44283ee2a",
-    CRATE / "src/installed_offline_schema_shadow.rs": "20bca42c858623671d28a00797cb3d7aedefc1aacfd69be6c54376a68d4ccf85",
-    NATIVE / "provider.cc": "8963ff02c2ef9c6e6c1cc0873f7c679d44c42fbbad8c5810223f722e0e23f72d",
-    NATIVE / "bridge.rs": "f4442e467935580927873223d27b9e654202a9fc1a8a31ead2c5567bf25e63ae",
+    CRATE / "src/installed_offline_schema_shadow.rs": "78ccc15ee5ac7c7bbb830139cb5523c9ac64f2b8975d6e506c1f2f765b17c1cf",
+    NATIVE / "provider.cc": "bb071efc4cec8eca5a86f20920b6688bd9c9658e38d59813e7f26acea8f6aca7",
+    NATIVE / "bridge.rs": "22993750e65ed75f00ac50326defb8d9530f4b4a796322b188ebf17a674809ab",
 }
 
 
@@ -188,7 +191,9 @@ def main():
     mode = options.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true", help="Validate fixed inputs without building.")
     mode.add_argument("--run-id", help="Create one local output under .pi/cli-installed-schema-shadow.")
-    options.add_argument("--query-catalog", action="store_true", help="Select only the fixed piped query catalog observer.")
+    operation = options.add_mutually_exclusive_group()
+    operation.add_argument("--query-catalog", action="store_true", help="Select only the fixed piped query catalog observer.")
+    operation.add_argument("--mcp-initialize", action="store_true", help="Select only the SQLite Agent Data stdio initialize observer.")
     args = options.parse_args()
     require(platform.system() == "Darwin" and platform.machine() == "arm64",
             "This explicit local schema shadow build requires macOS arm64.")
@@ -197,6 +202,7 @@ def main():
     cfg = "healthmd_installed_schema_shadow"
     symbol = b"healthmd_c1_observe_installed_schema"
     provider_flags, bridge_flags = [], []
+    alias_prefix = "healthmd-catalog-shadow-local-"
     if args.query_catalog:
         require(QUERY_ASSET_SEAL is not None, "The fixed query catalog bootstrap has not been sealed.")
         closure_length, pins[QUERY_ASSET] = QUERY_ASSET_SEAL
@@ -205,6 +211,15 @@ def main():
         symbol = b"healthmd_c1_observe_installed_query_catalog"
         provider_flags = ["-DHEALTHMD_C1_QUERY_CATALOG_SHADOW=1"]
         bridge_flags = ["--cfg", "healthmd_c1_query_catalog_shadow_bridge"]
+        alias_prefix = "healthmd-query-catalog-shadow-local-"
+    if args.mcp_initialize:
+        closure_length, pins[INITIALIZE_ASSET] = INITIALIZE_ASSET_SEAL
+        closure_path = INITIALIZE_ASSET
+        cfg = "healthmd_installed_mcp_initialize_shadow"
+        symbol = b"healthmd_c1_observe_installed_mcp_initialize"
+        provider_flags = ["-DHEALTHMD_C1_MCP_INITIALIZE_SHADOW=1"]
+        bridge_flags = ["--cfg", "healthmd_c1_mcp_initialize_shadow_bridge"]
+        alias_prefix = "healthmd-mcp-initialize-shadow-local-"
     inputs = {name: checked_file(ROOT / name, sha) for name, sha in pins.items()}
     closure = inputs[closure_path]
     require(len(closure) == closure_length, "The selected fixed desktop bootstrap length changed.")
@@ -214,7 +229,7 @@ def main():
     require(re.fullmatch(r"[a-z][a-z0-9-]{0,20}", args.run_id) is not None,
             "Use a short, lowercase local run ID.")
     os.umask(0o077)
-    alias = ("healthmd-query-catalog-shadow-local-" if args.query_catalog else "healthmd-catalog-shadow-local-") + args.run_id
+    alias = alias_prefix + args.run_id
     run = ROOT / ".pi/cli-installed-schema-shadow" / args.run_id
     run.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     require(run.parent.resolve(strict=True) == run.parent, "The local output root cannot be a symlink.")

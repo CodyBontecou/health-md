@@ -190,4 +190,19 @@ const status = modules["desktop/query-discovery-host.js"].runQueryDiscovery(args
 },false);
 if (status !== 0) throw Error();
 `);
+  writeFileSync(join(desktop, 'agent-data-initialize-shadow.cjs'), '"use strict";\nconst modules=Object.create(null);\n' + desktopClosure('desktop/agent-data-catalog-conformance.js') + `
+function observeAgentDataInitializeHex(hex) {
+  if (process.versions.node !== "24.3.0" || !process.permission ||
+      process.permission.has("child") || process.permission.has("fs.write") ||
+      !/^[0-9a-f]{212}$/.test(hex)) throw Error();
+  const frame = new Uint8Array(106);
+  for (let index = 0; index < frame.length; index++) {
+    frame[index] = Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16);
+  }
+  modules["desktop/agent-data-catalog-conformance.js"].observeAgentDataInitialize(frame).then(
+    reply => { process.stdout.write(reply); process.stdout.write("\\n"); },
+    () => { process.exitCode = 1; }
+  );
+}
+`);
 } finally { rmSync(scratch, { recursive: true, force: true }); }

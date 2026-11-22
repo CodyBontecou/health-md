@@ -71,6 +71,17 @@ export class AgentDataConformanceScope extends Error {
 const instructions = 'Use this read-only Health.md Agent Data surface to discover and retrieve only records permitted by the configured metric, source, date/time, detail-level, and bulk-download grant. Start with healthmd_data_catalog, then use healthmd_data_records. Health.md filters and pages stored exports but does not interpret them or modify their source.';
 const protocols = ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'];
 export interface AgentDataCatalogConformanceSession { handle(frame: Uint8Array): Promise<Uint8Array | undefined>; close?(): Promise<void>; }
+
+/** Compare an already admitted initialize frame without giving the observer a store. */
+export async function observeAgentDataInitialize(frame: Uint8Array): Promise<Uint8Array> {
+  if (frame.byteLength !== 106) throw new AgentDataConformanceScope();
+  const session = createSession('0.1.0-alpha.7', 'catalog', async () => {
+    throw new AgentDataConformanceScope();
+  });
+  const reply = await session.handle(frame);
+  if (reply?.byteLength !== 534) throw new AgentDataConformanceScope();
+  return reply;
+}
 /** Uses the real shared grant/catalog operation; never accepts prefiltered results. */
 export async function openAgentDataCatalogConformance(
   port: NativeAgentDataCatalogPort, productVersion: string,

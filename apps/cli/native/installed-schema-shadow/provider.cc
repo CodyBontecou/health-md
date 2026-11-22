@@ -26,6 +26,7 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <string_view>
 #include <vector>
 #include "installed-closure.inc"
 
@@ -34,7 +35,10 @@ using Clock = std::chrono::steady_clock;
 using namespace std::chrono_literals;
 constexpr char expectedCdHash[] = "08c588c2e7cb2031b47f2608aa5a16bdbfd76be4";
 constexpr char installedNode[] = "/libexec/healthmd-node";
-#if defined(HEALTHMD_C1_QUERY_CATALOG_SHADOW)
+#if defined(HEALTHMD_C1_MCP_INITIALIZE_SHADOW)
+constexpr size_t expectedBytes = 535;
+constexpr size_t initializeFrameBytes = 106;
+#elif defined(HEALTHMD_C1_QUERY_CATALOG_SHADOW)
 constexpr size_t expectedBytes = 5576;
 #else
 constexpr size_t expectedBytes = 1762;
@@ -297,7 +301,7 @@ bool nonblocking(int fd) {
 }
 
 bool exchange(Child& child, Pipe& input, Pipe& output, Pipe& error, Audit& audit,
-              Clock::time_point deadline, std::string& candidate) {
+              Clock::time_point deadline, std::string_view program, std::string& candidate) {
   if (::fcntl(input.fd[1],F_SETNOSIGPIPE,1)!=0 || !nonblocking(input.fd[1]) ||
       !nonblocking(output.fd[0]) || !nonblocking(error.fd[0])) return false;
   char byte;
@@ -317,11 +321,11 @@ bool exchange(Child& child, Pipe& input, Pipe& output, Pipe& error, Audit& audit
   };
   while (Clock::now()<deadline) {
     if (input.fd[1]>=0) {
-      ssize_t wrote=::write(input.fd[1],installedClosure+audit.written,
-                            sizeof(installedClosure)-audit.written);
+      ssize_t wrote=::write(input.fd[1],program.data()+audit.written,
+                            program.size()-audit.written);
       if (wrote<0 && errno!=EAGAIN && errno!=EINTR) return false;
       if (wrote>0) audit.written+=static_cast<size_t>(wrote);
-      if (audit.written==sizeof(installedClosure)) input.close(1);
+      if (audit.written==program.size()) input.close(1);
     }
     if (output.fd[0]>=0 && !readOutput()) return false;
     if (error.fd[0]>=0 && !readError()) return false;
@@ -350,7 +354,7 @@ int isolate_cwd(posix_spawn_file_actions_t* actions) {
 #pragma clang diagnostic pop
 }
 
-int run(const unsigned char* expected, Audit& audit) {
+int run(const unsigned char* expected, std::string_view program, Audit& audit) {
 #if defined(HEALTHMD_C1_PROOF_DELAY_LOOKUP) || defined(HEALTHMD_C1_PROOF_STALL_VALIDATION)
   const auto deadline=Clock::now()+600ms;
 #else
@@ -394,7 +398,7 @@ int run(const unsigned char* expected, Audit& audit) {
   audit.resumed=1;
   audit.outcome="stream";
   std::string candidate;
-  if (!exchange(child,input,output,error,audit,deadline,candidate)) return 1;
+  if (!exchange(child,input,output,error,audit,deadline,program,candidate)) return 1;
   if (std::memcmp(candidate.data(),expected,expectedBytes)!=0) {
     audit.outcome="mismatch";
     return 1;
@@ -404,6 +408,30 @@ int run(const unsigned char* expected, Audit& audit) {
 }
 } // namespace
 
+#if defined(HEALTHMD_C1_MCP_INITIALIZE_SHADOW)
+extern "C" void healthmd_c1_observe_installed_mcp_initialize(
+    const unsigned char* frame, size_t frameLength,
+    const unsigned char* expected, size_t length) noexcept {
+  if (frame == nullptr || frameLength != initializeFrameBytes ||
+      expected == nullptr || length != expectedBytes) return;
+  Audit audit;
+  try {
+    // The frame is data in a fixed-width ASCII hex literal. No input byte
+    // can alter the closed program or contribute an interpreter argument.
+    constexpr char hex[] = "0123456789abcdef";
+    std::string program(reinterpret_cast<const char*>(installedClosure), sizeof(installedClosure));
+    program.append("\nobserveAgentDataInitializeHex(\"");
+    for (size_t i = 0; i < frameLength; ++i) {
+      program.push_back(hex[frame[i] >> 4]);
+      program.push_back(hex[frame[i] & 0x0f]);
+    }
+    program.append("\");\n");
+    (void)run(expected,program,audit);
+  } catch (...) {
+    audit.outcome="unavailable";
+  }
+}
+#else
 #if defined(HEALTHMD_C1_QUERY_CATALOG_SHADOW)
 extern "C" void healthmd_c1_observe_installed_query_catalog(const unsigned char* expected, size_t length) noexcept
 #else
@@ -413,8 +441,9 @@ extern "C" void healthmd_c1_observe_installed_schema(const unsigned char* expect
   if (expected == nullptr || length != expectedBytes) return;
   Audit audit;
   try {
-    (void)run(expected,audit);
+    (void)run(expected,{reinterpret_cast<const char*>(installedClosure),sizeof(installedClosure)},audit);
   } catch (...) {
     audit.outcome="unavailable";
   }
 }
+#endif
