@@ -30,32 +30,39 @@ import java.time.ZoneId
 import java.util.Base64
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AnalyticalV7BodyPreviewShadowTest {
-    @Test fun bodyPreviewKeepsKotlinAuthority() = verifyNativePreview(expanded = false)
+    @Test fun bodyPreviewKeepsKotlinAuthority() = verifyNativePreview("renderV7BodyPreview")
 
-    @Test fun threeGroupPreviewKeepsKotlinAuthority() = verifyNativePreview(expanded = true)
+    @Test fun threeGroupPreviewKeepsKotlinAuthority() = verifyNativePreview("renderV7ExpansionPreview")
 
-    private fun verifyNativePreview(expanded: Boolean) = runTest {
+    @Test fun fourFormatPreviewKeepsKotlinAuthorityForMismatchAndIncompleteReply() =
+        verifyNativePreview("renderV7FourFormatPreview")
+
+    private fun verifyNativePreview(operation: String) = runTest {
+        val expanded = operation != "renderV7BodyPreview"
+        val allFormats = operation == "renderV7FourFormatPreview"
+        val formats = if (allFormats) ExportFormat.entries.toSet() else setOf(ExportFormat.JSON)
         val fixture = ExportSignatureFixtures.syntheticDayV7
         val source = if (expanded) HealthData(fixture.date, activity = fixture.activity, body = fixture.body, nutrition = fixture.nutrition)
         else HealthData(fixture.date, body = fixture.body)
         val date = source.date
         val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
-        val bodySettings = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON),
+        val bodySettings = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = formats,
             includeMetadata = false, formatCustomization = FormatCustomization.analyticalDefault())
             .withDetailChoice(ExportDetailGroup.BODY, ExportDetailChoice.DETAILED)
         val saved = if (expanded) bodySettings
             .withDetailChoice(ExportDetailGroup.ACTIVITY, ExportDetailChoice.DETAILED)
             .withDetailChoice(ExportDetailGroup.NUTRITION, ExportDetailChoice.DETAILED)
         else bodySettings
-        val operation = if (expanded) "renderV7ExpansionPreview" else "renderV7BodyPreview"
         val captured = saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
         val exporter = JsonExporter()
-        val expected = exporter.export(source, saved.formatCustomization, detail = saved.exportDetailSelection())
         val evidence = mutableListOf<Comparison>()
         val manager = mockk<FileExportManager>()
         val preferences = mockk<SettingsRepository>()
@@ -70,7 +77,7 @@ class AnalyticalV7BodyPreviewShadowTest {
         var hosts = 0
         var closes = 0
         var cancels = 0
-        var candidate = expected
+        var response = ""
         val observer = QualifiedAnalyticalV7PreviewShadow.observer(TypeScriptDailyShadowHostFactory {
             hosts++
             object : TypeScriptDailyShadowHostClient {
@@ -83,9 +90,7 @@ class AnalyticalV7BodyPreviewShadowTest {
                         }
                         """{"version":1,"op":"$operation"}""" -> {
                             assertEquals(source, Json.decodeFromString(HealthData.serializer(), chunk))
-                            val result = if (candidate == "*") candidate
-                            else Base64.getEncoder().encodeToString(candidate.encodeToByteArray())
-                            """{"ok":true,"result":"$result"}"""
+                            response
                         }
                         """{"version":1,"op":"disposeSession"}""" -> {
                             assertTrue(chunk.isEmpty())
@@ -102,15 +107,26 @@ class AnalyticalV7BodyPreviewShadowTest {
             ObsidianBasesExporter(), preferences, analyticalV7PreviewObserver = checkNotNull(observer))
         val orchestrator = ExportOrchestrator(health, repository)
 
-        for (reply in listOf(expected, "different", "*")) {
-            candidate = reply
-            assertEquals(expected, orchestrator.previewDates(listOf(date), saved).days.single().files.single().content)
+        val incumbent = repository.previewHealthData(source, captured)
+        assertEquals(formats.toList(), incumbent.files.map { it.format })
+        val expected = incumbent.files.map { it.content }
+        val keys = if (allFormats) listOf("markdown", "bases", "json", "csv") else listOf("json")
+        fun reply(values: List<String>): String {
+            val chunks = values.map { Base64.getEncoder().encodeToString(it.encodeToByteArray()) }
+            val result = if (allFormats) buildJsonObject { keys.zip(chunks).forEach { (key, value) -> put(key, value) } }
+            else JsonPrimitive(chunks.single())
+            return """{"ok":true,"result":$result}"""
+        }
+
+        val mismatch = if (allFormats) expected.reversed() else listOf("different")
+        val malformed = if (allFormats) reply(expected.dropLast(1)) else """{"ok":true,"result":"*"}"""
+        for (candidate in listOf(reply(expected), reply(mismatch), malformed)) {
+            response = candidate
+            assertEquals(incumbent, orchestrator.previewDates(listOf(date), saved).days.single())
         }
         assertEquals(listOf(Comparison.MATCH, Comparison.MISMATCH, Comparison.FAILED), evidence)
         assertEquals(listOf(3, 3, 1), listOf(hosts, closes, cancels))
-
-        assertEquals(expected, repository.previewHealthData(source, captured).files.single().content)
-        assertEquals(expected, orchestrator.previewDates(listOf(date), captured).days.single().files.single().content)
+        assertEquals(incumbent, orchestrator.previewDates(listOf(date), captured).days.single())
         assertEquals(2, orchestrator.previewDates(listOf(date, date.minusDays(1)), saved).previewedDateCount)
         offered = source.copy(heart = HeartData(restingHeartRate = 60.0))
         assertEquals(1, orchestrator.previewDates(listOf(date), saved).previewedDateCount)

@@ -52,3 +52,22 @@ test('expansion frames carry the full native document and reject a crossed setti
     assert.equal(await control.execute(frame('disposeSession'), ''), ok(null));
   }
 });
+
+test('four-format frames return the full keyed file set and reject crossed settings', async () => {
+  const four = JSON.parse(await readFile(new URL('./fixtures/android-v7-four-format-native-preview-v1.json', import.meta.url)));
+  const globals = {};
+  runInNewContext(bundle, globals);
+  for (const [settings, operation, exact] of [
+    [four.settings.utf8, 'renderV7FourFormatPreview', true],
+    [fixture.settings.utf8, 'renderV7FourFormatPreview', false],
+    [four.settings.utf8, 'renderV7ExpansionPreview', false],
+  ]) {
+    const control = globals.HealthMdDailyShadowHost.createControl();
+    assert.equal(await control.execute(frame('acceptV7BodyPreviewSettings'), base64(settings)), ok(null));
+    const response = await control.execute(frame(operation), base64(four.capture.utf8));
+    const expected = Object.fromEntries(Object.entries(four.previews).map(([format, file]) => [format, base64(file.utf8)]));
+    if (exact) assert.equal(response, ok(expected));
+    else assert.equal(JSON.parse(response).error.code, 'invalid_request');
+    assert.equal(await control.execute(frame('disposeSession'), ''), ok(null));
+  }
+});

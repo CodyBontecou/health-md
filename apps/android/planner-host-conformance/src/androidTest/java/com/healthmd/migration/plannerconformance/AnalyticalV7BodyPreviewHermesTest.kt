@@ -4,7 +4,10 @@ import android.Manifest
 import android.app.Application
 import android.content.pm.PackageManager
 import androidx.test.platform.app.InstrumentationRegistry
+import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.JsonExporter
+import com.healthmd.data.export.MarkdownExporter
+import com.healthmd.data.export.ObsidianBasesExporter
 import com.healthmd.domain.exportengine.QualifiedAnalyticalV7PreviewShadow
 import com.healthmd.domain.exportengine.QualifiedAnalyticalV7PreviewShadow.Comparison
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostClient
@@ -22,6 +25,9 @@ import java.time.ZoneId
 import java.util.Base64
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -42,6 +48,12 @@ class AnalyticalV7BodyPreviewHermesTest {
         "renderV7ExpansionPreview",
     )
 
+    @Test fun nativeFourFormatPreviewMatchesPackagedHermesAndRetires() = verifyPreview(
+        "android-v7-four-format-native-preview-v1.json", 60830,
+        "99921d3a2f0ccbb78a5fd84dac1b3e57143b4929360b141f5d959f7e56f0ef27",
+        "renderV7FourFormatPreview",
+    )
+
     private fun verifyPreview(fixtureName: String, size: Int, digest: String, renderOperation: String) = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals(StrictSyntheticRunner.PACKAGE, context.packageName)
@@ -54,6 +66,15 @@ class AnalyticalV7BodyPreviewHermesTest {
         fun wire(name: String): String = corpus.getValue(name).jsonObject.getValue("utf8").jsonPrimitive.content
         val saved = Json.decodeFromString(ExportSettings.serializer(), wire("settings"))
         val source = Json.decodeFromString(HealthData.serializer(), wire("capture"))
+        val formats = saved.selectedExportFormats.sortedBy { it.ordinal }
+        val keys = if (formats.size == 4) listOf("markdown", "bases", "json", "csv") else listOf("json")
+        val expectedContents = if (formats.size == 4) {
+            val previews = corpus.getValue("previews").jsonObject
+            keys.map { previews.getValue(it).jsonObject.getValue("utf8").jsonPrimitive.content }
+        } else listOf(wire("preview_v7"))
+        val chunks = expectedContents.map { Base64.getEncoder().encodeToString(it.encodeToByteArray()) }
+        val rendered = if (formats.size == 4) buildJsonObject { keys.zip(chunks).forEach { (key, chunk) -> put(key, chunk) } }
+        else JsonPrimitive(chunks.single())
         val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
         val settings = saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
         val evidence = mutableListOf<Comparison>()
@@ -74,8 +95,8 @@ class AnalyticalV7BodyPreviewHermesTest {
                     assertEquals(listOf(wire("settings"), wire("capture"), "")[index], bytes.decodeToString())
                     controls += operation
                     return host.execute(controlJSON, chunkBase64).also { response ->
-                        val expected = if (index == 1) Base64.getEncoder().encodeToString(wire("preview_v7").encodeToByteArray()) else null
-                        assertEquals(if (expected == null) """{"ok":true,"result":null}""" else """{"ok":true,"result":"$expected"}""", response)
+                        val result = if (index == 1) rendered.toString() else "null"
+                        assertEquals("""{"ok":true,"result":$result}""", response)
                     }
                 }
                 override fun cancel() { cancels++; host.cancel() }
@@ -84,12 +105,21 @@ class AnalyticalV7BodyPreviewHermesTest {
         }, evidence::add))
 
         fun preview(data: HealthData): ExportPreviewDay {
-            val content = JsonExporter().export(data, settings.formatCustomization,
-                detail = settings.exportDetailSelection())
-            assertEquals(wire("preview_v7"), content)
-            return ExportPreviewDay(data.date, files = listOf(
-                ExportPreviewFile(ExportFormat.JSON, "health/${data.date}.json", content.encodeToByteArray().size, content),
-            ))
+            val customization = settings.formatCustomization
+            val detail = settings.exportDetailSelection()
+            val files = formats.map { format ->
+                val content = when (format) {
+                    ExportFormat.MARKDOWN -> MarkdownExporter().export(data, settings.includeMetadata,
+                        settings.groupByCategory, customization, detail = detail)
+                    ExportFormat.OBSIDIAN_BASES -> ObsidianBasesExporter().export(data, customization)
+                    ExportFormat.JSON -> JsonExporter().export(data, customization, detail = detail)
+                    ExportFormat.CSV -> CsvExporter().export(data, customization, detail = detail)
+                }
+                val name = if (format == ExportFormat.OBSIDIAN_BASES) "${data.date}-bases" else "${data.date}"
+                ExportPreviewFile(format, "health/$name.${format.fileExtension}", content.encodeToByteArray().size, content)
+            }
+            assertEquals(expectedContents, files.map { it.content })
+            return ExportPreviewDay(data.date, files = files)
         }
 
         observer.observe(source, settings, preview(source))

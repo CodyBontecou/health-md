@@ -22,7 +22,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 fun interface AnalyticalV7PreviewObserver {
@@ -31,6 +33,7 @@ fun interface AnalyticalV7PreviewObserver {
 
 internal object QualifiedAnalyticalV7PreviewShadow {
     private const val MAXIMUM_INPUT_BYTES = 16_384
+    private const val MAXIMUM_RESPONSE_FILE_BYTES = 65_536
     private val bodySettings = ExportSettings(
         exportFormat = ExportFormat.JSON,
         exportFormats = setOf(ExportFormat.JSON),
@@ -42,9 +45,26 @@ internal object QualifiedAnalyticalV7PreviewShadow {
         .withDetailChoice(ExportDetailGroup.ACTIVITY, ExportDetailChoice.DETAILED)
         .withDetailChoice(ExportDetailGroup.NUTRITION, ExportDetailChoice.DETAILED)
 
-    private enum class Preview(val operation: String, val maximumOutputBytes: Int) {
+    private val fourFormatSettings = expansionSettings.copy(exportFormats = Preview.FOUR_FORMATS.formats.toSet())
+
+    private enum class Preview(
+        val operation: String,
+        val maximumOutputBytes: Int,
+        val formats: List<ExportFormat> = listOf(ExportFormat.JSON),
+    ) {
         BODY("renderV7BodyPreview", 16_384),
         EXPANSION("renderV7ExpansionPreview", 32_768),
+        FOUR_FORMATS(
+            "renderV7FourFormatPreview", 32_768,
+            listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV),
+        ),
+    }
+
+    private fun ExportFormat.previewKey(): String = when (this) {
+        ExportFormat.MARKDOWN -> "markdown"
+        ExportFormat.OBSIDIAN_BASES -> "bases"
+        ExportFormat.JSON -> "json"
+        ExportFormat.CSV -> "csv"
     }
 
     private class Owner(
@@ -76,6 +96,7 @@ internal object QualifiedAnalyticalV7PreviewShadow {
         val (configuration, preview) = when (saved) {
             bodySettings -> bodySettings to Preview.BODY
             expansionSettings -> expansionSettings to Preview.EXPANSION
+            fourFormatSettings -> fourFormatSettings to Preview.FOUR_FORMATS
             else -> return block(data)
         }
         if (captured != configuration.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true) ||
@@ -87,7 +108,7 @@ internal object QualifiedAnalyticalV7PreviewShadow {
 
     private fun admits(data: HealthData, preview: Preview): Boolean = when (preview) {
         Preview.BODY -> data.body.hasDetailExpansion && data == HealthData(data.date, body = data.body)
-        Preview.EXPANSION ->
+        Preview.EXPANSION, Preview.FOUR_FORMATS ->
             (data.body.hasDetailExpansion || data.activity.hasDetailExpansion || data.nutrition.hydrationSamples.isNotEmpty()) &&
                 data == HealthData(data.date, activity = data.activity, body = data.body, nutrition = data.nutrition)
     }
@@ -127,20 +148,27 @@ internal object QualifiedAnalyticalV7PreviewShadow {
         return AnalyticalV7PreviewObserver { data, settings, native ->
             val owner = currentCoroutineContext()[Owner] ?: return@AnalyticalV7PreviewObserver
             val preview = owner.preview ?: return@AnalyticalV7PreviewObserver
-            val file = native.files.singleOrNull() ?: return@AnalyticalV7PreviewObserver
             if (owner.data !== data || owner.captured != settings || native.date != data.date ||
                 native.failureReason != null || native.issues.isNotEmpty() || native.sideEffects.isNotEmpty() ||
-                file.format != ExportFormat.JSON || file.relativePath != "health/${data.date}.json" ||
-                file.byteCount !in 1..preview.maximumOutputBytes || file.previewOmittedByteCount != 0 ||
+                native.files.map { it.format } != preview.formats ||
+                native.files.any { file ->
+                    val base = if (file.format == ExportFormat.OBSIDIAN_BASES) "${data.date}-bases" else "${data.date}"
+                    file.relativePath != "health/$base.${file.format.fileExtension}" ||
+                        file.byteCount !in 1..preview.maximumOutputBytes || file.previewOmittedByteCount != 0
+                } ||
+                native.files.sumOf { it.byteCount } > MAXIMUM_RESPONSE_FILE_BYTES ||
                 !owner.claimed.compareAndSet(false, true)
             ) return@AnalyticalV7PreviewObserver
             val comparison = try {
                 val configuration = Json.encodeToString(ExportSettings.serializer(), checkNotNull(owner.saved)).encodeToByteArray()
                 val capture = Json.encodeToString(HealthData.serializer(), data).encodeToByteArray()
-                val incumbent = file.content.encodeToByteArray()
-                require(incumbent.size == file.byteCount)
-                if (render(hostFactory, preview, configuration, capture).contentEquals(incumbent)) Comparison.MATCH
-                else Comparison.MISMATCH
+                val incumbent = native.files.map { file ->
+                    file.content.encodeToByteArray().also { require(it.size == file.byteCount) }
+                }
+                val candidate = render(hostFactory, preview, configuration, capture)
+                if (candidate.zip(incumbent).all { (rendered, expected) -> rendered.contentEquals(expected) }) {
+                    Comparison.MATCH
+                } else Comparison.MISMATCH
             } catch (error: Throwable) {
                 if (error.isFatalExportEngineFailure()) throw error
                 currentCoroutineContext().ensureActive()
@@ -161,7 +189,7 @@ internal object QualifiedAnalyticalV7PreviewShadow {
         preview: Preview,
         settings: ByteArray,
         capture: ByteArray,
-    ): ByteArray =
+    ): List<ByteArray> =
         runInterruptible(Dispatchers.Default) {
             require(settings.size in 1..MAXIMUM_INPUT_BYTES && capture.size in 1..MAXIMUM_INPUT_BYTES)
             val encoder = Base64.getEncoder()
@@ -170,10 +198,14 @@ internal object QualifiedAnalyticalV7PreviewShadow {
             try {
                 val transport = NativeTypeScriptDailyShadowPlanner.Transport(host)
                 check(transport.call("acceptV7BodyPreviewSettings", chunk = encoder.encodeToString(settings)) === JsonNull)
-                val output = transport.call(preview.operation, chunk = encoder.encodeToString(capture)) as? JsonPrimitive
-                check(output != null && output.isString && output.content.length <= (preview.maximumOutputBytes + 2) / 3 * 4)
-                val bytes = Base64.getDecoder().decode(output.content)
-                check(bytes.size in 1..preview.maximumOutputBytes && encoder.encodeToString(bytes) == output.content)
+                val output = transport.call(preview.operation, chunk = encoder.encodeToString(capture))
+                val bytes = if (preview == Preview.FOUR_FORMATS) {
+                    val files = output as? JsonObject
+                    val keys = preview.formats.map { it.previewKey() }
+                    check(files != null && files.keys == keys.toSet())
+                    keys.map { decodeFile(files.getValue(it), preview.maximumOutputBytes) }
+                } else listOf(decodeFile(output, preview.maximumOutputBytes))
+                check(bytes.sumOf { it.size } <= MAXIMUM_RESPONSE_FILE_BYTES)
                 check(transport.call("disposeSession") === JsonNull)
                 completed = true
                 bytes
@@ -182,6 +214,14 @@ internal object QualifiedAnalyticalV7PreviewShadow {
                 try { host.close() } catch (_: Exception) { /* The host owns terminal teardown. */ }
             }
         }
+
+    private fun decodeFile(output: JsonElement, maximumBytes: Int): ByteArray {
+        val encoded = output as? JsonPrimitive
+        check(encoded != null && encoded.isString && encoded.content.length <= (maximumBytes + 2) / 3 * 4)
+        val bytes = Base64.getDecoder().decode(encoded.content)
+        check(bytes.size in 1..maximumBytes && Base64.getEncoder().encodeToString(bytes) == encoded.content)
+        return bytes
+    }
 
     fun hostFactory(context: Context): TypeScriptDailyShadowHostFactory = TypeScriptDailyShadowHostFactory {
         val host = HealthMdDailyShadowHost.forV7BodyPreviewComparison(context)

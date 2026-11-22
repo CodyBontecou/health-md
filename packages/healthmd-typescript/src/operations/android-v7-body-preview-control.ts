@@ -2,11 +2,13 @@ import { decodeBase64UrlNoPad } from '../encoding/base64-url-decode.js';
 import { encodeBase64UrlNoPad } from '../encoding/base64-url.js';
 import type { DailyShadowControl } from './daily-shadow-control.js';
 import { renderAndroidV7ExpansionJsonPreview } from './internal/android-v7-expansion-json-preview.js';
+import { renderAndroidV7FourFormatPreview } from './internal/android-v7-four-format-preview.js';
 import { renderAndroidV7BodyJsonPreview } from './internal/android-v7-body-json-preview.js';
 
 const maximumFrameBytes = 16_384;
 const configure = '{"version":1,"op":"acceptV7BodyPreviewSettings"}';
 const renderBody = '{"version":1,"op":"renderV7BodyPreview"}';
+const renderFourFormats = '{"version":1,"op":"renderV7FourFormatPreview"}';
 const renderExpansion = '{"version":1,"op":"renderV7ExpansionPreview"}';
 const dispose = '{"version":1,"op":"disposeSession"}';
 
@@ -22,7 +24,7 @@ function decode(text: string): Uint8Array | undefined {
   return bytes && bytes.length <= maximumFrameBytes && encode(bytes) === text ? bytes : undefined;
 }
 
-const success = (result: string | null) => JSON.stringify({ ok: true, result });
+const success = (result: string | Readonly<Record<string, string>> | null) => JSON.stringify({ ok: true, result });
 const failure = (stage: 'host' | 'render', code: string) =>
   JSON.stringify({ ok: false, error: { stage, code, message: code } });
 
@@ -45,11 +47,18 @@ export function createV7BodyPreviewControl(): DailyShadowControl {
         state = 'configured';
         return success(null);
       }
-      if ((control !== renderBody && control !== renderExpansion) || state !== 'configured' || !settings) return failure('render', 'invalid_request');
+      if ((control !== renderBody && control !== renderExpansion && control !== renderFourFormats) || state !== 'configured' || !settings) return failure('render', 'invalid_request');
       const capture = decode(body);
       state = 'rendering';
       try {
         if (!capture) return failure('render', 'invalid_request');
+        if (control === renderFourFormats) {
+          const files = await renderAndroidV7FourFormatPreview(settings, capture);
+          if (cancelled) return failure('host', 'host_cancelled');
+          const entries = Object.entries(files);
+          if (entries.reduce((total, [, bytes]) => total + bytes.length, 0) > 65_536) return failure('render', 'invalid_request');
+          return success(Object.fromEntries(entries.map(([format, bytes]) => [format, encode(bytes)])));
+        }
         const renderer = control === renderExpansion ? renderAndroidV7ExpansionJsonPreview : renderAndroidV7BodyJsonPreview;
         const output = await renderer(settings, capture);
         if (cancelled) return failure('host', 'host_cancelled');
