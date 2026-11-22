@@ -105,6 +105,13 @@ public final class HealthMdAppleV8NativeCsvOverwriteShadowHost: Sendable {
     }
 
     public func plan(requestJSON: String) throws -> Data { try owner.plan(requestJSON) }
+
+    /// The callback must be safe to read from the host queue. A cancelled request
+    /// releases any offered SHA request and leaves this host available for another call.
+    public func plan(requestJSON: String, checkingCancellation: @Sendable () -> Bool) throws -> Data {
+        try owner.plan(requestJSON, checkingCancellation: checkingCancellation)
+    }
+
     public func close() { owner.close() }
 }
 
@@ -345,7 +352,8 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
                     context.evaluateScript("void 0")
                     continue
                 }
-                guard hashes < program.expectedHashCount,
+                guard !(program == .v8NativeCsvOverwrite && cancelledOffer),
+                      hashes < program.expectedHashCount,
                       try takeHashRequest(context: context, host: host) == nil else {
                     throw HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange
                 }
@@ -365,6 +373,11 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
                     guard accepted?.isBoolean == true, accepted?.toBool() == true else {
                         throw HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange
                     }
+                } else if program == .v8NativeCsvOverwrite && checkingCancellation() {
+                    // The archived CSV bundle rejects an invalid digest and releases its
+                    // one outstanding offer in this turn. An empty digest can never be valid.
+                    cancelledOffer = true
+                    host.invokeMethod("finishHash", withArguments: [""])
                 } else {
                     host.invokeMethod("finishHash", withArguments: [digest])
                 }
@@ -376,10 +389,13 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
                 }
                 throw CancellationError()
             case "rejected":
-                guard hashes == 0, try takeHashRequest(context: context, host: host) == nil,
+                let cancelledCsvOffer = program == .v8NativeCsvOverwrite && cancelledOffer
+                guard hashes == 0 || cancelledCsvOffer,
+                      try takeHashRequest(context: context, host: host) == nil,
                       state.objectForKeyedSubscript("value")?.isUndefined == true else {
                     throw HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange
                 }
+                if cancelledCsvOffer { throw CancellationError() }
                 throw HealthMdAppleV8StepsJSONShadowHostError.requestRejected
             case "tooLarge":
                 throw HealthMdAppleV8StepsJSONShadowHostError.resultTooLarge

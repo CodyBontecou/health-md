@@ -163,7 +163,7 @@ nonisolated enum AppleV8SavedTypeScriptShadow {
             case .nativeUtcCsv:
                 let host = try HealthMdAppleV8NativeCsvOverwriteShadowHost()
                 defer { host.close() }
-                result = try host.plan(requestJSON: json)
+                result = try host.plan(requestJSON: json, checkingCancellation: checkingCancellation)
             case .kathmanduBases:
                 let host = try HealthMdAppleV8SavedBasesOverwriteShadowHost()
                 defer { host.close() }

@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import HealthMdJavaScriptHost
+import os
 import Testing
 
 private struct NativeCsvOverwriteOracle: Decodable {
@@ -11,7 +12,7 @@ private struct NativeCsvOverwriteOracle: Decodable {
     let expected_plan_utf8: String
 }
 
-@Test func packagedAppleV8NativeCsvMatchesTheCapturedOverwritePlan() throws {
+private func loadNativeCsvOverwriteOracle() throws -> NativeCsvOverwriteOracle {
     let fixture = try #require(Bundle.module.url(
         forResource: "apple-v8-native-csv-overwrite-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
     ))
@@ -21,9 +22,13 @@ private struct NativeCsvOverwriteOracle: Decodable {
     let oracle = try JSONDecoder().decode(NativeCsvOverwriteOracle.self, from: bytes)
     try #require(oracle.schema == "healthmd.migration_apple_v8_native_csv_overwrite_oracle" && oracle.version == 1)
     try #require(oracle.formal_receipt_sha256 == "93a833cf6512608b03d4f505d441278b5ce163197d965d8ecbe6b8d35d901244")
-    let expected = Data(oracle.expected_plan_utf8.utf8)
-    try #require(expected.count == 999)
+    try #require(oracle.expected_plan_utf8.utf8.count == 999)
+    return oracle
+}
 
+@Test func packagedAppleV8NativeCsvMatchesTheCapturedOverwritePlan() throws {
+    let oracle = try loadNativeCsvOverwriteOracle()
+    let expected = Data(oracle.expected_plan_utf8.utf8)
     let host = try HealthMdAppleV8NativeCsvOverwriteShadowHost()
     let independent = try HealthMdAppleV8NativeCsvOverwriteShadowHost()
     defer {
@@ -46,4 +51,29 @@ private struct NativeCsvOverwriteOracle: Decodable {
         try host.plan(requestJSON: oracle.request_utf8)
     }
     #expect(try independent.plan(requestJSON: oracle.request_utf8) == expected)
+}
+
+@Test(arguments: [2, 3]) func packagedAppleV8NativeCsvCancelsOutstandingHashAndReusesHost(
+    cancelAtCheck: Int
+) throws {
+    let oracle = try loadNativeCsvOverwriteOracle()
+    let expected = Data(oracle.expected_plan_utf8.utf8)
+    let host = try HealthMdAppleV8NativeCsvOverwriteShadowHost()
+    defer { host.close() }
+    // The first check runs before execute. The second and third happen at the two offers.
+    let checks = OSAllocatedUnfairLock(initialState: 0)
+    #expect(throws: CancellationError.self) {
+        try host.plan(requestJSON: oracle.request_utf8, checkingCancellation: {
+            checks.withLock { count in
+                count += 1
+                return count >= cancelAtCheck
+            }
+        })
+    }
+    #expect(checks.withLock { $0 } == cancelAtCheck)
+    #expect(try host.plan(requestJSON: oracle.request_utf8) == expected)
+    host.close()
+    #expect(throws: HealthMdAppleV8StepsJSONShadowHostError.closed) {
+        try host.plan(requestJSON: oracle.request_utf8, checkingCancellation: { false })
+    }
 }
