@@ -1,5 +1,6 @@
 const { planSharedSetupImport, planSharedSetupCandidate } = modules["operations/shared-setup-profile-registry.js"];
-const { encodeUtf8 } = modules["encoding/utf8.js"];
+const { encodeUtf8, decodeUtf8 } = modules["encoding/utf8.js"];
+const { decodeBase64UrlNoPad } = modules["encoding/base64-url-decode.js"];
 const maximumSourceBytes = 4 * 1024 * 1024;
 const maximumSnapshotBytes = 256 * 1024;
 const invalidRequest = '{"ok":false,"reason":"invalid_request"}';
@@ -25,4 +26,14 @@ async function execute(sourceJSON, nativeRequestJSON, target) {
   }
 }
 
-return Object.freeze({execute});
+// The Android conformance bridge has a 64 KiB byte channel separate from its 1 KiB control frame.
+async function executeChunk(sourceJSON, chunk, target) {
+  if (typeof chunk !== "string" || chunk.length > 87_384 || chunk.length % 4 !== 0 ||
+      !/^[A-Za-z0-9+/]*={0,2}$/.test(chunk)) return invalidRequest;
+  const bytes = decodeBase64UrlNoPad(chunk.replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_"));
+  if (bytes === undefined || bytes.length > 65_536) return invalidRequest;
+  const request = decodeUtf8(bytes);
+  return request === undefined ? invalidRequest : execute(sourceJSON, request, target);
+}
+
+return Object.freeze({execute, executeChunk});

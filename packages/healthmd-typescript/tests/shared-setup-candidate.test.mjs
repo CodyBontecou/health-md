@@ -252,3 +252,17 @@ test("Add uses full default case folding and preserves distinct scalar spellings
       ["STRASSE 2", "Cafe\u0301"]);
   }
 });
+
+test("the closed host preserves Unicode in a bounded request chunk", async () => {
+  const host = isolatedHost();
+  const source = JSON.stringify(scenario.source_document);
+  const input = request();
+  input.snapshot.profiles[0].name = "Café Straße";
+  const json = JSON.stringify(input);
+  const result = await host.execute(source, json, "android");
+  assert.equal(JSON.parse(result).ok, true);
+  assert.equal(await host.executeChunk(source, Buffer.from(json).toString("base64"), "android"), result);
+  for (const bad of ["Zh==", "Zg=", "_____w==", "/w==", Buffer.alloc(65_537).toString("base64")]) {
+    assert.equal(await host.executeChunk(source, bad, "android"), '{"ok":false,"reason":"invalid_request"}');
+  }
+});

@@ -11,6 +11,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.healthmd.sharedsetup.OneReadVerificationFaultDataStore
 import com.healthmd.sharedsetup.SharedSetupCandidateAssertions
 import com.healthmd.sharedsetup.SharedSetupV2Codec
+import com.healthmd.sharedsetup.SharedSetupV2ImportPlan
 import com.healthmd.sharedsetup.SharedSetupV2Mapper
 import com.healthmd.sharedsetup.SharedSetupV2ProfileImportMode
 import com.healthmd.sharedsetup.SharedSetupV2ProfilePersistence
@@ -22,6 +23,7 @@ import com.healthmd.sharedsetup.syntheticSharedSetupRegistry
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
 import java.io.File
 import java.time.ZoneId
+import java.util.Base64
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +33,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -56,9 +60,7 @@ class SharedSetupNativeTransactionHermesTest {
             val scenario = Json.parseToJsonElement(fixture).jsonObject.getValue("scenario").jsonObject
             assertEquals("synthetic_local_transaction_test_only", scenario.getValue("scope").jsonPrimitive.content)
             val source = scenario.getValue("source_document").jsonObject
-            val document = SharedSetupV2Codec(syntheticSharedSetupRegistry).decode(source.toString().encodeToByteArray())
-            check(document is SharedSetupVersionedDecodeResult.Valid)
-            val plan = SharedSetupV2Mapper(syntheticSharedSetupRegistry).planImport(document.document)
+            val plan = plan(source)
             val selection = scenario.getValue("caller_selection").jsonArray.map { it.jsonPrimitive.content }
             val constructor = HealthMdDailyShadowHost::class.java.getDeclaredConstructor(Context::class.java, String::class.java)
             constructor.isAccessible = true
@@ -66,9 +68,7 @@ class SharedSetupNativeTransactionHermesTest {
                 // Both consumers use precisely the source document embedded in the attested asset.
                 val observe: (JsonObject, JsonObject) -> JsonObject = { submitted, request ->
                     check(submitted == source)
-                    val control = buildJsonObject { put("target", "android"); put("request", request) }.toString()
-                    val reply = Json.parseToJsonElement(host.execute(control, "")).jsonObject
-                    Json.parseToJsonElement(reply.getValue("result").jsonPrimitive.content).jsonObject
+                    observeCandidate(host, request)
                 }
 
                 // Seed through the real transaction to exercise an existing disabled schedule and retained sidecar row.
@@ -103,11 +103,73 @@ class SharedSetupNativeTransactionHermesTest {
                     .filter { it.profileId != seedId }.associate { it.sourceBundleId to it.profileId }
                 SharedSetupCandidateAssertions.compare(observe, source, selection, mode, beforeFailure, attempted, identities)
                 assertEquals(beforeFailure.asMap(), store.data.first().asMap())
+                assertUnicodeAddAndUndo(host, store, source, selection)
             }
         } finally {
             scope.cancel()
             file.delete()
         }
+    }
+
+    private suspend fun assertUnicodeAddAndUndo(
+        host: HealthMdDailyShadowHost, store: DataStore<Preferences>, source: JsonObject, selection: List<String>,
+    ) {
+        store.edit { it.clear() }
+        val seed = withNames(source, mapOf("profile-001" to "Straße", "profile-003" to "Café"))
+        transaction(store, seedId, seedSecondId).apply(
+            plan(seed), selection, SharedSetupV2ProfileImportMode.REPLACE,
+        ).getOrThrow()
+        store.edit { it.remove(SharedSetupV2ProfilePersistence.undoKey) }
+        val before = store.data.first()
+        assertEquals(listOf("Straße", "Café"), SharedSetupCandidateAssertions.profiles(before).map { it.name })
+
+        val unicode = withNames(source, mapOf("profile-001" to "STRASSE", "profile-003" to "Cafe\u0301"))
+        val owner = transaction(store, firstId, secondId)
+        val mode = SharedSetupV2ProfileImportMode.ADD
+        val result = owner.apply(plan(unicode), selection, mode).getOrThrow()
+        val actual = store.data.first()
+        assertEquals(
+            listOf("Straße", "Café", "STRASSE 2", "Cafe\u0301"),
+            SharedSetupCandidateAssertions.profiles(actual).map { it.name },
+        )
+        val observe: (JsonObject, JsonObject) -> JsonObject = { submitted, request ->
+            check(submitted == unicode)
+            observeCandidate(host, request, unicodeCollisionVariant = true)
+        }
+        SharedSetupCandidateAssertions.compare(observe, unicode, selection, mode, before, actual, result.nativeProfileIdsByBundleId)
+        assertEquals(actual.asMap(), store.data.first().asMap())
+        owner.undo().getOrThrow()
+        assertEquals(before.asMap(), store.data.first().asMap())
+        assertEquals(SharedSetupV2ProfileTransactionFailure.NO_UNDO, failure(owner.undo()))
+        assertEquals(before.asMap(), store.data.first().asMap())
+    }
+
+    private fun withNames(source: JsonObject, names: Map<String, String>): JsonObject {
+        val profiles = source.getValue("profiles").jsonArray.map { row ->
+            val profile = row.jsonObject
+            val name = names[profile.getValue("bundle_id").jsonPrimitive.content]
+            if (name == null) profile else JsonObject(profile + ("name" to JsonPrimitive(name)))
+        }
+        return JsonObject(source + ("profiles" to JsonArray(profiles)))
+    }
+
+    private fun plan(source: JsonObject): SharedSetupV2ImportPlan {
+        val document = SharedSetupV2Codec(syntheticSharedSetupRegistry).decode(source.toString().encodeToByteArray())
+        check(document is SharedSetupVersionedDecodeResult.Valid)
+        return SharedSetupV2Mapper(syntheticSharedSetupRegistry).planImport(document.document)
+    }
+
+    private fun observeCandidate(
+        host: HealthMdDailyShadowHost, request: JsonObject, unicodeCollisionVariant: Boolean = false,
+    ): JsonObject {
+        val control = buildJsonObject {
+            put("target", "android")
+            if (unicodeCollisionVariant) put("unicodeCollisionVariant", true)
+            else put("request", request)
+        }.toString()
+        val chunk = if (unicodeCollisionVariant) Base64.getEncoder().encodeToString(request.toString().encodeToByteArray()) else ""
+        val reply = Json.parseToJsonElement(host.execute(control, chunk)).jsonObject
+        return Json.parseToJsonElement(reply.getValue("result").jsonPrimitive.content).jsonObject
     }
 
     private fun transaction(store: DataStore<Preferences>, vararg ids: String): SharedSetupV2ProfileTransaction {
@@ -123,6 +185,7 @@ class SharedSetupNativeTransactionHermesTest {
 
     private companion object {
         const val seedId = "10000000-0000-4000-8000-000000000001"
+        const val seedSecondId = "10000000-0000-4000-8000-000000000002"
         const val firstId = "30000000-0000-4000-8000-000000000101"
         const val secondId = "30000000-0000-4000-8000-000000000103"
     }

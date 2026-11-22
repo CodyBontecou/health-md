@@ -70,7 +70,7 @@ try {
   mkdirSync(setupConformance, { recursive: true });
   const setupEntry = readFileSync(join(packageRoot, 'scripts/shared-setup-candidate-host-entry.js'), 'utf8');
   writeBundle('shared-setup-candidate-host.js', 'HealthMdSharedSetupCandidateHost',
-    ['operations/shared-setup-profile-registry.js', 'encoding/utf8.js'], setupEntry, setupConformance);
+    ['operations/shared-setup-profile-registry.js', 'encoding/utf8.js', 'encoding/base64-url-decode.js'], setupEntry, setupConformance);
 
   writeBundle('apple-v8-daily-json-host.js', 'HealthMdAppleV8DailyJsonHost',
     ['render/apple-v8-daily-json-shadow.js', 'encoding/utf8.js'], `
