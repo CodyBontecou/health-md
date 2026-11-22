@@ -5,13 +5,17 @@ import com.healthmd.data.export.APIEndpointExportRunner
 import com.healthmd.data.export.APIExportClient
 import com.healthmd.data.export.APIExportCredentialStore
 import com.healthmd.data.export.APIExportEnvelopeBuilder
+import com.healthmd.data.export.APIExportOperationStore
 import com.healthmd.data.export.APIExportRequestConfiguration
 import com.healthmd.data.export.APIExportRequestHeader
+import com.healthmd.data.export.APIExportUploader
 import com.healthmd.data.export.JsonExporter
 import com.healthmd.data.export.apiExportCaptureSource
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.ExportFailureReason
+import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportPreview
 import com.healthmd.domain.model.ExportResult
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
@@ -24,6 +28,7 @@ import com.healthmd.rawexport.withInteractiveRouteConsent
 import com.healthmd.testing.FakeExportEntitlements
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.confirmVerified
 import io.mockk.every
 import io.mockk.mockk
 import java.io.ByteArrayOutputStream
@@ -144,6 +149,161 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         requireOwningGate()
         upload(Journey.NO_CONSENT, statuses = listOf(503, 202), twoSuccessfulDays = true)
         Unit
+    }
+
+    @Test fun manualApiPreviewComparesTwoSuccessfulDaysWithoutOpeningEffects(): Unit = runBlocking {
+        requireOwningGate()
+        val expected = previewTwoSuccessfulDays(PreviewControl.DISABLED)
+        for (control in PreviewControl.entries.filter { it != PreviewControl.DISABLED }) {
+            assertEquals("Preview changed for $control", expected, previewTwoSuccessfulDays(control))
+        }
+    }
+
+    private enum class PreviewControl { DISABLED, QUALIFIED, REVERSED, PRELOADED, RUST_UNAVAILABLE, HOST_UNAVAILABLE }
+
+    private suspend fun previewTwoSuccessfulDays(control: PreviewControl): ExportPreview {
+        val fixture = TypeScriptTwoSuccessApiFixture.cases().single {
+            it.text("case_id") == "steps-only-two-success-default"
+        }
+        val requestFixture = fixture.request()
+        val dates = requestFixture.requestedDates
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val events = mutableListOf<String>()
+        val health = mockk<HealthRepository>()
+        every { health.isBeforeFirstUnlock() } returns false
+        coEvery { health.resolveCaptureContext(clock.zoneId, SleepDayAttributionOverride.StoredPreference) } coAnswers {
+            events += "context"
+            clock
+        }
+        for (date in dates) {
+            coEvery {
+                health.fetchHealthDataRange(listOf(date), any(), false, clock.zoneId, false,
+                    clock.explicitSleepDayAttributionOverride, ExportDetailSelection())
+            } coAnswers {
+                events += "capture:$date"
+                listOf(requestFixture.records.single { it.date == date })
+            }
+        }
+        val settings = requestFixture.settings.copy(
+            exportTarget = ExportTarget.API_ENDPOINT,
+            apiEndpointUrl = "https://synthetic.invalid/preview-body-must-not-post",
+            agentDataGatewayUrl = "https://synthetic.invalid/preview-gateway-must-not-post",
+            executionSleepCaptureContext = if (control == PreviewControl.PRELOADED) clock else null,
+            executionSleepCaptureAuthorityIsFrozen = control == PreviewControl.PRELOADED,
+        )
+        val credentials = mockk<APIExportCredentialStore>()
+        val uploader = mockk<APIExportUploader>()
+        val store = mockk<APIExportOperationStore>()
+        val core = HealthMdCoreService()
+        val envelope = APIExportEnvelopeBuilder(JsonExporter())
+        val native = ProductionAPIExportNativePlanBuilder(envelope)
+        val rust = HealthMdRustAPIExportPlanner(coreService = core)
+        val expected = fixture.value.getValue("native_api_plan").jsonObject
+        val diagnostics = mutableListOf<ShadowExportDiagnostic>()
+        val evidence = mutableListOf<TypeScriptApiShadowEvidence>()
+        val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+        val observer = QualifiedForegroundApiTypeScriptShadow.observer(
+            enabled = control != PreviewControl.DISABLED && QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild(),
+            candidate = {
+                events += "candidate"
+                val candidate = NativeTypeScriptApiShadowPlanner(
+                    TypeScriptApiShadowRegistryProvider {
+                        core.getMetricRegistry(it.profile.coreProfile, it.profile.contractVersions.registry)
+                    },
+                    TypeScriptDailyShadowHostFactory {
+                        val host = TypeScriptDailyShadowProcessHost().also(hosts::add)
+                        if (control != PreviewControl.HOST_UNAVAILABLE) host else
+                            object : TypeScriptDailyShadowHostClient by host {
+                                override fun execute(controlJSON: String, chunkBase64: String): String =
+                                    error("Synthetic opened preview host unavailable")
+                            }
+                    },
+                )
+                APITypeScriptCandidatePlanner { request ->
+                    assertEquals(dates, request.requestedDates)
+                    assertEquals(requestFixture.records, request.records)
+                    assertEquals(clock.copy(exportProfileID = "android-frozen-v4"), request.captureContext)
+                    assertNull(request.suppliedPin)
+                    assertEquals("", request.settings.apiEndpointUrl)
+                    assertEquals("", request.settings.agentDataGatewayUrl)
+                    candidate.plan(request).also { ApiShadowFixture.assertPlan(expected, it) }
+                }
+            }, evidence = TypeScriptApiShadowEvidenceSink { evidence += it },
+        )
+        val nativePlans = mutableListOf<ExportArtifactPlan>()
+        val runner = APIEndpointExportRunner(
+            captureSource = apiExportCaptureSource(health),
+            envelopeBuilder = envelope,
+            uploader = uploader,
+            credentialStore = credentials,
+            policyResolver = ProfileScopedAPIExportEnginePolicyResolver(),
+            nativePlanner = APIExportNativePlanBuilder { request ->
+                events += "kotlin"
+                assertNull(request.suppliedPin)
+                assertTwoSuccessfulDaysQualification(request)
+                native.plan(request).also {
+                    ApiShadowFixture.assertPlan(expected, it)
+                    nativePlans += it
+                }
+            },
+            rustPlanner = APIExportRustPlanner { request ->
+                events += "rust"
+                if (control == PreviewControl.RUST_UNAVAILABLE) error("Synthetic incumbent unavailable")
+                rust.plan(request).also { ApiShadowFixture.assertPlan(expected, it.plan) }
+            },
+            diagnosticSink = ShadowExportDiagnosticSink(diagnostics::add),
+            idSource = APIExportIdSource { requestFixture.ids },
+            clock = { requestFixture.exportedAt },
+            zoneIdProvider = { clock.zoneId },
+            operationStore = store,
+            foregroundTypeScriptShadowObserver = observer,
+        )
+        val progress = mutableListOf<Triple<Int, Int, String>>()
+        val preview = runner.previewDates(if (control == PreviewControl.REVERSED) dates.reversed() else dates,
+            settings) { current, total, date -> progress += Triple(current, total, date) }
+        confirmVerified(credentials, uploader, store)
+        val captureOrder = dates.reversed()
+        assertEquals(captureOrder.mapIndexed { index, date -> Triple(index + 1, dates.size, date.toString()) }, progress)
+        assertEquals(2, preview.requestedDateCount)
+        assertEquals(2, preview.previewedDateCount)
+        assertFalse(preview.isTruncated)
+        val day = preview.days.single()
+        assertEquals(dates, day.requestedDates)
+        assertEquals(dates.first(), day.date)
+        assertNull(day.failureReason)
+        val file = day.files.single()
+        val item = nativePlans.single().items.single()
+        assertEquals(ExportFormat.JSON, file.format)
+        assertEquals(item.relativePath, file.relativePath)
+        assertArrayEquals(item.content, file.content.encodeToByteArray())
+        assertEquals(1344, file.byteCount)
+        assertEquals("650ce304179132e4f2b9be934331bfa906ee5a91545a9b9f650dba7e0399b850", item.sha256)
+
+        val observes = control == PreviewControl.QUALIFIED || control == PreviewControl.HOST_UNAVAILABLE
+        val context = if (control == PreviewControl.PRELOADED) emptyList() else listOf("context")
+        assertEquals(context + captureOrder.map { "capture:$it" } + listOf("kotlin", "rust") +
+            if (observes) listOf("candidate") else emptyList(), events)
+        if (control == PreviewControl.RUST_UNAVAILABLE) assertTrue(diagnostics.single() is ShadowRustFailureDiagnostic)
+        else assertTrue((diagnostics.single() as ShadowComparisonDiagnostic).comparison.matches)
+        if (!observes) {
+            assertTrue(hosts.isEmpty())
+            assertTrue(evidence.isEmpty())
+        } else {
+            val host = hosts.single()
+            assertEquals(1, host.closeCalls)
+            assertFalse(host.isProcessAlive)
+            assertEquals(0L, host.diagnosticBytes)
+            if (control == PreviewControl.HOST_UNAVAILABLE) {
+                assertEquals(1, host.cancelCalls)
+                assertEquals(TypeScriptDailyShadowFailureReason.HOST_UNAVAILABLE,
+                    (evidence.single() as TypeScriptApiShadowEvidence.Failed).reason)
+            } else {
+                assertEquals(0, host.cancelCalls)
+                assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
+                assertExactRangeFrames(fixture.value, host, TWO_SUCCESS_OWNER_RENDER_SHA256)
+            }
+        }
+        return preview
     }
 
     private enum class Journey {

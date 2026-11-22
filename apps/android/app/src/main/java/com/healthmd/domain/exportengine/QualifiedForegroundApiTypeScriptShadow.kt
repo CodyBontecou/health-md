@@ -25,7 +25,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-/** Build- and request-qualified evidence for a fresh manual API upload. */
+/** Build- and request-qualified evidence for fresh manual API operations. */
 internal object QualifiedForegroundApiTypeScriptShadow {
     fun isQualifiedBuild(
         debug: Boolean = BuildConfig.EXPORT_ENGINE_DEBUGGABLE,
@@ -115,6 +115,19 @@ internal object QualifiedForegroundApiTypeScriptShadow {
             !settings.includeGranularData && settings.exportDetailSelection() == ExportDetailSelection() &&
             settings.metricSelection.isEnabled("steps") && isQualifiedOutcome
     }
+
+    internal fun admitsPreview(
+        callerDates: List<LocalDate>,
+        callerSettings: ExportSettings,
+        request: FrozenAPIExportRequest,
+    ): Boolean =
+        callerDates.size == 2 && callerDates == request.requestedDates &&
+            callerSettings.executionSleepCaptureContext == null &&
+            !callerSettings.executionSleepCaptureAuthorityIsFrozen &&
+            callerSettings.metricSelection.effectiveNativeDetailMetricIds.isEmpty() &&
+            request.captureContext?.exportProfileID == null &&
+            request.records.all { (it.activity.steps ?: 0) > 0 } &&
+            admitsTypeScriptApiTwoSuccessfulDays(request) && admits(request)
 
     private fun isStepsOnly(record: HealthData, date: LocalDate): Boolean {
         val steps = record.activity.steps ?: return false

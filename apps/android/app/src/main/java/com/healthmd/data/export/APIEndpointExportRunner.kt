@@ -541,7 +541,8 @@ class APIEndpointExportRunner private constructor(
         maxPreviewDays: Int = ExportOrchestrator.MAX_PREVIEW_DAYS,
         onProgress: ((current: Int, total: Int, dateString: String) -> Unit)? = null,
     ): ExportPreview {
-        val normalizedDates = dates.distinct().sortedDescending()
+        val callerDates = dates.toList()
+        val normalizedDates = callerDates.distinct().sortedDescending()
         val previewCandidates = normalizedDates.take(ExportOrchestrator.MAX_PREVIEW_FETCH_ATTEMPTS)
         if (previewCandidates.isEmpty()) {
             return ExportPreview(0, 0, false, emptyList())
@@ -606,7 +607,10 @@ class APIEndpointExportRunner private constructor(
             rethrowCancellationOrFatal(error)
             return preparationFailurePreview(normalizedDates, attemptedDates.first())
         }
-        val prepared = prepare(request)
+        val previewObserver = foregroundTypeScriptShadowObserver?.takeIf {
+            QualifiedForegroundApiTypeScriptShadow.admitsPreview(callerDates, frozenSettings, request)
+        }
+        val prepared = prepare(request, retainForObserver = previewObserver != null || typeScriptShadowObserver != null)
             ?: return preparationFailurePreview(normalizedDates, attemptedDates.first())
         val validated = try {
             validatePreparedPlan(prepared, request)
@@ -614,7 +618,9 @@ class APIEndpointExportRunner private constructor(
             rethrowCancellationOrFatal(error)
             return preparationFailurePreview(normalizedDates, attemptedDates.first())
         }
-        observePreparedPlanSafely(request, prepared)
+        val observer = previewObserver?.takeIf { prepared.freshPreviewIncumbentsMatch }
+            ?: typeScriptShadowObserver
+        observePreparedPlanSafely(request, prepared, observer)
         val days = validated.scopedBodies.map { (body, bodyDates) ->
             ExportPreviewDay(
                 date = bodyDates.first(),
@@ -879,6 +885,8 @@ class APIEndpointExportRunner private constructor(
                 PreparedAPIPlan.fromArtifactPlan(
                     request.mode, shadowNativePlan, retainForObserver = retainForObserver,
                     nativeShadowMatched = comparison.matches && rust.pin == request.suppliedPin,
+                    freshPreviewIncumbentsMatch = comparison.matches && request.suppliedPin == null &&
+                        rust.pin.ianaTimeZone == request.calendarTimeZone,
                 )
             }
         }
@@ -1324,6 +1332,7 @@ class APIEndpointExportRunner private constructor(
         bodies: List<PreparedAPIBody>,
         val observerPlan: ExportArtifactPlan? = null,
         val nativeShadowMatched: Boolean = false,
+        val freshPreviewIncumbentsMatch: Boolean = false,
     ) {
         val bodies: List<PreparedAPIBody> = Collections.unmodifiableList(bodies.toList())
 
@@ -1337,6 +1346,7 @@ class APIEndpointExportRunner private constructor(
                 plan: ExportArtifactPlan,
                 retainForObserver: Boolean = false,
                 nativeShadowMatched: Boolean = false,
+                freshPreviewIncumbentsMatch: Boolean = false,
             ): PreparedAPIPlan = PreparedAPIPlan(
                 mode = mode,
                 bodies = plan.items.map { item ->
@@ -1344,6 +1354,7 @@ class APIEndpointExportRunner private constructor(
                 },
                 observerPlan = plan.takeIf { retainForObserver },
                 nativeShadowMatched = nativeShadowMatched,
+                freshPreviewIncumbentsMatch = freshPreviewIncumbentsMatch,
             )
         }
     }
