@@ -36,6 +36,7 @@ import java.net.InetAddress
 import java.net.Proxy
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.CopyOnWriteArrayList
@@ -49,6 +50,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -177,6 +179,48 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         )
     }
 
+    @Test fun manualApiPreviewComparesThreeDaysWithInteriorNoDataWithoutOpeningEffects(): Unit = runBlocking {
+        requireOwningGate()
+        val path = TypeScriptDailyShadowTestSupport.root().resolve(
+            "packages/healthmd-typescript/tests/fixtures/android-frozen-manual-api-three-day-native-capture-v1.json")
+        val bytes = Files.readAllBytes(path)
+        assertEquals(26456, bytes.size)
+        assertEquals("0f96af3791b1f3f8be956a923ccd1c73ef18092f112afde137908892e59ebbd5", sha256Hex(bytes))
+        val row = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(bytes)).jsonObject
+            .getValue("case").jsonObject
+        assertEquals("utc-three-days-interior-no-health-data", row.getValue("id").jsonPrimitive.content)
+        val captured = row.getValue("captured_request").jsonObject
+        fun text(key: String) = captured.getValue(key).jsonPrimitive.content
+        val dates = captured.getValue("requested_dates").jsonArray.map { LocalDate.parse(it.jsonPrimitive.content) }
+        val records = captured.getValue("records_utf8").jsonArray.map {
+            Json.decodeFromString(HealthData.serializer(), it.jsonPrimitive.content)
+        }
+        val failure = captured.getValue("failed_date_details").jsonArray.single().jsonObject
+        val failedDate = LocalDate.parse(failure.getValue("date").jsonPrimitive.content)
+        assertEquals(dates[1], failedDate)
+        assertEquals("NO_HEALTH_DATA", failure.getValue("reason").jsonPrimitive.content)
+        assertEquals(JsonNull, failure.getValue("error_details"))
+        assertEquals(listOf(dates.first(), dates.last()), records.map(HealthData::date))
+        val request = FrozenAPIExportRequest.capture(
+            requestedDates = dates,
+            records = records,
+            failedDateDetails = listOf(FailedDateDetail(failedDate, ExportFailureReason.NO_HEALTH_DATA)),
+            settings = Json.decodeFromString(ExportSettings.serializer(), text("settings_utf8")),
+            mode = ExportEngineMode.shadow,
+            ids = APIExportIds(text("request_id"), text("session_id")),
+            calendarTimeZone = text("calendar_time_zone"),
+            exportedAt = Instant.parse(text("exported_at")),
+            maxDaysPerBatch = text("max_days_per_batch").toInt(),
+            maxEncodedBytes = text("max_encoded_bytes_decimal").toULong(),
+        )
+        val nativeOracle = Json.parseToJsonElement(row.getValue("native_api_plan_utf8").jsonPrimitive.content).jsonObject
+        val frames = JsonObject(row + ("native_api_plan" to nativeOracle))
+        verifyStepsPreview(
+            request, frames, "de36190863f4858b8581c3cb7497c438926fe7eb23ee1d91ec18b268d266aba6",
+            PreviewControl.REVERSED, rustOracle = apiOnly(row.getValue("artifact_plan_utf8").jsonPrimitive.content),
+        )
+    }
+
     private enum class PreviewControl {
         DISABLED, QUALIFIED, REVERSED, DUPLICATE, PRELOADED, RUST_UNAVAILABLE, HOST_UNAVAILABLE,
     }
@@ -219,7 +263,7 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                     clock.explicitSleepDayAttributionOverride, ExportDetailSelection())
             } coAnswers {
                 events += "capture:$date"
-                listOf(requestFixture.records.single { it.date == date })
+                listOfNotNull(requestFixture.records.singleOrNull { it.date == date })
             }
         }
         val settings = requestFixture.settings.copy(
@@ -260,6 +304,7 @@ class QualifiedForegroundApiTypeScriptShadowTest {
                 APITypeScriptCandidatePlanner { request ->
                     assertEquals(dates, request.requestedDates)
                     assertEquals(requestFixture.records, request.records)
+                    assertEquals(requestFixture.failedDateDetails, request.failedDateDetails)
                     assertEquals(clock.copy(exportProfileID = "android-frozen-v4"), request.captureContext)
                     assertNull(request.suppliedPin)
                     assertEquals("", request.settings.apiEndpointUrl)
@@ -278,6 +323,8 @@ class QualifiedForegroundApiTypeScriptShadowTest {
             nativePlanner = APIExportNativePlanBuilder { request ->
                 events += "kotlin"
                 assertNull(request.suppliedPin)
+                assertEquals(requestFixture.records, request.records)
+                assertEquals(requestFixture.failedDateDetails, request.failedDateDetails)
                 if (dates.size == 2) assertTwoSuccessfulDaysQualification(request)
                 else assertTrue(QualifiedForegroundApiTypeScriptShadow.admits(request))
                 native.plan(request).also {
@@ -310,12 +357,14 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         val captureOrder = dates.reversed()
         assertEquals(captureOrder.mapIndexed { index, date -> Triple(index + 1, dates.size, date.toString()) }, progress)
         assertEquals(dates.size, preview.requestedDateCount)
-        assertEquals(dates.size, preview.previewedDateCount)
+        assertEquals(requestFixture.records.size, preview.previewedDateCount)
         assertFalse(preview.isTruncated)
         val day = preview.days.single()
         assertEquals(dates, day.requestedDates)
         assertEquals(dates.first(), day.date)
         assertNull(day.failureReason)
+        assertTrue(day.issues.isEmpty())
+        assertTrue(day.sideEffects.isEmpty())
         val file = day.files.single()
         val item = nativePlans.single().items.single()
         assertEquals(ExportFormat.JSON, file.format)

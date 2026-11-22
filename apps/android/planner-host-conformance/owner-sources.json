@@ -164,7 +164,7 @@
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedForegroundApiTypeScriptShadow.kt",
       "package": "com.healthmd.domain.exportengine",
-      "sha256": "00c4d28b515c07f521c291bc47b548f13206fbbe37652267fccdfecbb5a61728"
+      "sha256": "61aa26410558c18296da860887c635b65c774334e53f792583d3ef5e546e2ac8"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedForegroundGatewayTypeScriptShadow.kt",
