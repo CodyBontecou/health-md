@@ -122,6 +122,13 @@ val setupBundle = rootProject.layout.projectDirectory.file(
 val setupEntry = layout.projectDirectory.file("src/androidTest/js/shared-setup-candidate-entry.js")
 val setupGlue = rootProject.layout.projectDirectory.file("typescript-host/src/main/js/daily-shadow-native-glue.js")
 val setupAssets = layout.buildDirectory.dir("generated/shared-setup-test-assets")
+val setupAssertionSources = layout.buildDirectory.dir("generated/shared-setup-test-sources")
+val prepareSetupAssertions = tasks.register<Sync>("prepareSharedSetupCandidateAssertions") {
+    from(rootProject.layout.projectDirectory.file(
+        "app/src/test/java/com/healthmd/sharedsetup/SharedSetupCandidateAssertions.kt",
+    ))
+    into(setupAssertionSources)
+}
 val packageSetupFixture = tasks.register("packageSharedSetupCandidateFixture") {
     dependsOn(":typescript-host:buildHealthMdRegistryBundle")
     inputs.files(setupFixture, setupBundle, setupEntry, setupGlue)
@@ -157,6 +164,7 @@ android {
     }
     sourceSets.getByName("androidTest").assets.srcDir(fixtureAssets)
     sourceSets.getByName("androidTest").assets.srcDir(setupAssets)
+    sourceSets.getByName("androidTest").java.srcDir(setupAssertionSources)
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -173,13 +181,15 @@ dependencies {
     }
     androidTestImplementation(libs.kotlinx.serialization.json)
     androidTestImplementation(libs.kotlinx.coroutines.android)
+    androidTestImplementation(libs.datastore.preferences)
+    androidTestImplementation(libs.truth)
     androidTestImplementation("javax.inject:javax.inject:1")
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.ext)
     androidTestImplementation(libs.androidx.test.runner)
 }
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
-    dependsOn(prepareOwnerJar, packageFixture, packageSetupFixture)
+    dependsOn(prepareOwnerJar, packageFixture, packageSetupFixture, prepareSetupAssertions)
 }
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>()
     .matching { it.name == "compileDebugAndroidTestKotlin" }.configureEach {

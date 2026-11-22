@@ -395,6 +395,56 @@
       "path": "apps/android/app/src/main/java/com/healthmd/data/receivercoverage/ReceiverCoverageSnapshot.kt",
       "package": "com.healthmd.data.receivercoverage",
       "sha256": "cb30ab68c9db5da15e3d2d1da1804ae72cc9e58392dc56f3851d64cb8a80c125"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/data/settings/ExportProfilePersistence.kt",
+      "package": "com.healthmd.data.settings",
+      "sha256": "fe163c163a5158316a667c10b66f119dcd84a4fcb6b8ae7edb2a2874adf46d0d"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/data/scheduler/ScheduledProfileEntry.kt",
+      "package": "com.healthmd.data.scheduler",
+      "sha256": "3bbf51ef6d0eea16b03008de61151ebf17c529831303ba310bacca8c6461de0b"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/sharedsetup/SharedSetupCanonicalAliases.kt",
+      "package": "com.healthmd.sharedsetup",
+      "sha256": "7faf5986f7f7a77ae0e759b2055bcfe1e8dba143bcfc4fa192bce7aaa9730d75"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/sharedsetup/SharedSetupRegistry.kt",
+      "package": "com.healthmd.sharedsetup",
+      "sha256": "8514c95ebb181a6c585c2e297fde00d373e2c32d54143c5a83eb39e534d9f7e2"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/sharedsetup/SharedSetupTemplateSyntax.kt",
+      "package": "com.healthmd.sharedsetup",
+      "sha256": "8d31a524ef6255a5678af10735613a1e32803abd0dc6863dc8aad65422fa911a"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/sharedsetup/SharedSetupV2Codec.kt",
+      "package": "com.healthmd.sharedsetup",
+      "sha256": "69111d9ec2deada5f7eb7814cbe4568169db6e0cb1cf2c589e954aa50c28a926"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/sharedsetup/SharedSetupV2Mapper.kt",
+      "package": "com.healthmd.sharedsetup",
+      "sha256": "52a34271541fe9c7fec950fc18e10b3dcbeaa83dad490003e12eea37fb4be9c3"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/sharedsetup/SharedSetupV2Models.kt",
+      "package": "com.healthmd.sharedsetup",
+      "sha256": "0f71cde5bda2f0f839bf1fe2012f8fb2b420cf758ab11422d5d2d5a399566df4"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/sharedsetup/SharedSetupV2ProfileTransaction.kt",
+      "package": "com.healthmd.sharedsetup",
+      "sha256": "81d51f1eb5d15812136c947a58c44dffc056264f50969a6d2700d0aa64a8f7f1"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/sharedsetup/SharedSetupVersionedModels.kt",
+      "package": "com.healthmd.sharedsetup",
+      "sha256": "2fcd852436d767db5947243ba8d8f5b13b75c68e345f0528f6232dedaa120f48"
     }
   ],
   "inline_comparators": {
@@ -441,6 +491,14 @@
     "com/healthmd/domain/exportengine/AndroidExportSettingsSnapshotCodec$canonicalize$$inlined$sortedBy$1.class": {
       "class": "com/healthmd/domain/exportengine/AndroidExportSettingsSnapshotCodec",
       "method": "canonicalize"
+    },
+    "com/healthmd/sharedsetup/SharedSetupV2Codec$canonicalize$$inlined$sortedBy$1.class": {
+      "class": "com/healthmd/sharedsetup/SharedSetupV2Codec",
+      "method": "canonicalize"
+    },
+    "com/healthmd/sharedsetup/SharedSetupV2Mapper$mapIndividualMetrics$$inlined$sortedBy$1.class": {
+      "class": "com/healthmd/sharedsetup/SharedSetupV2Mapper",
+      "method": "mapIndividualMetrics"
     }
   }
 }

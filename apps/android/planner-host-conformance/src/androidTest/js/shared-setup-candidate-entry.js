@@ -23,7 +23,8 @@ globalThis.HealthMdDailyShadowHost = Object.freeze({
         if (chunkBase64 !== "") throw new Error("unexpected_chunk");
         const { target, request, unsupportedScheduleVariant } = JSON.parse(controlJSON);
         const source = unsupportedScheduleVariant === true ? unsupportedScheduleSource : sharedSetupSource;
-        const result = await globalThis.HealthMdSharedSetupCandidateHost.execute(source, request, target);
+        const requestJSON = typeof request === "string" ? request : JSON.stringify(request);
+        const result = await globalThis.HealthMdSharedSetupCandidateHost.execute(source, requestJSON, target);
         return JSON.stringify({ ok: true, result });
       },
       cancel() {},
