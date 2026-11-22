@@ -45,6 +45,12 @@ public final class HealthMdAppleV7MaintainedStepsJSONShadowHost: Sendable {
     }
 
     public func plan(requestJSON: String) throws -> Data { try owner.plan(requestJSON) }
+
+    /// The callback must be safe to read from the host queue.
+    public func plan(requestJSON: String, checkingCancellation: @Sendable () -> Bool) throws -> Data {
+        try owner.plan(requestJSON, checkingCancellation: checkingCancellation)
+    }
+
     public func close() { owner.close() }
 }
 
@@ -59,6 +65,12 @@ public final class HealthMdAppleV7MaintainedStepsJSONRangeShadowHost: Sendable {
     }
 
     public func plan(requestJSON: String) throws -> Data { try owner.plan(requestJSON) }
+
+    /// The callback must be safe to read from the host queue.
+    public func plan(requestJSON: String, checkingCancellation: @Sendable () -> Bool) throws -> Data {
+        try owner.plan(requestJSON, checkingCancellation: checkingCancellation)
+    }
+
     public func close() { owner.close() }
 }
 
@@ -219,6 +231,14 @@ private enum AppleStepsJSONProgram: CaseIterable {
         }
     }
 
+    /// These archived programs reject an invalid digest and release the outstanding offer.
+    var supportsHashOfferRejection: Bool {
+        switch self {
+        case .maintainedV7, .maintainedV7Range, .v8NativeCsvOverwrite: true
+        default: false
+        }
+    }
+
     var maximumResultBytes: Int {
         switch self {
         case .v8: HealthMdAppleV8StepsJSONShadowHost.maximumResultBytes
@@ -352,7 +372,7 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
                     context.evaluateScript("void 0")
                     continue
                 }
-                guard !(program == .v8NativeCsvOverwrite && cancelledOffer),
+                guard !(program.supportsHashOfferRejection && cancelledOffer),
                       hashes < program.expectedHashCount,
                       try takeHashRequest(context: context, host: host) == nil else {
                     throw HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange
@@ -373,9 +393,8 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
                     guard accepted?.isBoolean == true, accepted?.toBool() == true else {
                         throw HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange
                     }
-                } else if program == .v8NativeCsvOverwrite && checkingCancellation() {
-                    // The archived CSV bundle rejects an invalid digest and releases its
-                    // one outstanding offer in this turn. An empty digest can never be valid.
+                } else if program.supportsHashOfferRejection && checkingCancellation() {
+                    // An empty digest makes the archived program reject and release the offer.
                     cancelledOffer = true
                     host.invokeMethod("finishHash", withArguments: [""])
                 } else {
@@ -389,13 +408,13 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
                 }
                 throw CancellationError()
             case "rejected":
-                let cancelledCsvOffer = program == .v8NativeCsvOverwrite && cancelledOffer
-                guard hashes == 0 || cancelledCsvOffer,
+                let cancelledArchivedOffer = program.supportsHashOfferRejection && cancelledOffer
+                guard hashes == 0 || cancelledArchivedOffer,
                       try takeHashRequest(context: context, host: host) == nil,
                       state.objectForKeyedSubscript("value")?.isUndefined == true else {
                     throw HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange
                 }
-                if cancelledCsvOffer { throw CancellationError() }
+                if cancelledArchivedOffer { throw CancellationError() }
                 throw HealthMdAppleV8StepsJSONShadowHostError.requestRejected
             case "tooLarge":
                 throw HealthMdAppleV8StepsJSONShadowHostError.resultTooLarge

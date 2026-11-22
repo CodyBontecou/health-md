@@ -285,12 +285,14 @@ nonisolated enum AppleV7SavedTypeScriptShadow {
               case .inline(let bytes) = artifact.content, case .inline(let rustBytes) = rustArtifact.content,
               bytes == rustBytes else { return }
 
+        let cancellation = OSAllocatedUnfairLock(initialState: false)
         let worker = Task.detached(priority: .utility) {
-            try? compare(request, native: native)
+            try? compare(request, native: native, checkingCancellation: { cancellation.withLock { $0 } })
         }
         let result = await withTaskCancellationHandler {
             await worker.value
         } onCancel: {
+            cancellation.withLock { $0 = true }
             worker.cancel()
         }
         guard !Task.isCancelled else { return }
@@ -298,7 +300,11 @@ nonisolated enum AppleV7SavedTypeScriptShadow {
         log.debug("Saved Apple v7 TypeScript comparison: \(outcome, privacy: .public)")
     }
 
-    private static func compare(_ request: Request, native: NativeExportArtifactPlan) throws -> Bool? {
+    private static func compare(
+        _ request: Request,
+        native: NativeExportArtifactPlan,
+        checkingCancellation: @Sendable () -> Bool
+    ) throws -> Bool? {
         try Task.checkCancellation()
         let bytes = try JSONEncoder().encode(request)
         guard bytes.count <= HealthMdAppleV7MaintainedStepsJSONShadowHost.maximumRequestBytes,
@@ -306,7 +312,7 @@ nonisolated enum AppleV7SavedTypeScriptShadow {
         try Task.checkCancellation()
         let host = try HealthMdAppleV7MaintainedStepsJSONShadowHost()
         defer { host.close() }
-        let result = try host.plan(requestJSON: json)
+        let result = try host.plan(requestJSON: json, checkingCancellation: checkingCancellation)
         try Task.checkCancellation()
         return try JSONDecoder().decode(AppleV8SavedTypeScriptShadow.ComparedPlan.self, from: result)
             .matches(native, profileID: profile, coreProfile: .appleHealthDataV7)

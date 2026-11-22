@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import HealthMdJavaScriptHost
+import os
 import Testing
 
 private struct MaintainedStepsOracle: Decodable {
@@ -77,6 +78,50 @@ private struct MaintainedStepsRangeOracle: Decodable {
         try #require(digest == "a09c399a932326b38b6aee5e84825334ec6d4614255323fb5af6f09722171448")
         return try JSONDecoder().decode(Self.self, from: bytes).`case`
     }
+}
+
+@Test(arguments: [1, 2, 3]) func packagedAppleV7MaintainedStepsOwnerCancelsAndRetries(
+    cancelAtCheck: Int
+) throws {
+    let oracle = try MaintainedStepsOracle.load()
+    let owner = try HealthMdAppleV7MaintainedStepsJSONShadowHost()
+    defer { owner.close() }
+    try assertCancellationThenRetry(
+        oracle.request_utf8, expected: oracle.expected_plan_utf8,
+        cancelAtCheck: cancelAtCheck, plan: owner.plan(requestJSON:checkingCancellation:)
+    )
+}
+
+@Test(arguments: [2, 3, 4, 5]) func packagedAppleV7MaintainedStepsRangeOwnerCancelsAndRetries(
+    cancelAtCheck: Int
+) throws {
+    let oracle = try MaintainedStepsRangeOracle.load()
+    let owner = try HealthMdAppleV7MaintainedStepsJSONRangeShadowHost()
+    defer { owner.close() }
+    try assertCancellationThenRetry(
+        oracle.request_utf8, expected: oracle.expected_plan_utf8,
+        cancelAtCheck: cancelAtCheck, plan: owner.plan(requestJSON:checkingCancellation:)
+    )
+}
+
+private func assertCancellationThenRetry(
+    _ request: String,
+    expected: String,
+    cancelAtCheck: Int,
+    plan: (String, @Sendable () -> Bool) throws -> Data
+) throws {
+    // Check 1 is preflight. Subsequent checks deliver cancellation at each hash offer.
+    let checks = OSAllocatedUnfairLock(initialState: 0)
+    #expect(throws: CancellationError.self) {
+        try plan(request, {
+            checks.withLock { count in
+                count += 1
+                return count >= cancelAtCheck
+            }
+        })
+    }
+    #expect(checks.withLock { $0 } == cancelAtCheck)
+    #expect(try plan(request, { false }) == Data(expected.utf8))
 }
 
 @Test func packagedAppleV7MaintainedStepsRangeOwnerMatchesLockedRust() throws {
