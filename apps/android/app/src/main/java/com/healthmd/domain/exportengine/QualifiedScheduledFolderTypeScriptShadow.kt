@@ -60,7 +60,7 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
         if (!isQualifiedBuild() || !isFirstAttempt ||
             !operationId.startsWith("profile-folder-") || pin == null ||
             !admitsSettings(settings, ownerFormats) || !admitsPin(pin)) return export()
-        return withContext(FreshWorker(operationId, ownerDates, pin, ownerFormats, kind)) { export() }
+        return withContext(FreshWorker(operationId, ownerDates, pin, ownerFormats, kind, settings.exportFormat)) { export() }
     }
 
     // The repository calls this only after the lock-held journal save reports a successful
@@ -78,6 +78,7 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
         if (owner == null || owner.operationId != operationId || ownerDates != owner.dates || ownerDate !in owner.dates ||
             owner.pin != settings.executionEnginePin || !admitsSettings(settings, owner.formats) ||
             captureKind(settings, owner.dates.size, owner.formats) != owner.captureKind ||
+            (owner.captureKind == CaptureKind.MIXED_BODY && owner.savedPrimaryFormat != settings.exportFormat) ||
             persistedPinJson != ExportEnginePinCodec.encodeCanonical(owner.pin)) return withoutCreatedCapture(plan)
         val ownerPaths = owner.formats.associateWith { settings.aggregateRelativePath(ownerDate, it) }
         // A day attempt cannot be retried for comparison after failure/cancellation.
@@ -147,8 +148,8 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
 
     private fun captureKind(settings: ExportSettings, ownerDayCount: Int, ownerFormats: List<ExportFormat>): CaptureKind? {
         if (settings.dataTypes == activityOnly) return CaptureKind.STEPS
-        if (settings.dataTypes != activityAndBody || ownerDayCount != 1 ||
-            settings.exportFormat != ExportFormat.MARKDOWN || settings.exportFormats != ownerFormats.toSet() ||
+        // The explicit format set selects the artifacts; the saved primary is bound at capture.
+        if (settings.dataTypes != activityAndBody || ownerDayCount != 1 || settings.exportFormats != ownerFormats.toSet() ||
             settings.exportTarget != ExportTarget.DEVICE_FOLDER || settings.scheduledExportTarget != ExportTarget.DEVICE_FOLDER ||
             settings.writeMode != WriteMode.OVERWRITE || settings.detailOverrides.isNotEmpty() ||
             settings.captureDetailSelection() != ExportDetailSelection() ||
@@ -192,7 +193,7 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
 
     private class FreshWorker(
         val operationId: String, val dates: List<LocalDate>, val pin: ExportEnginePin, val formats: List<ExportFormat>,
-        val captureKind: CaptureKind,
+        val captureKind: CaptureKind, val savedPrimaryFormat: ExportFormat,
     ) : WorkerScope() {
         private val remainingDates = dates.toMutableSet()
 

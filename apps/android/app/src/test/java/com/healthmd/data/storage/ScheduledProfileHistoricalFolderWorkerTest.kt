@@ -186,12 +186,17 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                     it.jsonObject.getValue("byte_count").jsonPrimitive.content.toLong()
                 })
             }
-            exercise(
-                ComparisonCase.FRESH,
-                donor.copy(label = "mixed-body-mask-$mask",
-                    settings = donor.settings.copy(exportFormats = selected), plan = plan),
-                mixedBody = true,
-            )
+            val primaryFormats = setOf(ExportFormat.MARKDOWN, formats[indices.first()])
+            for (primaryFormat in primaryFormats) {
+                // Settings save the first selected format alongside the explicit mask.
+                val suffix = if (primaryFormat == ExportFormat.MARKDOWN) "" else "-primary"
+                exercise(
+                    ComparisonCase.FRESH,
+                    donor.copy(label = "mixed-body-mask-$mask$suffix",
+                        settings = donor.settings.copy(exportFormat = primaryFormat, exportFormats = selected), plan = plan),
+                    mixedBody = true,
+                )
+            }
         }
     }
 
@@ -244,7 +249,13 @@ class ScheduledProfileHistoricalFolderWorkerTest {
         assertFalse(admits(workerSettings = markdownOnly, preparedSettings = settings))
         assertFalse(admits(workerSettings = markdownOnly,
             preparedSettings = settings.copy(exportFormats = setOf(ExportFormat.JSON))))
-        assertFalse(admits(workerSettings = settings.copy(exportFormat = ExportFormat.JSON)))
+        for (primaryFormat in ExportFormat.entries) {
+            val updated = settings.copy(exportFormat = primaryFormat)
+            assertTrue(admits(workerSettings = updated))
+            if (primaryFormat != settings.exportFormat) {
+                assertFalse(admits(workerSettings = updated, preparedSettings = settings))
+            }
+        }
         assertFalse(admits(workerSettings = settings.copy(includeMetadata = false)))
         assertFalse(admits(workerSettings = settings.copy(folderOrganization = FolderOrganization.BY_YEAR)))
         assertFalse(admits(workerSettings = settings.copy(writeMode = WriteMode.UPDATE)))
@@ -1563,6 +1574,8 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             val snapshotJson = factory.captureFromCurrent(sourceSettings, ExportTarget.DEVICE_FOLDER)
             val snapshot = AndroidExportSettingsSnapshotCodec.decodeScheduled(snapshotJson)
             assertEquals(snapshotJson, AndroidExportSettingsSnapshotCodec.encodeCanonical(snapshot))
+            assertEquals(sourceSettings.exportFormat, snapshot.exportFormat)
+            assertEquals(sourceSettings.selectedExportFormats, snapshot.exportFormats)
             val pin = requireNotNull(snapshot.enginePin)
             val semanticConfigurations = mutableListOf<ByteArray>()
             val semanticBatches = mutableListOf<ByteArray>()
