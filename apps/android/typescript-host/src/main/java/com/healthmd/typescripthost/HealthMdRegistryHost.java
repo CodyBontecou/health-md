@@ -51,8 +51,7 @@ public final class HealthMdRegistryHost implements AutoCloseable {
     private final Object executionLock = new Object();
     private final Object lifetimeLock = new Object();
     private final AtomicBoolean disposed = new AtomicBoolean();
-    private final AtomicReference<ReactHost> host = new AtomicReference<>();
-    private final AtomicReference<Pending> pending = new AtomicReference<>();
+    private final AtomicReference<RuntimeInstance> host = new AtomicReference<>();
     private final AtomicLong sequence = new AtomicLong();
 
     public HealthMdRegistryHost(Context context) {
@@ -72,9 +71,14 @@ public final class HealthMdRegistryHost implements AutoCloseable {
         synchronized (executionLock) {
             ensureOpen();
             Pending operation = new Pending(Long.toUnsignedString(sequence.incrementAndGet()));
-            pending.set(operation);
+            RuntimeInstance runtime = null;
             try {
-                ReactHost instance = getOrCreateHost();
+                runtime = getOrCreateHost();
+                ReactHost instance = runtime.host;
+                synchronized (lifetimeLock) {
+                    ensureOpen();
+                    runtime.results.begin(operation);
+                }
                 TaskInterface<Void> startup = RuntimeStartGate.submit(lifetimeLock, disposed::get, instance::start);
                 StartupTaskAwaiter.Result started = StartupTaskAwaiter.await(
                         startup, disposed::get, WAIT_SECONDS, TimeUnit.SECONDS);
@@ -114,16 +118,17 @@ public final class HealthMdRegistryHost implements AutoCloseable {
                 ensureOpen();
                 throw new HostException("host_unavailable");
             } finally {
-                pending.compareAndSet(operation, null);
+                if (runtime != null) runtime.results.end(operation);
             }
         }
     }
 
-    private ReactHost getOrCreateHost() throws Exception {
-        ReactHost existing = host.get();
+    private RuntimeInstance getOrCreateHost() throws Exception {
+        RuntimeInstance existing = host.get();
         if (existing != null) return existing;
         initializeRuntime(context);
-        ResultPackage resultPackage = new ResultPackage();
+        RuntimeResults results = new RuntimeResults();
+        ResultPackage resultPackage = new ResultPackage(results);
         DefaultReactHostDelegate delegate = new DefaultReactHostDelegate(
                 "healthmd-registry",
                 JSBundleLoader.createAssetLoader(context, "assets://healthmd-registry.android.js", true),
@@ -131,23 +136,22 @@ public final class HealthMdRegistryHost implements AutoCloseable {
                 new HermesInstance(),
                 null,
                 error -> {
-                    Pending operation = pending.get();
-                    if (operation != null) {
-                        operation.result.completeExceptionally(new HostException("host_unavailable"));
-                    }
+                    results.fail("host_unavailable");
                     return Unit.INSTANCE;
                 },
                 new RegistryModuleDelegateBuilder(resultPackage));
         ComponentFactory components = new ComponentFactory();
         DefaultComponentsRegistry.register(components);
-        ReactHost created = new ReactHostImpl(context, delegate, components, false, false);
-        host.set(created);
-        if (disposed.get()) {
-            host.compareAndSet(created, null);
-            created.destroy("registry host disposed", null);
-            throw new HostException("host_disposed");
+        RuntimeInstance created = new RuntimeInstance(
+                new ReactHostImpl(context, delegate, components, false, false), results);
+        synchronized (lifetimeLock) {
+            if (!disposed.get()) {
+                host.set(created);
+                return created;
+            }
         }
-        return created;
+        destroy(created);
+        throw new HostException("host_disposed");
     }
 
     static synchronized void initializeRuntime(Context context) throws Exception {
@@ -163,26 +167,31 @@ public final class HealthMdRegistryHost implements AutoCloseable {
     }
 
     private void discardHost() {
+        RuntimeInstance existing;
         synchronized (lifetimeLock) {
-            ReactHost existing = host.getAndSet(null);
-            if (existing != null) {
-                try {
-                    existing.destroy("registry host operation ended", null);
-                } catch (Exception | LinkageError ignored) {
-                    // The failed instance is never reused. Preserve the original fixed operation error.
-                }
-            }
+            existing = host.getAndSet(null);
+        }
+        destroy(existing);
+    }
+
+    private static void destroy(RuntimeInstance runtime) {
+        if (runtime == null) return;
+        try {
+            runtime.host.destroy("registry host operation ended", null);
+        } catch (Exception | LinkageError ignored) {
+            // The failed instance is never reused. Preserve the original fixed operation error.
         }
     }
 
     /** Cancels local waiting and asynchronously disposes the owned RN runtime. */
     @Override public void close() {
-        if (!disposed.compareAndSet(false, true)) return;
-        Pending operation = pending.get();
-        if (operation != null) {
-            operation.result.completeExceptionally(new HostException("host_disposed"));
+        RuntimeInstance existing;
+        synchronized (lifetimeLock) {
+            if (!disposed.compareAndSet(false, true)) return;
+            existing = host.getAndSet(null);
+            if (existing != null) existing.results.fail("host_disposed");
         }
-        discardHost();
+        destroy(existing);
     }
 
     public interface RegistryCallable extends JavaScriptModule {
@@ -197,10 +206,44 @@ public final class HealthMdRegistryHost implements AutoCloseable {
         }
     }
 
-    private static final class Pending {
+    private static final class RuntimeInstance {
+        final ReactHost host;
+        final RuntimeResults results;
+        RuntimeInstance(ReactHost host, RuntimeResults results) {
+            this.host = host;
+            this.results = results;
+        }
+    }
+
+    static final class Pending {
         final String token;
         final CompletableFuture<String> result = new CompletableFuture<>();
         Pending(String token) { this.token = token; }
+    }
+
+    /** Each delegate and native module can address only the requests of its own RN instance. */
+    static final class RuntimeResults {
+        private final AtomicReference<Pending> pending = new AtomicReference<>();
+
+        void begin(Pending operation) { pending.set(operation); }
+        void end(Pending operation) { pending.compareAndSet(operation, null); }
+
+        void fail(String code) {
+            Pending operation = pending.get();
+            if (operation != null) operation.result.completeExceptionally(new HostException(code));
+        }
+
+        void complete(String token, String responseJSON) {
+            Pending operation = pending.get();
+            if (operation == null || !operation.token.equals(token)) return;
+            if (responseJSON == null || responseJSON.length() > MAX_RESPONSE_BYTES
+                    || !hasWellFormedUTF16(responseJSON)
+                    || responseJSON.getBytes(StandardCharsets.UTF_8).length > MAX_RESPONSE_BYTES) {
+                operation.result.completeExceptionally(new HostException("host_output_invalid"));
+            } else {
+                operation.result.complete(responseJSON);
+            }
+        }
     }
 
     /** Validates code units before any native/UTF-8 bridge can replace malformed text. */
@@ -255,8 +298,11 @@ public final class HealthMdRegistryHost implements AutoCloseable {
     }
 
     private final class ResultPackage extends BaseReactPackage {
+        private final RuntimeResults results;
+        ResultPackage(RuntimeResults results) { this.results = results; }
+
         @Override public NativeModule getModule(String name, ReactApplicationContext context) {
-            return "HealthMdRegistryResult".equals(name) ? new ResultModule(context) : null;
+            return "HealthMdRegistryResult".equals(name) ? new ResultModule(context, results) : null;
         }
 
         @Override public ReactModuleInfoProvider getReactModuleInfoProvider() {
@@ -266,19 +312,15 @@ public final class HealthMdRegistryHost implements AutoCloseable {
     }
 
     public final class ResultModule extends ReactContextBaseJavaModule {
-        ResultModule(ReactApplicationContext context) { super(context); }
+        private final RuntimeResults results;
+        ResultModule(ReactApplicationContext context, RuntimeResults results) {
+            super(context);
+            this.results = results;
+        }
         @Override public String getName() { return "HealthMdRegistryResult"; }
 
         @ReactMethod public void complete(String token, String responseJSON) {
-            Pending operation = pending.get();
-            if (operation == null || !operation.token.equals(token)) return;
-            if (responseJSON == null || responseJSON.length() > MAX_RESPONSE_BYTES
-                    || !hasWellFormedUTF16(responseJSON)
-                    || responseJSON.getBytes(StandardCharsets.UTF_8).length > MAX_RESPONSE_BYTES) {
-                operation.result.completeExceptionally(new HostException("host_output_invalid"));
-            } else {
-                operation.result.complete(responseJSON);
-            }
+            results.complete(token, responseJSON);
         }
     }
 }

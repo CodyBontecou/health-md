@@ -151,8 +151,15 @@ public final class HealthMdRegistryHostRuntimeTest {
             assertCase(host, expected, 1);
             // Token 1 completed above. A repeated native callback must not alter later results.
             // A concrete callback context alone starts no engine; only execute() above runs RN.
+            var hostField = HealthMdRegistryHost.class.getDeclaredField("host");
+            hostField.setAccessible(true);
+            Object runtime = ((java.util.concurrent.atomic.AtomicReference<?>) hostField.get(host)).get();
+            assertNotNull(runtime);
+            var resultsField = runtime.getClass().getDeclaredField("results");
+            resultsField.setAccessible(true);
             HealthMdRegistryHost.ResultModule result = host.new ResultModule(
-                    new BridgeReactContext(context));
+                    new BridgeReactContext(context),
+                    (HealthMdRegistryHost.RuntimeResults) resultsField.get(runtime));
             result.complete("1", "stale synthetic response");
             CountDownLatch start = new CountDownLatch(1);
             List<Future<Void>> futures = new ArrayList<>();
