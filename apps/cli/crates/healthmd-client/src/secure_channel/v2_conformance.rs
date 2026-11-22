@@ -7,7 +7,12 @@ use std::{
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use healthmd_protocol::{
-    foundation::{android_v2_request_fingerprint, canonicalize_android_v2_envelope},
+    TRANSFER_FRAME_BYTES,
+    foundation::{
+        OwnedTransferChunk, android_v2_request_fingerprint, canonicalize_android_v2_envelope,
+        decode_owned_transfer_chunk, encode_owned_transfer_chunk,
+    },
+    transfer::sha256_hex,
     v2,
 };
 use serde::Deserialize;
@@ -20,6 +25,70 @@ struct Vector {
     request_fingerprint: String,
     envelope_json_base64: Option<String>,
     request_unnamed_reference_json_base64: Option<String>,
+}
+
+#[test]
+#[ignore = "requires a built TypeScript package and an explicitly selected Node binary"]
+fn synthetic_v2_binary_chunks_match_the_native_and_swift_frames() {
+    let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+    assert!(node.is_absolute());
+    let fixture_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../../packages/contracts/direct-protocol/v1/fixtures/swift-reference.json");
+    let fixture: serde_json::Value =
+        serde_json::from_slice(&fs::read(fixture_path).unwrap()).unwrap();
+    let swift_frame = STANDARD
+        .decode(fixture["binary_frame_base64"].as_str().unwrap())
+        .unwrap();
+    let maximum_android_sequence = u64::try_from(i32::MAX).unwrap();
+    for (sequence, bytes) in [
+        (1, vec![0xab; 32]),
+        (1, vec![]),
+        (maximum_android_sequence, vec![0xab; TRANSFER_FRAME_BYTES]),
+        (u64::from(u32::MAX), vec![0xff, 0, 0x80]),
+    ] {
+        let chunk = OwnedTransferChunk {
+            transfer_id: "11111111-2222-4333-8444-555555555555".into(),
+            sequence,
+            sha256: sha256_hex(&bytes),
+            chunk_bytes: bytes,
+        };
+        let native = encode_owned_transfer_chunk(&chunk).unwrap();
+        if chunk.chunk_bytes.len() == 32 {
+            assert!(native == swift_frame, "diverged from the Swift fixture");
+        }
+        if sequence == maximum_android_sequence {
+            assert!(
+                sha256_hex(&native)
+                    == "93452878b6f9d94c4030cb45f398217345c0b35208e8590564dfa430fadfd7f2"
+            );
+        }
+        let portable = candidate(&node, "binary-chunk", &native);
+        assert!(
+            portable.status.success() && portable.stderr.is_empty(),
+            "candidate failed"
+        );
+        assert!(portable.stdout == native, "binary frame diverged");
+        assert!(decode_owned_transfer_chunk(&portable.stdout).unwrap() == chunk);
+    }
+    let mutate = |index, byte| {
+        let mut frame = swift_frame.clone();
+        frame[index] = byte;
+        frame
+    };
+    for input in [
+        swift_frame[..65].to_vec(),
+        mutate(0, 0),
+        mutate(9, 2),
+        mutate(29, 0),
+        mutate(33, 31),
+        mutate(66, 0),
+    ] {
+        assert!(decode_owned_transfer_chunk(&input).is_err());
+        let rejected = candidate(&node, "binary-chunk", &input);
+        assert_eq!(rejected.status.code(), Some(2));
+        assert!(rejected.stdout.is_empty());
+        assert!(rejected.stderr == b"Direct binary transfer frame unavailable.\n");
+    }
 }
 
 #[derive(Deserialize)]

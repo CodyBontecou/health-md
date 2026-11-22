@@ -170,6 +170,18 @@ class InteroperabilityTest {
         )
         assertThat(frame.copyOfRange(0, 8).toString(Charsets.US_ASCII)).isEqualTo("HMDDIRCT")
         assertThat(frame.size).isEqualTo(66 + data.size)
+        // Complete frame from packages/contracts/direct-protocol/v1/fixtures/swift-reference.json.
+        assertThat(DirectJson.sha256Hex(frame))
+            .isEqualTo("1bd71b1ea6a93e76c1f200be7ead3e9b81b185ab4e0ac4ce0b47ebe55804ae06")
+
+        val largestFrame = BinaryTransferFrame.encode(
+            "11111111-2222-4333-8444-555555555555",
+            Int.MAX_VALUE,
+            ByteArray(MAXIMUM_CHUNK_BYTES) { 0xab.toByte() },
+        )
+        assertThat(largestFrame.size).isEqualTo(66 + MAXIMUM_CHUNK_BYTES)
+        assertThat(DirectJson.sha256Hex(largestFrame))
+            .isEqualTo("93452878b6f9d94c4030cb45f398217345c0b35208e8590564dfa430fadfd7f2")
     }
 
     private fun text(key: String): String = fixture.getValue(key).jsonPrimitive.content
