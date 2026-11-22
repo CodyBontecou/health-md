@@ -6,6 +6,7 @@ import { canonicalizeDirectV2SourceTransferControl } from '../../dist/protocol/d
 import { decodeDirectBinaryChunk, encodeDirectBinaryChunk } from '../../dist/protocol/direct-transfer-binary-frame.js';
 import { createDirectV2PartitionReceiver } from '../../dist/protocol/direct-v2-partition-receiver.js';
 import { createDirectV2CompletionReceiver } from '../../dist/protocol/direct-v2-completion-receiver.js';
+import { receiveDirectV2TransferConnection } from '../../dist/protocol/direct-v2-transfer-connection.js';
 
 const mode = process.argv[2];
 const transfer = {
@@ -20,6 +21,7 @@ const messages = {
   'partition-receiver': 'Direct v2 partition receiver unavailable.\n',
   'partition-bridge': 'Direct v2 partition bridge unavailable.\n',
   'completion-bridge': 'Direct v2 completion bridge unavailable.\n',
+  'connection-bridge': 'Direct v2 connection bridge unavailable.\n',
 };
 
 const sha256 = async bytes => createHash('sha256').update(bytes).digest('hex');
@@ -102,6 +104,26 @@ async function completionBridge(input, nativeCall) {
   }
 }
 
+async function connectionBridge(_input, nativeCall) {
+  const call = async (method, bytes) => { await nativeCall(method, bytes); };
+  const outcome = await receiveDirectV2TransferConnection({
+    yieldToHost, sha256,
+    async receive() {
+      const frame = await nativeCall('receive', new Uint8Array());
+      return frame.eof ? undefined : { kind: frame.kind, bytes: Buffer.from(frame.bytes, 'base64') };
+    },
+    send: bytes => call('send', bytes),
+    admitSession: bytes => call('admitSession', bytes),
+    storeManifest: bytes => call('storeManifest', bytes),
+    async prepare(bytes) { return (await nativeCall('prepare', bytes)).disposition; },
+    append: bytes => call('append', bytes),
+    commit: bytes => call('commit', bytes),
+    async finalize(bytes) { return Buffer.from((await nativeCall('finalize', bytes)).acknowledgement, 'base64'); },
+    confirm: bytes => call('confirm', bytes),
+  });
+  return { outcome, replies: [] };
+}
+
 async function partitionTranscript(input, sha256, yieldToHost) {
   const { open, chunk, complete, replay } = JSON.parse(input);
   const [openBytes, chunkBytes, completeBytes] = [open, chunk, complete].map(value => Buffer.from(value, 'base64'));
@@ -130,6 +152,8 @@ try {
     await withNativeBridge(partitionBridge);
   } else if (mode === 'completion-bridge') {
     await withNativeBridge(completionBridge);
+  } else if (mode === 'connection-bridge') {
+    await withNativeBridge(connectionBridge);
   } else {
     const chunks = [];
     let size = 0;
