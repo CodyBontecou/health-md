@@ -1,12 +1,19 @@
 use super::*;
 use crate::{
     ClientError,
-    direct::{record_android_acceptance, record_android_progress, record_android_rejection},
+    direct::{
+        admit_android_export_request, negotiate_android_export_peer, record_android_acceptance,
+        record_android_progress, record_android_rejection,
+    },
     file_receiver::GeneratedDestination,
     packet::PacketConnection,
-    secure_channel::{SecureChannel, V2SecurePayload},
+    secure_channel::{SecureChannel, SecurePayload, V2SecurePayload},
 };
-use healthmd_protocol::encoding::canonical_json;
+use healthmd_protocol::{
+    ANDROID_APPLICATION_PROTOCOL_VERSION, MAXIMUM_PACKET_BYTES, TRANSFER_FRAME_BYTES,
+    encoding::{SwiftUuid, canonical_json},
+    wire::{DirectMessage, PeerCapabilities, PeerPlatform, TransferCapabilities, Unlabeled},
+};
 use std::time::Duration;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::time::timeout;
@@ -29,6 +36,86 @@ enum Journey {
     Reconnect,
     Cancel,
     Reject,
+}
+
+fn synthetic_source_hello(source: Uuid, product_id: v2::ProductId) -> v2::SourceHello {
+    let (schema, format, providers, settings_policies) = match product_id {
+        v2::ProductId::AndroidProviderNativeSnapshotV1 => (
+            "healthmd.android_provider_native_snapshot",
+            v2::ArtifactFormat::Json,
+            vec!["health_connect".into()],
+            Vec::new(),
+        ),
+        v2::ProductId::GeneratedFilesV1 => (
+            "healthmd.generated-files",
+            v2::ArtifactFormat::Markdown,
+            Vec::new(),
+            vec![v2::SettingsPolicy::SavedDeviceSettings],
+        ),
+        _ => panic!("unexpected synthetic product"),
+    };
+    v2::SourceHello {
+        source: v2::SourceIdentity {
+            installation_id: source,
+            platform: v2::SourcePlatform::Android,
+            display_name: "Synthetic Android".into(),
+            app_version: "test".into(),
+        },
+        products: vec![v2::ProductCapability {
+            product_id,
+            artifact_schema: v2::ArtifactSchema {
+                id: schema.into(),
+                major: 1,
+            },
+            formats: vec![format],
+            providers,
+            settings_policies,
+            supports_resume: true,
+        }],
+        limits: v2::ProtocolLimits {
+            maximum_control_bytes: MAXIMUM_PACKET_BYTES.try_into().unwrap(),
+            maximum_chunk_bytes: TRANSFER_FRAME_BYTES.try_into().unwrap(),
+            preferred_partition_bytes: 512 * 1024,
+        },
+    }
+}
+
+async fn send_source_hellos(
+    peer: &mut SecureChannel,
+    source: Uuid,
+    destination: Uuid,
+    protocol_version: i32,
+    source_hello: Option<v2::SourceHello>,
+) {
+    let hello = PeerCapabilities {
+        export_history_observation_versions: None,
+        scoped_daily_note_versions: None,
+        protocol_versions: vec![protocol_version],
+        platform: PeerPlatform::Android,
+        installation_id: SwiftUuid(source),
+        supported_raw_profiles: Vec::new(),
+        supports_durable_jobs: true,
+        supports_canonical_extraction: true,
+        transfer: TransferCapabilities::default(),
+        query: None,
+        wake: None,
+    };
+    peer.send(&DirectMessage::Hello(Unlabeled::from(hello)))
+        .await
+        .unwrap();
+    let SecurePayload::Message(reply) = peer.receive().await.unwrap() else {
+        panic!("expected CLI Hello");
+    };
+    let DirectMessage::Hello(Unlabeled { value: reply }) = *reply else {
+        panic!("expected CLI Hello");
+    };
+    assert_eq!(reply.installation_id, SwiftUuid(destination));
+    assert_eq!(reply.platform, PeerPlatform::Cli);
+    if let Some(source_hello) = source_hello {
+        peer.send_v2(&v2::Envelope::new(v2::Message::SourceHello(source_hello)))
+            .await
+            .unwrap();
+    }
 }
 
 async fn drive_connection(
@@ -68,6 +155,14 @@ async fn drive_connection(
                 destination,
                 "test".into(),
             );
+            send_source_hellos(
+                &mut peer,
+                source,
+                destination,
+                ANDROID_APPLICATION_PROTOCOL_VERSION,
+                Some(synthetic_source_hello(source, request.product.product_id())),
+            )
+            .await;
             assert!(
                 matches!(peer.receive_v2().await.unwrap().message, v2::Message::ExportRequest(value) if value == request)
             );
@@ -170,6 +265,16 @@ async fn drive_connection(
     });
     let (stream, _) = listener.accept().await.unwrap();
     let mut channel = SecureChannel::new(PacketConnection::new(stream), key, source, "test".into());
+    negotiate_android_export_peer(
+        &mut channel,
+        SwiftUuid(destination),
+        Some(PeerPlatform::Android),
+    )
+    .await
+    .unwrap();
+    admit_android_export_request(&mut channel, source, &fixture.request)
+        .await
+        .unwrap();
     let mut receiver = V2ArtifactReceiver::new(layout.clone(), jobs.clone());
     let mut child = spawn_candidate(node, "connection-bridge");
     let mut input = child.stdin.take().unwrap();
@@ -491,6 +596,127 @@ fn test_context() -> (PathBuf, tempfile::TempDir, StorageLayout, V2JobStore) {
     };
     let jobs = V2JobStore::new(layout.clone()).unwrap();
     (node, temporary, layout, jobs)
+}
+
+#[tokio::test]
+#[ignore = "requires a synthetic localhost peer"]
+async fn synthetic_v2_connection_refuses_unqualified_sources_before_request() {
+    let (fixture, _) = synthetic_raw();
+    let source = fixture.accepted.peer_binding.source_installation_id;
+    let destination = fixture.accepted.peer_binding.destination_installation_id;
+    let wrong_identity = Uuid::from_u128(10);
+    let raw_hello = synthetic_source_hello(source, fixture.request.product.product_id());
+    let mut wrong_provider = raw_hello.clone();
+    wrong_provider.products[0].providers = vec!["synthetic_other".into()];
+    let mut wrong_format = raw_hello.clone();
+    wrong_format.products[0].formats = vec![v2::ArtifactFormat::Ndjson];
+    let supported = ANDROID_APPLICATION_PROTOCOL_VERSION;
+
+    for (advertised_source, version, source_hello, failure) in [
+        (
+            wrong_identity,
+            supported,
+            None,
+            ClientError::Authentication(
+                "the connected source identity changed during negotiation".into(),
+            ),
+        ),
+        (
+            source,
+            1,
+            None,
+            ClientError::Authentication(
+                "the connected Health.md source has no compatible application protocol".into(),
+            ),
+        ),
+        (
+            source,
+            supported,
+            Some(synthetic_source_hello(
+                wrong_identity,
+                fixture.request.product.product_id(),
+            )),
+            ClientError::Authentication(
+                "the connected Android source advertised invalid capabilities".into(),
+            ),
+        ),
+        (
+            source,
+            supported,
+            Some(synthetic_source_hello(
+                source,
+                v2::ProductId::GeneratedFilesV1,
+            )),
+            ClientError::InvalidTransfer(
+                "the Android app does not advertise the requested export product".into(),
+            ),
+        ),
+        (
+            source,
+            supported,
+            Some(wrong_provider),
+            ClientError::InvalidTransfer(
+                "the Android app does not advertise the requested provider or raw format".into(),
+            ),
+        ),
+        (
+            source,
+            supported,
+            Some(wrong_format),
+            ClientError::InvalidTransfer(
+                "the Android app does not advertise the requested provider or raw format".into(),
+            ),
+        ),
+    ] {
+        let key = [9; 32];
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let peer = async {
+            let stream = TcpStream::connect(address).await.unwrap();
+            let mut peer = SecureChannel::new(
+                PacketConnection::new(stream),
+                key,
+                destination,
+                "test".into(),
+            );
+            send_source_hellos(
+                &mut peer,
+                advertised_source,
+                destination,
+                version,
+                source_hello,
+            )
+            .await;
+            assert!(matches!(
+                peer.receive_v2().await,
+                Err(ClientError::Connection(_))
+            ));
+        };
+        let client = async {
+            let (stream, _) = listener.accept().await.unwrap();
+            let mut channel =
+                SecureChannel::new(PacketConnection::new(stream), key, source, "test".into());
+            let result = match negotiate_android_export_peer(
+                &mut channel,
+                SwiftUuid(destination),
+                Some(PeerPlatform::Android),
+            )
+            .await
+            {
+                Ok(_) => admit_android_export_request(&mut channel, source, &fixture.request).await,
+                Err(error) => Err(error),
+            };
+            let error = result.unwrap_err();
+            assert_eq!(
+                std::mem::discriminant(&error),
+                std::mem::discriminant(&failure)
+            );
+            assert_eq!(error.to_string(), failure.to_string());
+        };
+        timeout(Duration::from_secs(5), async { tokio::join!(peer, client) })
+            .await
+            .unwrap();
+    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

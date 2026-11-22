@@ -1006,51 +1006,15 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             let mut connection = self
                 .accept_compatible(&listener, None, Some(selected), overall_remaining)
                 .await?;
-            let (peer, _wake_enrollment, extensions) = exchange_hello(
+            let extensions = negotiate_android_export_peer(
                 &mut connection.channel,
                 self.identity.installation_id,
                 connection.device.platform,
             )
             .await?;
-            let (source, version) = validate_source_peer(&connection.channel, &peer)?;
-            if source != SourceKind::Android || version != ANDROID_APPLICATION_PROTOCOL_VERSION {
-                return Err(ClientError::Authentication(
-                    "the selected source is not a compatible Health.md Android app".into(),
-                ));
-            }
             self.remember_platform(selected, PeerPlatform::Android)
                 .await?;
-            let capabilities =
-                receive_android_source_hello(&mut connection.channel, selected).await?;
-            let requested_product = request.product.product_id();
-            let capability = capabilities
-                .products
-                .iter()
-                .find(|product| product.product_id == requested_product)
-                .ok_or_else(|| {
-                    ClientError::InvalidTransfer(
-                        "the Android app does not advertise the requested export product".into(),
-                    )
-                })?;
-            if let v2::ExportProduct::AndroidProviderNativeSnapshotV1 {
-                provider_id,
-                format,
-                ..
-            } = &request.product
-            {
-                let artifact_format = match format {
-                    v2::RawSnapshotFormat::Json => v2::ArtifactFormat::Json,
-                    v2::RawSnapshotFormat::Ndjson => v2::ArtifactFormat::Ndjson,
-                };
-                if !capability.providers.contains(provider_id)
-                    || !capability.formats.contains(&artifact_format)
-                {
-                    return Err(ClientError::InvalidTransfer(
-                        "the Android app does not advertise the requested provider or raw format"
-                            .into(),
-                    ));
-                }
-            }
+            admit_android_export_request(&mut connection.channel, selected, &request).await?;
             connection
                 .channel
                 .send_v2(&v2::Envelope::new(v2::Message::ExportRequest(
@@ -2638,7 +2602,7 @@ async fn bind_listener(port: u16) -> Result<TcpListener, ClientError> {
 }
 
 #[derive(Clone, Copy, Default)]
-struct NegotiatedExportExtensions {
+pub(crate) struct NegotiatedExportExtensions {
     history_observation_version: Option<i32>,
     scoped_daily_note_version: Option<i32>,
 }
@@ -2690,6 +2654,60 @@ async fn exchange_hello(
         scoped_daily_note_version: local.negotiated_scoped_daily_note_version(&peer),
     };
     Ok((peer, enrollment, extensions))
+}
+
+pub(crate) async fn negotiate_android_export_peer(
+    channel: &mut SecureChannel,
+    local_installation_id: SwiftUuid,
+    trusted_platform: Option<PeerPlatform>,
+) -> Result<NegotiatedExportExtensions, ClientError> {
+    let (peer, _, extensions) =
+        exchange_hello(channel, local_installation_id, trusted_platform).await?;
+    if validate_source_peer(channel, &peer)?
+        != (SourceKind::Android, ANDROID_APPLICATION_PROTOCOL_VERSION)
+    {
+        return Err(ClientError::Authentication(
+            "the selected source is not a compatible Health.md Android app".into(),
+        ));
+    }
+    Ok(extensions)
+}
+
+pub(crate) async fn admit_android_export_request(
+    channel: &mut SecureChannel,
+    selected: Uuid,
+    request: &v2::ExportRequest,
+) -> Result<(), ClientError> {
+    let capabilities = receive_android_source_hello(channel, selected).await?;
+    let requested_product = request.product.product_id();
+    let capability = capabilities
+        .products
+        .iter()
+        .find(|product| product.product_id == requested_product)
+        .ok_or_else(|| {
+            ClientError::InvalidTransfer(
+                "the Android app does not advertise the requested export product".into(),
+            )
+        })?;
+    if let v2::ExportProduct::AndroidProviderNativeSnapshotV1 {
+        provider_id,
+        format,
+        ..
+    } = &request.product
+    {
+        let artifact_format = match format {
+            v2::RawSnapshotFormat::Json => v2::ArtifactFormat::Json,
+            v2::RawSnapshotFormat::Ndjson => v2::ArtifactFormat::Ndjson,
+        };
+        if !capability.providers.contains(provider_id)
+            || !capability.formats.contains(&artifact_format)
+        {
+            return Err(ClientError::InvalidTransfer(
+                "the Android app does not advertise the requested provider or raw format".into(),
+            ));
+        }
+    }
+    Ok(())
 }
 
 async fn receive_message(
