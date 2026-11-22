@@ -10,6 +10,7 @@ import { appendMobilityCsv, appendSleepCsv, cyclingMetrics, mobilityFacts } from
 import { appendMindfulnessCsv, appendReproductiveCsv } from './android-v7-reproductive-mindfulness-preview.js';
 import { appendPlannedMedicalCsv } from './android-v7-planned-medical-preview.js';
 import { appendProvenanceCsv } from './android-v7-provenance-preview.js';
+import { appendCompletedWorkoutsCsv } from './android-v7-completed-workouts-preview.js';
 import { appendHeartCsv, appendVitalsCsv } from './android-v7-heart-vitals-preview.js';
 
 const activityRows = [
@@ -249,7 +250,7 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
 
   const keysForCapture = admitted.flatMap(group => {
     if (group === 'reproductive_health') return ['reproductiveHealth'];
-    if (group === 'workouts') return ['plannedWorkouts', 'medicalResources', 'compatibilityProvenance'];
+    if (group === 'workouts') return ['workouts', 'plannedWorkouts', 'medicalResources', 'compatibilityProvenance'];
     return [group];
   });
   const source = fields(await parse(capture, maximumFolderCaptureBytes), ['date', ...keysForCapture]);
@@ -280,6 +281,7 @@ export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields,
   const mindfulness = source.get('mindfulness');
   if (mindfulness !== undefined) appendMindfulnessCsv(append, mindfulness);
   appendPlannedMedicalCsv(append, source);
+  appendCompletedWorkoutsCsv(append, source.get('workouts'));
   if (rows.length === 2) invalid();
   const result = encodeUtf8(rows.join('\n') + '\n');
   if (!result || result.length > maximumBytes) invalid();

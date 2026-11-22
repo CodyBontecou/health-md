@@ -178,6 +178,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
                 mobility = if (allows(ExportDetailGroup.MOBILITY)) data.mobility else base.mobility,
                 reproductiveHealth = if (allows(ExportDetailGroup.REPRODUCTIVE_HEALTH)) data.reproductiveHealth else base.reproductiveHealth,
                 mindfulness = if (allows(ExportDetailGroup.MINDFULNESS)) data.mindfulness else base.mindfulness,
+                workouts = if (detailed) data.workouts else base.workouts,
                 plannedWorkouts = if (detailed) data.plannedWorkouts else base.plannedWorkouts,
                 medicalResources = if (detailed) data.medicalResources else base.medicalResources,
                 compatibilityProvenance = if (detailed) data.compatibilityProvenance else base.compatibilityProvenance,
@@ -225,6 +226,22 @@ internal object QualifiedAnalyticalV7FolderShadow {
             boneMassSamples = body.boneMassSamples.snapshot(),
             bodyWaterMassSamples = body.bodyWaterMassSamples.snapshot(),
         ),
+        workouts = workouts.map {
+            it.copy(
+                metadata = it.metadata.toMap(),
+                laps = it.laps.toList(),
+                splits = it.splits.toList(),
+                segments = it.segments.toList(),
+                route = it.route.toList(),
+                heartRateSamples = it.heartRateSamples.snapshot(),
+                speedSamples = it.speedSamples.snapshot(),
+                cyclingCadenceSamples = it.cyclingCadenceSamples.snapshot(),
+                stepsCadenceSamples = it.stepsCadenceSamples.snapshot(),
+                powerSamples = it.powerSamples.snapshot(),
+                elevationSamples = it.elevationSamples.snapshot(),
+                correlatedSourceIds = it.correlatedSourceIds.mapValues { (_, ids) -> ids.toList() },
+            )
+        },
         plannedWorkouts = plannedWorkouts.map {
             it.copy(metadata = it.metadata.toMap(), blockDescriptions = it.blockDescriptions.toList())
         },

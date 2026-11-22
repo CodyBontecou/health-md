@@ -234,10 +234,43 @@ test('the framed bridge reproduces planned workouts, medical resources and all-c
 
   for (const [saved, facts] of [
     [qualified.settings.utf8.replace(',"workouts":"detailed"', ''), qualified.capture.utf8],
-    [qualified.settings.utf8, qualified.capture.utf8.replace('"plannedWorkouts":', '"workouts":[],"plannedWorkouts":')],
+    [qualified.settings.utf8, qualified.capture.utf8.replace('"plannedWorkouts":', '"unknown":[],"plannedWorkouts":')],
   ]) {
     const crossed = bundledHost();
     assert.equal((await crossed.execute('acceptV7FramedFolderSettings', saved)).ok, true);
     assert.equal((await crossed.execute('renderV7FourFormatPreview', facts)).error.code, 'invalid_request');
   }
+});
+
+test('the framed bridge reproduces the full detailed native profile including completed workouts', async () => {
+  const encodedFixture = await fixture('android-v7-full-detailed-native-preview-v1');
+  assert.equal(hash(encodedFixture), 'a4270c19ef63e5d82912eb580470bdb1f968656335402a926c7ac81792934af8');
+  const full = JSON.parse(encodedFixture);
+  for (const record of [full.settings, full.capture, ...Object.values(full.previews)]) exact(Buffer.from(record.utf8), record);
+  assert.equal(full.capture.bytes, 34_066);
+  assert.equal(full.previews.json.bytes, 89_438);
+  assert.equal(Object.values(full.previews).reduce((total, file) => total + file.bytes, 0), 119_243);
+
+  const host = bundledHost();
+  assert.equal((await host.execute('acceptV7FramedFolderSettings', full.settings.utf8)).ok, true);
+  const sizes = await host.execute('renderV7FourFormatPreview', full.capture.utf8);
+  assert.deepEqual(sizes, { ok: true, result: Object.fromEntries(formats.map(format => [format, full.previews[format].bytes])) });
+  for (const format of formats) {
+    const chunks = [];
+    for (let offset = 0; offset < sizes.result[format]; offset += 65_536) {
+      const chunk = await host.execute('readV7FolderFile', '', { format, offset });
+      assert.equal(chunk.ok, true);
+      const bytes = Buffer.from(chunk.result, 'base64');
+      assert.equal(bytes.length, Math.min(65_536, sizes.result[format] - offset));
+      chunks.push(bytes);
+    }
+    exact(Buffer.concat(chunks), full.previews[format]);
+  }
+  assert.equal((await host.execute('disposeSession')).ok, true);
+
+  const crossed = bundledHost();
+  const withoutWorkouts = full.settings.utf8.replace(',"workouts":"detailed"', '');
+  assert.notEqual(withoutWorkouts, full.settings.utf8);
+  assert.equal((await crossed.execute('acceptV7FramedFolderSettings', withoutWorkouts)).ok, true);
+  assert.equal((await crossed.execute('renderV7FourFormatPreview', full.capture.utf8)).error.code, 'invalid_request');
 });

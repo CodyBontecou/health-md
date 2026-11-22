@@ -10,6 +10,7 @@ import { mindfulnessText, reproductiveText } from './android-v7-reproductive-min
 import type { FolderLimits } from './android-v7-folder-limits.js';
 import { plannedMedicalText } from './android-v7-planned-medical-preview.js';
 import { provenanceText } from './android-v7-provenance-preview.js';
+import { completedWorkoutsText } from './android-v7-completed-workouts-preview.js';
 import { heartText, vitalsText } from './android-v7-heart-vitals-preview.js';
 
 const activityPresentation = [
@@ -228,6 +229,9 @@ function sections(day: string, source: Fields, includeMetadata: boolean) {
   const archive = plannedMedicalText(source);
   markdown.push(...archive.markdown);
   yaml.push(...archive.yaml);
+  const workouts = completedWorkoutsText(source.get('workouts'));
+  markdown.push(...workouts.markdown);
+  yaml.push(...workouts.yaml);
   const frontmatter = (version: 5 | 7) => {
     const fields = version === 5 && provenance ? [...yaml.slice(0, 2), ...provenance.yaml, ...yaml.slice(2)] : yaml;
     return ['---', `healthmd_schema_profile: android-analytical-v${version}`, ...fields, '---', ''].join('\n');

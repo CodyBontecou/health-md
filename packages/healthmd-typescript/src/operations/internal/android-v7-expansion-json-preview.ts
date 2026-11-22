@@ -9,6 +9,7 @@ import { intervalFields, intervalKeys } from './android-v7-preview-presentation.
 import { mindfulnessJson, reproductiveJson } from './android-v7-reproductive-mindfulness-preview.js';
 import { plannedMedicalJson } from './android-v7-planned-medical-preview.js';
 import { provenanceJson } from './android-v7-provenance-preview.js';
+import { completedWorkoutsJson } from './android-v7-completed-workouts-preview.js';
 import { heartVitalsJson } from './android-v7-heart-vitals-preview.js';
 
 const activityOrder = [
@@ -189,6 +190,7 @@ export function renderAndroidV7ExpansionJsonDocument(captured: Fields, maximumBy
   const mindfulness = captured.get('mindfulness');
   if (mindfulness !== undefined) output.push(...mindfulnessJson(mindfulness));
   output.push(...plannedMedicalJson(captured));
+  output.push(...completedWorkoutsJson(captured.get('workouts')));
   if (!output.length) invalid();
   return previewDocument(date(captured.get('date')), output, maximumBytes);
 }

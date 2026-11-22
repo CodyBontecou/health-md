@@ -130,11 +130,11 @@ function exactIdentity(value: JsonValue): ObjectValue {
   return object(entries);
 }
 
-function sample(value: JsonValue, allowEndTime = false, wholeValue = false): ObjectValue {
+function sample(value: JsonValue, allowEndTime = false, wholeValue = false, readNumber = double): ObjectValue {
   const allowed = ['time', 'value', 'source', 'context', 'metadata', 'exactTime', 'identity'];
   if (allowEndTime) allowed.push('exactEndTime');
   const record = fields(value, allowed);
-  const number = double(record.get('value'));
+  const number = readNumber(record.get('value'));
   const rendered = wholeValue
     ? { kind: 'number' as const, lexeme: String(Math.trunc(Number(number.lexeme))) }
     : number;
