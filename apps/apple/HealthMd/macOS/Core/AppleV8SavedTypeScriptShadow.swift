@@ -5,7 +5,7 @@ import HealthMdJavaScriptHost
 import OSLog
 import os
 
-/// The packaged program currently accepts the saved v8 UTC Steps overwrite contract.
+/// Bounded comparison programs for retained, native-selected Apple v8 exports.
 nonisolated enum AppleV8SavedTypeScriptShadow {
     static var isEnabled: Bool {
 #if DEBUG && HEALTHMD_APPLE_V8_TYPESCRIPT_SHADOW
@@ -16,23 +16,52 @@ nonisolated enum AppleV8SavedTypeScriptShadow {
     }
 
     private static let log = Logger(subsystem: "com.healthmd", category: "AppleV8TypeScriptShadow")
-    private static let savedCoreRevision = "6cfa43aed03ee4fea7af55e17680e5ae6b43e27b"
+    private static let utcStepsRevision = "6cfa43aed03ee4fea7af55e17680e5ae6b43e27b"
+    private static let kathmanduBasesRevision = "c2745e940ea23baa16dcf58d816f75fc26644cfe"
+    private static let kathmanduBasesDate = "2026-07-25"
 
-    static func admits(
+    enum Program: String, Sendable {
+        case utcAllFour = "healthmd.private_apple_v8_saved_all_four_overwrite"
+        case kathmanduBases = "healthmd.private_apple_v8_saved_bases_overwrite"
+
+        func accepts(_ artifacts: [NativeExportArtifact]) -> Bool {
+            guard artifacts.allSatisfy({ $0.role == .file && $0.writeMode == .overwrite }) else { return false }
+            switch self {
+            case .utcAllFour:
+                return artifacts.count == 4
+            case .kathmanduBases:
+                guard artifacts.count == 1, let artifact = artifacts.first else { return false }
+                return artifact.relativePath == "Health/Bases/2026-07-25.md"
+                    && artifact.byteCount == 466
+                    && artifact.sha256 == "67bbe7a0f3515ad0d6ba28e9efea6b2157240a7c259c751fad3e1faaf734c835"
+            }
+        }
+    }
+
+    static func program(
         surface: AppleExportOperationSurface,
         savedPin: AppleExportEnginePin?,
-        ownerCount: Int,
-        hasRange: Bool
-    ) -> Bool {
-        guard let savedPin else { return false }
-        return surface == .localVaultWithoutSideEffects
-            && savedPin.engine == .shadow && savedPin.profile == AppleExportEnginePin.profileID
-            && savedPin.coreSourceRevision == savedCoreRevision && savedPin.calendarTimeZoneIdentifier == "UTC"
-            && ownerCount == 1 && !hasRange
+        ownerDates: [String],
+        hasRange: Bool,
+        formats: Set<ExportFormat>,
+        isFrozenOverwrite: Bool
+    ) -> Program? {
+        guard surface == .localVaultWithoutSideEffects, let savedPin,
+              savedPin.engine == .shadow, savedPin.profile == AppleExportEnginePin.profileID,
+              ownerDates.count == 1, !hasRange else { return nil }
+        if savedPin.coreSourceRevision == utcStepsRevision && savedPin.calendarTimeZoneIdentifier == "UTC" {
+            return .utcAllFour
+        }
+        if savedPin.coreSourceRevision == kathmanduBasesRevision
+            && savedPin.calendarTimeZoneIdentifier == "Asia/Kathmandu"
+            && ownerDates == [kathmanduBasesDate] && formats == [.obsidianBases] && isFrozenOverwrite {
+            return .kathmanduBases
+        }
+        return nil
     }
 
     struct Request: Encodable, Sendable {
-        let schema = "healthmd.private_apple_v8_saved_all_four_overwrite"
+        let schema: String
         let version = 1
         let request_id: String
         let session_id: String
@@ -44,6 +73,7 @@ nonisolated enum AppleV8SavedTypeScriptShadow {
         let render_batch: String
 
         init?(
+            program: Program,
             identity: AppleExportOperationIdentity,
             pin: AppleExportEnginePin,
             semanticConfiguration: Data,
@@ -64,6 +94,7 @@ nonisolated enum AppleV8SavedTypeScriptShadow {
                   let semanticResult = frame(semanticResult),
                   let renderConfiguration = frame(renderConfiguration),
                   let renderBatch = frame(renderBatches[0]) else { return nil }
+            schema = program.rawValue
             request_id = identity.requestID
             session_id = identity.sessionID
             self.pin = pin
@@ -82,12 +113,12 @@ nonisolated enum AppleV8SavedTypeScriptShadow {
     }
 
     static func observe(_ request: Request, incumbent: NativeExportArtifactPlan) async {
-        guard !Task.isCancelled,
-              incumbent.artifacts.count == 4,
-              incumbent.artifacts.allSatisfy({ $0.role == .file && $0.writeMode == .overwrite }) else { return }
+        guard !Task.isCancelled, let program = Program(rawValue: request.schema),
+              program.accepts(incumbent.artifacts) else { return }
         let cancellation = OSAllocatedUnfairLock(initialState: false)
         let worker = Task.detached(priority: .utility) {
-            compare(request, incumbent: incumbent, checkingCancellation: { cancellation.withLock { $0 } })
+            compare(request, program: program, incumbent: incumbent,
+                    checkingCancellation: { cancellation.withLock { $0 } })
         }
         let outcome = await withTaskCancellationHandler {
             await worker.value
@@ -101,6 +132,7 @@ nonisolated enum AppleV8SavedTypeScriptShadow {
 
     private static func compare(
         _ request: Request,
+        program: Program,
         incumbent: NativeExportArtifactPlan,
         checkingCancellation: @Sendable () -> Bool
     ) -> Outcome {
@@ -109,10 +141,20 @@ nonisolated enum AppleV8SavedTypeScriptShadow {
             let bytes = try JSONEncoder().encode(request)
             guard bytes.count <= 8_192,
                   let json = String(data: bytes, encoding: .utf8) else { return .unavailable }
-            let host = try HealthMdAppleV8SavedAllFourUTCDateOverwriteShadowHost()
-            defer { host.close() }
-            let result = try host.plan(requestJSON: json, checkingCancellation: checkingCancellation)
+            guard !checkingCancellation() else { return .unavailable }
+            let result: Data
+            switch program {
+            case .utcAllFour:
+                let host = try HealthMdAppleV8SavedAllFourUTCDateOverwriteShadowHost()
+                defer { host.close() }
+                result = try host.plan(requestJSON: json, checkingCancellation: checkingCancellation)
+            case .kathmanduBases:
+                let host = try HealthMdAppleV8SavedBasesOverwriteShadowHost()
+                defer { host.close() }
+                result = try host.plan(requestJSON: json)
+            }
             try Task.checkCancellation()
+            guard !checkingCancellation() else { return .unavailable }
             return try JSONDecoder().decode(ComparedPlan.self, from: result).matches(incumbent)
                 ? .matched : .mismatched
         } catch {

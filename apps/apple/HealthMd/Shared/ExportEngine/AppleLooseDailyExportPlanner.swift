@@ -748,12 +748,15 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
             let completeRustPlan = try CoreArtifactPlanConverter.convert(corePlan, pin: pin)
 #if os(macOS)
             if AppleV8SavedTypeScriptShadow.isEnabled,
-               AppleV8SavedTypeScriptShadow.admits(
+               let program = AppleV8SavedTypeScriptShadow.program(
                    surface: surface, savedPin: suppliedPin,
-                   ownerCount: orderedRecords.count, hasRange: requestedRange != nil
+                   ownerDates: ownerDates, hasRange: requestedRange != nil,
+                   formats: settingsSnapshot.exportFormats,
+                   isFrozenOverwrite: settingsSnapshot.appleExportEngineAuthorityIsFrozen
+                       && settingsSnapshot.writeMode == .overwrite
                ) {
                 typeScriptShadowRequest = AppleV8SavedTypeScriptShadow.Request(
-                    identity: identity, pin: pin,
+                    program: program, identity: identity, pin: pin,
                     semanticConfiguration: semanticConfiguration,
                     semanticBatches: semanticBatches.map(\.data), semanticResult: semanticResult,
                     renderConfiguration: renderInput.configuration, renderBatches: renderInput.batches
