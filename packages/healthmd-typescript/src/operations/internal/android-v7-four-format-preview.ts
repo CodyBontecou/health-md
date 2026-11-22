@@ -11,6 +11,7 @@ import type { FolderLimits } from './android-v7-folder-limits.js';
 import { plannedMedicalText } from './android-v7-planned-medical-preview.js';
 import { provenanceText } from './android-v7-provenance-preview.js';
 import { completedWorkoutsText } from './android-v7-completed-workouts-preview.js';
+import type { V7Detail } from './android-v7-detail-selection.js';
 import { heartText, vitalsText } from './android-v7-heart-vitals-preview.js';
 
 const activityPresentation = [
@@ -163,14 +164,14 @@ function tableRows(value: JsonValue | undefined, header: string, scale: number, 
   })];
 }
 
-function sections(day: string, source: Fields, includeMetadata: boolean) {
+function sections(day: string, source: Fields, includeMetadata: boolean, detail: V7Detail) {
   const rawProvenance = source.get('compatibilityProvenance');
   const provenance = rawProvenance === undefined ? undefined : provenanceText(rawProvenance);
   const markdown = [...(provenance?.markdown ?? []), `# Health Data — ${day}`];
   const yaml = [`date: ${day}`, 'type: health-data'];
   const sleep = source.get('sleep');
   if (sleep !== undefined) {
-    const section = sleepText(sleep);
+    const section = sleepText(sleep, detail.sleep);
     if (section.hasData) markdown.push('', '## Sleep', '', ...section.markdown);
     yaml.push(...section.yaml);
   }
@@ -189,7 +190,7 @@ function sections(day: string, source: Fields, includeMetadata: boolean) {
       for (const [group, label, project] of [['heart', 'Heart', heartText], ['vitals', 'Vitals', vitalsText]] as const) {
         const raw = source.get(group);
         if (raw === undefined) continue;
-        const section = project(raw);
+        const section = project(raw, detail.detailed(group));
         if (section.hasData) markdown.push('', '## ' + label, '', ...section.markdown);
         yaml.push(...section.yaml);
       }
@@ -206,10 +207,13 @@ function sections(day: string, source: Fields, includeMetadata: boolean) {
       metrics.markdown.push(`- **Meals:** ${meals.items.length}`);
       metrics.yaml.push(`nutrition_meal_count: ${meals.items.length}`);
     }
-    const tables = (details as readonly Detail[]).flatMap(([name, header, scale, whole = false]) =>
-      tableRows(data.get(name), header, scale, key !== 'body', whole));
+    const tables = detail.detailed(key) ? (details as readonly Detail[]).flatMap(([name, header, scale, whole = false]) =>
+      tableRows(data.get(name), header, scale, key !== 'body', whole)) : [];
     const intensity = data.get('activityIntensityEntries');
-    if (metrics.markdown.length || tables.length || (intensity?.kind === 'array' && intensity.items.length)) {
+    if (metrics.markdown.length || tables.length || details.some(([name]) => {
+      const records = data.get(name);
+      return records?.kind === 'array' && records.items.length > 0;
+    }) || (intensity?.kind === 'array' && intensity.items.length)) {
       markdown.push('', `## ${heading}`, '', ...metrics.markdown, ...tables);
     }
     yaml.push(...metrics.yaml);
@@ -250,10 +254,10 @@ function bytes(content: string, maximumBytes: number): Uint8Array {
 
 /** Private ordered projection of Kotlin's four local preview files. */
 export async function renderAndroidV7FourFormatPreview(settings: Uint8Array, capture: Uint8Array, limits: FolderLimits = compactFolderLimits) {
-  const { day, source, includeMetadata } = await readFourFormatPreview(settings, capture);
-  const json = renderAndroidV7ExpansionJsonDocument(source, limits.file);
-  const csv = renderAndroidV7ExpansionCsvDocument(day, source, limits.file);
-  const text = sections(day, source, includeMetadata);
+  const { day, source, includeMetadata, detail } = await readFourFormatPreview(settings, capture);
+  const json = renderAndroidV7ExpansionJsonDocument(source, limits.file, detail);
+  const csv = renderAndroidV7ExpansionCsvDocument(day, source, detail, limits.file);
+  const text = sections(day, source, includeMetadata, detail);
   const files = { markdown: bytes(text.markdown, limits.file), bases: bytes(text.bases, limits.file), json, csv };
   if (Object.values(files).reduce((total, file) => total + file.byteLength, 0) > limits.total) invalid();
   return files;

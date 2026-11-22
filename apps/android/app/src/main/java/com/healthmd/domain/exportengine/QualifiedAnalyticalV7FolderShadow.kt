@@ -4,6 +4,7 @@ import android.content.Context
 import com.healthmd.BuildConfig
 import com.healthmd.domain.model.ExportDetailChoice
 import com.healthmd.domain.model.ExportDetailGroup
+import com.healthmd.domain.model.ExportDetailOverrides
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportPreviewFile
 import com.healthmd.domain.model.ExportSettings
@@ -60,26 +61,16 @@ internal object QualifiedAnalyticalV7FolderShadow {
         .withDetailChoice(ExportDetailGroup.ACTIVITY, ExportDetailChoice.DETAILED)
         .withDetailChoice(ExportDetailGroup.NUTRITION, ExportDetailChoice.DETAILED)
 
-    private val fourFormatSettings = expansionSettings.copy(exportFormats = Preview.FOUR_FORMATS.formats.toSet())
-    private val fourFormatMetadataSettings = fourFormatSettings.copy(includeMetadata = true)
-    private val heartVitalsSettings = fourFormatSettings
-        .withDetailChoice(ExportDetailGroup.HEART, ExportDetailChoice.DETAILED)
-        .withDetailChoice(ExportDetailGroup.VITALS, ExportDetailChoice.DETAILED)
-    private val heartVitalsMetadataSettings = heartVitalsSettings.copy(includeMetadata = true)
+    private val fourFormatSettings = bodySettings.copy(
+        exportFormats = Preview.FOUR_FORMATS.formats.toSet(),
+        detailOverrides = emptyMap(),
+    )
 
-    private val sleepMobilitySettings = heartVitalsSettings
-        .withDetailChoice(ExportDetailGroup.SLEEP, ExportDetailChoice.DETAILED)
-        .withDetailChoice(ExportDetailGroup.MOBILITY, ExportDetailChoice.DETAILED)
-    private val sleepMobilityMetadataSettings = sleepMobilitySettings.copy(includeMetadata = true)
-
-    private val reproductiveMindfulnessSettings = sleepMobilitySettings
-        .withDetailChoice(ExportDetailGroup.REPRODUCTIVE_HEALTH, ExportDetailChoice.DETAILED)
-        .withDetailChoice(ExportDetailGroup.MINDFULNESS, ExportDetailChoice.DETAILED)
-    private val reproductiveMindfulnessMetadataSettings = reproductiveMindfulnessSettings.copy(includeMetadata = true)
-
-    private val detailedSettings = reproductiveMindfulnessSettings
-        .withDetailChoice(ExportDetailGroup.WORKOUTS, ExportDetailChoice.DETAILED)
-    private val detailedMetadataSettings = detailedSettings.copy(includeMetadata = true)
+    private fun qualifiesFourFormats(settings: ExportSettings): Boolean {
+        if (ExportDetailOverrides.validated(settings.detailOverrides) == null) return false
+        return settings.exportDetailSelection().analyticalExpansion &&
+            settings.copy(includeMetadata = false, detailOverrides = emptyMap()) == fourFormatSettings
+    }
 
     private enum class Preview(
         val operation: String,
@@ -133,18 +124,14 @@ internal object QualifiedAnalyticalV7FolderShadow {
         val preview = when (formatSettings) {
             bodySettings -> Preview.BODY
             expansionSettings -> Preview.EXPANSION
-            fourFormatSettings, fourFormatMetadataSettings, heartVitalsSettings, heartVitalsMetadataSettings,
-            sleepMobilitySettings, sleepMobilityMetadataSettings,
-            reproductiveMindfulnessSettings, reproductiveMindfulnessMetadataSettings,
-            detailedSettings, detailedMetadataSettings -> Preview.FOUR_FORMATS
-            else -> return block(data)
+            else -> if (qualifiesFourFormats(formatSettings)) Preview.FOUR_FORMATS else return block(data)
         }
         if (preview != Preview.FOUR_FORMATS &&
             (saved.writeMode != WriteMode.OVERWRITE || operation == AnalyticalV7FolderOperation.WRITE)
         ) return block(data)
         if (operation == AnalyticalV7FolderOperation.WRITE && !currentCoroutineContext().allowsInteractiveRouteConsent()) return block(data)
         if (captured != saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true) ||
-            !admits(data, preview, formatSettings)
+            !admits(data, preview)
         ) return block(data)
         val frozen = data.snapshot()
         return withContext(Owner(frozen, captured, saved, preview, operation)) { block(frozen) }
@@ -161,31 +148,14 @@ internal object QualifiedAnalyticalV7FolderShadow {
             owner.captured == settings && settings.writeMode != WriteMode.OVERWRITE
     }
 
-    private fun admits(
-        data: HealthData,
-        preview: Preview,
-        admittedSettings: ExportSettings,
-    ): Boolean = when (preview) {
+    private fun admits(data: HealthData, preview: Preview): Boolean = when (preview) {
         Preview.BODY -> data.body.hasDetailExpansion && data == HealthData(data.date, body = data.body)
-        Preview.EXPANSION, Preview.FOUR_FORMATS -> {
-            fun allows(group: ExportDetailGroup) = group.wireId in admittedSettings.detailOverrides
-            val base = HealthData(data.date, activity = data.activity, body = data.body, nutrition = data.nutrition)
-            val detailed = allows(ExportDetailGroup.WORKOUTS)
-            val admitted = base.copy(
-                heart = if (allows(ExportDetailGroup.HEART)) data.heart else base.heart,
-                vitals = if (allows(ExportDetailGroup.VITALS)) data.vitals else base.vitals,
-                sleep = if (allows(ExportDetailGroup.SLEEP)) data.sleep else base.sleep,
-                mobility = if (allows(ExportDetailGroup.MOBILITY)) data.mobility else base.mobility,
-                reproductiveHealth = if (allows(ExportDetailGroup.REPRODUCTIVE_HEALTH)) data.reproductiveHealth else base.reproductiveHealth,
-                mindfulness = if (allows(ExportDetailGroup.MINDFULNESS)) data.mindfulness else base.mindfulness,
-                workouts = if (detailed) data.workouts else base.workouts,
-                plannedWorkouts = if (detailed) data.plannedWorkouts else base.plannedWorkouts,
-                medicalResources = if (detailed) data.medicalResources else base.medicalResources,
-                compatibilityProvenance = if (detailed) data.compatibilityProvenance else base.compatibilityProvenance,
-            )
+        Preview.EXPANSION -> {
+            val admitted = HealthData(data.date, activity = data.activity, body = data.body, nutrition = data.nutrition)
             (data.body.hasDetailExpansion || data.activity.hasDetailExpansion || data.nutrition.hydrationSamples.isNotEmpty()) &&
                 data == admitted
         }
+        Preview.FOUR_FORMATS -> data.hasAnyData
     }
 
     private fun HealthData.snapshot(): HealthData = copy(

@@ -10,6 +10,8 @@ import { mindfulnessJson, reproductiveJson } from './android-v7-reproductive-min
 import { plannedMedicalJson } from './android-v7-planned-medical-preview.js';
 import { provenanceJson } from './android-v7-provenance-preview.js';
 import { completedWorkoutsJson } from './android-v7-completed-workouts-preview.js';
+import { defaultExpansionDetail } from './android-v7-detail-selection.js';
+import type { V7Detail } from './android-v7-detail-selection.js';
 import { heartVitalsJson } from './android-v7-heart-vitals-preview.js';
 
 const activityOrder = [
@@ -103,7 +105,7 @@ function addRecords(entries: JsonEntry[], key: string, value: JsonValue | undefi
   if (value.items.length) entries.push(entry(key, { kind: 'array', items: value.items.map(render) }));
 }
 
-function activity(facts: Fields, mobility: Fields): JsonEntry[] {
+function activity(facts: Fields, mobility: Fields, detail: V7Detail): JsonEntry[] {
   const output: JsonEntry[] = [];
   for (const key of activityOrder) {
     const number = facts.get(key);
@@ -115,10 +117,13 @@ function activity(facts: Fields, mobility: Fields): JsonEntry[] {
     }
     if (distanceKeys.has(key)) output.push(entry(key + 'Km', computedDouble(Number(double(number).lexeme) / 1000)));
   }
-  output.push(...doubles(mobility, ['vo2Max']), ...strings(mobility, ['vo2MaxMeasurementMethod']));
-  addRecords(output, 'stepSamples', facts.get('stepSamples'), record => sample(record, true, true));
-  addRecords(output, 'activityIntensity', facts.get('activityIntensityEntries'), intensity);
-  for (const key of activityDetails) addRecords(output, key, facts.get(key), record => sample(record, true));
+  output.push(...doubles(mobility, ['vo2Max']));
+  if (detail.detailed('mobility')) output.push(...strings(mobility, ['vo2MaxMeasurementMethod']));
+  if (detail.detailed('activity')) {
+    addRecords(output, 'stepSamples', facts.get('stepSamples'), record => sample(record, true, true));
+    addRecords(output, 'activityIntensity', facts.get('activityIntensityEntries'), intensity);
+    for (const key of activityDetails) addRecords(output, key, facts.get(key), record => sample(record, true));
+  }
   return output.length === 0 ? [] : [entry('activity', object(output))];
 }
 
@@ -133,11 +138,13 @@ function cycling(activity: Fields, mobility: Fields): JsonEntry[] {
   return output.length ? [entry('cyclingPerformance', object(output))] : [];
 }
 
-function nutrition(value: JsonValue): JsonEntry[] {
+function nutrition(value: JsonValue, detailed: boolean): JsonEntry[] {
   const facts = fields(value, [...nutritionOrder, 'meals', 'hydrationSamples']);
   const output = doubles(facts, nutritionOrder);
-  addRecords(output, 'meals', facts.get('meals'), meal);
-  addRecords(output, 'hydrationSamples', facts.get('hydrationSamples'), record => sample(record, true));
+  if (detailed) {
+    addRecords(output, 'meals', facts.get('meals'), meal);
+    addRecords(output, 'hydrationSamples', facts.get('hydrationSamples'), record => sample(record, true));
+  }
   const sections = output.length === 0 ? [] : [entry('nutrition', object(output))];
   for (const [name, metrics] of [['vitamins', vitamins], ['minerals', minerals]] as const) {
     const others: JsonEntry[] = [];
@@ -166,31 +173,31 @@ export async function renderAndroidV7ExpansionJsonPreview(settings: Uint8Array, 
   return renderAndroidV7ExpansionJsonDocument(captured, 32_768);
 }
 
-export function renderAndroidV7ExpansionJsonDocument(captured: Fields, maximumBytes: number): Uint8Array {
+export function renderAndroidV7ExpansionJsonDocument(captured: Fields, maximumBytes: number, detail = defaultExpansionDetail): Uint8Array {
   const output: JsonEntry[] = [];
   const provenance = captured.get('compatibilityProvenance');
   if (provenance !== undefined) output.push(provenanceJson(provenance));
   const sleepFacts = captured.get('sleep');
-  if (sleepFacts !== undefined) output.push(...sleepJson(sleepFacts));
+  if (sleepFacts !== undefined) output.push(...sleepJson(sleepFacts, detail.sleep));
   const rawActivity = captured.get('activity');
   const activityFacts = rawActivity === undefined ? new Map()
     : fields(rawActivity, [...activityOrder, ...activityDetails, 'stepSamples', 'activityIntensityEntries']);
   const mobility = mobilityFacts(captured.get('mobility'));
-  output.push(...activity(activityFacts, mobility), ...cycling(activityFacts, mobility));
-  output.push(...heartVitalsJson(captured));
+  output.push(...activity(activityFacts, mobility, detail), ...cycling(activityFacts, mobility));
+  output.push(...heartVitalsJson(captured, detail));
   if (captured.has('body')) {
-    const body = bodyPreview(captured.get('body'), false);
+    const body = bodyPreview(captured.get('body'), false, detail.detailed('body'));
     if (body.entries.length) output.push(entry('body', body));
   }
   const nutritionFacts = captured.get('nutrition');
-  if (nutritionFacts !== undefined) output.push(...nutrition(nutritionFacts));
-  output.push(...mobilityJson(mobility));
+  if (nutritionFacts !== undefined) output.push(...nutrition(nutritionFacts, detail.detailed('nutrition')));
+  output.push(...mobilityJson(mobility, detail.detailed('mobility')));
   const reproductive = captured.get('reproductiveHealth');
-  if (reproductive !== undefined) output.push(...reproductiveJson(reproductive));
+  if (reproductive !== undefined) output.push(...reproductiveJson(reproductive, detail.detailed('reproductive_health')));
   const mindfulness = captured.get('mindfulness');
-  if (mindfulness !== undefined) output.push(...mindfulnessJson(mindfulness));
-  output.push(...plannedMedicalJson(captured));
-  output.push(...completedWorkoutsJson(captured.get('workouts')));
+  if (mindfulness !== undefined) output.push(...mindfulnessJson(mindfulness, detail.detailed('mindfulness')));
+  output.push(...plannedMedicalJson(captured, detail.detailed('workouts')));
+  output.push(...completedWorkoutsJson(captured.get('workouts'), detail.detailed('workouts')));
   if (!output.length) invalid();
   return previewDocument(date(captured.get('date')), output, maximumBytes);
 }

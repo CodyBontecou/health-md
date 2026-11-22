@@ -104,17 +104,17 @@ function workoutInterval(value: JsonValue, keys: readonly string[]) {
   };
 }
 
-function lapJson(value: JsonValue, index: number) {
+function lapJson(value: JsonValue, index: number, detailed: boolean) {
   const lap = workoutInterval(value, ['length']);
   const entries = [
     entry('index', int(index + 1)), entry('startTimeISO', string(lap.start)), entry('endTimeISO', string(lap.end)),
     entry('duration', decimal(elapsed(lap.start, lap.end))),
   ];
   addNumber(entries, lap.record, 'length', 'distance');
-  return object([...entries, ...lap.exact]);
+  return object([...entries, ...(detailed ? lap.exact : [])]);
 }
 
-function splitJson(value: JsonValue) {
+function splitJson(value: JsonValue, detailed: boolean) {
   const split = workoutInterval(value, ['index', 'duration', 'distance', 'averageHeartRate']);
   if (!split.record.has('duration')) invalid();
   const entries = [
@@ -124,10 +124,10 @@ function splitJson(value: JsonValue) {
   ];
   addNumber(entries, split.record, 'distance');
   rounded(split.record, entries, [['averageHeartRate', 'avgHeartRate']]);
-  return object([...entries, ...split.exact]);
+  return object([...entries, ...(detailed ? split.exact : [])]);
 }
 
-function segmentJson(value: JsonValue) {
+function segmentJson(value: JsonValue, detailed: boolean) {
   const segment = workoutInterval(value, ['type', 'repetitions']);
   const entries = [
     entry('startTime', string(segment.start)), entry('endTime', string(segment.end)),
@@ -136,7 +136,7 @@ function segmentJson(value: JsonValue) {
   if (segment.record.has('repetitions')) {
     entries.push(entry('repetitions', int(integer(segment.record.get('repetitions'), -2_147_483_648, 2_147_483_647))));
   }
-  return object([...entries, ...segment.exact]);
+  return object([...entries, ...(detailed ? segment.exact : [])]);
 }
 
 function routeJson(value: JsonValue) {
@@ -151,7 +151,7 @@ function routeJson(value: JsonValue) {
   return object(entries);
 }
 
-function workoutJson(value: JsonValue) {
+function workoutJson(value: JsonValue, detailed: boolean) {
   const record = fields(value, workoutKeys);
   const kind = text(record.get('workoutType'));
   const start = localDateTime(record.get('startTime'));
@@ -171,9 +171,9 @@ function workoutJson(value: JsonValue) {
   if (!record.has('endTime')) out.push(entry('endTimeISO', string(addSeconds(start, seconds))));
   const metadata = record.get('metadata');
   const notes = metadata === undefined ? new Map() : fields(metadata);
-  out.push(...intervalFields(record));
+  out.push(...intervalFields(record, detailed));
   const rawSources = record.get('correlatedSourceIds');
-  if (rawSources !== undefined) {
+  if (detailed && rawSources !== undefined) {
     const ids = fields(rawSources);
     if (ids.size) out.push(entry('correlatedSourceIds', object([...ids.keys()].sort().map(key =>
       entry(key, list(items(ids.get(key)).map(text).sort().map(string)))))));
@@ -202,22 +202,27 @@ function workoutJson(value: JsonValue) {
   }
   addNumber(out, record, 'maxSpeed');
   rounded(record, out, performanceFields.filter(([key]) => key !== 'stepsCadenceAvg' || kind === 'RUNNING'));
-  for (const [key, project] of [['laps', lapJson], ['splits', splitJson], ['segments', segmentJson], ['route', routeJson]] as const) {
-    const members = items(record.get(key));
-    if (members.length) out.push(entry(key, list(members.map(project))));
+  const laps = items(record.get('laps'));
+  if (laps.length) out.push(entry('laps', list(laps.map((lap, index) => lapJson(lap, index, detailed)))));
+  const splits = items(record.get('splits'));
+  if (splits.length) out.push(entry('splits', list(splits.map(split => splitJson(split, detailed)))));
+  const segments = items(record.get('segments'));
+  if (segments.length) out.push(entry('segments', list(segments.map(segment => segmentJson(segment, detailed)))));
+  if (detailed) {
+    if (route.length) out.push(entry('route', list(route.map(routeJson))));
+    const series: JsonEntry[] = [];
+    for (const [source, destination] of seriesFields) {
+      const samples = items(record.get(source));
+      if (samples.length) series.push(entry(destination, list(samples.map(value => sample(value, true, false, workoutDouble)))));
+    }
+    if (series.length) out.push(entry('timeSeries', object(series)));
   }
-  const series: JsonEntry[] = [];
-  for (const [source, destination] of seriesFields) {
-    const samples = items(record.get(source));
-    if (samples.length) series.push(entry(destination, list(samples.map(value => sample(value, true, false, workoutDouble)))));
-  }
-  if (series.length) out.push(entry('timeSeries', object(series)));
   return object(out);
 }
 
-export function completedWorkoutsJson(raw: JsonValue | undefined): JsonEntry[] {
+export function completedWorkoutsJson(raw: JsonValue | undefined, detailed = true): JsonEntry[] {
   const workouts = items(raw);
-  return workouts.length ? [entry('workouts', list(workouts.map(workoutJson)))] : [];
+  return workouts.length ? [entry('workouts', list(workouts.map(value => workoutJson(value, detailed))))] : [];
 }
 
 function measured(record: Fields, key: string): number | undefined {
@@ -338,14 +343,14 @@ export function completedWorkoutsText(raw: JsonValue | undefined) {
 
 type Append = (category: string, label: string, value: string, unit: string, at?: string) => void;
 
-export function appendCompletedWorkoutsCsv(append: Append, raw: JsonValue | undefined): void {
+export function appendCompletedWorkoutsCsv(append: Append, raw: JsonValue | undefined, detailed = true): void {
   for (const value of items(raw)) {
     const record = fields(value, workoutKeys);
     const name = workoutDisplayName(record.get('workoutType'));
     const row = (label: string, value: string | number, unit: string, at = '') => append('Workouts', name + ' ' + label, String(value), unit, at);
     for (const [key, exactKey, prefix] of [['startTime', 'exactStartTime', 'Start'], ['endTime', 'exactEndTime', 'End']] as const) {
       if (!record.has(key)) continue;
-      row(prefix + ' Time', localDateTime(record.get(key)).slice(11, 16), 'time', record.has(exactKey) ? timestamp(record, key, exactKey) : '');
+      row(prefix + ' Time', localDateTime(record.get(key)).slice(11, 16), 'time', detailed && record.has(exactKey) ? timestamp(record, key, exactKey) : '');
     }
     const indoor = record.get('isIndoor');
     if (indoor !== undefined) {
@@ -390,7 +395,7 @@ export function appendCompletedWorkoutsCsv(append: Append, raw: JsonValue | unde
     if (route.length) row('Route Points', route.length, 'count');
     for (const [index, value] of items(record.get('laps')).entries()) {
       const lap = workoutInterval(value, ['length']);
-      const at = timestamp(lap.record, 'startTime', 'exactStartTime');
+      const at = detailed ? timestamp(lap.record, 'startTime', 'exactStartTime') : lap.start;
       row('Lap ' + (index + 1) + ' Duration', elapsed(lap.start, lap.end), 'seconds', at);
       const distance = optionalDouble(lap.record, 'length');
       if (distance !== undefined) row('Lap ' + (index + 1) + ' Distance', distance.lexeme, 'meters', at);
@@ -398,7 +403,7 @@ export function appendCompletedWorkoutsCsv(append: Append, raw: JsonValue | unde
     for (const value of items(record.get('splits'))) {
       const split = workoutInterval(value, ['index', 'duration', 'distance', 'averageHeartRate']);
       const index = integer(split.record.get('index'), -2_147_483_648, 2_147_483_647);
-      const at = timestamp(split.record, 'startTime', 'exactStartTime');
+      const at = detailed ? timestamp(split.record, 'startTime', 'exactStartTime') : split.start;
       row('Split ' + index + ' Duration', recordDuration(split.record), 'seconds', at);
       const distance = optionalDouble(split.record, 'distance');
       const hr = optionalDouble(split.record, 'averageHeartRate');
@@ -406,10 +411,13 @@ export function appendCompletedWorkoutsCsv(append: Append, raw: JsonValue | unde
       if (hr !== undefined) row('Split ' + index + ' Average Heart Rate', hr.lexeme, 'bpm', at);
     }
     for (const value of items(record.get('segments'))) {
-      const segment = workoutInterval(value, ['type', 'repetitions']).record;
-      if (segment.has('repetitions')) row(text(segment.get('type')) + ' Repetitions',
-        integer(segment.get('repetitions'), -2_147_483_648, 2_147_483_647), 'count', timestamp(segment, 'startTime', 'exactStartTime'));
+      const segment = workoutInterval(value, ['type', 'repetitions']);
+      const facts = segment.record;
+      if (facts.has('repetitions')) row(text(facts.get('type')) + ' Repetitions',
+        integer(facts.get('repetitions'), -2_147_483_648, 2_147_483_647), 'count',
+        detailed ? timestamp(facts, 'startTime', 'exactStartTime') : segment.start);
     }
+    if (!detailed) continue;
     for (const point of route) {
       const facts = fields(point);
       const at = timestamp(facts);

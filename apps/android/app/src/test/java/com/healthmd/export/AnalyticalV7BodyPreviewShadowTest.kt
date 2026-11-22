@@ -210,13 +210,13 @@ class AnalyticalV7BodyPreviewShadowTest {
         assertEquals(listOf(3, 3, 1), listOf(hosts, closes, cancels))
         assertEquals(incumbent, orchestrator.previewDates(listOf(date), captured).days.single())
         assertEquals(2, orchestrator.previewDates(listOf(date, date.minusDays(1)), saved).previewedDateCount)
-        offered = when {
-            reproductiveAndMindfulness -> source.copy(plannedWorkouts = fixture.plannedWorkouts)
-            sleepAndMobility -> source.copy(mindfulness = fixture.mindfulness)
-            heartAndVitals -> source.copy(sleep = fixture.sleep)
-            else -> source.copy(heart = HeartData(restingHeartRate = 60.0))
+        if (allFormats) {
+            val incompatible = saved.copy(detailOverrides = saved.detailOverrides + ("heart" to "sessions"))
+            assertEquals(1, orchestrator.previewDates(listOf(date), incompatible).previewedDateCount)
+        } else {
+            offered = source.copy(heart = HeartData(restingHeartRate = 60.0))
+            assertEquals(1, orchestrator.previewDates(listOf(date), saved).previewedDateCount)
         }
-        assertEquals(1, orchestrator.previewDates(listOf(date), saved).previewedDateCount)
         if (destination) {
             offered = source
             unreadablePath = paths.last()

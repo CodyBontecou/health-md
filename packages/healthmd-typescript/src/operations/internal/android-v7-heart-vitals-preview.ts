@@ -1,6 +1,7 @@
 import type { JsonEntry, JsonValue } from '../../encoding/types.js';
 import { double, entry, exactIdentity, exactTimestamp, fields, localDateTime, object, sample, sortedStringMap, string, text } from './android-v7-body-json-preview.js';
 import type { Fields } from './android-v7-body-json-preview.js';
+import type { V7Detail } from './android-v7-detail-selection.js';
 import { fixed, items, nativeDouble, timestamp } from './android-v7-preview-presentation.js';
 
 const heartRules = [
@@ -76,7 +77,7 @@ function renderBloodPressure(raw: JsonValue) {
   return object(children);
 }
 
-export function heartVitalsJson(source: Fields): JsonEntry[] {
+export function heartVitalsJson(source: Fields, detail: V7Detail): JsonEntry[] {
   const result: JsonEntry[] = [];
   const heart = source.get('heart');
   if (heart !== undefined) {
@@ -85,7 +86,7 @@ export function heartVitalsJson(source: Fields): JsonEntry[] {
     for (const [key] of heartRules) {
       if (facts.has(key)) content.push(entry(key, double(facts.get(key))));
     }
-    for (const [key, output,,,, format] of heartRecords) {
+    if (detail.detailed('heart')) for (const [key, output,,,, format] of heartRecords) {
       addArray(content, output, facts.get(key), row => sample(row, true, format === 'whole'));
     }
     if (content.length) result.push(entry('heart', object(content)));
@@ -111,7 +112,7 @@ export function heartVitalsJson(source: Fields): JsonEntry[] {
     for (const key of extras) {
       if (facts.has(key)) content.push(entry(key, double(facts.get(key))));
     }
-    for (const [key,,,, format] of vitalsRecords) {
+    if (detail.detailed('vitals')) for (const [key,,,, format] of vitalsRecords) {
       addArray(content, key, facts.get(key), format === 'pressure' ? renderBloodPressure : row => sample(row, true));
     }
     if (content.length) result.push(entry('vitals', object(content)));
@@ -132,12 +133,12 @@ function sampleValue(raw: JsonValue, format: Format, separator: string) {
   return [record, rendered] as const;
 }
 
-export function appendHeartCsv(append: Append, raw: JsonValue) {
+export function appendHeartCsv(append: Append, raw: JsonValue, detailed: boolean) {
   const facts = heartFields(raw);
   for (const [key,,, label] of heartRules) {
     if (facts.has(key)) append('Heart', label, double(facts.get(key)).lexeme, key === 'hrv' ? 'ms' : 'bpm');
   }
-  for (const [key,, label, unit,, format] of heartRecords) {
+  if (detailed) for (const [key,, label, unit,, format] of heartRecords) {
     for (const row of items(facts.get(key))) {
       const [record, value] = sampleValue(row, format, '/');
       append('Heart', label, value, unit, timestamp(record));
@@ -145,7 +146,7 @@ export function appendHeartCsv(append: Append, raw: JsonValue) {
   }
 }
 
-export function appendVitalsCsv(append: Append, raw: JsonValue) {
+export function appendVitalsCsv(append: Append, raw: JsonValue, detailed: boolean) {
   const facts = vitalsFields(raw);
   for (const [prefix,, label, unit, format] of vitalsRules) {
     for (const statistic of statistics) {
@@ -160,7 +161,7 @@ export function appendVitalsCsv(append: Append, raw: JsonValue) {
   if (basal !== undefined) append('Vitals', 'Basal Body Temperature', fixed(basal, 1), '°C');
   const delta = number(facts, 'skinTemperatureDelta');
   if (delta !== undefined) append('Vitals', 'Skin Temperature Delta', fixed(delta, 2), '°C');
-  for (const [key, label, unit,, format] of vitalsRecords) {
+  if (detailed) for (const [key, label, unit,, format] of vitalsRecords) {
     if (!label) continue;
     for (const row of items(facts.get(key))) {
       const [record, value] = sampleValue(row, format, '/');
@@ -179,7 +180,7 @@ function table(facts: Fields, key: string, header: string, unit: string, format:
   })];
 }
 
-export function heartText(raw: JsonValue) {
+export function heartText(raw: JsonValue, detailed: boolean) {
   const facts = heartFields(raw);
   const markdown: string[] = [];
   const yaml: string[] = [];
@@ -190,11 +191,11 @@ export function heartText(raw: JsonValue) {
     markdown.push('- **' + label + ':** ' + rate + (key === 'hrv' ? ' ms' : ' bpm'));
     yaml.push(field + ': ' + rate);
   }
-  for (const [key,,,, header, format] of heartRecords) markdown.push(...table(facts, key, header, '', format));
-  return { markdown, yaml, hasData: markdown.length > 0 };
+  if (detailed) for (const [key,,,, header, format] of heartRecords) markdown.push(...table(facts, key, header, '', format));
+  return { markdown, yaml, hasData: markdown.length > 0 || heartRecords.some(([key]) => items(facts.get(key)).length > 0) };
 }
 
-export function vitalsText(raw: JsonValue) {
+export function vitalsText(raw: JsonValue, detailed: boolean) {
   const facts = vitalsFields(raw);
   const markdown: string[] = [];
   const yaml: string[] = [];
@@ -239,7 +240,7 @@ export function vitalsText(raw: JsonValue) {
   }
   const baseline = number(facts, 'skinTemperatureBaseline');
   if (baseline !== undefined) push('Skin Temperature Baseline', fixed(baseline, 1) + '°C');
-  for (const [key,,, header, format] of vitalsRecords) {
+  if (detailed) for (const [key,,, header, format] of vitalsRecords) {
     if (header) markdown.push(...table(facts, key, header, key === 'bodyTemperatureSamples' ? '°C' : '', format));
   }
   const hasData = vitalsRules.some(([key]) => facts.has(key + 'Avg')) ||

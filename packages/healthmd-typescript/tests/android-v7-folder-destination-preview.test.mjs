@@ -233,7 +233,7 @@ test('the framed bridge reproduces planned workouts, medical resources and all-c
   assert.equal((await host.execute('disposeSession')).ok, true);
 
   for (const [saved, facts] of [
-    [qualified.settings.utf8.replace(',"workouts":"detailed"', ''), qualified.capture.utf8],
+    [qualified.settings.utf8.replace('"workouts":"detailed"', '"workouts":"sessions"'), qualified.capture.utf8],
     [qualified.settings.utf8, qualified.capture.utf8.replace('"plannedWorkouts":', '"unknown":[],"plannedWorkouts":')],
   ]) {
     const crossed = bundledHost();
@@ -269,8 +269,35 @@ test('the framed bridge reproduces the full detailed native profile including co
   assert.equal((await host.execute('disposeSession')).ok, true);
 
   const crossed = bundledHost();
-  const withoutWorkouts = full.settings.utf8.replace(',"workouts":"detailed"', '');
-  assert.notEqual(withoutWorkouts, full.settings.utf8);
-  assert.equal((await crossed.execute('acceptV7FramedFolderSettings', withoutWorkouts)).ok, true);
+  const invalidWorkouts = full.settings.utf8.replace('"workouts":"detailed"', '"workouts":"sessions"');
+  assert.notEqual(invalidWorkouts, full.settings.utf8);
+  assert.equal((await crossed.execute('acceptV7FramedFolderSettings', invalidWorkouts)).ok, true);
   assert.equal((await crossed.execute('renderV7FourFormatPreview', full.capture.utf8)).error.code, 'invalid_request');
+});
+
+test('honors default detail and independent mixed choices on the same full capture', async () => {
+  const cases = [
+    ['full-default-detail', '4339a453fa5ffca773e5e33248abe317e04a737a00e0d0a0197e20ee6be92ae0', false],
+    ['mixed-detail', '98b71b25a08bc8c627eae708d243b67ea7e2060bddff9dea68edff484f49b457', true],
+    ['body-expansion-mixed', '084c211539d2fdc695a1e39ace98245e2caeb5e22eed332e46b17c2a43848e68', false],
+  ];
+  let captureHash;
+  for (const [name, digest, framed] of cases) {
+    const encoded = await fixture('android-v7-' + name + '-native-preview-v1');
+    assert.equal(hash(encoded), digest);
+    const sample = JSON.parse(encoded);
+    for (const record of [sample.settings, sample.capture, ...Object.values(sample.previews)]) exact(Buffer.from(record.utf8), record);
+    captureHash ??= sample.capture.sha256;
+    assert.equal(sample.capture.sha256, captureHash);
+    const host = bundledHost();
+    assert.equal((await host.execute(framed ? 'acceptV7FramedFolderSettings' : 'acceptV7BodyPreviewSettings', sample.settings.utf8)).ok, true);
+    const reply = await host.execute('renderV7FourFormatPreview', sample.capture.utf8);
+    assert.equal(reply.ok, true, name);
+    for (const format of formats) {
+      const file = framed ? await host.execute('readV7FolderFile', '', { format, offset: 0 }) : { ok: true, result: reply.result[format] };
+      assert.equal(file.ok, true);
+      exact(Buffer.from(file.result, 'base64'), sample.previews[format]);
+    }
+    assert.equal((await host.execute('disposeSession')).ok, true);
+  }
 });

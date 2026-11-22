@@ -2,7 +2,7 @@ import { encodeUtf8 } from '../../encoding/utf8.js';
 import { maximumFolderCaptureBytes, maximumFolderFileBytes } from './android-v7-folder-limits.js';
 import type { JsonValue } from '../../encoding/types.js';
 import {
-  date, double, fields, integer, invalid, parse, pretty, sample, savedSettings, text,
+  date, double, fields, integer, invalid, localDateTime, parse, pretty, sample, savedSettings, text,
 } from './android-v7-body-json-preview.js';
 import type { Fields } from './android-v7-body-json-preview.js';
 import { fixed, items, nativeDouble, timestamp } from './android-v7-preview-presentation.js';
@@ -11,6 +11,8 @@ import { appendMindfulnessCsv, appendReproductiveCsv } from './android-v7-reprod
 import { appendPlannedMedicalCsv } from './android-v7-planned-medical-preview.js';
 import { appendProvenanceCsv } from './android-v7-provenance-preview.js';
 import { appendCompletedWorkoutsCsv } from './android-v7-completed-workouts-preview.js';
+import { readV7Detail } from './android-v7-detail-selection.js';
+import type { V7Detail } from './android-v7-detail-selection.js';
 import { appendHeartCsv, appendVitalsCsv } from './android-v7-heart-vitals-preview.js';
 
 const activityRows = [
@@ -158,7 +160,7 @@ function records(append: Append, category: string, name: string, unit: string, r
   }
 }
 
-function appendActivity(append: Append, raw: JsonValue | undefined, mobility: Fields): void {
+function appendActivity(append: Append, raw: JsonValue | undefined, mobility: Fields, detailed: boolean): void {
   const activity = raw === undefined ? new Map() : fields(raw, [...activityRows.map(([key]) => key), ...activityDetails.map(([key]) => key),
     'stepSamples', 'activityIntensityEntries']);
   for (const [key, name, unit] of activityRows) {
@@ -169,21 +171,23 @@ function appendActivity(append: Append, raw: JsonValue | undefined, mobility: Fi
   }
   const vo2 = mobility.get('vo2Max');
   if (vo2 !== undefined) append('Activity', 'Cardio Fitness (VO2 Max)', fixed(Number(rawNumber(vo2)), 1), 'mL/kg/min');
-  for (const value of items(activity.get('stepSamples'))) {
-    sample(value, true, true);
-    const record = fields(value);
-    const stepCount = Math.trunc(Number(rawNumber(record.get('value')!)));
-    append('Activity', 'Steps Sample', String(stepCount), 'count', timestamp(record));
+  if (detailed) {
+    for (const value of items(activity.get('stepSamples'))) {
+      sample(value, true, true);
+      const record = fields(value);
+      const stepCount = Math.trunc(Number(rawNumber(record.get('value')!)));
+      append('Activity', 'Steps Sample', String(stepCount), 'count', timestamp(record));
+    }
+    for (const value of items(activity.get('activityIntensityEntries'))) {
+      const record = fields(value, ['startTime', 'endTime', 'duration', 'intensity', 'source', 'metadata', 'exactStartTime', 'exactEndTime', 'identity']);
+      const label = text(record.get('intensity'));
+      if (!/^[a-z]+$/u.test(label)) invalid();
+      const minutes = Math.trunc(Number(rawNumber(record.get('duration')!)) / 60);
+      append('Activity', label[0]!.toUpperCase() + label.slice(1) + ' Activity', String(minutes), 'minutes',
+        timestamp(record, 'startTime', 'exactStartTime'));
+    }
+    for (const [key, name, unit] of activityDetails) records(append, 'Activity', name, unit, activity.get(key));
   }
-  for (const value of items(activity.get('activityIntensityEntries'))) {
-    const record = fields(value, ['startTime', 'endTime', 'duration', 'intensity', 'source', 'metadata', 'exactStartTime', 'exactEndTime', 'identity']);
-    const label = text(record.get('intensity'));
-    if (!/^[a-z]+$/u.test(label)) invalid();
-    const minutes = Math.trunc(Number(rawNumber(record.get('duration')!)) / 60);
-    append('Activity', label[0]!.toUpperCase() + label.slice(1) + ' Activity', String(minutes), 'minutes',
-      timestamp(record, 'startTime', 'exactStartTime'));
-  }
-  for (const [key, name, unit] of activityDetails) records(append, 'Activity', name, unit, activity.get(key));
   const cycle = activity.get('cyclingDistance');
   if (cycle !== undefined) append('Cycling', 'Cycling Distance', fixed(Number(rawNumber(cycle)) / 1000, 2), 'km');
   for (const [key, , label, unit] of cyclingMetrics) {
@@ -192,17 +196,17 @@ function appendActivity(append: Append, raw: JsonValue | undefined, mobility: Fi
   }
 }
 
-function appendBody(append: Append, raw: JsonValue): void {
+function appendBody(append: Append, raw: JsonValue, detailed: boolean): void {
   const body = fields(raw, [...bodyRows.map(([key]) => key), ...bodyDetails.map(([key]) => key)]);
   for (const [key, name, unit, scale] of bodyRows) {
     const value = body.get(key);
     if (value !== undefined) measurement(append, 'Body', name, unit, value, scale,
       key === 'bmi' || key === 'bodyFatPercentage' ? undefined : 1);
   }
-  for (const [key, name, unit, scale] of bodyDetails) records(append, 'Body', name, unit, body.get(key), scale);
+  if (detailed) for (const [key, name, unit, scale] of bodyDetails) records(append, 'Body', name, unit, body.get(key), scale);
 }
 
-function appendNutrition(append: Append, raw: JsonValue): void {
+function appendNutrition(append: Append, raw: JsonValue, detailed: boolean): void {
   const nutrition = fields(raw, [...nutritionRows.map(([key]) => key), 'meals', 'hydrationSamples']);
   for (const [key, name, unit] of nutritionRows) {
     const value = nutrition.get(key);
@@ -211,7 +215,7 @@ function appendNutrition(append: Append, raw: JsonValue): void {
   for (const value of items(nutrition.get('meals'))) {
     const meal = fields(value, ['startTime', 'endTime', 'name', 'mealType', 'dietaryEnergy', 'energyFromFat', 'protein',
       'carbohydrates', 'fat', 'source', 'metadata', 'exactStartTime', 'exactEndTime', 'identity']);
-    const start = timestamp(meal, 'startTime', 'exactStartTime');
+    const start = detailed ? timestamp(meal, 'startTime', 'exactStartTime') : localDateTime(meal.get('startTime'));
     for (const [key, name, unit] of [
       ['name', 'Meal Name', ''], ['mealType', 'Meal Type', ''], ['energyFromFat', 'Meal Energy From Fat', 'kcal'],
     ] satisfies readonly Rule[]) {
@@ -219,7 +223,7 @@ function appendNutrition(append: Append, raw: JsonValue): void {
       if (field !== undefined) append('Nutrition', name, unit ? rawNumber(field) : text(field), unit, start);
     }
   }
-  records(append, 'Nutrition', 'Water Sample', 'L', nutrition.get('hydrationSamples'));
+  if (detailed) records(append, 'Nutrition', 'Water Sample', 'L', nutrition.get('hydrationSamples'));
   for (const [category, rules] of [['Vitamins', vitaminsRows], ['Minerals', mineralsRows]] as const) {
     for (const [key, name, unit, precision] of rules) {
       const value = nutrition.get(key);
@@ -234,31 +238,22 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
   const saved = fields(configuration, keys);
   const metadata = saved.get('includeMetadata');
   if (metadata !== undefined && metadata.kind !== 'boolean') invalid();
-  const groups = ['activity', 'body', 'nutrition'];
-  const heartVitals = [...groups, 'heart', 'vitals'];
-  const sleepMobility = [...heartVitals, 'sleep', 'mobility'];
-  const reproductiveMindfulness = [...sleepMobility, 'reproductive_health', 'mindfulness'];
-  const detailed = [...reproductiveMindfulness, 'workouts'];
-  const details = fields(saved.get('detailOverrides'), detailed);
-  const admitted = [groups, heartVitals, sleepMobility, reproductiveMindfulness, detailed].find(group => group.length === details.size);
-  if (!admitted || admitted.some(group => text(details.get(group)) !== 'detailed')) invalid();
+  const detail = readV7Detail(saved.get('detailOverrides'));
   for (const key of keys as (keyof typeof settingsForCsv)[]) {
     if (key === 'detailOverrides' || key === 'includeMetadata') continue;
     const value = saved.get(key);
     if (!value || pretty(value) !== JSON.stringify(settingsForCsv[key], null, 4)) invalid();
   }
 
-  const keysForCapture = admitted.flatMap(group => {
-    if (group === 'reproductive_health') return ['reproductiveHealth'];
-    if (group === 'workouts') return ['workouts', 'plannedWorkouts', 'medicalResources', 'compatibilityProvenance'];
-    return [group];
-  });
-  const source = fields(await parse(capture, maximumFolderCaptureBytes), ['date', ...keysForCapture]);
+  const source = fields(await parse(capture, maximumFolderCaptureBytes), [
+    'date', 'activity', 'body', 'nutrition', 'heart', 'vitals', 'sleep', 'mobility', 'reproductiveHealth',
+    'mindfulness', 'workouts', 'plannedWorkouts', 'medicalResources', 'compatibilityProvenance',
+  ]);
   // Kotlin omits settings that match their defaults.
-  return { source, day: date(source.get('date')), includeMetadata: metadata?.value ?? true };
+  return { source, detail, day: date(source.get('date')), includeMetadata: metadata?.value ?? true };
 }
 
-export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields, maximumBytes = maximumFolderFileBytes): Uint8Array {
+export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields, detail: V7Detail, maximumBytes = maximumFolderFileBytes): Uint8Array {
   const rows = ['Date,Category,Metric,Value,Unit,Timestamp'];
   const append: Append = (category, name, value, unit, time = '') => {
     rows.push([day, category, name, value, unit, time].map(cell).join(','));
@@ -267,21 +262,21 @@ export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields,
   const provenance = source.get('compatibilityProvenance');
   if (provenance !== undefined) appendProvenanceCsv(append, provenance);
   const sleep = source.get('sleep');
-  if (sleep !== undefined) appendSleepCsv(append, sleep);
+  if (sleep !== undefined) appendSleepCsv(append, sleep, detail.sleep === 'detailed');
   const mobility = mobilityFacts(source.get('mobility'));
-  appendActivity(append, source.get('activity'), mobility);
+  appendActivity(append, source.get('activity'), mobility, detail.detailed('activity'));
   for (const [group, renderer] of [['heart', appendHeartCsv], ['vitals', appendVitalsCsv],
     ['body', appendBody], ['nutrition', appendNutrition]] as const) {
     const value = source.get(group);
-    if (value !== undefined) renderer(append, value);
+    if (value !== undefined) renderer(append, value, detail.detailed(group));
   }
   appendMobilityCsv(append, mobility);
   const reproductive = source.get('reproductiveHealth');
   if (reproductive !== undefined) appendReproductiveCsv(append, reproductive);
   const mindfulness = source.get('mindfulness');
-  if (mindfulness !== undefined) appendMindfulnessCsv(append, mindfulness);
-  appendPlannedMedicalCsv(append, source);
-  appendCompletedWorkoutsCsv(append, source.get('workouts'));
+  if (mindfulness !== undefined) appendMindfulnessCsv(append, mindfulness, detail.detailed('mindfulness'));
+  appendPlannedMedicalCsv(append, source, detail.detailed('workouts'));
+  appendCompletedWorkoutsCsv(append, source.get('workouts'), detail.detailed('workouts'));
   if (rows.length === 2) invalid();
   const result = encodeUtf8(rows.join('\n') + '\n');
   if (!result || result.length > maximumBytes) invalid();

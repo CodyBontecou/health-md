@@ -123,7 +123,7 @@ test('the closed bridge returns the sealed reproductive and mindfulness detail a
   assert.equal(await control.execute(frame('disposeSession'), ''), ok(null));
 
   const settings = JSON.parse(native.settings.utf8);
-  delete settings.detailOverrides.reproductive_health;
+  settings.detailOverrides.reproductive_health = 'sessions';
   const crossed = globals.HealthMdDailyShadowHost.createControl();
   assert.equal(await crossed.execute(frame('acceptV7BodyPreviewSettings'), base64(JSON.stringify(settings))), ok(null));
   assert.equal(JSON.parse(await crossed.execute(frame('renderV7FourFormatPreview'), base64(native.capture.utf8))).error.code,

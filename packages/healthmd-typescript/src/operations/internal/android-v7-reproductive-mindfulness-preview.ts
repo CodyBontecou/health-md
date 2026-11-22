@@ -69,7 +69,7 @@ function mindfulness(raw: JsonValue) {
   return { minutes, count: count(record, 'mindfulSessions'), sessions };
 }
 
-export function reproductiveJson(raw: JsonValue): JsonEntry[] {
+export function reproductiveJson(raw: JsonValue, detailed: boolean): JsonEntry[] {
   const data = reproductive(raw);
   const output: JsonEntry[] = [];
   for (const [key, value] of [
@@ -86,7 +86,7 @@ export function reproductiveJson(raw: JsonValue): JsonEntry[] {
     output.push(entry('menstruationPeriodDuration', number(Math.trunc(data.duration))),
       entry('menstruationPeriodDays', { kind: 'number', lexeme: nativeDouble(data.hours / 24) }));
   }
-  if (data.periods.length) {
+  if (detailed && data.periods.length) {
     const records = data.periods.map(raw => {
       const record = fields(raw, [...intervalKeys, 'duration']);
       if (!record.has('duration')) invalid();
@@ -94,22 +94,22 @@ export function reproductiveJson(raw: JsonValue): JsonEntry[] {
     });
     output.push(entry('menstruationPeriods', { kind: 'array', items: records }));
   }
-  return output.length ? [entry('reproductiveHealth', object(output))] : [];
+  return output.length || data.periods.length ? [entry('reproductiveHealth', object(output))] : [];
 }
 
-export function mindfulnessJson(raw: JsonValue): JsonEntry[] {
+export function mindfulnessJson(raw: JsonValue, detailed: boolean): JsonEntry[] {
   const data = mindfulness(raw);
   const output: JsonEntry[] = [];
   if (data.minutes !== undefined) output.push(entry('mindfulMinutes', data.minutes));
   if (data.count !== undefined) output.push(entry('mindfulSessions', number(data.count)));
-  if (data.sessions.length) {
+  if (detailed && data.sessions.length) {
     const records = data.sessions.map(record => intervalJson(record, mindfulnessTextKeys.flatMap(key => {
       const value = optionalText(record, key);
       return value === undefined ? [] : [entry(key, string(value))];
     })));
     output.push(entry('sessions', { kind: 'array', items: records }));
   }
-  return output.length ? [entry('mindfulness', object(output))] : [];
+  return output.length || data.sessions.length ? [entry('mindfulness', object(output))] : [];
 }
 
 export function appendReproductiveCsv(append: Append, raw: JsonValue): void {
@@ -126,11 +126,11 @@ export function appendReproductiveCsv(append: Append, raw: JsonValue): void {
   }
 }
 
-export function appendMindfulnessCsv(append: Append, raw: JsonValue): void {
+export function appendMindfulnessCsv(append: Append, raw: JsonValue, detailed: boolean): void {
   const data = mindfulness(raw);
   if (data.minutes !== undefined) append(mindfulnessLabel, 'Mindful Minutes', data.minutes.lexeme, 'minutes');
   if (data.count !== undefined) append(mindfulnessLabel, 'Mindful Sessions', String(data.count), 'count');
-  for (const record of data.sessions) {
+  if (detailed) for (const record of data.sessions) {
     const at = timestamp(record, 'startTime', 'exactStartTime');
     for (const [key, label] of [['sessionType', 'Type'], ['title', 'Title'], ['notes', 'Notes']] as const) {
       const value = optionalText(record, key);

@@ -67,7 +67,7 @@ test('matches all four native five-group files including Heart and Vitals record
     assert.deepEqual(Buffer.from(bytes), Buffer.from(cardiac.previews[format].utf8), format);
   }
   const parsed = JSON.parse(cardiac.settings.utf8);
-  delete parsed.detailOverrides.vitals;
+  parsed.detailOverrides.vitals = 'sessions';
   await assert.rejects(renderAndroidV7FourFormatPreview(Buffer.from(JSON.stringify(parsed)), capture));
 });
 
@@ -96,7 +96,7 @@ test('rejects changed saved formats, unowned categories and non-integer counts',
   await assert.rejects(renderAndroidV7FourFormatPreview(noCsv, capture), rejected);
   const invalidMetadata = Buffer.from(fixture.settings.utf8.replace('"includeMetadata":false', '"includeMetadata":"true"'));
   await assert.rejects(renderAndroidV7FourFormatPreview(invalidMetadata, capture), rejected);
-  const wrongFacts = Buffer.from(fixture.capture.utf8.replace('"body":', '"heart":{},"body":'));
+  const wrongFacts = Buffer.from(fixture.capture.utf8.replace('"body":', '"unknown":{},"body":'));
   await assert.rejects(renderAndroidV7FourFormatPreview(settings, wrongFacts), rejected);
   const wrongNumber = Buffer.from(fixture.capture.utf8.replace('"steps":12345', '"steps":12345.0'));
   await assert.rejects(renderAndroidV7FourFormatPreview(settings, wrongNumber), rejected);
@@ -118,6 +118,6 @@ test('matches the sealed native Sleep and Mobility detail in all four files', as
   }
 
   const saved = JSON.parse(detailed.settings.utf8);
-  delete saved.detailOverrides.mobility;
+  saved.detailOverrides.mobility = 'sessions';
   await assert.rejects(renderAndroidV7FourFormatPreview(Buffer.from(JSON.stringify(saved)), capture));
 });

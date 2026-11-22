@@ -40,13 +40,14 @@ export function items(value: JsonValue | undefined): readonly JsonValue[] {
   return value.items;
 }
 
-export function intervalFields(record: Fields): JsonEntry[] {
+export function intervalFields(record: Fields, detailed = true): JsonEntry[] {
   const entries: JsonEntry[] = [];
   const metadata = record.get('metadata');
   if (metadata !== undefined) {
     const values = sortedStringMap(metadata);
     if (values.entries.length) entries.push(entry('metadata', values));
   }
+  if (!detailed) return entries;
   for (const key of ['exactStartTime', 'exactEndTime']) {
     const value = record.get(key);
     if (value !== undefined) entries.push(entry(key, exactTimestamp(value)));

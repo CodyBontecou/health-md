@@ -55,7 +55,7 @@ function medical(raw: JsonValue | undefined) {
   return { resources, entries, hasData: resources.length > 0 || entries.length > 0 };
 }
 
-export function plannedMedicalJson(source: Fields): JsonEntry[] {
+export function plannedMedicalJson(source: Fields, detailed: boolean): JsonEntry[] {
   const output: JsonEntry[] = [];
   const planned = plans(source.get('plannedWorkouts'));
   if (planned.length) {
@@ -75,7 +75,7 @@ export function plannedMedicalJson(source: Fields): JsonEntry[] {
         entry('stepCount', number(plan.record.has('stepCount') ? whole(plan.record.get('stepCount')) : 0)));
       const descriptions = items(plan.record.get('blockDescriptions'));
       if (descriptions.length) keys.push(entry('blockDescriptions', { kind: 'array', items: descriptions.map(item => string(text(item))) }));
-      return object([...keys, ...intervalFields(plan.record)]);
+      return object([...keys, ...intervalFields(plan.record, detailed)]);
     }) }));
   }
   const records = medical(source.get('medicalResources'));
@@ -94,10 +94,10 @@ export function plannedMedicalJson(source: Fields): JsonEntry[] {
   return output;
 }
 
-export function appendPlannedMedicalCsv(append: Append, source: Fields): void {
+export function appendPlannedMedicalCsv(append: Append, source: Fields, detailed: boolean): void {
   for (const plan of plans(source.get('plannedWorkouts'))) {
     const exact = plan.record.get('exactStartTime');
-    const at = exact === undefined ? '' : text(exactTimestamp(exact).entries[0]!.value);
+    const at = !detailed || exact === undefined ? '' : text(exactTimestamp(exact).entries[0]!.value);
     const row = (label: string, value: string, unit: string, at = '') => append('Planned Workouts', plan.name + ' ' + label, value, unit, at);
     row('Start Time', plan.start.slice(11, 16), 'time', at);
     row('Duration', String(plan.seconds), 'seconds');

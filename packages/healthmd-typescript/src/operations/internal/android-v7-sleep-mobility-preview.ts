@@ -3,6 +3,7 @@ import {
   double, entry, exactIdentity, exactTimestamp, fields, integer, invalid, localDateTime, object, sortedStringMap, string, text,
 } from './android-v7-body-json-preview.js';
 import type { Fields } from './android-v7-body-json-preview.js';
+import type { SleepDetail } from './android-v7-detail-selection.js';
 import { durationSeconds, fixed, formatDuration, items, nativeDouble, timestamp } from './android-v7-preview-presentation.js';
 
 const durations = [
@@ -78,7 +79,7 @@ function sleep(raw: JsonValue) {
   };
 }
 
-export function sleepJson(raw: JsonValue): JsonEntry[] {
+export function sleepJson(raw: JsonValue, detail: SleepDetail): JsonEntry[] {
   const data = sleep(raw);
   const output: JsonEntry[] = [];
   const appendTime = (key: string, iso: string) => {
@@ -97,13 +98,13 @@ export function sleepJson(raw: JsonValue): JsonEntry[] {
       if (!data.explicitEnd) appendTime('wakeTime', data.last);
     }
   }
-  if (data.stages.length) {
+  if (detail === 'detailed' && data.stages.length) {
     output.push(entry('sleepStages', { kind: 'array', items: data.stages.map(stage => object([
       entry('stage', string(stage.label)), entry('startDate', string(stage.start)), entry('endDate', string(stage.end)),
       entry('durationSeconds', { kind: 'number', lexeme: nativeDouble(stage.seconds) }), ...stage.exact,
     ])) }));
   }
-  if (data.sessions.length) {
+  if (detail !== 'summary' && data.sessions.length) {
     output.push(entry('sleepSessions', { kind: 'array', items: data.sessions.map(session => {
       const row = [entry('startTimeISO', string(session.start)), entry('endTimeISO', string(session.end))];
       for (const key of ['title', 'notes', 'source']) {
@@ -117,17 +118,17 @@ export function sleepJson(raw: JsonValue): JsonEntry[] {
       return object([...row, ...session.exact]);
     }) }));
   }
-  return output.length ? [entry('sleep', object(output))] : [];
+  return output.length || data.sessions.length ? [entry('sleep', object(output))] : [];
 }
 
-export function appendSleepCsv(append: Append, raw: JsonValue): void {
+export function appendSleepCsv(append: Append, raw: JsonValue, detailed: boolean): void {
   const data = sleep(raw);
   for (const { labels: [, , label], seconds } of data.spans) {
     if (seconds > 0) append('Sleep', label, String(Math.trunc(seconds)), 'seconds');
   }
   if (data.bedtime) append('Sleep', 'Bedtime', clock(data.bedtime), 'time');
   if (data.wake) append('Sleep', 'Wake Time', clock(data.wake), 'time');
-  for (const stage of data.stages) append('Sleep', 'Sleep Stage', stage.label + ' (' + stage.seconds + 's)', 'seconds', stage.at);
+  if (detailed) for (const stage of data.stages) append('Sleep', 'Sleep Stage', stage.label + ' (' + stage.seconds + 's)', 'seconds', stage.at);
 }
 
 function markdownStamp(iso: string, exact: JsonValue | undefined): string {
@@ -138,7 +139,7 @@ function markdownStamp(iso: string, exact: JsonValue | undefined): string {
   return local + ' (UTC' + (zone === 'Z' ? '+00:00' : zone) + ')';
 }
 
-export function sleepText(raw: JsonValue) {
+export function sleepText(raw: JsonValue, detail: SleepDetail) {
   const data = sleep(raw);
   const yaml: string[] = [];
   for (const [index, { labels: [, key], seconds }] of data.spans.entries()) {
@@ -152,7 +153,7 @@ export function sleepText(raw: JsonValue) {
     const { labels: [, , , name], seconds } = data.spans[index]!;
     if (seconds > 0) markdown.push('- **' + name + ':** ' + formatDuration(seconds));
   }
-  if (data.sessions.length) {
+  if (detail !== 'summary' && data.sessions.length) {
     markdown.push('', '| Session start | Session end | Duration | Source |', '|---------------|-------------|----------|--------|');
     data.sessions.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : a.end < b.end ? -1 : Number(a.end > b.end)));
     for (const { row, start, end, exactStart, exactEnd } of data.sessions) {
@@ -165,11 +166,11 @@ export function sleepText(raw: JsonValue) {
       markdown.push('| ' + markdownStamp(start, exactStart) + ' | ' + markdownStamp(end, exactEnd) + ' | ' + duration + ' | ' + display + ' |');
     }
   }
-  if (data.stages.length) {
+  if (detail === 'detailed' && data.stages.length) {
     markdown.push('', '| Start | End | Stage |', '|-------|-----|-------|');
     for (const stage of data.stages) markdown.push('| ' + clock(stage.start) + ' | ' + clock(stage.end) + ' | ' + stage.label + ' |');
   }
-  return { yaml, markdown, hasData: yaml.length > 0 || markdown.length > 0 };
+  return { yaml, markdown, hasData: yaml.length > 0 || markdown.length > 0 || data.sessions.length > 0 };
 }
 
 const mobilityMetrics = [
@@ -197,7 +198,7 @@ export const cyclingMetrics = [
   ['powerAvg', 'cycling_power_w', 'Cycling Power', 'W'],
 ] as const;
 
-export function mobilityJson(facts: Fields): JsonEntry[] {
+export function mobilityJson(facts: Fields, detailed: boolean): JsonEntry[] {
   if (!facts.size) return [];
   const result: JsonEntry[] = [];
   for (const [key] of mobilityMetrics) {
@@ -206,7 +207,7 @@ export function mobilityJson(facts: Fields): JsonEntry[] {
     result.push(entry(key === 'runningPowerAvg' ? 'runningPowerW' : key, double(value)));
   }
   const method = facts.get(methodKey);
-  if (method !== undefined) result.push(entry(methodKey, string(text(method))));
+  if (detailed && method !== undefined) result.push(entry(methodKey, string(text(method))));
   return [entry('mobility', object(result))];
 }
 

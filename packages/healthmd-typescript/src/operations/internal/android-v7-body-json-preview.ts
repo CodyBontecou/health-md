@@ -175,7 +175,7 @@ async function parse(bytes: Uint8Array, maximumBytes = maximumRequestBytes): Pro
   return decoded.value;
 }
 
-function bodyPreview(value: JsonValue | undefined, requireRecords: boolean): ObjectValue {
+function bodyPreview(value: JsonValue | undefined, requireRecords: boolean, detailed = true): ObjectValue {
   const body = fields(value, [...summaryKeys, ...detailKeys]);
   const values: JsonEntry[] = [];
   for (const key of summaryKeys) {
@@ -186,7 +186,7 @@ function bodyPreview(value: JsonValue | undefined, requireRecords: boolean): Obj
     if (key === 'bodyFatPercentage') values.push(entry('bodyFatPercent', aliasPercent(number)));
   }
   let records = 0;
-  for (const key of detailKeys) {
+  if (detailed) for (const key of detailKeys) {
     const detail = body.get(key);
     if (detail === undefined) continue;
     if (detail.kind !== 'array' || detail.items.length > maximumSamplesPerMetric) invalid();
