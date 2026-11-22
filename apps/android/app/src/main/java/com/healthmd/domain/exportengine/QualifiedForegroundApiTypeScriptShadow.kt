@@ -116,6 +116,41 @@ internal object QualifiedForegroundApiTypeScriptShadow {
             settings.metricSelection.isEnabled("steps") && isQualifiedOutcome
     }
 
+    /** Manual foreground comparison against the incumbent Kotlin API body. */
+    internal fun admitsFreshManualBerlinSummary(
+        callerSettings: ExportSettings,
+        request: FrozenAPIExportRequest,
+    ): Boolean {
+        val context = request.captureContext ?: return false
+        val settings = request.settings
+        if (callerSettings.executionSleepCaptureContext != null ||
+            callerSettings.executionSleepCaptureAuthorityIsFrozen ||
+            callerSettings.metricSelection != MetricSelectionState() ||
+            settings.dataTypes != DataTypeSelection() ||
+            request.mode != ExportEngineMode.shadow || request.profile != AndroidExportProfile.android_frozen_v4 ||
+            request.envelopeVersion != 1 || request.suppliedPin != null || settings.executionEngineAuthorityIsFrozen ||
+            settings.executionProviderCaptureAuthority != null || settings.executionProviderCaptureAuthorityIsFrozen ||
+            settings.exportMode != ExportMode.COMPATIBILITY || settings.exportTarget != ExportTarget.API_ENDPOINT ||
+            !settings.executionSleepCaptureAuthorityIsFrozen || context.zoneId.id != request.calendarTimeZone ||
+            context.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || context.exportProfileID != null ||
+            request.maxDaysPerBatch != FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_DAYS ||
+            request.maxEncodedBytes != FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_BYTES ||
+            !settings.includeMetadata || !settings.groupByCategory ||
+            settings.formatCustomization.forFrozenApiV4() != FormatCustomization() ||
+            settings.metricSelection != MetricSelectionState() || settings.detailOverrides.isNotEmpty() ||
+            settings.captureDetailSelection() != ExportDetailSelection() ||
+            !usesTypeScriptBerlinApiSleepProjection(request)
+        ) return false
+
+        val record = request.records.single()
+        if (record != HealthData(record.date, sleep = record.sleep, heart = record.heart, vitals = record.vitals)) return false
+        val start = record.sleep.sessionStart ?: return false
+        val end = record.sleep.sessionEnd ?: return false
+        return record.date.year in 2..9998 && start.toLocalDate() == record.date &&
+            end.toLocalDate() == record.date.plusDays(1) && start < end &&
+            context.zoneId.rules.getValidOffsets(start).size == 1 && context.zoneId.rules.getValidOffsets(end).size == 1
+    }
+
     internal fun admitsPreview(
         callerDates: List<LocalDate>,
         callerSettings: ExportSettings,

@@ -447,8 +447,10 @@ class APIEndpointExportRunner private constructor(
             rethrowCancellationOrFatal(error)
             return preparationFailure(normalizedDates)
         }
-        val observer = foregroundObserver?.takeIf { QualifiedForegroundApiTypeScriptShadow.admits(request) }
-            ?: typeScriptShadowObserver
+        val observer = foregroundObserver?.takeIf {
+            QualifiedForegroundApiTypeScriptShadow.admits(request) ||
+                QualifiedForegroundApiTypeScriptShadow.admitsFreshManualBerlinSummary(settings, request)
+        } ?: typeScriptShadowObserver
         val scheduledObserver = scheduledTypeScriptShadowObserver?.takeIf {
             scheduledOwner != null && durableOperationId != null && !requireExistingDurableOperation &&
                 operationStore is FileAPIExportOperationStore &&
