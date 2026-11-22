@@ -30,6 +30,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             JOURNAL_ALTERNATE_FOUR_FORMATS_SELECTOR,
             SCHEDULED_SINGLETON_FAMILY_SELECTOR,
             SCHEDULED_TWO_DAY_RANGE_SELECTOR, TODAY_REFRESH_SLOTS_SELECTOR, SCHEDULED_DRIVE_RENDERER_SELECTOR,
+            FOREGROUND_MIXED_BODY_GATEWAY_RENDERER_SELECTOR,
             FOREGROUND_GATEWAY_RENDERER_SELECTOR, FOREGROUND_RICH_SUMMARY_SELECTOR, FOREGROUND_RICH_METADATA_OFF_SELECTOR,
             FOREGROUND_RICH_FORMAT_FAMILY_SELECTOR,
             FOREGROUND_RICH_METADATA_OFF_FORMAT_FAMILY_SELECTOR,
@@ -101,6 +102,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val TODAY_REFRESH_SLOTS_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedTodayRefreshSlotsPreserveBothNativePlansThroughPackagedHermes"
         const val SCHEDULED_DRIVE_RENDERER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#packagedHermesScheduledDriveMatchesBothNativeOverwritePlans"
         const val FOREGROUND_GATEWAY_RENDERER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshGatewayRendererMatchesBothNativePlansThroughPackagedHermes"
+        const val FOREGROUND_MIXED_BODY_GATEWAY_RENDERER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshMixedBodyGatewayRendererMatchesBothNativePlansThroughPackagedHermes"
         const val FOREGROUND_RICH_SUMMARY_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshRichSummaryMatchesAllThreeNativePlansThroughPackagedHermes"
         const val FOREGROUND_RICH_FORMAT_FAMILY_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshRichSummaryFormatMasksMatchThroughPackagedHermes"
         const val FOREGROUND_RICH_METADATA_OFF_FORMAT_FAMILY_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshRichSummaryWithoutMetadataFormatMasksMatchThroughPackagedHermes"
