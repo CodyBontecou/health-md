@@ -58,6 +58,9 @@ try {
   writeBundle('daily-shadow-host.js', 'HealthMdDailyShadowHost',
     ['operations/android-frozen-daily-shadow.js', 'operations/daily-shadow-control.js'],
     '\nreturn Object.freeze({create: modules["operations/android-frozen-daily-shadow.js"].createAndroidFrozenDailyShadowSession, createControl: modules["operations/daily-shadow-control.js"].createDailyShadowControl});');
+  writeBundle('v5-four-format-shadow-host.js', 'HealthMdDailyShadowHost',
+    ['operations/android-v5-four-format-shadow-control.js'],
+    '\nreturn Object.freeze({createControl: modules["operations/android-v5-four-format-shadow-control.js"].createV5FourFormatShadowControl});');
 
   writeBundle('apple-v8-daily-json-host.js', 'HealthMdAppleV8DailyJsonHost',
     ['render/apple-v8-daily-json-shadow.js', 'encoding/utf8.js'], `

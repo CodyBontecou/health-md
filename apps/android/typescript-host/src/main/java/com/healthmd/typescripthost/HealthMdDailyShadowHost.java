@@ -40,6 +40,7 @@ import kotlin.Unit;
 public final class HealthMdDailyShadowHost implements AutoCloseable {
     private static final long WAIT_SECONDS = 30;
     private final Context context;
+    private final String asset;
     private final Object mutationLock = new Object();
     private final ReentrantLock exchangeLock = new ReentrantLock();
     private final AtomicBoolean disposed = new AtomicBoolean();
@@ -52,7 +53,18 @@ public final class HealthMdDailyShadowHost implements AutoCloseable {
             }, new ThreadPoolExecutor.AbortPolicy());
     private Pending pending;
 
-    public HealthMdDailyShadowHost(Context context) { this.context = context.getApplicationContext(); }
+    public HealthMdDailyShadowHost(Context context) {
+        this(context, "assets://healthmd-daily-shadow.android.js");
+    }
+
+    public static HealthMdDailyShadowHost forV5FourFormatComparison(Context context) {
+        return new HealthMdDailyShadowHost(context, "assets://healthmd-v5-four-format-shadow.android.js");
+    }
+
+    private HealthMdDailyShadowHost(Context context, String asset) {
+        this.context = context.getApplicationContext();
+        this.asset = asset;
+    }
 
     public String execute(String controlJSON, String chunkBase64) throws HostException {
         if (Looper.myLooper() == Looper.getMainLooper()) throw new HostException("host_worker_required");
@@ -113,7 +125,7 @@ public final class HealthMdDailyShadowHost implements AutoCloseable {
         HealthMdRegistryHost.initializeRuntime(context);
         DailyPackage allowed = new DailyPackage();
         DefaultReactHostDelegate delegate = new DefaultReactHostDelegate("healthmd-daily-shadow",
-                JSBundleLoader.createAssetLoader(context, "assets://healthmd-daily-shadow.android.js", true),
+                JSBundleLoader.createAssetLoader(context, asset, true),
                 Collections.singletonList(allowed), new HermesInstance(), null,
                 error -> { retire("host_unavailable"); return Unit.INSTANCE; }, new DailyDelegateBuilder(allowed));
         ComponentFactory components = new ComponentFactory();

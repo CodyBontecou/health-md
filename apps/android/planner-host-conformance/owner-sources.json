@@ -99,7 +99,7 @@
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/DailyAggregateExportPlanner.kt",
       "package": "com.healthmd.domain.exportengine",
-      "sha256": "e6af6e2734de0a07329741b85f835501232d5f7a2f983874cee32d3db86f0e37"
+      "sha256": "20741c71aa4b74f8f2c1ea7d4ef3f5679d65a3162b4e5d3cefec27c0f804f3aa"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/V5ShadowRenderDecimalCompatibility.kt",
@@ -162,6 +162,16 @@
       "sha256": "2e5212c7f94efcccf477736022f11cc8fb01573dc384c5f76857fdba19ee6633"
     },
     {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeTypeScriptSparseV5FramedPlanner.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "e1072bca2d82e717b2b7b57e6e5522018e271edd5ab0541af600da03d2bbf8a6"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeTypeScriptV5FourFormatPlanner.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "8a90cd4464b374e777a8dc5795dbaf10b64e6ff9b34e0b2a7a3b536e5fb7060d"
+    },
+    {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedForegroundApiTypeScriptShadow.kt",
       "package": "com.healthmd.domain.exportengine",
       "sha256": "67376c3566b7842dbd92393d8f836576346aaa28846f4c8605493e43e04e4a0c"
@@ -175,6 +185,11 @@
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedForegroundTypeScriptShadow.kt",
       "package": "com.healthmd.domain.exportengine",
       "sha256": "e45a51aab9043486a1f138748be273a478c7767f4fa53125383ecbadde864c3b"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedForegroundV5FourFormatShadow.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "997bddbe9963be659aa69db7e7d8ef1d344c77875ab0ec19351c85265cc82d9e"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedScheduledDriveTypeScriptShadow.kt",

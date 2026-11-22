@@ -7,6 +7,7 @@ import {
   AndroidV5RichJsonSingletonFailure, planAndroidV5NativeBoundKotlinFourFormats, planAndroidV5RichJsonCsv,
   planAndroidV5RichKotlinFourFormats,
 } from '../dist/operations/android-v5-rich-json-singleton-plan.js';
+import { createV5FourFormatShadowControl } from '../dist/operations/android-v5-four-format-shadow-control.js';
 import { createShadowTestPorts } from './helpers/shadow-ports.mjs';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -89,7 +90,7 @@ test('cancellation after Markdown identity leaves no partial plan or open hash',
   }
 });
 
-test('writer-bound replay ties all four identities to one owner and three exact frames', async () => {
+function writerBoundInput() {
   const requestId = '23456789-abcd-4def-8901-23456789abcd';
   const sessionId = 'abcdef12-3456-4789-abcd-ef1234567890';
   const rebound = Object.fromEntries(Object.entries(fixture.frames_utf8).map(([name, text]) => [
@@ -103,6 +104,11 @@ test('writer-bound replay ties all four identities to one owner and three exact 
     frameByteLength: Object.fromEntries(Object.entries(rebound).map(([name, bytes]) => [name, bytes.length])),
   };
   assert.deepEqual(Object.values(binding.frameByteLength), [1243, 94_888, 41_564]);
+  return { requestId, sessionId, rebound, binding };
+}
+
+test('writer-bound replay ties all four identities to one owner and three exact frames', async () => {
+  const { requestId, sessionId, rebound, binding } = writerBoundInput();
   const host = createShadowTestPorts();
   try {
     const { plan, artifactBytes } = await planAndroidV5NativeBoundKotlinFourFormats(host.ports, rebound, binding);
@@ -130,5 +136,51 @@ test('writer-bound replay ties all four identities to one owner and three exact 
     assert.equal(host.inspection().hashCount, 0);
   } finally {
     await host.dispose();
+  }
+});
+
+test('maintained debug control accepts one bounded plan and cancels between artifact identities', async () => {
+  const { binding, rebound } = writerBoundInput();
+  const uplink = [Buffer.from(JSON.stringify(binding)), rebound.renderConfiguration,
+    rebound.renderBatch.subarray(0, 65_536), rebound.renderBatch.subarray(65_536), rebound.semanticResult];
+  for (const cancelled of [false, true]) {
+    const host = createShadowTestPorts();
+    let finishes = 0;
+    const control = createV5FourFormatShadowControl({
+      ...host.ports,
+      sha256: { ...host.ports.sha256, async finish(handle) {
+        finishes++;
+        return host.ports.sha256.finish(handle);
+      } },
+      async yieldToHost() {
+        if (cancelled && finishes === 5) control.cancel();
+      },
+    });
+    const send = async (op, chunk = '', fields = {}) =>
+      JSON.parse(await control.execute(JSON.stringify({ version: 1, op, ...fields }), chunk));
+    try {
+      const accept = 'acceptBoundV5FourFormatsPart';
+      assert.equal((await send(accept, uplink[0].toString('base64'), { index: 1 })).ok, false);
+      for (const [index, bytes] of uplink.entries()) {
+        assert.deepEqual(await send(accept, bytes.toString('base64'), { index }),
+          { ok: true, result: { nextPart: index + 1 } });
+      }
+      const response = await send('planBoundV5FourFormats');
+      if (cancelled) {
+        assert.deepEqual(response, { ok: false, error: { stage: 'host', code: 'host_cancelled', message: 'host_cancelled' } });
+        assert.equal(finishes, 5);
+      } else {
+        assert.equal(response.ok, true);
+        assert.equal(response.result.plan.request_id, binding.requestId);
+        assert.equal(response.result.plan.session_id, binding.sessionId);
+        assert.deepEqual(response.result.chunksBase64, expected.items.map(item => item.content_base64));
+        assert.equal(finishes, 11);
+      }
+      assert.equal((await send('planBoundV5FourFormats')).ok, false);
+      assert.deepEqual(await send('disposeSession'), { ok: true, result: null });
+      assert.equal(host.inspection().hashCount, 0);
+    } finally {
+      await host.dispose();
+    }
   }
 });

@@ -5,6 +5,7 @@ import com.healthmd.domain.model.*
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.AndroidExportProfile
 import com.healthmd.domain.exportengine.QualifiedForegroundSparseV5Shadow
+import com.healthmd.domain.exportengine.QualifiedForegroundV5FourFormatShadow
 import com.healthmd.domain.exportengine.QualifiedForegroundTypeScriptShadow
 import com.healthmd.domain.exportengine.V5ShadowRenderDecimalCompatibility
 import com.healthmd.domain.repository.DurableScheduledFolderOperationStart
@@ -292,7 +293,9 @@ class ExportOrchestrator(
                             QualifiedForegroundSparseV5Shadow.withFreshOwner(filteredData, settings, ::exportDay)
 
                         if (coroutineContext.allowsInteractiveRouteConsent()) {
-                            V5ShadowRenderDecimalCompatibility.withFreshOwner(filteredData, settings, ::exportWithSparseShadow)
+                            QualifiedForegroundV5FourFormatShadow.withFreshOwner(filteredData, settings) {
+                                V5ShadowRenderDecimalCompatibility.withFreshOwner(filteredData, settings, ::exportWithSparseShadow)
+                            }
                         } else {
                             exportWithSparseShadow()
                         }

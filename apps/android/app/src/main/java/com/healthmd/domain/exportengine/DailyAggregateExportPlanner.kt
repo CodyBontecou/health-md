@@ -345,6 +345,7 @@ data class DailyAggregateRustPlan(
     val plan: ExportArtifactPlan,
     /** The original retained shadow attempt failed presentation before a bit-equivalent replay. */
     internal val recoveredPresentationMismatch: Boolean = false,
+    internal val v5FourFormatComparisonInput: ExportRenderInput? = null,
 )
 
 /** Concrete Rust work is behind this boundary so JVM orchestration tests need no native library. */
@@ -505,6 +506,9 @@ class HealthMdRustDailyAggregatePlanner(
             pin = pin,
             recoveredPresentationMismatch = recoveredPresentationMismatch,
             plan = if (composeNativeSources) AndroidWakeDateSourceProjection.compose(request, aggregatePlan, semanticResult) else aggregatePlan,
+            v5FourFormatComparisonInput = input.takeIf {
+                !recoveredPresentationMismatch && QualifiedForegroundV5FourFormatShadow.owns(request)
+            },
         )
     }
 }
@@ -559,6 +563,7 @@ class AndroidDailyAggregateExportPlanner(
     private val foregroundGatewayTypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     private val foregroundRichSummaryTypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     private val foregroundSparseV5TypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
+    private val foregroundV5FourFormatShadowObserver: V5FourFormatShadowObserver? = null,
 ) : LocalDailyAggregateExportPlanner {
     override suspend fun plan(
         data: HealthData,
@@ -694,6 +699,14 @@ class AndroidDailyAggregateExportPlanner(
                         comparison = comparison,
                     ),
                 )
+                if (!comparison.matches) foregroundV5FourFormatShadowObserver?.let { observer ->
+                    observeSafely(
+                        DailyAggregateTypeScriptShadowObserver { owner, incumbent ->
+                            observer.observe(owner, incumbent, rust, comparison)
+                        },
+                        request, shadowNativePlan,
+                    )
+                }
                 observedPlan(
                     request, shadowNativePlan,
                     incumbentsMatch = comparison.matches && !rust.recoveredPresentationMismatch,

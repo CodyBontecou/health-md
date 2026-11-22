@@ -1,0 +1,108 @@
+package com.healthmd.domain.exportengine
+
+import android.content.Context
+import com.healthmd.typescripthost.HealthMdDailyShadowHost
+import java.util.Base64
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+internal fun nativeTypeScriptV5FourFormatHostFactory(context: Context): TypeScriptDailyShadowHostFactory =
+    TypeScriptDailyShadowHostFactory {
+        val host = HealthMdDailyShadowHost.forV5FourFormatComparison(context)
+        object : TypeScriptDailyShadowHostClient {
+            override fun execute(controlJSON: String, chunkBase64: String): String = host.execute(controlJSON, chunkBase64)
+            override fun cancel() = host.cancel()
+            override fun close() = host.close()
+        }
+    }
+
+/** The native renderer supplies its exact complete snapshots. This transport has no writer. */
+internal class NativeTypeScriptV5FourFormatPlanner(private val hostFactory: TypeScriptDailyShadowHostFactory) {
+    suspend fun plan(request: FrozenDailyAggregateExportRequest, input: ExportRenderInput): ExportArtifactPlan =
+        runInterruptible(Dispatchers.Default) {
+            val configuration = input.configurationBytes()
+            val batch = input.renderBatches().singleOrNull()
+            val semantic = input.semanticResultBytes()
+            if (configuration.size != 1243 || batch?.size != 94_888 || semantic.size != 41_564) {
+                throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
+            }
+            val frames = linkedMapOf("renderConfiguration" to configuration, "renderBatch" to batch, "semanticResult" to semantic)
+            val binding = buildJsonObject {
+                put("requestId", request.ids.requestId)
+                put("sessionId", request.ids.sessionId)
+                put("ownerDate", request.data.date.toString())
+                put("frameSha256", buildJsonObject { frames.forEach { (key, value) -> put(key, sha256Hex(value)) } })
+                put("frameByteLength", buildJsonObject { frames.forEach { (key, value) -> put(key, value.size) } })
+            }.toString().encodeToByteArray()
+            if (binding.size != 488) throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
+            val chunks = listOf(binding, configuration, batch.copyOfRange(0, 65_536),
+                batch.copyOfRange(65_536, batch.size), semantic)
+
+            val host = hostFactory.create()
+            var complete = false
+            try {
+                val transport = NativeTypeScriptDailyShadowPlanner.Transport(host)
+                val encoder = Base64.getEncoder()
+                chunks.forEachIndexed { index, chunk ->
+                    val accepted = transport.call("acceptBoundV5FourFormatsPart", "index" to JsonPrimitive(index),
+                        chunk = encoder.encodeToString(chunk)).record("nextPart")
+                    if (accepted.number("nextPart", chunks.size) != index + 1) invalidResponse()
+                }
+                val result = readPlan(transport.call("planBoundV5FourFormats"), request)
+                if (transport.call("disposeSession") !== JsonNull) invalidResponse()
+                complete = true
+                result
+            } finally {
+                if (!complete) try { host.cancel() } catch (_: Exception) { /* Preserve the original failure. */ }
+                try { host.close() } catch (_: Exception) { /* Host teardown is terminal. */ }
+            }
+        }
+
+    private fun readPlan(raw: JsonElement, request: FrozenDailyAggregateExportRequest): ExportArtifactPlan {
+        val result = raw.record("plan", "chunksBase64")
+        val plan = result.getValue("plan").record(
+            "schema", "artifact_plan_version", "request_id", "session_id", "profile", "items", "total_byte_count",
+        )
+        if (plan.text("schema") != ExportArtifactPlan.SCHEMA || plan.number("artifact_plan_version", 1) != 1 ||
+            plan.text("request_id") != request.ids.requestId || plan.text("session_id") != request.ids.sessionId ||
+            plan.text("profile") != request.profile.name
+        ) invalidResponse()
+        val descriptions = plan["items"] as? JsonArray ?: invalidResponse()
+        val payloads = result["chunksBase64"] as? JsonArray ?: invalidResponse()
+        if (descriptions.size != 4 || payloads.size != 4) invalidResponse()
+        val items = descriptions.zip(payloads).map { (descriptor, payload) ->
+            val item = descriptor.record("artifact_id", "relative_path", "media_type", "write_mode", "byte_count", "sha256")
+            if (item.text("write_mode") != "overwrite") invalidResponse()
+            val count = item.number("byte_count", 16_384)
+            val text = (payload as? JsonPrimitive)?.takeIf { it.isString }?.content ?: invalidResponse()
+            if (count < 1 || text.length != (count + 2) / 3 * 4) invalidResponse()
+            val bytes = try { Base64.getDecoder().decode(text) } catch (_: IllegalArgumentException) { invalidResponse() }
+            if (bytes.size != count || Base64.getEncoder().encodeToString(bytes) != text) invalidResponse()
+            ExportArtifactPlanItem(item.text("artifact_id"), item.text("relative_path"), item.text("media_type"),
+                ExportArtifactWriteMode.overwrite, bytes, sha256 = item.text("sha256"))
+        }
+        return ExportArtifactPlan(ExportArtifactPlan.SCHEMA, 1u, request.ids.requestId, request.ids.sessionId,
+            request.profile, items, plan.number("total_byte_count", 65_536).toULong()).also {
+            validatePlanShape(it, request)
+        }
+    }
+
+    private fun JsonElement.record(vararg keys: String): JsonObject =
+        (this as? JsonObject)?.takeIf { it.keys == keys.toSet() } ?: invalidResponse()
+
+    private fun JsonObject.text(key: String): String =
+        (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content ?: invalidResponse()
+
+    private fun JsonObject.number(key: String, limit: Int): Int =
+        (get(key) as? JsonPrimitive)?.takeUnless { it.isString }?.content?.toIntOrNull()
+            ?.takeIf { it in 0..limit } ?: invalidResponse()
+
+    private fun invalidResponse(): Nothing = throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.INVALID_RESPONSE)
+}
