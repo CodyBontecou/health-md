@@ -640,6 +640,167 @@ class PlannerHermesBoundaryTest {
         }
     }
 
+    /** Compares the scheduled planning seam after capture. Worker publication remains native-owned. */
+    @Test fun packagedHermesScheduledMixedBodyDriveMatchesBothNativePlans() = runBlocking {
+        val context = isolatedContext()
+        assertEquals(android.content.pm.PackageManager.PERMISSION_DENIED,
+            context.checkSelfPermission(android.Manifest.permission.INTERNET))
+        val fixture = readPinnedCorpus(context, "android-frozen-scheduled-mixed-body-drive-host-frames-v1.json",
+            86056, "245df582bf9cd41fadadf9261e0676c5ac359abaab10d729d5898659fee40c04")
+        assertEquals("healthmd.synthetic_scheduled_mixed_body_drive_frames", fixture.text("schema"))
+        assertEquals("1", fixture.text("schema_version"))
+        assertEquals("87a42eadc61564b2d256f4473c34ecd95677b0b5", fixture.text("verified_owner_checkpoint"))
+        val samples = fixture.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("node24-root-1", "node24-root-2", "node26-root-1", "node26-root-2"),
+            samples.map { it.text("case_id") })
+
+        val donor = findCase(readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
+            "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92"), "steps-body-bmi")
+        val data = Json.decodeFromString(HealthData.serializer(), donor.text("capture_utf8"))
+        val date = LocalDate.of(2026, 3, 15)
+        assertEquals(date, data.date)
+        assertEquals(1_234, data.activity.steps)
+        assertEquals(81.0.toRawBits(), checkNotNull(data.body.weight).toRawBits())
+        assertEquals(1.8.toRawBits(), checkNotNull(data.body.height).toRawBits())
+        assertEquals(25.0.toRawBits(), checkNotNull(data.body.bmi).toRawBits())
+
+        val profile = AndroidExportProfile.android_frozen_v4
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val core = HealthMdCoreService()
+        val readiness = core.checkReadiness()
+        assertTrue(readiness.isReady)
+        val registry = core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+        val pin = ExportEnginePin.create(ExportEngineMode.shadow, profile, "UTC", readiness, registry)
+        val archivedSnapshot = AndroidExportSettingsSnapshotCodec.decodeScheduled(fixture.text("snapshot_utf8"))
+        val archivedPin = requireNotNull(ExportEnginePinCodec.decodeOrNull(fixture.text("pin_utf8")))
+        assertEquals(archivedPin, archivedSnapshot.enginePin)
+        assertEquals(archivedPin.copy(coreSourceRevision = readiness.buildInfo.coreSourceRevision), pin)
+        val snapshot = AndroidExportSettingsSnapshotCodec.encodeCanonical(archivedSnapshot.copy(enginePin = pin))
+        val settings = archivedSnapshot.restoreOnto(ExportSettings()).copy(executionEnginePin = pin)
+        assertEquals(ExportTarget.GOOGLE_DRIVE, settings.exportTarget)
+        assertEquals(ExportTarget.GOOGLE_DRIVE, settings.scheduledExportTarget)
+        assertEquals(DataTypeSelection().deselectAll().copy(activity = true, body = true), settings.dataTypes)
+        assertEquals(setOf(ExportFormat.JSON), settings.selectedExportFormats)
+        assertEquals(clock, settings.executionSleepCaptureContext)
+        assertNull(settings.executionProviderCaptureAuthority)
+        val authority = com.healthmd.domain.model.HealthProviderCaptureAuthority(
+            selectedProviderId = "health_connect", providerIds = listOf("health_connect"), connectionIds = emptyMap())
+        val captured = settings.copy(executionProviderCaptureAuthority = authority,
+            executionProviderCaptureAuthorityIsFrozen = true)
+        val plannerSettings = captured.copy(exportTarget = ExportTarget.DEVICE_FOLDER)
+        val native = ProductionDailyAggregateNativePlanBuilder(MarkdownExporter(), JsonExporter(), CsvExporter(),
+            ObsidianBasesExporter())
+        val rust = HealthMdRustDailyAggregatePlanner(coreService = core,
+            zoneIdProvider = { error("Frozen Drive capture supplies its native clock") })
+        val hostFactory = nativeTypeScriptDailyShadowHostFactory(context)
+        val originalIds = mutableSetOf<String>()
+        for (sample in samples) {
+            val expected = sample.getValue("native_plan").jsonObject
+            val expectedItem = expected.getValue("items").jsonArray.single().jsonObject
+            assertEquals("2026-03-15.json", expectedItem.text("relative_path"))
+            assertEquals("213", expectedItem.text("byte_count"))
+            assertEquals("d553718454735b0b15bef0e50d7574ad93f1e89a99648a8a7cdfe523cb554fea",
+                expectedItem.text("sha256"))
+            val ids = DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
+            assertTrue(originalIds.add(ids.requestId))
+            assertTrue(originalIds.add(ids.sessionId))
+            val frames = appendOwnedHandleTemplates(sample.getValue("frames").jsonArray.map { it.jsonObject })
+            assertEquals(19, frames.size)
+
+            val nativePlans = mutableListOf<ExportArtifactPlan>()
+            val rustPlans = mutableListOf<DailyAggregateRustPlan>()
+            val diagnostics = mutableListOf<ShadowExportDiagnostic>()
+            val transports = mutableListOf<SubsetFrameWitness>()
+            val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            var starts = 0
+            var registryReads = 0
+            var candidatePlan: ExportArtifactPlan? = null
+            val observer = checkNotNull(QualifiedScheduledDriveTypeScriptShadow.observer(
+                enabled = true,
+                candidate = { acceptedPin ->
+                    starts++
+                    assertEquals(pin, acceptedPin)
+                    assertEquals(pin, rustPlans.last().pin)
+                    assertTrue((diagnostics.last() as ShadowComparisonDiagnostic).comparison.matches)
+                    val candidate = NativeTypeScriptDailyShadowPlanner(
+                        registryProvider = {
+                            registryReads++
+                            core.getMetricRegistry(it.profile.coreProfile, it.profile.contractVersions.registry)
+                        },
+                        hostFactory = { SubsetFrameWitness(hostFactory.create(), frames).also(transports::add) },
+                    )
+                    DailyAggregateTypeScriptCandidatePlanner { request ->
+                        assertEquals(ids, request.ids)
+                        assertSame(data, request.data)
+                        assertEquals(clock.copy(exportProfileID = profile.publicProfileId), request.captureContext)
+                        assertNull(request.suppliedPin)
+                        assertEquals(listOf(ExportFormat.JSON), request.formats)
+                        assertEquals("2026-03-15.json", request.relativePath(ExportFormat.JSON))
+                        candidate.plan(request).also { candidatePlan = it }
+                    }
+                },
+                evidence = TypeScriptDailyShadowEvidenceSink(evidence::add),
+            ))
+            val planner = AndroidDailyAggregateExportPlanner(
+                nativePlanner = DailyAggregateNativePlanBuilder { request ->
+                    assertEquals(pin, request.suppliedPin)
+                    assertEquals(clock, request.captureContext)
+                    native.plan(request).also(nativePlans::add)
+                },
+                rustPlanner = DailyAggregateRustPlanner { request ->
+                    rust.plan(request).also {
+                        assertFalse(it.recoveredPresentationMismatch)
+                        rustPlans += it
+                    }
+                },
+                idSource = DailyAggregateExportIdSource { ids },
+                diagnosticSink = ShadowExportDiagnosticSink(diagnostics::add),
+                scheduledDriveTypeScriptShadowObserver = observer,
+            )
+            fun assertSelected(result: LocalDailyAggregatePlanningResult) {
+                check(result is LocalDailyAggregatePlanningResult.Planned)
+                assertEquals(ExportEngineMode.shadow, result.mode)
+                assertSame(nativePlans.last(), result.plan)
+                assertPlan(expected, result.plan, artifactCount = 1)
+                assertPlan(expected, rustPlans.last().plan, artifactCount = 1)
+                assertTrue((diagnostics.last() as ShadowComparisonDiagnostic).comparison.matches)
+            }
+            assertSelected(planner.plan(data, plannerSettings))
+            val profileId = "synthetic-hermes"
+            val operation = "profile-drive-$profileId-${sample.text("case_id")}"
+            QualifiedScheduledDriveTypeScriptShadow.withFreshWorker(
+                context, operation, profileId, listOf(date), settings, snapshot, true,
+            ) {
+                QualifiedScheduledDriveTypeScriptShadow.withFreshBundle(
+                    "$operation-crossed", profileId, "scheduled", listOf(data), captured, snapshot,
+                    listOf(date), emptyList(),
+                ) {
+                    assertSelected(planner.plan(data, plannerSettings))
+                }
+                assertEquals(0, starts)
+                assertEquals(0, registryReads)
+                assertTrue(transports.isEmpty())
+                assertTrue(evidence.isEmpty())
+                assertNull(candidatePlan)
+
+                QualifiedScheduledDriveTypeScriptShadow.withFreshBundle(
+                    operation, profileId, "scheduled", listOf(data), captured, snapshot, listOf(date), emptyList(),
+                ) {
+                    assertSelected(planner.plan(data, plannerSettings))
+                }
+            }
+            assertEquals(1, starts)
+            assertEquals(1, registryReads)
+            assertEquals(3, nativePlans.size)
+            assertEquals(3, rustPlans.size)
+            assertEquals(3, diagnostics.size)
+            assertPlan(expected, checkNotNull(candidatePlan), artifactCount = 1)
+            assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+            transports.single().assertComplete()
+        }
+        assertEquals(8, originalIds.size)
+    }
+
     @Test fun qualifiedFreshGatewayRendererMatchesBothNativePlansThroughPackagedHermes() = runBlocking {
         val context = isolatedContext()
         assertEquals(android.content.pm.PackageManager.PERMISSION_DENIED,

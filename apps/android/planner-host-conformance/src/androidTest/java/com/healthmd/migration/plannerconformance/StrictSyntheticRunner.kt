@@ -30,6 +30,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             JOURNAL_ALTERNATE_FOUR_FORMATS_SELECTOR,
             SCHEDULED_MIXED_BODY_SELECTOR,
             SCHEDULED_SINGLETON_FAMILY_SELECTOR,
+            SCHEDULED_MIXED_BODY_DRIVE_SELECTOR,
             SCHEDULED_TWO_DAY_RANGE_SELECTOR, TODAY_REFRESH_SLOTS_SELECTOR, SCHEDULED_DRIVE_RENDERER_SELECTOR,
             FOREGROUND_MIXED_BODY_GATEWAY_RENDERER_SELECTOR,
             FOREGROUND_GATEWAY_RENDERER_SELECTOR, FOREGROUND_RICH_SUMMARY_SELECTOR, FOREGROUND_RICH_METADATA_OFF_SELECTOR,
@@ -104,6 +105,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val SCHEDULED_SINGLETON_FAMILY_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshScheduledSingletonFamilyThroughPackagedHermes"
         const val SCHEDULED_TWO_DAY_RANGE_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshScheduledRangeConsumesBothOriginalDaysThroughPackagedHermes"
         const val TODAY_REFRESH_SLOTS_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedTodayRefreshSlotsPreserveBothNativePlansThroughPackagedHermes"
+        const val SCHEDULED_MIXED_BODY_DRIVE_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#packagedHermesScheduledMixedBodyDriveMatchesBothNativePlans"
         const val SCHEDULED_DRIVE_RENDERER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#packagedHermesScheduledDriveMatchesBothNativeOverwritePlans"
         const val FOREGROUND_GATEWAY_RENDERER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshGatewayRendererMatchesBothNativePlansThroughPackagedHermes"
         const val FOREGROUND_MIXED_BODY_GATEWAY_RENDERER_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshMixedBodyGatewayRendererMatchesBothNativePlansThroughPackagedHermes"
