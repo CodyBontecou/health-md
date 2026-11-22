@@ -14,6 +14,7 @@ import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.TimeFormatPreference
 import com.healthmd.domain.model.TimestampedSample
+import com.healthmd.domain.model.UnitPreference
 import com.healthmd.domain.model.WriteMode
 import com.healthmd.rawexport.allowsInteractiveRouteConsent
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
@@ -79,6 +80,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
                 formatCustomization = settings.formatCustomization.copy(
                     dateFormat = DateFormatPreference.ISO8601,
                     timeFormat = TimeFormatPreference.HOUR_24,
+                    unitPreference = UnitPreference.METRIC,
                 ),
                 detailOverrides = emptyMap(),
                 filenameFormat = folderSettings.filenameFormat,

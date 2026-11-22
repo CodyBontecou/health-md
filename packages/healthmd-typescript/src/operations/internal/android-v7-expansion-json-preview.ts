@@ -5,6 +5,8 @@ import {
 } from './android-v7-body-json-preview.js';
 import type { Fields, ObjectValue } from './android-v7-body-json-preview.js';
 import { cyclingMetrics, mobilityFacts, mobilityJson, sleepJson } from './android-v7-sleep-mobility-preview.js';
+import { metricV7Units } from './android-v7-units.js';
+import type { V7Units } from './android-v7-units.js';
 import type { V7Clock } from './android-v7-preview-presentation.js';
 import { defaultV7Clock, intervalFields, intervalKeys } from './android-v7-preview-presentation.js';
 import { mindfulnessJson, reproductiveJson } from './android-v7-reproductive-mindfulness-preview.js';
@@ -176,7 +178,7 @@ export async function renderAndroidV7ExpansionJsonPreview(settings: Uint8Array, 
 
 export function renderAndroidV7ExpansionJsonDocument(
   captured: Fields, maximumBytes: number, detail = defaultExpansionDetail, displayDate = date(captured.get('date')),
-  clock: V7Clock = defaultV7Clock,
+  clock: V7Clock = defaultV7Clock, units: V7Units = metricV7Units,
 ): Uint8Array {
   const output: JsonEntry[] = [];
   const provenance = captured.get('compatibilityProvenance');
@@ -201,7 +203,7 @@ export function renderAndroidV7ExpansionJsonDocument(
   const mindfulness = captured.get('mindfulness');
   if (mindfulness !== undefined) output.push(...mindfulnessJson(mindfulness, detail.detailed('mindfulness')));
   output.push(...plannedMedicalJson(captured, detail.detailed('workouts')));
-  output.push(...completedWorkoutsJson(captured.get('workouts'), detail.detailed('workouts'), clock));
+  output.push(...completedWorkoutsJson(captured.get('workouts'), detail.detailed('workouts'), clock, units));
   if (!output.length) invalid();
-  return previewDocument(displayDate, output, maximumBytes);
+  return previewDocument(displayDate, output, maximumBytes, units.preference.toLowerCase());
 }

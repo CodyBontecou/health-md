@@ -5,6 +5,8 @@ import {
   date, double, fields, integer, invalid, localDateTime, parse, pretty, sample, savedSettings, text,
 } from './android-v7-body-json-preview.js';
 import type { Fields } from './android-v7-body-json-preview.js';
+import { v7Units } from './android-v7-units.js';
+import type { V7Units } from './android-v7-units.js';
 import type { V7Clock } from './android-v7-preview-presentation.js';
 import { defaultV7Clock, fixed, items, nativeDouble, timestamp } from './android-v7-preview-presentation.js';
 import { appendMobilityCsv, appendSleepCsv, cyclingMetrics, mobilityFacts } from './android-v7-sleep-mobility-preview.js';
@@ -199,12 +201,19 @@ function appendActivity(append: Append, raw: JsonValue | undefined, mobility: Fi
   }
 }
 
-function appendBody(append: Append, raw: JsonValue, detailed: boolean): void {
+function appendBody(append: Append, raw: JsonValue, detailed: boolean, units: V7Units): void {
   const body = fields(raw, [...bodyRows.map(([key]) => key), ...bodyDetails.map(([key]) => key)]);
   for (const [key, name, unit, scale] of bodyRows) {
     const value = body.get(key);
-    if (value !== undefined) measurement(append, 'Body', name, unit, value, scale,
-      key === 'bmi' || key === 'bodyFatPercentage' ? undefined : 1);
+    if (value === undefined) continue;
+    if (unit === 'kg' || key === 'height') {
+      const number = Number(rawNumber(value));
+      const height = key === 'height';
+      append('Body', name, fixed(height ? units.height(number) : units.weight(number), 1),
+        height ? units.heightUnit : units.weightUnit);
+    } else {
+      measurement(append, 'Body', name, unit, value, scale);
+    }
   }
   if (detailed) for (const [key, name, unit, scale] of bodyDetails) records(append, 'Body', name, unit, body.get(key), scale);
 }
@@ -304,12 +313,14 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
   if (metadata !== undefined && metadata.kind !== 'boolean') invalid();
   const detail = readV7Detail(saved.get('detailOverrides'));
   const defaults = Object.entries(settingsForCsv.formatCustomization);
-  const customization = fields(saved.get('formatCustomization'), ['dateFormat', 'timeFormat', ...defaults.map(([key]) => key)]);
+  const customization = fields(saved.get('formatCustomization'), ['dateFormat', 'timeFormat', 'unitPreference', ...defaults.map(([key]) => key)]);
   for (const [key, expected] of defaults) {
     const value = customization.get(key);
     if (!value || pretty(value) !== JSON.stringify(expected)) invalid();
   }
   const timeFormat = customization.has('timeFormat') ? text(customization.get('timeFormat')) : 'HOUR_24';
+  const preference = customization.has('unitPreference') ? text(customization.get('unitPreference')) : 'METRIC';
+  if (preference !== 'METRIC' && preference !== 'IMPERIAL') invalid();
   const format = customization.has('dateFormat') ? text(customization.get('dateFormat')) : 'ISO8601';
   for (const key of keys as (keyof typeof settingsForCsv)[]) {
     if (key === 'detailOverrides' || key === 'includeMetadata' || key === 'exportFormat' ||
@@ -326,10 +337,10 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
   const day = date(source.get('date'));
   const formatDate = folderDateFormatter(format, saved.get('localizedDisplayDates'));
   return { source, detail, formats: selectedV7FolderFormats(saved),
-    displayDate: formatDate(day), formatDate, clock: folderClock(timeFormat, saved.get('localizedClockPeriods')), includeMetadata: metadata?.value ?? true };
+    displayDate: formatDate(day), formatDate, units: v7Units(preference), clock: folderClock(timeFormat, saved.get('localizedClockPeriods')), includeMetadata: metadata?.value ?? true };
 }
 
-export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields, detail: V7Detail, maximumBytes: number, clock: V7Clock): Uint8Array {
+export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields, detail: V7Detail, maximumBytes: number, clock: V7Clock, units: V7Units): Uint8Array {
   const rows = ['Date,Category,Metric,Value,Unit,Timestamp'];
   const append: Append = (category, name, value, unit, time = '') => {
     rows.push([day, category, name, value, unit, time].map(cell).join(','));
@@ -344,7 +355,7 @@ export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields,
   for (const [group, renderer] of [['heart', appendHeartCsv], ['vitals', appendVitalsCsv],
     ['body', appendBody], ['nutrition', appendNutrition]] as const) {
     const value = source.get(group);
-    if (value !== undefined) renderer(append, value, detail.detailed(group));
+    if (value !== undefined) renderer(append, value, detail.detailed(group), units);
   }
   appendMobilityCsv(append, mobility);
   const reproductive = source.get('reproductiveHealth');
@@ -352,7 +363,7 @@ export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields,
   const mindfulness = source.get('mindfulness');
   if (mindfulness !== undefined) appendMindfulnessCsv(append, mindfulness, detail.detailed('mindfulness'));
   appendPlannedMedicalCsv(append, source, detail.detailed('workouts'), clock);
-  appendCompletedWorkoutsCsv(append, source.get('workouts'), detail.detailed('workouts'), clock);
+  appendCompletedWorkoutsCsv(append, source.get('workouts'), detail.detailed('workouts'), clock, units);
   if (rows.length === 2) invalid();
   const result = encodeUtf8(rows.join('\n') + '\n');
   if (!result || result.length > maximumBytes) invalid();

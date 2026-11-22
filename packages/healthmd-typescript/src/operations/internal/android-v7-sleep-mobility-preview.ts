@@ -3,6 +3,7 @@ import {
   double, entry, exactIdentity, exactTimestamp, fields, integer, invalid, localDateTime, object, sortedStringMap, string, text,
 } from './android-v7-body-json-preview.js';
 import type { Fields } from './android-v7-body-json-preview.js';
+import type { V7Units } from './android-v7-units.js';
 import type { V7Clock } from './android-v7-preview-presentation.js';
 import type { SleepDetail } from './android-v7-detail-selection.js';
 import { durationSeconds, fixed, formatDuration, items, nativeDouble, timestamp } from './android-v7-preview-presentation.js';
@@ -218,7 +219,7 @@ export function appendMobilityCsv(append: Append, facts: Fields): void {
   }
 }
 
-export function mobilityText(facts: Fields) {
+export function mobilityText(facts: Fields, units: V7Units) {
   const yaml: string[] = [];
   const markdown: string[] = [];
   const method = facts.has(methodKey) ? text(facts.get(methodKey)) : undefined;
@@ -228,7 +229,7 @@ export function mobilityText(facts: Fields) {
       const measured = Number(double(value).lexeme);
       const speed = unit === 'm/s';
       if (yamlKey !== null) yaml.push(yamlKey + ': ' + fixed(measured, speed ? 2 : key === 'runningPowerAvg' ? 0 : 1));
-      const reading = fixed(speed ? measured * 3.6 : measured, 1) + ' ' + (speed ? 'km/h' : unit);
+      const reading = speed ? units.speedText(measured) : fixed(measured, 1) + ' ' + unit;
       markdown.push('- **' + label + ':** ' + reading + (key === 'vo2Max' && method !== undefined ? ' (' + method + ')' : ''));
     }
     if (key === 'vo2Max' && method !== undefined) yaml.push('vo2_max_measurement_method: ' + method);

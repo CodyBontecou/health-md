@@ -199,11 +199,11 @@ function bodyPreview(value: JsonValue | undefined, requireRecords: boolean, deta
   return object(values);
 }
 
-function previewDocument(ownerDate: string, sections: readonly JsonEntry[], maximumOutputBytes: number): Uint8Array {
+function previewDocument(ownerDate: string, sections: readonly JsonEntry[], maximumOutputBytes: number, units = 'metric'): Uint8Array {
   const bytes = encodeUtf8(pretty(object([
     entry('date', string(ownerDate)),
     entry('type', string('health-data')),
-    entry('units', string('metric')),
+    entry('units', string(units)),
     entry('schemaProfile', string('android-analytical-v7')),
     entry('schemaVersion', { kind: 'number', lexeme: '7' }),
     ...sections,

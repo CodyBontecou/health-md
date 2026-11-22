@@ -1,3 +1,4 @@
+import type { V7Units } from './android-v7-units.js';
 import type { V7Clock } from './android-v7-preview-presentation.js';
 import type { JsonEntry, JsonValue } from '../../encoding/types.js';
 import { double, entry, exactIdentity, exactTimestamp, fields, localDateTime, object, sample, sortedStringMap, string, text } from './android-v7-body-json-preview.js';
@@ -121,14 +122,15 @@ export function heartVitalsJson(source: Fields, detail: V7Detail): JsonEntry[] {
   return result;
 }
 
-function sampleValue(raw: JsonValue, format: Format, separator: string) {
+function sampleValue(raw: JsonValue, format: Format, separator: string, convert?: (value: number) => number) {
   if (format === 'pressure') {
     const record = bloodPressure(raw);
     return [record, Math.trunc(getNumber(record, 'systolic')) + separator + Math.trunc(getNumber(record, 'diastolic'))] as const;
   }
   sample(raw, true);
   const record = fields(raw);
-  const value = getNumber(record, 'value');
+  const rawValue = getNumber(record, 'value');
+  const value = convert?.(rawValue) ?? rawValue;
   const rendered = format === 'whole' ? String(Math.trunc(value)) :
     format === 'percent' ? nativeDouble(value * 100) : fixed(value, 1);
   return [record, rendered] as const;
@@ -147,36 +149,37 @@ export function appendHeartCsv(append: Append, raw: JsonValue, detailed: boolean
   }
 }
 
-export function appendVitalsCsv(append: Append, raw: JsonValue, detailed: boolean) {
+export function appendVitalsCsv(append: Append, raw: JsonValue, detailed: boolean, units: V7Units) {
   const facts = vitalsFields(raw);
   for (const [prefix,, label, unit, format] of vitalsRules) {
     for (const statistic of statistics) {
       const raw = facts.get(prefix + statistic);
       if (raw === undefined) continue;
       const value = double(raw).lexeme;
-      const rendered = format === 'percent' ? nativeDouble(Number(value) * 100) : prefix === 'bodyTemperature' ? fixed(Number(value), 1) : value;
-      append('Vitals', label + ' ' + statistic, rendered, unit);
+      const rendered = format === 'percent' ? nativeDouble(Number(value) * 100) : prefix === 'bodyTemperature' ? fixed(units.temperature(Number(value)), 1) : value;
+      append('Vitals', label + ' ' + statistic, rendered, prefix === 'bodyTemperature' ? units.temperatureUnit : unit);
     }
   }
   const basal = number(facts, 'basalBodyTemperature');
-  if (basal !== undefined) append('Vitals', 'Basal Body Temperature', fixed(basal, 1), '°C');
+  if (basal !== undefined) append('Vitals', 'Basal Body Temperature', fixed(units.temperature(basal), 1), units.temperatureUnit);
   const delta = number(facts, 'skinTemperatureDelta');
   if (delta !== undefined) append('Vitals', 'Skin Temperature Delta', fixed(delta, 2), '°C');
   if (detailed) for (const [key, label, unit,, format] of vitalsRecords) {
     if (!label) continue;
     for (const row of items(facts.get(key))) {
-      const [record, value] = sampleValue(row, format, '/');
-      append('Vitals', label, value, unit, timestamp(record));
+      const temperature = key === 'bodyTemperatureSamples';
+      const [record, value] = sampleValue(row, format, '/', temperature ? units.temperature : undefined);
+      append('Vitals', label, value, temperature ? units.temperatureUnit : unit, timestamp(record));
     }
   }
 }
 
-function table(facts: Fields, key: string, header: string, unit: string, format: Format, clock: V7Clock) {
+function table(facts: Fields, key: string, header: string, unit: string, format: Format, clock: V7Clock, convert?: (value: number) => number) {
   const rows = items(facts.get(key));
   if (!rows.length) return [];
   const separators = header.split(' | ').map(label => '-'.repeat(label.length + 2)).join('|');
   return ['', '| Time | ' + header + ' |', '|------|' + separators + '|', ...rows.map(row => {
-    const [record, value] = sampleValue(row, format, ' | ');
+    const [record, value] = sampleValue(row, format, ' | ', convert);
     return '| ' + clock(localDateTime(record.get('time'))) + ' | ' + value + unit + ' |';
   })];
 }
@@ -196,7 +199,7 @@ export function heartText(raw: JsonValue, detailed: boolean, clock: V7Clock) {
   return { markdown, yaml, hasData: markdown.length > 0 || heartRecords.some(([key]) => items(facts.get(key)).length > 0) };
 }
 
-export function vitalsText(raw: JsonValue, detailed: boolean, clock: V7Clock) {
+export function vitalsText(raw: JsonValue, detailed: boolean, clock: V7Clock, units: V7Units) {
   const facts = vitalsFields(raw);
   const markdown: string[] = [];
   const yaml: string[] = [];
@@ -205,7 +208,7 @@ export function vitalsText(raw: JsonValue, detailed: boolean, clock: V7Clock) {
     for (const statistic of statistics) {
       const raw = number(facts, key + statistic);
       if (raw === undefined) continue;
-      const value = format === 'percent' ? String(Math.trunc(raw * 100)) : format === 'whole' ? String(Math.trunc(raw)) : fixed(raw, 1);
+      const value = format === 'percent' ? String(Math.trunc(raw * 100)) : format === 'whole' ? String(Math.trunc(raw)) : fixed(key === 'bodyTemperature' ? units.temperature(raw) : raw, 1);
       if (statistic === 'Avg') yaml.push(yamlKey + ': ' + value);
       yaml.push(yamlKey + '_' + statistic.toLowerCase() + ': ' + value);
     }
@@ -224,15 +227,15 @@ export function vitalsText(raw: JsonValue, detailed: boolean, clock: V7Clock) {
           ? ' (range: ' + Math.trunc(min) + '/' + Math.trunc(low) + '–' + Math.trunc(max) + '/' + Math.trunc(high) + ')' : ''));
       continue;
     }
-    const suffix = format === 'percent' ? '%' : key === 'bodyTemperature' ? '°C' : '';
-    const display = (value: number) => (format === 'percent' ? String(Math.trunc(value * 100)) : fixed(value, 1)) + suffix;
+    const suffix = format === 'percent' ? '%' : key === 'bodyTemperature' ? units.temperatureUnit : '';
+    const display = (value: number) => (format === 'percent' ? String(Math.trunc(value * 100)) : fixed(key === 'bodyTemperature' ? units.temperature(value) : value, 1)) + suffix;
     push(format === 'percent' ? 'SpO2' : label, display(avg) + (suffix ? '' : ' ' + unit) +
       (min !== undefined && max !== undefined && min !== max ? ' (range: ' + display(min) + '–' + display(max) + ')' : ''));
   }
   const basal = number(facts, 'basalBodyTemperature');
   if (basal !== undefined) {
-    push('Basal Body Temperature', fixed(basal, 1) + '°C');
-    yaml.push('basal_body_temperature: ' + fixed(basal, 1));
+    push('Basal Body Temperature', units.temperatureText(basal));
+    yaml.push('basal_body_temperature: ' + fixed(units.temperature(basal), 1));
   }
   const delta = number(facts, 'skinTemperatureDelta');
   if (delta !== undefined) {
@@ -240,9 +243,11 @@ export function vitalsText(raw: JsonValue, detailed: boolean, clock: V7Clock) {
     yaml.push('skin_temperature_delta: ' + fixed(delta, 2));
   }
   const baseline = number(facts, 'skinTemperatureBaseline');
-  if (baseline !== undefined) push('Skin Temperature Baseline', fixed(baseline, 1) + '°C');
+  if (baseline !== undefined) push('Skin Temperature Baseline', units.temperatureText(baseline));
   if (detailed) for (const [key,,, header, format] of vitalsRecords) {
-    if (header) markdown.push(...table(facts, key, header, key === 'bodyTemperatureSamples' ? '°C' : '', format, clock));
+    const temperature = key === 'bodyTemperatureSamples';
+    if (header) markdown.push(...table(facts, key, header, temperature ? units.temperatureUnit : '', format, clock,
+      temperature ? units.temperature : undefined));
   }
   const hasData = vitalsRules.some(([key]) => facts.has(key + 'Avg')) ||
     extras.some(key => facts.has(key)) || vitalsRecords.some(([key]) => items(facts.get(key)).length > 0);

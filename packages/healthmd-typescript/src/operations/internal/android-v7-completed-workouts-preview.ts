@@ -1,3 +1,4 @@
+import type { V7Units } from './android-v7-units.js';
 import type { V7Clock } from './android-v7-preview-presentation.js';
 import type { JsonEntry, JsonValue } from '../../encoding/types.js';
 import {
@@ -88,10 +89,6 @@ function addSeconds(value: string, seconds: number): string {
   return localDateTime(string(iso.slice(0, 19) + (time.fraction ? '.' + time.fraction : '')));
 }
 
-function distanceText(meters: number): string {
-  return meters >= 1000 ? fixed(meters / 1000, 2) + ' km' : Math.trunc(meters) + ' m';
-}
-
 function addNumber(entries: JsonEntry[], record: Fields, source: string, target = source) {
   const value = optionalDouble(record, source);
   if (value !== undefined) entries.push(entry(target, value));
@@ -152,7 +149,7 @@ function routeJson(value: JsonValue) {
   return object(entries);
 }
 
-function workoutJson(value: JsonValue, detailed: boolean, clock: V7Clock) {
+function workoutJson(value: JsonValue, detailed: boolean, clock: V7Clock, units: V7Units) {
   const record = fields(value, workoutKeys);
   const kind = text(record.get('workoutType'));
   const start = localDateTime(record.get('startTime'));
@@ -192,7 +189,7 @@ function workoutJson(value: JsonValue, detailed: boolean, clock: V7Clock) {
     const reading = optionalDouble(record, source);
     if (reading === undefined || Number(reading.lexeme) <= 0) continue;
     out.push(entry(destination, reading));
-    if (source === 'distance') out.push(entry('distanceFormatted', string(distanceText(Number(reading.lexeme)))));
+    if (source === 'distance') out.push(entry('distanceFormatted', string(units.distanceText(Number(reading.lexeme)))));
   }
   rounded(record, out, heartFields);
   const speed = optionalDouble(record, 'averageSpeed');
@@ -221,9 +218,9 @@ function workoutJson(value: JsonValue, detailed: boolean, clock: V7Clock) {
   return object(out);
 }
 
-export function completedWorkoutsJson(raw: JsonValue | undefined, detailed: boolean, clock: V7Clock): JsonEntry[] {
+export function completedWorkoutsJson(raw: JsonValue | undefined, detailed: boolean, clock: V7Clock, units: V7Units): JsonEntry[] {
   const workouts = items(raw);
-  return workouts.length ? [entry('workouts', list(workouts.map(value => workoutJson(value, detailed, clock))))] : [];
+  return workouts.length ? [entry('workouts', list(workouts.map(value => workoutJson(value, detailed, clock, units))))] : [];
 }
 
 function measured(record: Fields, key: string): number | undefined {
@@ -241,7 +238,7 @@ function metadataText(metadata: Fields, key: string): string | undefined {
   return value && /[^\p{White_Space}\u001c-\u001f]/u.test(value) ? value : undefined;
 }
 
-export function completedWorkoutsText(raw: JsonValue | undefined, clock: V7Clock) {
+export function completedWorkoutsText(raw: JsonValue | undefined, clock: V7Clock, units: V7Units) {
   const workouts = items(raw).map(value => fields(value, workoutKeys));
   const yaml: string[] = [];
   const markdown: string[] = [];
@@ -307,9 +304,9 @@ export function completedWorkoutsText(raw: JsonValue | undefined, clock: V7Clock
       line += indoor.value ? ' — indoor' : ' — outdoor';
     }
     for (const [key, positive, format] of [
-      ['distance', true, distanceText], ['calories', true, (value: number) => Math.trunc(value) + ' kcal'],
+      ['distance', true, units.distanceText], ['calories', true, (value: number) => Math.trunc(value) + ' kcal'],
       ['averageHeartRate', false, (value: number) => 'avg HR ' + Math.trunc(value) + ' bpm'],
-      ['averageSpeed', false, (value: number) => 'avg speed ' + fixed(value * 3.6, 1) + ' km/h'],
+      ['averageSpeed', false, (value: number) => 'avg speed ' + units.speedText(value)],
       ['powerAvg', false, (value: number) => 'avg power ' + fixed(value, 0) + ' W'],
       ['elevationGained', true, (value: number) => 'ascent ' + fixed(value, 0) + ' m'],
       ['elevationLoss', true, (value: number) => 'descent ' + fixed(value, 0) + ' m'],
@@ -323,7 +320,7 @@ export function completedWorkoutsText(raw: JsonValue | undefined, clock: V7Clock
       const records = items(record.get(key));
       if (!records.length) continue;
       const distance = sum(records.map(value => fields(value)), measure);
-      markdown.push('  - ' + label + ': ' + records.length + (distance > 0 ? ' (' + distanceText(distance) + ')' : ''));
+      markdown.push('  - ' + label + ': ' + records.length + (distance > 0 ? ' ('  + units.distanceText(distance) + ')' : ''));
     }
     const route = items(record.get('route'));
     const routeAccess = record.has('routeAccess') ? text(record.get('routeAccess')) : 'NO_DATA';
@@ -344,7 +341,7 @@ export function completedWorkoutsText(raw: JsonValue | undefined, clock: V7Clock
 
 type Append = (category: string, label: string, value: string, unit: string, at?: string) => void;
 
-export function appendCompletedWorkoutsCsv(append: Append, raw: JsonValue | undefined, detailed: boolean, clock: V7Clock): void {
+export function appendCompletedWorkoutsCsv(append: Append, raw: JsonValue | undefined, detailed: boolean, clock: V7Clock, units: V7Units): void {
   for (const value of items(raw)) {
     const record = fields(value, workoutKeys);
     const name = workoutDisplayName(record.get('workoutType'));
@@ -387,7 +384,7 @@ export function appendCompletedWorkoutsCsv(append: Append, raw: JsonValue | unde
       const number = Number(reading.lexeme);
       if ((rule === 'distance' || rule === 'positive') && number <= 0) continue;
       if (rule === 'rounded') row(label, Math.round(number), unit);
-      else if (rule === 'distance') row(label, fixed(number / 1000, 2), unit);
+      else if (rule === 'distance') row(label, fixed(units.distance(number), 2), units.distanceUnit);
       else row(label, reading.lexeme, unit);
     }
     const access = record.has('routeAccess') ? text(record.get('routeAccess')) : 'NO_DATA';

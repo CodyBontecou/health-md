@@ -1,3 +1,4 @@
+import type { V7Units } from './android-v7-units.js';
 import type { V7Clock } from './android-v7-preview-presentation.js';
 import type { JsonValue } from '../../encoding/types.js';
 import { encodeUtf8 } from '../../encoding/utf8.js';
@@ -128,7 +129,7 @@ function display(value: number, format: Format): string {
   }
 }
 
-function metricLines(data: Fields, rules: readonly Metric[], cycling: readonly string[]) {
+function metricLines(data: Fields, rules: readonly Metric[], cycling: readonly string[], units: V7Units) {
   const markdown: string[] = [];
   const yaml: string[] = [];
   for (const [key, yamlKey, yamlFormat, label, markdownFormat, unit] of rules) {
@@ -140,11 +141,16 @@ function metricLines(data: Fields, rules: readonly Metric[], cycling: readonly s
     const value = integralActivity.has(key)
       ? integer(fact, -2147483648, 2147483647)
       : Number(double(fact).lexeme);
-    const presentation = markdownFormat === 'km' && value < 1000
-      ? display(value, 'integer') + ' m'
-      : display(value, markdownFormat) + unit;
+    const weight = unit === ' kg';
+    const height = key === 'height';
+    const water = key === 'water';
+    const presentation = markdownFormat === 'km' ? units.distanceText(value) :
+      weight ? units.weightText(value) : height ? units.heightText(value) :
+      water ? units.volumeText(value) : display(value, markdownFormat) + unit;
+    const yamlValue = weight ? fixed(units.weight(value), 1) : height ? fixed(units.height(value), 1) :
+      water ? fixed(units.volume(value), 2) : display(value, yamlFormat);
     markdown.push(`- **${label}:** ${presentation}`);
-    yaml.push(`${yamlKey}: ${display(value, yamlFormat)}`);
+    yaml.push(`${yamlKey}: ${yamlValue}`);
     if (key === 'cyclingDistance') yaml.push(...cycling);
   }
   return { markdown, yaml };
@@ -166,7 +172,7 @@ function tableRows(value: JsonValue | undefined, header: string, scale: number, 
   })];
 }
 
-function sections(day: string, source: Fields, includeMetadata: boolean, detail: V7Detail, formatDate: (day: string) => string, clock: V7Clock) {
+function sections(day: string, source: Fields, includeMetadata: boolean, detail: V7Detail, formatDate: (day: string) => string, clock: V7Clock, units: V7Units) {
   const rawProvenance = source.get('compatibilityProvenance');
   const provenance = rawProvenance === undefined ? undefined : provenanceText(rawProvenance);
   const markdown = [...(provenance?.markdown ?? []), `# Health Data — ${day}`];
@@ -192,7 +198,7 @@ function sections(day: string, source: Fields, includeMetadata: boolean, detail:
       for (const [group, label, project] of [['heart', 'Heart', heartText], ['vitals', 'Vitals', vitalsText]] as const) {
         const raw = source.get(group);
         if (raw === undefined) continue;
-        const section = project(raw, detail.detailed(group), clock);
+        const section = project(raw, detail.detailed(group), clock, units);
         if (section.hasData) markdown.push('', '## ' + label, '', ...section.markdown);
         yaml.push(...section.yaml);
       }
@@ -203,7 +209,7 @@ function sections(day: string, source: Fields, includeMetadata: boolean, detail:
       continue;
     }
     const data = fields(facts, [...rules.map(([key]) => key), ...details.map(([key]) => key), ...extras]);
-    const metrics = metricLines(data, rules, key === 'activity' ? cycling : []);
+    const metrics = metricLines(data, rules, key === 'activity' ? cycling : [], units);
     const meals = data.get('meals');
     if (meals?.kind === 'array' && meals.items.length > 0) {
       metrics.markdown.push(`- **Meals:** ${meals.items.length}`);
@@ -220,7 +226,7 @@ function sections(day: string, source: Fields, includeMetadata: boolean, detail:
     }
     yaml.push(...metrics.yaml);
   }
-  const mobilitySection = mobilityText(mobility);
+  const mobilitySection = mobilityText(mobility, units);
   if (mobility.size) markdown.push('', '## Mobility', '', ...mobilitySection.markdown);
   yaml.push(...mobilitySection.yaml);
   for (const [group, label, project] of [
@@ -235,7 +241,7 @@ function sections(day: string, source: Fields, includeMetadata: boolean, detail:
   const archive = plannedMedicalText(source, clock);
   markdown.push(...archive.markdown);
   yaml.push(...archive.yaml);
-  const workouts = completedWorkoutsText(source.get('workouts'), clock);
+  const workouts = completedWorkoutsText(source.get('workouts'), clock, units);
   markdown.push(...workouts.markdown);
   yaml.push(...workouts.yaml);
   const frontmatter = (version: 5 | 7) => {
@@ -258,13 +264,13 @@ export type AndroidV7FolderFiles = Partial<Record<AndroidV7FolderFormat, Uint8Ar
 
 /** Private ordered projection of Kotlin's selected local preview files. */
 export async function renderAndroidV7FourFormatPreview(settings: Uint8Array, capture: Uint8Array, limits: FolderLimits = compactFolderLimits) {
-  const { displayDate, formatDate, clock, source, includeMetadata, detail, formats } = await readFourFormatPreview(settings, capture);
-  const text = formats.includes('markdown') || formats.includes('bases') ? sections(displayDate, source, includeMetadata, detail, formatDate, clock) : undefined;
+  const { displayDate, formatDate, clock, units, source, includeMetadata, detail, formats } = await readFourFormatPreview(settings, capture);
+  const text = formats.includes('markdown') || formats.includes('bases') ? sections(displayDate, source, includeMetadata, detail, formatDate, clock, units) : undefined;
   const files: AndroidV7FolderFiles = {};
   let total = 0;
   for (const format of formats) {
-    const file = format === 'json' ? renderAndroidV7ExpansionJsonDocument(source, limits.file, detail, displayDate, clock)
-      : format === 'csv' ? renderAndroidV7ExpansionCsvDocument(displayDate, source, detail, limits.file, clock)
+    const file = format === 'json' ? renderAndroidV7ExpansionJsonDocument(source, limits.file, detail, displayDate, clock, units)
+      : format === 'csv' ? renderAndroidV7ExpansionCsvDocument(displayDate, source, detail, limits.file, clock, units)
       : bytes(text![format], limits.file);
     total += file.length;
     if (total > limits.total) invalid();
