@@ -25,6 +25,7 @@ import com.healthmd.domain.exportengine.AndroidShadowExportEvidenceRecorder
 import com.healthmd.domain.exportengine.QualifiedForegroundSparseV5Shadow
 import com.healthmd.domain.exportengine.QualifiedForegroundV5FourFormatShadow
 import com.healthmd.domain.exportengine.QualifiedForegroundTypeScriptShadow
+import com.healthmd.domain.exportengine.QualifiedWakeDateV6PreviewShadow
 import com.healthmd.domain.exportengine.QualifiedScheduledFolderTypeScriptShadow
 import com.healthmd.domain.exportengine.ShadowExportDiagnosticSink
 import com.healthmd.domain.repository.ExportRepository
@@ -157,5 +158,6 @@ object ExportModule {
             QualifiedForegroundTypeScriptShadow.productionRichSummaryObserver(context),
         foregroundSparseV5TypeScriptShadowObserver = QualifiedForegroundSparseV5Shadow.productionObserver(context),
         foregroundV5FourFormatShadowObserver = QualifiedForegroundV5FourFormatShadow.productionObserver(context),
+        wakeDateV6PreviewShadowObserver = QualifiedWakeDateV6PreviewShadow.productionObserver(context),
     )
 }

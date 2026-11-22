@@ -7,6 +7,7 @@ import com.healthmd.domain.exportengine.AndroidExportProfile
 import com.healthmd.domain.exportengine.QualifiedForegroundSparseV5Shadow
 import com.healthmd.domain.exportengine.QualifiedForegroundV5FourFormatShadow
 import com.healthmd.domain.exportengine.QualifiedForegroundTypeScriptShadow
+import com.healthmd.domain.exportengine.QualifiedWakeDateV6PreviewShadow
 import com.healthmd.domain.exportengine.V5ShadowRenderDecimalCompatibility
 import com.healthmd.domain.repository.DurableScheduledFolderOperationStart
 import com.healthmd.domain.repository.ExportRepository
@@ -421,7 +422,9 @@ class ExportOrchestrator(
                             exportRepository.previewHealthData(filteredData, operationSettings)
                         }
                     } else {
-                        exportRepository.previewHealthData(filteredData, operationSettings)
+                        QualifiedWakeDateV6PreviewShadow.withFreshOwner(dates.size, settings, operationSettings, filteredData) {
+                            exportRepository.previewHealthData(filteredData, operationSettings)
+                        }
                     }
                 } catch (e: CancellationException) {
                     throw e

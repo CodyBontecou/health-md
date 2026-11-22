@@ -2581,7 +2581,7 @@ class PlannerHermesBoundaryTest {
         var cancels = 0
         var exchanges = 0
         var actualHost: TypeScriptDailyShadowHostClient? = null
-        val client = SyntheticV6PreviewClient(TypeScriptDailyShadowHostFactory {
+        val client = NativeTypeScriptV6PreviewPlanner(TypeScriptDailyShadowHostFactory {
             hosts++
             val host = factory.create().also { actualHost = it }
             object : TypeScriptDailyShadowHostClient by host {
@@ -2605,51 +2605,64 @@ class PlannerHermesBoundaryTest {
             }
         })
 
-        suspend fun verifySelected(marked: Boolean) {
-            var request: FrozenDailyAggregateExportRequest? = null
-            var nativePlan: DailyAggregateRustPlan? = null
-            val planner = AndroidDailyAggregateExportPlanner(
-                nativePlanner = DailyAggregateNativePlanBuilder { error("Pinned v6 must not downgrade to historical Kotlin") },
-                policyResolver = LocalExportEnginePolicyResolver { error("Pinned v6 must not consult live policy") },
-                rustPlanner = DailyAggregateRustPlanner { selected ->
-                    request = selected
-                    rust.plan(selected).also { nativePlan = it }
-                },
-                idSource = DailyAggregateExportIdSource { ids },
-            )
-            val selected = planner.plan(data, settings)
+        var incumbentRequest: FrozenDailyAggregateExportRequest? = null
+        var nativePlan: DailyAggregateRustPlan? = null
+        var policyCalls = 0
+        val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+        val observer = checkNotNull(QualifiedWakeDateV6PreviewShadow.observer({ request ->
+            assertNull(request.suppliedPin)
+            assertSame(incumbentRequest, request)
+            candidates++
+            val readiness = core.checkReadiness()
+            registryReads++
+            val registry = core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+            assertEquals(0, hosts)
+            client.plan(request.data, checkNotNull(request.captureContext), request.ids, readiness, registry)
+                .also(::assertWakeDatePlan)
+        }, TypeScriptDailyShadowEvidenceSink(evidence::add)))
+        val planner = AndroidDailyAggregateExportPlanner(
+            nativePlanner = DailyAggregateNativePlanBuilder { error("v6 must use Rust") },
+            policyResolver = LocalExportEnginePolicyResolver {
+                policyCalls++
+                assertEquals(profile, it)
+                ResolvedExportEnginePolicy(ExportEngineMode.rust, profile, ExportEnginePolicyTarget.ANDROID_SLEEP_V6)
+            },
+            rustPlanner = DailyAggregateRustPlanner { selected ->
+                incumbentRequest = selected
+                rust.plan(selected).also { nativePlan = it }
+            },
+            idSource = DailyAggregateExportIdSource { ids },
+            wakeDateV6PreviewShadowObserver = observer,
+        )
+        fun verifySelected(selected: LocalDailyAggregatePlanningResult, expectedPin: ExportEnginePin?) {
             check(selected is LocalDailyAggregatePlanningResult.Planned)
             assertEquals(ExportEngineMode.rust, selected.mode)
             assertEquals(listOf(ExportFormat.JSON), selected.formats)
-            assertEquals(pin, checkNotNull(nativePlan).pin)
             assertSame(checkNotNull(nativePlan).plan, selected.plan)
             assertWakeDatePlan(selected.plan)
-            val captured = checkNotNull(request)
+            val captured = checkNotNull(incumbentRequest)
             assertEquals(profile, captured.profile)
             assertEquals(nativeContext, captured.captureContext)
-            assertEquals(pin, captured.suppliedPin)
-
-            if (marked) {
-                candidates++
-                val readiness = core.checkReadiness()
-                registryReads++
-                val registry = core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
-                val result = client.plan(captured.data, checkNotNull(captured.captureContext), captured.ids, readiness, registry) {
-                    assertEquals(0, hosts)
-                    assertArrayEquals(typed, it)
-                }
-                assertWakeDatePlan(result)
-                assertTrue(ExportArtifactPlanComparator().compare(selected.plan, result).matches)
-                assertSame(checkNotNull(nativePlan).plan, selected.plan)
-                assertWakeDatePlan(selected.plan)
-            }
-            assertEquals(pinText, ExportEnginePinCodec.encodeCanonical(pin) + "\n")
+            assertEquals(expectedPin, captured.suppliedPin)
         }
 
-        verifySelected(marked = false)
+        val fresh = settings.copy(executionEnginePin = null, executionEngineAuthorityIsFrozen = false)
+        val saved = fresh.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
+        verifySelected(QualifiedWakeDateV6PreviewShadow.withFreshOwner(1, settings, settings, data) {
+            planner.plan(data, settings)
+        }, pin)
+        assertEquals(pin, checkNotNull(nativePlan).pin)
+        assertEquals(pinText, ExportEnginePinCodec.encodeCanonical(pin) + "\n")
+        assertEquals(0, policyCalls)
+        assertTrue(evidence.isEmpty())
         assertEquals(listOf(0, 0, 0, 0, 0, 0), listOf(candidates, registryReads, hosts, exchanges, closes, cancels))
         assertNull(actualHost)
-        verifySelected(marked = true)
+
+        verifySelected(QualifiedWakeDateV6PreviewShadow.withFreshOwner(1, saved, fresh, data) {
+            planner.plan(data, fresh)
+        }, null)
+        assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+        assertEquals(1, policyCalls)
         assertEquals(listOf(1, 1, 1, 2, 1, 0), listOf(candidates, registryReads, hosts, exchanges, closes, cancels))
         try {
             checkNotNull(actualHost).execute(frames.first().text("control_utf8"), frames.first().text("chunk_base64"))

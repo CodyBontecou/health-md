@@ -24,18 +24,16 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** Isolated test request. No product binding or engine pin can enter this client. */
-internal class SyntheticV6PreviewClient(private val factory: TypeScriptDailyShadowHostFactory) {
+/** Bounded, read-only wake-date preview projection from the captured owner facts. */
+internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptDailyShadowHostFactory) {
     suspend fun plan(
         data: HealthData,
         context: AndroidCaptureContext,
         ids: DailyAggregateExportIds,
         readiness: HealthMdCoreReadiness,
         registry: CoreMetricRegistrySnapshot,
-        verifyTypedBytes: (ByteArray) -> Unit,
     ): ExportArtifactPlan = runInterruptible(Dispatchers.Default) {
         val request = typedInput(data, context, ids, readiness, registry)
-        verifyTypedBytes(request.copyOf())
         val host = factory.create()
         var completed = false
         try {
@@ -45,7 +43,7 @@ internal class SyntheticV6PreviewClient(private val factory: TypeScriptDailyShad
                     if (controlJSON == PLAN_CONTROL) {
                         check(response.length <= MAXIMUM_RESPONSE_BYTES &&
                             response.encodeToByteArray().size <= MAXIMUM_RESPONSE_BYTES) {
-                            "Synthetic v6 response exceeds bound"
+                            "Wake-date v6 response exceeds bound"
                         }
                     }
                     return response
@@ -54,7 +52,7 @@ internal class SyntheticV6PreviewClient(private val factory: TypeScriptDailyShad
             val transport = NativeTypeScriptDailyShadowPlanner.Transport(bounded)
             val result = transport.call("planWakeDateV6Preview", chunk = Base64.getEncoder().encodeToString(request))
             val plan = readPlan(result, ids, "health/${data.date}.json")
-            check(transport.call("disposeSession") === JsonNull) { "Invalid synthetic v6 disposal" }
+            check(transport.call("disposeSession") === JsonNull) { "Invalid wake-date v6 disposal" }
             completed = true
             plan
         } finally {
@@ -77,21 +75,19 @@ internal class SyntheticV6PreviewClient(private val factory: TypeScriptDailyShad
         val contract = profile.contractVersions
         val build = readiness.buildInfo
         check(readiness.isReady && readiness.selfTest.passed && readiness.selfTest.buildInfo == build &&
-            build.coreApiVersion == 4u && build.renderProfileRevision == 2u) { "Incompatible synthetic v6 readiness" }
+            build.coreApiVersion == 4u && build.renderProfileRevision == 2u) { "Incompatible wake-date v6 readiness" }
         check(registry.profileId == profile.name && registry.publicProfileId == profile.publicProfileId &&
             registry.publicSchema == "healthmd.health_data" && registry.publicSchemaVersion == profile.publicSchemaVersion &&
             registry.registryVersion == contract.registry && registry.registrySha256 == HEALTHMD_SLEEP_REGISTRY_SHA256 &&
-            registry.profileRevision == 1u) { "Incompatible synthetic v6 registry" }
+            registry.profileRevision == 1u) { "Incompatible wake-date v6 registry" }
         check(context.zoneId.id == "America/Los_Angeles" && context.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS &&
-            context.exportProfileID == profile.publicProfileId && data.date.year in 1..9998) { "Invalid synthetic v6 clock" }
+            context.exportProfileID == profile.publicProfileId && data.date.year in 1..9998) { "Invalid wake-date v6 clock" }
         requireId(ids.requestId)
         requireId(ids.sessionId)
-        val steps = checkNotNull(data.activity.steps) { "Synthetic v6 steps are required" }
-        val total = wholeSeconds(data.sleep.totalDuration)
-        val light = wholeSeconds(data.sleep.lightSleep)
-        check(steps > 0 && light <= total && data == HealthData(data.date,
-            sleep = SleepData(totalDuration = total.seconds, lightSleep = light.seconds),
-            activity = ActivityData(steps = steps))) { "Unsupported synthetic v6 facts" }
+        check(admitsFacts(data)) { "Unsupported wake-date v6 facts" }
+        val steps = checkNotNull(data.activity.steps)
+        val total = data.sleep.totalDuration.inWholeSeconds
+        val light = data.sleep.lightSleep.inWholeSeconds
 
         // Native context owns the zone and date. The remaining literals are the frozen v6 rendering rules.
         val typed = buildJsonObject {
@@ -123,22 +119,16 @@ internal class SyntheticV6PreviewClient(private val factory: TypeScriptDailyShad
             put("light_sleep_seconds", light)
             put("steps", steps)
         }.toString().encodeToByteArray()
-        check(typed.size <= MAXIMUM_BYTES) { "Synthetic v6 frame exceeds bound" }
+        check(typed.size <= MAXIMUM_BYTES) { "Wake-date v6 frame exceeds bound" }
         return typed
-    }
-
-    private fun wholeSeconds(duration: Duration): Long {
-        val seconds = duration.inWholeSeconds
-        check(seconds in 1..(48 * 3600L) && duration == seconds.seconds) { "Invalid synthetic v6 duration" }
-        return seconds
     }
 
     private fun requireId(value: String) {
         check(value.isNotEmpty() && value.length <= 128 &&
-            value.none { it.isISOControl() || it in "/\\{}" }) { "Invalid synthetic v6 identity" }
+            value.none { it.isISOControl() || it in "/\\{}" }) { "Invalid wake-date v6 identity" }
         val encoder = StandardCharsets.UTF_8.newEncoder()
             .onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
-        check(encoder.encode(CharBuffer.wrap(value)).remaining() <= 128) { "Synthetic v6 identity exceeds bound" }
+        check(encoder.encode(CharBuffer.wrap(value)).remaining() <= 128) { "Wake-date v6 identity exceeds bound" }
     }
 
     private fun readPlan(result: JsonElement, ids: DailyAggregateExportIds, path: String): ExportArtifactPlan {
@@ -149,18 +139,18 @@ internal class SyntheticV6PreviewClient(private val factory: TypeScriptDailyShad
         val profile = AndroidExportProfile.android_sleep_v6
         check(plan.text("schema") == ExportArtifactPlan.SCHEMA && plan.count("artifact_plan_version") == 2 &&
             plan.text("request_id") == ids.requestId && plan.text("session_id") == ids.sessionId &&
-            plan.text("profile") == profile.name) { "Invalid synthetic v6 plan identity" }
-        val items = plan.getValue("items") as? JsonArray ?: error("Invalid synthetic v6 items")
+            plan.text("profile") == profile.name) { "Invalid wake-date v6 plan identity" }
+        val items = plan.getValue("items") as? JsonArray ?: error("Invalid wake-date v6 items")
         val item = items.single().closed("artifact_id", "relative_path", "media_type", "write_mode", "byte_count", "sha256")
         check(item.text("relative_path") == path && item.text("media_type") == "application/json" &&
-            item.text("write_mode") == "overwrite") { "Invalid synthetic v6 artifact metadata" }
+            item.text("write_mode") == "overwrite") { "Invalid wake-date v6 artifact metadata" }
         val byteCount = item.count("byte_count")
         val chunk = response.text("chunkBase64")
         check(byteCount in 1..MAXIMUM_BYTES && byteCount == plan.count("total_byte_count") &&
-            chunk.length == (byteCount + 2) / 3 * 4) { "Invalid synthetic v6 artifact bound" }
+            chunk.length == (byteCount + 2) / 3 * 4) { "Invalid wake-date v6 artifact bound" }
         val content = Base64.getDecoder().decode(chunk)
         check(content.size == byteCount && Base64.getEncoder().encodeToString(content) == chunk) {
-            "Invalid synthetic v6 artifact encoding"
+            "Invalid wake-date v6 artifact encoding"
         }
         return ExportArtifactPlan(ExportArtifactPlan.SCHEMA, 2u, ids.requestId, ids.sessionId, profile,
             listOf(ExportArtifactPlanItem(item.text("artifact_id"), path, "application/json",
@@ -168,27 +158,42 @@ internal class SyntheticV6PreviewClient(private val factory: TypeScriptDailyShad
     }
 
     private fun JsonElement.closed(vararg keys: String): JsonObject {
-        val value = this as? JsonObject ?: error("Invalid synthetic v6 object")
-        check(value.keys == keys.toSet()) { "Invalid synthetic v6 fields" }
+        val value = this as? JsonObject ?: error("Invalid wake-date v6 object")
+        check(value.keys == keys.toSet()) { "Invalid wake-date v6 fields" }
         return value
     }
 
     private fun JsonObject.text(key: String): String {
-        val value = getValue(key) as? JsonPrimitive ?: error("Invalid synthetic v6 string")
-        check(value.isString) { "Invalid synthetic v6 string" }
+        val value = getValue(key) as? JsonPrimitive ?: error("Invalid wake-date v6 string")
+        check(value.isString) { "Invalid wake-date v6 string" }
         return value.content
     }
 
     private fun JsonObject.count(key: String): Int {
-        val value = getValue(key) as? JsonPrimitive ?: error("Invalid synthetic v6 count")
+        val value = getValue(key) as? JsonPrimitive ?: error("Invalid wake-date v6 count")
         val count = value.content.toIntOrNull()
-        check(!value.isString && count != null && value.content == count.toString()) { "Invalid synthetic v6 count" }
+        check(!value.isString && count != null && value.content == count.toString()) { "Invalid wake-date v6 count" }
         return count
     }
 
-    private companion object {
-        const val MAXIMUM_BYTES = 2048
-        const val MAXIMUM_RESPONSE_BYTES = 3072
-        const val PLAN_CONTROL = """{"version":1,"op":"planWakeDateV6Preview"}"""
+    companion object {
+        fun admitsFacts(data: HealthData): Boolean {
+            val steps = data.activity.steps ?: return false
+            val total = data.sleep.totalDuration
+            val light = data.sleep.lightSleep
+            return steps > 0 && isWholeSeconds(total) && isWholeSeconds(light) && light <= total &&
+                data == HealthData(data.date, sleep = SleepData(totalDuration = total, lightSleep = light),
+                    activity = ActivityData(steps = steps))
+        }
+
+        private fun isWholeSeconds(duration: Duration): Boolean {
+            val seconds = duration.inWholeSeconds
+            return seconds in 1..(48 * 3600L) && duration == seconds.seconds
+        }
+
+
+        private const val MAXIMUM_BYTES = 2048
+        private const val MAXIMUM_RESPONSE_BYTES = 3072
+        private const val PLAN_CONTROL = """{"version":1,"op":"planWakeDateV6Preview"}"""
     }
 }

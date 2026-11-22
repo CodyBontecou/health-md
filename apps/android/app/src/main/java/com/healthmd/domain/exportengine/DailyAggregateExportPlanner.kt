@@ -564,6 +564,7 @@ class AndroidDailyAggregateExportPlanner(
     private val foregroundRichSummaryTypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     private val foregroundSparseV5TypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     private val foregroundV5FourFormatShadowObserver: V5FourFormatShadowObserver? = null,
+    private val wakeDateV6PreviewShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
 ) : LocalDailyAggregateExportPlanner {
     override suspend fun plan(
         data: HealthData,
@@ -675,7 +676,10 @@ class AndroidDailyAggregateExportPlanner(
 
         return when (policy.mode) {
             ExportEngineMode.legacy -> LocalDailyAggregatePlanningResult.Legacy
-            ExportEngineMode.rust -> observedPlan(request, rust.plan)
+            ExportEngineMode.rust -> {
+                wakeDateV6PreviewShadowObserver?.let { observeSafely(it, request, rust.plan) }
+                observedPlan(request, rust.plan)
+            }
             ExportEngineMode.shadow -> {
                 val shadowNativePlan = checkNotNull(nativePlan) {
                     "shadow native plan was not captured"

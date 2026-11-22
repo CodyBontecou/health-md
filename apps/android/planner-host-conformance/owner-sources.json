@@ -99,7 +99,7 @@
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/DailyAggregateExportPlanner.kt",
       "package": "com.healthmd.domain.exportengine",
-      "sha256": "20741c71aa4b74f8f2c1ea7d4ef3f5679d65a3162b4e5d3cefec27c0f804f3aa"
+      "sha256": "d1385356850d2a9fbe4c9fb632d68acdc649e0b4cb4bfac1e855fa03851d140a"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/V5ShadowRenderDecimalCompatibility.kt",
@@ -145,6 +145,16 @@
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeTypeScriptApiShadowPlanner.kt",
       "package": "com.healthmd.domain.exportengine",
       "sha256": "eb9ac8e1d17aada9e6c9b766aad329a40db1a9f937e2ef91e2d6a6588d5c9fc0"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedWakeDateV6PreviewShadow.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "5cec4b01265b15f2042ef5589bec80c6b74575a164eedbe672d98d81bca22f89"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeTypeScriptV6PreviewPlanner.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "5a843a52463ea2eeb9732b1efb709d3d18b0daf15f42dd7b7d809e5a4d7c8aec"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeTypeScriptDailyShadowPlanner.kt",
