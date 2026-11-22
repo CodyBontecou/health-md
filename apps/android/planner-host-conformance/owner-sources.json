@@ -455,6 +455,11 @@
       "path": "apps/android/app/src/main/java/com/healthmd/sharedsetup/SharedSetupProfileName.kt",
       "package": "com.healthmd.sharedsetup",
       "sha256": "1c637ea564dc622a7ceae4d1c3d87105286fb1050a704bf2c064b5792095f695"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/sharedsetup/SharedSetupService.kt",
+      "package": "com.healthmd.sharedsetup",
+      "sha256": "7489a6321f22e3dee123e0b9abb80c2937479a89749e5b7d792bc55ddbcad16a"
     }
   ],
   "inline_comparators": {

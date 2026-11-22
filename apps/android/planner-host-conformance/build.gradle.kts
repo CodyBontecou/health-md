@@ -122,6 +122,10 @@ val setupBundle = rootProject.layout.projectDirectory.file(
 val setupEntry = layout.projectDirectory.file("src/androidTest/js/shared-setup-candidate-entry.js")
 val setupGlue = rootProject.layout.projectDirectory.file("typescript-host/src/main/js/daily-shadow-native-glue.js")
 val setupAssets = layout.buildDirectory.dir("generated/shared-setup-test-assets")
+val setupPreviewFixtures = mapOf(
+    "android-shared-setup-v2.json" to "1072b48321ec8a3a19c3dfd900108bac0527df62c57d0fd326ca82488ded72d0",
+    "apple-shared-setup-v2.json" to "51c4151a040f487cc1f1b1fff1fa9cd0dc7891babf1395d5e1c5ade58e7807c0",
+).mapKeys { (name, _) -> setupFixture.asFile.resolveSibling(name) }
 val setupAssertionSources = layout.buildDirectory.dir("generated/shared-setup-test-sources")
 val prepareSetupAssertions = tasks.register<Sync>("prepareSharedSetupCandidateAssertions") {
     from(rootProject.layout.projectDirectory.file(
@@ -132,6 +136,7 @@ val prepareSetupAssertions = tasks.register<Sync>("prepareSharedSetupCandidateAs
 val packageSetupFixture = tasks.register("packageSharedSetupCandidateFixture") {
     dependsOn(":typescript-host:buildHealthMdRegistryBundle")
     inputs.files(setupFixture, setupBundle, setupEntry, setupGlue)
+    inputs.files(setupPreviewFixtures.keys)
     outputs.dir(setupAssets)
     doLast {
         val source = setupFixture.asFile.readBytes()
@@ -142,6 +147,12 @@ val packageSetupFixture = tasks.register("packageSharedSetupCandidateFixture") {
         val directory = setupAssets.get()
         directory.asFile.mkdirs()
         directory.file("transaction-scenarios-v1.json").asFile.writeBytes(source)
+        for ((file, expected) in setupPreviewFixtures) {
+            val bytes = file.readBytes()
+            val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
+            check(digest == expected) { "Frozen Shared Setup preview fixture changed: ${file.name}" }
+            directory.file(file.name).asFile.writeBytes(bytes)
+        }
         directory.file("healthmd-shared-setup-candidate.android.js").asFile.writeText(
             setupBundle.asFile.readText() +
                 "\nconst sharedSetupFixture = " + source.toString(Charsets.UTF_8) + ";\n" +

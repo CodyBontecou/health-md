@@ -24,10 +24,15 @@ const unsupportedScheduleSource = JSON.stringify({
   ],
 });
 globalThis.HealthMdDailyShadowHost = Object.freeze({
-  createControl() {
+  createControl(ports) {
+    const observer = globalThis.HealthMdSharedSetupCandidateHost.createPreviewObservation(ports.yieldToHost);
     return Object.freeze({
       async execute(controlJSON, chunkBase64) {
-        const { target, request, unsupportedScheduleVariant, unicodeCollisionVariant } = JSON.parse(controlJSON);
+        const control = JSON.parse(controlJSON);
+        if (control.operation === "preview") {
+          return JSON.stringify({ ok: true, result: await observer.exchange(control, chunkBase64) });
+        }
+        const { target, request, unsupportedScheduleVariant, unicodeCollisionVariant } = control;
         const host = globalThis.HealthMdSharedSetupCandidateHost;
         if (unicodeCollisionVariant === true) {
           if (request !== undefined || unsupportedScheduleVariant === true) throw new Error("invalid_variant");
@@ -40,7 +45,7 @@ globalThis.HealthMdDailyShadowHost = Object.freeze({
         const result = await host.execute(source, requestJSON, target);
         return JSON.stringify({ ok: true, result });
       },
-      cancel() {},
+      cancel() { observer.cancel(); },
     });
   },
 });

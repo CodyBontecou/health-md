@@ -266,3 +266,38 @@ test("the closed host preserves Unicode in a bounded request chunk", async () =>
     assert.equal(await host.executeChunk(source, bad, "android"), '{"ok":false,"reason":"invalid_request"}');
   }
 });
+
+test("preview upload accepts contiguous exact bytes at 4 MiB and refuses invalid sequencing", async () => {
+  const observer = isolatedHost().createPreviewObservation(async () => {});
+  const source = Buffer.from(JSON.stringify(scenario.source_document));
+  assert.equal((await observer.exchange({ phase: "open", length: source.length }, "")).ok, true);
+  assert.equal((await observer.exchange({ phase: "append", offset: 1 }, source.toString("base64"))).reason, "invalid_request");
+  assert.equal((await observer.exchange({ phase: "finish" }, "")).reason, "invalid_request");
+
+  const boundary = Buffer.alloc(4 * 1024 * 1024, 32);
+  source.copy(boundary);
+  assert.equal((await observer.exchange({ phase: "open", length: boundary.length }, "")).ok, true);
+  for (let offset = 0; offset < boundary.length; offset += 65_536) {
+    const chunk = boundary.subarray(offset, offset + 65_536);
+    assert.equal((await observer.exchange({ phase: "append", offset }, chunk.toString("base64"))).ok, true);
+  }
+  const reply = await observer.exchange({ phase: "finish" }, "");
+  assert.equal(reply.activeBundleId, scenario.source_document.active_profile);
+  assert.equal(reply.profileCount, scenario.source_document.profiles.length);
+  const first = await observer.exchange({ phase: "profile", index: 0 }, "");
+  assert.equal(first.name, scenario.source_document.profiles[0].name);
+  assert.equal((await observer.exchange({ phase: "open", length: boundary.length + 1 }, "")).reason, "too_large");
+  assert.equal((await observer.exchange({ phase: "profile", index: 0 }, "")).ok, false);
+});
+
+test("a canceled preview does not publish a result row", async () => {
+  const observer = isolatedHost().createPreviewObservation(async () => { observer.cancel(); });
+  const source = Buffer.alloc(256 * 1024, 32);
+  Buffer.from(JSON.stringify(scenario.source_document)).copy(source);
+  await observer.exchange({ phase: "open", length: source.length }, "");
+  for (let offset = 0; offset < source.length; offset += 65_536) {
+    await observer.exchange({ phase: "append", offset }, source.subarray(offset, offset + 65_536).toString("base64"));
+  }
+  assert.equal((await observer.exchange({ phase: "finish" }, "")).reason, "invalid_request");
+  assert.equal((await observer.exchange({ phase: "profile", index: 0 }, "")).ok, false);
+});
