@@ -9,6 +9,7 @@ import java.security.MessageDigest
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -37,11 +38,67 @@ class SharedSetupCandidateHermesTest {
                 JSONObject(observe(host, "android", stale.toString())).getString("reason"))
             assertEquals("invalid request reason", "invalid_request",
                 JSONObject(observe(host, "android", "null")).getString("reason"))
+            assertUnsupportedScheduleDestinations(host, scenario)
         }
     }
 
-    private fun observe(host: HealthMdDailyShadowHost, target: String, request: String): String {
+    private fun assertUnsupportedScheduleDestinations(host: HealthMdDailyShadowHost, scenario: JSONObject) {
+        val selection = listOf("profile-003", "profile-002")
+        val input = request(scenario, "replace").put("selectedBundleIds", JSONArray(selection))
+        fun identities(withSchedules: Boolean) = JSONArray(selection.map { bundleId ->
+            JSONObject().put("bundleId", bundleId)
+                .put("profileId", "variant-$bundleId")
+                .put("scheduleId", if (withSchedules) "variant-schedule-$bundleId" else JSONObject.NULL)
+        })
+        fun result(target: String, withSchedules: Boolean): JSONObject {
+            input.put("identities", identities(withSchedules))
+            return JSONObject(observe(host, target, input.toString(), unsupportedScheduleVariant = true))
+        }
+
+        val android = result("android", withSchedules = false).getJSONObject("candidate")
+        assertEquals("Android schedule row count", 0, android.getJSONArray("importedSchedules").length())
+        val pending = android.getJSONArray("importedSidecarRows")
+        assertEquals("sidecar row count", 2, pending.length())
+        val sourceSchedule = scenario.getJSONObject("source_document").getJSONArray("profiles")
+            .getJSONObject(0).getJSONObject("schedule")
+        for ((index, kind) in listOf("connected_mac", "cloud").withIndex()) {
+            val row = pending.getJSONObject(index)
+            assertEquals("normalized bundle identity", selection.asReversed()[index], row.getString("sourceBundleId"))
+            val source = row.getJSONObject("sourceProfile")
+            assertEquals("preserved destination kind", kind, source.getJSONObject("destination").getString("kind"))
+            // JSONObject does not implement structural equality. Freeze the nested value's semantics instead of its key order.
+            val schedule = source.getJSONObject("schedule")
+            assertEquals("portable schedule", scheduleMeaning(sourceSchedule), scheduleMeaning(schedule))
+        }
+        assertEquals("Android refuses schedules for both unsupported destinations", "invalid_native_identity",
+            result("android", withSchedules = true).getString("reason"))
+
+        val apple = result("apple", withSchedules = true).getJSONObject("candidate").getJSONArray("importedSchedules")
+        assertEquals("Apple disabled schedule row count", 2, apple.length())
+        for ((index, bundleId) in selection.asReversed().withIndex()) {
+            val row = apple.getJSONObject(index)
+            assertEquals("Apple schedule identity", "variant-schedule-$bundleId", row.getString("scheduleId"))
+            assertEquals("Apple profile identity", "variant-$bundleId", row.getString("profileId"))
+            assertFalse("Apple schedule is inert", row.getBoolean("isEnabled"))
+            assertEquals("Apple schedule intent", scheduleMeaning(sourceSchedule), scheduleMeaning(row.getJSONObject("intent")))
+        }
+    }
+
+    private fun scheduleMeaning(schedule: JSONObject): List<Any> {
+        val cadence = schedule.getJSONObject("cadence")
+        val time = schedule.getJSONObject("local_time")
+        return listOf(
+            schedule.getBoolean("activation_requested"), cadence.getString("unit"), cadence.getInt("value"),
+            cadence.getString("anchor_date"), time.getInt("hour"), time.getInt("minute"),
+            schedule.getInt("weekday"), schedule.getInt("lookback_days"), schedule.getString("date_window"),
+        )
+    }
+
+    private fun observe(
+        host: HealthMdDailyShadowHost, target: String, request: String, unsupportedScheduleVariant: Boolean = false,
+    ): String {
         val control = JSONObject().put("target", target).put("request", request)
+        if (unsupportedScheduleVariant) control.put("unsupportedScheduleVariant", true)
         return JSONObject(host.execute(control.toString(), "")).getString("result")
     }
 
