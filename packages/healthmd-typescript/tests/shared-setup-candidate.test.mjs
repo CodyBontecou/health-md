@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { createContext, runInContext } from "node:vm";
 import {
   normalizeSharedSetupSelection, planSharedSetupCandidate, planSharedSetupImport,
 } from "@healthmd/typescript-preview/operations/shared-setup-profile-registry";
@@ -9,6 +10,14 @@ import {
 const fixture = new URL("../../contracts/shared-setup/v2/fixtures/transaction-scenarios-v1.json", import.meta.url);
 const { scenario } = JSON.parse(await readFile(fixture, "utf8"));
 const existing = scenario.existing_state;
+const hostBundle = await readFile(new URL(
+  "../build/shared-setup-host-conformance/shared-setup-candidate-host.js", import.meta.url,
+), "utf8");
+
+function isolatedHost() {
+  const context = createContext(Object.create(null), { codeGeneration: { strings: false, wasm: false } });
+  return runInContext(hostBundle, context);
+}
 
 async function review(target = "android", document = scenario.source_document) {
   const result = await planSharedSetupImport(Buffer.from(JSON.stringify(document)), target, async () => {});
@@ -68,6 +77,8 @@ for (const target of ["apple", "android"]) {
       assert.equal(result.mode, mode);
       assert.equal(result.baseRevision, input.snapshot.revision);
       assert.deepEqual(result.selectedBundleIds, scenario.normalized_selection);
+      const observed = await isolatedHost().execute(JSON.stringify(scenario.source_document), JSON.stringify(input), target);
+      assert.equal(observed, JSON.stringify({ ok: true, candidate: result }));
       assertFrozen(result);
       for (const [index, profile] of result.importedProfiles.entries()) {
         assert.strictEqual(profile.review, preview.profiles.find(({ source }) => source.bundle_id === result.selectedBundleIds[index]));
@@ -114,6 +125,21 @@ for (const target of ["apple", "android"]) {
     });
   }
 }
+
+test("the closed host rejects malformed transport and suppresses input in failures", async () => {
+  const host = isolatedHost();
+  const source = JSON.stringify(scenario.source_document);
+  const input = JSON.stringify(request());
+  for (const [document, nativeRequest] of [
+    ["\ud800", input], [source, '{"marker":"synthetic transport input"'], [source, "null"],
+    [source, "é".repeat(131_073)], [source, request()],
+  ]) {
+    assert.equal(await host.execute(document, nativeRequest, "android"), '{"ok":false,"reason":"invalid_request"}');
+  }
+  assert.equal(await host.execute(source, input, "invalid"), '{"ok":false,"reason":"invalid_target"}');
+  assert.equal(await host.execute(source, JSON.stringify({ ...request(), expectedRevision: "stale" }), "android"),
+    '{"ok":false,"reason":"stale_snapshot"}');
+});
 
 test("rejects forged previews and empty, duplicate, unknown or malformed selections", async () => {
   const preview = await review();

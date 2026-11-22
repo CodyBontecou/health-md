@@ -66,6 +66,12 @@ try {
     ['operations/android-v7-body-preview-control.js'],
     '\nreturn Object.freeze({createControl: modules["operations/android-v7-body-preview-control.js"].createV7BodyPreviewControl});');
 
+  const setupConformance = join(packageRoot, 'build', 'shared-setup-host-conformance');
+  mkdirSync(setupConformance, { recursive: true });
+  const setupEntry = readFileSync(join(packageRoot, 'scripts/shared-setup-candidate-host-entry.js'), 'utf8');
+  writeBundle('shared-setup-candidate-host.js', 'HealthMdSharedSetupCandidateHost',
+    ['operations/shared-setup-profile-registry.js', 'encoding/utf8.js'], setupEntry, setupConformance);
+
   writeBundle('apple-v8-daily-json-host.js', 'HealthMdAppleV8DailyJsonHost',
     ['render/apple-v8-daily-json-shadow.js', 'encoding/utf8.js'], `
 const renderer = modules["render/apple-v8-daily-json-shadow.js"];
