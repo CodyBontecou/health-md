@@ -1,6 +1,6 @@
 import { isReviewedSharedSetupPreview } from "./shared-setup-compatibility.js";
 import type { SharedSetupImportPreview, SharedSetupProfilePreview } from "./shared-setup-compatibility.js";
-import { sharedSetupNameKey, validSharedSetupLabel } from "./shared-setup-names.js";
+import { sharedSetupNameKey, trimSharedSetupName, validSharedSetupName } from "./shared-setup-names.js";
 import type { SharedSetupProfile } from "./shared-setup-project.js";
 
 const maximumProfiles = 100;
@@ -107,7 +107,7 @@ function indexSnapshot(snapshot: SharedSetupNativeSnapshot): SnapshotIndex | und
   const profileIds = new Set<string>();
   for (const profile of snapshot.profiles) {
     if (!isId(profile?.profileId) || profileIds.has(profile.profileId) ||
-        typeof profile.name !== "string" || !profile.name.trim()) return undefined;
+        typeof profile.name !== "string" || !trimSharedSetupName(profile.name)) return undefined;
     profileIds.add(profile.profileId);
   }
 
@@ -196,7 +196,7 @@ export function planSharedSetupCandidate(
     } else if (identity.scheduleId !== null) return { ok: false, reason: "invalid_native_identity" };
 
     const name = add ? importName(source.name, taken) : source.name;
-    if (!validSharedSetupLabel(name)) return { ok: false, reason: "profile_name_limit" };
+    if (!validSharedSetupName(name)) return { ok: false, reason: "profile_name_limit" };
     taken.add(sharedSetupNameKey(name));
     importedProfiles.push(Object.freeze({
       profileId: identity.profileId, name, review, folderBindingId: null, apiEndpointBindingId: null,

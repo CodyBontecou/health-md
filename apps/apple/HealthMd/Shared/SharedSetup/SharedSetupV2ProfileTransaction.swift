@@ -563,14 +563,14 @@ final class SharedSetupV2ProfileTransaction {
             let importedName: String
             switch mode {
             case .add:
-                importedName = Self.uniquified(
+                importedName = SharedSetupProfileName.unique(
                     source.name,
                     against: prior.profiles.map(\.name) + importedProfiles.map(\.name)
                 )
             case .replace:
                 importedName = source.name
             }
-            guard SharedSetupV2Validation.isNonEmptyShortString(importedName) else {
+            guard SharedSetupProfileName.isValid(importedName) else {
                 throw SharedSetupV2TransactionError.invalidSelection("The imported profile name exceeds the native profile bound.")
             }
             let timestamp = now()
@@ -1153,17 +1153,6 @@ final class SharedSetupV2ProfileTransaction {
         return profileOrder.filter(selected.contains)
     }
 
-    private static func uniquified(_ base: String, against existingNames: [String]) -> String {
-        let existing = Set(existingNames.map {
-            $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        })
-        guard existing.contains(base.lowercased()) else { return base }
-        var counter = 2
-        while existing.contains("\(base) \(counter)".lowercased()) {
-            counter += 1
-        }
-        return "\(base) \(counter)"
-    }
 }
 
 private extension MarkdownTemplateConfig {

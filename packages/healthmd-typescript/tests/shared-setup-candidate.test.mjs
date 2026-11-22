@@ -239,3 +239,16 @@ test("preserves scheduled cloud and Connected Mac intent without creating Androi
   input.identities = input.identities.map((identity) => ({ ...identity, scheduleId: `schedule-${identity.bundleId}` }));
   assert.deepEqual(candidate(apple, input).importedSchedules.map((row) => row.isEnabled), [false, false]);
 });
+
+test("Add uses full default case folding and preserves distinct scalar spellings", async () => {
+  const document = structuredClone(scenario.source_document);
+  document.profiles[0].name = "STRASSE";
+  document.profiles[2].name = "Cafe\u0301";
+  for (const target of ["apple", "android"]) {
+    const input = request();
+    input.snapshot.profiles[0].name = "Straße";
+    input.snapshot.profiles[1].name = "Café";
+    assert.deepEqual(candidate(await review(target, document), input).importedProfiles.map(({ name }) => name),
+      ["STRASSE 2", "Cafe\u0301"]);
+  }
+});

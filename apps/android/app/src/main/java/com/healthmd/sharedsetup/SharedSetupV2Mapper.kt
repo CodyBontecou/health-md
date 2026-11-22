@@ -47,9 +47,9 @@ class SharedSetupV2Mapper(
         require(profiles.size in 1..SHARED_SETUP_V2_MAX_PROFILES) {
             "Shared Setup v2 requires between 1 and 100 export profiles."
         }
-        val trimmedNames = profiles.map { it.name.trim() }
+        val trimmedNames = profiles.map { SharedSetupProfileName.trim(it.name) }
         require(trimmedNames.none(String::isEmpty)) { "Export profile names must not be blank." }
-        require(trimmedNames.map(String::lowercase).distinct().size == trimmedNames.size) {
+        require(trimmedNames.map(SharedSetupProfileName::key).distinct().size == trimmedNames.size) {
             "Export profile names must be case-insensitively unique."
         }
         val nativeIds = profiles.map { it.id }

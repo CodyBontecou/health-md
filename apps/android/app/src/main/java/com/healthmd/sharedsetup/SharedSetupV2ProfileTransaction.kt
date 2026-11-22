@@ -416,12 +416,15 @@ class SharedSetupV2ProfileTransaction private constructor(
         selected.forEachIndexed { index, profilePlan ->
             val id = generatedIds[index]
             val name = if (mode == SharedSetupV2ProfileImportMode.ADD) {
-                ExportProfileRules.uniquifyName(
+                SharedSetupProfileName.unique(
                     profilePlan.name,
-                    existing.profiles + importedProfiles,
+                    (existing.profiles + importedProfiles).map { it.name },
                 )
             } else {
                 profilePlan.name
+            }
+            if (!SharedSetupProfileName.isValid(name)) {
+                fail(SharedSetupV2ProfileTransactionFailure.INVALID_SELECTION)
             }
             importedProfiles += materializeProfile(profilePlan, id, name, now, zone)
         }

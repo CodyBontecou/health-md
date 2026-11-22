@@ -447,6 +447,28 @@ final class SharedSetupV2TransactionScenariosTests: XCTestCase {
         try assertLocalEnvironmentUnchanged()
     }
 
+    func testAddFoldsExpandingNamesAndPreservesDistinctScalarSpellings() throws {
+        try seedExistingState()
+        var profiles = try storedProfiles()
+        profiles[0].name = "Straße"
+        profiles[1].name = "Café"
+        defaults.set(try JSONEncoder().encode(profiles), forKey: SharedSetupV2ProfileTransaction.profileListKey)
+        var source = try dict("source_document")
+        var rows = try objectRows("profiles", in: source)
+        rows[0]["name"] = "STRASSE"
+        rows[2]["name"] = "Cafe\u{301}"
+        source["profiles"] = rows
+        let document = try SharedSetupV2Codec.decode(JSONSerialization.data(withJSONObject: source))
+        _ = try scenarioTransaction().apply(
+            SharedSetupV2Mapper.preview(document, registry: scenarioRegistry()),
+            selectedBundleIDs: try strings("caller_selection"), mode: .add
+        )
+        XCTAssertEqual(
+            try storedProfiles().map { Array($0.name.unicodeScalars.map(\.value)) },
+            ["Straße", "Café", "STRASSE 2", "Cafe\u{301}"].map { $0.unicodeScalars.map(\.value) }
+        )
+    }
+
     func testImportedSchedulesMaterializeDisabledPerFrozenScenario() throws {
         try requireSentinelMappingMatchesFixture()
 

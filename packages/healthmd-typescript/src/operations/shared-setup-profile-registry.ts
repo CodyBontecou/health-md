@@ -1,6 +1,6 @@
 import type { JsonEntry, JsonValue } from "../encoding/types.js";
 import { inventories } from "../generated/registry.js";
-import { sharedSetupNameKey, validSharedSetupLabel } from "./internal/shared-setup-names.js";
+import { sharedSetupNameKey, validSharedSetupLabel, validSharedSetupName } from "./internal/shared-setup-names.js";
 import { decodeSharedSetupEnvelope, sharedSetupField as field } from "./internal/shared-setup-envelope-json.js";
 import type { SharedSetupEnvelopeFailure } from "./internal/shared-setup-envelope-json.js";
 import { portableFieldsProblem } from "./internal/shared-setup-portable-fields.js";
@@ -207,7 +207,7 @@ function validateProfileRegistry(root: readonly JsonEntry[]): SharedSetupProfile
     const id = text(field(profile, "bundle_id"));
     const name = text(field(profile, "name"));
     if (id !== `profile-${String(index + 1).padStart(3, "0")}` ||
-        !validSharedSetupLabel(name) || name !== name.trim() || !collectProfileMetrics(profile, referenced)) {
+        !validSharedSetupName(name) || !collectProfileMetrics(profile, referenced)) {
       return { ok: false, reason: "invalid_profiles" };
     }
     const folded = sharedSetupNameKey(name);

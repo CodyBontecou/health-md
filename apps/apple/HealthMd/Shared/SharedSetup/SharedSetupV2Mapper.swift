@@ -480,7 +480,7 @@ enum SharedSetupV2Mapper {
             }
         }
 
-        let trimmedName = nativeProfile.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedName = SharedSetupProfileName.trim(nativeProfile.name)
         return SharedSetupV2.Profile(
             bundleID: bundleID,
             name: trimmedName,

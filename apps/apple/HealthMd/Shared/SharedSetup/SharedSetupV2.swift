@@ -972,7 +972,7 @@ enum SharedSetupV2Validation {
         }
 
         var expectedBundleIDs: [String] = []
-        var normalizedNames = Set<String>()
+        var normalizedNames = Set<[UInt32]>()
         var semanticUnion = Set<String>()
 
         for (offset, profile) in value.profiles.enumerated() {
@@ -984,15 +984,10 @@ enum SharedSetupV2Validation {
                 )
             }
 
-            let trimmedName = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard profile.name == trimmedName, isNonEmptyShortString(trimmedName) else {
+            guard SharedSetupProfileName.isValid(profile.name) else {
                 throw SharedSetupV2Error.invalid("Profile names must be non-empty and already trimmed.")
             }
-            let normalizedName = trimmedName.folding(
-                options: [.caseInsensitive],
-                locale: Locale(identifier: "en_US_POSIX")
-            )
-            guard normalizedNames.insert(normalizedName).inserted else {
+            guard normalizedNames.insert(SharedSetupProfileName.key(profile.name)).inserted else {
                 throw SharedSetupV2Error.invalid("Profile names must be unique ignoring case.")
             }
 

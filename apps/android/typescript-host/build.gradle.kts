@@ -20,6 +20,9 @@ val buildRegistryBundle = tasks.register<Exec>("buildHealthMdRegistryBundle") {
     inputs.file(rootProject.layout.projectDirectory.file(
         "../cli/crates/healthmd-mcp/assets/mcp-tools-v1.json",
     ))
+    inputs.file(rootProject.layout.projectDirectory.file(
+        "../../packages/contracts/shared-setup/v2/default-case-folding-16.0.0.txt",
+    ))
     // Coexistence provenance guards read these owners during check:generated. Native builds
     // must invalidate on owner drift even when TypeScript source itself is unchanged.
     for (ownerWorkspace in listOf("../../packages/healthmd-core-rust", "../cli")) {

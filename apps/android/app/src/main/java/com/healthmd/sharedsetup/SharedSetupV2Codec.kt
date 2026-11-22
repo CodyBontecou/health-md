@@ -121,8 +121,8 @@ class SharedSetupV2Codec(
         }
         val names = document.profiles.map { it.name }
         if (
-            names.any { !it.isNonEmptyBounded(256) || it != it.trim() } ||
-            names.map { it.lowercase() }.distinct().size != names.size
+            names.any { !SharedSetupProfileName.isValid(it) } ||
+            names.map(SharedSetupProfileName::key).distinct().size != names.size
         ) {
             return "Profile names must be trimmed, non-empty, and case-insensitively unique."
         }
@@ -176,7 +176,7 @@ class SharedSetupV2Codec(
 
     /** Local sidecars retain only admitted closed DTOs, not a second trusted input grammar. */
     internal fun validatePreservedProfile(profile: SharedSetupV2Profile): String? {
-        if (!profile.name.isNonEmptyBounded(256) || profile.name != profile.name.trim()) {
+        if (!SharedSetupProfileName.isValid(profile.name)) {
             return "Invalid preserved profile name."
         }
         val encoded = json.encodeToJsonElement(SharedSetupV2Profile.serializer(), profile)

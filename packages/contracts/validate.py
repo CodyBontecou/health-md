@@ -16,6 +16,7 @@ import re
 import struct
 import sys
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path, PurePosixPath
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from typing import Any
@@ -1999,7 +2000,7 @@ def _validate_shared_setup_v2_payload(root: Path, payload: dict[str, Any], conte
         name = profile["name"]
         if name != name.strip():
             fail(f"{profile_context}.name: profile name must already be trimmed")
-        folded_name = name.casefold()
+        folded_name = _shared_setup_transaction_name_key(name)
         if folded_name in folded_names:
             fail(f"{context}: profile names must be case-insensitively unique")
         folded_names.add(folded_name)
@@ -2193,9 +2194,17 @@ def _require_transaction_local_id(value: Any, context: str) -> str:
     return value
 
 
+@lru_cache(maxsize=1)
+def _shared_setup_case_fold_table() -> dict[int, str]:
+    path = Path(__file__).resolve().parent / "shared-setup/v2/default-case-folding-16.0.0.txt"
+    rows = (row.split(":") for row in path.read_text(encoding="ascii").splitlines())
+    return {int(scalar, 16): "".join(chr(int(part, 16)) for part in mapping.split("."))
+            for scalar, mapping in rows}
+
+
 def _shared_setup_transaction_name_key(value: str) -> str:
     """Locale-independent comparison key used by the language-neutral scenario oracle."""
-    return value.strip().casefold()
+    return value.strip().translate(_shared_setup_case_fold_table())
 
 
 def _shared_setup_transaction_unique_name(

@@ -613,6 +613,34 @@ class SharedSetupV2TransactionScenariosTest {
         }
     }
 
+    @Test
+    fun `Add folds expanding names and keeps distinct scalar spellings`() = runTest {
+        seedExistingState()
+        val persistence = SharedSetupV2ProfilePersistence
+        val nativeNames = listOf("Straße", "Café")
+        val seeded = existingProfiles().mapIndexed { index, profile -> profile.copy(name = nativeNames[index]) }
+        dataStore.edit { it[persistence.profilesKey] = persistence.json.encodeToString(persistence.profileListSerializer, seeded) }
+        val document = scenario.jsonObject("source_document")
+        val selectedNames = mapOf("profile-001" to "STRASSE", "profile-003" to "Cafe\u0301")
+        val profiles = document.jsonArray("profiles").map { row ->
+            val profile = row.jsonObject
+            selectedNames[profile.string("bundle_id")]?.let { JsonObject(profile + ("name" to JsonPrimitive(it))) } ?: row
+        }
+        val source = JsonObject(document + ("profiles" to JsonArray(profiles)))
+        val selection = scenario.jsonArray("caller_selection").map { it.jsonPrimitive.content }
+        val before = dataStore.data.first()
+        val mode = SharedSetupV2ProfileImportMode.ADD
+        val result = transaction(GENERATED_ONE_ID, GENERATED_TWO_ID).apply(
+            scenarioMapper.planImport(scenarioDocument(source)), selection, mode,
+        ).getOrThrow()
+        val after = dataStore.data.first()
+        assertThat(storedProfiles().map { it.name })
+            .containsExactlyElementsIn(nativeNames + listOf("STRASSE 2", "Cafe\u0301")).inOrder()
+        TypeScriptDailyShadowProcessHost().use { host ->
+            SharedSetupCandidateAssertions.compare(host::sharedSetupCandidate, source, selection, mode, before, after, result.nativeProfileIdsByBundleId)
+        }
+    }
+
     // ---------------------------------------------------------------------------------------------
     // Stored-state helpers and fault injection
     // ---------------------------------------------------------------------------------------------
