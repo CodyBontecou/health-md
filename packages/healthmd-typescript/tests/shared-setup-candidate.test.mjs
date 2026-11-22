@@ -216,3 +216,26 @@ test("keeps nonrepresentable schedule intent in the sidecar and rejects overlong
   input.snapshot.profiles[0].name = source.name;
   assert.deepEqual(planSharedSetupCandidate(preview, input), { ok: false, reason: "profile_name_limit" });
 });
+
+test("preserves scheduled cloud and Connected Mac intent without creating Android schedule rows", async () => {
+  const document = structuredClone(scenario.source_document);
+  for (const profile of document.profiles.slice(1)) {
+    profile.schedule = document.profiles[0].schedule;
+    profile.platform_extensions.apple.schedule = document.profiles[0].platform_extensions.apple.schedule;
+  }
+  const android = await review("android", document);
+  const apple = await review("apple", document);
+  const input = request();
+  input.mode = "replace";
+  input.selectedBundleIds = ["profile-003", "profile-002"];
+  input.identities = input.selectedBundleIds.map((bundleId) => ({
+    bundleId, profileId: `local-${bundleId}`, scheduleId: null,
+  }));
+  const androidCandidate = candidate(android, input);
+  assert.deepEqual(androidCandidate.importedSchedules, []);
+  assert.equal(androidCandidate.importedSidecarRows.length, 2);
+  for (const row of androidCandidate.importedSidecarRows) assert.deepEqual(row.sourceProfile.schedule, document.profiles[0].schedule);
+
+  input.identities = input.identities.map((identity) => ({ ...identity, scheduleId: `schedule-${identity.bundleId}` }));
+  assert.deepEqual(candidate(apple, input).importedSchedules.map((row) => row.isEnabled), [false, false]);
+});

@@ -9,9 +9,11 @@ import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.common.truth.Truth.assertThat
 import com.healthmd.data.scheduler.ScheduledProfileCadenceUnit
+import com.healthmd.data.scheduler.ScheduledProfileDateWindow
 import com.healthmd.data.scheduler.ScheduledProfileEntry
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshot
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowProcessHost
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportProfile
 import com.healthmd.domain.model.ExportSettings
@@ -19,6 +21,8 @@ import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.IndividualTrackingSettings
 import com.healthmd.domain.model.MetricSelectionState
 import java.io.File
+import java.security.MessageDigest
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.ArrayDeque
 import java.util.concurrent.atomic.AtomicBoolean
@@ -37,10 +41,12 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -172,10 +178,10 @@ class SharedSetupV2TransactionScenariosTest {
     private val scenarioCodec: SharedSetupV2Codec by lazy { SharedSetupV2Codec(scenarioRegistry) }
     private val scenarioMapper: SharedSetupV2Mapper by lazy { SharedSetupV2Mapper(scenarioRegistry) }
 
-    private fun scenarioDocument(): SharedSetupV2 {
+    private fun scenarioDocument(source: JsonObject = scenario.jsonObject("source_document")): SharedSetupV2 {
         val bytes = Json.encodeToString(
             JsonObject.serializer(),
-            scenario.jsonObject("source_document"),
+            source,
         ).encodeToByteArray()
         return when (val decoded = scenarioCodec.decode(bytes)) {
             is SharedSetupVersionedDecodeResult.Valid -> decoded.document
@@ -570,6 +576,206 @@ class SharedSetupV2TransactionScenariosTest {
             }
     }
 
+    @Test
+    fun `closed shadow matches committed and rolled back native transaction candidates`() = runTest {
+        requireSentinelMappingMatchesFixture()
+        val source = scenario.jsonObject("source_document")
+        val selection = scenario.jsonArray("caller_selection").map { it.jsonPrimitive.content }
+        TypeScriptDailyShadowProcessHost().use { host ->
+            for (mode in SharedSetupV2ProfileImportMode.entries) {
+                seedExistingState()
+                val before = dataStore.data.first()
+                val native = transaction(GENERATED_ONE_ID, GENERATED_TWO_ID)
+                val result = native.apply(scenarioPlan(), selection, mode).getOrThrow()
+                val after = dataStore.data.first()
+                assertShadowCandidate(host, source, selection, mode, before, after, result.nativeProfileIdsByBundleId)
+                assertThat(dataStore.data.first().asMap()).isEqualTo(after.asMap())
+                native.undo().getOrThrow()
+                assertThat(dataStore.data.first().asMap()).isEqualTo(before.asMap())
+                val second = native.undo().exceptionOrNull() as SharedSetupV2ProfileTransactionException
+                assertThat(second.reason).isEqualTo(SharedSetupV2ProfileTransactionFailure.NO_UNDO)
+                assertThat(dataStore.data.first().asMap()).isEqualTo(before.asMap())
+            }
+
+            seedExistingState()
+            dataStore.edit { it[SharedSetupV2ProfilePersistence.undoKey] = PRIOR_UNDO }
+            val before = dataStore.data.first()
+            val faulting = OneReadVerificationFaultDataStore(dataStore)
+            val mode = SharedSetupV2ProfileImportMode.ADD
+            val result = transactionWithStore(faulting, GENERATED_ONE_ID, GENERATED_TWO_ID)
+                .apply(scenarioPlan(), selection, mode)
+            val error = result.exceptionOrNull() as SharedSetupV2ProfileTransactionException
+            assertThat(error.reason).isEqualTo(SharedSetupV2ProfileTransactionFailure.COMMIT_VERIFICATION_FAILED)
+            val attempted = requireNotNull(faulting.attempted)
+            val identities = sidecar(attempted).associate { it.sourceBundleId to it.profileId }
+            assertShadowCandidate(host, source, selection, mode, before, attempted, identities)
+            assertThat(dataStore.data.first().asMap()).isEqualTo(before.asMap())
+        }
+    }
+
+    @Test
+    fun `closed shadow keeps a cloud schedule in the sidecar without minting an Android schedule`() = runTest {
+        seedExistingState()
+        val document = scenario.jsonObject("source_document")
+        val profiles = document.jsonArray("profiles")
+        val scheduledProfile = profiles.first().jsonObject
+        val schedule = scheduledProfile.getValue("schedule")
+        val appleSchedule = scheduledProfile.jsonObject("platform_extensions").jsonObject("apple").getValue("schedule")
+        val cloudProfile = profiles.last().jsonObject
+        val extensions = cloudProfile.jsonObject("platform_extensions")
+        val apple = extensions.jsonObject("apple")
+        val scheduledExtensions = JsonObject(extensions + ("apple" to JsonObject(apple + ("schedule" to appleSchedule))))
+        val scheduledCloudProfile = JsonObject(cloudProfile + mapOf(
+            "schedule" to schedule, "platform_extensions" to scheduledExtensions,
+        ))
+        val source = JsonObject(document + ("profiles" to JsonArray(
+            profiles.dropLast(1) + scheduledCloudProfile,
+        )))
+        val selection = listOf(cloudProfile.string("bundle_id"))
+        val before = dataStore.data.first()
+        val mode = SharedSetupV2ProfileImportMode.REPLACE
+        val result = transaction(GENERATED_TWO_ID).apply(
+            scenarioMapper.planImport(scenarioDocument(source)), selection, mode,
+        ).getOrThrow()
+        val after = dataStore.data.first()
+        assertThat(schedules(after)).isEmpty()
+        assertThat(sidecar(after).single().sourceProfile.schedule).isNotNull()
+        TypeScriptDailyShadowProcessHost().use { host ->
+            assertShadowCandidate(host, source, selection, mode, before, after, result.nativeProfileIdsByBundleId)
+        }
+    }
+
+    private fun assertShadowCandidate(
+        host: TypeScriptDailyShadowProcessHost,
+        source: JsonObject,
+        selection: List<String>,
+        mode: SharedSetupV2ProfileImportMode,
+        before: Preferences,
+        native: Preferences,
+        identities: Map<String, String>,
+    ) {
+        val beforeProfiles = profiles(before)
+        val nativeSchedules = schedules(native)
+        val scheduleIds = nativeSchedules.map { it.profileId }.toSet()
+        val persistence = SharedSetupV2ProfilePersistence
+        val rawPreimage = buildJsonObject {
+            before.asMap().entries.sortedBy { it.key.name }.forEach { (key, value) ->
+                put(key.name, when (value) {
+                    is String -> JsonPrimitive(value)
+                    is Set<*> -> stringList(value.map { it as String }.sorted())
+                    else -> error("Unexpected synthetic preference type")
+                })
+            }
+        }
+        val revision = MessageDigest.getInstance("SHA-256")
+            .digest(rawPreimage.toString().encodeToByteArray())
+            .joinToString("") { "%02x".format(it.toInt() and 255) }
+        val snapshot = buildJsonObject {
+            put("revision", revision)
+            put("activeProfileId", JsonPrimitive(before[persistence.activeProfileIdKey]))
+            put("profiles", JsonArray(beforeProfiles.map {
+                buildJsonObject { put("profileId", it.id); put("name", it.name) }
+            }))
+            put("schedules", JsonArray(schedules(before).map {
+                // Android's schedule key is the profile UUID.
+                buildJsonObject { put("scheduleId", it.profileId); put("profileId", it.profileId) }
+            }))
+            put("sidecarProfileIds", stringList(sidecar(before).map { it.profileId }))
+            put("blockedProfileIds", stringList(before[persistence.blockedProfileIdsKey].orEmpty().sorted()))
+        }
+        val response = host.sharedSetupCandidate(source, buildJsonObject {
+            put("mode", mode.name.lowercase())
+            put("selectedBundleIds", stringList(selection))
+            put("expectedRevision", revision)
+            put("snapshot", snapshot)
+            put("identities", JsonArray(identities.map { (bundleId, profileId) ->
+                buildJsonObject {
+                    put("bundleId", bundleId)
+                    put("profileId", profileId)
+                    put("scheduleId", JsonPrimitive(profileId.takeIf(scheduleIds::contains)))
+                }
+            }))
+        })
+        assertThat(response.boolean("ok")).isTrue()
+        val candidate = response.jsonObject("candidate")
+        assertThat(candidate.string("baseRevision")).isEqualTo(revision)
+        assertThat(candidate.jsonArray("selectedBundleIds")).isEqualTo(stringList(identities.keys.toList()))
+        assertThat(candidate.string("activeProfileId")).isEqualTo(native[persistence.activeProfileIdKey])
+        assertThat(candidate.jsonArray("blockedProfileIds").map { it.jsonPrimitive.content })
+            .containsExactlyElementsIn(native[persistence.blockedProfileIdsKey].orEmpty())
+
+        val imported = candidate.jsonArray("importedProfiles").map { it.jsonObject }
+        val retained = candidate.jsonArray("retainedProfileIds").map { it.jsonPrimitive.content }
+            .map { id -> beforeProfiles.single { it.id == id } }
+        val nativeProfiles = profiles(native)
+        assertThat(nativeProfiles.take(retained.size)).isEqualTo(retained)
+        assertThat(nativeProfiles.drop(retained.size).map { it.id to it.name })
+            .isEqualTo(imported.map { it.string("profileId") to it.string("name") })
+        imported.zip(nativeProfiles.drop(retained.size)).forEach { (shadow, actual) ->
+            assertThat(shadow.getValue("folderBindingId")).isEqualTo(JsonNull)
+            assertThat(shadow.getValue("apiEndpointBindingId")).isEqualTo(JsonNull)
+            assertThat(actual.folderUri).isNull()
+            assertThat(actual.apiEndpointUrl).isNull()
+            val intent = shadow.jsonObject("review").jsonObject("source").jsonObject("destination").string("kind")
+            assertThat(actual.target).isEqualTo(androidTarget(intent))
+        }
+
+        val beforeSchedules = schedules(before)
+        val retainedSchedules = candidate.jsonArray("retainedScheduleIds").map { value ->
+            beforeSchedules.single { it.profileId == value.jsonPrimitive.content }
+        }
+        assertThat(nativeSchedules.take(retainedSchedules.size)).isEqualTo(retainedSchedules)
+        val importedSchedules = candidate.jsonArray("importedSchedules").map { it.jsonObject }
+        val nativeImportedSchedules = nativeSchedules.drop(retainedSchedules.size)
+        assertThat(nativeImportedSchedules.map { it.profileId }).isEqualTo(importedSchedules.map { it.string("profileId") })
+        importedSchedules.zip(nativeImportedSchedules).forEach { (shadow, actual) ->
+            val intent = persistence.json.decodeFromJsonElement(SharedSetupV2Schedule.serializer(), shadow.getValue("intent"))
+            assertThat(shadow.string("scheduleId")).isEqualTo(actual.profileId)
+            assertThat(actual.isEnabled).isFalse()
+            assertThat(shadow.boolean("isEnabled")).isFalse()
+            assertThat(actual.anchorEpochDay).isEqualTo(LocalDate.parse(intent.cadence.anchorDate).toEpochDay())
+            assertThat(actual.weekdayIso).isEqualTo(intent.weekday)
+            assertThat(actual.hour).isEqualTo(intent.localTime.hour)
+            assertThat(actual.minute).isEqualTo(intent.localTime.minute)
+            assertThat(actual.cadenceValue).isEqualTo(intent.cadence.value)
+            val cadenceUnit = when (intent.cadence.unit) {
+                "days" -> ScheduledProfileCadenceUnit.DAY
+                "weeks" -> ScheduledProfileCadenceUnit.WEEK
+                "months" -> ScheduledProfileCadenceUnit.MONTH
+                else -> error("Unexpected synthetic cadence unit")
+            }
+            assertThat(actual.cadenceUnit).isEqualTo(cadenceUnit)
+            assertThat(actual.dateWindow).isEqualTo(ScheduledProfileDateWindow.PAST_COMPLETE_DAYS)
+            assertThat(actual.lookbackDays).isEqualTo(intent.lookbackDays)
+            assertThat(actual.zoneId).isEqualTo("America/New_York")
+            assertThat(actual.lastSuccessEpochMillis).isNull()
+            assertThat(actual.lastRefreshSuccessEpochMillis).isNull()
+            assertThat(actual.pendingExports).isEmpty()
+        }
+
+        val beforeSidecar = sidecar(before)
+        val retainedSidecar = candidate.jsonArray("retainedSidecarProfileIds").map { value ->
+            beforeSidecar.single { it.profileId == value.jsonPrimitive.content }
+        }
+        val importedSidecar = candidate.jsonArray("importedSidecarRows").map { value ->
+            val row = value.jsonObject
+            SharedSetupV2StoredProfileStateRow(
+                profileId = row.string("profileId"),
+                sourceBundleId = row.string("sourceBundleId"),
+                sourceProfile = persistence.json.decodeFromJsonElement(SharedSetupV2Profile.serializer(), row.getValue("sourceProfile")),
+                unsupportedSemanticIds = row.jsonArray("unsupportedSemanticIds").map { it.jsonPrimitive.content },
+            )
+        }
+        assertThat(sidecar(native)).isEqualTo(retainedSidecar + importedSidecar)
+    }
+
+    private fun stringList(values: List<String>): JsonArray = JsonArray(values.map(::JsonPrimitive))
+
+    private fun sidecar(preferences: Preferences): List<SharedSetupV2StoredProfileStateRow> =
+        SharedSetupV2ProfilePersistence.decodeProfileStateOrNull(
+            preferences[SharedSetupV2ProfilePersistence.profileStateKey],
+        )?.profiles.orEmpty()
+
     // ---------------------------------------------------------------------------------------------
     // Stored-state helpers and fault injection
     // ---------------------------------------------------------------------------------------------
@@ -581,8 +787,10 @@ class SharedSetupV2TransactionScenariosTest {
         individualTracking = IndividualTrackingSettings(),
     )
 
-    private suspend fun storedProfiles(): List<ExportProfile> {
-        val raw = dataStore.data.first()[SharedSetupV2ProfilePersistence.profilesKey]
+    private suspend fun storedProfiles(): List<ExportProfile> = profiles(dataStore.data.first())
+
+    private fun profiles(preferences: Preferences): List<ExportProfile> {
+        val raw = preferences[SharedSetupV2ProfilePersistence.profilesKey]
             ?: return emptyList()
         return SharedSetupV2ProfilePersistence.json.decodeFromString(
             SharedSetupV2ProfilePersistence.profileListSerializer,
@@ -590,8 +798,10 @@ class SharedSetupV2TransactionScenariosTest {
         )
     }
 
-    private suspend fun storedSchedules(): List<ScheduledProfileEntry> {
-        val raw = dataStore.data.first()[SharedSetupV2ProfilePersistence.scheduledProfileEntriesKey]
+    private suspend fun storedSchedules(): List<ScheduledProfileEntry> = schedules(dataStore.data.first())
+
+    private fun schedules(preferences: Preferences): List<ScheduledProfileEntry> {
+        val raw = preferences[SharedSetupV2ProfilePersistence.scheduledProfileEntriesKey]
             ?: return emptyList()
         return SharedSetupV2ProfilePersistence.json.decodeFromString(
             SharedSetupV2ProfilePersistence.scheduleListSerializer,
@@ -611,6 +821,8 @@ class SharedSetupV2TransactionScenariosTest {
     ) : DataStore<Preferences> {
         private val updates = AtomicInteger(0)
         private val faultNextRead = AtomicBoolean(false)
+        var attempted: Preferences? = null
+            private set
 
         override val data: Flow<Preferences> = delegate.data.map { preferences ->
             if (faultNextRead.compareAndSet(true, false)) {
@@ -626,7 +838,10 @@ class SharedSetupV2TransactionScenariosTest {
         override suspend fun updateData(
             transform: suspend (t: Preferences) -> Preferences,
         ): Preferences = delegate.updateData(transform).also {
-            if (updates.incrementAndGet() == 1) faultNextRead.set(true)
+            if (updates.incrementAndGet() == 1) {
+                attempted = it
+                faultNextRead.set(true)
+            }
         }
     }
 

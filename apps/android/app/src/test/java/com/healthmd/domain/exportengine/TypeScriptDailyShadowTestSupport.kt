@@ -204,6 +204,13 @@ internal class TypeScriptDailyShadowProcessHost(root: Path = TypeScriptDailyShad
         put("kind", "registry"); put("requestJSON", requestJSON)
     }, 2_097_152)
 
+    fun sharedSetupCandidate(source: JsonObject, request: JsonObject): JsonObject =
+        Json.parseToJsonElement(exchange(buildJsonObject {
+            put("kind", "sharedSetupCandidate")
+            put("sourceJSON", source.toString())
+            put("requestJSON", request.toString())
+        }, 98_304)).jsonObject
+
     private fun exchange(frame: JsonObject, maximum: Int): String {
         check(!closed.get() && busy.compareAndSet(false, true)) { "Synthetic shadow host unavailable" }
         val encoded = frame.toString().encodeToByteArray()

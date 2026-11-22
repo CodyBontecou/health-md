@@ -3,10 +3,19 @@ import { createDailyShadowControl } from '../../dist/operations/daily-shadow-con
 import { executeRegistryRequest } from '../../dist/domain/registry.js';
 import { losslessJson } from '../../dist/encoding/json.js';
 import { createShadowTestPorts } from './shadow-ports.mjs';
+import { readFile } from 'node:fs/promises';
+import { createContext, runInContext } from 'node:vm';
 const native = createShadowTestPorts();
 const control = createDailyShadowControl(native.ports);
 const maximumLine = 111_616;
 const invalid = JSON.stringify({ ok: false, error: { stage: 'host', code: 'host_sequence_invalid', message: 'shadow input sequence is invalid' } });
+let setupHost;
+async function observeSetup(sourceJSON, requestJSON) {
+  setupHost ??= runInContext(await readFile(new URL(
+    '../../build/shared-setup-host-conformance/shared-setup-candidate-host.js', import.meta.url,
+  ), 'utf8'), createContext(Object.create(null), { codeGeneration: { strings: false, wasm: false } }));
+  return setupHost.execute(sourceJSON, requestJSON, 'android');
+}
 async function write(text, maximum = 98_304) {
   if (Buffer.byteLength(text) > maximum) throw new Error('synthetic output bound');
   await new Promise((resolve, reject) => process.stdout.write(text + '\n', error => error ? reject(error) : resolve()));
@@ -21,7 +30,9 @@ async function frame(bytes) {
   }
   const kind = fields.get('kind');
   const expected = kind === 'execute' ? ['kind', 'controlJSON', 'chunkBase64']
-    : kind === 'registry' ? ['kind', 'requestJSON'] : kind === 'shutdown' ? ['kind'] : [];
+    : kind === 'registry' ? ['kind', 'requestJSON']
+      : kind === 'sharedSetupCandidate' ? ['kind', 'sourceJSON', 'requestJSON']
+        : kind === 'shutdown' ? ['kind'] : [];
   if (fields.size !== expected.length || expected.length === 0 || expected.some(key => !fields.has(key))) return undefined;
   return Object.fromEntries(fields);
 }
@@ -42,6 +53,8 @@ try {
       }
       if (request.kind === 'registry') {
         await write(executeRegistryRequest(request.requestJSON), 2_097_152);
+      } else if (request.kind === 'sharedSetupCandidate') {
+        await write(await observeSetup(request.sourceJSON, request.requestJSON));
       } else {
         await write(await control.execute(request.controlJSON, request.chunkBase64));
       }

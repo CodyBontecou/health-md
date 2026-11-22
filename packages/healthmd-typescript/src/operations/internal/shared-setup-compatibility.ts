@@ -105,7 +105,10 @@ export function makeSharedSetupPreview(
     const destinationKind = source.destination.kind;
     const destinationKindIsSupported = destinationKind !== "cloud" &&
       (target === "apple" || destinationKind !== "connected_mac");
-    const scheduleCanApplyExactly = source.schedule === null || source.schedule.lookback_days <= maximumLocalLookbackDays;
+    // Android only materializes disabled entries for these two destination kinds.
+    const scheduleDestinationSupported = target === "apple" || destinationKind === "device_folder" || destinationKind === "api_endpoint";
+    const scheduleCanApplyExactly = source.schedule === null ||
+      (scheduleDestinationSupported && source.schedule.lookback_days <= maximumLocalLookbackDays);
 
     const findings: SharedSetupFinding[] = [
       finding("portable", "applied"), finding("metrics", unavailable.size ? "requires_action" : "applied"),

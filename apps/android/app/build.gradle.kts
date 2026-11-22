@@ -232,6 +232,8 @@ tasks.withType<Test>().configureEach {
     inputs.dir(typescriptPackage.dir("dist")).withPropertyName("healthmdShadowTypeScriptDist")
     inputs.files(
         typescriptPackage.file("tests/helpers/native-shadow-stdio.mjs"),
+        typescriptPackage.file("build/shared-setup-host-conformance/shared-setup-candidate-host.js"),
+        rootProject.layout.projectDirectory.file("../../packages/contracts/shared-setup/v2/fixtures/transaction-scenarios-v1.json"),
         typescriptPackage.file("tests/helpers/shadow-ports.mjs"),
         typescriptPackage.file("tests/fixtures/registry-oracle-v1.json"),
         typescriptPackage.file("tests/fixtures/android-frozen-native-capture-v1.json"),
