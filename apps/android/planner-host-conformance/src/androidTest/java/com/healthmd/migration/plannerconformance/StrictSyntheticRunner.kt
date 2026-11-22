@@ -41,6 +41,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             EXPLICIT_WAKE_DATE_V6_PREVIEW_SELECTOR,
             ANALYTICAL_V7_BODY_PREVIEW_SELECTOR, ANALYTICAL_V7_EXPANSION_PREVIEW_SELECTOR,
             ANALYTICAL_V7_FOUR_FORMAT_PREVIEW_SELECTOR, ANALYTICAL_V7_METADATA_PREVIEW_SELECTOR,
+            ANALYTICAL_V7_APPEND_PREVIEW_SELECTOR, ANALYTICAL_V7_UPDATE_PREVIEW_SELECTOR,
             QUALIFIED_FRESH_BERLIN_DETAIL_SELECTOR,
             GROUPED_DETAIL_OWNER_SELECTOR, FOREGROUND_BOUNDED_GROUPED_GRANULAR_SELECTOR, RICH_ALIASES_OWNER_SELECTOR,
             FOREGROUND_BOUNDED_GROUPED_GRANULAR_JSON_SELECTOR,
@@ -119,6 +120,8 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val ANALYTICAL_V7_BODY_PREVIEW_SELECTOR = "com.healthmd.migration.plannerconformance.AnalyticalV7BodyPreviewHermesTest#nativeBodyPreviewMatchesPackagedHermesAndRetires"
         const val ANALYTICAL_V7_FOUR_FORMAT_PREVIEW_SELECTOR = "com.healthmd.migration.plannerconformance.AnalyticalV7BodyPreviewHermesTest#nativeFourFormatPreviewMatchesPackagedHermesAndRetires"
         const val ANALYTICAL_V7_METADATA_PREVIEW_SELECTOR = "com.healthmd.migration.plannerconformance.AnalyticalV7BodyPreviewHermesTest#nativeMetadataPreviewMatchesPackagedHermesAndRetires"
+        const val ANALYTICAL_V7_APPEND_PREVIEW_SELECTOR = "com.healthmd.migration.plannerconformance.AnalyticalV7BodyPreviewHermesTest#nativeAppendPreviewMatchesPackagedHermesAndRetires"
+        const val ANALYTICAL_V7_UPDATE_PREVIEW_SELECTOR = "com.healthmd.migration.plannerconformance.AnalyticalV7BodyPreviewHermesTest#nativeUpdatePreviewMatchesPackagedHermesAndRetires"
         const val ANALYTICAL_V7_EXPANSION_PREVIEW_SELECTOR = "com.healthmd.migration.plannerconformance.AnalyticalV7BodyPreviewHermesTest#nativeExpansionPreviewMatchesPackagedHermesAndRetires"
         const val EXPLICIT_WAKE_DATE_V6_PREVIEW_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#explicitWakeDateV6PreviewCandidateMatchesPackagedHermes"
         const val QUALIFIED_FRESH_BERLIN_DETAIL_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshBerlinDetailMatchesAllFourNativePlansThroughPackagedHermes"

@@ -711,15 +711,7 @@ class ExportRepositoryImpl(
             return planningFailurePreview(data)
         }
         return when (selection) {
-            LocalDailyAggregatePlanningResult.Legacy -> {
-                val native = previewLegacy(folderUri, data, settings)
-                if (native.date == data.date && native.failureReason == null &&
-                    native.issues.isEmpty() && native.sideEffects.isEmpty()
-                ) {
-                    observeAnalyticalV7Folder(AnalyticalV7FolderOperation.PREVIEW, data, settings, native.files)
-                }
-                native
-            }
+            LocalDailyAggregatePlanningResult.Legacy -> previewLegacy(folderUri, data, settings)
             is LocalDailyAggregatePlanningResult.Failed -> planningFailurePreview(data)
             is LocalDailyAggregatePlanningResult.Planned ->
                 previewPlan(data, selection.plan, selection.formats, settings, folderUri)
@@ -923,9 +915,10 @@ class ExportRepositoryImpl(
         data: HealthData,
         settings: ExportSettings,
         files: List<ExportPreviewFile>,
+        baseline: Map<ExportFormat, String?>? = null,
     ) {
         try {
-            analyticalV7FolderObserver?.observe(operation, data, settings, files)
+            analyticalV7FolderObserver?.observe(operation, data, settings, files, baseline)
         } catch (error: Throwable) {
             rethrowCancellationOrFatal(error)
         }
@@ -1035,11 +1028,14 @@ class ExportRepositoryImpl(
         coroutineContext.ensureActive()
     }
 
-    private fun previewLegacy(
+    private suspend fun previewLegacy(
         folderUri: String?,
         data: HealthData,
         settings: ExportSettings,
     ): ExportPreviewDay {
+        val baseline = if (analyticalV7FolderObserver != null &&
+            QualifiedAnalyticalV7FolderShadow.ownsDestinationPreview(data, settings)
+        ) mutableMapOf<ExportFormat, String?>() else null
         val files = buildAggregateFiles(data, settings).map { planned ->
             val previewContent = contentAfterWriteMode(
                 folderUri = folderUri,
@@ -1047,6 +1043,7 @@ class ExportRepositoryImpl(
                 extension = planned.extension,
                 newContent = planned.content,
                 settings = settings,
+                onBaseline = baseline?.let { captured -> { existing -> captured[planned.format] = existing } },
             )
             ExportPreviewFile(
                 format = planned.format,
@@ -1089,7 +1086,7 @@ class ExportRepositoryImpl(
             )
         }
 
-        return ExportPreviewDay(
+        val native = ExportPreviewDay(
             date = data.date,
             files = files,
             sideEffects = sideEffects,
@@ -1099,6 +1096,10 @@ class ExportRepositoryImpl(
                 emptyList()
             },
         )
+        if (native.issues.isEmpty() && native.sideEffects.isEmpty()) {
+            observeAnalyticalV7Folder(AnalyticalV7FolderOperation.PREVIEW, data, settings, native.files, baseline)
+        }
+        return native
     }
 
     private fun distinctOutputPaths(plan: ExportArtifactPlan, extras: List<String>): Boolean {
@@ -1364,6 +1365,7 @@ class ExportRepositoryImpl(
         extension: String,
         newContent: String,
         settings: ExportSettings,
+        onBaseline: ((String?) -> Unit)? = null,
     ): String {
         val existing = when {
             folderUri == null || settings.writeMode == SettingsWriteMode.OVERWRITE -> null
@@ -1373,6 +1375,10 @@ class ExportRepositoryImpl(
             (folderUri != null && settings.writeMode == SettingsWriteMode.APPEND &&
                 fileExportManager.fileExistsAtRelativePath(folderUri, relativePath))
 
+        // A null provider read can also indicate an error. The comparison needs a known baseline.
+        if (existing != null || folderUri == null) {
+            onBaseline?.invoke(existing)
+        }
         return when {
             settings.writeMode == SettingsWriteMode.APPEND && existing != null -> existing + "\n" + newContent
             settings.writeMode == SettingsWriteMode.APPEND && existingFileExists -> "\n" + newContent

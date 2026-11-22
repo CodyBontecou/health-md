@@ -37,6 +37,7 @@ val fixtures = listOf(
     Triple("android-v5-sparse-steps-json-framed-owner-v1.json", 5052, "bfdd84028ea1c54ee54efbe6acb7ec832b948969995fd27f3aa83e4eb4bd5137"),
     Triple("android-v5-sparse-steps-json-csv-framed-owner-v1.json", 4870, "3bb6d5b54c2552cf93c4189bd50c6d9502ee1892d166008d6ca678f361e8432c"),
     Triple("android-v7-four-format-native-preview-v1.json", 60830, "99921d3a2f0ccbb78a5fd84dac1b3e57143b4929360b141f5d959f7e56f0ef27"),
+    Triple("android-v7-existing-folder-modes-native-v1.json", 9683, "72cb822d09ba11faaa2c1e99d9a81f67ed7fe91567eaf845d3a83fb9af7ff297"),
     Triple("android-v7-metadata-native-writer-v1.json", 5197, "900c2d1e6e338e6cb27976bf58485b61cc1b0e0beaea2ace64e5afa9a8ae697a"),
     Triple("android-v7-three-group-native-preview-v1.json", 42076, "2f1df1664ae85de2da4e63de33149f3e3b0324850d80670125c3ee5c38262c43"),
     Triple("android-v7-body-native-preview-v1.json", 13677, "b46c757d1191b177cfaa98cfcfed21e9d79b55d91ebe42e74b071d756fef7be9"),

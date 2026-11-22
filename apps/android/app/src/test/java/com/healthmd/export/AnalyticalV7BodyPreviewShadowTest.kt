@@ -20,6 +20,7 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.WriteMode
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.rawexport.withInteractiveRouteConsent
@@ -49,9 +50,20 @@ class AnalyticalV7BodyPreviewShadowTest {
     @Test fun fourFormatMetadataKeepsKotlinPreviewAndWriteAuthority() =
         verifyNativePreview("renderV7FourFormatPreview", includeMetadata = true)
 
-    private fun verifyNativePreview(operation: String, includeMetadata: Boolean = false) = runTest {
+    @Test fun appendPreviewComparesTheBaselineFromTheNativeRead() =
+        verifyNativePreview("renderV7FolderDestinationPreview", includeMetadata = true, writeMode = WriteMode.APPEND)
+
+    @Test fun updatePreviewComparesTheBaselineFromTheNativeRead() =
+        verifyNativePreview("renderV7FolderDestinationPreview", includeMetadata = true, writeMode = WriteMode.UPDATE)
+
+    private fun verifyNativePreview(
+        operation: String,
+        includeMetadata: Boolean = false,
+        writeMode: WriteMode = WriteMode.OVERWRITE,
+    ) = runTest {
         val expanded = operation != "renderV7BodyPreview"
-        val allFormats = operation == "renderV7FourFormatPreview"
+        val destination = writeMode != WriteMode.OVERWRITE
+        val allFormats = operation == "renderV7FourFormatPreview" || destination
         val formats = if (allFormats) ExportFormat.entries.toSet() else setOf(ExportFormat.JSON)
         val fixture = ExportSignatureFixtures.syntheticDayV7
         val source = if (expanded) HealthData(fixture.date, activity = fixture.activity, body = fixture.body, nutrition = fixture.nutrition)
@@ -59,7 +71,8 @@ class AnalyticalV7BodyPreviewShadowTest {
         val date = source.date
         val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
         val bodySettings = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = formats,
-            includeMetadata = includeMetadata, formatCustomization = FormatCustomization.analyticalDefault())
+            includeMetadata = includeMetadata, formatCustomization = FormatCustomization.analyticalDefault(),
+            writeMode = writeMode)
             .withDetailChoice(ExportDetailGroup.BODY, ExportDetailChoice.DETAILED)
         val saved = if (expanded) bodySettings
             .withDetailChoice(ExportDetailGroup.ACTIVITY, ExportDetailChoice.DETAILED)
@@ -70,7 +83,19 @@ class AnalyticalV7BodyPreviewShadowTest {
         val evidence = mutableListOf<Comparison>()
         val manager = mockk<FileExportManager>()
         val preferences = mockk<SettingsRepository>()
-        coEvery { preferences.getExportFolderUri() } returns null
+        val folder = "content://synthetic.v7/tree/root"
+        coEvery { preferences.getExportFolderUri() } returns if (destination) folder else null
+        val readPaths = mutableListOf<String>()
+        var unreadablePath: String? = null
+        val prior = mapOf("markdown" to "## Custom\nmy note", "bases" to "", "json" to "{}", "csv" to "old csv")
+        val paths = listOf("health/$date.md", "health/$date-bases.md", "health/$date.json", "health/$date.csv")
+        val priorByPath = paths.zip(prior.values).toMap()
+        every { manager.readFileAtRelativePath(folder, any()) } answers {
+            val path = secondArg<String>()
+            readPaths += path
+            if (path == unreadablePath) null else priorByPath[path]
+        }
+        every { manager.fileExistsAtRelativePath(folder, any()) } returns true
         val health = mockk<HealthRepository>()
         var offered = source
         coEvery { health.resolveCaptureContext(any(), any()) } returns clock
@@ -100,7 +125,12 @@ class AnalyticalV7BodyPreviewShadowTest {
                             assertTrue(chunk.isEmpty())
                             """{"ok":true,"result":null}"""
                         }
-                        else -> error("unexpected synthetic protocol")
+                        else -> {
+                            val format = prior.keys.single { controlJSON ==
+                                """{"version":1,"op":"acceptV7FolderBaseline","format":"$it","present":true}""" }
+                            assertEquals(prior.getValue(format), chunk)
+                            """{"ok":true,"result":null}"""
+                        }
                     }
                 }
                 override fun cancel() { cancels++ }
@@ -126,7 +156,9 @@ class AnalyticalV7BodyPreviewShadowTest {
         val malformed = if (allFormats) reply(expected.dropLast(1)) else """{"ok":true,"result":"*"}"""
         for (candidate in listOf(reply(expected), reply(mismatch), malformed)) {
             response = candidate
+            readPaths.clear()
             assertEquals(incumbent, orchestrator.previewDates(listOf(date), saved).days.single())
+            if (destination) assertEquals(paths, readPaths)
         }
         assertEquals(listOf(Comparison.MATCH, Comparison.MISMATCH, Comparison.FAILED), evidence)
         assertEquals(listOf(3, 3, 1), listOf(hosts, closes, cancels))
@@ -134,11 +166,16 @@ class AnalyticalV7BodyPreviewShadowTest {
         assertEquals(2, orchestrator.previewDates(listOf(date, date.minusDays(1)), saved).previewedDateCount)
         offered = source.copy(heart = HeartData(restingHeartRate = 60.0))
         assertEquals(1, orchestrator.previewDates(listOf(date), saved).previewedDateCount)
+        if (destination) {
+            offered = source
+            unreadablePath = paths.last()
+            assertEquals(1, orchestrator.previewDates(listOf(date), saved).previewedDateCount)
+        }
         assertEquals(3, hosts)
         verify(exactly = 0) { manager.writeFileAtRelativePath(any(), any(), any(), any()) }
         verify(exactly = 0) { manager.writeFile(any(), any(), any(), any(), any(), any()) }
 
-        if (allFormats) {
+        if (allFormats && !destination) {
             offered = source
             coEvery { preferences.getExportFolderUri() } returns "content://synthetic.v7/tree/root"
             coEvery { health.authorizeExerciseRouteConsent(any(), any(), any(), any(), any()) } returns Unit
