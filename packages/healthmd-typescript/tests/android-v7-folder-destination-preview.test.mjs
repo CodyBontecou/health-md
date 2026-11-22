@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import { runInNewContext } from 'node:vm';
+import { mergeAndroidMarkdown } from '../dist/render/android-markdown-merge.js';
+import { renderAndroidV7FolderDestinationPreview } from '../dist/operations/internal/android-v7-folder-destination-preview.js';
+import { renderAndroidV7FourFormatPreview } from '../dist/operations/internal/android-v7-four-format-preview.js';
+
+const hash = data => createHash('sha256').update(data).digest('hex');
+const fixture = name => readFile(new URL(`./fixtures/${name}.json`, import.meta.url));
+const raw = await fixture('android-v7-existing-folder-modes-native-v1');
+const captureFixture = await fixture('android-v7-four-format-native-preview-v1');
+const metadataFixture = await fixture('android-v7-metadata-native-writer-v1');
+const native = JSON.parse(raw);
+const capture = Buffer.from(JSON.parse(captureFixture).capture.utf8);
+const payloadSettings = Buffer.from(JSON.parse(metadataFixture).settings.utf8);
+const prior = Object.fromEntries(Object.entries(native.destination).map(([format, item]) => [format, Buffer.from(item.utf8)]));
+const formats = ['markdown', 'bases', 'json', 'csv'];
+
+function exact(bytes, expected) {
+  assert.equal(bytes.length, expected.bytes);
+  assert.equal(hash(bytes), expected.sha256);
+  if (expected.utf8 !== undefined) assert.deepEqual(Buffer.from(bytes), Buffer.from(expected.utf8));
+}
+
+test('matches the independently repeated Kotlin Append and Update previews and writes', async () => {
+  assert.equal(hash(raw), '72cb822d09ba11faaa2c1e99d9a81f67ed7fe91567eaf845d3a83fb9af7ff297');
+  assert.equal(native.schema, 'healthmd.synthetic_android_analytical_v7_existing_folder_modes');
+  assert.equal(hash(captureFixture), native.capture_fixture_sha256);
+  assert.equal(hash(metadataFixture), native.metadata_fixture_sha256);
+  for (const format of formats) exact(prior[format], native.destination[format]);
+  for (const mode of ['append', 'update']) {
+    const reference = native.cases[mode];
+    const settings = Buffer.from(reference.settings.utf8);
+    exact(settings, reference.settings);
+    const outputs = await renderAndroidV7FolderDestinationPreview(settings, capture, prior);
+    assert.deepEqual(Object.keys(outputs), formats);
+    for (const format of formats) exact(outputs[format], reference.outputs[format]);
+  }
+});
+
+test('distinguishes an empty document from a missing document and regenerates structured formats on Update', async () => {
+  const generated = await renderAndroidV7FourFormatPreview(payloadSettings, capture);
+  const destination = { markdown: Buffer.alloc(0), bases: null, json: Buffer.from('{}'), csv: Buffer.alloc(0) };
+  const append = await renderAndroidV7FolderDestinationPreview(Buffer.from(native.cases.append.settings.utf8), capture, destination);
+  assert.deepEqual(Buffer.from(append.markdown), Buffer.concat([Buffer.from('\n'), generated.markdown]));
+  assert.deepEqual(append.bases, generated.bases);
+  assert.deepEqual(Buffer.from(append.json), Buffer.concat([Buffer.from('{}\n'), generated.json]));
+  const update = await renderAndroidV7FolderDestinationPreview(Buffer.from(native.cases.update.settings.utf8), capture, destination);
+  assert.deepEqual(update, generated);
+});
+
+test('refuses inconsistent settings, incomplete baselines, malformed text and oversized replies', async () => {
+  const { utf8 } = native.cases.append.settings;
+  const settings = Buffer.from(utf8);
+  const rejected = { message: 'unsupported_body_preview' };
+  await assert.rejects(renderAndroidV7FolderDestinationPreview(payloadSettings, capture, prior), rejected);
+  await assert.rejects(renderAndroidV7FourFormatPreview(settings, capture), rejected);
+  await assert.rejects(renderAndroidV7FolderDestinationPreview(
+    Buffer.from(utf8.replace('"APPEND"', '"OVERWRITE"')), capture, prior), rejected);
+  await assert.rejects(renderAndroidV7FolderDestinationPreview(settings, capture, { markdown: null }), rejected);
+  await assert.rejects(renderAndroidV7FolderDestinationPreview(settings, capture, { ...prior, markdown: Buffer.from([0xff]) }), rejected);
+  await assert.rejects(renderAndroidV7FolderDestinationPreview(settings, capture, { ...prior, json: Buffer.alloc(9900, 32) }), rejected);
+  await assert.rejects(renderAndroidV7FolderDestinationPreview(settings, capture, {
+    markdown: Buffer.alloc(22000, 32), bases: Buffer.alloc(22000, 32), json: null, csv: null,
+  }), rejected);
+});
+
+test('preserves Kotlin field order, replacement order and line endings at their individual boundaries', () => {
+  const existing = '---\r\n# comment\r\ncustom: first\r\nkey: old\r\ncustom: last\r\n---\r\n' +
+    '\r\nPreamble\r\n\r\n## Body\r\n\r\nold\r\n\r\n## Journal\r\n\r\nentry\u00a0\r\n\r\n## Body\r\n\r\nsecond\r\n';
+  const generated = '---\nkey: new\nempty:\u00a0\n---\n\n## Body\n\nnew\n\n## Activity\n\nsteps\n\n## Ignore\nignored\n';
+  assert.equal(mergeAndroidMarkdown(existing, generated),
+    '---\ncustom: last\nkey: new\nempty:\n---\n\n\nPreamble\n\n## Body\n\nnew\n\n' +
+    '## Journal\n\nentry\n\n## Body\n\nsecond\n\n## Activity\n\nsteps\n');
+  assert.equal(mergeAndroidMarkdown('\u001c\u3000', 'new\r'), 'new\r');
+  assert.equal(mergeAndroidMarkdown('Body\r\n\r\nentry\u205f', '---\nkey: new\n---\n'),
+    '---\nkey: new\n---\n\nBody\r\n\r\nentry\n');
+});
+
+const bundle = await readFile(new URL('../dist/v7-body-preview-host.js', import.meta.url), 'utf8');
+const glue = await readFile(new URL('../../../apps/android/typescript-host/src/main/js/daily-shadow-native-glue.js', import.meta.url), 'utf8');
+
+function bundledHost() {
+  let callable;
+  let completed;
+  runInNewContext(bundle + '\n' + glue, {
+    nativeModuleProxy: { HealthMdDailyShadow: {
+      invoke: () => assert.fail('The destination renderer only uses its input frames'),
+      complete: (token, value) => {
+        assert.equal(token, 'synthetic');
+        assert.ok(value);
+        completed(JSON.parse(value));
+      },
+    } },
+    RN$registerCallableModule: (name, make) => {
+      assert.equal(name, 'DailyShadowCallable');
+      callable = make();
+    },
+  });
+  assert.ok(callable);
+  return {
+    execute: (op, data = '', extra = {}) => new Promise(resolve => {
+      completed = resolve;
+      callable.execute('synthetic', JSON.stringify({ version: 1, op, ...extra }), Buffer.from(data).toString('base64'));
+    }),
+    cancel: () => callable.cancel('synthetic'),
+  };
+}
+
+test('closed Android bundle and glue return the exact native destination files', async () => {
+  for (const { settings, outputs } of Object.values(native.cases)) {
+    const host = bundledHost();
+    assert.deepEqual(await host.execute('acceptV7BodyPreviewSettings', settings.utf8), { ok: true, result: null });
+    for (const format of formats) {
+      assert.deepEqual(await host.execute('acceptV7FolderBaseline', prior[format], { format, present: true }), { ok: true, result: null });
+    }
+    const reply = await host.execute('renderV7FolderDestinationPreview', capture);
+    assert.equal(reply.ok, true);
+    assert.deepEqual(Object.keys(reply.result), formats);
+    for (const format of formats) exact(Buffer.from(reply.result[format], 'base64'), outputs[format]);
+    assert.equal((await host.execute('renderV7FolderDestinationPreview', capture)).error.code, 'invalid_request');
+    assert.deepEqual(await host.execute('disposeSession'), { ok: true, result: null });
+  }
+});
+
+test('closed destination frames handle absence, empty files, cancellation and bounded input', async () => {
+  const host = bundledHost();
+  const rejected = 'invalid_request';
+  const baseline = (format, present, bytes = '') => host.execute('acceptV7FolderBaseline', bytes, { format, present });
+  assert.equal((await baseline('bases', false)).error.code, rejected);
+  assert.equal((await host.execute('acceptV7BodyPreviewSettings', native.cases.append.settings.utf8)).ok, true);
+  assert.equal((await baseline('markdown', false, 'unexpected')).error.code, rejected);
+  assert.equal((await baseline('markdown', true, Buffer.alloc(32_769))).error.code, rejected);
+  assert.equal((await baseline('markdown', true)).ok, true);
+  assert.equal((await baseline('markdown', false)).error.code, rejected);
+  assert.equal((await baseline('bases', false)).ok, true);
+  assert.equal((await baseline('json', false)).ok, true);
+  assert.equal((await host.execute('renderV7FolderDestinationPreview', capture)).error.code, rejected);
+  assert.equal((await host.execute('disposeSession')).ok, true);
+
+  const cancelled = bundledHost();
+  assert.equal((await cancelled.execute('acceptV7BodyPreviewSettings', native.cases.append.settings.utf8)).ok, true);
+  for (const format of formats) {
+    assert.equal((await cancelled.execute('acceptV7FolderBaseline', '', { format, present: false })).ok, true);
+  }
+  const pending = cancelled.execute('renderV7FolderDestinationPreview', capture);
+  // The native adapter starts its asynchronous call on the microtask queue.
+  await Promise.resolve();
+  cancelled.cancel();
+  assert.equal((await pending).error.code, 'host_cancelled');
+  assert.equal((await cancelled.execute('disposeSession')).ok, true);
+});
