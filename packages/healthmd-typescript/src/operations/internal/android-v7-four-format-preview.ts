@@ -1,9 +1,10 @@
 import type { JsonValue } from '../../encoding/types.js';
 import { encodeUtf8 } from '../../encoding/utf8.js';
-import { double, entry, fields, integer, invalid, localDateTime, object, pretty, sample, string } from './android-v7-body-json-preview.js';
+import { double, fields, integer, invalid, localDateTime, sample } from './android-v7-body-json-preview.js';
 import type { Fields } from './android-v7-body-json-preview.js';
 import { fixed, readFourFormatPreview, renderAndroidV7ExpansionCsvDocument } from './android-v7-expansion-csv-preview.js';
-import { renderAndroidV7ExpansionJsonPreview } from './android-v7-expansion-json-preview.js';
+import { renderAndroidV7ExpansionJsonDocument } from './android-v7-expansion-json-preview.js';
+import { maximumFolderTotalBytes } from './android-v7-folder-limits.js';
 
 const activityPresentation = [
   ['steps', 'steps', 'integer', 'Steps', 'group', ''],
@@ -187,22 +188,17 @@ function sections(day: string, source: Fields, includeMetadata: boolean) {
 
 function bytes(content: string): Uint8Array {
   const raw = encodeUtf8(content);
-  if (!raw || raw.length > 32_768) invalid();
+  if (!raw || raw.length > maximumFolderTotalBytes) invalid();
   return raw;
 }
 
 /** Private ordered projection of Kotlin's four local preview files. */
 export async function renderAndroidV7FourFormatPreview(settings: Uint8Array, capture: Uint8Array) {
-  const { configuration, day, source, includeMetadata } = await readFourFormatPreview(settings, capture);
-  if (configuration.kind !== 'object') invalid();
-  const jsonSettings = bytes(pretty(object([
-    ...configuration.entries.filter(({ key }) => key !== 'exportFormats' && key !== 'includeMetadata'),
-    entry('exportFormats', { kind: 'array', items: [string('JSON')] }),
-    // The top-level metadata setting only affects Markdown.
-    entry('includeMetadata', { kind: 'boolean', value: false }),
-  ])));
-  const json = await renderAndroidV7ExpansionJsonPreview(jsonSettings, capture);
+  const { day, source, includeMetadata } = await readFourFormatPreview(settings, capture);
+  const json = renderAndroidV7ExpansionJsonDocument(source, maximumFolderTotalBytes);
   const csv = renderAndroidV7ExpansionCsvDocument(day, source);
   const text = sections(day, source, includeMetadata);
-  return { markdown: bytes(text.markdown), bases: bytes(text.bases), json, csv };
+  const files = { markdown: bytes(text.markdown), bases: bytes(text.bases), json, csv };
+  if (Object.values(files).reduce((total, file) => total + file.byteLength, 0) > maximumFolderTotalBytes) invalid();
+  return files;
 }

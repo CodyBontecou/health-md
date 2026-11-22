@@ -168,9 +168,9 @@ function pretty(value: JsonValue, depth = 0): string {
   }
 }
 
-async function parse(bytes: Uint8Array): Promise<JsonValue> {
-  if (!(bytes instanceof Uint8Array) || bytes.byteLength > maximumRequestBytes) invalid();
-  const decoded = await losslessJson.parse(new Uint8Array(bytes), { maximumBytes: maximumRequestBytes, yieldToHost: async () => {} });
+async function parse(bytes: Uint8Array, maximumBytes = maximumRequestBytes): Promise<JsonValue> {
+  if (!(bytes instanceof Uint8Array) || bytes.byteLength > maximumBytes) invalid();
+  const decoded = await losslessJson.parse(new Uint8Array(bytes), { maximumBytes, yieldToHost: async () => {} });
   if (!decoded.ok) invalid();
   return decoded.value;
 }

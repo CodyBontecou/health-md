@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
@@ -70,4 +71,33 @@ test('four-format frames return the full keyed file set and reject crossed setti
     else assert.equal(JSON.parse(response).error.code, 'invalid_request');
     assert.equal(await control.execute(frame('disposeSession'), ''), ok(null));
   }
+});
+
+test('the four-format bridge transports native bytes beyond the old capture and file ceilings', async () => {
+  const raw = await readFile(new URL('./fixtures/android-v7-large-four-format-native-preview-v1.json', import.meta.url));
+  const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+  assert.equal(hash(raw), 'ba98432273139397b5c86a1d9f33116fa73de4e05ee1ce3678ec9bd32361731b');
+  const exact = JSON.parse(raw);
+  assert.equal(exact.capture.bytes, 17_451);
+  assert.equal(exact.previews.json.bytes, 44_984);
+  for (const file of [exact.settings, exact.capture, ...Object.values(exact.previews)]) {
+    assert.equal(Buffer.byteLength(file.utf8), file.bytes);
+    assert.equal(hash(file.utf8), file.sha256);
+  }
+  const globals = {};
+  runInNewContext(bundle, globals);
+  const control = globals.HealthMdDailyShadowHost.createControl();
+  assert.equal(await control.execute(frame('acceptV7BodyPreviewSettings'), base64(exact.settings.utf8)), ok(null));
+  const reply = await control.execute(frame('renderV7FourFormatPreview'), base64(exact.capture.utf8));
+  const files = Object.fromEntries(Object.entries(exact.previews).map(([key, file]) => [key, base64(file.utf8)]));
+  assert.equal(reply, ok(files));
+  assert.ok(Buffer.byteLength(reply) < 98_304);
+  assert.equal(await control.execute(frame('disposeSession'), ''), ok(null));
+
+  const oversized = globals.HealthMdDailyShadowHost.createControl();
+  assert.equal(await oversized.execute(frame('acceptV7BodyPreviewSettings'), base64(exact.settings.utf8)), ok(null));
+  const trailing = Buffer.alloc(65_537, 32);
+  trailing.write(exact.capture.utf8);
+  const refusal = await oversized.execute(frame('renderV7FourFormatPreview'), base64(trailing));
+  assert.equal(JSON.parse(refusal).error.code, 'invalid_request');
 });

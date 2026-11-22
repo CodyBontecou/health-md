@@ -44,7 +44,8 @@ fun interface AnalyticalV7FolderObserver {
 internal object QualifiedAnalyticalV7FolderShadow {
     private const val MAXIMUM_INPUT_BYTES = 16_384
     private const val MAXIMUM_RESPONSE_FILE_BYTES = 65_536
-    const val MAXIMUM_FOLDER_FILE_BYTES = 32_768
+    const val MAXIMUM_FOLDER_FILE_BYTES = MAXIMUM_RESPONSE_FILE_BYTES
+    private const val MAXIMUM_FOLDER_CAPTURE_BYTES = 65_536
     private val bodySettings = ExportSettings(
         exportFormat = ExportFormat.JSON,
         exportFormats = setOf(ExportFormat.JSON),
@@ -225,7 +226,8 @@ internal object QualifiedAnalyticalV7FolderShadow {
         destination: Map<ExportFormat, ByteArray?>?,
     ): List<ByteArray> =
         runInterruptible(Dispatchers.Default) {
-            require(settings.size in 1..MAXIMUM_INPUT_BYTES && capture.size in 1..MAXIMUM_INPUT_BYTES)
+            val captureLimit = if (preview == Preview.FOUR_FORMATS) MAXIMUM_FOLDER_CAPTURE_BYTES else MAXIMUM_INPUT_BYTES
+            require(settings.size in 1..MAXIMUM_INPUT_BYTES && capture.size in 1..captureLimit)
             require(destination == null || destination.values.sumOf { it?.size ?: 0 } <= MAXIMUM_RESPONSE_FILE_BYTES)
             val encoder = Base64.getEncoder()
             val host = factory.create()

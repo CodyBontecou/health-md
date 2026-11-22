@@ -1,4 +1,5 @@
 import { encodeUtf8 } from '../../encoding/utf8.js';
+import { maximumFolderCaptureBytes, maximumFolderTotalBytes } from './android-v7-folder-limits.js';
 import type { JsonValue } from '../../encoding/types.js';
 import {
   date, double, exactTimestamp, fields, integer, invalid, localDateTime, parse, pretty, sample, savedSettings, text,
@@ -265,9 +266,9 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
     if (!value || pretty(value) !== JSON.stringify(settingsForCsv[key], null, 4)) invalid();
   }
 
-  const source = fields(await parse(capture), ['date', 'activity', 'body', 'nutrition']);
+  const source = fields(await parse(capture, maximumFolderCaptureBytes), ['date', 'activity', 'body', 'nutrition']);
   // Kotlin omits settings that match their defaults.
-  return { configuration, source, day: date(source.get('date')), includeMetadata: metadata?.value ?? true };
+  return { source, day: date(source.get('date')), includeMetadata: metadata?.value ?? true };
 }
 
 export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields): Uint8Array {
@@ -282,7 +283,7 @@ export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields)
   }
   if (rows.length === 2) invalid();
   const result = encodeUtf8(rows.join('\n') + '\n');
-  if (!result || result.length > 32_768) invalid();
+  if (!result || result.length > maximumFolderTotalBytes) invalid();
   return result;
 }
 

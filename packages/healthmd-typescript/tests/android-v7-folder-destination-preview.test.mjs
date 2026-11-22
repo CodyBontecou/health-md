@@ -61,7 +61,7 @@ test('refuses inconsistent settings, incomplete baselines, malformed text and ov
     Buffer.from(utf8.replace('"APPEND"', '"OVERWRITE"')), capture, prior), rejected);
   await assert.rejects(renderAndroidV7FolderDestinationPreview(settings, capture, { markdown: null }), rejected);
   await assert.rejects(renderAndroidV7FolderDestinationPreview(settings, capture, { ...prior, markdown: Buffer.from([0xff]) }), rejected);
-  await assert.rejects(renderAndroidV7FolderDestinationPreview(settings, capture, { ...prior, json: Buffer.alloc(9900, 32) }), rejected);
+  await assert.rejects(renderAndroidV7FolderDestinationPreview(settings, capture, { ...prior, json: Buffer.alloc(45_000, 32) }), rejected);
   await assert.rejects(renderAndroidV7FolderDestinationPreview(settings, capture, {
     markdown: Buffer.alloc(22000, 32), bases: Buffer.alloc(22000, 32), json: null, csv: null,
   }), rejected);
@@ -132,7 +132,7 @@ test('closed destination frames handle absence, empty files, cancellation and bo
   assert.equal((await baseline('bases', false)).error.code, rejected);
   assert.equal((await host.execute('acceptV7BodyPreviewSettings', native.cases.append.settings.utf8)).ok, true);
   assert.equal((await baseline('markdown', false, 'unexpected')).error.code, rejected);
-  assert.equal((await baseline('markdown', true, Buffer.alloc(32_769))).error.code, rejected);
+  assert.equal((await baseline('markdown', true, Buffer.alloc(65_537))).error.code, rejected);
   assert.equal((await baseline('markdown', true)).ok, true);
   assert.equal((await baseline('markdown', false)).error.code, rejected);
   assert.equal((await baseline('bases', false)).ok, true);

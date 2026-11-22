@@ -4,9 +4,8 @@ import type { DailyShadowControl } from './daily-shadow-control.js';
 import { renderAndroidV7ExpansionJsonPreview } from './internal/android-v7-expansion-json-preview.js';
 import { renderAndroidV7FourFormatPreview } from './internal/android-v7-four-format-preview.js';
 import { renderAndroidV7BodyJsonPreview } from './internal/android-v7-body-json-preview.js';
-import {
-  maximumFolderFileBytes, maximumFolderTotalBytes, renderAndroidV7FolderDestinationPreview,
-} from './internal/android-v7-folder-destination-preview.js';
+import { renderAndroidV7FolderDestinationPreview } from './internal/android-v7-folder-destination-preview.js';
+import { maximumFolderCaptureBytes, maximumFolderTotalBytes } from './internal/android-v7-folder-limits.js';
 import type { AndroidV7FolderFormat } from './internal/android-v7-folder-destination-preview.js';
 
 const maximumFrameBytes = 16_384;
@@ -63,7 +62,7 @@ export function createV7BodyPreviewControl(): DailyShadowControl {
         if (baseline.has(format)) return failure('render', 'invalid_request');
         const present = file[2] === 'true';
         if (!present && body !== '') return failure('render', 'invalid_request');
-        const bytes = present ? (body ? decode(body, maximumFolderFileBytes) : new Uint8Array(0)) : null;
+        const bytes = present ? (body ? decode(body, maximumFolderTotalBytes) : new Uint8Array(0)) : null;
         if (bytes === undefined || baselineBytes + (bytes?.length ?? 0) > maximumFolderTotalBytes) {
           return failure('render', 'invalid_request');
         }
@@ -74,12 +73,13 @@ export function createV7BodyPreviewControl(): DailyShadowControl {
       if (control !== renderBody && control !== renderExpansion && control !== renderFourFormats && control !== renderDestination) {
         return failure('render', 'invalid_request');
       }
-      const capture = decode(body);
+      const fourFormats = control === renderFourFormats || control === renderDestination;
+      const capture = decode(body, fourFormats ? maximumFolderCaptureBytes : maximumFrameBytes);
       state = 'rendering';
       try {
         if (!capture) return failure('render', 'invalid_request');
         if (control !== renderDestination && baseline.size) return failure('render', 'invalid_request');
-        if (control === renderFourFormats || control === renderDestination) {
+        if (fourFormats) {
           let files;
           if (control === renderDestination) {
             const markdown = baseline.get('markdown');

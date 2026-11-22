@@ -167,6 +167,10 @@ export async function renderAndroidV7ExpansionJsonPreview(settings: Uint8Array, 
   }
 
   const captured = fields(await parse(capture), ['date', 'activity', 'body', 'nutrition']);
+  return renderAndroidV7ExpansionJsonDocument(captured, 32_768);
+}
+
+export function renderAndroidV7ExpansionJsonDocument(captured: Fields, maximumBytes: number): Uint8Array {
   const output: JsonEntry[] = [];
   const activityFacts = captured.get('activity');
   if (activityFacts !== undefined) output.push(...activity(activityFacts));
@@ -177,5 +181,5 @@ export async function renderAndroidV7ExpansionJsonPreview(settings: Uint8Array, 
   const nutritionFacts = captured.get('nutrition');
   if (nutritionFacts !== undefined) output.push(...nutrition(nutritionFacts));
   if (!output.length) invalid();
-  return previewDocument(date(captured.get('date')), output, 32_768);
+  return previewDocument(date(captured.get('date')), output, maximumBytes);
 }
