@@ -165,14 +165,14 @@ function tableRows(value: JsonValue | undefined, header: string, scale: number, 
   })];
 }
 
-function sections(day: string, source: Fields, includeMetadata: boolean, detail: V7Detail) {
+function sections(day: string, source: Fields, includeMetadata: boolean, detail: V7Detail, formatDate: (day: string) => string) {
   const rawProvenance = source.get('compatibilityProvenance');
   const provenance = rawProvenance === undefined ? undefined : provenanceText(rawProvenance);
   const markdown = [...(provenance?.markdown ?? []), `# Health Data — ${day}`];
   const yaml = [`date: ${day}`, 'type: health-data'];
   const sleep = source.get('sleep');
   if (sleep !== undefined) {
-    const section = sleepText(sleep, detail.sleep);
+    const section = sleepText(sleep, detail.sleep, formatDate);
     if (section.hasData) markdown.push('', '## Sleep', '', ...section.markdown);
     yaml.push(...section.yaml);
   }
@@ -257,13 +257,13 @@ export type AndroidV7FolderFiles = Partial<Record<AndroidV7FolderFormat, Uint8Ar
 
 /** Private ordered projection of Kotlin's selected local preview files. */
 export async function renderAndroidV7FourFormatPreview(settings: Uint8Array, capture: Uint8Array, limits: FolderLimits = compactFolderLimits) {
-  const { day, source, includeMetadata, detail, formats } = await readFourFormatPreview(settings, capture);
-  const text = formats.includes('markdown') || formats.includes('bases') ? sections(day, source, includeMetadata, detail) : undefined;
+  const { displayDate, formatDate, source, includeMetadata, detail, formats } = await readFourFormatPreview(settings, capture);
+  const text = formats.includes('markdown') || formats.includes('bases') ? sections(displayDate, source, includeMetadata, detail, formatDate) : undefined;
   const files: AndroidV7FolderFiles = {};
   let total = 0;
   for (const format of formats) {
-    const file = format === 'json' ? renderAndroidV7ExpansionJsonDocument(source, limits.file, detail)
-      : format === 'csv' ? renderAndroidV7ExpansionCsvDocument(day, source, detail, limits.file)
+    const file = format === 'json' ? renderAndroidV7ExpansionJsonDocument(source, limits.file, detail, displayDate)
+      : format === 'csv' ? renderAndroidV7ExpansionCsvDocument(displayDate, source, detail, limits.file)
       : bytes(text![format], limits.file);
     total += file.length;
     if (total > limits.total) invalid();

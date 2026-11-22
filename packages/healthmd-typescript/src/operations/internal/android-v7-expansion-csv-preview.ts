@@ -234,10 +234,40 @@ function appendNutrition(append: Append, raw: JsonValue, detailed: boolean): voi
   }
 }
 
+function folderDateFormatter(format: string, localized: JsonValue | undefined): (day: string) => string {
+  if (format === 'US_LONG' || format === 'EU_LONG' || format === 'FRIENDLY') {
+    // Android supplies the exact locale-sensitive spelling used by the native writer.
+    const dates = fields(localized);
+    if (!dates.size || dates.size > 65) invalid();
+    for (const [day, raw] of dates) {
+      date({ kind: 'string', value: day });
+      const value = text(raw);
+      const bytes = encodeUtf8(value);
+      if (!bytes || bytes.length < 1 || bytes.length > 256 ||
+          /[\u0000-\u001f\u007f\u0085\u2028\u2029]/u.test(value)) invalid();
+    }
+    return day => text(dates.get(day));
+  }
+  if (localized !== undefined) invalid();
+  return day => numericFolderDate(day, format);
+}
+
+function numericFolderDate(day: string, format: string): string {
+  const [year, month, dateOfMonth] = day.split('-');
+  switch (format) {
+    case 'ISO8601': return day;
+    case 'US_SHORT': return `${month}/${dateOfMonth}/${year}`;
+    case 'EU_DOT': return `${dateOfMonth}.${month}.${year}`;
+    case 'EU_SHORT': return `${dateOfMonth}/${month}/${year}`;
+    case 'COMPACT': return `${year}${month}${dateOfMonth}`;
+    default: return invalid();
+  }
+}
+
 export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8Array) {
   const keys = Object.keys(settingsForCsv);
   const configuration = await parse(settings);
-  const saved = fields(configuration, [...keys, ...pathSettings, 'folderOrganization']);
+  const saved = fields(configuration, [...keys, ...pathSettings, 'folderOrganization', 'localizedDisplayDates']);
   // Kotlin owns artifact paths; these settings are carried unchanged alongside the payload.
   for (const key of pathSettings) if (saved.has(key)) text(saved.get(key));
   if (saved.has('folderOrganization') && !['FLAT', 'BY_YEAR', 'BY_MONTH', 'BY_YEAR_MONTH'].includes(text(saved.get('folderOrganization')))) {
@@ -246,8 +276,16 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
   const metadata = saved.get('includeMetadata');
   if (metadata !== undefined && metadata.kind !== 'boolean') invalid();
   const detail = readV7Detail(saved.get('detailOverrides'));
+  const defaults = Object.entries(settingsForCsv.formatCustomization);
+  const customization = fields(saved.get('formatCustomization'), ['dateFormat', ...defaults.map(([key]) => key)]);
+  for (const [key, expected] of defaults) {
+    const value = customization.get(key);
+    if (!value || pretty(value) !== JSON.stringify(expected)) invalid();
+  }
+  const format = customization.has('dateFormat') ? text(customization.get('dateFormat')) : 'ISO8601';
   for (const key of keys as (keyof typeof settingsForCsv)[]) {
-    if (key === 'detailOverrides' || key === 'includeMetadata' || key === 'exportFormat' || key === 'exportFormats') continue;
+    if (key === 'detailOverrides' || key === 'includeMetadata' || key === 'exportFormat' ||
+        key === 'exportFormats' || key === 'formatCustomization') continue;
     const value = saved.get(key);
     if (!value || pretty(value) !== JSON.stringify(settingsForCsv[key], null, 4)) invalid();
   }
@@ -257,7 +295,10 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
     'mindfulness', 'workouts', 'plannedWorkouts', 'medicalResources', 'compatibilityProvenance',
   ]);
   // Kotlin omits settings that match their defaults.
-  return { source, detail, formats: selectedV7FolderFormats(saved), day: date(source.get('date')), includeMetadata: metadata?.value ?? true };
+  const day = date(source.get('date'));
+  const formatDate = folderDateFormatter(format, saved.get('localizedDisplayDates'));
+  return { source, detail, formats: selectedV7FolderFormats(saved),
+    displayDate: formatDate(day), formatDate, includeMetadata: metadata?.value ?? true };
 }
 
 export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields, detail: V7Detail, maximumBytes = maximumFolderFileBytes): Uint8Array {

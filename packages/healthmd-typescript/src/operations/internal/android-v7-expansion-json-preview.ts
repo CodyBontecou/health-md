@@ -173,7 +173,9 @@ export async function renderAndroidV7ExpansionJsonPreview(settings: Uint8Array, 
   return renderAndroidV7ExpansionJsonDocument(captured, 32_768);
 }
 
-export function renderAndroidV7ExpansionJsonDocument(captured: Fields, maximumBytes: number, detail = defaultExpansionDetail): Uint8Array {
+export function renderAndroidV7ExpansionJsonDocument(
+  captured: Fields, maximumBytes: number, detail = defaultExpansionDetail, displayDate = date(captured.get('date')),
+): Uint8Array {
   const output: JsonEntry[] = [];
   const provenance = captured.get('compatibilityProvenance');
   if (provenance !== undefined) output.push(provenanceJson(provenance));
@@ -199,5 +201,5 @@ export function renderAndroidV7ExpansionJsonDocument(captured: Fields, maximumBy
   output.push(...plannedMedicalJson(captured, detail.detailed('workouts')));
   output.push(...completedWorkoutsJson(captured.get('workouts'), detail.detailed('workouts')));
   if (!output.length) invalid();
-  return previewDocument(date(captured.get('date')), output, maximumBytes);
+  return previewDocument(displayDate, output, maximumBytes);
 }

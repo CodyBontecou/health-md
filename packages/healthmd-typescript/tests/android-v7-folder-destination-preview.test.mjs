@@ -371,3 +371,40 @@ test('native folder layout and filename settings leave the selected payload byte
     await assert.rejects(renderAndroidV7FourFormatPreview(saved, source), { message: 'unsupported_body_preview' });
   }
 });
+
+test('all saved date formats preserve the Kotlin bytes across three locales', async () => {
+  const raw = await fixture('android-v7-folder-date-locale-native-v1');
+  assert.equal(hash(raw), '20a6d9318193148463f4f477aea24a20d1faf6701871000383d85eb31edab903');
+  const cases = JSON.parse(raw);
+  assert.equal(cases.length, 24);
+  assert.equal(new Set(cases.map(({ locale, dateFormat }) => locale + '/' + dateFormat)).size, 24);
+  const earlier = JSON.parse(await fixture('android-v7-folder-path-matrix-native-v1'));
+  const source = Buffer.from(earlier.capture.utf8);
+  assert.equal(hash(source), '41b83ecb7c52bdb9268d9bc2e5888bd20cd1bfa1fd44d1adfd5f86ebe912bc96');
+  const keys = { MARKDOWN: 'markdown', OBSIDIAN_BASES: 'bases', JSON: 'json', CSV: 'csv' };
+  const localized = new Set(['US_LONG', 'EU_LONG', 'FRIENDLY']);
+  for (const { settings, dateFormat, displayDates, artifacts } of cases) {
+    const configuration = JSON.parse(settings);
+    if (localized.has(dateFormat)) configuration.localizedDisplayDates = displayDates;
+    const actual = await renderAndroidV7FourFormatPreview(Buffer.from(JSON.stringify(configuration)), source);
+    assert.deepEqual(Object.keys(actual), artifacts.map(({ format }) => keys[format]));
+    for (const { format, byteCount, sha256 } of artifacts) {
+      const note = `${dateFormat}/${format}/${displayDates['2026-03-15']}`;
+      assert.equal(actual[keys[format]].byteLength, byteCount, note);
+      assert.equal(hash(actual[keys[format]]), sha256, note);
+    }
+  }
+
+  const base = JSON.parse(cases[0].settings);
+  const ownerDay = '2026-03-15';
+  for (const [dateFormat, localizedDisplayDates] of [
+    ['UNKNOWN', undefined], ['FRIENDLY', undefined], ['FRIENDLY', {}],
+    ['FRIENDLY', { [ownerDay]: '' }], ['FRIENDLY', { [ownerDay]: 'line\nbreak' }],
+    ['FRIENDLY', { [ownerDay]: 'x'.repeat(257) }], ['FRIENDLY', { [ownerDay]: 'Sun, Mar 15, 2026' }],
+    ['US_SHORT', { [ownerDay]: '03/15/2026' }],
+  ]) {
+    const settings = { ...base, formatCustomization: { ...base.formatCustomization, dateFormat }, localizedDisplayDates };
+    await assert.rejects(renderAndroidV7FourFormatPreview(Buffer.from(JSON.stringify(settings)), source),
+      { message: 'unsupported_body_preview' });
+  }
+});

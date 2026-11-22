@@ -12,6 +12,7 @@ import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow.Compar
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostClient
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostFactory
 import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.DateFormatPreference
 import com.healthmd.domain.model.ExportDetailChoice
 import com.healthmd.domain.model.ExportDetailGroup
 import com.healthmd.domain.model.ExportFormat
@@ -31,8 +32,10 @@ import java.time.ZoneId
 import java.util.Base64
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -75,6 +78,10 @@ class AnalyticalV7BodyPreviewShadowTest {
         verifyNativePreview("renderV7FolderDestinationPreview", includeMetadata = true,
             writeMode = WriteMode.UPDATE, configuredPath = true)
 
+    @Test fun savedLocalizedDateKeepsNativePublicationAuthority() =
+        verifyNativePreview("renderV7FourFormatPreview", includeMetadata = true,
+            sleepAndMobility = true, displayDate = DateFormatPreference.FRIENDLY)
+
     private fun verifyNativePreview(
         operation: String,
         includeMetadata: Boolean = false,
@@ -84,6 +91,7 @@ class AnalyticalV7BodyPreviewShadowTest {
         sleepAndMobility: Boolean = false,
         reproductiveAndMindfulness: Boolean = false,
         configuredPath: Boolean = false,
+        displayDate: DateFormatPreference = DateFormatPreference.ISO8601,
     ) = runTest {
         val expanded = operation != "renderV7BodyPreview"
         val destination = writeMode != WriteMode.OVERWRITE
@@ -100,7 +108,7 @@ class AnalyticalV7BodyPreviewShadowTest {
         val date = source.date
         val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
         val bodySettings = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = formats,
-            includeMetadata = includeMetadata, formatCustomization = FormatCustomization.analyticalDefault(),
+            includeMetadata = includeMetadata, formatCustomization = FormatCustomization.analyticalDefault().copy(dateFormat = displayDate),
             writeMode = writeMode)
             .withDetailChoice(ExportDetailGroup.BODY, ExportDetailChoice.DETAILED)
         val expansionSettings = if (expanded) bodySettings
@@ -168,7 +176,20 @@ class AnalyticalV7BodyPreviewShadowTest {
                     val chunk = Base64.getDecoder().decode(chunkBase64).decodeToString()
                     return when (controlJSON) {
                         """{"version":1,"op":"acceptV7BodyPreviewSettings"}""" -> {
-                            assertEquals(saved, Json.decodeFromString(ExportSettings.serializer(), chunk))
+                            val configuration = Json.parseToJsonElement(chunk).jsonObject
+                            val nativeDates = configuration["localizedDisplayDates"]
+                            val expectedDates = if (displayDate == DateFormatPreference.ISO8601) null
+                                else buildJsonObject {
+                                    put(date.toString(), displayDate.format(date))
+                                    val sleepDates = source.sleep.sessions.single()
+                                    val startDay = sleepDates.startTime.toLocalDate()
+                                    val endDay = sleepDates.endTime.toLocalDate()
+                                    put(startDay.toString(), displayDate.format(startDay))
+                                    put(endDay.toString(), displayDate.format(endDay))
+                                }
+                            assertEquals(expectedDates, nativeDates)
+                            assertEquals(saved, Json.decodeFromString(ExportSettings.serializer(),
+                                JsonObject(configuration - "localizedDisplayDates").toString()))
                             """{"ok":true,"result":null}"""
                         }
                         """{"version":1,"op":"$operation"}""" -> {

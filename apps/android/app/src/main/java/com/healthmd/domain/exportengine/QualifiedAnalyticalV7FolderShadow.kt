@@ -2,6 +2,7 @@ package com.healthmd.domain.exportengine
 
 import android.content.Context
 import com.healthmd.BuildConfig
+import com.healthmd.domain.model.DateFormatPreference
 import com.healthmd.domain.model.ExportDetailChoice
 import com.healthmd.domain.model.ExportDetailGroup
 import com.healthmd.domain.model.ExportDetailOverrides
@@ -29,6 +30,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 
 enum class AnalyticalV7FolderOperation { PREVIEW, WRITE }
 
@@ -70,6 +72,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
                 exportFormat = folderSettings.exportFormat,
                 exportFormats = folderSettings.exportFormats,
                 includeMetadata = false,
+                formatCustomization = settings.formatCustomization.copy(dateFormat = DateFormatPreference.ISO8601),
                 detailOverrides = emptyMap(),
                 filenameFormat = folderSettings.filenameFormat,
                 folderStructure = folderSettings.folderStructure,
@@ -270,7 +273,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
                 !owner.claimed.compareAndSet(false, true)
             ) return@AnalyticalV7FolderObserver
             val comparison = try {
-                val configuration = Json.encodeToString(ExportSettings.serializer(), checkNotNull(owner.saved)).encodeToByteArray()
+                val configuration = encodeConfiguration(checkNotNull(owner.saved), data)
                 val capture = Json.encodeToString(HealthData.serializer(), data).encodeToByteArray()
                 val incumbent = files.map { file ->
                     file.content.encodeToByteArray().also { require(it.size == file.byteCount) }
@@ -298,6 +301,27 @@ internal object QualifiedAnalyticalV7FolderShadow {
                 currentCoroutineContext().ensureActive()
             }
         }
+    }
+
+    private fun encodeConfiguration(settings: ExportSettings, data: HealthData): ByteArray {
+        val format = settings.formatCustomization.dateFormat
+        return when (format) {
+            DateFormatPreference.US_LONG, DateFormatPreference.EU_LONG, DateFormatPreference.FRIENDLY -> {
+                val days = buildSet {
+                    add(data.date)
+                    if (settings.exportDetailSelection().sleepSessionList) {
+                        data.sleep.sessions.forEach { session ->
+                            add(session.startTime.toLocalDate())
+                            add(session.endTime.toLocalDate())
+                        }
+                    }
+                }
+                val configuration = Json.encodeToJsonElement(ExportSettings.serializer(), settings).jsonObject
+                val dates = JsonObject(days.associate { it.toString() to JsonPrimitive(format.format(it)) })
+                JsonObject(configuration + ("localizedDisplayDates" to dates)).toString()
+            }
+            else -> Json.encodeToString(ExportSettings.serializer(), settings)
+        }.encodeToByteArray()
     }
 
     private fun needsFrames(files: Collection<ByteArray>): Boolean =
