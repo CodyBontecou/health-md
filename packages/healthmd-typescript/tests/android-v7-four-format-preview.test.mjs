@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import { renderAndroidV7FourFormatPreview } from '../dist/operations/internal/android-v7-four-format-preview.js';
+
+const raw = await readFile(new URL('./fixtures/android-v7-four-format-native-preview-v1.json', import.meta.url));
+const fixture = JSON.parse(raw);
+const settings = Buffer.from(fixture.settings.utf8);
+const capture = Buffer.from(fixture.capture.utf8);
+const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+
+test('reproduces all four ordered native v7 previews from the same captured Kotlin facts', async () => {
+  assert.equal(hash(raw), '99921d3a2f0ccbb78a5fd84dac1b3e57143b4929360b141f5d959f7e56f0ef27');
+  assert.equal(fixture.schema, 'healthmd.synthetic_android_analytical_v7_four_format_preview');
+  for (const item of [fixture.settings, fixture.capture, ...Object.values(fixture.previews), ...Object.values(fixture.summary_control)]) {
+    assert.equal(Buffer.byteLength(item.utf8), item.bytes);
+    assert.equal(hash(item.utf8), item.sha256);
+  }
+  const actual = await renderAndroidV7FourFormatPreview(settings, capture);
+  assert.deepEqual(Object.keys(actual), ['markdown', 'bases', 'json', 'csv']);
+  for (const [name, value] of Object.entries(actual)) {
+    const expected = fixture.previews[name];
+    assert.equal(value.byteLength, expected.bytes, name);
+    assert.equal(hash(value), expected.sha256, name);
+    assert.deepEqual(Buffer.from(value), Buffer.from(expected.utf8), name);
+  }
+  assert.equal(fixture.summary_control.bases.utf8, fixture.previews.bases.utf8);
+  assert.match(fixture.summary_control.csv.utf8, /Metadata,Schema Profile,android-analytical-v5,,/u);
+  assert.doesNotMatch(fixture.summary_control.csv.utf8, /Weight Sample/u);
+});
+
+test('derives the distinct Kotlin Markdown, Bases, JSON and CSV presentations from changed facts', async () => {
+  const altered = Buffer.from('{"date":"2026-11-01","body":{"weight":1.25,"bodyFatPercentage":0.2},' +
+    '"activity":{"walkingRunningDistance":850.5,"cyclingDistance":1125.0,"stepSamples":[{"time":"2026-11-01T06:00","value":123.9,"exactTime":{"epochSecond":1793527200,"nano":1000000,"offset":"-04:00"}}]},' +
+    '"nutrition":{"meals":[{"startTime":"2026-11-01T12:00","endTime":"2026-11-01T12:15","name":"Tea, \\"mint\\""}],"vitaminB6":1.125}}');
+  const result = await renderAndroidV7FourFormatPreview(settings, altered);
+  const text = Object.fromEntries(Object.entries(result).map(([name, bytes]) => [name, Buffer.from(bytes).toString()]));
+  assert.match(text.markdown, /Walking\/Running Distance:\*\* 850 m\n/u);
+  assert.match(text.markdown, /\| 06:00 \| 123 \|\n/u);
+  assert.match(text.bases, /healthmd_schema_profile: android-analytical-v5\n/u);
+  assert.match(text.bases, /walking_running_km: 0\.85\n/u);
+  assert.match(text.bases, /weight_kg: 1\.3\n/u);
+  assert.equal(JSON.parse(text.json).vitamins.vitamin_b6_mg, 1.12);
+  assert.match(text.csv, /Activity,Steps Sample,123,count,2026-11-01T06:00:00\.001-04:00\n/u);
+  assert.match(text.csv, /Cycling,Cycling Distance,1\.13,km,\n/u);
+  assert.match(text.csv, /Body,Body Fat Percentage,20\.0,percent,\n/u);
+  assert.match(text.csv, /Nutrition,Meal Name,"Tea, ""mint""",,2026-11-01T12:00:00\n/u);
+  assert.match(text.csv, /Vitamins,Vitamin B6,1\.13,mg,\n/u);
+});
+
+test('rejects changed saved formats, unowned categories and non-integer counts', async () => {
+  const rejected = { message: 'unsupported_body_preview' };
+  const noCsv = Buffer.from(fixture.settings.utf8.replace(',"CSV"', ''));
+  await assert.rejects(renderAndroidV7FourFormatPreview(noCsv, capture), rejected);
+  const wrongFacts = Buffer.from(fixture.capture.utf8.replace('"body":', '"heart":{},"body":'));
+  await assert.rejects(renderAndroidV7FourFormatPreview(settings, wrongFacts), rejected);
+  const wrongNumber = Buffer.from(fixture.capture.utf8.replace('"steps":12345', '"steps":12345.0'));
+  await assert.rejects(renderAndroidV7FourFormatPreview(settings, wrongNumber), rejected);
+});

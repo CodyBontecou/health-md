@@ -1,0 +1,286 @@
+import { encodeUtf8 } from '../../encoding/utf8.js';
+import type { JsonValue } from '../../encoding/types.js';
+import {
+  date, double, exactTimestamp, fields, integer, invalid, localDateTime, parse, pretty, sample, savedSettings, text,
+} from './android-v7-body-json-preview.js';
+import type { Fields } from './android-v7-body-json-preview.js';
+
+const activityRows = [
+  ['steps', 'Steps', 'count'],
+  ['activeCalories', 'Active Calories', 'kcal'],
+  ['totalCalories', 'Total Calories', 'kcal'],
+  ['basalEnergyBurned', 'Basal Energy', 'kcal'],
+  ['exerciseMinutes', 'Exercise Minutes', 'minutes'],
+  ['flightsClimbed', 'Flights Climbed', 'count'],
+  ['walkingRunningDistance', 'Walking Running Distance', 'meters'],
+  ['cyclingDistance', 'Cycling Distance', 'meters'],
+  ['elevationGained', 'Elevation Gained', 'meters'],
+  ['wheelchairPushes', 'Wheelchair Pushes', 'count'],
+  ['swimmingDistance', 'Swimming Distance', 'meters'],
+  ['swimmingStrokes', 'Swimming Strokes', 'count'],
+  ['wheelchairDistance', 'Wheelchair Distance', 'meters'],
+  ['downhillSnowSportsDistance', 'Downhill Snow Sports Distance', 'meters'],
+  ['activityIntensityMinutes', 'Activity Intensity Minutes', 'minutes'],
+  ['moderateActivityMinutes', 'Moderate Activity', 'minutes'],
+  ['vigorousActivityMinutes', 'Vigorous Activity', 'minutes'],
+] as const;
+
+const nutritionRows = [
+  ['dietaryEnergy', 'Dietary Energy', 'kcal'],
+  ['energyFromFat', 'Energy From Fat', 'kcal'],
+  ['protein', 'Protein', 'g'],
+  ['carbohydrates', 'Carbohydrates', 'g'],
+  ['fat', 'Fat', 'g'],
+  ['saturatedFat', 'Saturated Fat', 'g'],
+  ['monounsaturatedFat', 'Monounsaturated Fat', 'g'],
+  ['polyunsaturatedFat', 'Polyunsaturated Fat', 'g'],
+  ['unsaturatedFat', 'Unsaturated Fat', 'g'],
+  ['transFat', 'Trans Fat', 'g'],
+  ['fiber', 'Fiber', 'g'],
+  ['sugar', 'Sugar', 'g'],
+  ['sodium', 'Sodium', 'mg'],
+  ['potassium', 'Potassium', 'mg'],
+  ['calcium', 'Calcium', 'mg'],
+  ['iron', 'Iron', 'mg'],
+  ['magnesium', 'Magnesium', 'mg'],
+  ['zinc', 'Zinc', 'mg'],
+  ['phosphorus', 'Phosphorus', 'mg'],
+  ['iodine', 'Iodine', 'mcg'],
+  ['selenium', 'Selenium', 'mcg'],
+  ['copper', 'Copper', 'mg'],
+  ['manganese', 'Manganese', 'mg'],
+  ['chromium', 'Chromium', 'mcg'],
+  ['molybdenum', 'Molybdenum', 'mcg'],
+  ['chloride', 'Chloride', 'mg'],
+  ['vitaminA', 'Vitamin A', 'mcg'],
+  ['vitaminB6', 'Vitamin B6', 'mg'],
+  ['vitaminB12', 'Vitamin B12', 'mcg'],
+  ['vitaminC', 'Vitamin C', 'mg'],
+  ['vitaminD', 'Vitamin D', 'mcg'],
+  ['vitaminE', 'Vitamin E', 'mg'],
+  ['vitaminK', 'Vitamin K', 'mcg'],
+  ['thiamin', 'Thiamin', 'mg'],
+  ['riboflavin', 'Riboflavin', 'mg'],
+  ['niacin', 'Niacin', 'mg'],
+  ['folate', 'Folate', 'mcg'],
+  ['folicAcid', 'Folic Acid', 'mcg'],
+  ['pantothenicAcid', 'Pantothenic Acid', 'mg'],
+  ['biotin', 'Biotin', 'mcg'],
+  ['cholesterol', 'Cholesterol', 'mg'],
+  ['water', 'Water', 'L'],
+  ['caffeine', 'Caffeine', 'mg'],
+] as const;
+
+const vitaminsRows = [
+  ['vitaminA', 'Vitamin A', 'µg', 1],
+  ['vitaminB6', 'Vitamin B6', 'mg', 2],
+  ['vitaminB12', 'Vitamin B12', 'µg', 2],
+  ['vitaminC', 'Vitamin C', 'mg', 1],
+  ['vitaminD', 'Vitamin D', 'µg', 1],
+  ['vitaminE', 'Vitamin E', 'mg', 2],
+  ['vitaminK', 'Vitamin K', 'µg', 1],
+  ['thiamin', 'Thiamin', 'mg', 2],
+  ['riboflavin', 'Riboflavin', 'mg', 2],
+  ['niacin', 'Niacin', 'mg', 1],
+  ['folate', 'Folate', 'µg', 1],
+  ['biotin', 'Biotin', 'µg', 1],
+  ['pantothenicAcid', 'Pantothenic Acid', 'mg', 2],
+] as const;
+
+const mineralsRows = [
+  ['calcium', 'Calcium', 'mg', 1],
+  ['iron', 'Iron', 'mg', 2],
+  ['potassium', 'Potassium', 'mg', 1],
+  ['magnesium', 'Magnesium', 'mg', 1],
+  ['phosphorus', 'Phosphorus', 'mg', 1],
+  ['zinc', 'Zinc', 'mg', 2],
+  ['selenium', 'Selenium', 'µg', 1],
+  ['copper', 'Copper', 'mg', 3],
+  ['manganese', 'Manganese', 'mg', 2],
+  ['chromium', 'Chromium', 'µg', 1],
+  ['molybdenum', 'Molybdenum', 'µg', 1],
+  ['chloride', 'Chloride', 'mg', 1],
+  ['iodine', 'Iodine', 'µg', 1],
+] as const;
+const activityDetails = [
+  ['activeCaloriesSamples', 'Active Calories Sample', 'kcal'],
+  ['totalCaloriesSamples', 'Total Calories Sample', 'kcal'],
+  ['distanceSamples', 'Distance Sample', 'meters'],
+  ['floorsSamples', 'Flights Climbed Sample', 'count'],
+  ['elevationSamples', 'Elevation Gained Sample', 'meters'],
+] as const;
+const bodyRows = [
+  ['weight', 'Weight', 'kg', 1], ['height', 'Height', 'cm', 100], ['bmi', 'BMI', '', 1],
+  ['bodyFatPercentage', 'Body Fat Percentage', 'percent', 100], ['leanBodyMass', 'Lean Body Mass', 'kg', 1],
+  ['bodyWaterMass', 'Body Water Mass', 'kg', 1], ['boneMass', 'Bone Mass', 'kg', 1],
+] as const;
+const bodyDetails = [
+  ['weightSamples', 'Weight Sample', 'kg', 1], ['heightSamples', 'Height Sample', 'meters', 1],
+  ['bodyFatSamples', 'Body Fat Percentage Sample', 'percent', 100],
+  ['leanBodyMassSamples', 'Lean Body Mass Sample', 'kg', 1], ['boneMassSamples', 'Bone Mass Sample', 'kg', 1],
+  ['bodyWaterMassSamples', 'Body Water Mass Sample', 'kg', 1],
+] as const;
+const integerFields = new Set(['steps', 'flightsClimbed', 'wheelchairPushes', 'swimmingStrokes', 'activityIntensityMinutes']);
+const settingsForCsv = { ...savedSettings, exportFormats: ['MARKDOWN', 'OBSIDIAN_BASES', 'JSON', 'CSV'] };
+
+type Append = (category: string, metric: string, value: string, unit: string, time?: string) => void;
+type Rule = readonly [string, string, string];
+
+function rawNumber(value: JsonValue): string {
+  return double(value).lexeme;
+}
+
+function nativeDouble(value: number): string {
+  const magnitude = Math.abs(value);
+  if (!Number.isFinite(value) || magnitude >= 10_000_000 || (magnitude > 0 && magnitude < 0.001)) invalid();
+  return Object.is(value, -0) ? '-0.0' : Number.isInteger(value) ? `${value}.0` : String(value);
+}
+
+/** Android's String.format formats decimal digits with half-up rounding. */
+function fixed(value: number, precision: number): string {
+  const match = /^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/u.exec(String(Math.abs(value)));
+  if (!match) invalid();
+  const fraction = match[2] ?? '';
+  const shift = precision + Number(match[3] ?? '0') - fraction.length;
+  let whole = BigInt(match[1]! + fraction);
+  if (shift < 0) {
+    const scale = 10n ** BigInt(-shift);
+    whole = (whole + scale / 2n) / scale;
+  } else {
+    whole *= 10n ** BigInt(shift);
+  }
+  const digits = String(whole).padStart(precision + 1, '0');
+  const prefix = value < 0 || Object.is(value, -0) ? '-' : '';
+  return prefix + digits.slice(0, -precision) + '.' + digits.slice(-precision);
+}
+
+function timestamp(record: Fields, local = 'time', exact = 'exactTime'): string {
+  const fallback = localDateTime(record.get(local));
+  const value = record.get(exact);
+  if (value === undefined) return fallback;
+  return text(exactTimestamp(value).entries[0]!.value);
+}
+
+function items(value: JsonValue | undefined): readonly JsonValue[] {
+  if (value === undefined) return [];
+  if (value.kind !== 'array' || value.items.length > 32) invalid();
+  return value.items;
+}
+
+function cell(value: string): string {
+  return /[,"\r\n]/u.test(value) ? '"' + value.replaceAll('"', '""') + '"' : value;
+}
+
+function measurement(append: Append, category: string, name: string, unit: string, value: JsonValue, scale: number, digits?: number): void {
+  const input = rawNumber(value);
+  const number = Number(input) * scale;
+  append(category, name, digits === undefined ? (scale === 1 ? input : nativeDouble(number)) : fixed(number, digits), unit);
+}
+
+function records(append: Append, category: string, name: string, unit: string, raw: JsonValue | undefined, scale = 1): void {
+  for (const value of items(raw)) {
+    sample(value, category !== 'Body');
+    const fieldsOfSample = fields(value);
+    const number = rawNumber(fieldsOfSample.get('value')!);
+    const rendered = scale === 1 ? number : nativeDouble(Number(number) * scale);
+    append(category, name, rendered, unit, timestamp(fieldsOfSample));
+  }
+}
+
+function appendActivity(append: Append, raw: JsonValue): void {
+  const activity = fields(raw, [...activityRows.map(([key]) => key), ...activityDetails.map(([key]) => key),
+    'stepSamples', 'activityIntensityEntries']);
+  for (const [key, name, unit] of activityRows) {
+    const value = activity.get(key);
+    if (value === undefined) continue;
+    const rendered = integerFields.has(key) ? String(integer(value, -2147483648, 2147483647)) : rawNumber(value);
+    append('Activity', name, rendered, unit);
+  }
+  for (const value of items(activity.get('stepSamples'))) {
+    sample(value, true, true);
+    const record = fields(value);
+    const stepCount = Math.trunc(Number(rawNumber(record.get('value')!)));
+    append('Activity', 'Steps Sample', String(stepCount), 'count', timestamp(record));
+  }
+  for (const value of items(activity.get('activityIntensityEntries'))) {
+    const record = fields(value, ['startTime', 'endTime', 'duration', 'intensity', 'source', 'metadata', 'exactStartTime', 'exactEndTime', 'identity']);
+    const label = text(record.get('intensity'));
+    if (!/^[a-z]+$/u.test(label)) invalid();
+    const minutes = Math.trunc(Number(rawNumber(record.get('duration')!)) / 60);
+    append('Activity', label[0]!.toUpperCase() + label.slice(1) + ' Activity', String(minutes), 'minutes',
+      timestamp(record, 'startTime', 'exactStartTime'));
+  }
+  for (const [key, name, unit] of activityDetails) records(append, 'Activity', name, unit, activity.get(key));
+  const cycle = activity.get('cyclingDistance');
+  if (cycle !== undefined) append('Cycling', 'Cycling Distance', fixed(Number(rawNumber(cycle)) / 1000, 2), 'km');
+}
+
+function appendBody(append: Append, raw: JsonValue): void {
+  const body = fields(raw, [...bodyRows.map(([key]) => key), ...bodyDetails.map(([key]) => key)]);
+  for (const [key, name, unit, scale] of bodyRows) {
+    const value = body.get(key);
+    if (value !== undefined) measurement(append, 'Body', name, unit, value, scale,
+      key === 'bmi' || key === 'bodyFatPercentage' ? undefined : 1);
+  }
+  for (const [key, name, unit, scale] of bodyDetails) records(append, 'Body', name, unit, body.get(key), scale);
+}
+
+function appendNutrition(append: Append, raw: JsonValue): void {
+  const nutrition = fields(raw, [...nutritionRows.map(([key]) => key), 'meals', 'hydrationSamples']);
+  for (const [key, name, unit] of nutritionRows) {
+    const value = nutrition.get(key);
+    if (value !== undefined) append('Nutrition', name, rawNumber(value), unit);
+  }
+  for (const value of items(nutrition.get('meals'))) {
+    const meal = fields(value, ['startTime', 'endTime', 'name', 'mealType', 'dietaryEnergy', 'energyFromFat', 'protein',
+      'carbohydrates', 'fat', 'source', 'metadata', 'exactStartTime', 'exactEndTime', 'identity']);
+    const start = timestamp(meal, 'startTime', 'exactStartTime');
+    for (const [key, name, unit] of [
+      ['name', 'Meal Name', ''], ['mealType', 'Meal Type', ''], ['energyFromFat', 'Meal Energy From Fat', 'kcal'],
+    ] satisfies readonly Rule[]) {
+      const field = meal.get(key);
+      if (field !== undefined) append('Nutrition', name, unit ? rawNumber(field) : text(field), unit, start);
+    }
+  }
+  records(append, 'Nutrition', 'Water Sample', 'L', nutrition.get('hydrationSamples'));
+  for (const [category, rules] of [['Vitamins', vitaminsRows], ['Minerals', mineralsRows]] as const) {
+    for (const [key, name, unit, precision] of rules) {
+      const value = nutrition.get(key);
+      if (value !== undefined) measurement(append, category, name, unit, value, 1, precision);
+    }
+  }
+}
+
+export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8Array) {
+  const keys = Object.keys(settingsForCsv);
+  const configuration = await parse(settings);
+  const saved = fields(configuration, keys);
+  const details = fields(saved.get('detailOverrides'), ['activity', 'body', 'nutrition']);
+  if (details.size !== 3 || [...details.values()].some(value => text(value) !== 'detailed')) invalid();
+  for (const key of keys as (keyof typeof settingsForCsv)[]) {
+    if (key === 'detailOverrides') continue;
+    const value = saved.get(key);
+    if (!value || pretty(value) !== JSON.stringify(settingsForCsv[key], null, 4)) invalid();
+  }
+
+  const source = fields(await parse(capture), ['date', 'activity', 'body', 'nutrition']);
+  return { configuration, source, day: date(source.get('date')) };
+}
+
+export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields): Uint8Array {
+  const rows = ['Date,Category,Metric,Value,Unit,Timestamp'];
+  const append: Append = (category, name, value, unit, time = '') => {
+    rows.push([day, category, name, value, unit, time].map(cell).join(','));
+  };
+  append('Metadata', 'Schema Profile', 'android-analytical-v7', '');
+  for (const [group, renderer] of [['activity', appendActivity], ['body', appendBody], ['nutrition', appendNutrition]] as const) {
+    const value = source.get(group);
+    if (value !== undefined) renderer(append, value);
+  }
+  if (rows.length === 2) invalid();
+  const result = encodeUtf8(rows.join('\n') + '\n');
+  if (!result || result.length > 32_768) invalid();
+  return result;
+}
+
+export { fixed };

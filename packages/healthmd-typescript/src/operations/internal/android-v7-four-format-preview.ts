@@ -1,0 +1,202 @@
+import type { JsonValue } from '../../encoding/types.js';
+import { encodeUtf8 } from '../../encoding/utf8.js';
+import { double, entry, fields, integer, invalid, localDateTime, object, pretty, sample, string } from './android-v7-body-json-preview.js';
+import type { Fields } from './android-v7-body-json-preview.js';
+import { fixed, readFourFormatPreview, renderAndroidV7ExpansionCsvDocument } from './android-v7-expansion-csv-preview.js';
+import { renderAndroidV7ExpansionJsonPreview } from './android-v7-expansion-json-preview.js';
+
+const activityPresentation = [
+  ['steps', 'steps', 'integer', 'Steps', 'group', ''],
+  ['activeCalories', 'active_calories', 'integer', 'Active Calories', 'group', ' kcal'],
+  ['totalCalories', 'total_calories', 'integer', 'Total Calories', 'group', ' kcal'],
+  ['basalEnergyBurned', 'basal_calories', 'integer', 'Basal Energy', 'group', ' kcal'],
+  ['exerciseMinutes', 'exercise_minutes', 'integer', 'Exercise', 'integer', ' min'],
+  ['flightsClimbed', 'flights_climbed', 'integer', 'Floors Climbed', 'integer', ''],
+  ['walkingRunningDistance', 'walking_running_km', 'km', 'Walking/Running Distance', 'km', ' km'],
+  ['cyclingDistance', 'cycling_km', 'km', 'Cycling Distance', 'km', ' km'],
+  ['elevationGained', 'elevation_gained_m', 'fixed1', 'Elevation Gained', 'fixed1', ' m'],
+  ['wheelchairPushes', 'wheelchair_pushes', 'integer', 'Wheelchair Pushes', 'integer', ''],
+  ['swimmingDistance', 'swimming_m', 'fixed1', 'Swimming Distance', 'km', ' km'],
+  ['swimmingStrokes', 'swimming_strokes', 'integer', 'Swimming Strokes', 'integer', ''],
+  ['wheelchairDistance', 'wheelchair_km', 'km', 'Wheelchair Distance', 'km', ' km'],
+  ['downhillSnowSportsDistance', 'downhill_snow_km', 'km', 'Downhill Snow Sports Distance', 'km', ' km'],
+  ['activityIntensityMinutes', 'activity_intensity_minutes', 'integer', 'Activity Intensity', 'integer', ' min'],
+  ['moderateActivityMinutes', 'moderate_activity_minutes', 'integer', 'Moderate Activity', 'integer', ' min'],
+  ['vigorousActivityMinutes', 'vigorous_activity_minutes', 'integer', 'Vigorous Activity', 'integer', ' min'],
+] as const;
+
+const bodyPresentation = [
+  ['weight', 'weight_kg', 'fixed1', 'Weight', 'fixed1', ' kg'],
+  ['height', 'height_m', 'cm', 'Height', 'cm', ' cm'],
+  ['bmi', 'bmi', 'fixed1', 'BMI', 'fixed1', ''],
+  ['bodyFatPercentage', 'body_fat_percent', 'percent', 'Body Fat', 'percent', '%'],
+  ['leanBodyMass', 'lean_body_mass_kg', 'fixed1', 'Lean Body Mass', 'fixed1', ' kg'],
+  ['bodyWaterMass', 'body_water_mass_kg', 'fixed1', 'Body Water Mass', 'fixed1', ' kg'],
+  ['boneMass', 'bone_mass_kg', 'fixed1', 'Bone Mass', 'fixed1', ' kg'],
+] as const;
+
+const nutritionPresentation = [
+  ['dietaryEnergy', 'dietary_calories', 'integer', 'Calories', 'group', ' kcal'],
+  ['protein', 'protein_g', 'fixed1', 'Protein', 'fixed1', ' g'],
+  ['carbohydrates', 'carbohydrates_g', 'fixed1', 'Carbohydrates', 'fixed1', ' g'],
+  ['fat', 'fat_g', 'fixed1', 'Fat', 'fixed1', ' g'],
+  ['saturatedFat', 'saturated_fat_g', 'fixed1', 'Saturated Fat', 'fixed1', ' g'],
+  ['monounsaturatedFat', 'monounsaturated_fat_g', 'fixed1', 'Monounsaturated Fat', 'fixed1', ' g'],
+  ['polyunsaturatedFat', 'polyunsaturated_fat_g', 'fixed1', 'Polyunsaturated Fat', 'fixed1', ' g'],
+  ['unsaturatedFat', 'unsaturated_fat_g', 'fixed1', 'Unsaturated Fat', 'fixed1', ' g'],
+  ['transFat', 'trans_fat_g', 'fixed1', 'Trans Fat', 'fixed1', ' g'],
+  ['fiber', 'fiber_g', 'fixed1', 'Fiber', 'fixed1', ' g'],
+  ['sugar', 'sugar_g', 'fixed1', 'Sugar', 'fixed1', ' g'],
+  ['sodium', 'sodium_mg', 'integer', 'Sodium', 'group', ' mg'],
+  ['potassium', 'potassium_mg', 'integer', 'Potassium', 'group', ' mg'],
+  ['calcium', 'calcium_mg', 'integer', 'Calcium', 'group', ' mg'],
+  ['iron', 'iron_mg', 'fixed1', 'Iron', 'fixed1', ' mg'],
+  ['magnesium', 'magnesium_mg', 'integer', 'Magnesium', 'group', ' mg'],
+  ['zinc', 'zinc_mg', 'fixed1', 'Zinc', 'fixed1', ' mg'],
+  ['phosphorus', 'phosphorus_mg', 'fixed1', 'Phosphorus', 'group', ' mg'],
+  ['iodine', 'iodine_ug', 'fixed1', 'Iodine', 'fixed1', ' mcg'],
+  ['selenium', 'selenium_ug', 'fixed1', 'Selenium', 'fixed1', ' mcg'],
+  ['copper', 'copper_mg', 'fixed3', 'Copper', 'fixed1', ' mg'],
+  ['manganese', 'manganese_mg', 'fixed2', 'Manganese', 'fixed1', ' mg'],
+  ['chromium', 'chromium_ug', 'fixed1', 'Chromium', 'fixed1', ' mcg'],
+  ['molybdenum', 'molybdenum_ug', 'fixed1', 'Molybdenum', 'fixed1', ' mcg'],
+  ['chloride', 'chloride_mg', 'fixed1', 'Chloride', 'group', ' mg'],
+  ['vitaminA', 'vitamin_a_ug', 'fixed1', 'Vitamin A', 'fixed1', ' mcg'],
+  ['vitaminB6', 'vitamin_b6_mg', 'fixed2', 'Vitamin B6', 'fixed1', ' mg'],
+  ['vitaminB12', 'vitamin_b12_ug', 'fixed2', 'Vitamin B12', 'fixed1', ' mcg'],
+  ['vitaminC', 'vitamin_c_mg', 'fixed1', 'Vitamin C', 'fixed1', ' mg'],
+  ['vitaminD', 'vitamin_d_ug', 'fixed1', 'Vitamin D', 'fixed1', ' mcg'],
+  ['vitaminE', 'vitamin_e_mg', 'fixed2', 'Vitamin E', 'fixed1', ' mg'],
+  ['vitaminK', 'vitamin_k_ug', 'fixed1', 'Vitamin K', 'fixed1', ' mcg'],
+  ['thiamin', 'thiamin_mg', 'fixed2', 'Thiamin', 'fixed1', ' mg'],
+  ['riboflavin', 'riboflavin_mg', 'fixed2', 'Riboflavin', 'fixed1', ' mg'],
+  ['niacin', 'niacin_mg', 'fixed1', 'Niacin', 'fixed1', ' mg'],
+  ['folate', 'folate_ug', 'fixed1', 'Folate', 'fixed1', ' mcg'],
+  ['folicAcid', 'folic_acid_mcg', 'fixed1', 'Folic Acid', 'fixed1', ' mcg'],
+  ['pantothenicAcid', 'pantothenic_acid_mg', 'fixed2', 'Pantothenic Acid', 'fixed1', ' mg'],
+  ['biotin', 'biotin_ug', 'fixed1', 'Biotin', 'fixed1', ' mcg'],
+  ['cholesterol', 'cholesterol_mg', 'fixed1', 'Cholesterol', 'fixed1', ' mg'],
+  ['water', 'water_l', 'fixed2', 'Water', 'fixed2', ' L'],
+  ['caffeine', 'caffeine_mg', 'fixed1', 'Caffeine', 'fixed1', ' mg'],
+  ['energyFromFat', 'energy_from_fat_kcal', 'integer', 'Energy From Fat', 'integer', ' kcal'],
+] as const;
+
+const activityDetails = [
+  ['stepSamples', 'Steps', 1, true],
+  ['activeCaloriesSamples', 'Active Calories (kcal)', 1],
+  ['totalCaloriesSamples', 'Total Calories (kcal)', 1],
+  ['distanceSamples', 'Distance (m)', 1],
+  ['floorsSamples', 'Flights Climbed', 1],
+  ['elevationSamples', 'Elevation Gained (m)', 1],
+] as const;
+const bodyDetails = [
+  ['weightSamples', 'Weight (kg)', 1],
+  ['heightSamples', 'Height (m)', 1],
+  ['bodyFatSamples', 'Body Fat (%)', 100],
+  ['leanBodyMassSamples', 'Lean Body Mass (kg)', 1],
+  ['boneMassSamples', 'Bone Mass (kg)', 1],
+  ['bodyWaterMassSamples', 'Body Water Mass (kg)', 1],
+] as const;
+const nutritionDetails = [['hydrationSamples', 'Water (L)', 1]] as const;
+const integralActivity = new Set(['steps', 'flightsClimbed', 'wheelchairPushes', 'swimmingStrokes', 'activityIntensityMinutes']);
+
+type Format = 'integer' | 'group' | 'fixed1' | 'fixed2' | 'fixed3' | 'cm' | 'km' | 'percent';
+type Metric = readonly [key: string, yamlKey: string, yamlFormat: Format, label: string, markdownFormat: Format, unit: string];
+type Detail = readonly [key: string, header: string, scale: number, whole?: boolean];
+
+function display(value: number, format: Format): string {
+  switch (format) {
+    case 'integer': return String(Math.trunc(value));
+    case 'group': return String(Math.trunc(value)).replace(/\B(?=(\d{3})+(?!\d))/gu, ',');
+    case 'fixed1': return fixed(value, 1);
+    case 'fixed2': return fixed(value, 2);
+    case 'fixed3': return fixed(value, 3);
+    case 'cm': return fixed(value * 100, 1);
+    case 'km': return fixed(value / 1000, 2);
+    case 'percent': return fixed(value * 100, 1);
+  }
+}
+
+function metricLines(data: Fields, rules: readonly Metric[]) {
+  const markdown: string[] = [];
+  const yaml: string[] = [];
+  for (const [key, yamlKey, yamlFormat, label, markdownFormat, unit] of rules) {
+    const fact = data.get(key);
+    if (fact === undefined) continue;
+    const value = integralActivity.has(key)
+      ? integer(fact, -2147483648, 2147483647)
+      : Number(double(fact).lexeme);
+    const presentation = markdownFormat === 'km' && value < 1000
+      ? display(value, 'integer') + ' m'
+      : display(value, markdownFormat) + unit;
+    markdown.push(`- **${label}:** ${presentation}`);
+    yaml.push(`${yamlKey}: ${display(value, yamlFormat)}`);
+  }
+  return { markdown, yaml };
+}
+
+function tableRows(value: JsonValue | undefined, header: string, scale: number, allowEnd: boolean, whole: boolean): string[] {
+  if (value === undefined) return [];
+  if (value.kind !== 'array' || value.items.length > 32) invalid();
+  if (!value.items.length) return [];
+
+  return ['', `| Time | ${header} |`, `|------|${'-'.repeat(header.length + 2)}|`, ...value.items.map(raw => {
+    sample(raw, allowEnd, whole);
+    const record = fields(raw);
+    const clock = localDateTime(record.get('time')).slice(11, 16);
+    const measured = Number(double(record.get('value')).lexeme) * scale;
+    const rounded = whole ? String(Math.trunc(measured)) : fixed(measured, 3);
+    const presentation = Number(rounded) === 0 ? '0' : whole ? rounded : rounded.replace(/\.?0+$/u, '');
+    return `| ${clock} | ${presentation} |`;
+  })];
+}
+
+function sections(day: string, source: Fields) {
+  const markdown = [`# Health Data — ${day}`];
+  const yaml = ['---', 'healthmd_schema_profile: android-analytical-v5', `date: ${day}`, 'type: health-data'];
+  const categories = [
+    ['activity', 'Activity', activityPresentation, activityDetails, ['activityIntensityEntries']],
+    ['body', 'Body', bodyPresentation, bodyDetails, []],
+    ['nutrition', 'Nutrition', nutritionPresentation, nutritionDetails, ['meals']],
+  ] as const;
+  for (const [key, heading, rules, details, extras] of categories) {
+    const facts = source.get(key);
+    if (facts === undefined) continue;
+    const data = fields(facts, [...rules.map(([key]) => key), ...details.map(([key]) => key), ...extras]);
+    const metrics = metricLines(data, rules);
+    const meals = data.get('meals');
+    if (meals?.kind === 'array' && meals.items.length > 0) {
+      metrics.markdown.push(`- **Meals:** ${meals.items.length}`);
+      metrics.yaml.push(`nutrition_meal_count: ${meals.items.length}`);
+    }
+    const tables = (details as readonly Detail[]).flatMap(([name, header, scale, whole = false]) =>
+      tableRows(data.get(name), header, scale, key !== 'body', whole));
+    const intensity = data.get('activityIntensityEntries');
+    if (metrics.markdown.length || tables.length || (intensity?.kind === 'array' && intensity.items.length)) {
+      markdown.push('', `## ${heading}`, '', ...metrics.markdown, ...tables);
+    }
+    yaml.push(...metrics.yaml);
+  }
+  yaml.push('---');
+  return { markdown: markdown.join('\n') + '\n', bases: yaml.join('\n') + '\n' };
+}
+
+function bytes(content: string): Uint8Array {
+  const raw = encodeUtf8(content);
+  if (!raw || raw.length > 32_768) invalid();
+  return raw;
+}
+
+/** Private ordered projection of Kotlin's four local preview files. */
+export async function renderAndroidV7FourFormatPreview(settings: Uint8Array, capture: Uint8Array) {
+  const { configuration, day, source } = await readFourFormatPreview(settings, capture);
+  if (configuration.kind !== 'object') invalid();
+  const jsonSettings = bytes(pretty(object(configuration.entries.map(member =>
+    member.key === 'exportFormats'
+      ? entry('exportFormats', { kind: 'array', items: [string('JSON')] })
+      : member))));
+  const json = await renderAndroidV7ExpansionJsonPreview(jsonSettings, capture);
+  const csv = renderAndroidV7ExpansionCsvDocument(day, source);
+  const text = sections(day, source);
+  return { markdown: bytes(text.markdown), bases: bytes(text.bases), json, csv };
+}
