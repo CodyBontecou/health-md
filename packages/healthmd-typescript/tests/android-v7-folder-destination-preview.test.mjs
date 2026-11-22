@@ -587,3 +587,49 @@ test('saved Markdown templates match Kotlin metadata, summaries, detail sections
       { message: 'unsupported_body_preview' });
   }
 });
+
+test('Kotlin-filtered category and metric captures preserve exact output through the bundled renderer', async () => {
+  const raw = await fixture('android-v7-folder-native-selection-v1');
+  assert.equal(hash(raw), '2cf8a29a32f757cae866425ee69614a8df84c4c1d3294f421d4a168f53c55978');
+  const { matrix, captures } = JSON.parse(raw);
+  assert.equal(hash(matrix.utf8), matrix.sha256);
+  const cases = JSON.parse(matrix.utf8);
+  assert.equal(cases.length, 8);
+  assert.equal(Object.keys(captures).length, 6);
+  assert.equal(new Set(cases.map(({ policy, detailed }) => [policy, detailed].join('/'))).size, 8);
+  const keys = { MARKDOWN: 'markdown', OBSIDIAN_BASES: 'bases', JSON: 'json', CSV: 'csv' };
+  for (const { settings, policy, detailed, captureFile, artifacts, previewedDateCount, visibleDayCount } of cases) {
+    if (policy === 'empty') {
+      assert.equal(previewedDateCount, 0);
+      assert.equal(visibleDayCount, 0);
+      assert.equal(captureFile, undefined);
+      assert.equal(artifacts, undefined);
+      continue;
+    }
+    const capture = captures[captureFile];
+    assert.equal(hash(capture.utf8), capture.sha256);
+    assert.equal(Buffer.byteLength(capture.utf8), capture.bytes);
+    const context = [policy, detailed].join('/');
+    const configuration = JSON.parse(settings);
+    await assertBundledFolderArtifacts(configuration, capture.utf8, artifacts, false, context);
+    const destination = { ...configuration, writeMode: 'UPDATE' };
+    const output = await renderAndroidV7FolderDestinationPreview(
+      Buffer.from(JSON.stringify(destination)), Buffer.from(capture.utf8), { markdown: null, bases: null, json: null, csv: null });
+    for (const { format, byteCount, sha256 } of artifacts) {
+      assert.equal(output[keys[format]].byteLength, byteCount, context + '/' + format);
+      assert.equal(hash(output[keys[format]]), sha256, context + '/' + format);
+    }
+  }
+
+  const control = cases.find(({ policy }) => policy === 'metric');
+  const settings = JSON.parse(control.settings);
+  const source = Buffer.from(captures[control.captureFile].utf8);
+  for (const malformed of [
+    { dataTypes: { body: 0 } }, { dataTypes: { unknown: false } }, { metricSelection: { enabledMetrics: [3] } },
+    { metricSelection: { nativeDetailMetricIds: ['weight'] } }, { metricSelection: { enabledMetrics: 'steps' } },
+    { metricSelection: { unexpected: [] } },
+  ]) {
+    await assert.rejects(renderAndroidV7FourFormatPreview(Buffer.from(JSON.stringify({ ...settings, ...malformed })), source),
+      { message: 'unsupported_body_preview' });
+  }
+});

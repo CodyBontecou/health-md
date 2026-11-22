@@ -73,9 +73,13 @@ internal object QualifiedAnalyticalV7FolderShadow {
     private val folderSettings = bodySettings.copy(detailOverrides = emptyMap())
 
     private fun qualifiesFolder(settings: ExportSettings): Boolean {
-        if (settings.selectedExportFormats.isEmpty() || ExportDetailOverrides.validated(settings.detailOverrides) == null) return false
+        if (settings.selectedExportFormats.isEmpty() || ExportDetailOverrides.validated(settings.detailOverrides) == null ||
+            settings.metricSelection.nativeDetailMetricIds.isNotEmpty()
+        ) return false
         return settings.exportDetailSelection().analyticalExpansion &&
             settings.copy(
+                dataTypes = folderSettings.dataTypes,
+                metricSelection = folderSettings.metricSelection,
                 exportFormat = folderSettings.exportFormat,
                 exportFormats = folderSettings.exportFormats,
                 includeMetadata = false,

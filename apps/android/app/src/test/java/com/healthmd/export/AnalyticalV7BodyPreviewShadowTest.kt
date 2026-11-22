@@ -13,6 +13,7 @@ import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostClient
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostFactory
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.DateFormatPreference
+import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.ExportDetailChoice
 import com.healthmd.domain.model.ExportDetailGroup
 import com.healthmd.domain.model.ExportFormat
@@ -24,6 +25,7 @@ import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.BulletStyle
 import com.healthmd.domain.model.MarkdownTemplateConfig
 import com.healthmd.domain.model.MarkdownTemplateStyle
+import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.TimeFormatPreference
 import com.healthmd.domain.model.UnitPreference
@@ -113,6 +115,11 @@ class AnalyticalV7BodyPreviewShadowTest {
                 useEmoji = true,
             ))
 
+    @Test fun nativeCategoryAndMetricSelectionKeepCapturedDataAndPublicationAuthority() =
+        verifyNativePreview("renderV7FourFormatPreview", includeMetadata = true, heartAndVitals = true,
+            sleepAndMobility = true, dataTypes = DataTypeSelection().deselectAll().copy(activity = true, body = true),
+            metricSelection = MetricSelectionState(enabledMetrics = setOf("steps", "weight", "resting_hr")))
+
     private fun verifyNativePreview(
         operation: String,
         includeMetadata: Boolean = false,
@@ -127,6 +134,8 @@ class AnalyticalV7BodyPreviewShadowTest {
         unitPreference: UnitPreference = UnitPreference.METRIC,
         frontmatter: FrontmatterConfiguration = FrontmatterConfiguration(),
         markdownTemplate: MarkdownTemplateConfig = MarkdownTemplateConfig(),
+        dataTypes: DataTypeSelection = DataTypeSelection(),
+        metricSelection: MetricSelectionState = MetricSelectionState(),
     ) = runTest {
         val expanded = operation != "renderV7BodyPreview"
         val destination = writeMode != WriteMode.OVERWRITE
@@ -137,17 +146,17 @@ class AnalyticalV7BodyPreviewShadowTest {
         else HealthData(fixture.date, body = fixture.body)
         val cardiac = if (heartAndVitals) base.copy(heart = fixture.heart, vitals = fixture.vitals) else base
         val sleepMobility = if (sleepAndMobility) cardiac.copy(sleep = fixture.sleep, mobility = fixture.mobility) else cardiac
-        val source = if (reproductiveAndMindfulness) sleepMobility.copy(
+        val rawSource = if (reproductiveAndMindfulness) sleepMobility.copy(
             reproductiveHealth = fixture.reproductiveHealth, mindfulness = fixture.mindfulness,
         ) else sleepMobility
-        val date = source.date
+        val date = rawSource.date
         val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
         val bodySettings = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = formats,
             includeMetadata = includeMetadata,
             formatCustomization = FormatCustomization.analyticalDefault().copy(
                 dateFormat = displayDate, timeFormat = clockStyle, unitPreference = unitPreference, frontmatterConfig = frontmatter, markdownTemplate = markdownTemplate,
             ),
-            writeMode = writeMode)
+            writeMode = writeMode, dataTypes = dataTypes, metricSelection = metricSelection)
             .withDetailChoice(ExportDetailGroup.BODY, ExportDetailChoice.DETAILED)
         val expansionSettings = if (expanded) bodySettings
             .withDetailChoice(ExportDetailGroup.ACTIVITY, ExportDetailChoice.DETAILED)
@@ -169,6 +178,9 @@ class AnalyticalV7BodyPreviewShadowTest {
             filenameFormat = "daily-{date}", subfolder = "/archive/source/", folderStructure = "{year}/{month}",
         ) else detailSettings
         val captured = saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+        val configuredSelection = dataTypes != DataTypeSelection() || metricSelection != MetricSelectionState()
+        val source = if (configuredSelection) rawSource
+            .filtered(saved.effectiveDataTypeSelection()).filtered(saved.metricSelection, clock) else rawSource
         val exporter = JsonExporter()
         val evidence = mutableListOf<Comparison>()
         val manager = mockk<FileExportManager>()
@@ -197,7 +209,7 @@ class AnalyticalV7BodyPreviewShadowTest {
             secondArg<String>() == unreadablePath || priorByPath[secondArg<String>()] != null
         }
         val health = mockk<HealthRepository>()
-        var offered = source
+        var offered = rawSource
         coEvery { health.resolveCaptureContext(any(), any()) } returns clock
         coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
             listOf(offered.copy(date = firstArg<List<java.time.LocalDate>>().single()))
@@ -287,6 +299,18 @@ class AnalyticalV7BodyPreviewShadowTest {
         assertEquals(2, orchestrator.previewDates(listOf(date, date.minusDays(1)), saved).previewedDateCount)
         val incompatible = saved.copy(detailOverrides = saved.detailOverrides + ("heart" to "sessions"))
         assertEquals(1, orchestrator.previewDates(listOf(date), incompatible).previewedDateCount)
+        if (configuredSelection) {
+            assertTrue(rawSource != source)
+            assertEquals(ExportSignatureFixtures.syntheticDayV7.activity.steps, source.activity.steps)
+            assertEquals(null, source.heart.restingHeartRate)
+            assertEquals(null, source.body.bmi)
+            val empty = saved.copy(dataTypes = dataTypes.deselectAll())
+            val emptyPreview = orchestrator.previewDates(listOf(date), empty)
+            assertEquals(0, emptyPreview.previewedDateCount)
+            assertTrue(emptyPreview.days.isEmpty())
+            val withNativeRecordCompanion = saved.copy(metricSelection = metricSelection.withNativeDetail("steps", true))
+            assertEquals(1, orchestrator.previewDates(listOf(date), withNativeRecordCompanion).previewedDateCount)
+        }
         if (destination) {
             offered = source
             unreadablePath = paths.last()

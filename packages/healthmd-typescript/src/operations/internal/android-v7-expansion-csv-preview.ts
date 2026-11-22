@@ -302,9 +302,31 @@ function folderClock(format: string, localized: JsonValue | undefined): V7Clock 
   }
 }
 
+const captureCategories = [
+  'sleep', 'activity', 'heart', 'vitals', 'body', 'nutrition', 'mobility', 'reproductiveHealth',
+  'mindfulness', 'workouts', 'plannedWorkouts', 'medicalResources',
+];
+
+function validateNativeSelection(saved: Fields) {
+  // Kotlin has already applied both selections to the capture. These fields are only checked for wire shape.
+  if (saved.has('dataTypes')) {
+    for (const value of fields(saved.get('dataTypes'), captureCategories).values()) {
+      if (value.kind !== 'boolean') invalid();
+    }
+  }
+  if (saved.has('metricSelection')) {
+    const metrics = fields(saved.get('metricSelection'), ['enabledMetrics', 'nativeDetailMetricIds']);
+    const enabled = metrics.get('enabledMetrics');
+    if (enabled !== undefined && (enabled.kind !== 'array' || enabled.items.some(item => item.kind !== 'string'))) invalid();
+    const nativeDetail = metrics.get('nativeDetailMetricIds');
+    if (nativeDetail !== undefined && (nativeDetail.kind !== 'array' || nativeDetail.items.length !== 0)) invalid();
+  }
+}
+
 export async function readFourFormatPreview(configuration: JsonValue, capture: Uint8Array) {
   const keys = Object.keys(settingsForCsv);
-  const saved = fields(configuration, [...keys, ...pathSettings, 'folderOrganization', 'localizedDisplayDates', 'localizedClockPeriods']);
+  const saved = fields(configuration, [...keys, ...pathSettings, 'folderOrganization', 'localizedDisplayDates', 'localizedClockPeriods', 'dataTypes', 'metricSelection']);
+  validateNativeSelection(saved);
   // Kotlin owns artifact paths; these settings are carried unchanged alongside the payload.
   for (const key of pathSettings) if (saved.has(key)) text(saved.get(key));
   if (saved.has('folderOrganization') && !['FLAT', 'BY_YEAR', 'BY_MONTH', 'BY_YEAR_MONTH'].includes(text(saved.get('folderOrganization')))) {
@@ -331,8 +353,7 @@ export async function readFourFormatPreview(configuration: JsonValue, capture: U
   }
 
   const source = fields(await parse(capture, maximumFolderCaptureBytes), [
-    'date', 'activity', 'body', 'nutrition', 'heart', 'vitals', 'sleep', 'mobility', 'reproductiveHealth',
-    'mindfulness', 'workouts', 'plannedWorkouts', 'medicalResources', 'compatibilityProvenance',
+    'date', ...captureCategories, 'compatibilityProvenance',
   ]);
   // Kotlin omits settings that match their defaults.
   const day = date(source.get('date'));
