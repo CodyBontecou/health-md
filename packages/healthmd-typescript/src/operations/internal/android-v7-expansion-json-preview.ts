@@ -5,7 +5,8 @@ import {
 } from './android-v7-body-json-preview.js';
 import type { Fields, ObjectValue } from './android-v7-body-json-preview.js';
 import { cyclingMetrics, mobilityFacts, mobilityJson, sleepJson } from './android-v7-sleep-mobility-preview.js';
-import { intervalFields, intervalKeys } from './android-v7-preview-presentation.js';
+import type { V7Clock } from './android-v7-preview-presentation.js';
+import { defaultV7Clock, intervalFields, intervalKeys } from './android-v7-preview-presentation.js';
 import { mindfulnessJson, reproductiveJson } from './android-v7-reproductive-mindfulness-preview.js';
 import { plannedMedicalJson } from './android-v7-planned-medical-preview.js';
 import { provenanceJson } from './android-v7-provenance-preview.js';
@@ -175,12 +176,13 @@ export async function renderAndroidV7ExpansionJsonPreview(settings: Uint8Array, 
 
 export function renderAndroidV7ExpansionJsonDocument(
   captured: Fields, maximumBytes: number, detail = defaultExpansionDetail, displayDate = date(captured.get('date')),
+  clock: V7Clock = defaultV7Clock,
 ): Uint8Array {
   const output: JsonEntry[] = [];
   const provenance = captured.get('compatibilityProvenance');
   if (provenance !== undefined) output.push(provenanceJson(provenance));
   const sleepFacts = captured.get('sleep');
-  if (sleepFacts !== undefined) output.push(...sleepJson(sleepFacts, detail.sleep));
+  if (sleepFacts !== undefined) output.push(...sleepJson(sleepFacts, detail.sleep, clock));
   const rawActivity = captured.get('activity');
   const activityFacts = rawActivity === undefined ? new Map()
     : fields(rawActivity, [...activityOrder, ...activityDetails, 'stepSamples', 'activityIntensityEntries']);
@@ -199,7 +201,7 @@ export function renderAndroidV7ExpansionJsonDocument(
   const mindfulness = captured.get('mindfulness');
   if (mindfulness !== undefined) output.push(...mindfulnessJson(mindfulness, detail.detailed('mindfulness')));
   output.push(...plannedMedicalJson(captured, detail.detailed('workouts')));
-  output.push(...completedWorkoutsJson(captured.get('workouts'), detail.detailed('workouts')));
+  output.push(...completedWorkoutsJson(captured.get('workouts'), detail.detailed('workouts'), clock));
   if (!output.length) invalid();
   return previewDocument(displayDate, output, maximumBytes);
 }

@@ -20,6 +20,7 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.TimeFormatPreference
 import com.healthmd.domain.model.WriteMode
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
@@ -28,7 +29,9 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.time.LocalTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Base64
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -82,6 +85,10 @@ class AnalyticalV7BodyPreviewShadowTest {
         verifyNativePreview("renderV7FourFormatPreview", includeMetadata = true,
             sleepAndMobility = true, displayDate = DateFormatPreference.FRIENDLY)
 
+    @Test fun savedLocalizedClockKeepsNativePublicationAuthority() =
+        verifyNativePreview("renderV7FourFormatPreview", includeMetadata = true,
+            sleepAndMobility = true, clockStyle = TimeFormatPreference.HOUR_12_SECONDS)
+
     private fun verifyNativePreview(
         operation: String,
         includeMetadata: Boolean = false,
@@ -92,6 +99,7 @@ class AnalyticalV7BodyPreviewShadowTest {
         reproductiveAndMindfulness: Boolean = false,
         configuredPath: Boolean = false,
         displayDate: DateFormatPreference = DateFormatPreference.ISO8601,
+        clockStyle: TimeFormatPreference = TimeFormatPreference.HOUR_24,
     ) = runTest {
         val expanded = operation != "renderV7BodyPreview"
         val destination = writeMode != WriteMode.OVERWRITE
@@ -108,7 +116,8 @@ class AnalyticalV7BodyPreviewShadowTest {
         val date = source.date
         val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
         val bodySettings = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = formats,
-            includeMetadata = includeMetadata, formatCustomization = FormatCustomization.analyticalDefault().copy(dateFormat = displayDate),
+            includeMetadata = includeMetadata,
+            formatCustomization = FormatCustomization.analyticalDefault().copy(dateFormat = displayDate, timeFormat = clockStyle),
             writeMode = writeMode)
             .withDetailChoice(ExportDetailGroup.BODY, ExportDetailChoice.DETAILED)
         val expansionSettings = if (expanded) bodySettings
@@ -188,8 +197,16 @@ class AnalyticalV7BodyPreviewShadowTest {
                                     put(endDay.toString(), displayDate.format(endDay))
                                 }
                             assertEquals(expectedDates, nativeDates)
+                            val expectedPeriods = if (clockStyle == TimeFormatPreference.HOUR_12_SECONDS) {
+                                val labels = DateTimeFormatter.ofPattern("a")
+                                buildJsonObject {
+                                    put("am", LocalTime.MIDNIGHT.format(labels))
+                                    put("pm", LocalTime.NOON.format(labels))
+                                }
+                            } else null
+                            assertEquals(expectedPeriods, configuration["localizedClockPeriods"])
                             assertEquals(saved, Json.decodeFromString(ExportSettings.serializer(),
-                                JsonObject(configuration - "localizedDisplayDates").toString()))
+                                JsonObject(configuration - "localizedDisplayDates" - "localizedClockPeriods").toString()))
                             """{"ok":true,"result":null}"""
                         }
                         """{"version":1,"op":"$operation"}""" -> {

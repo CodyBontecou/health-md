@@ -1,3 +1,4 @@
+import type { V7Clock } from './android-v7-preview-presentation.js';
 import type { JsonEntry, JsonValue } from '../../encoding/types.js';
 import {
   entry, exactIdentity, exactTimestamp, fields, integer, invalid, localDateTime, object,
@@ -151,7 +152,7 @@ function routeJson(value: JsonValue) {
   return object(entries);
 }
 
-function workoutJson(value: JsonValue, detailed: boolean) {
+function workoutJson(value: JsonValue, detailed: boolean, clock: V7Clock) {
   const record = fields(value, workoutKeys);
   const kind = text(record.get('workoutType'));
   const start = localDateTime(record.get('startTime'));
@@ -159,7 +160,7 @@ function workoutJson(value: JsonValue, detailed: boolean) {
   const seconds = Math.trunc(durationSeconds(record.get('duration')));
   const out = [
     entry('type', string(workoutDisplayName(record.get('workoutType')))),
-    entry('startTime', string(start.slice(11, 16))), entry('startTimeISO', string(start)),
+    entry('startTime', string(clock(start))), entry('startTimeISO', string(start)),
   ];
   if (record.has('endTime')) out.push(entry('endTimeISO', string(localDateTime(record.get('endTime')))));
   const route = items(record.get('route'));
@@ -220,9 +221,9 @@ function workoutJson(value: JsonValue, detailed: boolean) {
   return object(out);
 }
 
-export function completedWorkoutsJson(raw: JsonValue | undefined, detailed = true): JsonEntry[] {
+export function completedWorkoutsJson(raw: JsonValue | undefined, detailed: boolean, clock: V7Clock): JsonEntry[] {
   const workouts = items(raw);
-  return workouts.length ? [entry('workouts', list(workouts.map(value => workoutJson(value, detailed))))] : [];
+  return workouts.length ? [entry('workouts', list(workouts.map(value => workoutJson(value, detailed, clock))))] : [];
 }
 
 function measured(record: Fields, key: string): number | undefined {
@@ -240,7 +241,7 @@ function metadataText(metadata: Fields, key: string): string | undefined {
   return value && /[^\p{White_Space}\u001c-\u001f]/u.test(value) ? value : undefined;
 }
 
-export function completedWorkoutsText(raw: JsonValue | undefined) {
+export function completedWorkoutsText(raw: JsonValue | undefined, clock: V7Clock) {
   const workouts = items(raw).map(value => fields(value, workoutKeys));
   const yaml: string[] = [];
   const markdown: string[] = [];
@@ -299,8 +300,8 @@ export function completedWorkoutsText(raw: JsonValue | undefined) {
     const duration = seconds < 0 ? Math.trunc(seconds / 60) + 'm' : formatDuration(seconds);
     const indoor = record.get('isIndoor');
     let line = '- **' + (title ?? name) + '**' + (title === undefined ? '' : ' (' + name + ')') +
-      ' — ' + duration + ' (at ' + start.slice(11, 16) + ')';
-    if (end !== undefined) line += ' to ' + end.slice(11, 16);
+      ' — ' + duration + ' (at ' + clock(start) + ')';
+    if (end !== undefined) line += ' to ' + clock(end);
     if (indoor !== undefined) {
       if (indoor.kind !== 'boolean') invalid();
       line += indoor.value ? ' — indoor' : ' — outdoor';
@@ -343,14 +344,14 @@ export function completedWorkoutsText(raw: JsonValue | undefined) {
 
 type Append = (category: string, label: string, value: string, unit: string, at?: string) => void;
 
-export function appendCompletedWorkoutsCsv(append: Append, raw: JsonValue | undefined, detailed = true): void {
+export function appendCompletedWorkoutsCsv(append: Append, raw: JsonValue | undefined, detailed: boolean, clock: V7Clock): void {
   for (const value of items(raw)) {
     const record = fields(value, workoutKeys);
     const name = workoutDisplayName(record.get('workoutType'));
     const row = (label: string, value: string | number, unit: string, at = '') => append('Workouts', name + ' ' + label, String(value), unit, at);
     for (const [key, exactKey, prefix] of [['startTime', 'exactStartTime', 'Start'], ['endTime', 'exactEndTime', 'End']] as const) {
       if (!record.has(key)) continue;
-      row(prefix + ' Time', localDateTime(record.get(key)).slice(11, 16), 'time', detailed && record.has(exactKey) ? timestamp(record, key, exactKey) : '');
+      row(prefix + ' Time', clock(localDateTime(record.get(key))), 'time', detailed && record.has(exactKey) ? timestamp(record, key, exactKey) : '');
     }
     const indoor = record.get('isIndoor');
     if (indoor !== undefined) {

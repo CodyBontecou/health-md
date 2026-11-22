@@ -12,11 +12,15 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.TimeFormatPreference
 import com.healthmd.domain.model.TimestampedSample
 import com.healthmd.domain.model.WriteMode
 import com.healthmd.rawexport.allowsInteractiveRouteConsent
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.util.Base64
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
@@ -72,7 +76,10 @@ internal object QualifiedAnalyticalV7FolderShadow {
                 exportFormat = folderSettings.exportFormat,
                 exportFormats = folderSettings.exportFormats,
                 includeMetadata = false,
-                formatCustomization = settings.formatCustomization.copy(dateFormat = DateFormatPreference.ISO8601),
+                formatCustomization = settings.formatCustomization.copy(
+                    dateFormat = DateFormatPreference.ISO8601,
+                    timeFormat = TimeFormatPreference.HOUR_24,
+                ),
                 detailOverrides = emptyMap(),
                 filenameFormat = folderSettings.filenameFormat,
                 folderStructure = folderSettings.folderStructure,
@@ -304,8 +311,8 @@ internal object QualifiedAnalyticalV7FolderShadow {
     }
 
     private fun encodeConfiguration(settings: ExportSettings, data: HealthData): ByteArray {
-        val format = settings.formatCustomization.dateFormat
-        return when (format) {
+        val dateFormat = settings.formatCustomization.dateFormat
+        val dateLabels = when (dateFormat) {
             DateFormatPreference.US_LONG, DateFormatPreference.EU_LONG, DateFormatPreference.FRIENDLY -> {
                 val days = buildSet {
                     add(data.date)
@@ -316,12 +323,27 @@ internal object QualifiedAnalyticalV7FolderShadow {
                         }
                     }
                 }
-                val configuration = Json.encodeToJsonElement(ExportSettings.serializer(), settings).jsonObject
-                val dates = JsonObject(days.associate { it.toString() to JsonPrimitive(format.format(it)) })
-                JsonObject(configuration + ("localizedDisplayDates" to dates)).toString()
+                JsonObject(days.associate { it.toString() to JsonPrimitive(dateFormat.format(it)) })
             }
-            else -> Json.encodeToString(ExportSettings.serializer(), settings)
-        }.encodeToByteArray()
+            else -> null
+        }
+        val clockPeriods = when (settings.formatCustomization.timeFormat) {
+            TimeFormatPreference.HOUR_12, TimeFormatPreference.HOUR_12_SECONDS -> {
+                val labels = DateTimeFormatter.ofPattern("a", Locale.getDefault())
+                JsonObject(mapOf(
+                    "am" to JsonPrimitive(LocalTime.MIDNIGHT.format(labels)),
+                    "pm" to JsonPrimitive(LocalTime.NOON.format(labels)),
+                ))
+            }
+            else -> null
+        }
+        if (dateLabels == null && clockPeriods == null) {
+            return Json.encodeToString(ExportSettings.serializer(), settings).encodeToByteArray()
+        }
+        val configuration = Json.encodeToJsonElement(ExportSettings.serializer(), settings).jsonObject.toMutableMap()
+        dateLabels?.let { configuration["localizedDisplayDates"] = it }
+        clockPeriods?.let { configuration["localizedClockPeriods"] = it }
+        return JsonObject(configuration).toString().encodeToByteArray()
     }
 
     private fun needsFrames(files: Collection<ByteArray>): Boolean =

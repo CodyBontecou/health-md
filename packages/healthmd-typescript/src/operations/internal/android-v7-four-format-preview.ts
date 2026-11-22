@@ -1,3 +1,4 @@
+import type { V7Clock } from './android-v7-preview-presentation.js';
 import type { JsonValue } from '../../encoding/types.js';
 import { encodeUtf8 } from '../../encoding/utf8.js';
 import { double, fields, integer, invalid, localDateTime, sample } from './android-v7-body-json-preview.js';
@@ -149,7 +150,7 @@ function metricLines(data: Fields, rules: readonly Metric[], cycling: readonly s
   return { markdown, yaml };
 }
 
-function tableRows(value: JsonValue | undefined, header: string, scale: number, allowEnd: boolean, whole: boolean): string[] {
+function tableRows(value: JsonValue | undefined, header: string, scale: number, allowEnd: boolean, whole: boolean, clock: V7Clock): string[] {
   if (value === undefined) return [];
   if (value.kind !== 'array' || value.items.length > 32) invalid();
   if (!value.items.length) return [];
@@ -157,22 +158,22 @@ function tableRows(value: JsonValue | undefined, header: string, scale: number, 
   return ['', `| Time | ${header} |`, `|------|${'-'.repeat(header.length + 2)}|`, ...value.items.map(raw => {
     sample(raw, allowEnd, whole);
     const record = fields(raw);
-    const clock = localDateTime(record.get('time')).slice(11, 16);
+    const time = clock(localDateTime(record.get('time')));
     const measured = Number(double(record.get('value')).lexeme) * scale;
     const rounded = whole ? String(Math.trunc(measured)) : fixed(measured, 3);
     const presentation = Number(rounded) === 0 ? '0' : whole ? rounded : rounded.replace(/\.?0+$/u, '');
-    return `| ${clock} | ${presentation} |`;
+    return `| ${time} | ${presentation} |`;
   })];
 }
 
-function sections(day: string, source: Fields, includeMetadata: boolean, detail: V7Detail, formatDate: (day: string) => string) {
+function sections(day: string, source: Fields, includeMetadata: boolean, detail: V7Detail, formatDate: (day: string) => string, clock: V7Clock) {
   const rawProvenance = source.get('compatibilityProvenance');
   const provenance = rawProvenance === undefined ? undefined : provenanceText(rawProvenance);
   const markdown = [...(provenance?.markdown ?? []), `# Health Data — ${day}`];
   const yaml = [`date: ${day}`, 'type: health-data'];
   const sleep = source.get('sleep');
   if (sleep !== undefined) {
-    const section = sleepText(sleep, detail.sleep, formatDate);
+    const section = sleepText(sleep, detail.sleep, formatDate, clock);
     if (section.hasData) markdown.push('', '## Sleep', '', ...section.markdown);
     yaml.push(...section.yaml);
   }
@@ -191,7 +192,7 @@ function sections(day: string, source: Fields, includeMetadata: boolean, detail:
       for (const [group, label, project] of [['heart', 'Heart', heartText], ['vitals', 'Vitals', vitalsText]] as const) {
         const raw = source.get(group);
         if (raw === undefined) continue;
-        const section = project(raw, detail.detailed(group));
+        const section = project(raw, detail.detailed(group), clock);
         if (section.hasData) markdown.push('', '## ' + label, '', ...section.markdown);
         yaml.push(...section.yaml);
       }
@@ -209,7 +210,7 @@ function sections(day: string, source: Fields, includeMetadata: boolean, detail:
       metrics.yaml.push(`nutrition_meal_count: ${meals.items.length}`);
     }
     const tables = detail.detailed(key) ? (details as readonly Detail[]).flatMap(([name, header, scale, whole = false]) =>
-      tableRows(data.get(name), header, scale, key !== 'body', whole)) : [];
+      tableRows(data.get(name), header, scale, key !== 'body', whole, clock)) : [];
     const intensity = data.get('activityIntensityEntries');
     if (metrics.markdown.length || tables.length || details.some(([name]) => {
       const records = data.get(name);
@@ -231,10 +232,10 @@ function sections(day: string, source: Fields, includeMetadata: boolean, detail:
     if (section.hasData) markdown.push('', '## ' + label, '', ...section.markdown);
     yaml.push(...section.yaml);
   }
-  const archive = plannedMedicalText(source);
+  const archive = plannedMedicalText(source, clock);
   markdown.push(...archive.markdown);
   yaml.push(...archive.yaml);
-  const workouts = completedWorkoutsText(source.get('workouts'));
+  const workouts = completedWorkoutsText(source.get('workouts'), clock);
   markdown.push(...workouts.markdown);
   yaml.push(...workouts.yaml);
   const frontmatter = (version: 5 | 7) => {
@@ -257,13 +258,13 @@ export type AndroidV7FolderFiles = Partial<Record<AndroidV7FolderFormat, Uint8Ar
 
 /** Private ordered projection of Kotlin's selected local preview files. */
 export async function renderAndroidV7FourFormatPreview(settings: Uint8Array, capture: Uint8Array, limits: FolderLimits = compactFolderLimits) {
-  const { displayDate, formatDate, source, includeMetadata, detail, formats } = await readFourFormatPreview(settings, capture);
-  const text = formats.includes('markdown') || formats.includes('bases') ? sections(displayDate, source, includeMetadata, detail, formatDate) : undefined;
+  const { displayDate, formatDate, clock, source, includeMetadata, detail, formats } = await readFourFormatPreview(settings, capture);
+  const text = formats.includes('markdown') || formats.includes('bases') ? sections(displayDate, source, includeMetadata, detail, formatDate, clock) : undefined;
   const files: AndroidV7FolderFiles = {};
   let total = 0;
   for (const format of formats) {
-    const file = format === 'json' ? renderAndroidV7ExpansionJsonDocument(source, limits.file, detail, displayDate)
-      : format === 'csv' ? renderAndroidV7ExpansionCsvDocument(displayDate, source, detail, limits.file)
+    const file = format === 'json' ? renderAndroidV7ExpansionJsonDocument(source, limits.file, detail, displayDate, clock)
+      : format === 'csv' ? renderAndroidV7ExpansionCsvDocument(displayDate, source, detail, limits.file, clock)
       : bytes(text![format], limits.file);
     total += file.length;
     if (total > limits.total) invalid();

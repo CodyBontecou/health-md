@@ -1,11 +1,12 @@
 import { encodeUtf8 } from '../../encoding/utf8.js';
-import { maximumFolderCaptureBytes, maximumFolderFileBytes } from './android-v7-folder-limits.js';
+import { maximumFolderCaptureBytes } from './android-v7-folder-limits.js';
 import type { JsonValue } from '../../encoding/types.js';
 import {
   date, double, fields, integer, invalid, localDateTime, parse, pretty, sample, savedSettings, text,
 } from './android-v7-body-json-preview.js';
 import type { Fields } from './android-v7-body-json-preview.js';
-import { fixed, items, nativeDouble, timestamp } from './android-v7-preview-presentation.js';
+import type { V7Clock } from './android-v7-preview-presentation.js';
+import { defaultV7Clock, fixed, items, nativeDouble, timestamp } from './android-v7-preview-presentation.js';
 import { appendMobilityCsv, appendSleepCsv, cyclingMetrics, mobilityFacts } from './android-v7-sleep-mobility-preview.js';
 import { appendMindfulnessCsv, appendReproductiveCsv } from './android-v7-reproductive-mindfulness-preview.js';
 import { appendPlannedMedicalCsv } from './android-v7-planned-medical-preview.js';
@@ -264,10 +265,36 @@ function numericFolderDate(day: string, format: string): string {
   }
 }
 
+function folderClock(format: string, localized: JsonValue | undefined): V7Clock {
+  switch (format) {
+    case 'HOUR_24':
+    case 'HOUR_24_SECONDS':
+      if (localized !== undefined) invalid();
+      return format === 'HOUR_24' ? defaultV7Clock : local => local.slice(11, 19);
+    case 'HOUR_12':
+    case 'HOUR_12_SECONDS': {
+      const periods = fields(localized, ['am', 'pm']);
+      const am = text(periods.get('am'));
+      const pm = text(periods.get('pm'));
+      for (const period of [am, pm]) {
+        const bytes = encodeUtf8(period);
+        if (!bytes || bytes.length < 1 || bytes.length > 64 ||
+            /[\u0000-\u001f\u007f\u0085\u2028\u2029]/u.test(period)) invalid();
+      }
+      return local => {
+        const hours = Number(local.slice(11, 13));
+        const minutesAndSeconds = local.slice(13, format === 'HOUR_12' ? 16 : 19);
+        return (hours % 12 || 12) + minutesAndSeconds + ' ' + (hours < 12 ? am : pm);
+      };
+    }
+    default: return invalid();
+  }
+}
+
 export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8Array) {
   const keys = Object.keys(settingsForCsv);
   const configuration = await parse(settings);
-  const saved = fields(configuration, [...keys, ...pathSettings, 'folderOrganization', 'localizedDisplayDates']);
+  const saved = fields(configuration, [...keys, ...pathSettings, 'folderOrganization', 'localizedDisplayDates', 'localizedClockPeriods']);
   // Kotlin owns artifact paths; these settings are carried unchanged alongside the payload.
   for (const key of pathSettings) if (saved.has(key)) text(saved.get(key));
   if (saved.has('folderOrganization') && !['FLAT', 'BY_YEAR', 'BY_MONTH', 'BY_YEAR_MONTH'].includes(text(saved.get('folderOrganization')))) {
@@ -277,11 +304,12 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
   if (metadata !== undefined && metadata.kind !== 'boolean') invalid();
   const detail = readV7Detail(saved.get('detailOverrides'));
   const defaults = Object.entries(settingsForCsv.formatCustomization);
-  const customization = fields(saved.get('formatCustomization'), ['dateFormat', ...defaults.map(([key]) => key)]);
+  const customization = fields(saved.get('formatCustomization'), ['dateFormat', 'timeFormat', ...defaults.map(([key]) => key)]);
   for (const [key, expected] of defaults) {
     const value = customization.get(key);
     if (!value || pretty(value) !== JSON.stringify(expected)) invalid();
   }
+  const timeFormat = customization.has('timeFormat') ? text(customization.get('timeFormat')) : 'HOUR_24';
   const format = customization.has('dateFormat') ? text(customization.get('dateFormat')) : 'ISO8601';
   for (const key of keys as (keyof typeof settingsForCsv)[]) {
     if (key === 'detailOverrides' || key === 'includeMetadata' || key === 'exportFormat' ||
@@ -298,10 +326,10 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
   const day = date(source.get('date'));
   const formatDate = folderDateFormatter(format, saved.get('localizedDisplayDates'));
   return { source, detail, formats: selectedV7FolderFormats(saved),
-    displayDate: formatDate(day), formatDate, includeMetadata: metadata?.value ?? true };
+    displayDate: formatDate(day), formatDate, clock: folderClock(timeFormat, saved.get('localizedClockPeriods')), includeMetadata: metadata?.value ?? true };
 }
 
-export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields, detail: V7Detail, maximumBytes = maximumFolderFileBytes): Uint8Array {
+export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields, detail: V7Detail, maximumBytes: number, clock: V7Clock): Uint8Array {
   const rows = ['Date,Category,Metric,Value,Unit,Timestamp'];
   const append: Append = (category, name, value, unit, time = '') => {
     rows.push([day, category, name, value, unit, time].map(cell).join(','));
@@ -310,7 +338,7 @@ export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields,
   const provenance = source.get('compatibilityProvenance');
   if (provenance !== undefined) appendProvenanceCsv(append, provenance);
   const sleep = source.get('sleep');
-  if (sleep !== undefined) appendSleepCsv(append, sleep, detail.sleep === 'detailed');
+  if (sleep !== undefined) appendSleepCsv(append, sleep, detail.sleep === 'detailed', clock);
   const mobility = mobilityFacts(source.get('mobility'));
   appendActivity(append, source.get('activity'), mobility, detail.detailed('activity'));
   for (const [group, renderer] of [['heart', appendHeartCsv], ['vitals', appendVitalsCsv],
@@ -323,8 +351,8 @@ export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields,
   if (reproductive !== undefined) appendReproductiveCsv(append, reproductive);
   const mindfulness = source.get('mindfulness');
   if (mindfulness !== undefined) appendMindfulnessCsv(append, mindfulness, detail.detailed('mindfulness'));
-  appendPlannedMedicalCsv(append, source, detail.detailed('workouts'));
-  appendCompletedWorkoutsCsv(append, source.get('workouts'), detail.detailed('workouts'));
+  appendPlannedMedicalCsv(append, source, detail.detailed('workouts'), clock);
+  appendCompletedWorkoutsCsv(append, source.get('workouts'), detail.detailed('workouts'), clock);
   if (rows.length === 2) invalid();
   const result = encodeUtf8(rows.join('\n') + '\n');
   if (!result || result.length > maximumBytes) invalid();

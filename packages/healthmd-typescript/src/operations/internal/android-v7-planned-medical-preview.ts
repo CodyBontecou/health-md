@@ -1,3 +1,4 @@
+import type { V7Clock } from './android-v7-preview-presentation.js';
 import type { JsonEntry, JsonValue } from '../../encoding/types.js';
 import { entry, exactTimestamp, fields, integer, invalid, localDateTime, object, string, text } from './android-v7-body-json-preview.js';
 import type { Fields } from './android-v7-body-json-preview.js';
@@ -94,12 +95,12 @@ export function plannedMedicalJson(source: Fields, detailed: boolean): JsonEntry
   return output;
 }
 
-export function appendPlannedMedicalCsv(append: Append, source: Fields, detailed: boolean): void {
+export function appendPlannedMedicalCsv(append: Append, source: Fields, detailed: boolean, clock: V7Clock): void {
   for (const plan of plans(source.get('plannedWorkouts'))) {
     const exact = plan.record.get('exactStartTime');
     const at = !detailed || exact === undefined ? '' : text(exactTimestamp(exact).entries[0]!.value);
     const row = (label: string, value: string, unit: string, at = '') => append('Planned Workouts', plan.name + ' ' + label, value, unit, at);
-    row('Start Time', plan.start.slice(11, 16), 'time', at);
+    row('Start Time', clock(plan.start), 'time', at);
     row('Duration', String(plan.seconds), 'seconds');
     row('Has Explicit Time', String(plan.explicit.value), 'boolean');
     if (plan.title !== undefined) row('Title', plan.title, 'text');
@@ -113,7 +114,7 @@ export function appendPlannedMedicalCsv(append: Append, source: Fields, detailed
   }
 }
 
-export function plannedMedicalText(source: Fields) {
+export function plannedMedicalText(source: Fields, clock: V7Clock) {
   const markdown: string[] = [];
   const yaml: string[] = [];
   const planned = plans(source.get('plannedWorkouts'));
@@ -122,7 +123,7 @@ export function plannedMedicalText(source: Fields) {
     markdown.push('', '## Planned Workouts', '');
     for (const plan of planned) {
       const duration = plan.seconds < 0 ? Math.trunc(plan.seconds / 60) + 'm' : formatDuration(plan.seconds);
-      let bullet = '- **' + (plan.title ?? plan.name) + '** — ' + duration + ' (at ' + plan.start.slice(11, 16) + ')';
+      let bullet = '- **' + (plan.title ?? plan.name) + '** — ' + duration + ' (at ' + clock(plan.start) + ')';
       if (!plan.explicit.value) bullet += ' — flexible time';
       if (plan.blocks > 0) bullet += ' — ' + plan.blocks + ' blocks';
       if (plan.completed !== undefined) bullet += ' — completed';

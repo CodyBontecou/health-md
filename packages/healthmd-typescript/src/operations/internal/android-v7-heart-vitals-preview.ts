@@ -1,3 +1,4 @@
+import type { V7Clock } from './android-v7-preview-presentation.js';
 import type { JsonEntry, JsonValue } from '../../encoding/types.js';
 import { double, entry, exactIdentity, exactTimestamp, fields, localDateTime, object, sample, sortedStringMap, string, text } from './android-v7-body-json-preview.js';
 import type { Fields } from './android-v7-body-json-preview.js';
@@ -170,17 +171,17 @@ export function appendVitalsCsv(append: Append, raw: JsonValue, detailed: boolea
   }
 }
 
-function table(facts: Fields, key: string, header: string, unit: string, format: Format) {
+function table(facts: Fields, key: string, header: string, unit: string, format: Format, clock: V7Clock) {
   const rows = items(facts.get(key));
   if (!rows.length) return [];
   const separators = header.split(' | ').map(label => '-'.repeat(label.length + 2)).join('|');
   return ['', '| Time | ' + header + ' |', '|------|' + separators + '|', ...rows.map(row => {
     const [record, value] = sampleValue(row, format, ' | ');
-    return '| ' + localDateTime(record.get('time')).slice(11, 16) + ' | ' + value + unit + ' |';
+    return '| ' + clock(localDateTime(record.get('time'))) + ' | ' + value + unit + ' |';
   })];
 }
 
-export function heartText(raw: JsonValue, detailed: boolean) {
+export function heartText(raw: JsonValue, detailed: boolean, clock: V7Clock) {
   const facts = heartFields(raw);
   const markdown: string[] = [];
   const yaml: string[] = [];
@@ -191,11 +192,11 @@ export function heartText(raw: JsonValue, detailed: boolean) {
     markdown.push('- **' + label + ':** ' + rate + (key === 'hrv' ? ' ms' : ' bpm'));
     yaml.push(field + ': ' + rate);
   }
-  if (detailed) for (const [key,,,, header, format] of heartRecords) markdown.push(...table(facts, key, header, '', format));
+  if (detailed) for (const [key,,,, header, format] of heartRecords) markdown.push(...table(facts, key, header, '', format, clock));
   return { markdown, yaml, hasData: markdown.length > 0 || heartRecords.some(([key]) => items(facts.get(key)).length > 0) };
 }
 
-export function vitalsText(raw: JsonValue, detailed: boolean) {
+export function vitalsText(raw: JsonValue, detailed: boolean, clock: V7Clock) {
   const facts = vitalsFields(raw);
   const markdown: string[] = [];
   const yaml: string[] = [];
@@ -241,7 +242,7 @@ export function vitalsText(raw: JsonValue, detailed: boolean) {
   const baseline = number(facts, 'skinTemperatureBaseline');
   if (baseline !== undefined) push('Skin Temperature Baseline', fixed(baseline, 1) + '°C');
   if (detailed) for (const [key,,, header, format] of vitalsRecords) {
-    if (header) markdown.push(...table(facts, key, header, key === 'bodyTemperatureSamples' ? '°C' : '', format));
+    if (header) markdown.push(...table(facts, key, header, key === 'bodyTemperatureSamples' ? '°C' : '', format, clock));
   }
   const hasData = vitalsRules.some(([key]) => facts.has(key + 'Avg')) ||
     extras.some(key => facts.has(key)) || vitalsRecords.some(([key]) => items(facts.get(key)).length > 0);

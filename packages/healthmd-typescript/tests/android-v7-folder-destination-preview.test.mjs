@@ -408,3 +408,60 @@ test('all saved date formats preserve the Kotlin bytes across three locales', as
       { message: 'unsupported_body_preview' });
   }
 });
+
+test('all saved clock styles preserve Kotlin bytes in mixed and detailed exports across three locales', async () => {
+  const raw = await fixture('android-v7-folder-time-locale-native-v1');
+  assert.equal(hash(raw), 'e0950c477a92333a07816a7a562569497191dad552577184e0ae42714a9c15bc');
+  const cases = JSON.parse(raw);
+  assert.equal(cases.length, 24);
+  assert.equal(new Set(cases.map(({ locale, detail, timeFormat }) => [locale, detail, timeFormat].join('/'))).size, 24);
+  const captured = JSON.parse(await fixture('android-v7-folder-path-matrix-native-v1')).capture;
+  const source = Buffer.from(captured.utf8);
+  assert.equal(hash(source), '41b83ecb7c52bdb9268d9bc2e5888bd20cd1bfa1fd44d1adfd5f86ebe912bc96');
+  const keys = { MARKDOWN: 'markdown', OBSIDIAN_BASES: 'bases', JSON: 'json', CSV: 'csv' };
+  for (const { settings, locale, detail, dateFormat, displayDates, timeFormat, clockPeriods, artifacts } of cases) {
+    const configuration = JSON.parse(settings);
+    if (dateFormat === 'FRIENDLY') configuration.localizedDisplayDates = displayDates;
+    if (timeFormat.startsWith('HOUR_12')) configuration.localizedClockPeriods = clockPeriods;
+    const context = [locale, detail, timeFormat].join('/');
+    const host = bundledHost();
+    const framed = detail === 'detailed';
+    const accept = framed ? 'acceptV7FramedFolderSettings' : 'acceptV7BodyPreviewSettings';
+    assert.equal((await host.execute(accept, JSON.stringify(configuration))).ok, true, context);
+    const reply = await host.execute('renderV7FourFormatPreview', captured.utf8);
+    assert.equal(reply.ok, true, context);
+    assert.deepEqual(Object.keys(reply.result), artifacts.map(({ format }) => keys[format]), context);
+    for (const { format, byteCount, sha256 } of artifacts) {
+      const key = keys[format];
+      const note = context + '/' + format;
+      const chunks = [];
+      if (framed) {
+        assert.equal(reply.result[key], byteCount, note);
+        for (let offset = 0; offset < byteCount; offset += 65_536) {
+          const file = await host.execute('readV7FolderFile', '', { format: key, offset });
+          assert.equal(file.ok, true, note);
+          const bytes = Buffer.from(file.result, 'base64');
+          assert.equal(bytes.length, Math.min(65_536, byteCount - offset), note);
+          chunks.push(bytes);
+        }
+      } else {
+        chunks.push(Buffer.from(reply.result[key], 'base64'));
+      }
+      const output = Buffer.concat(chunks);
+      assert.equal(output.length, byteCount, note);
+      assert.equal(hash(output), sha256, note);
+    }
+    assert.equal((await host.execute('disposeSession')).ok, true, context);
+  }
+
+  const base = JSON.parse(cases[0].settings);
+  for (const [timeFormat, localizedClockPeriods] of [
+    ['UNKNOWN', undefined], ['HOUR_12', undefined], ['HOUR_12_SECONDS', { am: 'AM' }],
+    ['HOUR_12', { am: 'AM', pm: 'PM', other: 'extra' }], ['HOUR_12', { am: 'AM', pm: '\n' }],
+    ['HOUR_12', { am: 'AM', pm: 'x'.repeat(65) }], ['HOUR_24', { am: 'AM', pm: 'PM' }],
+  ]) {
+    const settings = { ...base, formatCustomization: { ...base.formatCustomization, timeFormat }, localizedClockPeriods };
+    await assert.rejects(renderAndroidV7FourFormatPreview(Buffer.from(JSON.stringify(settings)), source),
+      { message: 'unsupported_body_preview' });
+  }
+});

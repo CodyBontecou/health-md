@@ -34,6 +34,10 @@ export function timestamp(record: Fields, local = 'time', exact = 'exactTime'): 
   return text(exactTimestamp(value).entries[0]!.value);
 }
 
+export type V7Clock = (local: string) => string;
+
+export const defaultV7Clock: V7Clock = local => local.slice(11, 16);
+
 export function items(value: JsonValue | undefined): readonly JsonValue[] {
   if (value === undefined) return [];
   if (value.kind !== 'array' || value.items.length > 32) invalid();
