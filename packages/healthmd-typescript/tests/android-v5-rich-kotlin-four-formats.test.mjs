@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import {
-  AndroidV5RichJsonSingletonFailure, planAndroidV5RichJsonCsv, planAndroidV5RichKotlinFourFormats,
+  AndroidV5RichJsonSingletonFailure, planAndroidV5NativeBoundKotlinFourFormats, planAndroidV5RichJsonCsv,
+  planAndroidV5RichKotlinFourFormats,
 } from '../dist/operations/android-v5-rich-json-singleton-plan.js';
 import { createShadowTestPorts } from './helpers/shadow-ports.mjs';
 
@@ -83,6 +84,50 @@ test('cancellation after Markdown identity leaves no partial plan or open hash',
     assert.equal(host.inspection().hashCount, 0);
     const retry = await planAndroidV5RichKotlinFourFormats(host.ports, frames());
     assert.deepEqual(retry.plan.items.map(item => item.artifact_id), expected.items.map(item => item.artifact_id));
+  } finally {
+    await host.dispose();
+  }
+});
+
+test('writer-bound replay ties all four identities to one owner and three exact frames', async () => {
+  const requestId = '23456789-abcd-4def-8901-23456789abcd';
+  const sessionId = 'abcdef12-3456-4789-abcd-ef1234567890';
+  const rebound = Object.fromEntries(Object.entries(fixture.frames_utf8).map(([name, text]) => [
+    name, Buffer.from(text
+      .replaceAll(`"request_id":"${expected.request_id}"`, `"request_id":"${requestId}"`)
+      .replaceAll(`"session_id":"${expected.session_id}"`, `"session_id":"${sessionId}"`)),
+  ]));
+  const binding = {
+    requestId, sessionId, ownerDate: '2026-03-15',
+    frameSha256: Object.fromEntries(Object.entries(rebound).map(([name, bytes]) => [name, digest(bytes)])),
+    frameByteLength: Object.fromEntries(Object.entries(rebound).map(([name, bytes]) => [name, bytes.length])),
+  };
+  assert.deepEqual(Object.values(binding.frameByteLength), [1243, 94_888, 41_564]);
+  const host = createShadowTestPorts();
+  try {
+    const { plan, artifactBytes } = await planAndroidV5NativeBoundKotlinFourFormats(host.ports, rebound, binding);
+    const items = expected.items.map((item, index) => {
+      const body = Buffer.from(artifactBytes[index]);
+      assert.deepEqual(body, Buffer.from(item.content_base64, 'base64'));
+      const hash = createHash('sha256').update('healthmd.artifact_id.v1\0');
+      for (const value of [requestId, sessionId, expected.profile, item.relative_path, item.media_type, item.write_mode, item.sha256]) {
+        const field = Buffer.from(value);
+        const length = Buffer.alloc(8);
+        length.writeBigUInt64BE(BigInt(field.length));
+        hash.update(length).update(field);
+      }
+      return { ...item, artifact_id: hash.digest('hex') };
+    });
+    assert.deepEqual({ ...plan, items: plan.items.map((item, index) =>
+      ({ ...item, content_base64: Buffer.from(artifactBytes[index]).toString('base64') })) },
+    { ...expected, request_id: requestId, session_id: sessionId, items });
+    await assert.rejects(planAndroidV5NativeBoundKotlinFourFormats(host.ports, rebound, { ...binding, ownerDate: '2026-03-16' }), invalid);
+    await assert.rejects(planAndroidV5NativeBoundKotlinFourFormats(host.ports, rebound, { ...binding, requestId: sessionId }), invalid);
+    await assert.rejects(planAndroidV5NativeBoundKotlinFourFormats(host.ports, frames(), binding), invalid);
+    const changed = Buffer.from(rebound.semanticResult);
+    changed[changed.length - 3] ^= 1;
+    await assert.rejects(planAndroidV5NativeBoundKotlinFourFormats(host.ports, { ...rebound, semanticResult: changed }, binding), invalid);
+    assert.equal(host.inspection().hashCount, 0);
   } finally {
     await host.dispose();
   }

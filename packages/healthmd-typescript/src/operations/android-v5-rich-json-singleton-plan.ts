@@ -66,6 +66,9 @@ type RichFrames = Readonly<Record<NativeFrame, Uint8Array>>;
 const liveFrameLengths = {
   renderConfiguration: 1215, renderBatch: 89_733, semanticResult: 41_564,
 } as const;
+const liveFourFormatLengths = {
+  renderConfiguration: 1243, renderBatch: 94_888, semanticResult: 41_564,
+} as const;
 type FailureCode = 'invalid_request' | 'hash_unavailable';
 
 export class AndroidV5RichJsonSingletonFailure extends Error {
@@ -322,6 +325,7 @@ function nativeSizedLength(lengths: object, name: NativeFrame): number {
 
 function nativeSizedIdentities(
   lengths: unknown, binding: AndroidV5BoundRichJsonCsvBinding,
+  shapes: readonly Readonly<Record<NativeFrame, number>>[],
 ): FrameIdentities {
   if (!lengths || typeof lengths !== 'object' || Reflect.ownKeys(lengths).length !== 3) invalid();
   const declared = {
@@ -329,9 +333,9 @@ function nativeSizedIdentities(
     renderBatch: nativeSizedLength(lengths, 'renderBatch'),
     semanticResult: nativeSizedLength(lengths, 'semanticResult'),
   };
-  // Admit the paired envelopes measured by the owning native writer. Each accepted
+  // Admit the envelopes measured by the owning native writer. Each accepted
   // tuple is a complete bound; do not mix lengths from independently measured days.
-  if (![liveFrameLengths, secondNativePairSizes].some(shape =>
+  if (!shapes.some(shape =>
     nativeSizedFrameNames.every(name => shape[name] === declared[name]))) invalid();
   return {
     renderConfiguration: { length: declared.renderConfiguration, sha256: binding.frameSha256.renderConfiguration },
@@ -369,12 +373,12 @@ async function prepareRichJson(
   const includesCsv = pair || fourFormats;
   const measured = scope === 'measured-steps-body-json';
   const recordCount = measured ? measuredStepsBodyKeys.length : 148;
-  const identity = fourFormats ? nativeFourFormatFrames : measured ? measuredStepsBodyFrames :
-    nativeSized ?? (binding === undefined ? (pair ? nativePairFrames : nativeFrames) : {
-    renderConfiguration: { length: liveFrameLengths.renderConfiguration, sha256: binding.frameSha256.renderConfiguration },
-    renderBatch: { length: liveFrameLengths.renderBatch, sha256: binding.frameSha256.renderBatch },
-    semanticResult: { length: liveFrameLengths.semanticResult, sha256: binding.frameSha256.semanticResult },
-  });
+  const identity = nativeSized ?? (fourFormats ? nativeFourFormatFrames : measured ? measuredStepsBodyFrames :
+    binding === undefined ? (pair ? nativePairFrames : nativeFrames) : {
+      renderConfiguration: { length: liveFrameLengths.renderConfiguration, sha256: binding.frameSha256.renderConfiguration },
+      renderBatch: { length: liveFrameLengths.renderBatch, sha256: binding.frameSha256.renderBatch },
+      semanticResult: { length: liveFrameLengths.semanticResult, sha256: binding.frameSha256.semanticResult },
+    });
   const verifyBeforeParse = nativeSized !== undefined || measured || fourFormats;
   const owned = !verifyBeforeParse ? {
     renderConfiguration: snapshot(identity.renderConfiguration, frames.renderConfiguration),
@@ -561,7 +565,7 @@ export async function planAndroidV5NativeSizedRichJsonCsv(
   binding: AndroidV5NativeSizedRichJsonCsvBinding,
 ): Promise<{ readonly plan: AndroidV5RichJsonCsvPlan; readonly artifactBytes: readonly [Uint8Array, Uint8Array] }> {
   const owner = snapshotNativeBinding(binding, 5);
-  const identity = nativeSizedIdentities(bindingField(binding, 'frameByteLength'), owner);
+  const identity = nativeSizedIdentities(bindingField(binding, 'frameByteLength'), owner, [liveFrameLengths, secondNativePairSizes]);
   return renderRichJsonCsv(ports, await prepareRichJson(ports, frames, 'rich-json-csv', owner, identity));
 }
 
@@ -593,11 +597,28 @@ function renderKotlinMarkdown(config: JsonValue, day: JsonValue, format: 'markdo
 export async function planAndroidV5RichKotlinFourFormats(
   ports: AndroidV5RichJsonSingletonPorts,
   frames: RichFrames,
+) {
+  return renderKotlinFourFormats(ports, await prepareRichJson(ports, frames, 'rich-kotlin-four-formats'));
+}
+
+/** Comparison entry for the trusted native writer's exact render and semantic snapshots. */
+export async function planAndroidV5NativeBoundKotlinFourFormats(
+  ports: AndroidV5RichJsonSingletonPorts,
+  frames: RichFrames,
+  binding: AndroidV5NativeSizedRichJsonCsvBinding,
+) {
+  const owner = snapshotNativeBinding(binding, 5);
+  const identity = nativeSizedIdentities(bindingField(binding, 'frameByteLength'), owner, [liveFourFormatLengths]);
+  return renderKotlinFourFormats(ports, await prepareRichJson(ports, frames, 'rich-kotlin-four-formats', owner, identity));
+}
+
+async function renderKotlinFourFormats(
+  ports: AndroidV5RichJsonSingletonPorts,
+  prepared: Awaited<ReturnType<typeof prepareRichJson>>,
 ): Promise<{
   readonly plan: AndroidV5RichKotlinPlan;
   readonly artifactBytes: readonly [Uint8Array, Uint8Array, Uint8Array, Uint8Array];
 }> {
-  const prepared = await prepareRichJson(ports, frames, 'rich-kotlin-four-formats');
   const { configValue, renderDayValue, relativeStem, identity } = prepared;
   const day = kotlinFrontmatterDay(renderDayValue);
   const markdown = renderKotlinMarkdown(configValue, day, 'markdown');
