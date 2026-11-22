@@ -23,12 +23,13 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 
-/** Debug comparison for fresh one/two-day UTC steps exports. The scheduled journal and output keep their native pin. */
+/** Debug comparison for admitted fresh UTC Steps ranges. The scheduled journal and output keep their native pin. */
 internal object QualifiedScheduledFolderTypeScriptShadow {
     private val capture = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
     private val formats = listOf(
         ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV,
     )
+    private val threeDayFormats = listOf(ExportFormat.MARKDOWN, ExportFormat.JSON)
     private val activityOnly = DataTypeSelection().deselectAll().copy(activity = true)
 
     private fun isQualifiedBuild(): Boolean = BuildConfig.EXPORT_ENGINE_DEBUGGABLE && BuildConfig.BUILD_TYPE == "debug" &&
@@ -44,9 +45,10 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
         val parent = currentCoroutineContext()
         if (parent[WorkerScope] != null || parent[CaptureScope] != null) return withoutFreshWorker(export)
         val ownerDates = dates.toList()
-        if (ownerDates.size !in 1..2 ||
-            (ownerDates.size == 2 && ownerDates[1].toEpochDay() - ownerDates[0].toEpochDay() != 1L)) return export()
+        if (ownerDates.size !in 1..3 ||
+            ownerDates.zipWithNext().any { (first, second) -> second.toEpochDay() - first.toEpochDay() != 1L }) return export()
         val ownerFormats = formats.filter(settings.selectedExportFormats::contains)
+        if (ownerDates.size == 3 && ownerFormats != threeDayFormats) return export()
         val pin = settings.executionEnginePin
         if (!isQualifiedBuild() || !isFirstAttempt ||
             !operationId.startsWith("profile-folder-") || pin == null ||

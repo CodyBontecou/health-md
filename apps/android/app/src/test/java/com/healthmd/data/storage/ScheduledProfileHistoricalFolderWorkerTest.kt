@@ -146,6 +146,21 @@ class ScheduledProfileHistoricalFolderWorkerTest {
     }
 
     @Test
+    fun freshThreeDayMarkdownJsonWorkerWritesFrozenNativePlans(): Unit = runBlocking {
+        exerciseTwoDayRange(RangeComparison.NATIVE_ONLY, threeDays = true)
+    }
+
+    @Test
+    fun qualifiedThreeDayMarkdownJsonWorkerComparesEveryOriginalDayBeforeNativeWrites(): Unit = runBlocking {
+        exerciseTwoDayRange(RangeComparison.COMPARE, threeDays = true)
+    }
+
+    @Test
+    fun existingThreeDayMarkdownJsonCaptureNeverCreatesComparisonClaims(): Unit = runBlocking {
+        exerciseTwoDayRange(RangeComparison.EXISTING_CAPTURE, threeDays = true)
+    }
+
+    @Test
     fun freshTwoDayRangeComparesEachOriginalDayBeforeWriteAndReadyRetry(): Unit = runBlocking {
         exerciseTwoDayRange(RangeComparison.COMPARE)
     }
@@ -173,6 +188,44 @@ class ScheduledProfileHistoricalFolderWorkerTest {
     @Test
     fun actualParentCancelAtFirstRangeHostPreservesCapturingWithoutDestinationAccess(): Unit = runBlocking {
         exerciseTwoDayRange(RangeComparison.PARENT_CANCEL)
+    }
+
+    @Test
+    fun threeDayMarkdownJsonClaimRejectsOtherMasksDatesPinsAndAttempts(): Unit = runBlocking {
+        assumeTrue(System.getenv("HEALTHMD_CHARACTERIZE_SCHEDULED_THREE_DAY_PAIR") == "1")
+        assertEquals("shadow", BuildConfig.EXPORT_ENGINE_ANDROID_FROZEN_V4)
+        val donors = threeDayMarkdownJsonDonors()
+        val dates = donors.map { it.data.date }
+        val donor = donors.first()
+        val profile = AndroidExportProfile.android_frozen_v4
+        val pin = testPin(ExportEngineMode.shadow).copy(ianaTimeZone = "UTC")
+        val settings = donor.settings.copy(
+            dataTypes = DataTypeSelection().deselectAll().copy(activity = true),
+            executionEnginePin = pin, executionEngineAuthorityIsFrozen = true,
+            executionSleepCaptureContext = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS),
+            executionSleepCaptureAuthorityIsFrozen = true,
+        )
+        val operation = "profile-folder-pure-three-day"
+        suspend fun admits(scope: List<java.time.LocalDate>, supplied: ExportSettings, first: Boolean = true): Boolean {
+            val frozen = FrozenDailyAggregateExportRequest.capture(donor.data, supplied, profile, ExportEngineMode.shadow, donor.ids)
+            return QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(operation, scope, supplied, first) {
+                QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture(operation, scope, donor.data.date,
+                    ExportEnginePinCodec.encodeCanonical(checkNotNull(supplied.executionEnginePin)), supplied) {
+                    QualifiedScheduledFolderTypeScriptShadow.admitsPinnedRequest(frozen)
+                }
+            }
+        }
+        assertTrue(admits(dates, settings))
+        assertFalse(admits(dates.reversed(), settings))
+        assertFalse(admits(listOf(dates[0], dates[1], dates[1]), settings))
+        assertFalse(admits(listOf(dates[0], dates[1], dates[2].plusDays(1)), settings))
+        assertFalse(admits(dates + dates[2].plusDays(1), settings))
+        assertFalse(admits(dates, settings.copy(exportFormats = ExportFormat.entries.toSet())))
+        assertFalse(admits(dates, settings.copy(exportFormats = setOf(ExportFormat.MARKDOWN))))
+        assertFalse(admits(dates, settings.copy(includeMetadata = false)))
+        assertFalse(admits(dates, settings, first = false))
+        val oldPin = pin.copy(registrySha256 = ExportEnginePin.HISTORICAL_REGISTRY_SHA256, renderProfileRevision = 1u)
+        assertFalse(admits(dates, settings.copy(executionEnginePin = oldPin)))
     }
 
     /** Pure capability tests: no concurrent native planning or writer safety claim. */
@@ -283,23 +336,27 @@ class ScheduledProfileHistoricalFolderWorkerTest {
         PARENT_CANCEL_AFTER_FIRST_DATE_PUBLISH,
     }
 
-    private suspend fun exerciseTwoDayRange(comparison: RangeComparison) {
+    private suspend fun exerciseTwoDayRange(comparison: RangeComparison, threeDays: Boolean = false) {
+        require(!threeDays || comparison in setOf(RangeComparison.NATIVE_ONLY, RangeComparison.COMPARE,
+            RangeComparison.EXISTING_CAPTURE))
         val losesPublishedReply = comparison == RangeComparison.PUBLISHED_REPLY_LOST
         val cancelsAfterPublication = comparison == RangeComparison.PARENT_CANCEL_AFTER_FIRST_DATE_PUBLISH
-        val requestedGate = when (comparison) {
+        val requestedGate = if (threeDays) "HEALTHMD_CHARACTERIZE_SCHEDULED_THREE_DAY_PAIR"
+        else when (comparison) {
             RangeComparison.NATIVE_ONLY -> "HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_CATCHUP"
             RangeComparison.PUBLISHED_REPLY_LOST -> "HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_PUBLISHED_REPLY_LOST"
             RangeComparison.PARENT_CANCEL_AFTER_FIRST_DATE_PUBLISH ->
                 "HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_PARENT_CANCEL_AFTER_PUBLICATION"
             else -> "HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_SHADOW"
         }
-        assumeTrue("Explicit synthetic two-day current-pin Worker comparison", System.getenv(requestedGate) == "1")
-        val outputParent = Path.of(requireNotNull(System.getenv("HEALTHMD_SCHEDULED_TWO_DAY_OUTPUT")))
+        assumeTrue("Explicit synthetic current-pin Worker range", System.getenv(requestedGate) == "1")
+        val outputEnv = if (threeDays) "HEALTHMD_SCHEDULED_THREE_DAY_OUTPUT" else "HEALTHMD_SCHEDULED_TWO_DAY_OUTPUT"
+        val outputParent = Path.of(requireNotNull(System.getenv(outputEnv)))
         require(Files.isDirectory(outputParent))
-        val output = Files.createDirectory(outputParent.resolve(when (comparison) {
-            RangeComparison.NATIVE_ONLY -> "native-two-day"
-            else -> comparison.name.lowercase().replace('_', '-')
-        }))
+        val modeName = comparison.name.lowercase().replace('_', '-')
+        val caseName = if (threeDays) "three-day-$modeName"
+            else if (comparison == RangeComparison.NATIVE_ONLY) "native-two-day" else modeName
+        val output = Files.createDirectory(outputParent.resolve(caseName))
         val library = Path.of(requireNotNull(System.getenv("HEALTHMD_HOST_CORE_LIBRARY")))
         require(Files.isRegularFile(library))
         assertEquals("shadow", BuildConfig.EXPORT_ENGINE_ANDROID_FROZEN_V4)
@@ -308,7 +365,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
         val oldZone = TimeZone.getDefault()
         var scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val state = temporary.newFolder("two-day-${comparison.name.lowercase()}")
+        val state = temporary.newFolder(if (threeDays) caseName else "two-day-${comparison.name.lowercase()}")
         val preferenceFile = state.resolve("schedule.preferences_pb")
         fun openPreferences() = PreferenceDataStoreFactory.create(scope = scope) { preferenceFile }
         val json = Json { encodeDefaults = true; explicitNulls = true }
@@ -322,12 +379,14 @@ class ScheduledProfileHistoricalFolderWorkerTest {
         try {
             System.setProperty(property, library.toString())
             TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
-            val donors = singletonNativeDonors()
+            val donors = if (threeDays) threeDayMarkdownJsonDonors() else singletonNativeDonors()
             val dates = donors.map { it.data.date }
-            assertEquals(listOf(java.time.LocalDate.of(2026, 3, 15), java.time.LocalDate.of(2026, 3, 16)), dates)
+            val expectedDates = if (threeDays) (27..29).map { java.time.LocalDate.of(2026, 7, it) }
+                else listOf(java.time.LocalDate.of(2026, 3, 15), java.time.LocalDate.of(2026, 3, 16))
+            assertEquals(expectedDates, dates)
             val byDate = donors.associateBy { it.data.date }
             val zone = ZoneId.of("UTC")
-            val fire = Instant.parse("2026-03-17T08:00:00Z").toEpochMilli()
+            val fire = dates.last().plusDays(1).atTime(8, 0).atZone(zone).toInstant().toEpochMilli()
             val sourceSettings = donors.first().settings.copy(
                 dataTypes = DataTypeSelection().deselectAll().copy(activity = true),
                 executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
@@ -354,12 +413,13 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             } }).toString().encodeToByteArray())
             val preferences = openPreferences()
             val profiles = ExportProfileRepository(preferences, context)
-            val saved = profiles.add("Synthetic two-day scheduled steps", snapshotJson, ExportTarget.DEVICE_FOLDER,
+            val profileName = if (threeDays) "Synthetic three-day scheduled steps" else "Synthetic two-day scheduled steps"
+            val saved = profiles.add(profileName, snapshotJson, ExportTarget.DEVICE_FOLDER,
                 folderUri = PROFILE_FOLDER, folderDisplayName = "Synthetic schedule folder")
             val entries = ScheduledProfileEntryStore(preferences, context)
             val entry = ScheduledProfileEntry(profileId = saved.id, isEnabled = true,
                 anchorEpochDay = dates.last().plusDays(1).toEpochDay(), zoneId = zone.id,
-                cadenceUnit = ScheduledProfileCadenceUnit.MONTH, cadenceValue = 365, lookbackDays = 2)
+                cadenceUnit = ScheduledProfileCadenceUnit.MONTH, cadenceValue = 365, lookbackDays = dates.size)
             val due = requireNotNull(ScheduledProfileOccurrenceMath.dueOccurrence(entry, System.currentTimeMillis()))
             assertEquals(fire, due.fireAtMillis); assertEquals(dates, due.exportDates); assertNull(due.pendingExport)
             assertNull(due.refreshSlotMillis)
@@ -372,7 +432,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             val csvPath = "health/${dates.last()}.csv"
             // Reuse the exact existing destination custody seam, not a second provider implementation.
             val destination = ScheduledFolderExportDurabilityTest.InMemoryDurableDestination(
-                failFirstWriteFor = csvPath.takeUnless { losesPublishedReply || cancelsAfterPublication },
+                failFirstWriteFor = csvPath.takeUnless { threeDays || losesPublishedReply || cancelsAfterPublication },
                 loseRenameReplyAfterPublishFor = csvPath.takeIf { losesPublishedReply },
             )
             val expected = donors.flatMap { donor -> donor.plan.getValue("items").jsonArray.map { value ->
@@ -380,7 +440,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                 item.getValue("relative_path").jsonPrimitive.content to
                     Base64.getDecoder().decode(item.getValue("content_base64").jsonPrimitive.content)
             } }
-            assertEquals(8, expected.size)
+            assertEquals(if (threeDays) 6 else 8, expected.size)
             var capturing: ScheduledFolderExportJournal? = null
             val sdkDates = mutableListOf<java.time.LocalDate>()
             val permissions = mockk<PermissionController>()
@@ -679,6 +739,22 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                 }.toString().encodeToByteArray())
             }
             var readyBeforeFirstBind = false
+            var readyBeforeFirstInspection: ScheduledFolderExportJournal? = null
+            if (threeDays) destination.onInspect = { selectedFolder, path ->
+                checked {
+                    assertEquals(PROFILE_FOLDER, selectedFolder)
+                    assertEquals(expected.first().first, path)
+                    val ready = runBlocking { journal(store, operationId) }
+                    val rows = ready.days.flatMap { it.artifacts }
+                    assertEquals(List(expected.size) { ScheduledFolderArtifactState.PREPARED }, rows.map { it.state })
+                    assertTrue(rows.all { it.documentId == null })
+                    assertTrue(destination.events.isEmpty())
+                    save("ready-before-first-inspection.json",
+                        json.encodeToString(ScheduledFolderExportJournal.serializer(), ready).encodeToByteArray())
+                    readyBeforeFirstInspection = ready
+                    destination.onInspect = null
+                }
+            }
             destination.onBind = {
                 checked {
                     val beforeBind = runBlocking { journal(store, operationId) }
@@ -687,12 +763,24 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                     assertEquals(dates.map { it.toString() }, beforeBind.ownerDates)
                     assertEquals(dates.map { it.toString() }, beforeBind.days.map { it.ownerDate })
                     assertEquals(scheduledFolderImmutablePlanSha256(beforeBind), beforeBind.planSha256)
-                    assertEquals(2, nativePlans.size); assertEquals(2, rustPlans.size)
+                    assertEquals(dates.size, nativePlans.size); assertEquals(dates.size, rustPlans.size)
+                    if (threeDays) {
+                        assertEquals(if (comparison == RangeComparison.COMPARE) dates else emptyList<java.time.LocalDate>(),
+                            candidatePlans.keys.toList())
+                        val beforeInspection = checkNotNull(readyBeforeFirstInspection)
+                        val firstDay = beforeInspection.days.first()
+                        val firstArtifact = firstDay.artifacts.first().copy(state = ScheduledFolderArtifactState.BINDING)
+                        val bindingDay = firstDay.copy(artifacts = listOf(firstArtifact) + firstDay.artifacts.drop(1))
+                        assertEquals(beforeInspection.copy(days = listOf(bindingDay) + beforeInspection.days.drop(1)),
+                            beforeBind)
+                        assertTrue(destination.events.isEmpty())
+                        assertEquals(0, destination.totalSuccessfulWrites())
+                    }
                     readyBeforeFirstBind = true
                 }
             }
             if (comparison == RangeComparison.EXISTING_CAPTURE) {
-                val accepted = requireNotNull(snapshotFactory.restoreForRun(saved, liveSettings, lookbackDays = 2))
+                val accepted = requireNotNull(snapshotFactory.restoreForRun(saved, liveSettings, lookbackDays = dates.size))
                 val prior = repository(ScheduledFolderExportJournalStore(directory),
                     LocalDailyAggregateExportPlanner { _, _ -> error("Initial CAPTURING owner must not plan") })
                 val started = ProfileFolderAdoptionScope(settings, profiles).withProfileFolder(saved) {
@@ -787,22 +875,27 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                 assertNull("The cancelled Worker must propagate cancellation before returning a result", first)
                 assertNotNull("The cancellation must have followed the first date's final publication", publishedThenCancelledId)
             } else {
-                assertEquals(ListenableWorker.Result.retry(), first)
+                assertEquals(if (threeDays) ListenableWorker.Result.success() else ListenableWorker.Result.retry(), first)
             }
             assertEquals(LIVE_FOLDER, folder)
             assertEquals(dates, sdkDates); assertEquals(1, rangeCalls); assertTrue(readyBeforeFirstBind)
-            assertEquals(2, idCalls); assertEquals(dates, nativePlans.keys.toList()); assertEquals(dates, rustPlans.keys.toList())
-            assertEquals(2, selected.size); assertEquals(2, semanticConfigurations.size); assertEquals(2, renderInputs.size)
-            assertEquals(2, semanticBatches.size)
+            assertEquals(dates.size, idCalls); assertEquals(dates, nativePlans.keys.toList()); assertEquals(dates, rustPlans.keys.toList())
+            assertEquals(dates.size, selected.size)
+            assertEquals(dates.size, semanticConfigurations.size)
+            assertEquals(dates.size, renderInputs.size)
+            assertEquals(dates.size, semanticBatches.size)
             for (donor in donors) {
-                TypeScriptDailyShadowTestSupport.assertPlan(donor.plan, checkNotNull(nativePlans[donor.data.date]))
-                TypeScriptDailyShadowTestSupport.assertPlan(donor.plan, checkNotNull(rustPlans[donor.data.date]))
+                TypeScriptDailyShadowTestSupport.assertPlan(donor.plan, checkNotNull(nativePlans[donor.data.date]),
+                    artifactCount = if (threeDays) 2 else 4)
+                TypeScriptDailyShadowTestSupport.assertPlan(donor.plan, checkNotNull(rustPlans[donor.data.date]),
+                    artifactCount = if (threeDays) 2 else 4)
             }
-            assertEquals(2, diagnostics.size)
+            assertEquals(dates.size, diagnostics.size)
             assertTrue(diagnostics.all { it is ShadowComparisonDiagnostic && it.comparison.matches })
-            assertEquals(2, ordinaryEvidence.size); assertTrue(ordinaryEvidence.all { it is TypeScriptDailyShadowEvidence.Skipped })
+            assertEquals(dates.size, ordinaryEvidence.size)
+            assertTrue(ordinaryEvidence.all { it is TypeScriptDailyShadowEvidence.Skipped })
             val expectedCandidates = if (comparison in setOf(RangeComparison.COMPARE, RangeComparison.HOST_FAILURE_FIRST,
-                    RangeComparison.PUBLISHED_REPLY_LOST, RangeComparison.PARENT_CANCEL_AFTER_FIRST_DATE_PUBLISH)) 2 else 0
+                    RangeComparison.PUBLISHED_REPLY_LOST, RangeComparison.PARENT_CANCEL_AFTER_FIRST_DATE_PUBLISH)) dates.size else 0
             assertEquals(expectedCandidates, candidateCalls); assertEquals(expectedCandidates, candidateRegistryReads)
             assertEquals(expectedCandidates, hosts.size); assertEquals(expectedCandidates, scheduledEvidence.size)
             if (expectedCandidates > 0) {
@@ -815,7 +908,8 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                             (scheduledEvidence.first() as TypeScriptDailyShadowEvidence.Failed).reason)
                     } else {
                         assertEquals(0, host.cancelCalls)
-                        TypeScriptDailyShadowTestSupport.assertPlan(requireNotNull(byDate[date]).plan, checkNotNull(candidatePlans[date]))
+                        TypeScriptDailyShadowTestSupport.assertPlan(requireNotNull(byDate[date]).plan,
+                            checkNotNull(candidatePlans[date]), artifactCount = if (threeDays) 2 else 4)
                         val index = dates.indexOf(date)
                         val input = renderInputs[index]
                         val uploadBytes = listOf(semanticConfigurations[index], semanticBatches[index], input.configurationBytes()) + input.renderBatches()
@@ -827,13 +921,13 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                         assertArrayEquals(input.semanticResultBytes(), semanticRead.toByteArray())
                         val dailyEvidence = scheduledEvidence[index] as TypeScriptDailyShadowEvidence.Compared
                         assertTrue(dailyEvidence.comparison.matches)
-                        assertEquals(25, frames.getValue(date).size)
+                        assertEquals(if (threeDays) 21 else 25, frames.getValue(date).size)
                     }
                 }
             }
 
             val partial = journal(store, operationId)
-            fun assertTwoDayJournal(value: ScheduledFolderExportJournal, states: List<ScheduledFolderArtifactState>) {
+            fun assertRangeJournal(value: ScheduledFolderExportJournal, states: List<ScheduledFolderArtifactState>) {
                 assertEquals(ScheduledFolderJournalPhase.READY, value.phase)
                 assertEquals(capturing, value.copy(phase = ScheduledFolderJournalPhase.CAPTURING, days = emptyList(), planSha256 = null))
                 assertEquals(dates.map { it.toString() }, value.ownerDates)
@@ -843,7 +937,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                 val artifacts = value.days.flatMap { it.artifacts }
                 assertEquals(states, artifacts.map { it.state })
                 val items = nativePlans.values.flatMap { it.items }
-                assertEquals(8, artifacts.size)
+                assertEquals(expected.size, artifacts.size)
                 items.zip(artifacts).forEach { (item, savedArtifact) ->
                     assertEquals(item.artifactId, savedArtifact.artifactId)
                     assertEquals(item.relativePath, savedArtifact.relativePath)
@@ -854,14 +948,62 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                     assertArrayEquals(item.content, Base64.getDecoder().decode(savedArtifact.contentBase64))
                 }
             }
+            if (threeDays) {
+                assertRangeJournal(partial, List(6) { ScheduledFolderArtifactState.ACKNOWLEDGED })
+                val artifacts = partial.days.flatMap { it.artifacts }
+                val ids = (1..6).map { "document-$it" }
+                assertEquals(ids, artifacts.map { it.documentId })
+                var totalBytes = 0
+                for ((artifact, expectedFile) in artifacts.zip(expected)) {
+                    val (path, bytes) = expectedFile
+                    assertEquals(path, artifact.relativePath)
+                    assertEquals(artifact.documentId, destination.documentId(path))
+                    assertArrayEquals(bytes, destination.content(path))
+                    assertEquals(1, destination.successfulWriteCount(path))
+                    assertNull(destination.documentId(artifact.stagingRelativePath))
+                    totalBytes += bytes.size
+                }
+                assertEquals(708, totalBytes)
+                assertEquals(6, destination.totalSuccessfulWrites())
+                assertEquals(0, destination.lostRenameReplies)
+                assertEquals(artifacts.flatMap { row ->
+                    listOf("bind:${row.stagingRelativePath}", "write:${row.stagingRelativePath}",
+                        "rename:${row.stagingRelativePath}->${row.relativePath}")
+                }, destination.events)
+                assertEquals(entry.copy(lastSuccessEpochMillis = fire), entries.entry(saved.id))
+                assertEquals(saved, profiles.profileById(saved.id))
+                val completed = history.single()
+                assertEquals("profile-$operationId", completed.reconciliationKey)
+                assertEquals(dates.first(), completed.dateRangeStart)
+                assertEquals(dates.last(), completed.dateRangeEnd)
+                assertEquals(3, completed.successCount)
+                assertEquals(6, completed.fileCount)
+                assertNull(completed.failureReason)
+                coVerify(exactly = 3) { client.aggregate(any()) }
+                coVerify(exactly = 1) { permissions.getGrantedPermissions() }
+                coVerify(exactly = 1) { scheduler.reconcile() }
+                val disk = requireNotNull(directory.listFiles { file -> file.extension == "json" }).single()
+                val raw = disk.readBytes()
+                assertArrayEquals(json.encodeToString(ScheduledFolderExportJournal.serializer(), partial).encodeToByteArray(), raw)
+                save("committed-on-disk.json", raw)
+                save("passed.json", buildJsonObject {
+                    put("operation_id", operationId)
+                    put("owner_dates", JsonArray(dates.map { JsonPrimitive(it.toString()) }))
+                    put("candidate_calls", candidateCalls)
+                    put("sdk_calls", sdkDates.size)
+                    put("immutable_plan_sha256", partial.planSha256)
+                    put("total_bytes", totalBytes)
+                }.toString().encodeToByteArray())
+                return
+            }
             if (cancelsAfterPublication) {
                 val publicationStates = List(3) { ScheduledFolderArtifactState.ACKNOWLEDGED } +
                     ScheduledFolderArtifactState.STAGING_WRITTEN + List(4) { ScheduledFolderArtifactState.PREPARED }
                 val acknowledged = List(8) { ScheduledFolderArtifactState.ACKNOWLEDGED }
                 val publication = requireNotNull(journalAtPublication)
-                assertTwoDayJournal(publication, publicationStates)
+                assertRangeJournal(publication, publicationStates)
                 // READY commit has a deliberate NonCancellable boundary. Only Worker bookkeeping stops.
-                assertTwoDayJournal(partial, acknowledged)
+                assertRangeJournal(partial, acknowledged)
                 assertEquals(publication.planSha256, partial.planSha256)
                 assertEquals(0, destination.lostRenameReplies)
                 assertTrue(history.isEmpty())
@@ -986,7 +1128,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             }
             val finalOutstandingState = if (losesPublishedReply) ScheduledFolderArtifactState.STAGING_WRITTEN
                 else ScheduledFolderArtifactState.STAGING_BOUND
-            assertTwoDayJournal(partial, List(7) { ScheduledFolderArtifactState.ACKNOWLEDGED } + finalOutstandingState)
+            assertRangeJournal(partial, List(7) { ScheduledFolderArtifactState.ACKNOWLEDGED } + finalOutstandingState)
             val publishedPaths = if (losesPublishedReply) expected else expected.dropLast(1)
             publishedPaths.forEach { (path, bytes) ->
                 assertArrayEquals(bytes, destination.content(path)); assertEquals(1, destination.successfulWriteCount(path))
@@ -1084,7 +1226,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             }.toString().encodeToByteArray())
             assertEquals(ListenableWorker.Result.success(), second)
             assertEquals(LIVE_FOLDER, folder)
-            assertTwoDayJournal(completed, List(8) { ScheduledFolderArtifactState.ACKNOWLEDGED })
+            assertRangeJournal(completed, List(8) { ScheduledFolderArtifactState.ACKNOWLEDGED })
             assertEquals(partial.planSha256, completed.planSha256)
             val beforeArtifacts = partial.days.flatMap { it.artifacts }
             val afterArtifacts = completed.days.flatMap { it.artifacts }
@@ -1130,6 +1272,32 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             TimeZone.setDefault(oldZone)
             if (oldLibrary == null) System.clearProperty(property) else System.setProperty(property, oldLibrary)
             ScheduledExportCancellationCoordinator.resetForTests()
+        }
+    }
+
+    private fun threeDayMarkdownJsonDonors(): List<SingletonNativeDonor> {
+        val root = TypeScriptDailyShadowTestSupport.root()
+        val raw = Files.readAllBytes(root.resolve(
+            "packages/healthmd-typescript/tests/fixtures/android-frozen-foreground-three-day-steps-host-frames-v1.json"))
+        assertEquals("0c8eb5f7d08c6c0901fb70ff7a90faba51a8499af9ab2248af7a7c78f000a695", sha256Hex(raw))
+        val frozen = Json.parseToJsonElement(TypeScriptDailyShadowTestSupport.strictUtf8(raw)).jsonObject
+        val allSuccess = frozen.getValue("cases").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == "all-success" }
+        return allSuccess.getValue("days").jsonArray.map { row ->
+            val day = row.jsonObject
+            val capture = day.getValue("capture_utf8").jsonPrimitive.content
+            val data = Json.decodeFromString(HealthData.serializer(), capture)
+            val steps = requireNotNull(data.activity.steps)
+            assertTrue(steps > 0)
+            assertEquals(HealthData(data.date, activity = ActivityData(steps = steps)), data)
+            val settings = Json.decodeFromString(ExportSettings.serializer(), day.getValue("settings_utf8").jsonPrimitive.content)
+            assertEquals(ExportSettings(exportFormats = setOf(ExportFormat.MARKDOWN, ExportFormat.JSON)), settings)
+            val plan = Json.parseToJsonElement(day.getValue("artifact_plan_utf8").jsonPrimitive.content).jsonObject
+            assertEquals(236, plan.getValue("total_byte_count").jsonPrimitive.content.toInt())
+            assertEquals(21, day.getValue("accepted_candidate_frames").jsonArray.size)
+            val ids = DailyAggregateExportIds(plan.getValue("request_id").jsonPrimitive.content,
+                plan.getValue("session_id").jsonPrimitive.content)
+            SingletonNativeDonor(data.date.toString(), data, settings, ids, plan, capture)
         }
     }
 
