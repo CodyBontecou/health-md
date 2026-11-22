@@ -200,5 +200,44 @@ class AnalyticalV7BodyPreviewShadowTest {
             assertEquals(listOf(Comparison.MATCH, Comparison.MISMATCH, Comparison.FAILED), evidence)
             assertEquals(listOf(6, 6, 2), listOf(hosts, closes, cancels))
         }
+
+        if (destination) {
+            unreadablePath = null
+            coEvery { health.authorizeExerciseRouteConsent(any(), any(), any(), any(), any()) } returns Unit
+            val written = mutableListOf<String>()
+            var failedPath: String? = null
+            var missingBaseline: String? = null
+            every { manager.writeFileCapturingExistingMerge(folder, any(), any(), any(), any(), any()) } answers {
+                val path = "${arg<String>(1)}/${arg<String>(2)}.${arg<String>(3)}"
+                written += path
+                val succeeded = path != failedPath
+                val merged = if (succeeded && path != missingBaseline) FileExportManager.ExistingMerge(
+                    priorByPath.getValue(path), incumbent.files.single { it.relativePath == path }.content,
+                ) else null
+                FileExportManager.CapturedWrite(succeeded, merged)
+            }
+            evidence.clear()
+            for (candidate in listOf(reply(expected), reply(mismatch), malformed)) {
+                written.clear()
+                readPaths.clear()
+                response = candidate
+                assertTrue(withInteractiveRouteConsent { orchestrator.exportDates(listOf(date), saved) }.isFullSuccess)
+                assertEquals(paths, written)
+                assertTrue(readPaths.isEmpty())
+            }
+            assertEquals(listOf(Comparison.MATCH, Comparison.MISMATCH, Comparison.FAILED), evidence)
+            assertEquals(listOf(6, 6, 2), listOf(hosts, closes, cancels))
+
+            written.clear()
+            failedPath = paths[1]
+            assertTrue(!withInteractiveRouteConsent { orchestrator.exportDates(listOf(date), saved) }.isFullSuccess)
+            assertEquals(paths.take(2), written)
+            failedPath = null
+            missingBaseline = paths.last()
+            written.clear()
+            assertTrue(withInteractiveRouteConsent { orchestrator.exportDates(listOf(date), saved) }.isFullSuccess)
+            assertEquals(paths, written)
+            assertEquals(6, hosts)
+        }
     }
 }

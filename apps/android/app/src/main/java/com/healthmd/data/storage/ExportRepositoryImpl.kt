@@ -871,26 +871,43 @@ class ExportRepositoryImpl(
         scopedPatch?.let { (input, patch) -> noteShadow?.compare(input, patch) }
         observeLegacyForegroundJson(data, settings, aggregateFiles)
 
-        if (analyticalV7FolderObserver != null && sideEffects.isEmpty() &&
+        val compareV7 = analyticalV7FolderObserver != null && sideEffects.isEmpty() &&
             QualifiedAnalyticalV7FolderShadow.ownsWrite(data, settings)
-        ) {
+        if (compareV7 && writeMode == FileExportManager.WriteMode.OVERWRITE) {
             observeAnalyticalV7Folder(AnalyticalV7FolderOperation.WRITE, data, settings, aggregateFiles.map { file ->
                 ExportPreviewFile(file.format, file.relativePath, file.content.encodeToByteArray().size, file.content)
             })
         }
 
-        val aggregateSuccess = aggregateFiles.all { planned ->
-            fileExportManager.writeFile(
-                folderUriString = folderUri,
-                subfolder = planned.subfolder,
-                fileName = planned.fileName,
-                extension = planned.extension,
-                content = planned.content,
-                writeMode = writeMode,
-            )
+        var published = if (compareV7 && writeMode != FileExportManager.WriteMode.OVERWRITE)
+            linkedMapOf<ExportFormat, FileExportManager.ExistingMerge>() else null
+        for (planned in aggregateFiles) {
+            val captured = published
+            if (captured == null) {
+                if (!fileExportManager.writeFile(folderUri, planned.subfolder, planned.fileName, planned.extension,
+                        planned.content, writeMode)) return false
+            } else {
+                val result = fileExportManager.writeFileCapturingExistingMerge(folderUri, planned.subfolder,
+                    planned.fileName, planned.extension, planned.content, writeMode)
+                if (!result.succeeded) return false
+                val merge = result.merge
+                if (merge == null || merge.baseline.length > QualifiedAnalyticalV7FolderShadow.MAXIMUM_FOLDER_FILE_BYTES ||
+                    merge.published.length > QualifiedAnalyticalV7FolderShadow.MAXIMUM_FOLDER_FILE_BYTES
+                ) published = null
+                else captured[planned.format] = merge
+            }
         }
-
-        if (!aggregateSuccess) return false
+        published?.let { records ->
+            val files = aggregateFiles.map { planned ->
+                val content = records.getValue(planned.format).published
+                ExportPreviewFile(planned.format, planned.relativePath, content.encodeToByteArray().size, content)
+            }
+            try {
+                observeAnalyticalV7Folder(AnalyticalV7FolderOperation.WRITE, data, settings, files, records.mapValues { it.value.baseline })
+            } catch (_: CancellationException) {
+                // All files were published. Cancellation of the diagnostic cannot undo the native result.
+            }
+        }
         val sideEffectSuccess = sideEffects.all { planned ->
             if (planned.scopedNoteBaseline != null) {
                 settingsRepository.getExportFolderUri() == folderUri &&
@@ -907,7 +924,7 @@ class ExportRepositoryImpl(
             }
         }
 
-        return aggregateSuccess && sideEffectSuccess
+        return sideEffectSuccess
     }
 
     private suspend fun observeAnalyticalV7Folder(

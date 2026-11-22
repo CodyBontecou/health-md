@@ -44,6 +44,7 @@ fun interface AnalyticalV7FolderObserver {
 internal object QualifiedAnalyticalV7FolderShadow {
     private const val MAXIMUM_INPUT_BYTES = 16_384
     private const val MAXIMUM_RESPONSE_FILE_BYTES = 65_536
+    const val MAXIMUM_FOLDER_FILE_BYTES = 32_768
     private val bodySettings = ExportSettings(
         exportFormat = ExportFormat.JSON,
         exportFormats = setOf(ExportFormat.JSON),
@@ -66,7 +67,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
         BODY("renderV7BodyPreview", 16_384),
         EXPANSION("renderV7ExpansionPreview", 32_768),
         FOUR_FORMATS(
-            "renderV7FourFormatPreview", 32_768,
+            "renderV7FourFormatPreview", MAXIMUM_FOLDER_FILE_BYTES,
             listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV),
         ),
     }
@@ -112,11 +113,10 @@ internal object QualifiedAnalyticalV7FolderShadow {
             fourFormatSettings, fourFormatMetadataSettings -> Preview.FOUR_FORMATS
             else -> return block(data)
         }
-        if (saved.writeMode != WriteMode.OVERWRITE) {
-            if (preview != Preview.FOUR_FORMATS || operation != AnalyticalV7FolderOperation.PREVIEW) return block(data)
-        } else if (operation == AnalyticalV7FolderOperation.WRITE &&
-            (preview != Preview.FOUR_FORMATS || !currentCoroutineContext().allowsInteractiveRouteConsent())
+        if (preview != Preview.FOUR_FORMATS &&
+            (saved.writeMode != WriteMode.OVERWRITE || operation == AnalyticalV7FolderOperation.WRITE)
         ) return block(data)
+        if (operation == AnalyticalV7FolderOperation.WRITE && !currentCoroutineContext().allowsInteractiveRouteConsent()) return block(data)
         if (captured != saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true) ||
             !admits(data, preview)
         ) return block(data)

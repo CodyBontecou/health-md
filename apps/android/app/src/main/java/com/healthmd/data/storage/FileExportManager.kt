@@ -53,6 +53,35 @@ class FileExportManager(private val context: Context) {
         extension: String,
         content: String,
         writeMode: WriteMode = WriteMode.OVERWRITE,
+    ): Boolean = writeFile(folderUriString, subfolder, fileName, extension, content, writeMode, null)
+
+    internal data class ExistingMerge(val baseline: String, val published: String)
+
+    internal data class CapturedWrite(val succeeded: Boolean, val merge: ExistingMerge?)
+
+    internal fun writeFileCapturingExistingMerge(
+        folderUriString: String,
+        subfolder: String?,
+        fileName: String,
+        extension: String,
+        content: String,
+        writeMode: WriteMode,
+    ): CapturedWrite {
+        var merge: ExistingMerge? = null
+        val succeeded = writeFile(folderUriString, subfolder, fileName, extension, content, writeMode) { previous, published ->
+            merge = ExistingMerge(previous, published)
+        }
+        return CapturedWrite(succeeded, merge)
+    }
+
+    private fun writeFile(
+        folderUriString: String,
+        subfolder: String?,
+        fileName: String,
+        extension: String,
+        content: String,
+        writeMode: WriteMode,
+        onPublishedMerge: ((String, String) -> Unit)?,
     ): Boolean {
         return try {
             val treeUri = Uri.parse(folderUriString)
@@ -70,35 +99,27 @@ class FileExportManager(private val context: Context) {
             // Check if file already exists
             val existingFileUri = findExistingFile(treeUri, targetFolderUri, fullFileName)
 
-            when {
-                existingFileUri != null && writeMode == WriteMode.OVERWRITE -> {
-                    writeContent(existingFileUri, content)
-                }
-                existingFileUri != null && writeMode == WriteMode.APPEND -> {
-                    val existing = readContent(existingFileUri) ?: ""
-                    writeContent(existingFileUri, existing + "\n" + content)
-                }
-                existingFileUri != null && writeMode == WriteMode.UPDATE -> {
-                    val existing = readContent(existingFileUri).orEmpty()
-                    val merged = if (extension.equals("md", ignoreCase = true)) {
-                        MarkdownMerger().merge(existing, content)
-                    } else {
-                        // UPDATE is Markdown-specific. Structured formats are regenerated atomically.
-                        content
-                    }
-                    writeContent(existingFileUri, merged)
-                }
-                existingFileUri == null -> {
-                    val newFileUri = DocumentsContract.createDocument(
-                        context.contentResolver,
-                        targetFolderUri,
-                        mimeType,
-                        fullFileName,
-                    ) ?: return false
-                    writeContent(newFileUri, content)
-                }
-                else -> false
+            if (existingFileUri == null) {
+                val newFileUri = DocumentsContract.createDocument(
+                    context.contentResolver,
+                    targetFolderUri,
+                    mimeType,
+                    fullFileName,
+                ) ?: return false
+                return writeContent(newFileUri, content)
             }
+            if (writeMode == WriteMode.OVERWRITE) return writeContent(existingFileUri, content)
+
+            val existing = readContent(existingFileUri)
+            val published = when {
+                writeMode == WriteMode.APPEND -> existing.orEmpty() + "\n" + content
+                extension.equals("md", ignoreCase = true) -> MarkdownMerger().merge(existing.orEmpty(), content)
+                // UPDATE is Markdown-specific. Structured formats are regenerated atomically.
+                else -> content
+            }
+            val succeeded = writeContent(existingFileUri, published)
+            if (succeeded && existing != null) onPublishedMerge?.invoke(existing, published)
+            succeeded
         } catch (_: Exception) {
             false
         }
