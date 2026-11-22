@@ -148,4 +148,7 @@ return Object.freeze({execute});`);
   const incrementalSleepEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-sleep-range-session.js'), 'utf8');
   writeBundle('apple-v11-sleep-range-session-host.js', 'HealthMdAppleV11SleepRangeSessionHost',
     ['operations/internal/apple-v11-sleep-range-session.js'], '\nreturn ' + incrementalSleepEntry, conformance);
+  const callableSleepEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-sleep-range-session-callable.js'), 'utf8');
+  writeBundle('apple-v11-sleep-range-session-callable-host.js', 'HealthMdAppleV11SleepRangeSessionCallableHost',
+    ['operations/internal/apple-v11-sleep-range-session.js'], '\nreturn ' + callableSleepEntry, conformance);
 } finally { rmSync(scratch, { recursive: true, force: true }); }

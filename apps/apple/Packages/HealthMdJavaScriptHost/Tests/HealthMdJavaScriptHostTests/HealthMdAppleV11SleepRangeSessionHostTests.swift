@@ -1,0 +1,175 @@
+import CryptoKit
+import Foundation
+import Testing
+@testable import HealthMdJavaScriptHost
+
+private struct MaintainedSleepRangeCorpus: Decodable {
+    struct Step: Decodable {
+        let op: String
+        let json: String
+        let cancelled: Bool?
+        let cancel_after_probe: Int?
+        var payload: Data { Data(json.utf8) }
+    }
+
+    struct Reply: Decodable {
+        struct Failure: Decodable { let code: String }
+        let ok: Bool
+        let bytes_base64: String?
+        let byte_count: Int?
+        let sha256: String?
+        let error: Failure?
+    }
+
+    struct Scenario: Decodable {
+        let name: String
+        let steps: [Step]
+        let results: [Reply]
+    }
+
+    let cases: [Scenario]
+
+    static func read() throws -> Self {
+        let fixture = try #require(Bundle.module.url(
+            forResource: "apple-v11-sleep-range-session-host-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+        ))
+        let bytes = try Data(contentsOf: fixture)
+        try #require(SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+            == "05ad854dc84f02b1c5f0d5d73c5b39240d7e863d1b930edc516a6190d6bf66da")
+        return try JSONDecoder().decode(Self.self, from: bytes)
+    }
+}
+
+private final class MaintainedSleepRangeProbe: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    let threshold: Int
+
+    init(threshold: Int) { self.threshold = threshold }
+
+    func check() -> Bool {
+        lock.withLock {
+            count += 1
+            return count >= threshold
+        }
+    }
+}
+
+@Test func maintainedAppleV11SleepHostPreservesMaximumPopulatedUTCRange() throws {
+    struct Transcript: Decodable {
+        let configuration: String
+        let batches: [String]
+        let response_sha256: [String]
+        let final_result: String
+    }
+    let url = try #require(Bundle.module.url(
+        forResource: "apple-v11-sleep-range-utc-31populated-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+    ))
+    let bytes = try Data(contentsOf: url)
+    try #require(SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+        == "98ddc2a4b8594b494dd430557325c9b902ad9d39622cce67c555150f6602374f")
+    let transcript = try JSONDecoder().decode(Transcript.self, from: bytes)
+    try #require(transcript.batches.count == 31 && transcript.response_sha256.count == 31)
+    let host = try HealthMdAppleV11SleepRangeSessionHost(configuration: Data(transcript.configuration.utf8))
+    defer { host.close() }
+    for (index, batch) in transcript.batches.enumerated() {
+        let response = try host.accept(Data(batch.utf8))
+        #expect(SHA256.hash(data: response).map { String(format: "%02x", $0) }.joined()
+            == transcript.response_sha256[index])
+        if index == transcript.batches.count - 1 {
+            #expect(response.count == 11_994)
+            #expect(response == Data(transcript.final_result.utf8))
+        }
+    }
+}
+
+@Test func maintainedAppleV11SleepHostMatchesEachRetainedRustResponse() throws {
+    let corpus = try MaintainedSleepRangeCorpus.read()
+    try #require(corpus.cases.count == 7)
+    for scenario in corpus.cases {
+        let configuration = try #require(scenario.steps.first)
+        try #require(configuration.op == "semantic_open" && scenario.steps.count == scenario.results.count)
+        let host = try HealthMdAppleV11SleepRangeSessionHost(configuration: configuration.payload)
+        defer { host.close() }
+        for (step, expected) in zip(scenario.steps.dropFirst(), scenario.results.dropFirst()) {
+            if expected.ok {
+                let encoded = try #require(expected.bytes_base64)
+                let rust = try #require(Data(base64Encoded: encoded))
+                let bytes: Data
+                if let threshold = step.cancel_after_probe {
+                    let probe = MaintainedSleepRangeProbe(threshold: threshold)
+                    bytes = try host.accept(step.payload, checkingCancellation: { probe.check() })
+                } else if step.cancelled == true {
+                    let cancellation = HealthMdAppleV11SleepRangeCancellation()
+                    cancellation.cancel()
+                    bytes = try host.accept(step.payload, cancellation: cancellation)
+                } else {
+                    bytes = try host.accept(step.payload)
+                }
+                #expect(bytes == rust)
+                #expect(bytes.count == expected.byte_count)
+                #expect(SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() == expected.sha256)
+            } else {
+                let code = try #require(expected.error?.code)
+                let failure = try #require(HealthMdAppleV11SleepRangeSessionHostError(rawValue: code))
+                #expect(throws: failure) { try host.accept(step.payload) }
+            }
+        }
+    }
+}
+
+@Test func maintainedAppleV11SleepHostRefusesInvalidAuthorityAndIsPermanentlyClosed() throws {
+    let corpus = try MaintainedSleepRangeCorpus.read()
+    let archived = try #require(corpus.cases.first { $0.name == "archived-f" })
+    try #require(archived.steps.count == 3)
+    let original = archived.steps[0].json
+    let changedRegistry = original.replacingOccurrences(of: #""registry_version":2"#, with: #""registry_version":3"#)
+    let wrongProfile = original.replacingOccurrences(of: "apple_health_data_v11", with: "apple_health_data_v12")
+    for config in [changedRegistry, wrongProfile] {
+        #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.unsupportedAuthority) {
+            try HealthMdAppleV11SleepRangeSessionHost(configuration: Data(config.utf8))
+        }
+    }
+    #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.requestTooLarge) {
+        try HealthMdAppleV11SleepRangeSessionHost(configuration: Data(repeating: 0x61, count: 2_049))
+    }
+    let host = try HealthMdAppleV11SleepRangeSessionHost(configuration: archived.steps[0].payload)
+    #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.invalidRequest) { try host.accept(Data([0xff])) }
+    let prefixed = Data([0xef, 0xbb, 0xbf]) + archived.steps[1].payload
+    #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.unsupportedScope) { try host.accept(prefixed) }
+    #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.requestTooLarge) {
+        try host.accept(Data(repeating: 0x61, count: 2_049))
+    }
+    let exactProcessing = try #require(archived.results[1].bytes_base64)
+    #expect(try host.accept(archived.steps[1].payload) == Data(base64Encoded: exactProcessing))
+    host.close()
+    host.close()
+    #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.closed) { try host.accept(archived.steps[2].payload) }
+}
+
+@Test func maintainedAppleV11SleepHostSerializesConcurrentBatchAcceptance() async throws {
+    let corpus = try MaintainedSleepRangeCorpus.read()
+    let archived = try #require(corpus.cases.first { $0.name == "archived-f" })
+    try #require(archived.steps.count == 3)
+    let host = try HealthMdAppleV11SleepRangeSessionHost(configuration: archived.steps[0].payload)
+    defer { host.close() }
+    let batch = archived.steps[1].payload
+    func attempt() async -> Result<Data, HealthMdAppleV11SleepRangeSessionHostError> {
+        do { return .success(try host.accept(batch)) }
+        catch let error as HealthMdAppleV11SleepRangeSessionHostError { return .failure(error) }
+        catch { return .failure(.invalidResult) }
+    }
+    async let first = attempt()
+    async let second = attempt()
+    let results = await [first, second]
+    let accepted = results.compactMap { try? $0.get() }
+    let failures = results.compactMap { item -> HealthMdAppleV11SleepRangeSessionHostError? in
+        if case let .failure(error) = item { return error }
+        return nil
+    }
+    let expected = try #require(archived.results[1].bytes_base64.flatMap { Data(base64Encoded: $0) })
+    #expect(accepted == [expected])
+    #expect(failures == [.invalidSequence])
+    let completed = try #require(archived.results[2].bytes_base64.flatMap { Data(base64Encoded: $0) })
+    #expect(try host.accept(archived.steps[2].payload) == completed)
+}

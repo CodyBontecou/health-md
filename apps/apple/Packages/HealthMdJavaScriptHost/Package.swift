@@ -18,6 +18,7 @@ let package = Package(
             .copy("Resources/apple-v8-native-csv-overwrite-plan-host.js"),
             .copy("Resources/apple-v8-saved-all-four-overwrite-plan-host.js"),
             .copy("Resources/apple-v8-saved-all-four-utc-date-overwrite-host.js"),
+            .copy("Resources/apple-v11-sleep-range-session-callable-host.js"),
         ]),
         .testTarget(
             name: "HealthMdJavaScriptHostTests",
