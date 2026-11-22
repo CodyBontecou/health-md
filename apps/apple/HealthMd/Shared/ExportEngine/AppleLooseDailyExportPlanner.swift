@@ -109,6 +109,14 @@ extension AppleLooseDailyCoreExecuting {
 }
 
 nonisolated struct SystemAppleLooseDailyCoreExecutor: AppleLooseDailyCoreExecuting, Sendable {
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
+    private let semanticObservation: AppleV11SemanticObservation?
+
+    init(semanticObservation: AppleV11SemanticObservation? = nil) {
+        self.semanticObservation = semanticObservation
+    }
+#endif
+
     static func registry(for pin: AppleExportEnginePin) async throws -> CoreMetricRegistrySnapshot {
         try await SystemAppleLooseDailyCoreExecutor().runDetached {
             try HealthMdCoreService().metricRegistryAtAuthority(
@@ -142,25 +150,54 @@ nonisolated struct SystemAppleLooseDailyCoreExecutor: AppleLooseDailyCoreExecuti
     }
 
     func processSemantic(configuration: Data, batches: [Data]) async throws -> Data {
-        try await runDetached {
+        let cancelObservation: (@Sendable () -> Void)?
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
+        let cancellation: AppleV11SemanticObservationCancellation?
+        if semanticObservation != nil {
+            let signal = AppleV11SemanticObservationCancellation()
+            cancellation = signal
+            cancelObservation = { signal.cancel() }
+        } else {
+            cancellation = nil
+            cancelObservation = nil
+        }
+#else
+        cancelObservation = nil
+#endif
+        return try await runDetached(onCancel: cancelObservation) {
             guard !batches.isEmpty else {
                 throw HealthMdSemanticInputAdapter.AdapterError.invalidSessionResult
             }
             let session = try HealthMdCoreService().semanticSession(configuration: configuration)
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
+            let observation = cancellation.flatMap { signal in
+                semanticObservation?.start(configuration: configuration, batches: batches, cancellation: signal)
+            }
+            defer { observation?.abandon(cancelled: Task.isCancelled) }
+#endif
             var result = Data()
             do {
                 for batch in batches {
                     try Task.checkCancellation()
                     result = try session.process(batch: batch)
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
+                    observation?.accept(batch, incumbent: result)
+#endif
                 }
                 try Task.checkCancellation()
                 guard let object = try? JSONSerialization.jsonObject(with: result) as? [String: Any],
                       object["state"] as? String == "completed" else {
                     throw HealthMdSemanticInputAdapter.AdapterError.invalidSessionResult
                 }
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
+                observation?.finish()
+#endif
                 return result
             } catch {
                 session.cancel()
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
+                observation?.abandon(cancelled: error is CancellationError || Task.isCancelled)
+#endif
                 throw error
             }
         }
@@ -191,6 +228,7 @@ nonisolated struct SystemAppleLooseDailyCoreExecutor: AppleLooseDailyCoreExecuti
     }
 
     private func runDetached<Value: Sendable>(
+        onCancel: (@Sendable () -> Void)? = nil,
         _ operation: @escaping @Sendable () throws -> Value
     ) async throws -> Value {
         let worker = Task.detached(priority: .utility, operation: operation)
@@ -198,6 +236,7 @@ nonisolated struct SystemAppleLooseDailyCoreExecutor: AppleLooseDailyCoreExecuti
             try await worker.value
         } onCancel: {
             worker.cancel()
+            onCancel?()
         }
     }
 }
