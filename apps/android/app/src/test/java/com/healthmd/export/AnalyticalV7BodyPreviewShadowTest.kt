@@ -18,6 +18,8 @@ import com.healthmd.domain.model.ExportDetailGroup
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
+import com.healthmd.domain.model.FrontmatterConfiguration
+import com.healthmd.domain.model.FrontmatterKeyStyle
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.TimeFormatPreference
@@ -94,6 +96,10 @@ class AnalyticalV7BodyPreviewShadowTest {
         verifyNativePreview("renderV7FourFormatPreview", includeMetadata = true, heartAndVitals = true,
             unitPreference = UnitPreference.IMPERIAL)
 
+    @Test fun savedCamelCaseFrontmatterKeepsNativePublicationAuthority() =
+        verifyNativePreview("renderV7FolderDestinationPreview", includeMetadata = true, writeMode = WriteMode.APPEND,
+            frontmatter = FrontmatterConfiguration().withKeyStyle(FrontmatterKeyStyle.CAMEL_CASE))
+
     private fun verifyNativePreview(
         operation: String,
         includeMetadata: Boolean = false,
@@ -106,6 +112,7 @@ class AnalyticalV7BodyPreviewShadowTest {
         displayDate: DateFormatPreference = DateFormatPreference.ISO8601,
         clockStyle: TimeFormatPreference = TimeFormatPreference.HOUR_24,
         unitPreference: UnitPreference = UnitPreference.METRIC,
+        frontmatter: FrontmatterConfiguration = FrontmatterConfiguration(),
     ) = runTest {
         val expanded = operation != "renderV7BodyPreview"
         val destination = writeMode != WriteMode.OVERWRITE
@@ -124,7 +131,7 @@ class AnalyticalV7BodyPreviewShadowTest {
         val bodySettings = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = formats,
             includeMetadata = includeMetadata,
             formatCustomization = FormatCustomization.analyticalDefault().copy(
-                dateFormat = displayDate, timeFormat = clockStyle, unitPreference = unitPreference,
+                dateFormat = displayDate, timeFormat = clockStyle, unitPreference = unitPreference, frontmatterConfig = frontmatter,
             ),
             writeMode = writeMode)
             .withDetailChoice(ExportDetailGroup.BODY, ExportDetailChoice.DETAILED)

@@ -1,7 +1,7 @@
 import { decodeUtf8, encodeUtf8 } from '../../encoding/utf8.js';
 import { mergeAndroidMarkdown } from '../../render/android-markdown-merge.js';
-import { fields, invalid, object, parse, pretty, text } from './android-v7-body-json-preview.js';
-import { renderAndroidV7FourFormatPreview } from './android-v7-four-format-preview.js';
+import { fields, invalid, object, parse, text } from './android-v7-body-json-preview.js';
+import { renderAndroidV7FourFormatFromConfiguration } from './android-v7-four-format-preview.js';
 import { compactFolderLimits } from './android-v7-folder-limits.js';
 
 import type { FolderLimits } from './android-v7-folder-limits.js';
@@ -23,8 +23,7 @@ export async function renderAndroidV7FolderDestinationPreview(
   const saved = fields(configuration);
   const mode = text(saved.get('writeMode'));
   if (mode !== 'APPEND' && mode !== 'UPDATE') invalid();
-  const payloadSettings = encodeUtf8(pretty(object(configuration.entries.filter(member => member.key !== 'writeMode'))));
-  if (!payloadSettings) invalid();
+  const payloadSettings = object(configuration.entries.filter(member => member.key !== 'writeMode'));
 
   const formats = selectedV7FolderFormats(saved);
   if (Object.keys(baseline).length !== formats.length || formats.some(format => !Object.hasOwn(baseline, format))) invalid();
@@ -37,7 +36,7 @@ export async function renderAndroidV7FolderDestinationPreview(
   }
   if (baselineBytes > limits.total) invalid();
 
-  const generated = await renderAndroidV7FourFormatPreview(payloadSettings, capture, limits);
+  const generated = await renderAndroidV7FourFormatFromConfiguration(payloadSettings, capture, limits);
   let resultBytes = 0;
   for (const format of formats) {
     const prior = baseline[format];

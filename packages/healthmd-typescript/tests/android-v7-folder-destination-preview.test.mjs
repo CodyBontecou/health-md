@@ -493,3 +493,46 @@ test('metric and imperial settings preserve format-specific Kotlin units and sou
       { message: 'unsupported_body_preview' });
   }
 });
+
+test('saved frontmatter matches Kotlin ordering, sparse defaults, and the Markdown metadata switch', async () => {
+  const raw = await fixture('android-v7-folder-frontmatter-native-v1');
+  assert.equal(hash(raw), 'd25fff2e47d0780f03697e2288dc6eb2a47aac21a7f23198d338b833b2e8e40d');
+  const cases = JSON.parse(raw);
+  assert.equal(cases.length, 16);
+  assert.equal(new Set(cases.map(({ detail, frontmatterPolicy, includeMetadata }) =>
+    [detail, frontmatterPolicy, includeMetadata].join('/'))).size, 16);
+  const capture = JSON.parse(await fixture('android-v7-folder-path-matrix-native-v1')).capture.utf8;
+  assert.equal(hash(capture), '41b83ecb7c52bdb9268d9bc2e5888bd20cd1bfa1fd44d1adfd5f86ebe912bc96');
+  for (const { settings, detail, dateFormat, displayDates, timeFormat, clockPeriods, frontmatterPolicy, includeMetadata, artifacts } of cases) {
+    const configuration = JSON.parse(settings);
+    if (dateFormat === 'FRIENDLY') configuration.localizedDisplayDates = displayDates;
+    if (timeFormat.startsWith('HOUR_12')) configuration.localizedClockPeriods = clockPeriods;
+    await assertBundledFolderArtifacts(configuration, capture, artifacts, detail === 'detailed',
+      [detail, frontmatterPolicy, includeMetadata].join('/'));
+  }
+
+  const camel = cases.find(({ detail, frontmatterPolicy, includeMetadata }) =>
+    detail === 'mixed' && frontmatterPolicy === 'camel' && includeMetadata);
+  const saved = JSON.parse(camel.settings);
+  assert.ok(Buffer.byteLength(JSON.stringify(saved)) < 16_384);
+  assert.ok(Buffer.byteLength(JSON.stringify(saved, null, 4)) > 16_384);
+  const keys = { MARKDOWN: 'markdown', OBSIDIAN_BASES: 'bases', JSON: 'json', CSV: 'csv' };
+  const missing = { markdown: null, bases: null, json: null, csv: null };
+  for (const writeMode of ['APPEND', 'UPDATE']) {
+    const settings = Buffer.from(JSON.stringify({ ...saved, writeMode }));
+    const output = await renderAndroidV7FolderDestinationPreview(settings, Buffer.from(capture), missing);
+    for (const { format, byteCount, sha256 } of camel.artifacts) {
+      assert.equal(output[keys[format]].byteLength, byteCount, writeMode + '/' + format);
+      assert.equal(hash(output[keys[format]]), sha256, writeMode + '/' + format);
+    }
+  }
+
+  for (const frontmatterConfig of [
+    null, { includeType: 'false' }, { keyStyle: 'OTHER' }, { fields: [{}] }, { customFields: { bad: [] } },
+    { placeholderFields: [false] },
+  ]) {
+    const settings = { ...saved, formatCustomization: { ...saved.formatCustomization, frontmatterConfig } };
+    await assert.rejects(renderAndroidV7FourFormatPreview(Buffer.from(JSON.stringify(settings)), Buffer.from(capture)),
+      { message: 'unsupported_body_preview' });
+  }
+});

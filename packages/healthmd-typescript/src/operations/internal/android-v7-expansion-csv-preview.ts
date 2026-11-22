@@ -5,6 +5,7 @@ import {
   date, double, fields, integer, invalid, localDateTime, parse, pretty, sample, savedSettings, text,
 } from './android-v7-body-json-preview.js';
 import type { Fields } from './android-v7-body-json-preview.js';
+import { readV7Frontmatter } from './android-v7-frontmatter.js';
 import { v7Units } from './android-v7-units.js';
 import type { V7Units } from './android-v7-units.js';
 import type { V7Clock } from './android-v7-preview-presentation.js';
@@ -300,9 +301,8 @@ function folderClock(format: string, localized: JsonValue | undefined): V7Clock 
   }
 }
 
-export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8Array) {
+export async function readFourFormatPreview(configuration: JsonValue, capture: Uint8Array) {
   const keys = Object.keys(settingsForCsv);
-  const configuration = await parse(settings);
   const saved = fields(configuration, [...keys, ...pathSettings, 'folderOrganization', 'localizedDisplayDates', 'localizedClockPeriods']);
   // Kotlin owns artifact paths; these settings are carried unchanged alongside the payload.
   for (const key of pathSettings) if (saved.has(key)) text(saved.get(key));
@@ -313,7 +313,7 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
   if (metadata !== undefined && metadata.kind !== 'boolean') invalid();
   const detail = readV7Detail(saved.get('detailOverrides'));
   const defaults = Object.entries(settingsForCsv.formatCustomization);
-  const customization = fields(saved.get('formatCustomization'), ['dateFormat', 'timeFormat', 'unitPreference', ...defaults.map(([key]) => key)]);
+  const customization = fields(saved.get('formatCustomization'), ['dateFormat', 'timeFormat', 'unitPreference', 'frontmatterConfig', ...defaults.map(([key]) => key)]);
   for (const [key, expected] of defaults) {
     const value = customization.get(key);
     if (!value || pretty(value) !== JSON.stringify(expected)) invalid();
@@ -337,7 +337,7 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
   const day = date(source.get('date'));
   const formatDate = folderDateFormatter(format, saved.get('localizedDisplayDates'));
   return { source, detail, formats: selectedV7FolderFormats(saved),
-    displayDate: formatDate(day), formatDate, units: v7Units(preference), clock: folderClock(timeFormat, saved.get('localizedClockPeriods')), includeMetadata: metadata?.value ?? true };
+    displayDate: formatDate(day), formatDate, frontmatter: readV7Frontmatter(customization.get('frontmatterConfig')), units: v7Units(preference), clock: folderClock(timeFormat, saved.get('localizedClockPeriods')), includeMetadata: metadata?.value ?? true };
 }
 
 export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields, detail: V7Detail, maximumBytes: number, clock: V7Clock, units: V7Units): Uint8Array {

@@ -1,8 +1,9 @@
+import type { V7Frontmatter } from './android-v7-frontmatter.js';
 import type { V7Units } from './android-v7-units.js';
 import type { V7Clock } from './android-v7-preview-presentation.js';
 import type { JsonValue } from '../../encoding/types.js';
 import { encodeUtf8 } from '../../encoding/utf8.js';
-import { double, fields, integer, invalid, localDateTime, sample } from './android-v7-body-json-preview.js';
+import { double, fields, integer, invalid, localDateTime, parse, sample } from './android-v7-body-json-preview.js';
 import type { Fields } from './android-v7-body-json-preview.js';
 import { fixed, readFourFormatPreview, renderAndroidV7ExpansionCsvDocument } from './android-v7-expansion-csv-preview.js';
 import { renderAndroidV7ExpansionJsonDocument } from './android-v7-expansion-json-preview.js';
@@ -172,11 +173,11 @@ function tableRows(value: JsonValue | undefined, header: string, scale: number, 
   })];
 }
 
-function sections(day: string, source: Fields, includeMetadata: boolean, detail: V7Detail, formatDate: (day: string) => string, clock: V7Clock, units: V7Units) {
+function sections(day: string, source: Fields, includeMetadata: boolean, detail: V7Detail, formatDate: (day: string) => string, clock: V7Clock, units: V7Units, frontmatterLines: V7Frontmatter) {
   const rawProvenance = source.get('compatibilityProvenance');
   const provenance = rawProvenance === undefined ? undefined : provenanceText(rawProvenance);
   const markdown = [...(provenance?.markdown ?? []), `# Health Data — ${day}`];
-  const yaml = [`date: ${day}`, 'type: health-data'];
+  const yaml: string[] = [];
   const sleep = source.get('sleep');
   if (sleep !== undefined) {
     const section = sleepText(sleep, detail.sleep, formatDate, clock);
@@ -245,7 +246,7 @@ function sections(day: string, source: Fields, includeMetadata: boolean, detail:
   markdown.push(...workouts.markdown);
   yaml.push(...workouts.yaml);
   const frontmatter = (version: 5 | 7) => {
-    const fields = version === 5 && provenance ? [...yaml.slice(0, 2), ...provenance.yaml, ...yaml.slice(2)] : yaml;
+    const fields = frontmatterLines(day, yaml, version === 5 ? provenance?.yaml ?? [] : []);
     return ['---', `healthmd_schema_profile: android-analytical-v${version}`, ...fields, '---', ''].join('\n');
   };
   return {
@@ -264,8 +265,14 @@ export type AndroidV7FolderFiles = Partial<Record<AndroidV7FolderFormat, Uint8Ar
 
 /** Private ordered projection of Kotlin's selected local preview files. */
 export async function renderAndroidV7FourFormatPreview(settings: Uint8Array, capture: Uint8Array, limits: FolderLimits = compactFolderLimits) {
-  const { displayDate, formatDate, clock, units, source, includeMetadata, detail, formats } = await readFourFormatPreview(settings, capture);
-  const text = formats.includes('markdown') || formats.includes('bases') ? sections(displayDate, source, includeMetadata, detail, formatDate, clock, units) : undefined;
+  return renderAndroidV7FourFormatFromConfiguration(await parse(settings), capture, limits);
+}
+
+export async function renderAndroidV7FourFormatFromConfiguration(configuration: JsonValue, capture: Uint8Array, limits: FolderLimits) {
+  const { displayDate, formatDate, clock, units, frontmatter, source, includeMetadata, detail, formats } =
+    await readFourFormatPreview(configuration, capture);
+  const text = formats.includes('markdown') || formats.includes('bases')
+    ? sections(displayDate, source, includeMetadata, detail, formatDate, clock, units, frontmatter) : undefined;
   const files: AndroidV7FolderFiles = {};
   let total = 0;
   for (const format of formats) {
