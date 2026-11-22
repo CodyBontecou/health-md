@@ -5,12 +5,13 @@ import com.healthmd.BuildConfig
 import com.healthmd.domain.model.ExportDetailChoice
 import com.healthmd.domain.model.ExportDetailGroup
 import com.healthmd.domain.model.ExportFormat
-import com.healthmd.domain.model.ExportPreviewDay
+import com.healthmd.domain.model.ExportPreviewFile
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.TimestampedSample
+import com.healthmd.rawexport.allowsInteractiveRouteConsent
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
 import java.util.Base64
 import java.util.concurrent.atomic.AtomicBoolean
@@ -27,11 +28,18 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-fun interface AnalyticalV7PreviewObserver {
-    suspend fun observe(data: HealthData, settings: ExportSettings, native: ExportPreviewDay)
+enum class AnalyticalV7FolderOperation { PREVIEW, WRITE }
+
+fun interface AnalyticalV7FolderObserver {
+    suspend fun observe(
+        operation: AnalyticalV7FolderOperation,
+        data: HealthData,
+        settings: ExportSettings,
+        files: List<ExportPreviewFile>,
+    )
 }
 
-internal object QualifiedAnalyticalV7PreviewShadow {
+internal object QualifiedAnalyticalV7FolderShadow {
     private const val MAXIMUM_INPUT_BYTES = 16_384
     private const val MAXIMUM_RESPONSE_FILE_BYTES = 65_536
     private val bodySettings = ExportSettings(
@@ -72,6 +80,7 @@ internal object QualifiedAnalyticalV7PreviewShadow {
         val captured: ExportSettings?,
         val saved: ExportSettings? = null,
         val preview: Preview? = null,
+        val operation: AnalyticalV7FolderOperation? = null,
     ) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
         companion object Key : CoroutineContext.Key<Owner>
@@ -84,6 +93,7 @@ internal object QualifiedAnalyticalV7PreviewShadow {
         saved: ExportSettings,
         captured: ExportSettings,
         data: HealthData,
+        operation: AnalyticalV7FolderOperation = AnalyticalV7FolderOperation.PREVIEW,
         block: suspend (HealthData) -> T,
     ): T {
         if (currentCoroutineContext()[Owner] != null) return withContext(Owner(null, null)) { block(data) }
@@ -91,6 +101,10 @@ internal object QualifiedAnalyticalV7PreviewShadow {
         if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || datesCount != 1 ||
             clock?.zoneId?.id != "UTC" || clock.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
             clock.exportProfileID != null
+        ) return block(data)
+
+        if (operation == AnalyticalV7FolderOperation.WRITE &&
+            (saved != fourFormatSettings || !currentCoroutineContext().allowsInteractiveRouteConsent())
         ) return block(data)
 
         val (configuration, preview) = when (saved) {
@@ -103,7 +117,12 @@ internal object QualifiedAnalyticalV7PreviewShadow {
             !admits(data, preview)
         ) return block(data)
         val frozen = data.snapshot()
-        return withContext(Owner(frozen, captured, configuration, preview)) { block(frozen) }
+        return withContext(Owner(frozen, captured, configuration, preview, operation)) { block(frozen) }
+    }
+
+    suspend fun ownsWrite(data: HealthData, settings: ExportSettings): Boolean {
+        val owner = currentCoroutineContext()[Owner] ?: return false
+        return owner.operation == AnalyticalV7FolderOperation.WRITE && owner.data === data && owner.captured == settings
     }
 
     private fun admits(data: HealthData, preview: Preview): Boolean = when (preview) {
@@ -143,26 +162,25 @@ internal object QualifiedAnalyticalV7PreviewShadow {
     fun observer(
         hostFactory: TypeScriptDailyShadowHostFactory,
         evidence: (Comparison) -> Unit = {},
-    ): AnalyticalV7PreviewObserver? {
+    ): AnalyticalV7FolderObserver? {
         if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE) return null
-        return AnalyticalV7PreviewObserver { data, settings, native ->
-            val owner = currentCoroutineContext()[Owner] ?: return@AnalyticalV7PreviewObserver
-            val preview = owner.preview ?: return@AnalyticalV7PreviewObserver
-            if (owner.data !== data || owner.captured != settings || native.date != data.date ||
-                native.failureReason != null || native.issues.isNotEmpty() || native.sideEffects.isNotEmpty() ||
-                native.files.map { it.format } != preview.formats ||
-                native.files.any { file ->
+        return AnalyticalV7FolderObserver { operation, data, settings, files ->
+            val owner = currentCoroutineContext()[Owner] ?: return@AnalyticalV7FolderObserver
+            val preview = owner.preview ?: return@AnalyticalV7FolderObserver
+            if (owner.operation != operation || owner.data !== data || owner.captured != settings ||
+                files.map { it.format } != preview.formats ||
+                files.any { file ->
                     val base = if (file.format == ExportFormat.OBSIDIAN_BASES) "${data.date}-bases" else "${data.date}"
                     file.relativePath != "health/$base.${file.format.fileExtension}" ||
                         file.byteCount !in 1..preview.maximumOutputBytes || file.previewOmittedByteCount != 0
                 } ||
-                native.files.sumOf { it.byteCount } > MAXIMUM_RESPONSE_FILE_BYTES ||
+                files.sumOf { it.byteCount } > MAXIMUM_RESPONSE_FILE_BYTES ||
                 !owner.claimed.compareAndSet(false, true)
-            ) return@AnalyticalV7PreviewObserver
+            ) return@AnalyticalV7FolderObserver
             val comparison = try {
                 val configuration = Json.encodeToString(ExportSettings.serializer(), checkNotNull(owner.saved)).encodeToByteArray()
                 val capture = Json.encodeToString(HealthData.serializer(), data).encodeToByteArray()
-                val incumbent = native.files.map { file ->
+                val incumbent = files.map { file ->
                     file.content.encodeToByteArray().also { require(it.size == file.byteCount) }
                 }
                 val candidate = render(hostFactory, preview, configuration, capture)
@@ -232,5 +250,5 @@ internal object QualifiedAnalyticalV7PreviewShadow {
         }
     }
 
-    fun productionObserver(context: Context): AnalyticalV7PreviewObserver? = observer(hostFactory(context))
+    fun productionObserver(context: Context): AnalyticalV7FolderObserver? = observer(hostFactory(context))
 }

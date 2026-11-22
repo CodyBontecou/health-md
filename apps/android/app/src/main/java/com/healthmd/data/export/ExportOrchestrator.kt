@@ -4,7 +4,8 @@ import com.healthmd.data.health.isLikelyHealthConnectRateLimit
 import com.healthmd.domain.model.*
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.AndroidExportProfile
-import com.healthmd.domain.exportengine.QualifiedAnalyticalV7PreviewShadow
+import com.healthmd.domain.exportengine.AnalyticalV7FolderOperation
+import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow
 import com.healthmd.domain.exportengine.QualifiedForegroundSparseV5Shadow
 import com.healthmd.domain.exportengine.QualifiedForegroundV5FourFormatShadow
 import com.healthmd.domain.exportengine.QualifiedForegroundTypeScriptShadow
@@ -273,20 +274,24 @@ class ExportOrchestrator(
                 }
 
                 val success = if (durableFolderOperationId == null) {
-                    suspend fun exportDay(): Boolean = if (preserveExistingForegroundOwner) {
-                        QualifiedForegroundTypeScriptShadow.withOwnerDay(
-                            date,
-                            freshSingleDay = totalDays == 1 && settings.executionSleepCaptureContext == null &&
-                                !settings.executionSleepCaptureAuthorityIsFrozen,
-                        ) {
-                            exportRepository.exportHealthData(filteredData, operationSettings)
+                    suspend fun exportDay(): Boolean = QualifiedAnalyticalV7FolderShadow.withFreshOwner(
+                        totalDays, settings, operationSettings, filteredData, AnalyticalV7FolderOperation.WRITE,
+                    ) { data ->
+                        if (preserveExistingForegroundOwner) {
+                            QualifiedForegroundTypeScriptShadow.withOwnerDay(
+                                date,
+                                freshSingleDay = totalDays == 1 && settings.executionSleepCaptureContext == null &&
+                                    !settings.executionSleepCaptureAuthorityIsFrozen,
+                            ) {
+                                exportRepository.exportHealthData(data, operationSettings)
+                            }
+                        } else if (compareFreshStepRange) {
+                            QualifiedForegroundTypeScriptShadow.withStepRangeDay(date) {
+                                exportRepository.exportHealthData(data, operationSettings)
+                            }
+                        } else {
+                            exportRepository.exportHealthData(data, operationSettings)
                         }
-                    } else if (compareFreshStepRange) {
-                        QualifiedForegroundTypeScriptShadow.withStepRangeDay(date) {
-                            exportRepository.exportHealthData(filteredData, operationSettings)
-                        }
-                    } else {
-                        exportRepository.exportHealthData(filteredData, operationSettings)
                     }
                     if (totalDays == 1 && operationSettings.exportTarget == ExportTarget.DEVICE_FOLDER &&
                         settings.executionSleepCaptureContext == null && !settings.executionSleepCaptureAuthorityIsFrozen
@@ -424,7 +429,7 @@ class ExportOrchestrator(
                         }
                     } else {
                         QualifiedWakeDateV6PreviewShadow.withFreshOwner(dates.size, settings, operationSettings, filteredData) {
-                            QualifiedAnalyticalV7PreviewShadow.withFreshOwner(dates.size, settings, operationSettings, filteredData) { data ->
+                            QualifiedAnalyticalV7FolderShadow.withFreshOwner(dates.size, settings, operationSettings, filteredData) { data ->
                                 exportRepository.previewHealthData(data, operationSettings)
                             }
                         }

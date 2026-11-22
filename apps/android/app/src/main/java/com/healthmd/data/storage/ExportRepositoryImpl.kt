@@ -11,7 +11,9 @@ import com.healthmd.data.export.JsonExporter
 import com.healthmd.data.export.MarkdownExporter
 import com.healthmd.data.export.MarkdownMerger
 import com.healthmd.data.export.ObsidianBasesExporter
-import com.healthmd.domain.exportengine.AnalyticalV7PreviewObserver
+import com.healthmd.domain.exportengine.AnalyticalV7FolderObserver
+import com.healthmd.domain.exportengine.AnalyticalV7FolderOperation
+import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.AndroidExportProfile
 import com.healthmd.domain.exportengine.DailyAggregateExportIds
@@ -121,7 +123,7 @@ class ExportRepositoryImpl(
     },
     private val foregroundScopedNightNoteShadow: ForegroundScopedNightNoteShadow? = null,
     private val folderPreviewPlanCandidate: FolderPreviewPlanCandidate? = null,
-    private val analyticalV7PreviewObserver: AnalyticalV7PreviewObserver? = null,
+    private val analyticalV7FolderObserver: AnalyticalV7FolderObserver? = null,
 ) : ExportRepository {
 
     private val dailyNoteInjector = DailyNoteInjector()
@@ -711,10 +713,10 @@ class ExportRepositoryImpl(
         return when (selection) {
             LocalDailyAggregatePlanningResult.Legacy -> {
                 val native = previewLegacy(folderUri, data, settings)
-                try {
-                    analyticalV7PreviewObserver?.observe(data, settings, native)
-                } catch (error: Throwable) {
-                    rethrowCancellationOrFatal(error)
+                if (native.date == data.date && native.failureReason == null &&
+                    native.issues.isEmpty() && native.sideEffects.isEmpty()
+                ) {
+                    observeAnalyticalV7Folder(AnalyticalV7FolderOperation.PREVIEW, data, settings, native.files)
                 }
                 native
             }
@@ -877,6 +879,14 @@ class ExportRepositoryImpl(
         scopedPatch?.let { (input, patch) -> noteShadow?.compare(input, patch) }
         observeLegacyForegroundJson(data, settings, aggregateFiles)
 
+        if (analyticalV7FolderObserver != null && sideEffects.isEmpty() &&
+            QualifiedAnalyticalV7FolderShadow.ownsWrite(data, settings)
+        ) {
+            observeAnalyticalV7Folder(AnalyticalV7FolderOperation.WRITE, data, settings, aggregateFiles.map { file ->
+                ExportPreviewFile(file.format, file.relativePath, file.content.encodeToByteArray().size, file.content)
+            })
+        }
+
         val aggregateSuccess = aggregateFiles.all { planned ->
             fileExportManager.writeFile(
                 folderUriString = folderUri,
@@ -906,6 +916,19 @@ class ExportRepositoryImpl(
         }
 
         return aggregateSuccess && sideEffectSuccess
+    }
+
+    private suspend fun observeAnalyticalV7Folder(
+        operation: AnalyticalV7FolderOperation,
+        data: HealthData,
+        settings: ExportSettings,
+        files: List<ExportPreviewFile>,
+    ) {
+        try {
+            analyticalV7FolderObserver?.observe(operation, data, settings, files)
+        } catch (error: Throwable) {
+            rethrowCancellationOrFatal(error)
+        }
     }
 
     /** Observe only already-generated payloads, before side-effect inspection or destination reads. */

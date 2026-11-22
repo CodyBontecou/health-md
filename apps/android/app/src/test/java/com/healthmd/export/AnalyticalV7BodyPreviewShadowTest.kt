@@ -7,8 +7,8 @@ import com.healthmd.data.export.MarkdownExporter
 import com.healthmd.data.export.ObsidianBasesExporter
 import com.healthmd.data.storage.ExportRepositoryImpl
 import com.healthmd.data.storage.FileExportManager
-import com.healthmd.domain.exportengine.QualifiedAnalyticalV7PreviewShadow
-import com.healthmd.domain.exportengine.QualifiedAnalyticalV7PreviewShadow.Comparison
+import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow
+import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow.Comparison
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostClient
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostFactory
 import com.healthmd.domain.model.HeartData
@@ -22,6 +22,7 @@ import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
+import com.healthmd.rawexport.withInteractiveRouteConsent
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -78,7 +79,7 @@ class AnalyticalV7BodyPreviewShadowTest {
         var closes = 0
         var cancels = 0
         var response = ""
-        val observer = QualifiedAnalyticalV7PreviewShadow.observer(TypeScriptDailyShadowHostFactory {
+        val observer = QualifiedAnalyticalV7FolderShadow.observer(TypeScriptDailyShadowHostFactory {
             hosts++
             object : TypeScriptDailyShadowHostClient {
                 override fun execute(controlJSON: String, chunkBase64: String): String {
@@ -104,7 +105,7 @@ class AnalyticalV7BodyPreviewShadowTest {
             }
         }, evidence::add)
         val repository = ExportRepositoryImpl(manager, MarkdownExporter(), exporter, CsvExporter(),
-            ObsidianBasesExporter(), preferences, analyticalV7PreviewObserver = checkNotNull(observer))
+            ObsidianBasesExporter(), preferences, analyticalV7FolderObserver = checkNotNull(observer))
         val orchestrator = ExportOrchestrator(health, repository)
 
         val incumbent = repository.previewHealthData(source, captured)
@@ -133,5 +134,31 @@ class AnalyticalV7BodyPreviewShadowTest {
         assertEquals(3, hosts)
         verify(exactly = 0) { manager.writeFileAtRelativePath(any(), any(), any(), any()) }
         verify(exactly = 0) { manager.writeFile(any(), any(), any(), any(), any(), any()) }
+
+        if (allFormats) {
+            offered = source
+            coEvery { preferences.getExportFolderUri() } returns "content://synthetic.v7/tree/root"
+            coEvery { health.authorizeExerciseRouteConsent(any(), any(), any(), any(), any()) } returns Unit
+            val written = mutableListOf<Pair<String, String>>()
+            every { manager.writeFile(any(), any(), any(), any(), any(), any()) } answers {
+                assertEquals(FileExportManager.WriteMode.OVERWRITE, arg<FileExportManager.WriteMode>(5))
+                written += "${arg<String>(1)}/${arg<String>(2)}.${arg<String>(3)}" to arg<String>(4)
+                true
+            }
+            val nativeFiles = incumbent.files.map { it.relativePath to it.content }
+            assertTrue(orchestrator.exportDates(listOf(date), saved).isFullSuccess)
+            assertEquals(nativeFiles, written)
+            assertEquals(3, hosts)
+            evidence.clear()
+            for (candidate in listOf(reply(expected), reply(mismatch), malformed)) {
+                written.clear()
+                response = candidate
+                val result = withInteractiveRouteConsent { orchestrator.exportDates(listOf(date), saved) }
+                assertTrue(result.isFullSuccess)
+                assertEquals(nativeFiles, written)
+            }
+            assertEquals(listOf(Comparison.MATCH, Comparison.MISMATCH, Comparison.FAILED), evidence)
+            assertEquals(listOf(6, 6, 2), listOf(hosts, closes, cancels))
+        }
     }
 }

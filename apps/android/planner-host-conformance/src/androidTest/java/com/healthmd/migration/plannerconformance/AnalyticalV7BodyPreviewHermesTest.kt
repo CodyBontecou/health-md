@@ -8,8 +8,9 @@ import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.JsonExporter
 import com.healthmd.data.export.MarkdownExporter
 import com.healthmd.data.export.ObsidianBasesExporter
-import com.healthmd.domain.exportengine.QualifiedAnalyticalV7PreviewShadow
-import com.healthmd.domain.exportengine.QualifiedAnalyticalV7PreviewShadow.Comparison
+import com.healthmd.domain.exportengine.AnalyticalV7FolderOperation
+import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow
+import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow.Comparison
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostClient
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostFactory
 import com.healthmd.domain.model.AndroidCaptureContext
@@ -82,8 +83,8 @@ class AnalyticalV7BodyPreviewHermesTest {
         var opened: TypeScriptDailyShadowHostClient? = null
         var closes = 0
         var cancels = 0
-        val factory = QualifiedAnalyticalV7PreviewShadow.hostFactory(context)
-        val observer = checkNotNull(QualifiedAnalyticalV7PreviewShadow.observer(TypeScriptDailyShadowHostFactory {
+        val factory = QualifiedAnalyticalV7FolderShadow.hostFactory(context)
+        val observer = checkNotNull(QualifiedAnalyticalV7FolderShadow.observer(TypeScriptDailyShadowHostFactory {
             check(opened == null)
             val host = factory.create().also { opened = it }
             object : TypeScriptDailyShadowHostClient by host {
@@ -122,17 +123,17 @@ class AnalyticalV7BodyPreviewHermesTest {
             return ExportPreviewDay(data.date, files = files)
         }
 
-        observer.observe(source, settings, preview(source))
-        QualifiedAnalyticalV7PreviewShadow.withFreshOwner(1, settings, settings, source) { captured ->
-            observer.observe(captured, settings, preview(captured))
+        observer.observe(AnalyticalV7FolderOperation.PREVIEW, source, settings, preview(source).files)
+        QualifiedAnalyticalV7FolderShadow.withFreshOwner(1, settings, settings, source) { captured ->
+            observer.observe(AnalyticalV7FolderOperation.PREVIEW, captured, settings, preview(captured).files)
         }
         assertEquals(null, opened)
 
-        QualifiedAnalyticalV7PreviewShadow.withFreshOwner(1, saved, settings, source) { captured ->
+        QualifiedAnalyticalV7FolderShadow.withFreshOwner(1, saved, settings, source) { captured ->
             assertNotSame(source, captured)
             val incumbent = preview(captured)
-            observer.observe(captured, settings, incumbent)
-            observer.observe(captured, settings, incumbent)
+            observer.observe(AnalyticalV7FolderOperation.PREVIEW, captured, settings, incumbent.files)
+            observer.observe(AnalyticalV7FolderOperation.PREVIEW, captured, settings, incumbent.files)
         }
         assertEquals(listOf(Comparison.MATCH), evidence)
         assertEquals(3, controls.size)
