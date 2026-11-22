@@ -678,3 +678,42 @@ test('native folder owner dates and exact source offsets survive daylight change
     await assertBundledFolderArtifacts(JSON.parse(settings), capture.utf8, artifacts, false, name);
   }
 });
+
+test('native non-UTC Append and Update preserve destination bytes through the bundled host', async () => {
+  const raw = await fixture('android-v7-native-zone-existing-folder-v1');
+  const source = await fixture('android-v7-native-zone-folder-v1');
+  assert.equal(hash(raw), 'c5b143872082473e50007c4b832cd3d00c35f64139c851e3c7819c4be9f3e98f');
+  const { captureFixtureSha256, matrix } = JSON.parse(raw);
+  assert.equal(hash(source), captureFixtureSha256);
+  exact(Buffer.from(matrix.utf8), matrix);
+  const rows = JSON.parse(matrix.utf8);
+  const { captures } = JSON.parse(source);
+  assert.deepEqual(rows.map(({ case: name, mode }) => [name, mode]),
+    ['spring-forward', 'fall-back', 'non-hour'].flatMap(name =>
+      ['APPEND', 'UPDATE'].map(mode => [name, mode])));
+  const keys = { MARKDOWN: 'markdown', OBSIDIAN_BASES: 'bases', JSON: 'json', CSV: 'csv' };
+  for (const { case: name, mode, ownerDate, captureFile, settings, baseline, artifacts } of rows) {
+    const capture = Buffer.from(captures[captureFile].utf8);
+    exact(capture, captures[captureFile]);
+    assert.equal(JSON.parse(capture.toString()).date, ownerDate);
+    assert.equal(JSON.parse(settings).writeMode, mode);
+    assert.equal(baseline.JSON === '', name === 'fall-back');
+    assert.equal(baseline.CSV === null, name === 'non-hour');
+
+    const host = bundledHost();
+    assert.deepEqual(await host.execute('acceptV7BodyPreviewSettings', settings), { ok: true, result: null });
+    for (const [format, text] of Object.entries(baseline)) {
+      const reply = await host.execute('acceptV7FolderBaseline', text ?? '', { format: keys[format], present: text !== null });
+      assert.deepEqual(reply, { ok: true, result: null });
+    }
+    const reply = await host.execute('renderV7FolderDestinationPreview', capture);
+    assert.equal(reply.ok, true);
+    assert.deepEqual(Object.keys(reply.result), formats);
+    assert.equal(artifacts.length, 4);
+    for (const artifact of artifacts) {
+      assert.ok(artifact.relativePath.includes(`/day-${ownerDate}`));
+      exact(Buffer.from(reply.result[keys[artifact.format]], 'base64'), artifact);
+    }
+    assert.deepEqual(await host.execute('disposeSession'), { ok: true, result: null });
+  }
+});
