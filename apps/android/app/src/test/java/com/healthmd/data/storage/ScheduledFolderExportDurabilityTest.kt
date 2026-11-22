@@ -1038,6 +1038,7 @@ class ScheduledFolderExportDurabilityTest {
         var failFirstWriteFor: String? = null,
         var failAfterCreateFor: String? = null,
         val events: MutableList<String> = mutableListOf(),
+        private var loseRenameReplyAfterPublishFor: String? = null,
     ) {
         private data class Document(val id: String, var content: ByteArray)
 
@@ -1047,6 +1048,9 @@ class ScheduledFolderExportDurabilityTest {
         private val failedAfterCreateOnce = mutableSetOf<String>()
         var onBind: (() -> Unit)? = null
         var onWrite: (() -> Unit)? = null
+        var onInspect: ((folderUri: String, path: String) -> Unit)? = null
+        var lostRenameReplies = 0
+            private set
         val manager: FileExportManager = mockk(relaxed = true)
 
         init {
@@ -1077,6 +1081,7 @@ class ScheduledFolderExportDurabilityTest {
             }
             every { manager.inspectDurableFile(any(), any()) } answers {
                 val path = secondArg<String>()
+                onInspect?.invoke(firstArg(), path)
                 val document = documents[path]
                 if (document == null) {
                     FileExportManager.DurableFileInspection.Missing
@@ -1119,12 +1124,19 @@ class ScheduledFolderExportDurabilityTest {
                 successfulWrites.remove(stagingPath)?.let { count ->
                     successfulWrites[finalPath] = successfulWrites.getOrDefault(finalPath, 0) + count
                 }
+                if (finalPath == loseRenameReplyAfterPublishFor) {
+                    loseRenameReplyAfterPublishFor = null
+                    lostRenameReplies++
+                    return@answers null
+                }
                 FileExportManager.DurableBoundFile(document.id)
             }
         }
 
         // Read-only synthetic destination witness for the source-backed historical recovery case.
         fun content(path: String): ByteArray? = documents[path]?.content?.copyOf()
+
+        fun documentId(path: String): String? = documents[path]?.id
 
         private fun matchesConfiguredPath(actual: String, configured: String): Boolean =
             actual == configured ||

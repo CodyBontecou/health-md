@@ -150,6 +150,11 @@ class ScheduledProfileHistoricalFolderWorkerTest {
     }
 
     @Test
+    fun freshTwoDayRangeAcknowledgesAlreadyPublishedResidualWithoutWritingAgain(): Unit = runBlocking {
+        exerciseTwoDayRange(RangeComparison.PUBLISHED_REPLY_LOST)
+    }
+
+    @Test
     fun openedFirstDayHostFailureKeepsBothNativePlansAndSecondDayComparison(): Unit = runBlocking {
         exerciseTwoDayRange(RangeComparison.HOST_FAILURE_FIRST)
     }
@@ -267,12 +272,16 @@ class ScheduledProfileHistoricalFolderWorkerTest {
         assertEquals(beforeRefusals, calls.get())
     }
 
-    private enum class RangeComparison { NATIVE_ONLY, COMPARE, HOST_FAILURE_FIRST, EXISTING_CAPTURE, PARENT_CANCEL }
+    private enum class RangeComparison { NATIVE_ONLY, COMPARE, HOST_FAILURE_FIRST, EXISTING_CAPTURE, PARENT_CANCEL, PUBLISHED_REPLY_LOST }
 
     private suspend fun exerciseTwoDayRange(comparison: RangeComparison) {
-        assumeTrue("Explicit synthetic two-day current-pin Worker comparison",
-            System.getenv(if (comparison == RangeComparison.NATIVE_ONLY) "HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_CATCHUP"
-                else "HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_SHADOW") == "1")
+        val losesPublishedReply = comparison == RangeComparison.PUBLISHED_REPLY_LOST
+        val requestedGate = when (comparison) {
+            RangeComparison.NATIVE_ONLY -> "HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_CATCHUP"
+            RangeComparison.PUBLISHED_REPLY_LOST -> "HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_PUBLISHED_REPLY_LOST"
+            else -> "HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_SHADOW"
+        }
+        assumeTrue("Explicit synthetic two-day current-pin Worker comparison", System.getenv(requestedGate) == "1")
         val outputParent = Path.of(requireNotNull(System.getenv("HEALTHMD_SCHEDULED_TWO_DAY_OUTPUT")))
         require(Files.isDirectory(outputParent))
         val output = Files.createDirectory(outputParent.resolve(when (comparison) {
@@ -349,7 +358,10 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             assertEquals(ScheduledFolderJournalLoad.Missing, store.load(operationId))
             val csvPath = "health/${dates.last()}.csv"
             // Reuse the exact existing destination custody seam, not a second provider implementation.
-            val destination = ScheduledFolderExportDurabilityTest.InMemoryDurableDestination(failFirstWriteFor = csvPath)
+            val destination = ScheduledFolderExportDurabilityTest.InMemoryDurableDestination(
+                failFirstWriteFor = csvPath.takeUnless { losesPublishedReply },
+                loseRenameReplyAfterPublishFor = csvPath.takeIf { losesPublishedReply },
+            )
             val expected = donors.flatMap { donor -> donor.plan.getValue("items").jsonArray.map { value ->
                 val item = value.jsonObject
                 item.getValue("relative_path").jsonPrimitive.content to
@@ -471,7 +483,8 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                     checked { assertEquals(pin, acceptedPin) }
                     DailyAggregateTypeScriptCandidatePlanner { request ->
                         checked {
-                            assertTrue(comparison in setOf(RangeComparison.COMPARE, RangeComparison.HOST_FAILURE_FIRST, RangeComparison.PARENT_CANCEL))
+                            assertTrue(comparison in setOf(RangeComparison.COMPARE, RangeComparison.HOST_FAILURE_FIRST,
+                                RangeComparison.PARENT_CANCEL, RangeComparison.PUBLISHED_REPLY_LOST))
                             assertNull(request.suppliedPin)
                             assertEquals(AndroidCaptureContext(zone, SleepDayAttribution.NIGHT_BEGINS, profile.publicProfileId), request.captureContext)
                             assertEquals(requireNotNull(byDate[request.data.date]).data, request.data)
@@ -719,7 +732,8 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             assertEquals(2, diagnostics.size)
             assertTrue(diagnostics.all { it is ShadowComparisonDiagnostic && it.comparison.matches })
             assertEquals(2, ordinaryEvidence.size); assertTrue(ordinaryEvidence.all { it is TypeScriptDailyShadowEvidence.Skipped })
-            val expectedCandidates = if (comparison in setOf(RangeComparison.COMPARE, RangeComparison.HOST_FAILURE_FIRST)) 2 else 0
+            val expectedCandidates = if (comparison in setOf(RangeComparison.COMPARE, RangeComparison.HOST_FAILURE_FIRST,
+                    RangeComparison.PUBLISHED_REPLY_LOST)) 2 else 0
             assertEquals(expectedCandidates, candidateCalls); assertEquals(expectedCandidates, candidateRegistryReads)
             assertEquals(expectedCandidates, hosts.size); assertEquals(expectedCandidates, scheduledEvidence.size)
             if (expectedCandidates > 0) {
@@ -771,11 +785,28 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                     assertArrayEquals(item.content, Base64.getDecoder().decode(savedArtifact.contentBase64))
                 }
             }
-            assertTwoDayJournal(partial, List(7) { ScheduledFolderArtifactState.ACKNOWLEDGED } + ScheduledFolderArtifactState.STAGING_BOUND)
-            expected.dropLast(1).forEach { (path, bytes) ->
+            val finalOutstandingState = if (losesPublishedReply) ScheduledFolderArtifactState.STAGING_WRITTEN
+                else ScheduledFolderArtifactState.STAGING_BOUND
+            assertTwoDayJournal(partial, List(7) { ScheduledFolderArtifactState.ACKNOWLEDGED } + finalOutstandingState)
+            val publishedPaths = if (losesPublishedReply) expected else expected.dropLast(1)
+            publishedPaths.forEach { (path, bytes) ->
                 assertArrayEquals(bytes, destination.content(path)); assertEquals(1, destination.successfulWriteCount(path))
             }
-            assertNull(destination.content(csvPath)); assertEquals(7, destination.totalSuccessfulWrites())
+            assertEquals(publishedPaths.size, destination.totalSuccessfulWrites())
+            var publishedDocumentIds: List<String>? = null
+            if (losesPublishedReply) {
+                val last = partial.days.last().artifacts.last()
+                assertEquals(csvPath, last.relativePath)
+                assertEquals(1, destination.lostRenameReplies)
+                assertNull(destination.content(last.stagingRelativePath))
+                assertNull(destination.documentId(last.stagingRelativePath))
+                assertEquals("rename:${last.stagingRelativePath}->$csvPath", destination.events.last())
+                publishedDocumentIds = expected.map { (path, _) -> requireNotNull(destination.documentId(path)) }
+                assertEquals(8, publishedDocumentIds.distinct().size)
+                assertEquals(partial.days.flatMap { it.artifacts }.map { it.documentId }, publishedDocumentIds)
+            } else {
+                assertNull(destination.content(csvPath))
+            }
             val pendingEntry = checkNotNull(entries.entry(saved.id))
             val residual = pendingEntry.pendingExports.single()
             assertEquals(fire, pendingEntry.lastSuccessEpochMillis)
@@ -806,9 +837,35 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             val noRender = LocalDailyAggregateExportPlanner { _, _ -> error("READY retry must not render") }
             val noHealth = mockk<HealthRepository>()
             val eventsBeforeRetry = destination.events.size
+            val retryInspections = mutableListOf<String>()
+            if (losesPublishedReply) destination.onInspect = { folderUri, path ->
+                assertEquals(PROFILE_FOLDER, folderUri)
+                retryInspections += path
+            }
             val second = worker(reopenedProfiles, reopenedEntries, noHealth, repository(reopenedStore, noRender), 1).doWork()
             // Read the reopened entry directly; the original DataStore has been explicitly closed.
             val completed = journal(reopenedStore, operationId)
+            if (losesPublishedReply) {
+                val completionDocumentIds = expected.map { (path, _) -> destination.documentId(path) }
+                save("published-reply-recovery.json", buildJsonObject {
+                    put("lost_replies", destination.lostRenameReplies)
+                    put("writes_before_retry", publishedPaths.size)
+                    put("writes_after_retry", destination.totalSuccessfulWrites())
+                    put("read_paths", JsonArray(retryInspections.map(::JsonPrimitive)))
+                    put("mutation_events", JsonArray(destination.events.drop(eventsBeforeRetry).map(::JsonPrimitive)))
+                    put("before_ids", JsonArray(checkNotNull(publishedDocumentIds).map(::JsonPrimitive)))
+                    put("after_ids", JsonArray(completionDocumentIds.map(::JsonPrimitive)))
+                }.toString().encodeToByteArray())
+                // Native recovery verifies all ACKed documents and reads the final CSV again
+                // when transitioning from its persisted staging identity to ACK.
+                assertEquals(expected.map { it.first } + csvPath, retryInspections)
+                assertEquals(eventsBeforeRetry, destination.events.size)
+                assertEquals(1, destination.lostRenameReplies)
+                assertEquals(publishedDocumentIds, completionDocumentIds)
+                assertEquals(8, destination.totalSuccessfulWrites())
+                val last = partial.days.last().artifacts.last()
+                assertNull(destination.documentId(last.stagingRelativePath))
+            }
             save("completed-journal.json", json.encodeToString(ScheduledFolderExportJournal.serializer(), completed).encodeToByteArray())
             save("reopened-entry.json", json.encodeToString(ScheduledProfileEntry.serializer(), checkNotNull(reopenedEntries.entry(saved.id))).encodeToByteArray())
             save("retry-witness.json", buildJsonObject {
@@ -857,8 +914,11 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             val disk = requireNotNull(directory.listFiles { file -> file.extension == "json" }).single()
             save("committed-on-disk.json", disk.readBytes())
             save("passed.json", buildJsonObject {
-                put("status", if (comparison == RangeComparison.NATIVE_ONLY) "native_owner_passed_awaiting_independent_Rust_replay"
-                    else "range_shadow_owner_passed_awaiting_independent_Rust_replay")
+                put("status", when (comparison) {
+                    RangeComparison.NATIVE_ONLY -> "native_owner_passed_awaiting_independent_Rust_replay"
+                    RangeComparison.PUBLISHED_REPLY_LOST -> "published_reply_recovery_passed_awaiting_independent_Rust_replay"
+                    else -> "range_shadow_owner_passed_awaiting_independent_Rust_replay"
+                })
                 put("operation_id", operationId); put("owner_dates", JsonArray(dates.map { JsonPrimitive(it.toString()) }))
                 put("candidate_calls", candidateCalls); put("sdk_calls", sdkDates.size)
                 put("immutable_plan_sha256", completed.planSha256)
