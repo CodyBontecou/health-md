@@ -56,7 +56,7 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
         val ownerFormats = formats.filter(settings.selectedExportFormats::contains)
         if (ownerDates.size == 3 && ownerFormats != threeDayFormats) return export()
         val pin = settings.executionEnginePin
-        val kind = captureKind(settings, ownerDates.size, ownerFormats) ?: return export()
+        val kind = captureKind(settings, ownerFormats) ?: return export()
         if (!isQualifiedBuild() || !isFirstAttempt ||
             !operationId.startsWith("profile-folder-") || pin == null ||
             !admitsSettings(settings, ownerFormats) || !admitsPin(pin)) return export()
@@ -77,7 +77,7 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
         val owner = currentCoroutineContext()[WorkerScope] as? FreshWorker
         if (owner == null || owner.operationId != operationId || ownerDates != owner.dates || ownerDate !in owner.dates ||
             owner.pin != settings.executionEnginePin || !admitsSettings(settings, owner.formats) ||
-            captureKind(settings, owner.dates.size, owner.formats) != owner.captureKind ||
+            captureKind(settings, owner.formats) != owner.captureKind ||
             (owner.captureKind == CaptureKind.MIXED_BODY && owner.savedPrimaryFormat != settings.exportFormat) ||
             persistedPinJson != ExportEnginePinCodec.encodeCanonical(owner.pin)) return withoutCreatedCapture(plan)
         val ownerPaths = owner.formats.associateWith { settings.aggregateRelativePath(ownerDate, it) }
@@ -146,10 +146,10 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
             pin.renderProfileRevision == HealthMdCoreService.EXPECTED_RENDER_PROFILE_REVISION &&
             ExportEnginePinCodec.isStructurallyValid(pin)
 
-    private fun captureKind(settings: ExportSettings, ownerDayCount: Int, ownerFormats: List<ExportFormat>): CaptureKind? {
+    private fun captureKind(settings: ExportSettings, ownerFormats: List<ExportFormat>): CaptureKind? {
         if (settings.dataTypes == activityOnly) return CaptureKind.STEPS
         // The explicit format set selects the artifacts; the saved primary is bound at capture.
-        if (settings.dataTypes != activityAndBody || ownerDayCount !in 1..2 || settings.exportFormats != ownerFormats.toSet() ||
+        if (settings.dataTypes != activityAndBody || settings.exportFormats != ownerFormats.toSet() ||
             settings.exportTarget != ExportTarget.DEVICE_FOLDER || settings.scheduledExportTarget != ExportTarget.DEVICE_FOLDER ||
             settings.writeMode != WriteMode.OVERWRITE || settings.detailOverrides.isNotEmpty() ||
             settings.captureDetailSelection() != ExportDetailSelection() ||

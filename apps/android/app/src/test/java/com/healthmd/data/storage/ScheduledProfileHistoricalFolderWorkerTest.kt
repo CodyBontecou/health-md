@@ -274,8 +274,12 @@ class ScheduledProfileHistoricalFolderWorkerTest {
         assertTrue(admits(dates = listOf(date, date.plusDays(1))))
         assertFalse(admits(dates = listOf(date, date.plusDays(2))))
         val threeDays = (0L..2L).map(date::plusDays)
-        assertFalse(admits(workerSettings = settings.copy(exportFormats = setOf(ExportFormat.MARKDOWN, ExportFormat.JSON)),
-            dates = threeDays))
+        val threeDayPair = settings.copy(exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.MARKDOWN, ExportFormat.JSON))
+        assertTrue(admits(workerSettings = threeDayPair, dates = threeDays))
+        assertFalse(admits(workerSettings = threeDayPair,
+            preparedSettings = threeDayPair.copy(exportFormat = ExportFormat.MARKDOWN), dates = threeDays))
+        assertFalse(admits(dates = threeDays))
+        assertFalse(admits(workerSettings = threeDayPair, dates = (0L..3L).map(date::plusDays)))
         assertFalse(admits(firstAttempt = false))
         val oldPin = pin.copy(registrySha256 = ExportEnginePin.HISTORICAL_REGISTRY_SHA256, renderProfileRevision = 1u)
         assertFalse(admits(workerSettings = settings.copy(executionEnginePin = oldPin)))
@@ -337,6 +341,18 @@ class ScheduledProfileHistoricalFolderWorkerTest {
     @Test
     fun existingTwoDayMixedBodyCapturingDoesNotOpenCandidate(): Unit = runBlocking {
         exerciseTwoDayRange(RangeComparison.EXISTING_CAPTURE, mixedBodyFormats = setOf(ExportFormat.JSON, ExportFormat.CSV))
+    }
+
+    @Test
+    fun freshThreeDayMixedBodyComparesEachOriginalDayBeforeNativeWrites(): Unit = runBlocking {
+        exerciseTwoDayRange(RangeComparison.COMPARE, threeDays = true,
+            mixedBodyFormats = setOf(ExportFormat.MARKDOWN, ExportFormat.JSON))
+    }
+
+    @Test
+    fun existingThreeDayMixedBodyCaptureNeverCreatesComparisonClaims(): Unit = runBlocking {
+        exerciseTwoDayRange(RangeComparison.EXISTING_CAPTURE, threeDays = true,
+            mixedBodyFormats = setOf(ExportFormat.MARKDOWN, ExportFormat.JSON))
     }
 
     @Test
@@ -517,7 +533,8 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             RangeComparison.EXISTING_CAPTURE))
         val losesPublishedReply = comparison == RangeComparison.PUBLISHED_REPLY_LOST
         val cancelsAfterPublication = comparison == RangeComparison.PARENT_CANCEL_AFTER_FIRST_DATE_PUBLISH
-        val requestedGate = if (mixedBodyFormats != null) "HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_MIXED"
+        val requestedGate = if (threeDays && mixedBodyFormats != null) "HEALTHMD_CHARACTERIZE_SCHEDULED_THREE_DAY_MIXED"
+            else if (mixedBodyFormats != null) "HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_MIXED"
             else if (threeDays) "HEALTHMD_CHARACTERIZE_SCHEDULED_THREE_DAY_PAIR"
         else when (comparison) {
             RangeComparison.NATIVE_ONLY -> "HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_CATCHUP"
@@ -531,7 +548,10 @@ class ScheduledProfileHistoricalFolderWorkerTest {
         val outputParent = Path.of(requireNotNull(System.getenv(outputEnv)))
         require(Files.isDirectory(outputParent))
         val modeName = comparison.name.lowercase().replace('_', '-')
-        val caseName = if (mixedBodyFormats != null) "two-day-mixed-${mixedBodyFormats.size}-$modeName"
+        val caseName = if (mixedBodyFormats != null) {
+            val range = if (threeDays) "three-day" else "two-day"
+            "$range-mixed-${mixedBodyFormats.size}-$modeName"
+        }
             else if (threeDays) "three-day-$modeName"
             else if (comparison == RangeComparison.NATIVE_ONLY) "native-two-day" else modeName
         val output = Files.createDirectory(outputParent.resolve(caseName))
@@ -558,14 +578,17 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             System.setProperty(property, library.toString())
             TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
             val donors = when {
-                mixedBodyFormats != null -> mixedBodyRangeDonors(mixedBodyFormats)
+                mixedBodyFormats != null -> mixedBodyRangeDonors(mixedBodyFormats, if (threeDays) 3 else 2)
                 threeDays -> threeDayMarkdownJsonDonors()
                 else -> singletonNativeDonors()
             }
             val artifactsPerDay = donors.first().plan.getValue("items").jsonArray.size
             val dates = donors.map { it.data.date }
-            val expectedDates = if (threeDays) (27..29).map { java.time.LocalDate.of(2026, 7, it) }
-                else listOf(java.time.LocalDate.of(2026, 3, 15), java.time.LocalDate.of(2026, 3, 16))
+            val expectedDates = when {
+                threeDays && mixedBodyFormats == null -> (27..29).map { java.time.LocalDate.of(2026, 7, it) }
+                threeDays -> (15..17).map { java.time.LocalDate.of(2026, 3, it) }
+                else -> (15..16).map { java.time.LocalDate.of(2026, 3, it) }
+            }
             assertEquals(expectedDates, dates)
             val byDate = donors.associateBy { it.data.date }
             val zone = ZoneId.of("UTC")
@@ -596,7 +619,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             } }).toString().encodeToByteArray())
             val preferences = openPreferences()
             val profiles = ExportProfileRepository(preferences, context)
-            val profileName = if (threeDays) "Synthetic three-day scheduled steps" else "Synthetic two-day scheduled steps"
+            val profileName = "Synthetic ${dates.size}-day scheduled lookback"
             val saved = profiles.add(profileName, snapshotJson, ExportTarget.DEVICE_FOLDER,
                 folderUri = PROFILE_FOLDER, folderDisplayName = "Synthetic schedule folder")
             val entries = ScheduledProfileEntryStore(preferences, context)
@@ -1166,7 +1189,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                     assertNull(destination.documentId(artifact.stagingRelativePath))
                     totalBytes += bytes.size
                 }
-                assertEquals(708, totalBytes)
+                assertEquals(if (mixedBodyFormats == null) 708 else expected.sumOf { it.second.size }, totalBytes)
                 assertEquals(6, destination.totalSuccessfulWrites())
                 assertEquals(0, destination.lostRenameReplies)
                 assertEquals(artifacts.flatMap { row ->
@@ -1478,18 +1501,19 @@ class ScheduledProfileHistoricalFolderWorkerTest {
         }
     }
 
-    private fun mixedBodyRangeDonors(formats: Set<ExportFormat>): List<SingletonNativeDonor> {
+    private fun mixedBodyRangeDonors(formats: Set<ExportFormat>, dayCount: Int): List<SingletonNativeDonor> {
         val donor = mixedBodyDonor()
         val allFormats = donor.settings.selectedExportFormats.sortedBy(ExportFormat::ordinal)
         val sourceItems = donor.plan.getValue("items").jsonArray
         val oldDay = donor.data.date.toString()
-        val settings = donor.settings.copy(exportFormat = formats.minBy(ExportFormat::ordinal), exportFormats = formats)
-        return (0L..1L).map { offset ->
-            val date = donor.data.date.plusDays(offset)
+        val primary = if (dayCount == 3) ExportFormat.JSON else formats.minBy(ExportFormat::ordinal)
+        check(primary in formats)
+        val settings = donor.settings.copy(exportFormat = primary, exportFormats = formats)
+        return (0 until dayCount).map { offset ->
+            val date = donor.data.date.plusDays(offset.toLong())
             val data = donor.data.copy(date = date)
-            val ids = if (offset == 0L) donor.ids else DailyAggregateExportIds(
-                donor.ids.requestId + "-second-day", donor.ids.sessionId + "-second-day",
-            )
+            val suffix = listOf("", "-second-day", "-third-day")[offset]
+            val ids = DailyAggregateExportIds(donor.ids.requestId + suffix, donor.ids.sessionId + suffix)
             // The frozen donor differs only by ISO owner date. Keep its presentation bytes otherwise exact.
             val items = allFormats.indices.filter { allFormats[it] in formats }.map { index ->
                 val item = sourceItems[index].jsonObject
