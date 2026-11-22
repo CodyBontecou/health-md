@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { createInterface } from 'node:readline';
 import { encodeDirectV2ExportRequest } from '../../dist/protocol/direct-v2-export-request.js';
 import { canonicalizeDirectV2TransferAcknowledgement } from '../../dist/protocol/direct-v2-transfer-acknowledgement.js';
 import { canonicalizeDirectV2SourceTransferControl } from '../../dist/protocol/direct-v2-transfer-source.js';
@@ -16,7 +17,64 @@ const messages = {
   'source-transfer': 'Direct v2 source transfer control unavailable.\n',
   'binary-chunk': 'Direct binary transfer frame unavailable.\n',
   'partition-receiver': 'Direct v2 partition receiver unavailable.\n',
+  'partition-bridge': 'Direct v2 partition bridge unavailable.\n',
 };
+
+const sha256 = async bytes => createHash('sha256').update(bytes).digest('hex');
+const yieldToHost = async () => {};
+
+async function partitionBridge() {
+  const reader = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  const lines = reader[Symbol.asyncIterator]();
+  const timeout = setTimeout(() => {
+    process.stderr.write(messages['partition-bridge']);
+    process.exit(2);
+  }, 10_000);
+  const send = value => process.stdout.write(JSON.stringify(value) + '\n');
+  const receive = async () => {
+    const next = await lines.next();
+    if (next.done || next.value.length > 1024 * 1024) throw Error('missing native reply');
+    return JSON.parse(next.value);
+  };
+  try {
+    const input = await receive();
+    const nativeCall = async (method, bytes) => {
+      send({ method, bytes: Buffer.from(bytes).toString('base64') });
+      const reply = await receive();
+      if (reply.ok !== true) throw Error('native refusal');
+      return reply;
+    };
+    const receiver = createDirectV2PartitionReceiver({
+      sha256, yieldToHost,
+      async prepare(bytes) { return (await nativeCall('prepare', bytes)).disposition; },
+      async append(bytes) { await nativeCall('append', bytes); },
+      async commit(bytes) { await nativeCall('commit', bytes); },
+    });
+    const replies = [];
+    const perform = async (method, encoded) => {
+      const bytes = await receiver[method](Buffer.from(encoded, 'base64'));
+      replies.push(Buffer.from(bytes).toString('base64'));
+      return bytes;
+    };
+    let outcome;
+    try {
+      const disposition = JSON.parse(Buffer.from(await perform('open', input.open))).payload.disposition;
+      if (disposition === 'needed') {
+        await perform('chunk', input.chunk);
+        await perform('complete', input.complete);
+        outcome = 'committed';
+      } else {
+        outcome = 'already_committed';
+      }
+    } catch {
+      outcome = 'refused';
+    }
+    send({ outcome, replies });
+  } finally {
+    reader.close();
+    clearTimeout(timeout);
+  }
+}
 
 async function partitionTranscript(input, sha256, yieldToHost) {
   const { open, chunk, complete, replay } = JSON.parse(input);
@@ -42,28 +100,30 @@ async function partitionTranscript(input, sha256, yieldToHost) {
 
 // Stdin is written by the native conformance test. Stdout is reserved for its exact result.
 try {
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of process.stdin) {
-    size += chunk.length;
-    if (size > 2 * 1024 * 1024) throw Error('request too large');
-    chunks.push(chunk);
-  }
-  const input = Buffer.concat(chunks, size);
-  const yieldToHost = async () => {};
-  const sha256 = async bytes => createHash('sha256').update(bytes).digest('hex');
-  if (Object.hasOwn(transfer, mode)) {
-    process.stdout.write(await transfer[mode](input, yieldToHost));
-  } else if (mode === 'binary-chunk') {
-    const chunk = await decodeDirectBinaryChunk(input, sha256);
-    process.stdout.write(await encodeDirectBinaryChunk(chunk, sha256));
-  } else if (mode === 'partition-receiver') {
-    process.stdout.write(await partitionTranscript(input, sha256, yieldToHost));
-  } else if (mode === 'export-request') {
-    const { envelope, fingerprint } = await encodeDirectV2ExportRequest(input, sha256, yieldToHost);
-    process.stdout.write(JSON.stringify({ envelope_base64: Buffer.from(envelope).toString('base64'), fingerprint }));
+  if (mode === 'partition-bridge') {
+    await partitionBridge();
   } else {
-    throw Error('unsupported mode');
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of process.stdin) {
+      size += chunk.length;
+      if (size > 2 * 1024 * 1024) throw Error('request too large');
+      chunks.push(chunk);
+    }
+    const input = Buffer.concat(chunks, size);
+    if (Object.hasOwn(transfer, mode)) {
+      process.stdout.write(await transfer[mode](input, yieldToHost));
+    } else if (mode === 'binary-chunk') {
+      const chunk = await decodeDirectBinaryChunk(input, sha256);
+      process.stdout.write(await encodeDirectBinaryChunk(chunk, sha256));
+    } else if (mode === 'partition-receiver') {
+      process.stdout.write(await partitionTranscript(input, sha256, yieldToHost));
+    } else if (mode === 'export-request') {
+      const { envelope, fingerprint } = await encodeDirectV2ExportRequest(input, sha256, yieldToHost);
+      process.stdout.write(JSON.stringify({ envelope_base64: Buffer.from(envelope).toString('base64'), fingerprint }));
+    } else {
+      throw Error('unsupported mode');
+    }
   }
 } catch {
   process.stderr.write(Object.hasOwn(messages, mode) ? messages[mode] : 'Direct v2 conformance unavailable.\n');

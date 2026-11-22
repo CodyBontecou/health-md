@@ -2,7 +2,7 @@ use std::{
     fs,
     io::Write,
     path::{Path, PathBuf},
-    process::{Command, Output, Stdio},
+    process::{Child, Command, Output, Stdio},
 };
 
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -187,13 +187,15 @@ struct Candidate {
     fingerprint: String,
 }
 
-fn candidate(node: &Path, mode: &str, payload: &[u8]) -> Output {
+mod partition_bridge;
+
+fn spawn_candidate(node: &Path, mode: &str) -> Child {
     let package = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../../../packages/healthmd-typescript")
         .canonicalize()
         .expect("TypeScript preview package is available");
     let runner = package.join("tests/helpers/direct-v2-native.mjs");
-    let mut child = Command::new(node)
+    Command::new(node)
         .env_clear()
         .arg("--permission")
         .arg(format!("--allow-fs-read={}", runner.display()))
@@ -207,7 +209,11 @@ fn candidate(node: &Path, mode: &str, payload: &[u8]) -> Output {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("pinned Node process starts");
+        .expect("pinned Node process starts")
+}
+
+fn candidate(node: &Path, mode: &str, payload: &[u8]) -> Output {
+    let mut child = spawn_candidate(node, mode);
     child.stdin.take().unwrap().write_all(payload).unwrap();
     child.wait_with_output().expect("Node process completes")
 }
