@@ -29,11 +29,17 @@ use crate::{
     limits::{MAXIMUM_DATES_PER_JOB, MAXIMUM_JOB_BYTES, MAXIMUM_PARTITIONS_PER_JOB},
     packet::PacketConnection,
     raw_receiver::{JsonlExtractionArtifact, RawReceiveArtifact, RawReceiver},
-    secure_channel::{SecureChannel, SecurePayload, V2SecurePayload},
+    secure_channel::{SecureChannel, SecurePayload},
     storage::{ClientIdentity, IdentityStore, StorageLayout},
     trust::{TrustState, TrustStore, TrustedClient},
     v2_job::{V2JobRecord, V2JobStore},
     v2_receiver::{V2ArtifactReceipt, V2ArtifactReceiver},
+};
+
+pub(crate) mod android_transfer;
+
+use android_transfer::{
+    AndroidTransferAction, AndroidTransferReceiver, poll_android_transfer_payload,
 };
 
 const MAXIMUM_AUTHENTICATION_ATTEMPTS: usize = 8;
@@ -2186,7 +2192,6 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         }
     }
 
-    #[allow(clippy::too_many_lines)]
     async fn process_android_export(
         &self,
         channel: &mut SecureChannel,
@@ -2196,147 +2201,28 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         scoped_daily_note_version: Option<i32>,
     ) -> Result<V2ArtifactReceipt, ClientError> {
         let deadline = Instant::now() + timeout;
-        let mut accepted: Option<v2::ExportAccepted> = None;
-        let mut receiver = V2ArtifactReceiver::new(self.layout.clone(), jobs.clone());
-        if request.product.product_id() == v2::ProductId::GeneratedFilesV1 {
-            receiver.configure_scoped_daily_notes(scoped_daily_note_version)?;
-        }
-        receiver.set_deadline(deadline.into_std());
-        let mut cancellation_sent = false;
-        let mut final_acknowledged =
-            jobs.load(request.job_id)?.state == JobState::AwaitingPeerAcknowledgement;
-
+        let mut receiver = AndroidTransferReceiver::new(
+            self.layout.clone(),
+            jobs,
+            request,
+            self.identity.installation_id.0,
+            deadline,
+            scoped_daily_note_version,
+        )?;
         loop {
-            if jobs.cancellation_requested(request.job_id) && !cancellation_sent {
-                channel
-                    .send_v2(&v2::Envelope::new(v2::Message::Cancel(v2::JobPayload {
-                        job_id: request.job_id,
-                    })))
-                    .await?;
-                cancellation_sent = true;
+            if let Some(cancel) = receiver.pending_cancellation() {
+                channel.send_v2(&v2::Envelope::new(cancel)).await?;
+                receiver.record_cancellation_sent();
             }
-            let remaining = deadline.saturating_duration_since(Instant::now());
-            if remaining.is_zero() {
-                return Err(ClientError::TimedOut);
-            }
-            let receive_window = remaining.min(Duration::from_millis(250));
-            let payload =
-                match tokio::time::timeout(receive_window, channel.receive_v2_payload()).await {
-                    Ok(result) => result?,
-                    Err(_) => continue,
-                };
-            match payload {
-                V2SecurePayload::BinaryTransferFrame(frame) => {
-                    if final_acknowledged {
-                        return Err(ClientError::UnexpectedMessage);
-                    }
-                    let acknowledgement = receiver.receive_binary_frame(&frame)?;
-                    channel
-                        .send_v2(&v2::Envelope::new(
-                            v2::Message::TransferChunkAcknowledgement(acknowledgement),
-                        ))
-                        .await?;
+            let Some(payload) = poll_android_transfer_payload(channel, deadline).await? else {
+                continue;
+            };
+            match receiver.apply(payload)? {
+                AndroidTransferAction::Continue => {}
+                AndroidTransferAction::Reply(message) => {
+                    channel.send_v2(&v2::Envelope::new(message)).await?;
                 }
-                V2SecurePayload::Message(envelope) => match envelope.message {
-                    v2::Message::ExportAccepted(value) => {
-                        record_android_acceptance(
-                            jobs,
-                            request,
-                            self.identity.installation_id.0,
-                            accepted.as_ref(),
-                            &value,
-                        )?;
-                        accepted = Some(value);
-                    }
-                    v2::Message::ExportProgress(value) => {
-                        record_android_progress(jobs, request.job_id, &value)?;
-                    }
-                    v2::Message::ExportRejected(value)
-                        if value.job_id.is_none() || value.job_id == Some(request.job_id) =>
-                    {
-                        if final_acknowledged {
-                            return Err(ClientError::UnexpectedMessage);
-                        }
-                        record_android_rejection(jobs, request.job_id, &value)?;
-                        return if value.code == v2::ErrorCode::Cancelled {
-                            Err(ClientError::Cancelled)
-                        } else {
-                            Err(ClientError::ExportRejected(crate::ExportRejection {
-                                code: value.code,
-                                phase: value.phase,
-                                retryable: value.retryable,
-                            }))
-                        };
-                    }
-                    v2::Message::TransferSession(session) => {
-                        let accepted = accepted.clone().ok_or(ClientError::UnexpectedMessage)?;
-                        receiver.prepare(request.clone(), accepted, session)?;
-                    }
-                    v2::Message::ArtifactManifest(manifest) => {
-                        receiver.store_manifest(manifest)?;
-                    }
-                    v2::Message::TransferOpen(open) => {
-                        let disposition = receiver.disposition(open)?;
-                        channel
-                            .send_v2(&v2::Envelope::new(v2::Message::TransferDisposition(
-                                disposition,
-                            )))
-                            .await?;
-                    }
-                    v2::Message::TransferPartitionComplete(complete) => {
-                        if final_acknowledged {
-                            return Err(ClientError::UnexpectedMessage);
-                        }
-                        let acknowledgement = receiver.commit_partition(&complete)?;
-                        channel
-                            .send_v2(&v2::Envelope::new(
-                                v2::Message::TransferPartitionAcknowledgement(acknowledgement),
-                            ))
-                            .await?;
-                    }
-                    v2::Message::TransferFinalize(finalize) => {
-                        let acknowledgement = receiver.finalize(&finalize)?;
-                        channel
-                            .send_v2(&v2::Envelope::new(
-                                v2::Message::TransferFinalAcknowledgement(acknowledgement),
-                            ))
-                            .await?;
-                        final_acknowledged = true;
-                    }
-                    v2::Message::CompletionConfirmed(payload)
-                        if payload.job_id == request.job_id && final_acknowledged =>
-                    {
-                        receiver.acknowledge_completion(request.job_id)?;
-                        jobs.clear_cancellation_request(request.job_id);
-                        return receiver.receipt(request.job_id);
-                    }
-                    v2::Message::CancelAcknowledged(payload)
-                        if payload.job_id == request.job_id && cancellation_sent =>
-                    {
-                        jobs.mark_cancelled(request.job_id)?;
-                        return Err(ClientError::Cancelled);
-                    }
-                    v2::Message::Ping(v2::Empty {}) => {
-                        channel
-                            .send_v2(&v2::Envelope::new(v2::Message::Pong(v2::Empty {})))
-                            .await?;
-                    }
-                    v2::Message::ExportRejected(_)
-                    | v2::Message::CompletionConfirmed(_)
-                    | v2::Message::CancelAcknowledged(_)
-                    | v2::Message::SourceHello(_)
-                    | v2::Message::StatusRequest(_)
-                    | v2::Message::StatusResponse(_)
-                    | v2::Message::ExportRequest(_)
-                    | v2::Message::TransferDisposition(_)
-                    | v2::Message::TransferChunkAcknowledgement(_)
-                    | v2::Message::TransferPartitionAcknowledgement(_)
-                    | v2::Message::TransferFinalAcknowledgement(_)
-                    | v2::Message::Cancel(_)
-                    | v2::Message::Pong(v2::Empty {}) => {
-                        return Err(ClientError::UnexpectedMessage);
-                    }
-                },
+                AndroidTransferAction::Finished(result) => return result,
             }
         }
     }
@@ -3940,7 +3826,7 @@ fn valid_ios_progress(value: &healthmd_protocol::models::ExportProgress) -> bool
         && is_safe_peer_message(&value.message)
 }
 
-pub(crate) fn record_android_acceptance(
+fn record_android_acceptance(
     jobs: &V2JobStore,
     request: &v2::ExportRequest,
     destination_installation_id: Uuid,
@@ -4014,7 +3900,7 @@ pub(crate) fn record_android_rejection(
     Ok(())
 }
 
-pub(crate) fn record_android_progress(
+fn record_android_progress(
     jobs: &V2JobStore,
     job_id: Uuid,
     value: &v2::ExportProgress,

@@ -2,9 +2,12 @@ use super::*;
 use crate::{
     ClientError,
     direct::{
-        admit_android_export_request, fake_peer_tests::PairedAndroidPeer,
-        negotiate_android_export_peer, record_android_acceptance, record_android_progress,
-        record_android_rejection,
+        admit_android_export_request,
+        android_transfer::{
+            AndroidTransferAction, AndroidTransferReceiver, poll_android_transfer_payload,
+        },
+        fake_peer_tests::PairedAndroidPeer,
+        negotiate_android_export_peer, record_android_rejection,
     },
     file_receiver::GeneratedDestination,
     packet::PacketConnection,
@@ -29,6 +32,7 @@ use tokio::{
     },
     net::{TcpListener, TcpStream},
     process::{Child as AsyncChild, Command as AsyncCommand},
+    sync::Notify,
     time::{Instant, timeout, timeout_at},
 };
 
@@ -50,9 +54,16 @@ enum Journey {
     Disconnect,
     Reconnect,
     Cancel,
+    CancelSplit,
     Reject,
     Stall,
     RefuseCapabilities,
+}
+
+impl Journey {
+    fn cancels(self) -> bool {
+        matches!(self, Self::Cancel | Self::CancelSplit)
+    }
 }
 
 #[derive(Clone)]
@@ -60,6 +71,7 @@ pub(crate) struct SyntheticAndroidTransfer {
     node: PathBuf,
     journey: Journey,
     launches: Arc<AtomicUsize>,
+    idle_after_chunk: Arc<Notify>,
 }
 
 tokio::task_local! {
@@ -185,6 +197,7 @@ async fn drive_connection(
     );
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
+    let idle_after_chunk = Arc::new(Notify::new());
     let peer = tokio::spawn({
         let request = fixture.request.clone();
         let accepted = fixture.accepted.clone();
@@ -198,6 +211,8 @@ async fn drive_connection(
         let complete = fixture.complete.clone();
         let finalize = fixture.finalize.clone();
         let paired = paired.clone();
+        let idle_after_chunk = Arc::clone(&idle_after_chunk);
+        let jobs = jobs.clone();
         async move {
             if journey == Journey::Reconnect {
                 paired.assert_wrong_credential_refused(address).await;
@@ -258,7 +273,7 @@ async fn drive_connection(
             peer.send_v2(&v2::Envelope::new(v2::Message::ExportAccepted(accepted)))
                 .await
                 .unwrap();
-            if journey == Journey::Cancel {
+            if journey.cancels() {
                 peer.send_v2(&v2::Envelope::new(v2::Message::ExportProgress(
                     v2::ExportProgress {
                         job_id,
@@ -295,10 +310,29 @@ async fn drive_connection(
                 assert!(
                     matches!(peer.receive_v2().await.unwrap().message, v2::Message::TransferChunkAcknowledgement(value) if value.accepted)
                 );
-                if journey == Journey::Cancel {
+                if journey.cancels() {
+                    let fragment = if journey == Journey::CancelSplit {
+                        Some(
+                            peer.start_split_v2_packet(&v2::Envelope::new(v2::Message::Ping(
+                                v2::Empty {},
+                            )))
+                            .await,
+                        )
+                    } else {
+                        None
+                    };
+                    idle_after_chunk.notified().await;
+                    jobs.request_cancellation(job_id).unwrap();
                     assert!(
                         matches!(peer.receive_v2().await.unwrap().message, v2::Message::Cancel(value) if value.job_id == job_id)
                     );
+                    if let Some(rest) = fragment {
+                        peer.finish_split_v2_packet(&rest).await;
+                        assert!(matches!(
+                            peer.receive_v2().await.unwrap().message,
+                            v2::Message::Pong(_)
+                        ));
+                    }
                     peer.send_v2(&v2::Envelope::new(v2::Message::CancelAcknowledged(
                         v2::JobPayload { job_id },
                     )))
@@ -337,6 +371,7 @@ async fn drive_connection(
         node: node.to_path_buf(),
         journey,
         launches: Arc::default(),
+        idle_after_chunk,
     };
     let launches = Arc::clone(&driver.launches);
     let export_timeout = if journey == Journey::Stall {
@@ -369,7 +404,9 @@ async fn drive_connection(
             result, Err(ClientError::InvalidTransfer(message))
                 if message == "the Android app does not advertise the requested export product"
         )),
-        Journey::Cancel => assert!(matches!(result, Err(ClientError::Cancelled))),
+        Journey::Cancel | Journey::CancelSplit => {
+            assert!(matches!(result, Err(ClientError::Cancelled)))
+        }
         Journey::Reject => assert!(
             matches!(result, Err(ClientError::ExportRejected(value)) if value.code == v2::ErrorCode::UnsupportedProvider)
         ),
@@ -390,7 +427,7 @@ async fn drive_connection(
         jobs.load(job_id).unwrap().state,
         match journey {
             Journey::Disconnect => JobState::AwaitingPeerAcknowledgement,
-            Journey::Cancel => JobState::Cancelled,
+            Journey::Cancel | Journey::CancelSplit => JobState::Cancelled,
             Journey::Reject => JobState::Failed,
             Journey::Stall | Journey::RefuseCapabilities => JobState::Paused,
             _ => JobState::Completed,
@@ -454,11 +491,14 @@ async fn run_candidate(
         .peer_binding
         .ok_or(ClientError::UnexpectedMessage)?
         .destination_installation_id;
-    let mut receiver = V2ArtifactReceiver::new(layout.clone(), jobs.clone());
-    if admitted_request.product.product_id() == v2::ProductId::GeneratedFilesV1 {
-        receiver.configure_scoped_daily_notes(scoped_daily_note_version)?;
-    }
-    receiver.set_deadline(deadline.into_std());
+    let mut receiver = AndroidTransferReceiver::new(
+        layout.clone(),
+        jobs,
+        admitted_request,
+        destination,
+        deadline,
+        scoped_daily_note_version,
+    )?;
     let mut child = spawn_connection_candidate(&driver.node)?;
     driver.launches.fetch_add(1, Ordering::Relaxed);
     let mut input = child.stdin.take().unwrap();
@@ -469,12 +509,11 @@ async fn run_candidate(
     })).await?;
     let encode = |message| encode_v2_plaintext(&v2::Envelope::new(message)).unwrap();
     let mut expected_ack = Some(encode(v2::Message::ExportRequest(admitted_request.clone())));
-    let mut terminal_error = None;
-    let mut accepted = None;
+    let mut terminal_result = None;
     let mut inbound = None;
     let mut acknowledgements = 0;
-    let mut final_acknowledgement = None;
-    let mut cancellation_sent = false;
+    let mut chunk_ack_sent = false;
+    let mut final_ack_sent = false;
     let mut progress_count = 0;
     loop {
         let mut line = Vec::new();
@@ -494,7 +533,7 @@ async fn run_candidate(
                 outcome,
                 match journey {
                     Journey::Disconnect => "disconnected",
-                    Journey::Cancel => "cancelled",
+                    Journey::Cancel | Journey::CancelSplit => "cancelled",
                     Journey::Reject => "rejected",
                     _ => "confirmed",
                 }
@@ -506,114 +545,91 @@ async fn run_candidate(
         let bytes = STANDARD.decode(request.bytes).unwrap();
         let reply = if request.method == "cancellationRequested" {
             assert!(bytes.is_empty() && inbound.is_none());
-            json!({"ok":true,"requested":jobs.cancellation_requested(job_id)})
+            json!({"ok":true,"requested":receiver.pending_cancellation().is_some()})
         } else if request.method == "receive" {
             assert!(bytes.is_empty() && inbound.is_none() && expected_ack.is_none());
-            match channel.receive_v2_payload().await {
-                Ok(frame) => {
+            match poll_android_transfer_payload(channel, deadline).await {
+                Ok(Some(frame)) => {
                     let (kind, plaintext) = match &frame {
                         V2SecurePayload::Message(envelope) => {
-                            ("control", encode_v2_plaintext(envelope).unwrap())
+                            ("control", encode_v2_plaintext(envelope)?)
                         }
                         V2SecurePayload::BinaryTransferFrame(bytes) => ("chunk", bytes.clone()),
                     };
                     if matches!(&frame, V2SecurePayload::Message(envelope) if matches!(envelope.message, v2::Message::Ping(_)))
                     {
-                        expected_ack = Some(encode(v2::Message::Pong(v2::Empty {})));
+                        let AndroidTransferAction::Reply(message) = receiver.apply(frame)? else {
+                            return Err(ClientError::UnexpectedMessage);
+                        };
+                        expected_ack = Some(encode(message));
                     } else {
                         inbound = Some(frame);
                     }
                     json!({"ok":true,"kind":kind,"bytes":STANDARD.encode(plaintext)})
                 }
+                Ok(None) => {
+                    if chunk_ack_sent
+                        && (journey != Journey::CancelSplit || channel.has_partial_read())
+                    {
+                        driver.idle_after_chunk.notify_one();
+                    }
+                    json!({"ok":true,"kind":"idle"})
+                }
                 Err(ClientError::Connection(_))
-                    if journey == Journey::Disconnect && final_acknowledgement.is_some() =>
+                    if journey == Journey::Disconnect && final_ack_sent =>
                 {
                     json!({"ok":true,"eof":true})
                 }
-                Err(error) => panic!("unexpected synthetic channel failure: {error}"),
+                Err(error) => return Err(error),
             }
         } else if request.method == "send" {
-            let message = decode_v2_plaintext(&bytes).unwrap();
-            let expected: Vec<u8> = if let Some(expected) = expected_ack.take() {
-                expected
-            } else {
-                assert!(
-                    journey == Journey::Cancel
-                        && jobs.cancellation_requested(job_id)
-                        && !cancellation_sent
-                );
-                cancellation_sent = true;
-                encode(v2::Message::Cancel(v2::JobPayload { job_id }))
+            let message = decode_v2_plaintext(&bytes)?;
+            let cancellation = expected_ack.is_none();
+            let expected = match expected_ack.take() {
+                Some(expected) => expected,
+                None => encode(
+                    receiver
+                        .pending_cancellation()
+                        .ok_or(ClientError::UnexpectedMessage)?,
+                ),
             };
             assert!(
                 bytes == expected,
                 "candidate sent a changed acknowledgement"
             );
-            if journey == Journey::Cancel
-                && matches!(
-                    message.message,
-                    v2::Message::TransferChunkAcknowledgement(_)
-                )
-            {
-                jobs.request_cancellation(job_id)?;
-            }
             channel.send_v2(&message).await?;
+            if cancellation {
+                receiver.record_cancellation_sent();
+            }
+            chunk_ack_sent |= matches!(
+                message.message,
+                v2::Message::TransferChunkAcknowledgement(_)
+            );
+            final_ack_sent |= matches!(
+                message.message,
+                v2::Message::TransferFinalAcknowledgement(_)
+            );
             acknowledgements += 1;
             json!({"ok":true})
         } else {
-            match inbound.take().unwrap() {
+            let frame = inbound.take().ok_or(ClientError::UnexpectedMessage)?;
+            let method = match &frame {
                 V2SecurePayload::BinaryTransferFrame(frame) => {
-                    assert_eq!(request.method, "append");
-                    assert!(bytes == frame, "candidate changed a binary frame");
-                    expected_ack = Some(encode(v2::Message::TransferChunkAcknowledgement(
-                        receiver.receive_binary_frame(&frame).unwrap(),
-                    )));
-                    json!({"ok":true})
+                    assert!(bytes == *frame, "candidate changed a binary frame");
+                    "append"
                 }
                 V2SecurePayload::Message(envelope) => {
                     assert!(
-                        bytes == encode_v2_plaintext(&envelope).unwrap(),
+                        bytes == encode_v2_plaintext(envelope)?,
                         "candidate changed a control frame"
                     );
-                    match (request.method.as_str(), envelope.message) {
-                        ("acceptExport", v2::Message::ExportAccepted(value)) => {
-                            record_android_acceptance(
-                                jobs,
-                                admitted_request,
-                                destination,
-                                accepted.as_ref(),
-                                &value,
-                            )
-                            .unwrap();
-                            accepted = Some(value);
-                            json!({"ok":true})
-                        }
-                        ("recordRejection", v2::Message::ExportRejected(value)) => {
-                            record_android_rejection(jobs, job_id, &value)?;
-                            terminal_error = Some(if value.code == v2::ErrorCode::Cancelled {
-                                ClientError::Cancelled
-                            } else {
-                                ClientError::ExportRejected(crate::ExportRejection {
-                                    code: value.code,
-                                    phase: value.phase,
-                                    retryable: value.retryable,
-                                })
-                            });
-                            json!({"ok":true})
-                        }
-                        ("recordProgress", v2::Message::ExportProgress(progress)) => {
-                            record_android_progress(jobs, job_id, &progress).unwrap();
-                            assert_eq!(
-                                jobs.load(job_id).unwrap().message.as_deref(),
-                                Some("Android direct export is progressing.")
-                            );
-                            progress_count += 1;
-                            json!({"ok":true})
-                        }
-                        ("cancelAcknowledged", v2::Message::CancelAcknowledged(value)) => {
-                            assert_eq!(value.job_id, job_id);
-                            assert!(cancellation_sent && jobs.cancellation_requested(job_id));
-                            assert_ne!(jobs.load(job_id).unwrap().state, JobState::Cancelled);
+                    match &envelope.message {
+                        v2::Message::ExportAccepted(_) => "acceptExport",
+                        v2::Message::ExportRejected(_) => "recordRejection",
+                        v2::Message::ExportProgress(_) => "recordProgress",
+                        v2::Message::CancelAcknowledged(_) => {
+                            assert!(jobs.cancellation_requested(job_id));
+                            assert_ne!(jobs.load(job_id)?.state, JobState::Cancelled);
                             assert!(
                                 layout
                                     .v2_artifact_spools_dir()
@@ -621,70 +637,63 @@ async fn run_candidate(
                                     .join("pending.partition")
                                     .is_file()
                             );
-                            jobs.mark_cancelled(job_id)?;
-                            terminal_error = Some(ClientError::Cancelled);
-                            json!({"ok":true})
+                            "cancelAcknowledged"
                         }
-                        ("admitSession", v2::Message::TransferSession(session)) => {
-                            receiver
-                                .prepare(
-                                    admitted_request.clone(),
-                                    accepted.clone().unwrap(),
-                                    session,
-                                )
-                                .unwrap();
-                            json!({"ok":true})
-                        }
-                        ("storeManifest", v2::Message::ArtifactManifest(manifest)) => {
-                            receiver.store_manifest(manifest).unwrap();
-                            json!({"ok":true})
-                        }
-                        ("prepare", v2::Message::TransferOpen(open)) => {
-                            let disposition = receiver.disposition(open).unwrap();
-                            let expected = if journey == Journey::Reconnect {
-                                v2::TransferDispositionKind::AlreadyCommitted
-                            } else {
-                                v2::TransferDispositionKind::Needed
-                            };
-                            assert_eq!(disposition.disposition, expected);
-                            let wire = if journey == Journey::Reconnect {
-                                "already_committed"
-                            } else {
-                                "needed"
-                            };
-                            expected_ack =
-                                Some(encode(v2::Message::TransferDisposition(disposition)));
-                            json!({"ok":true,"disposition":wire})
-                        }
-                        ("commit", v2::Message::TransferPartitionComplete(complete)) => {
-                            expected_ack =
-                                Some(encode(v2::Message::TransferPartitionAcknowledgement(
-                                    receiver.commit_partition(&complete).unwrap(),
-                                )));
-                            json!({"ok":true})
-                        }
-                        ("finalize", v2::Message::TransferFinalize(finalize)) => {
-                            let bytes = encode(v2::Message::TransferFinalAcknowledgement(
-                                receiver.finalize(&finalize).unwrap(),
-                            ));
-                            final_acknowledgement = Some(bytes.clone());
-                            expected_ack = Some(bytes.clone());
-                            json!({"ok":true,"acknowledgement":STANDARD.encode(bytes)})
-                        }
-                        ("confirm", v2::Message::CompletionConfirmed(confirmation)) => {
-                            assert_eq!(confirmation.job_id, job_id);
+                        v2::Message::TransferSession(_) => "admitSession",
+                        v2::Message::ArtifactManifest(_) => "storeManifest",
+                        v2::Message::TransferOpen(_) => "prepare",
+                        v2::Message::TransferPartitionComplete(_) => "commit",
+                        v2::Message::TransferFinalize(_) => "finalize",
+                        v2::Message::CompletionConfirmed(_) => {
                             assert_eq!(
-                                jobs.load(job_id).unwrap().state,
+                                jobs.load(job_id)?.state,
                                 JobState::AwaitingPeerAcknowledgement
                             );
-                            receiver.acknowledge_completion(confirmation.job_id)?;
-                            jobs.clear_cancellation_request(job_id);
-                            json!({"ok":true})
+                            "confirm"
                         }
-                        _ => panic!("unexpected native port"),
+                        _ => return Err(ClientError::UnexpectedMessage),
                     }
                 }
+            };
+            assert_eq!(request.method, method);
+            let reply = match receiver.apply(frame)? {
+                AndroidTransferAction::Continue => json!({"ok":true}),
+                AndroidTransferAction::Finished(result) => {
+                    terminal_result = Some(result);
+                    json!({"ok":true})
+                }
+                AndroidTransferAction::Reply(message) => {
+                    let canonical = encode(message.clone());
+                    let reply = match message {
+                        v2::Message::TransferDisposition(disposition) => {
+                            let wire = match disposition.disposition {
+                                v2::TransferDispositionKind::Needed => "needed",
+                                v2::TransferDispositionKind::AlreadyCommitted => {
+                                    "already_committed"
+                                }
+                                v2::TransferDispositionKind::Rejected => {
+                                    return Err(ClientError::UnexpectedMessage);
+                                }
+                            };
+                            json!({"ok":true,"disposition":wire})
+                        }
+                        v2::Message::TransferFinalAcknowledgement(_) => {
+                            json!({"ok":true,"acknowledgement":STANDARD.encode(&canonical)})
+                        }
+                        _ => json!({"ok":true}),
+                    };
+                    expected_ack = Some(canonical);
+                    reply
+                }
+            };
+            if method == "recordProgress" {
+                assert_eq!(
+                    jobs.load(job_id)?.message.as_deref(),
+                    Some("Android direct export is progressing.")
+                );
+                progress_count += 1;
             }
+            reply
         };
         write_runner(&mut input, reply).await?;
     }
@@ -700,18 +709,13 @@ async fn run_candidate(
         match journey {
             Journey::Reconnect => 4,
             Journey::Cancel => 5,
+            Journey::CancelSplit => 6,
             Journey::Reject => 2,
             _ => 6,
         }
     );
-    assert_eq!(progress_count, u32::from(journey == Journey::Cancel));
-    if let Some(error) = terminal_error {
-        return Err(error);
-    }
-    if journey == Journey::Disconnect {
-        return Err(ClientError::UnexpectedMessage);
-    }
-    receiver.receipt(job_id)
+    assert_eq!(progress_count, u32::from(journey.cancels()));
+    terminal_result.ok_or(ClientError::UnexpectedMessage)?
 }
 
 fn synthetic_raw((source, destination): (Uuid, Uuid)) -> (ConnectionFixture, Vec<u8>) {
@@ -998,25 +1002,27 @@ async fn synthetic_v2_generated_transfer_reconnect_does_not_append_twice() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "requires a built TypeScript package, pinned Node and a synthetic localhost peer"]
 async fn synthetic_v2_connection_progress_and_cancel_use_native_job_authority() {
-    let (node, _temporary, layout, jobs) = test_context();
-    let paired = PairedAndroidPeer::pair(&layout).await;
-    let (fixture, _) = synthetic_raw(paired.binding());
-    let job_id = fixture.request.job_id;
-    assert!(
-        drive_connection(&node, &layout, &jobs, &fixture, Journey::Cancel, &paired)
-            .await
-            .is_none()
-    );
-    let record = jobs.load(job_id).unwrap();
-    assert_eq!(record.state, JobState::Cancelled);
-    assert!(record.response_artifact.is_none());
-    assert!(!jobs.cancellation_requested(job_id));
-    assert!(
-        !layout
-            .v2_artifact_spools_dir()
-            .join(job_id.to_string())
-            .exists()
-    );
+    for journey in [Journey::Cancel, Journey::CancelSplit] {
+        let (node, _temporary, layout, jobs) = test_context();
+        let paired = PairedAndroidPeer::pair(&layout).await;
+        let (fixture, _) = synthetic_raw(paired.binding());
+        let job_id = fixture.request.job_id;
+        assert!(
+            drive_connection(&node, &layout, &jobs, &fixture, journey, &paired)
+                .await
+                .is_none()
+        );
+        let record = jobs.load(job_id).unwrap();
+        assert_eq!(record.state, JobState::Cancelled);
+        assert!(record.response_artifact.is_none());
+        assert!(!jobs.cancellation_requested(job_id));
+        assert!(
+            !layout
+                .v2_artifact_spools_dir()
+                .join(job_id.to_string())
+                .exists()
+        );
+    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

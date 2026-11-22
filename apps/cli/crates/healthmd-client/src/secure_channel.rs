@@ -137,6 +137,11 @@ impl SecureChannel {
     }
 
     async fn send_encrypted(&mut self, plaintext: &[u8]) -> Result<(), ClientError> {
+        let packet = self.seal_packet(plaintext)?;
+        self.packet.send(&packet).await
+    }
+
+    fn seal_packet(&mut self, plaintext: &[u8]) -> Result<SyncPacket, ClientError> {
         let sequence = self.next_send_sequence;
         self.next_send_sequence = self.next_send_sequence.wrapping_add(1);
         let mut envelope = Vec::with_capacity(16 + plaintext.len());
@@ -144,9 +149,30 @@ impl SecureChannel {
         envelope.extend_from_slice(&sequence.to_be_bytes());
         envelope.extend_from_slice(plaintext);
         let frame = crypto::seal(&envelope, &self.session_key).map_err(crypto_error)?;
-        self.packet
-            .send(&SyncPacket::Encrypted(Unlabeled::from(frame)))
-            .await
+        Ok(SyncPacket::Encrypted(Unlabeled::from(frame)))
+    }
+
+    #[cfg(test)]
+    pub(crate) async fn start_split_v2_packet(&mut self, envelope: &v2::Envelope) -> Vec<u8> {
+        let packet = self
+            .seal_packet(&encode_v2_plaintext(envelope).unwrap())
+            .unwrap();
+        let payload = serde_json::to_vec(&packet).unwrap();
+        let mut bytes = u64::try_from(payload.len()).unwrap().to_be_bytes().to_vec();
+        bytes.extend(payload);
+        let rest = bytes.split_off(11);
+        self.packet.write_test_fragment(&bytes).await.unwrap();
+        rest
+    }
+
+    #[cfg(test)]
+    pub(crate) async fn finish_split_v2_packet(&mut self, rest: &[u8]) {
+        self.packet.write_test_fragment(rest).await.unwrap();
+    }
+
+    #[cfg(test)]
+    pub(crate) fn has_partial_read(&self) -> bool {
+        self.packet.has_partial_read()
     }
 
     fn open_envelope<'a>(&mut self, envelope: &'a [u8]) -> Result<&'a [u8], ClientError> {

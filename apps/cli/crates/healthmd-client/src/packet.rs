@@ -18,6 +18,10 @@ const TCP_KEEPALIVE_RETRIES: u32 = 3;
 pub struct PacketConnection {
     stream: TcpStream,
     maximum_packet_bytes: usize,
+    prefix: [u8; 8],
+    prefix_read: usize,
+    payload: Vec<u8>,
+    payload_read: usize,
 }
 
 impl PacketConnection {
@@ -35,17 +39,17 @@ impl PacketConnection {
         #[cfg(unix)]
         let keepalive = keepalive.with_retries(TCP_KEEPALIVE_RETRIES);
         let _ = SockRef::from(&stream).set_tcp_keepalive(&keepalive);
-        Self {
-            stream,
-            maximum_packet_bytes: MAXIMUM_PACKET_BYTES,
-        }
+        Self::with_maximum(stream, MAXIMUM_PACKET_BYTES)
     }
 
-    #[cfg(test)]
     const fn with_maximum(stream: TcpStream, maximum_packet_bytes: usize) -> Self {
         Self {
             stream,
             maximum_packet_bytes,
+            prefix: [0; 8],
+            prefix_read: 0,
+            payload: Vec::new(),
+            payload_read: 0,
         }
     }
 
@@ -71,29 +75,60 @@ impl PacketConnection {
         self.stream.flush().await.map_err(connection_error)
     }
 
+    #[cfg(test)]
+    pub(crate) async fn write_test_fragment(&mut self, bytes: &[u8]) -> Result<(), ClientError> {
+        self.stream.write_all(bytes).await.map_err(connection_error)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn has_partial_read(&self) -> bool {
+        self.prefix_read > 0
+    }
+
     /// Receive one bounded eight-byte-length-prefixed Swift JSON packet.
+    ///
+    /// A caller can drop the receive future during an idle poll and resume at
+    /// the same byte offset on its next call.
     ///
     /// # Errors
     ///
     /// Returns an error for EOF, malformed/oversized framing, invalid JSON, or TCP failure.
     pub async fn receive(&mut self) -> Result<SyncPacket, ClientError> {
-        let mut prefix = [0_u8; 8];
-        self.stream
-            .read_exact(&mut prefix)
-            .await
-            .map_err(connection_error)?;
-        let length =
-            usize::try_from(u64::from_be_bytes(prefix)).map_err(|_| ClientError::FrameTooLarge)?;
-        if length == 0 || length > self.maximum_packet_bytes {
-            return Err(ClientError::FrameTooLarge);
+        read_packet_bytes(&mut self.stream, &mut self.prefix, &mut self.prefix_read).await?;
+        if self.payload.is_empty() {
+            let length = usize::try_from(u64::from_be_bytes(self.prefix))
+                .map_err(|_| ClientError::FrameTooLarge)?;
+            if length == 0 || length > self.maximum_packet_bytes {
+                return Err(ClientError::FrameTooLarge);
+            }
+            self.payload.resize(length, 0);
         }
-        let mut payload = vec![0_u8; length];
-        self.stream
-            .read_exact(&mut payload)
+        read_packet_bytes(&mut self.stream, &mut self.payload, &mut self.payload_read).await?;
+        let packet =
+            serde_json::from_slice(&self.payload).map_err(|_| ClientError::MalformedPacket);
+        self.prefix_read = 0;
+        self.payload.clear();
+        self.payload_read = 0;
+        packet
+    }
+}
+
+async fn read_packet_bytes(
+    stream: &mut TcpStream,
+    bytes: &mut [u8],
+    read: &mut usize,
+) -> Result<(), ClientError> {
+    while *read < bytes.len() {
+        let count = stream
+            .read(&mut bytes[*read..])
             .await
             .map_err(connection_error)?;
-        serde_json::from_slice(&payload).map_err(|_| ClientError::MalformedPacket)
+        if count == 0 {
+            return Err(connection_error(std::io::ErrorKind::UnexpectedEof.into()));
+        }
+        *read += count;
     }
+    Ok(())
 }
 
 #[allow(clippy::needless_pass_by_value)]
@@ -125,6 +160,46 @@ mod tests {
         );
 
         sender.send(&packet).await.unwrap();
+        assert_eq!(receiver.receive().await.unwrap(), packet);
+    }
+
+    #[tokio::test]
+    async fn cancelled_reads_resume_split_prefix_and_payload() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let client = tokio::spawn(TcpStream::connect(address));
+        let (server, _) = listener.accept().await.unwrap();
+        let mut sender = client.await.unwrap().unwrap();
+        let mut receiver = PacketConnection::new(server);
+        let packet = SyncPacket::PairingRejected(
+            healthmd_protocol::wire::PairingRejected {
+                reason: "test".into(),
+            }
+            .into(),
+        );
+        let payload = serde_json::to_vec(&packet).unwrap();
+        let prefix = u64::try_from(payload.len()).unwrap().to_be_bytes();
+        let window = Duration::from_millis(50);
+        sender.write_all(&prefix[..3]).await.unwrap();
+        assert!(
+            tokio::time::timeout(window, receiver.receive())
+                .await
+                .is_err()
+        );
+        assert_eq!(receiver.prefix_read, 3);
+        sender.write_all(&prefix[3..]).await.unwrap();
+        sender.write_all(&payload[..6]).await.unwrap();
+        assert!(
+            tokio::time::timeout(window, receiver.receive())
+                .await
+                .is_err()
+        );
+        assert_eq!(receiver.prefix_read, 8);
+        assert_eq!(receiver.payload_read, 6);
+        sender.write_all(&payload[6..]).await.unwrap();
+        let mut sender = PacketConnection::new(sender);
+        sender.send(&packet).await.unwrap();
+        assert_eq!(receiver.receive().await.unwrap(), packet);
         assert_eq!(receiver.receive().await.unwrap(), packet);
     }
 

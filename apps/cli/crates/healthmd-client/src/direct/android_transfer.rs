@@ -1,0 +1,184 @@
+use std::time::Duration;
+
+use healthmd_protocol::v2;
+use tokio::time::{Instant, timeout};
+use uuid::Uuid;
+
+use super::{record_android_acceptance, record_android_progress, record_android_rejection};
+use crate::{
+    ClientError,
+    job::JobState,
+    secure_channel::{SecureChannel, V2SecurePayload},
+    storage::StorageLayout,
+    v2_job::V2JobStore,
+    v2_receiver::{V2ArtifactReceipt, V2ArtifactReceiver},
+};
+
+const CANCELLATION_POLL_INTERVAL: Duration = Duration::from_millis(250);
+
+pub(crate) enum AndroidTransferAction {
+    Continue,
+    Reply(v2::Message),
+    Finished(Result<V2ArtifactReceipt, ClientError>),
+}
+
+pub(crate) struct AndroidTransferReceiver<'a> {
+    request: &'a v2::ExportRequest,
+    jobs: &'a V2JobStore,
+    destination: Uuid,
+    receiver: V2ArtifactReceiver,
+    accepted: Option<v2::ExportAccepted>,
+    cancellation_sent: bool,
+    final_acknowledged: bool,
+}
+
+impl<'a> AndroidTransferReceiver<'a> {
+    pub(crate) fn new(
+        layout: StorageLayout,
+        jobs: &'a V2JobStore,
+        request: &'a v2::ExportRequest,
+        destination: Uuid,
+        deadline: Instant,
+        scoped_daily_note_version: Option<i32>,
+    ) -> Result<Self, ClientError> {
+        let mut receiver = V2ArtifactReceiver::new(layout, jobs.clone());
+        if request.product.product_id() == v2::ProductId::GeneratedFilesV1 {
+            receiver.configure_scoped_daily_notes(scoped_daily_note_version)?;
+        }
+        receiver.set_deadline(deadline.into_std());
+        Ok(Self {
+            request,
+            jobs,
+            destination,
+            receiver,
+            accepted: None,
+            cancellation_sent: false,
+            final_acknowledged: jobs.load(request.job_id)?.state
+                == JobState::AwaitingPeerAcknowledgement,
+        })
+    }
+
+    pub(crate) fn pending_cancellation(&self) -> Option<v2::Message> {
+        (!self.cancellation_sent && self.jobs.cancellation_requested(self.request.job_id))
+            .then_some(v2::Message::Cancel(v2::JobPayload {
+                job_id: self.request.job_id,
+            }))
+    }
+
+    pub(crate) fn record_cancellation_sent(&mut self) {
+        self.cancellation_sent = true;
+    }
+
+    pub(crate) fn apply(
+        &mut self,
+        payload: V2SecurePayload,
+    ) -> Result<AndroidTransferAction, ClientError> {
+        let envelope = match payload {
+            V2SecurePayload::BinaryTransferFrame(frame) if !self.final_acknowledged => {
+                return Ok(AndroidTransferAction::Reply(
+                    v2::Message::TransferChunkAcknowledgement(
+                        self.receiver.receive_binary_frame(&frame)?,
+                    ),
+                ));
+            }
+            V2SecurePayload::BinaryTransferFrame(_) => return Err(ClientError::UnexpectedMessage),
+            V2SecurePayload::Message(envelope) => envelope,
+        };
+        let job_id = self.request.job_id;
+        let action = match envelope.message {
+            v2::Message::ExportAccepted(value) => {
+                record_android_acceptance(
+                    self.jobs,
+                    self.request,
+                    self.destination,
+                    self.accepted.as_ref(),
+                    &value,
+                )?;
+                self.accepted = Some(value);
+                AndroidTransferAction::Continue
+            }
+            v2::Message::ExportProgress(value) => {
+                record_android_progress(self.jobs, job_id, &value)?;
+                AndroidTransferAction::Continue
+            }
+            v2::Message::ExportRejected(value) if !self.final_acknowledged => {
+                record_android_rejection(self.jobs, job_id, &value)?;
+                let error = if value.code == v2::ErrorCode::Cancelled {
+                    ClientError::Cancelled
+                } else {
+                    ClientError::ExportRejected(crate::ExportRejection {
+                        code: value.code,
+                        phase: value.phase,
+                        retryable: value.retryable,
+                    })
+                };
+                AndroidTransferAction::Finished(Err(error))
+            }
+            v2::Message::TransferSession(session) => {
+                let accepted = self
+                    .accepted
+                    .clone()
+                    .ok_or(ClientError::UnexpectedMessage)?;
+                self.receiver
+                    .prepare(self.request.clone(), accepted, session)?;
+                AndroidTransferAction::Continue
+            }
+            v2::Message::ArtifactManifest(manifest) => {
+                self.receiver.store_manifest(manifest)?;
+                AndroidTransferAction::Continue
+            }
+            v2::Message::TransferOpen(open) => AndroidTransferAction::Reply(
+                v2::Message::TransferDisposition(self.receiver.disposition(open)?),
+            ),
+            v2::Message::TransferPartitionComplete(complete) if !self.final_acknowledged => {
+                AndroidTransferAction::Reply(v2::Message::TransferPartitionAcknowledgement(
+                    self.receiver.commit_partition(&complete)?,
+                ))
+            }
+            v2::Message::TransferFinalize(finalize) => {
+                let acknowledgement = self.receiver.finalize(&finalize)?;
+                self.final_acknowledged = true;
+                AndroidTransferAction::Reply(v2::Message::TransferFinalAcknowledgement(
+                    acknowledgement,
+                ))
+            }
+            v2::Message::CompletionConfirmed(payload)
+                if payload.job_id == job_id && self.final_acknowledged =>
+            {
+                self.receiver.acknowledge_completion(job_id)?;
+                self.jobs.clear_cancellation_request(job_id);
+                AndroidTransferAction::Finished(self.receiver.receipt(job_id))
+            }
+            v2::Message::CancelAcknowledged(payload)
+                if payload.job_id == job_id && self.cancellation_sent =>
+            {
+                self.jobs.mark_cancelled(job_id)?;
+                AndroidTransferAction::Finished(Err(ClientError::Cancelled))
+            }
+            v2::Message::Ping(v2::Empty {}) => {
+                AndroidTransferAction::Reply(v2::Message::Pong(v2::Empty {}))
+            }
+            _ => return Err(ClientError::UnexpectedMessage),
+        };
+        Ok(action)
+    }
+}
+
+pub(crate) async fn poll_android_transfer_payload(
+    channel: &mut SecureChannel,
+    deadline: Instant,
+) -> Result<Option<V2SecurePayload>, ClientError> {
+    let remaining = deadline.saturating_duration_since(Instant::now());
+    if remaining.is_zero() {
+        return Err(ClientError::TimedOut);
+    }
+    match timeout(
+        remaining.min(CANCELLATION_POLL_INTERVAL),
+        channel.receive_v2_payload(),
+    )
+    .await
+    {
+        Ok(result) => result.map(Some),
+        Err(_) => Ok(None),
+    }
+}
