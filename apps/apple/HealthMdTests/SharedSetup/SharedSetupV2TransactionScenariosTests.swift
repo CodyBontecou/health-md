@@ -1,5 +1,8 @@
 import Foundation
 import XCTest
+#if os(macOS)
+import CryptoKit
+#endif
 @testable import HealthMd
 
 /// Cross-platform transaction conformance: drives the native Apple Add/Replace/Undo
@@ -698,3 +701,228 @@ final class SharedSetupV2TransactionScenariosTests: XCTestCase {
         return calendar
     }
 }
+
+#if os(macOS)
+extension SharedSetupV2TransactionScenariosTests {
+    private struct StoredCandidateState {
+        let profiles: [ExportProfile]
+        let schedules: [ScheduledExportEntry]
+        let sidecar: [SharedSetupV2AppleProfileState.Profile]
+        let blockedIDs: [UUID]
+        let activeID: UUID?
+    }
+
+    private struct ShadowReply: Decodable {
+        let ok: Bool
+        let candidate: Candidate?
+
+        struct Candidate: Decodable {
+            let mode: String
+            let baseRevision: String
+            let selectedBundleIds: [String]
+            let activeProfileId: UUID
+            let retainedProfileIds: [UUID]
+            let retainedScheduleIds: [UUID]
+            let retainedSidecarProfileIds: [UUID]
+            let importedProfiles: [Profile]
+            let importedSchedules: [Schedule]
+            let importedSidecarRows: [SidecarRow]
+            let blockedProfileIds: [UUID]
+        }
+
+        struct Profile: Decodable {
+            let profileId: UUID
+            let name: String
+            let folderBindingId: UUID?
+            let apiEndpointBindingId: UUID?
+        }
+
+        struct Schedule: Decodable {
+            let scheduleId: UUID
+            let profileId: UUID
+            let isEnabled: Bool
+            let intent: SharedSetupV2.Schedule
+        }
+
+        struct SidecarRow: Decodable {
+            let profileId: UUID
+            let sourceBundleId: String
+            let sourceProfile: SharedSetupV2.Profile
+            let unsupportedSemanticIds: [String]
+        }
+    }
+
+    func testClosedShadowMatchesCommittedAndRolledBackNativeCandidates() throws {
+        try requireSentinelMappingMatchesFixture()
+        let host = try SharedSetupCandidateTestHost(bundle: String(contentsOf: repositoryFileURL(
+            "packages/healthmd-typescript/build/shared-setup-host-conformance/shared-setup-candidate-host.js"
+        ), encoding: .utf8))
+        let selection = try strings("caller_selection")
+        let plan = try scenarioPlan()
+        let source = try JSONSerialization.data(withJSONObject: dict("source_document"))
+
+        for mode in [SharedSetupV2TransactionMode.add, .replace] {
+            try seedExistingState()
+            let transaction = scenarioTransaction()
+            let before = try candidateState(using: transaction)
+            let rawBefore = rawCandidateDomain()
+            XCTAssertNotNil(rawBefore[SharedSetupV2ProfileTransaction.profileListKey])
+            let result = try transaction.apply(plan, selectedBundleIDs: selection, mode: mode)
+            let after = try candidateState(using: transaction)
+            let rawAfter = rawCandidateDomain()
+            XCTAssertNotEqual(rawAfter, rawBefore)
+            XCTAssertNotNil(rawAfter[SharedSetupV2ProfileTransaction.undoKey])
+            let bundleIDs = try strings("normalized_selection")
+            XCTAssertEqual(bundleIDs.count, result.importedProfileIDs.count)
+            try assertShadowCandidate(
+                host, source: source, selection: selection, mode: mode,
+                before: before, rawBefore: rawBefore, actual: after,
+                identities: Array(zip(bundleIDs, result.importedProfileIDs))
+            )
+            XCTAssertEqual(rawCandidateDomain(), rawAfter)
+            _ = try transaction.undo()
+            XCTAssertEqual(rawCandidateDomain(), rawBefore)
+            XCTAssertThrowsError(try transaction.undo()) {
+                XCTAssertEqual($0 as? SharedSetupV2TransactionError, .noUndoSnapshot)
+            }
+            XCTAssertEqual(rawCandidateDomain(), rawBefore)
+        }
+
+        try seedExistingState()
+        defaults.set(Data("prior-synthetic-undo".utf8), forKey: SharedSetupV2ProfileTransaction.undoKey)
+        let rawBefore = rawCandidateDomain()
+        XCTAssertNotNil(rawBefore[SharedSetupV2ProfileTransaction.undoKey])
+        let before = try candidateState(using: scenarioTransaction())
+        var attempted: StoredCandidateState?
+        // Capture the actual candidate after native write and before the injected readback failure.
+        let transaction = scenarioTransaction(verificationOverride: {
+            attempted = try? self.candidateState(using: self.scenarioTransaction())
+            return false
+        })
+        XCTAssertThrowsError(try transaction.apply(plan, selectedBundleIDs: selection, mode: .add)) {
+            XCTAssertEqual($0 as? SharedSetupV2TransactionError, .persistenceVerificationFailed)
+        }
+        XCTAssertEqual(rawCandidateDomain(), rawBefore)
+        let actual = try XCTUnwrap(attempted)
+        let identities = actual.sidecar.dropFirst(before.sidecar.count).map { ($0.sourceBundleID, $0.profileID) }
+        try assertShadowCandidate(
+            host, source: source, selection: selection, mode: .add,
+            before: before, rawBefore: rawBefore, actual: actual, identities: identities
+        )
+        XCTAssertEqual(rawCandidateDomain(), rawBefore)
+    }
+
+    private func rawCandidateDomain() -> NSDictionary {
+        (defaults.persistentDomain(forName: suiteName) ?? [:]) as NSDictionary
+    }
+
+    private func candidateState(using transaction: SharedSetupV2ProfileTransaction) throws -> StoredCandidateState {
+        _ = try transaction.preservationSnapshot()
+        return try StoredCandidateState(
+            profiles: storedProfiles(), schedules: storedSchedules(), sidecar: storedSidecar().profiles,
+            blockedIDs: storedBlockedIDs(), activeID: storedActiveID()
+        )
+    }
+
+    private func assertShadowCandidate(
+        _ host: SharedSetupCandidateTestHost, source: Data, selection: [String], mode: SharedSetupV2TransactionMode,
+        before: StoredCandidateState, rawBefore: NSDictionary, actual: StoredCandidateState, identities: [(String, UUID)]
+    ) throws {
+        let preimage = try PropertyListSerialization.data(fromPropertyList: rawBefore, format: .binary, options: 0)
+        let revision = SHA256.hash(data: preimage).map { String(format: "%02x", $0) }.joined()
+        let request: [String: Any] = [
+            "mode": mode.rawValue,
+            "selectedBundleIds": selection,
+            "expectedRevision": revision,
+            "snapshot": [
+                "revision": revision,
+                "profiles": before.profiles.map { ["profileId": $0.id.uuidString, "name": $0.name] },
+                "schedules": before.schedules.map { ["scheduleId": $0.id.uuidString, "profileId": $0.profileID.uuidString] },
+                "sidecarProfileIds": before.sidecar.map { $0.profileID.uuidString },
+                "blockedProfileIds": before.blockedIDs.map(\.uuidString),
+                "activeProfileId": nullableUUID(before.activeID)
+            ],
+            "identities": identities.map { bundleID, profileID in
+                [
+                    "bundleId": bundleID, "profileId": profileID.uuidString,
+                    "scheduleId": nullableUUID(actual.schedules.first { $0.profileID == profileID }?.id)
+                ]
+            }
+        ]
+        let input = try JSONSerialization.data(withJSONObject: request)
+        let reply = try host.execute(
+            source: String(decoding: source, as: UTF8.self), request: String(decoding: input, as: UTF8.self)
+        )
+        let decoded = try JSONDecoder().decode(ShadowReply.self, from: reply)
+        XCTAssertTrue(decoded.ok)
+        let candidate = try XCTUnwrap(decoded.candidate)
+        XCTAssertEqual(candidate.mode, mode.rawValue)
+        XCTAssertEqual(candidate.baseRevision, revision)
+        XCTAssertEqual(candidate.selectedBundleIds, identities.map { $0.0 })
+        XCTAssertEqual(candidate.activeProfileId, actual.activeID)
+        XCTAssertEqual(candidate.blockedProfileIds, actual.blockedIDs)
+
+        let retained = try candidate.retainedProfileIds.map { id in
+            try XCTUnwrap(before.profiles.first { $0.id == id })
+        }
+        XCTAssertEqual(Array(actual.profiles.prefix(retained.count)), retained)
+        let imported = Array(actual.profiles.dropFirst(retained.count))
+        XCTAssertEqual(candidate.importedProfiles.map(\.profileId), imported.map(\.id))
+        XCTAssertEqual(candidate.importedProfiles.map(\.name), imported.map(\.name))
+        for (shadow, native) in zip(candidate.importedProfiles, imported) {
+            XCTAssertNil(shadow.folderBindingId)
+            XCTAssertNil(shadow.apiEndpointBindingId)
+            XCTAssertEqual(shadow.folderBindingId, native.folderVaultID)
+            XCTAssertEqual(shadow.apiEndpointBindingId, native.apiEndpointID)
+        }
+        try assertShadowSchedules(candidate, before: before, actual: actual)
+        let retainedSidecar = try candidate.retainedSidecarProfileIds.map { id in
+            try XCTUnwrap(before.sidecar.first { $0.profileID == id })
+        }
+        let importedSidecar = candidate.importedSidecarRows.map {
+            SharedSetupV2AppleProfileState.Profile(
+                profileID: $0.profileId, sourceBundleID: $0.sourceBundleId,
+                sourceProfile: $0.sourceProfile, unsupportedSemanticIDs: $0.unsupportedSemanticIds
+            )
+        }
+        XCTAssertEqual(retainedSidecar + importedSidecar, actual.sidecar)
+        XCTAssertEqual(imported.map(\.target), importedSidecar.map { appleTarget($0.sourceProfile.destination.kind.rawValue) })
+    }
+
+    private func assertShadowSchedules(
+        _ candidate: ShadowReply.Candidate, before: StoredCandidateState, actual: StoredCandidateState
+    ) throws {
+        let retained = try candidate.retainedScheduleIds.map { id in
+            try XCTUnwrap(before.schedules.first { $0.id == id })
+        }
+        XCTAssertEqual(Array(actual.schedules.prefix(retained.count)), retained)
+        let imported = Array(actual.schedules.dropFirst(retained.count))
+        XCTAssertEqual(candidate.importedSchedules.map(\.scheduleId), imported.map(\.id))
+        for (shadow, native) in zip(candidate.importedSchedules, imported) {
+            XCTAssertEqual(shadow.profileId, native.profileID)
+            XCTAssertFalse(shadow.isEnabled)
+            XCTAssertFalse(native.isEnabled)
+            XCTAssertNil(native.enabledAt)
+            XCTAssertNil(native.lastExportDate)
+            XCTAssertNil(native.lastTodayRefreshDate)
+            XCTAssertEqual(shadow.intent.localTime.hour, native.preferredHour)
+            XCTAssertEqual(shadow.intent.localTime.minute, native.preferredMinute)
+            XCTAssertEqual(shadow.intent.weekday, native.weekday)
+            XCTAssertEqual(shadow.intent.lookbackDays, native.lookbackDays)
+            XCTAssertEqual(shadow.intent.cadence.value, native.customInterval)
+            XCTAssertEqual(shadow.intent.cadence.unit.rawValue, native.customUnit.rawValue + "s")
+            let anchor = utcCalendar().dateComponents([.year, .month, .day], from: native.customAnchorDate)
+            XCTAssertEqual(
+                shadow.intent.cadence.anchorDate,
+                String(format: "%04d-%02d-%02d", try XCTUnwrap(anchor.year), try XCTUnwrap(anchor.month), try XCTUnwrap(anchor.day))
+            )
+            XCTAssertEqual(shadow.intent.dateWindow, .pastCompleteDays)
+            XCTAssertFalse(native.includeToday)
+        }
+    }
+
+    private func nullableUUID(_ id: UUID?) -> Any {
+        id.map { $0.uuidString as Any } ?? NSNull()
+    }
+}
+#endif
