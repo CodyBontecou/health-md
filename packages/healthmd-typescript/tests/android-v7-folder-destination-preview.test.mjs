@@ -166,3 +166,48 @@ test('the aggregate baseline boundary keeps the 64 KiB individual file guard', a
   assert.equal(reply.ok, true);
   assert.deepEqual(Object.keys(reply.result), formats);
 });
+
+test('framed destination transfers a split UTF-8 baseline and returns bounded ordered file chunks', async () => {
+  const host = bundledHost();
+  const rejected = { ok: false, error: { stage: 'render', code: 'invalid_request', message: 'invalid_request' } };
+  const settings = native.cases.append.settings.utf8;
+  const previous = Buffer.from(' '.repeat(65_534) + '"é"\n');
+  assert.equal((await host.execute('acceptV7FramedFolderSettings', settings)).ok, true);
+  const send = (format, data, offset, present, last) =>
+    host.execute('acceptV7FolderBaselinePart', data, { format, offset, present, last });
+
+  assert.deepEqual(await send('json', previous.subarray(0, 65_536), 0, true, false), rejected);
+  assert.equal((await send('markdown', '', 0, false, true)).ok, true);
+  assert.equal((await send('bases', '', 0, true, true)).ok, true);
+  assert.deepEqual(await send('json', previous.subarray(0, 65_535), 0, true, false), rejected);
+  assert.equal((await send('json', previous.subarray(0, 65_536), 0, true, false)).ok, true);
+  assert.deepEqual(await send('json', previous.subarray(65_536), 65_535, true, true), rejected);
+  assert.equal((await send('json', previous.subarray(65_536), 65_536, true, true)).ok, true);
+  assert.equal((await send('csv', '', 0, false, true)).ok, true);
+
+  const generated = await renderAndroidV7FourFormatPreview(payloadSettings, capture);
+  const expected = {
+    ...generated,
+    bases: Buffer.concat([Buffer.from('\n'), generated.bases]),
+    json: Buffer.concat([previous, Buffer.from('\n'), generated.json]),
+  };
+  const sizes = await host.execute('renderV7FolderDestinationPreview', capture);
+  assert.deepEqual(sizes, { ok: true, result: Object.fromEntries(formats.map(format => [format, expected[format].length])) });
+  const read = (format, offset, data = '') => host.execute('readV7FolderFile', data, { format, offset });
+  assert.deepEqual(await read('json', 0), rejected);
+  assert.deepEqual(await read('markdown', 1), rejected);
+  assert.deepEqual(await read('markdown', 0, 'x'), rejected);
+  for (const format of formats) {
+    const chunks = [];
+    for (let offset = 0; offset < sizes.result[format]; offset += 65_536) {
+      const reply = await read(format, offset);
+      assert.equal(reply.ok, true);
+      const bytes = Buffer.from(reply.result, 'base64');
+      assert.equal(bytes.length, Math.min(65_536, sizes.result[format] - offset));
+      chunks.push(bytes);
+    }
+    assert.deepEqual(Buffer.concat(chunks), Buffer.from(expected[format]));
+    assert.deepEqual(await read(format, 0), rejected);
+  }
+  assert.deepEqual(await host.execute('disposeSession'), { ok: true, result: null });
+});

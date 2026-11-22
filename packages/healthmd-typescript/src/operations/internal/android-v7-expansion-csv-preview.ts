@@ -250,7 +250,7 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
   return { source, day: date(source.get('date')), includeMetadata: metadata?.value ?? true };
 }
 
-export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields): Uint8Array {
+export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields, maximumBytes = maximumFolderFileBytes): Uint8Array {
   const rows = ['Date,Category,Metric,Value,Unit,Timestamp'];
   const append: Append = (category, name, value, unit, time = '') => {
     rows.push([day, category, name, value, unit, time].map(cell).join(','));
@@ -272,7 +272,7 @@ export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields)
   if (mindfulness !== undefined) appendMindfulnessCsv(append, mindfulness);
   if (rows.length === 2) invalid();
   const result = encodeUtf8(rows.join('\n') + '\n');
-  if (!result || result.length > maximumFolderFileBytes) invalid();
+  if (!result || result.length > maximumBytes) invalid();
   return result;
 }
 

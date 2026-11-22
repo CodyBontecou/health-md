@@ -43,9 +43,11 @@ fun interface AnalyticalV7FolderObserver {
 
 internal object QualifiedAnalyticalV7FolderShadow {
     private const val MAXIMUM_INPUT_BYTES = 16_384
-    const val MAXIMUM_FOLDER_FILE_BYTES = 65_536
-    // Four Base64 files and the response keys fit the 96 KiB host envelope.
-    private const val MAXIMUM_FOLDER_TOTAL_BYTES = 71_680
+    private const val FRAME_BYTES = 65_536
+    // Four compact Base64 files and the response keys fit the 96 KiB host envelope.
+    private const val COMPACT_FOLDER_TOTAL_BYTES = 71_680
+    const val MAXIMUM_FOLDER_FILE_BYTES = 262_144
+    private const val MAXIMUM_FOLDER_TOTAL_BYTES = 524_288
     private const val MAXIMUM_FOLDER_CAPTURE_BYTES = 65_536
     private val bodySettings = ExportSettings(
         exportFormat = ExportFormat.JSON,
@@ -252,7 +254,9 @@ internal object QualifiedAnalyticalV7FolderShadow {
                     require(content == null || content.length <= preview.maximumOutputBytes)
                     content?.encodeToByteArray()?.also { require(it.size <= preview.maximumOutputBytes) }
                 }
-                val candidate = render(hostFactory, preview, configuration, capture, destination)
+                val framed = preview == Preview.FOUR_FORMATS &&
+                    (needsFrames(incumbent) || needsFrames(destination?.values?.filterNotNull().orEmpty()))
+                val candidate = render(hostFactory, preview, configuration, capture, destination, framed)
                 if (candidate.zip(incumbent).all { (rendered, expected) -> rendered.contentEquals(expected) }) {
                     Comparison.MATCH
                 } else Comparison.MISMATCH
@@ -271,12 +275,16 @@ internal object QualifiedAnalyticalV7FolderShadow {
         }
     }
 
+    private fun needsFrames(files: Collection<ByteArray>): Boolean =
+        files.any { it.size > FRAME_BYTES } || files.sumOf { it.size } > COMPACT_FOLDER_TOTAL_BYTES
+
     private suspend fun render(
         factory: TypeScriptDailyShadowHostFactory,
         preview: Preview,
         settings: ByteArray,
         capture: ByteArray,
         destination: Map<ExportFormat, ByteArray?>?,
+        framed: Boolean,
     ): List<ByteArray> =
         runInterruptible(Dispatchers.Default) {
             val captureLimit = if (preview == Preview.FOUR_FORMATS) MAXIMUM_FOLDER_CAPTURE_BYTES else MAXIMUM_INPUT_BYTES
@@ -287,11 +295,13 @@ internal object QualifiedAnalyticalV7FolderShadow {
             var completed = false
             try {
                 val transport = NativeTypeScriptDailyShadowPlanner.Transport(host)
-                check(transport.call("acceptV7BodyPreviewSettings", chunk = encoder.encodeToString(settings)) === JsonNull)
+                val configure = if (framed) "acceptV7FramedFolderSettings" else "acceptV7BodyPreviewSettings"
+                check(transport.call(configure, chunk = encoder.encodeToString(settings)) === JsonNull)
                 destination?.let { baseline ->
                     for (format in preview.formats) {
                         val prior = baseline.getValue(format)
-                        check(transport.call("acceptV7FolderBaseline",
+                        if (framed) sendBaseline(transport, format, prior, encoder)
+                        else check(transport.call("acceptV7FolderBaseline",
                             "format" to JsonPrimitive(format.previewKey()),
                             "present" to JsonPrimitive(prior != null),
                             chunk = prior?.let(encoder::encodeToString).orEmpty()) === JsonNull)
@@ -303,7 +313,8 @@ internal object QualifiedAnalyticalV7FolderShadow {
                     val files = output as? JsonObject
                     val keys = preview.formats.map { it.previewKey() }
                     check(files != null && files.keys == keys.toSet())
-                    keys.map { decodeFile(files.getValue(it), preview.maximumOutputBytes) }
+                    if (framed) readFiles(transport, files, keys)
+                    else keys.map { decodeFile(files.getValue(it), FRAME_BYTES) }
                 } else listOf(decodeFile(output, preview.maximumOutputBytes))
                 check(bytes.sumOf { it.size } <= MAXIMUM_FOLDER_TOTAL_BYTES)
                 check(transport.call("disposeSession") === JsonNull)
@@ -314,6 +325,55 @@ internal object QualifiedAnalyticalV7FolderShadow {
                 try { host.close() } catch (_: Exception) { /* The host owns terminal teardown. */ }
             }
         }
+
+    private fun sendBaseline(
+        transport: NativeTypeScriptDailyShadowPlanner.Transport,
+        format: ExportFormat,
+        bytes: ByteArray?,
+        encoder: Base64.Encoder,
+    ) {
+        val size = bytes?.size ?: 0
+        var offset = 0
+        do {
+            val end = minOf(size, offset + FRAME_BYTES)
+            val chunk = bytes?.let { encoder.encodeToString(it.copyOfRange(offset, end)) }.orEmpty()
+            check(transport.call("acceptV7FolderBaselinePart",
+                "format" to JsonPrimitive(format.previewKey()),
+                "offset" to JsonPrimitive(offset),
+                "present" to JsonPrimitive(bytes != null),
+                "last" to JsonPrimitive(end == size),
+                chunk = chunk) === JsonNull)
+            offset = end
+        } while (offset < size)
+    }
+
+    private fun readFiles(
+        transport: NativeTypeScriptDailyShadowPlanner.Transport,
+        sizes: JsonObject,
+        formats: List<String>,
+    ): List<ByteArray> {
+        val counts = formats.map { format ->
+            val field = sizes.getValue(format) as? JsonPrimitive
+            val value = field?.content?.toIntOrNull()
+            check(field != null && !field.isString && value != null &&
+                value in 1..MAXIMUM_FOLDER_FILE_BYTES && field.content == value.toString())
+            value
+        }
+        check(counts.sum() <= MAXIMUM_FOLDER_TOTAL_BYTES)
+        return formats.zip(counts).map { (format, count) ->
+            val bytes = ByteArray(count)
+            var offset = 0
+            while (offset < count) {
+                val length = minOf(FRAME_BYTES, count - offset)
+                val chunk = decodeFile(transport.call("readV7FolderFile",
+                    "format" to JsonPrimitive(format), "offset" to JsonPrimitive(offset)), length)
+                check(chunk.size == length)
+                chunk.copyInto(bytes, offset)
+                offset += length
+            }
+            bytes
+        }
+    }
 
     private fun decodeFile(output: JsonElement, maximumBytes: Int): ByteArray {
         val encoded = output as? JsonPrimitive
