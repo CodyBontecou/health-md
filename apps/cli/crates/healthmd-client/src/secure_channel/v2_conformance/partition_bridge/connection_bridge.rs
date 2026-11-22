@@ -1,11 +1,12 @@
 use super::*;
 use crate::{
     ClientError,
-    direct::record_android_progress,
+    direct::{record_android_acceptance, record_android_progress, record_android_rejection},
     file_receiver::GeneratedDestination,
     packet::PacketConnection,
     secure_channel::{SecureChannel, V2SecurePayload},
 };
+use healthmd_protocol::encoding::canonical_json;
 use std::time::Duration;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::time::timeout;
@@ -27,6 +28,7 @@ enum Journey {
     Disconnect,
     Reconnect,
     Cancel,
+    Reject,
 }
 
 async fn drive_connection(
@@ -47,6 +49,8 @@ async fn drive_connection(
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let peer = tokio::spawn({
+        let request = fixture.request.clone();
+        let accepted = fixture.accepted.clone();
         let session = fixture.session.clone();
         let manifest = fixture.manifest.clone();
         let open = v2::TransferOpen {
@@ -64,6 +68,34 @@ async fn drive_connection(
                 destination,
                 "test".into(),
             );
+            assert!(
+                matches!(peer.receive_v2().await.unwrap().message, v2::Message::ExportRequest(value) if value == request)
+            );
+            peer.send_v2(&v2::Envelope::new(v2::Message::Ping(v2::Empty {})))
+                .await
+                .unwrap();
+            assert!(matches!(
+                peer.receive_v2().await.unwrap().message,
+                v2::Message::Pong(_)
+            ));
+            if journey == Journey::Reject {
+                peer.send_v2(&v2::Envelope::new(v2::Message::ExportRejected(
+                    v2::ExportFailure {
+                        job_id: None,
+                        code: v2::ErrorCode::UnsupportedProvider,
+                        phase: v2::ExportPhase::Preparing,
+                        retryable: false,
+                        public_message: "Synthetic peer details.".into(),
+                        details: [("synthetic".into(), vec!["private detail".into()])].into(),
+                    },
+                )))
+                .await
+                .unwrap();
+                return;
+            }
+            peer.send_v2(&v2::Envelope::new(v2::Message::ExportAccepted(accepted)))
+                .await
+                .unwrap();
             if journey == Journey::Cancel {
                 peer.send_v2(&v2::Envelope::new(v2::Message::ExportProgress(
                     v2::ExportProgress {
@@ -142,9 +174,13 @@ async fn drive_connection(
     let mut child = spawn_candidate(node, "connection-bridge");
     let mut input = child.stdin.take().unwrap();
     let mut output = BufReader::new(child.stdout.take().unwrap());
-    send(&mut input, json!({"jobId":job_id}));
+    send(
+        &mut input,
+        json!({"request":STANDARD.encode(canonical_json(&fixture.request).unwrap())}),
+    );
     let encode = |message| encode_v2_plaintext(&v2::Envelope::new(message)).unwrap();
-    let mut expected_ack = None;
+    let mut expected_ack = Some(encode(v2::Message::ExportRequest(fixture.request.clone())));
+    let mut accepted = None;
     let mut inbound = None;
     let mut acknowledgements = 0;
     let mut final_acknowledgement = None;
@@ -158,6 +194,7 @@ async fn drive_connection(
                 match journey {
                     Journey::Disconnect => "disconnected",
                     Journey::Cancel => "cancelled",
+                    Journey::Reject => "rejected",
                     _ => "confirmed",
                 }
             );
@@ -182,7 +219,12 @@ async fn drive_connection(
                         }
                         V2SecurePayload::BinaryTransferFrame(bytes) => ("chunk", bytes.clone()),
                     };
-                    inbound = Some(frame);
+                    if matches!(&frame, V2SecurePayload::Message(envelope) if matches!(envelope.message, v2::Message::Ping(_)))
+                    {
+                        expected_ack = Some(encode(v2::Message::Pong(v2::Empty {})));
+                    } else {
+                        inbound = Some(frame);
+                    }
                     json!({"ok":true,"kind":kind,"bytes":STANDARD.encode(plaintext)})
                 }
                 Err(ClientError::Connection(_))
@@ -236,6 +278,22 @@ async fn drive_connection(
                         "candidate changed a control frame"
                     );
                     match (request.method.as_str(), envelope.message) {
+                        ("acceptExport", v2::Message::ExportAccepted(value)) => {
+                            record_android_acceptance(
+                                jobs,
+                                &fixture.request,
+                                destination,
+                                accepted.as_ref(),
+                                &value,
+                            )
+                            .unwrap();
+                            accepted = Some(value);
+                            json!({"ok":true})
+                        }
+                        ("recordRejection", v2::Message::ExportRejected(value)) => {
+                            record_android_rejection(jobs, job_id, &value).unwrap();
+                            json!({"ok":true})
+                        }
                         ("recordProgress", v2::Message::ExportProgress(progress)) => {
                             record_android_progress(jobs, job_id, &progress).unwrap();
                             assert_eq!(
@@ -261,7 +319,11 @@ async fn drive_connection(
                         }
                         ("admitSession", v2::Message::TransferSession(session)) => {
                             receiver
-                                .prepare(fixture.request.clone(), fixture.accepted.clone(), session)
+                                .prepare(
+                                    fixture.request.clone(),
+                                    accepted.clone().unwrap(),
+                                    session,
+                                )
                                 .unwrap();
                             json!({"ok":true})
                         }
@@ -330,9 +392,10 @@ async fn drive_connection(
     assert_eq!(
         acknowledgements,
         match journey {
-            Journey::Reconnect => 2,
-            Journey::Cancel => 3,
-            _ => 4,
+            Journey::Reconnect => 4,
+            Journey::Cancel => 5,
+            Journey::Reject => 2,
+            _ => 6,
         }
     );
     assert_eq!(
@@ -340,6 +403,7 @@ async fn drive_connection(
         match journey {
             Journey::Disconnect => JobState::AwaitingPeerAcknowledgement,
             Journey::Cancel => JobState::Cancelled,
+            Journey::Reject => JobState::Failed,
             _ => JobState::Completed,
         }
     );
@@ -464,6 +528,25 @@ async fn synthetic_v2_generated_transfer_reconnect_does_not_append_twice() {
         (receipt.sha256, fs::read(receipt.path).unwrap())
     };
     let initial_receipt = read_receipt();
+    assert!(matches!(
+        record_android_rejection(
+            &jobs,
+            job_id,
+            &v2::ExportFailure {
+                job_id: Some(job_id),
+                code: v2::ErrorCode::InternalFailure,
+                phase: v2::ExportPhase::Transferring,
+                retryable: false,
+                public_message: "Synthetic late rejection.".into(),
+                details: Default::default(),
+            }
+        ),
+        Err(ClientError::UnexpectedMessage)
+    ));
+    assert_eq!(
+        jobs.load(job_id).unwrap().state,
+        JobState::AwaitingPeerAcknowledgement
+    );
     let replay = drive_connection(&node, &layout, &jobs, &fixture, Journey::Reconnect).await;
     assert!(
         first_ack == replay,
@@ -505,4 +588,29 @@ async fn synthetic_v2_connection_progress_and_cancel_use_native_job_authority() 
             .join(job_id.to_string())
             .exists()
     );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires a built TypeScript package, pinned Node and a synthetic localhost peer"]
+async fn synthetic_v2_connection_rejection_is_recorded_without_peer_text() {
+    let (node, _temporary, layout, jobs) = test_context();
+    let (fixture, _) = synthetic_raw();
+    let job_id = fixture.request.job_id;
+    jobs.save(&V2JobRecord::new(fixture.request.clone(), None))
+        .unwrap();
+    assert!(
+        drive_connection(&node, &layout, &jobs, &fixture, Journey::Reject)
+            .await
+            .is_none()
+    );
+    let record = jobs.load(job_id).unwrap();
+    assert_eq!(record.state, JobState::Failed);
+    assert!(record.response_artifact.is_none());
+    let failure = record.failure.unwrap();
+    assert_eq!(failure.code, v2::ErrorCode::UnsupportedProvider);
+    assert_eq!(
+        failure.public_message,
+        "Android rejected the direct export."
+    );
+    assert!(failure.details.is_empty());
 }

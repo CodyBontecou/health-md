@@ -1,7 +1,8 @@
 import { losslessJson } from '../encoding/json.js';
 import { encodeUtf8 } from '../encoding/utf8.js';
 import { createDirectV2CompletionReceiver, type DirectV2CompletionPorts } from './direct-v2-completion-receiver.js';
-import { fields, identifier, label } from './direct-v2-json-shape.js';
+import { encodeDirectV2ExportRequest } from './direct-v2-export-request.js';
+import { fields, label } from './direct-v2-json-shape.js';
 import { createDirectV2PartitionReceiver, type DirectV2PartitionPorts, type DirectV2PartitionReceiver } from './direct-v2-partition-receiver.js';
 import { canonicalizeDirectV2SourceTransferControl } from './direct-v2-transfer-source.js';
 
@@ -17,6 +18,8 @@ export interface DirectV2TransferConnectionPorts extends DirectV2PartitionPorts,
   cancellationRequested(): Promise<boolean>;
   cancelAcknowledged(ownedControl: Uint8Array): Promise<void>;
   recordProgress(ownedProgress: Uint8Array): Promise<void>;
+  acceptExport(ownedAcceptance: Uint8Array): Promise<void>;
+  recordRejection(ownedRejection: Uint8Array): Promise<void>;
   admitSession(ownedSession: Uint8Array): Promise<void>;
   storeManifest(ownedManifest: Uint8Array): Promise<void>;
 }
@@ -28,19 +31,25 @@ export class DirectV2TransferConnectionUnavailable extends Error {
   }
 }
 
-/** Runs the transfer phase after native export admission. Native code owns deadlines and the durable receiver. */
+/** Dispatches a native-approved request over an authenticated connection. Native code owns admission and deadlines. */
 export async function receiveDirectV2TransferConnection(
-  admittedJobId: string,
+  canonicalRequest: Uint8Array,
   ports: DirectV2TransferConnectionPorts,
-): Promise<'confirmed' | 'disconnected' | 'cancelled'> {
+): Promise<'confirmed' | 'disconnected' | 'cancelled' | 'rejected'> {
   let completion: Awaited<ReturnType<typeof createDirectV2CompletionReceiver>> | undefined;
   let partition: DirectV2PartitionReceiver | undefined;
   let finalized = false;
   let cancellationSent = false;
+  let accepted = false;
   const maximumBytes = 2 * 1024 * 1024;
   const yieldToHost = () => ports.yieldToHost();
   try {
-    if (!identifier({ kind: 'string', value: admittedJobId })) throw new DirectV2TransferConnectionUnavailable();
+    const request = await encodeDirectV2ExportRequest(canonicalRequest, bytes => ports.sha256(bytes), yieldToHost);
+    const parsedRequest = await losslessJson.parse(request.envelope, { maximumBytes, yieldToHost });
+    const requestPayload = parsedRequest.ok ? fields(parsedRequest.value)?.get('payload') : undefined;
+    const admittedJobId = label(requestPayload && fields(requestPayload), 'job_id');
+    if (!admittedJobId) throw new DirectV2TransferConnectionUnavailable();
+    await ports.send(request.envelope);
     for (;;) {
       if (!cancellationSent && await ports.cancellationRequested()) {
         const cancel = encodeUtf8(`{"payload":{"job_id":"${admittedJobId}"},"protocol_version":2,"type":"cancel"}`)!;
@@ -61,12 +70,22 @@ export async function receiveDirectV2TransferConnection(
       const kind = label(envelope, 'type');
       const value = envelope?.get('payload');
       const payload = value && fields(value);
-      if (kind === 'export_progress' && label(payload, 'job_id') === admittedJobId) {
+      const jobId = label(payload, 'job_id');
+      if (kind === 'ping') {
+        await ports.send(encodeUtf8('{"payload":{},"protocol_version":2,"type":"pong"}')!);
+      } else if (kind === 'export_accepted' && jobId === admittedJobId &&
+          label(payload, 'request_fingerprint') === request.fingerprint) {
+        await ports.acceptExport(bytes);
+        accepted = true;
+      } else if (kind === 'export_rejected' && !finalized && (jobId === undefined || jobId === admittedJobId)) {
+        await ports.recordRejection(bytes);
+        return label(payload, 'code') === 'cancelled' ? 'cancelled' : 'rejected';
+      } else if (kind === 'export_progress' && jobId === admittedJobId) {
         await ports.recordProgress(bytes);
       } else if (kind === 'cancel_acknowledged' && cancellationSent && label(payload, 'job_id') === admittedJobId) {
         await ports.cancelAcknowledged(bytes);
         return 'cancelled';
-      } else if (kind === 'transfer_session' && !completion && label(payload, 'job_id') === admittedJobId) {
+      } else if (kind === 'transfer_session' && accepted && !completion && jobId === admittedJobId) {
         completion = await createDirectV2CompletionReceiver(bytes, ports);
         await ports.admitSession(bytes);
       } else if (kind === 'artifact_manifest' && completion && !partition && !finalized) {

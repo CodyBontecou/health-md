@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import {
   DirectV2TransferConnectionUnavailable,
@@ -6,12 +7,22 @@ import {
 } from '../dist/protocol/direct-v2-transfer-connection.js';
 
 const id = '11111111-2222-4333-8444-555555555555';
-const digest = 'a'.repeat(64);
+const request = Buffer.from(JSON.stringify({
+  created_at: '2026-07-24T10:11:12Z', date_selection: { type: 'all_available' }, expires_at: '2026-07-31T10:11:12Z',
+  job_id: id, product: { product_id: 'generated_files_v1', settings_policy: 'saved_device_settings' }, source_installation_id: id,
+}));
+const sha256 = async bytes => createHash('sha256').update(bytes).digest('hex');
+const digest = await sha256(request);
 const identity = { job_id: id, session_id: id };
 const control = (type, payload) => ({ kind: 'control', bytes: Buffer.from(JSON.stringify({ type, payload, protocol_version: 2 })) });
 const session = control('transfer_session', {
   ...identity, request_fingerprint: digest, partition_target_bytes: 67108864, created_at: '2026-07-24T10:11:12Z',
   peer_binding: { source_installation_id: id, destination_installation_id: id },
+});
+const accepted = control('export_accepted', {
+  job_id: id, accepted_at: '2026-07-24T10:11:12Z', request_fingerprint: digest,
+  product_id: 'generated_files_v1', peer_binding: { source_installation_id: id, destination_installation_id: id },
+  resolved_range: { start_date: '2026-07-24', end_date: '2026-07-24', time_zone_id: 'UTC' },
 });
 const finalize = control('transfer_finalize', {
   ...identity, request_fingerprint: digest, total_partitions: 0, total_bytes: 0,
@@ -23,8 +34,10 @@ const ack = control('transfer_final_acknowledgement', {
 
 function given(frames, overrides = {}) {
   const calls = [];
+  const requests = [];
   const operation = name => async () => { calls.push(name); };
-  const result = receiveDirectV2TransferConnection(id, {
+  const { send = operation('send'), ...rest } = overrides;
+  const result = receiveDirectV2TransferConnection(request, {
     yieldToHost: async () => {},
     async receive() { return frames.shift(); },
     admitSession: operation('admit'),
@@ -32,28 +45,33 @@ function given(frames, overrides = {}) {
     prepare: operation('prepare'),
     append: operation('append'),
     commit: operation('commit'),
-    sha256: operation('hash'),
+    sha256,
     async finalize() { calls.push('finalize'); return ack.bytes; },
-    send: operation('send'),
+    async send(bytes) {
+      if (JSON.parse(Buffer.from(bytes)).type === 'export_request') requests.push(Buffer.from(bytes));
+      else await send(bytes);
+    },
+    acceptExport: operation('accept'),
+    recordRejection: operation('reject'),
     cancellationRequested: async () => false,
     cancelAcknowledged: operation('cancel'),
     recordProgress: operation('progress'),
     confirm: operation('confirm'),
-    ...overrides,
+    ...rest,
   });
-  return { calls, result };
+  return { calls, result, requests };
 }
 
 test('dispatches confirmation only after native finalization and acknowledgement send', async () => {
-  const { calls, result } = given([session, finalize, confirmation]);
+  const { calls, result } = given([accepted, session, finalize, confirmation]);
   assert.equal(await result, 'confirmed');
-  assert.deepEqual(calls, ['admit', 'finalize', 'send', 'confirm']);
+  assert.deepEqual(calls, ['accept', 'admit', 'finalize', 'send', 'confirm']);
 });
 
 test('EOF after a final acknowledgement leaves peer confirmation to the next connection', async () => {
-  const { calls, result } = given([session, finalize]);
+  const { calls, result } = given([accepted, session, finalize]);
   assert.equal(await result, 'disconnected');
-  assert.deepEqual(calls, ['admit', 'finalize', 'send']);
+  assert.deepEqual(calls, ['accept', 'admit', 'finalize', 'send']);
 });
 
 test('refuses crossed frame order and never confirms after a send failure', async () => {
@@ -62,11 +80,36 @@ test('refuses crossed frame order and never confirms after a send failure', asyn
     await assert.rejects(result, DirectV2TransferConnectionUnavailable);
     assert.ok(calls.length <= 1);
   }
-  const failed = given([session, finalize, confirmation], {
+  const failed = given([accepted, session, finalize, confirmation], {
     async send() { throw Error('private transport diagnostic'); },
   });
   await assert.rejects(failed.result, { message: 'Private Direct v2 transfer connection is unavailable.' });
-  assert.deepEqual(failed.calls, ['admit', 'finalize']);
+  assert.deepEqual(failed.calls, ['accept', 'admit', 'finalize']);
+});
+
+test('sends the exact request, answers keepalive and handles an unbound native rejection', async () => {
+  const sent = [];
+  const rejection = { code: 'unsupported_provider', phase: 'preparing', retryable: false,
+    public_message: 'Synthetic unavailable.', details: {} };
+  const { calls, result, requests } = given([control('ping', {}), control('export_rejected', rejection)], {
+    async send(bytes) { sent.push(Buffer.from(bytes).toString()); },
+  });
+  assert.equal(await result, 'rejected');
+  assert.deepEqual(calls, ['reject']);
+  assert.deepEqual(sent, ['{"payload":{},"protocol_version":2,"type":"pong"}']);
+  assert.equal(requests[0].toString(), `{"payload":${request},"protocol_version":2,"type":"export_request"}`);
+
+  const crossed = given([control('export_rejected', { ...rejection, job_id: '22222222-2222-4333-8444-555555555555' })]);
+  await assert.rejects(crossed.result, DirectV2TransferConnectionUnavailable);
+  assert.deepEqual(crossed.calls, []);
+  const wrongFingerprint = given([control('export_accepted', {
+    ...JSON.parse(accepted.bytes).payload, request_fingerprint: 'b'.repeat(64),
+  })]);
+  await assert.rejects(wrongFingerprint.result, DirectV2TransferConnectionUnavailable);
+  assert.deepEqual(wrongFingerprint.calls, []);
+  const late = given([accepted, session, finalize, control('export_rejected', rejection)]);
+  await assert.rejects(late.result, DirectV2TransferConnectionUnavailable);
+  assert.deepEqual(late.calls, ['accept', 'admit', 'finalize', 'send']);
 });
 
 test('polls again after a native idle read and cancels only after the bound acknowledgement', async () => {

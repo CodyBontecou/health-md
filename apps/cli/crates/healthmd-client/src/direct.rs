@@ -2256,33 +2256,14 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 }
                 V2SecurePayload::Message(envelope) => match envelope.message {
                     v2::Message::ExportAccepted(value) => {
-                        if value.job_id != request.job_id
-                            || value.product_id != request.product.product_id()
-                            || !android_acceptance_matches(request, &value)
-                            || value.peer_binding.source_installation_id
-                                != request.source_installation_id
-                            || value.peer_binding.destination_installation_id
-                                != self.identity.installation_id.0
-                            || value.request_fingerprint
-                                != v2::request_fingerprint(request).map_err(|_| {
-                                    ClientError::InvalidTransfer(
-                                        "Android request fingerprint failed".into(),
-                                    )
-                                })?
-                            || accepted.as_ref().is_some_and(|saved| saved != &value)
-                        {
-                            return Err(ClientError::InvalidTransfer(
-                                "Android export acceptance changed".into(),
-                            ));
-                        }
+                        record_android_acceptance(
+                            jobs,
+                            request,
+                            self.identity.installation_id.0,
+                            accepted.as_ref(),
+                            &value,
+                        )?;
                         accepted = Some(value);
-                        let mut record = jobs.load(request.job_id)?;
-                        if record.state != JobState::AwaitingPeerAcknowledgement {
-                            record.state = JobState::Accepted;
-                            record.updated_at = Utc::now();
-                            record.message = Some("Android accepted the direct export.".into());
-                            jobs.save(&record)?;
-                        }
                     }
                     v2::Message::ExportProgress(value) => {
                         record_android_progress(jobs, request.job_id, &value)?;
@@ -2293,31 +2274,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         if final_acknowledged {
                             return Err(ClientError::UnexpectedMessage);
                         }
-                        if !is_safe_peer_message(&value.public_message)
-                            || value.details.len() > 64
-                            || value.details.values().any(|values| values.len() > 64)
-                        {
-                            return Err(ClientError::InvalidTransfer(
-                                "the mobile export rejection is malformed".into(),
-                            ));
-                        }
-                        let mut record = jobs.load(request.job_id)?;
-                        record.state = if value.code == v2::ErrorCode::Cancelled {
-                            JobState::Cancelled
-                        } else {
-                            JobState::Failed
-                        };
-                        record.updated_at = Utc::now();
-                        record.message = Some("Android rejected the direct export.".into());
-                        record.failure = Some(v2::ExportFailure {
-                            job_id: value.job_id,
-                            code: value.code,
-                            phase: value.phase,
-                            retryable: value.retryable,
-                            public_message: "Android rejected the direct export.".into(),
-                            details: std::collections::BTreeMap::new(),
-                        });
-                        jobs.save(&record)?;
+                        record_android_rejection(jobs, request.job_id, &value)?;
                         return if value.code == v2::ErrorCode::Cancelled {
                             Err(ClientError::Cancelled)
                         } else {
@@ -3944,6 +3901,80 @@ fn valid_ios_progress(value: &healthmd_protocol::models::ExportProgress) -> bool
         && value.committed_bytes >= 0
         && u64::try_from(value.committed_bytes).is_ok_and(|bytes| bytes <= MAXIMUM_JOB_BYTES)
         && is_safe_peer_message(&value.message)
+}
+
+pub(crate) fn record_android_acceptance(
+    jobs: &V2JobStore,
+    request: &v2::ExportRequest,
+    destination_installation_id: Uuid,
+    accepted: Option<&v2::ExportAccepted>,
+    value: &v2::ExportAccepted,
+) -> Result<(), ClientError> {
+    if value.job_id != request.job_id
+        || value.product_id != request.product.product_id()
+        || !android_acceptance_matches(request, value)
+        || value.peer_binding.source_installation_id != request.source_installation_id
+        || value.peer_binding.destination_installation_id != destination_installation_id
+        || value.request_fingerprint
+            != v2::request_fingerprint(request).map_err(|_| {
+                ClientError::InvalidTransfer("Android request fingerprint failed".into())
+            })?
+        || accepted.is_some_and(|saved| saved != value)
+    {
+        return Err(ClientError::InvalidTransfer(
+            "Android export acceptance changed".into(),
+        ));
+    }
+    let mut record = jobs.load(request.job_id)?;
+    if record.state != JobState::AwaitingPeerAcknowledgement {
+        record.state = JobState::Accepted;
+        record.updated_at = Utc::now();
+        record.message = Some("Android accepted the direct export.".into());
+        jobs.save(&record)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn record_android_rejection(
+    jobs: &V2JobStore,
+    job_id: Uuid,
+    value: &v2::ExportFailure,
+) -> Result<(), ClientError> {
+    if value.job_id.is_some_and(|rejected| rejected != job_id) {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    if !is_safe_peer_message(&value.public_message)
+        || value.details.len() > 64
+        || value.details.values().any(|values| values.len() > 64)
+    {
+        return Err(ClientError::InvalidTransfer(
+            "the mobile export rejection is malformed".into(),
+        ));
+    }
+    let mut record = jobs.load(job_id)?;
+    if matches!(
+        record.state,
+        JobState::AwaitingPeerAcknowledgement | JobState::Completed
+    ) {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    record.state = if value.code == v2::ErrorCode::Cancelled {
+        JobState::Cancelled
+    } else {
+        JobState::Failed
+    };
+    record.updated_at = Utc::now();
+    record.message = Some("Android rejected the direct export.".into());
+    record.failure = Some(v2::ExportFailure {
+        job_id: value.job_id,
+        code: value.code,
+        phase: value.phase,
+        retryable: value.retryable,
+        public_message: "Android rejected the direct export.".into(),
+        details: std::collections::BTreeMap::new(),
+    });
+    jobs.save(&record)?;
+    Ok(())
 }
 
 pub(crate) fn record_android_progress(

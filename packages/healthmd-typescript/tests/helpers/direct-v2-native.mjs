@@ -106,7 +106,7 @@ async function completionBridge(input, nativeCall) {
 
 async function connectionBridge(input, nativeCall) {
   const call = async (method, bytes) => { await nativeCall(method, bytes); };
-  const outcome = await receiveDirectV2TransferConnection(input.jobId, {
+  const outcome = await receiveDirectV2TransferConnection(Buffer.from(input.request, 'base64'), {
     yieldToHost, sha256,
     async receive() {
       const frame = await nativeCall('receive', new Uint8Array());
@@ -120,6 +120,9 @@ async function connectionBridge(input, nativeCall) {
     },
     cancelAcknowledged: bytes => call('cancelAcknowledged', bytes),
     recordProgress: bytes => call('recordProgress', bytes),
+    acceptExport: bytes => call('acceptExport', bytes),
+    recordRejection: bytes => call('recordRejection', bytes),
+
     admitSession: bytes => call('admitSession', bytes),
     storeManifest: bytes => call('storeManifest', bytes),
     async prepare(bytes) { return (await nativeCall('prepare', bytes)).disposition; },

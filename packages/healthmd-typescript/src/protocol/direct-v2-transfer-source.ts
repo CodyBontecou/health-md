@@ -40,6 +40,17 @@ function exportProgress(value: JsonValue): boolean {
   return completed?.kind === 'number' && total?.kind === 'number' && BigInt(completed.lexeme) <= BigInt(total.lexeme);
 }
 
+const phase = oneOf('preparing', 'reading', 'validating', 'transferring', 'awaiting_final_acknowledgement', 'completed');
+const failureCode = oneOf('incompatible_protocol', 'authentication_failed', 'trust_missing', 'unsupported_product',
+  'unsupported_schema', 'unsupported_provider', 'invalid_request', 'clock_skew', 'permission_required', 'device_locked',
+  'source_unavailable', 'busy', 'quota_exhausted', 'staging_failed', 'validation_failed', 'spool_missing_restart_required',
+  'transfer_failed', 'destination_changed', 'destination_commit_failed', 'cancelled', 'job_expired', 'internal_failure');
+const rejectionDetails: Check = value => {
+  const entries = fields(value);
+  return entries !== undefined && entries.size <= 64 && [...entries.values()].every(items =>
+    items.kind === 'array' && items.items.length <= 64 && items.items.every(text));
+};
+
 export class DirectV2SourceTransferUnsupported extends Error {
   constructor() {
     super('Private Direct v2 source transfer control is unavailable.');
@@ -49,6 +60,18 @@ export class DirectV2SourceTransferUnsupported extends Error {
 
 function validPayload(kind: string | undefined, value: JsonValue): boolean {
   switch (kind) {
+    case 'export_accepted':
+      return matches(fields(value), {
+        ...job, accepted_at: timestamp, peer_binding: peerBinding, request_fingerprint: digest,
+        product_id: oneOf('android_provider_native_snapshot_v1', 'generated_files_v1', 'android_daily_records_v1'),
+        resolved_range: range => matches(fields(range), { start_date: text, end_date: text, time_zone_id: text }),
+      }, { provider_id: text, settings_snapshot_sha256: digest });
+    case 'export_rejected':
+      return matches(fields(value), {
+        code: failureCode, phase, retryable: boolean, public_message: safeMessage, details: rejectionDetails,
+      }, job);
+    case 'ping':
+      return matches(fields(value), {});
     case 'export_progress':
       return exportProgress(value);
     case 'artifact_manifest':
