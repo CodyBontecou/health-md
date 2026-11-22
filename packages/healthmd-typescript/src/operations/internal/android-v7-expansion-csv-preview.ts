@@ -2,9 +2,11 @@ import { encodeUtf8 } from '../../encoding/utf8.js';
 import { maximumFolderCaptureBytes, maximumFolderTotalBytes } from './android-v7-folder-limits.js';
 import type { JsonValue } from '../../encoding/types.js';
 import {
-  date, double, exactTimestamp, fields, integer, invalid, localDateTime, parse, pretty, sample, savedSettings, text,
+  date, double, fields, integer, invalid, parse, pretty, sample, savedSettings, text,
 } from './android-v7-body-json-preview.js';
 import type { Fields } from './android-v7-body-json-preview.js';
+import { fixed, items, nativeDouble, timestamp } from './android-v7-preview-presentation.js';
+import { appendHeartCsv, appendVitalsCsv } from './android-v7-heart-vitals-preview.js';
 
 const activityRows = [
   ['steps', 'Steps', 'count'],
@@ -131,43 +133,6 @@ function rawNumber(value: JsonValue): string {
   return double(value).lexeme;
 }
 
-function nativeDouble(value: number): string {
-  const magnitude = Math.abs(value);
-  if (!Number.isFinite(value) || magnitude >= 10_000_000 || (magnitude > 0 && magnitude < 0.001)) invalid();
-  return Object.is(value, -0) ? '-0.0' : Number.isInteger(value) ? `${value}.0` : String(value);
-}
-
-/** Android's String.format formats decimal digits with half-up rounding. */
-function fixed(value: number, precision: number): string {
-  const match = /^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/u.exec(String(Math.abs(value)));
-  if (!match) invalid();
-  const fraction = match[2] ?? '';
-  const shift = precision + Number(match[3] ?? '0') - fraction.length;
-  let whole = BigInt(match[1]! + fraction);
-  if (shift < 0) {
-    const scale = 10n ** BigInt(-shift);
-    whole = (whole + scale / 2n) / scale;
-  } else {
-    whole *= 10n ** BigInt(shift);
-  }
-  const digits = String(whole).padStart(precision + 1, '0');
-  const prefix = value < 0 || Object.is(value, -0) ? '-' : '';
-  return prefix + digits.slice(0, -precision) + '.' + digits.slice(-precision);
-}
-
-function timestamp(record: Fields, local = 'time', exact = 'exactTime'): string {
-  const fallback = localDateTime(record.get(local));
-  const value = record.get(exact);
-  if (value === undefined) return fallback;
-  return text(exactTimestamp(value).entries[0]!.value);
-}
-
-function items(value: JsonValue | undefined): readonly JsonValue[] {
-  if (value === undefined) return [];
-  if (value.kind !== 'array' || value.items.length > 32) invalid();
-  return value.items;
-}
-
 function cell(value: string): string {
   return /[,"\r\n]/u.test(value) ? '"' + value.replaceAll('"', '""') + '"' : value;
 }
@@ -258,15 +223,19 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
   const saved = fields(configuration, keys);
   const metadata = saved.get('includeMetadata');
   if (metadata !== undefined && metadata.kind !== 'boolean') invalid();
-  const details = fields(saved.get('detailOverrides'), ['activity', 'body', 'nutrition']);
-  if (details.size !== 3 || [...details.values()].some(value => text(value) !== 'detailed')) invalid();
+  const groups = ['activity', 'body', 'nutrition'];
+  const details = fields(saved.get('detailOverrides'), [...groups, 'heart', 'vitals']);
+  const heartAndVitals = details.has('heart') && details.has('vitals');
+  if (groups.some(group => !details.has(group)) || details.size !== (heartAndVitals ? 5 : 3) ||
+      [...details.values()].some(value => text(value) !== 'detailed')) invalid();
   for (const key of keys as (keyof typeof settingsForCsv)[]) {
     if (key === 'detailOverrides' || key === 'includeMetadata') continue;
     const value = saved.get(key);
     if (!value || pretty(value) !== JSON.stringify(settingsForCsv[key], null, 4)) invalid();
   }
 
-  const source = fields(await parse(capture, maximumFolderCaptureBytes), ['date', 'activity', 'body', 'nutrition']);
+  const source = fields(await parse(capture, maximumFolderCaptureBytes),
+    heartAndVitals ? ['date', ...groups, 'heart', 'vitals'] : ['date', ...groups]);
   // Kotlin omits settings that match their defaults.
   return { source, day: date(source.get('date')), includeMetadata: metadata?.value ?? true };
 }
@@ -277,7 +246,8 @@ export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields)
     rows.push([day, category, name, value, unit, time].map(cell).join(','));
   };
   append('Metadata', 'Schema Profile', 'android-analytical-v7', '');
-  for (const [group, renderer] of [['activity', appendActivity], ['body', appendBody], ['nutrition', appendNutrition]] as const) {
+  for (const [group, renderer] of [['activity', appendActivity], ['heart', appendHeartCsv], ['vitals', appendVitalsCsv],
+    ['body', appendBody], ['nutrition', appendNutrition]] as const) {
     const value = source.get(group);
     if (value !== undefined) renderer(append, value);
   }

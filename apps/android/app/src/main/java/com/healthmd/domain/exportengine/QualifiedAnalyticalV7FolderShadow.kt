@@ -59,6 +59,10 @@ internal object QualifiedAnalyticalV7FolderShadow {
 
     private val fourFormatSettings = expansionSettings.copy(exportFormats = Preview.FOUR_FORMATS.formats.toSet())
     private val fourFormatMetadataSettings = fourFormatSettings.copy(includeMetadata = true)
+    private val heartVitalsSettings = fourFormatSettings
+        .withDetailChoice(ExportDetailGroup.HEART, ExportDetailChoice.DETAILED)
+        .withDetailChoice(ExportDetailGroup.VITALS, ExportDetailChoice.DETAILED)
+    private val heartVitalsMetadataSettings = heartVitalsSettings.copy(includeMetadata = true)
 
     private enum class Preview(
         val operation: String,
@@ -108,10 +112,12 @@ internal object QualifiedAnalyticalV7FolderShadow {
             clock.exportProfileID != null
         ) return block(data)
 
-        val preview = when (saved.copy(writeMode = WriteMode.OVERWRITE)) {
+        val formatSettings = saved.copy(writeMode = WriteMode.OVERWRITE)
+        val heartAndVitals = formatSettings == heartVitalsSettings || formatSettings == heartVitalsMetadataSettings
+        val preview = when (formatSettings) {
             bodySettings -> Preview.BODY
             expansionSettings -> Preview.EXPANSION
-            fourFormatSettings, fourFormatMetadataSettings -> Preview.FOUR_FORMATS
+            fourFormatSettings, fourFormatMetadataSettings, heartVitalsSettings, heartVitalsMetadataSettings -> Preview.FOUR_FORMATS
             else -> return block(data)
         }
         if (preview != Preview.FOUR_FORMATS &&
@@ -119,7 +125,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
         ) return block(data)
         if (operation == AnalyticalV7FolderOperation.WRITE && !currentCoroutineContext().allowsInteractiveRouteConsent()) return block(data)
         if (captured != saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true) ||
-            !admits(data, preview)
+            !admits(data, preview, heartAndVitals)
         ) return block(data)
         val frozen = data.snapshot()
         return withContext(Owner(frozen, captured, saved, preview, operation)) { block(frozen) }
@@ -136,11 +142,14 @@ internal object QualifiedAnalyticalV7FolderShadow {
             owner.captured == settings && settings.writeMode != WriteMode.OVERWRITE
     }
 
-    private fun admits(data: HealthData, preview: Preview): Boolean = when (preview) {
+    private fun admits(data: HealthData, preview: Preview, heartAndVitals: Boolean): Boolean = when (preview) {
         Preview.BODY -> data.body.hasDetailExpansion && data == HealthData(data.date, body = data.body)
-        Preview.EXPANSION, Preview.FOUR_FORMATS ->
+        Preview.EXPANSION, Preview.FOUR_FORMATS -> {
+            val base = HealthData(data.date, activity = data.activity, body = data.body, nutrition = data.nutrition)
+            val admitted = if (heartAndVitals) base.copy(heart = data.heart, vitals = data.vitals) else base
             (data.body.hasDetailExpansion || data.activity.hasDetailExpansion || data.nutrition.hydrationSamples.isNotEmpty()) &&
-                data == HealthData(data.date, activity = data.activity, body = data.body, nutrition = data.nutrition)
+                data == admitted
+        }
     }
 
     private fun HealthData.snapshot(): HealthData = copy(
@@ -152,6 +161,16 @@ internal object QualifiedAnalyticalV7FolderShadow {
             distanceSamples = activity.distanceSamples.snapshot(),
             floorsSamples = activity.floorsSamples.snapshot(),
             elevationSamples = activity.elevationSamples.snapshot(),
+        ),
+        heart = heart.copy(samples = heart.samples.snapshot(), hrvSamples = heart.hrvSamples.snapshot()),
+        vitals = vitals.copy(
+            bloodOxygenSamples = vitals.bloodOxygenSamples.snapshot(),
+            bloodPressureSamples = vitals.bloodPressureSamples.map { it.copy(metadata = it.metadata.toMap()) },
+            bloodGlucoseSamples = vitals.bloodGlucoseSamples.snapshot(),
+            respiratoryRateSamples = vitals.respiratoryRateSamples.snapshot(),
+            bodyTemperatureSamples = vitals.bodyTemperatureSamples.snapshot(),
+            basalBodyTemperatureSamples = vitals.basalBodyTemperatureSamples.snapshot(),
+            skinTemperatureDeltas = vitals.skinTemperatureDeltas.snapshot(),
         ),
         body = body.copy(
             weightSamples = body.weightSamples.snapshot(),

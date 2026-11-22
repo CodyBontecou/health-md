@@ -5,6 +5,7 @@ import type { Fields } from './android-v7-body-json-preview.js';
 import { fixed, readFourFormatPreview, renderAndroidV7ExpansionCsvDocument } from './android-v7-expansion-csv-preview.js';
 import { renderAndroidV7ExpansionJsonDocument } from './android-v7-expansion-json-preview.js';
 import { maximumFolderTotalBytes } from './android-v7-folder-limits.js';
+import { heartText, vitalsText } from './android-v7-heart-vitals-preview.js';
 
 const activityPresentation = [
   ['steps', 'steps', 'integer', 'Steps', 'group', ''],
@@ -161,6 +162,15 @@ function sections(day: string, source: Fields, includeMetadata: boolean) {
     ['nutrition', 'Nutrition', nutritionPresentation, nutritionDetails, ['meals']],
   ] as const;
   for (const [key, heading, rules, details, extras] of categories) {
+    if (key === 'body') {
+      for (const [group, label, project] of [['heart', 'Heart', heartText], ['vitals', 'Vitals', vitalsText]] as const) {
+        const raw = source.get(group);
+        if (raw === undefined) continue;
+        const section = project(raw);
+        if (section.hasData) markdown.push('', '## ' + label, '', ...section.markdown);
+        yaml.push(...section.yaml);
+      }
+    }
     const facts = source.get(key);
     if (facts === undefined) continue;
     const data = fields(facts, [...rules.map(([key]) => key), ...details.map(([key]) => key), ...extras]);

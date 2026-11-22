@@ -52,6 +52,25 @@ test('reproduces the four native v7 writer files with Markdown metadata enabled'
   }
 });
 
+test('matches all four native five-group files including Heart and Vitals records and aliases', async () => {
+  const raw = await readFile(new URL('./fixtures/android-v7-heart-vitals-native-preview-v1.json', import.meta.url));
+  assert.equal(hash(raw), 'cb7d6baaa0b0941d234bb44622937cca95e3728eb467e5d65f531baaa97cc035');
+  const cardiac = JSON.parse(raw);
+  for (const item of [cardiac.capture, cardiac.settings, ...Object.values(cardiac.previews)]) {
+    assert.equal(Buffer.byteLength(item.utf8), item.bytes);
+    assert.equal(hash(item.utf8), item.sha256);
+  }
+  const capture = Buffer.from(cardiac.capture.utf8);
+  const outputs = await renderAndroidV7FourFormatPreview(Buffer.from(cardiac.settings.utf8), capture);
+  assert.deepEqual(Object.keys(outputs), ['markdown', 'bases', 'json', 'csv']);
+  for (const [format, bytes] of Object.entries(outputs)) {
+    assert.deepEqual(Buffer.from(bytes), Buffer.from(cardiac.previews[format].utf8), format);
+  }
+  const parsed = JSON.parse(cardiac.settings.utf8);
+  delete parsed.detailOverrides.vitals;
+  await assert.rejects(renderAndroidV7FourFormatPreview(Buffer.from(JSON.stringify(parsed)), capture));
+});
+
 test('derives the distinct Kotlin Markdown, Bases, JSON and CSV presentations from changed facts', async () => {
   const altered = Buffer.from('{"date":"2026-11-01","body":{"weight":1.25,"bodyFatPercentage":0.2},' +
     '"activity":{"walkingRunningDistance":850.5,"cyclingDistance":1125.0,"stepSamples":[{"time":"2026-11-01T06:00","value":123.9,"exactTime":{"epochSecond":1793527200,"nano":1000000,"offset":"-04:00"}}]},' +

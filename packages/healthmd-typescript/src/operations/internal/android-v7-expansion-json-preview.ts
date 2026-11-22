@@ -4,6 +4,7 @@ import {
   localDateTime, object, parse, pretty, previewDocument, sample, savedSettings, sortedStringMap, string, text,
 } from './android-v7-body-json-preview.js';
 import type { Fields, ObjectValue } from './android-v7-body-json-preview.js';
+import { heartVitalsJson } from './android-v7-heart-vitals-preview.js';
 
 const activityOrder = [
   'steps', 'activeCalories', 'totalCalories', 'basalEnergyBurned', 'exerciseMinutes', 'flightsClimbed',
@@ -174,6 +175,7 @@ export function renderAndroidV7ExpansionJsonDocument(captured: Fields, maximumBy
   const output: JsonEntry[] = [];
   const activityFacts = captured.get('activity');
   if (activityFacts !== undefined) output.push(...activity(activityFacts));
+  output.push(...heartVitalsJson(captured));
   if (captured.has('body')) {
     const body = bodyPreview(captured.get('body'), false);
     if (body.entries.length) output.push(entry('body', body));
