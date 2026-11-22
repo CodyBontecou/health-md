@@ -187,7 +187,7 @@ struct Candidate {
     fingerprint: String,
 }
 
-mod partition_bridge;
+pub(crate) mod partition_bridge;
 
 fn spawn_candidate(node: &Path, mode: &str) -> Child {
     let package = Path::new(env!("CARGO_MANIFEST_DIR"))

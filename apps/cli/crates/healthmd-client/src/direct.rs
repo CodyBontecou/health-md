@@ -1015,6 +1015,25 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             self.remember_platform(selected, PeerPlatform::Android)
                 .await?;
             admit_android_export_request(&mut connection.channel, selected, &request).await?;
+            #[cfg(test)]
+            {
+                use crate::secure_channel::v2_conformance::partition_bridge::connection_bridge::{
+                    SYNTHETIC_ANDROID_TRANSFER, drive_candidate,
+                };
+
+                if let Ok(driver) = SYNTHETIC_ANDROID_TRANSFER.try_with(Clone::clone) {
+                    return drive_candidate(
+                        &driver,
+                        &self.layout,
+                        &jobs,
+                        &request,
+                        &mut connection.channel,
+                        operation_deadline,
+                        extensions.scoped_daily_note_version,
+                    )
+                    .await;
+                }
+            }
             connection
                 .channel
                 .send_v2(&v2::Envelope::new(v2::Message::ExportRequest(

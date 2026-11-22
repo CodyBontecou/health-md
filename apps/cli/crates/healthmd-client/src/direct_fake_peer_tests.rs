@@ -448,22 +448,32 @@ impl PairedAndroidPeer {
         (self.trust.installation_id.0, self.owner_id)
     }
 
-    pub(crate) async fn accept(
+    pub(crate) async fn export(
         &self,
         layout: &StorageLayout,
-        listener: &TcpListener,
-    ) -> AuthenticatedConnection {
+        listener: TcpListener,
+        request: v2::ExportRequest,
+        destination: Option<std::path::PathBuf>,
+        resume: bool,
+        timeout: Duration,
+    ) -> Result<AndroidExportResult, ClientError> {
         let client = memory_client(layout.clone(), self.credentials.clone());
         let (source, owner) = self.binding();
         assert_eq!(client.identity.installation_id.0, owner);
-        let connection = client
-            .accept_compatible(listener, None, Some(source), Duration::from_secs(5))
+        let port = listener.local_addr().unwrap().port();
+        SYNTHETIC_RESUME_LISTENER
+            .scope(std::cell::RefCell::new(Some(listener)), async {
+                if resume {
+                    client
+                        .resume_android(request.job_id, Some(source), port, timeout)
+                        .await
+                } else {
+                    client
+                        .export_android(request, destination, Some(source), port, timeout)
+                        .await
+                }
+            })
             .await
-            .unwrap();
-        assert!(!connection.was_new_pairing);
-        assert_eq!(connection.device.installation_id.0, source);
-        assert_eq!(connection.device.platform, Some(PeerPlatform::Android));
-        connection
     }
 
     pub(crate) async fn connect(&self, address: SocketAddr) -> SecureChannel {

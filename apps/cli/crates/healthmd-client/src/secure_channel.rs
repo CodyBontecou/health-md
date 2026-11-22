@@ -215,4 +215,4 @@ mod tests {
 }
 
 #[cfg(test)]
-mod v2_conformance;
+pub(crate) mod v2_conformance;
