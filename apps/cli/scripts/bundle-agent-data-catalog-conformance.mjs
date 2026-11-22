@@ -17,6 +17,7 @@ const corpora = {
  'stdio-boundaries': ['stdio-boundaries-rust-v1.json', 'e8fc6922b18a4f532ab53466d3ceecf51f81eb95b5a483d5a8446b934317017d'],
  'stdio-eof': ['stdio-eof-rust-v1.json', 'a088dff392ca741b0b529f5c2cd5c707396cab37a270825cadf39772b5e4e0d9'],
  'configured-stdio-entry': ['configured-stdio-five-tool-rust-v1.json', '128be869429bc0fe4ad340902fe68acc52698ee50bf6ff0af7f9674736ecaf71'],
+ 'configured-stdio-overflow': ['configured-stdio-overflow-rust-v1.json', 'adbc3cf6f5b32dc50c41196eea1d6d1d0091105048e6db6c9800c18081ac646e'],
  'five-tool': ['five-tool-session-rust-v1.json', '44bf96155ad35c1b3c18c0493f62c8251e34e79e8c46ccc97a125834012be619'],
  'shared-reads': ['shared-reads-rust-v1.json', '29431d479fb45cdab5df3622ed7b0f16a9da7e2150970893718e864ae6ef4387'],
  'shared-records': ['shared-records-rust-v1.json', 'e719e441dcc133a7aa8ae2cb3920cb60f6cb088b851c76a352f2a5402bf58a9f'],
@@ -59,7 +60,8 @@ const stdioBoundaries = operation === 'stdio-boundaries';
 const stdioControls = operation === 'stdio-eof' || stdioBoundaries;
 const uiResources = operation === 'ui-resources';
 const pureControlProfile = stdioControls || uiResources;
-const configuredEntry = operation === 'configured-stdio-entry';
+const configuredOverflow = operation === 'configured-stdio-overflow';
+const configuredEntry = operation === 'configured-stdio-entry' || configuredOverflow;
 const fiveTool = operation === 'five-tool' || configuredEntry;
 const sharedReads = operation === 'shared-reads';
 const sharedRecords = operation === 'shared-records';
@@ -279,7 +281,7 @@ void (async () => {
      startup.metadataLoads !== 1 || startup.verifiedPayloadReads !== 0) throw Error("native store was not already held");
  const decoder = new TextDecoder("utf-8", {ignoreBOM: true});
  let spent = false;
- let final;
+ let final;${configuredOverflow ? '\n let overflowReplies = 0;' : ''}
  const capability = Object.freeze({
   role: "private_local_agent_data_sqlite_stdio",
   async take() {
@@ -289,7 +291,17 @@ void (async () => {
     records: native, sha256: native.sha256, cursorMac: native.cursorMac,
     productVersion: ${JSON.stringify(version)}, input: process.stdin,
     decodeUtf8Lossy: decoder.decode.bind(decoder),
-    write: line => new Promise((resolve,reject) => process.stdout.write(line, error => error ? reject(error) : resolve())),
+${configuredOverflow ? `    write: line => {
+     const reply = JSON.parse(decoder.decode(line));
+     if (reply.error?.code === -32700) {
+      const atOverflow = native.stats();
+      if (++overflowReplies !== 1 || reply.id !== null || atOverflow.snapshotCalls !== 2 ||
+          atOverflow.metadataLoads !== 2 || atOverflow.payloadReadAttempts !== 0 ||
+          atOverflow.hashCreates !== 0 || atOverflow.cursorLive !== 1)
+       throw Error("configured overflow entered the stored-data operation");
+     }
+     return new Promise((resolve,reject) => process.stdout.write(line, error => error ? reject(error) : resolve()));
+    },` : '    write: line => new Promise((resolve,reject) => process.stdout.write(line, error => error ? reject(error) : resolve())),'}
     async close() {
      if (final !== undefined) throw Error("native owner already retired");
      final = native.stats();
@@ -302,7 +314,7 @@ void (async () => {
  const code = await runClosedDesktopCli(process.argv.slice(2), {stdout:process.stdout,stderr:process.stderr},
    Object.freeze({localAgentDataStdio:capability}));
  if (code !== 0) { process.exitCode = code; return; }
- if (!spent || native.stats().databaseOpens !== 0 || !final ||
+ if (${configuredOverflow ? 'overflowReplies !== 1 || ' : ''}!spent || native.stats().databaseOpens !== 0 || !final ||
      final.grantReads !== 1 || final.databaseOpens !== 1 || final.snapshotCalls !== 7 ||
      final.metadataLoads !== 7 || final.payloadReadAttempts !== 5 || final.verifiedPayloadReads !== 5 ||
      final.verifiedPayloadBytes !== 7439 || final.hashCreates !== 6 || final.hashFinishes !== 6 ||

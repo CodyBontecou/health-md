@@ -88,6 +88,7 @@ def main():
     parser.add_argument('--stdio-eof', action='store_true')
     parser.add_argument('--five-tool', action='store_true')
     parser.add_argument('--configured-stdio-entry', action='store_true')
+    parser.add_argument('--configured-stdio-overflow', action='store_true')
     parser.add_argument('--shared-reads', action='store_true')
     parser.add_argument('--shared-records', action='store_true')
     parser.add_argument('--metadata-session-rpc-ids', action='store_true')
@@ -126,7 +127,7 @@ def main():
     parser.add_argument('--simdjson-prefix', type=Path, required=True)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    if sum(bool(x) for x in [args.eof_active, args.active_cancel, args.ui_resources, args.stdio_boundaries, args.stdio_eof, args.five_tool, args.configured_stdio_entry, args.shared_reads, args.shared_records, args.metadata_session_rpc_ids, args.metadata_session, args.artifacts_all_pages, args.record_read_all_pages, args.records_all_pages, args.catalog_all_pages, args.artifact_read_cursor, args.artifacts_cursor, args.record_read_cursor, args.records_cursor, args.catalog_cursor_boundaries, args.catalog_cursor_controls, args.catalog_cursor, args.artifact_metadata_case, args.artifact_boundary_case, args.artifacts_case, args.artifacts_bulk_case, args.record_read_case, args.archive_record_read_case, args.record_read_boundary_case, args.records_edge_case, args.records_expansion_case, args.records_case, args.records_failure_case, args.failure_case]) > 1:
+    if sum(bool(x) for x in [args.eof_active, args.active_cancel, args.ui_resources, args.stdio_boundaries, args.stdio_eof, args.five_tool, args.configured_stdio_entry, args.configured_stdio_overflow, args.shared_reads, args.shared_records, args.metadata_session_rpc_ids, args.metadata_session, args.artifacts_all_pages, args.record_read_all_pages, args.records_all_pages, args.catalog_all_pages, args.artifact_read_cursor, args.artifacts_cursor, args.record_read_cursor, args.records_cursor, args.catalog_cursor_boundaries, args.catalog_cursor_controls, args.catalog_cursor, args.artifact_metadata_case, args.artifact_boundary_case, args.artifacts_case, args.artifacts_bulk_case, args.record_read_case, args.archive_record_read_case, args.record_read_boundary_case, args.records_edge_case, args.records_expansion_case, args.records_case, args.records_failure_case, args.failure_case]) > 1:
         parser.error('Choose one records or startup-failure profile.')
     if args.artifacts_cursor_admission_probe and args.failure_case != 'content-revision-missing':
         parser.error('--artifacts-cursor-admission-probe requires --failure-case content-revision-missing')
@@ -144,9 +145,10 @@ def main():
     records_cursor_profile = args.records_cursor or args.records_cursor_admission_probe
     stdio_controls = args.stdio_eof or args.stdio_boundaries
     pure_control_profile = stdio_controls or args.ui_resources
+    args.configured_stdio_entry |= args.configured_stdio_overflow
     args.five_tool |= args.configured_stdio_entry
     cursor_profile = args.catalog_cursor or args.catalog_cursor_controls or args.catalog_cursor_boundaries or records_cursor_profile or args.record_read_cursor or artifacts_cursor_profile or args.artifact_read_cursor or args.catalog_all_pages or args.records_all_pages or args.record_read_all_pages or args.artifacts_all_pages or args.metadata_session or args.metadata_session_rpc_ids or args.shared_records or args.shared_reads or args.five_tool or pure_control_profile or args.active_cancel or args.eof_active
-    operation = 'record-read-archive' if args.archive_record_read_case else 'eof-active' if args.eof_active else 'active-cancel' if args.active_cancel else 'ui-resources' if args.ui_resources else 'stdio-boundaries' if args.stdio_boundaries else 'stdio-eof' if args.stdio_eof else 'configured-stdio-entry' if args.configured_stdio_entry else 'five-tool' if args.five_tool else 'shared-reads' if args.shared_reads else 'shared-records' if args.shared_records else 'metadata-session-rpc-ids' if args.metadata_session_rpc_ids else 'metadata-session' if args.metadata_session else 'artifacts-all-pages' if args.artifacts_all_pages else 'record-read-all-pages' if args.record_read_all_pages else 'records-all-pages' if args.records_all_pages else 'catalog-all-pages' if args.catalog_all_pages else 'artifact-read-cursor' if args.artifact_read_cursor else 'artifacts-cursor' if artifacts_cursor_profile else 'record-read-cursor' if args.record_read_cursor else 'records-cursor' if records_cursor_profile else 'catalog-cursor-boundaries' if args.catalog_cursor_boundaries else 'catalog-cursor-controls' if args.catalog_cursor_controls else 'catalog-cursor' if args.catalog_cursor else 'artifacts-metadata' if args.artifact_metadata_case else 'artifacts-boundaries' if args.artifact_boundary_case else 'artifacts' if args.artifacts_case else 'artifacts-bulk' if args.artifacts_bulk_case else 'record-read-probe' if args.hash_binding_probe else 'record-read' if args.record_read_case else 'record-read-boundaries' if args.record_read_boundary_case else 'records-edges' if args.records_edge_case else 'records-expansion' if args.records_expansion_case else 'records' if args.records_case or args.records_failure_case else 'catalog'
+    operation = 'record-read-archive' if args.archive_record_read_case else 'eof-active' if args.eof_active else 'active-cancel' if args.active_cancel else 'ui-resources' if args.ui_resources else 'stdio-boundaries' if args.stdio_boundaries else 'stdio-eof' if args.stdio_eof else 'configured-stdio-overflow' if args.configured_stdio_overflow else 'configured-stdio-entry' if args.configured_stdio_entry else 'five-tool' if args.five_tool else 'shared-reads' if args.shared_reads else 'shared-records' if args.shared_records else 'metadata-session-rpc-ids' if args.metadata_session_rpc_ids else 'metadata-session' if args.metadata_session else 'artifacts-all-pages' if args.artifacts_all_pages else 'record-read-all-pages' if args.record_read_all_pages else 'records-all-pages' if args.records_all_pages else 'catalog-all-pages' if args.catalog_all_pages else 'artifact-read-cursor' if args.artifact_read_cursor else 'artifacts-cursor' if artifacts_cursor_profile else 'record-read-cursor' if args.record_read_cursor else 'records-cursor' if records_cursor_profile else 'catalog-cursor-boundaries' if args.catalog_cursor_boundaries else 'catalog-cursor-controls' if args.catalog_cursor_controls else 'catalog-cursor' if args.catalog_cursor else 'artifacts-metadata' if args.artifact_metadata_case else 'artifacts-boundaries' if args.artifact_boundary_case else 'artifacts' if args.artifacts_case else 'artifacts-bulk' if args.artifacts_bulk_case else 'record-read-probe' if args.hash_binding_probe else 'record-read' if args.record_read_case else 'record-read-boundaries' if args.record_read_boundary_case else 'records-edges' if args.records_edge_case else 'records-expansion' if args.records_expansion_case else 'records' if args.records_case or args.records_failure_case else 'catalog'
     if (platform.system(), platform.machine()) != ('Darwin', 'arm64'):
         parser.error('Only synthetic macOS arm64 closed rollback-journal scope is qualified here.')
     node = args.node_prefix.resolve() / 'bin/node'
@@ -277,12 +279,39 @@ def main():
         row = dict(fixture['actual'])
         row['requests_ndjson_utf8'] = fixture['inputs_ndjson_utf8']
     if args.configured_stdio_entry:
-        corpus = fixtures / 'configured-stdio-five-tool-rust-v1.json'
-        assert sha(corpus) == '128be869429bc0fe4ad340902fe68acc52698ee50bf6ff0af7f9674736ecaf71'
-        configured_fixture = json.loads(corpus.read_text())
-        assert configured_fixture['schema'] == 'healthmd.migration_configured_sqlite_five_tool_actual_rust/v1'
-        row = configured_fixture['actual']
-        assert row['requests_bytes'] == 1134 and row['stdout_bytes'] == 16006
+        if args.configured_stdio_overflow:
+            corpus = fixtures / 'configured-stdio-overflow-rust-v1.json'
+            assert sha(corpus) == 'adbc3cf6f5b32dc50c41196eea1d6d1d0091105048e6db6c9800c18081ac646e'
+            configured_fixture = json.loads(corpus.read_text())
+            assert configured_fixture['schema'] == 'healthmd.migration_configured_sqlite_overflow_actual_rust/v1'
+            row = configured_fixture['actual']
+            assert row['stdout_bytes'] == 16082
+            frame_pins = configured_fixture['frame']
+            frame_corpus = fixtures / 'stdio-boundaries-rust-v1.json'
+            assert sha(frame_corpus) == configured_fixture['provenance']['frame_corpus_sha256']
+            case, = [item for item in json.loads(frame_corpus.read_text())['cases']
+                     if item['id'] == frame_pins['case_id']]
+            frame = case['wire_frame']
+            wire = (bytes.fromhex(frame['prefix_hex']) + bytes([frame['repeat_byte']]) * frame['repeat_count']
+                    + bytes.fromhex(frame['suffix_hex']))
+            assert len(wire) == frame_pins['bytes'] == case['frame_bytes']
+            assert hashlib.sha256(wire).hexdigest() == frame_pins['sha256'] == case['frame_sha256']
+            requests = row['requests_ndjson_utf8'].encode().splitlines(keepends=True)
+            split = frame_pins['after_request_count']
+            assert split == 2 and [json.loads(item).get('id') for item in requests] == [1, None, 2, 3, 4, 5, 6, 7, 8]
+            row['write_steps'] = ([(part, 'id' in json.loads(part)) for part in requests[:split]] +
+                                  [(wire, True)] + [(part, True) for part in requests[split:]])
+            complete = b''.join(part for part, _ in row['write_steps'])
+            assert len(complete) == row['wire_bytes'] == 2098288
+            assert hashlib.sha256(complete).hexdigest() == row['wire_sha256']
+        else:
+            corpus = fixtures / 'configured-stdio-five-tool-rust-v1.json'
+            assert sha(corpus) == '128be869429bc0fe4ad340902fe68acc52698ee50bf6ff0af7f9674736ecaf71'
+            configured_fixture = json.loads(corpus.read_text())
+            assert configured_fixture['schema'] == 'healthmd.migration_configured_sqlite_five_tool_actual_rust/v1'
+            row = configured_fixture['actual']
+            assert row['stdout_bytes'] == 16006
+        assert row['requests_bytes'] == 1134
         for prefix, raw in (('requests', row['requests_ndjson_utf8'].encode()), ('stdout', row['stdout_utf8'].encode())):
             assert len(raw) == row[prefix + '_bytes'] and hashlib.sha256(raw).hexdigest() == row[prefix + '_sha256']
         assert row['stderr_utf8'] == '' and row['exit'] == 0
@@ -497,7 +526,7 @@ def main():
                                 if stream is not None:
                                     stream.close()
                     else:
-                        if args.stdio_boundaries:
+                        if args.stdio_boundaries or args.configured_stdio_overflow:
                             requests = b''.join(chunk for chunk, _ in case['write_steps'])
                         else:
                             requests = bytes.fromhex(case['stdin_hex']) if args.stdio_eof else case['requests_ndjson_utf8'].encode()
