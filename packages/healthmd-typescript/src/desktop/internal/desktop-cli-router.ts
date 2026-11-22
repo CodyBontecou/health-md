@@ -11,6 +11,9 @@ import {
   generatedAndroidV2StatusJobId, readHostedGeneratedAndroidV2Status, type NativeHostedGeneratedAndroidV2Status,
   rawAndroidV2StatusJobId, readHostedRawAndroidV2Status, type NativeHostedRawAndroidV2Status,
 } from "../android-v2-status-conformance.js";
+import {
+  completedCacheRefusalArgv, refuseBoundCompletedGeneratedCache, type NativeCompletedGeneratedCacheRefusal,
+} from "../private-android-completed-cache-refusal.js";
 import { readBoundFailedV1JobStatus, type NativeBoundFailedV1JobStatus } from "../legacy-failed-job-status.js";
 import {
   failedV1ResumeJobId, refuseBoundFailedV1JobResume, type NativeBoundFailedV1JobResume,
@@ -61,6 +64,7 @@ export interface DesktopCapabilities {
   readonly localExcludedOnlyDirectoryRetry?: NativeHostedExcludedOnlyDirectoryRetry;
   readonly failedV1JobStatus?: NativeBoundFailedV1JobStatus;
   readonly failedV1JobResume?: NativeBoundFailedV1JobResume;
+  readonly completedGeneratedCacheRefusal?: NativeCompletedGeneratedCacheRefusal;
   readonly terminalV1CancelReplay?: NativeTerminalV1CancelReplay;
   readonly generatedV2JobStatus?: NativeHostedGeneratedAndroidV2Status;
   readonly rawV2JobStatus?: NativeHostedRawAndroidV2Status;
@@ -236,6 +240,13 @@ export async function runDesktopCliCore(
     if (result !== undefined) {
       output.stdout.write(result.stdout);
       return result.exitCode;
+    }
+  }
+  if (!isTerminal && arguments_.length === completedCacheRefusalArgv.length &&
+      completedCacheRefusalArgv.every((argument, index) => arguments_[index] === argument)) {
+    const binding = Object.getOwnPropertyDescriptor(capabilities, "completedGeneratedCacheRefusal");
+    if (binding !== undefined && (!Object.hasOwn(binding, "value") || binding.value !== undefined)) {
+      return refuseBoundCompletedGeneratedCache(binding.value, output);
     }
   }
   if (!isTerminal && arguments_.length === 3 && arguments_[0] === "--json" &&

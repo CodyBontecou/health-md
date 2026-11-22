@@ -1,0 +1,29 @@
+{
+  "source_receipt_sha256": "f7338c77f15e1480f3ed7e6a6b8dd05c9db9f8197bd608ebc57cd8f7bb44d962",
+  "native_error_sha256": "972dc1579822eb6b74577f60799291563691d25dfeae8e0bfcfaf7a2a2e4ebf0",
+  "native_error_utf8": "{\n  \"command\": \"healthmd resume\",\n  \"error\": \"invalid_direct_response\",\n  \"help_command\": \"healthmd resume --help\",\n  \"message\": \"The mobile source returned an invalid or rejected direct response.\",\n  \"next_actions\": [\n    {\n      \"action\": \"Do not consume, append, merge, or manually repair the rejected result.\"\n    },\n    {\n      \"command_template\": \"healthmd status --job <JOB_UUID>\",\n      \"description\": \"Inspect durable state and resume only when the exact job remains resumable.\"\n    }\n  ],\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+  "cases": [
+    {
+      "version": 2,
+      "jobId": "01234567-89ab-4cde-8012-3456789ac202",
+      "productId": "generated_files_v1",
+      "state": "completed",
+      "descriptorStatus": "success",
+      "descriptorBytes": 450,
+      "cachedReceiptBytes": 450,
+      "descriptorSha256": "9e43ff8135f4d2f4d57b50aa23deaf51b5e9d5ec48ee243849335d359b129b7a",
+      "cachedReceiptSha256": "83b03278f8cd7d3723f2d1affadb4f554bee51c6e9cb0c6ec30abd67e2c3a4f4"
+    },
+    {
+      "version": 2,
+      "jobId": "01234567-89ab-4cde-8012-3456789ac202",
+      "productId": "generated_files_v1",
+      "state": "completed",
+      "descriptorStatus": "success",
+      "descriptorBytes": 450,
+      "cachedReceiptBytes": 450,
+      "descriptorSha256": "d7e5b125cb6551d40c0f1c21662f0241b2c5b31dec0ffa359e053b0b7801f6b8",
+      "cachedReceiptSha256": "4f6355827a969e9148289e672c75ee5722d2dbc83191d781aeb98b47c0034ea2"
+    }
+  ]
+}
