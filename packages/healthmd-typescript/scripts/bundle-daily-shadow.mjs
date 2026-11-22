@@ -158,6 +158,9 @@ return Object.freeze({execute});`);
   const callableSleepEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-sleep-range-session-callable.js'), 'utf8');
   writeBundle('apple-v11-sleep-range-session-callable-host.js', 'HealthMdAppleV11SleepRangeSessionCallableHost',
     ['operations/internal/apple-v11-sleep-range-session.js'], '\nreturn ' + callableSleepEntry, conformance);
+  const workoutEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-workout-range-semantics.js'), 'utf8');
+  writeBundle('apple-v11-workout-range-semantics-host.js', 'HealthMdAppleV11WorkoutRangeSemanticsHost',
+    ['operations/apple-v11-workout-range-semantics.js', 'encoding/utf8.js'], '\nreturn ' + workoutEntry, conformance);
 
   // Keep the native desktop provider's fixed stdin program outside the npm package.
   const desktop = join(packageRoot, 'build', 'desktop-host');
