@@ -6,6 +6,7 @@ import com.healthmd.core.HealthMdCoreService
 import com.healthmd.core.CoreMetricRegistrySnapshot
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.DataTypeSelection
+import com.healthmd.domain.model.ExactSourceTimestamp
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.HEALTHMD_CORE_REGISTRY_SHA256
@@ -19,6 +20,7 @@ import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.rawexport.ExportMode
 import java.time.LocalDate
+import java.time.LocalDateTime
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.currentCoroutineContext
@@ -116,8 +118,55 @@ internal object QualifiedForegroundApiTypeScriptShadow {
             settings.metricSelection.isEnabled("steps") && isQualifiedOutcome
     }
 
-    /** Manual foreground comparison against the incumbent Kotlin API body. */
+    private val berlinSleepDetail = ExportDetailSelection(
+        sleepSessions = true, sleepStages = true, sleepSessionList = true,
+    )
+    private val berlinSleepDetailOverride = mapOf("sleep" to "detailed")
+
+    /** Manual foreground summary comparison against the incumbent Kotlin API body. */
     internal fun admitsFreshManualBerlinSummary(
+        callerSettings: ExportSettings,
+        request: FrozenAPIExportRequest,
+    ): Boolean = request.settings.detailOverrides.isEmpty() &&
+        request.settings.captureDetailSelection() == ExportDetailSelection() &&
+        admitsFreshManualBerlinSleep(callerSettings, request)
+
+    /** The separately qualified explicit detailed sleep projection. */
+    internal fun admitsFreshManualBerlinDetail(
+        callerSettings: ExportSettings,
+        request: FrozenAPIExportRequest,
+    ): Boolean {
+        val settings = request.settings
+        if (callerSettings.detailOverrides != berlinSleepDetailOverride ||
+            settings.detailOverrides != berlinSleepDetailOverride ||
+            settings.exportDetailSelection() != berlinSleepDetail ||
+            settings.captureDetailSelection() != berlinSleepDetail ||
+            !admitsFreshManualBerlinSleep(callerSettings, request)
+        ) return false
+
+        val record = request.records.single()
+        val sleep = record.sleep
+        if (sleep.sessions.size != 2) return false
+        val (nap, night) = sleep.sessions
+        val stage = sleep.stages.singleOrNull() ?: return false
+        if (nap.startTime != sleep.sessionStart || night.endTime != sleep.sessionEnd ||
+            nap.startTime >= nap.endTime || nap.endTime > night.startTime ||
+            nap.endTime.toLocalDate() != record.date || night.startTime.toLocalDate() != record.date ||
+            stage.startTime < night.startTime || stage.endTime > night.endTime || stage.startTime >= stage.endTime
+        ) return false
+
+        val rules = checkNotNull(request.captureContext).zoneId.rules
+        fun agreesWithSource(local: LocalDateTime, exact: ExactSourceTimestamp?): Boolean {
+            val offset = rules.getValidOffsets(local).singleOrNull() ?: return false
+            return exact != null && exact.offset == offset.id &&
+                exact.epochSecond == local.toEpochSecond(offset) && exact.nano == local.nano
+        }
+        return agreesWithSource(nap.startTime, nap.exactStartTime) && agreesWithSource(nap.endTime, nap.exactEndTime) &&
+            agreesWithSource(night.startTime, night.exactStartTime) && agreesWithSource(night.endTime, night.exactEndTime) &&
+            rules.getValidOffsets(stage.startTime).size == 1 && rules.getValidOffsets(stage.endTime).size == 1
+    }
+
+    private fun admitsFreshManualBerlinSleep(
         callerSettings: ExportSettings,
         request: FrozenAPIExportRequest,
     ): Boolean {
@@ -137,8 +186,7 @@ internal object QualifiedForegroundApiTypeScriptShadow {
             request.maxEncodedBytes != FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_BYTES ||
             !settings.includeMetadata || !settings.groupByCategory ||
             settings.formatCustomization.forFrozenApiV4() != FormatCustomization() ||
-            settings.metricSelection != MetricSelectionState() || settings.detailOverrides.isNotEmpty() ||
-            settings.captureDetailSelection() != ExportDetailSelection() ||
+            settings.metricSelection != MetricSelectionState() ||
             !usesTypeScriptBerlinApiSleepProjection(request)
         ) return false
 

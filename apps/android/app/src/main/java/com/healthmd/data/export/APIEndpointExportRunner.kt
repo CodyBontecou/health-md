@@ -449,7 +449,8 @@ class APIEndpointExportRunner private constructor(
         }
         val observer = foregroundObserver?.takeIf {
             QualifiedForegroundApiTypeScriptShadow.admits(request) ||
-                QualifiedForegroundApiTypeScriptShadow.admitsFreshManualBerlinSummary(settings, request)
+                QualifiedForegroundApiTypeScriptShadow.admitsFreshManualBerlinSummary(settings, request) ||
+                QualifiedForegroundApiTypeScriptShadow.admitsFreshManualBerlinDetail(settings, request)
         } ?: typeScriptShadowObserver
         val scheduledObserver = scheduledTypeScriptShadowObserver?.takeIf {
             scheduledOwner != null && durableOperationId != null && !requireExistingDurableOperation &&
