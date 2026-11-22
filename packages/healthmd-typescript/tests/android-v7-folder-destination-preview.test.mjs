@@ -344,3 +344,30 @@ test('the closed bridge renders Kotlin bytes and file order for all 60 saved mas
   assert.equal(Buffer.from(file.result, 'base64').toString(), 'prior\n' + matrix.previews.bases.utf8);
   assert.equal((await host.execute('disposeSession')).ok, true);
 });
+
+test('native folder layout and filename settings leave the selected payload bytes intact', async () => {
+  const raw = await fixture('android-v7-folder-path-matrix-native-v1');
+  assert.equal(hash(raw), '1194b401218360387228bd849c1be322026d9551b175be1e4146213957f25fa1');
+  const matrix = JSON.parse(raw);
+  for (const ref of [matrix.capture, matrix.matrix, ...Object.values(matrix.previews)]) exact(Buffer.from(ref.utf8), ref);
+  const cases = JSON.parse(matrix.matrix.utf8);
+  const keys = { MARKDOWN: 'markdown', OBSIDIAN_BASES: 'bases', JSON: 'json', CSV: 'csv' };
+  assert.equal(cases.length, 60);
+  assert.equal(new Set(cases.map(entry => entry.mask)).size, 15);
+  const source = Buffer.from(matrix.capture.utf8);
+  for (const { settings, artifacts } of cases) {
+    const result = await renderAndroidV7FourFormatPreview(Buffer.from(settings), source);
+    assert.deepEqual(Object.keys(result), artifacts.map(artifact => keys[artifact.format]));
+    for (const { format, byteCount } of artifacts) {
+      const key = keys[format];
+      assert.equal(result[key].byteLength, byteCount);
+      exact(Buffer.from(result[key]), matrix.previews[key]);
+    }
+  }
+
+  const sample = JSON.parse(cases[0].settings);
+  for (const malformed of [{ filenameFormat: false }, { subfolder: [] }, { folderOrganization: 'OTHER' }]) {
+    const saved = Buffer.from(JSON.stringify({ ...sample, ...malformed }));
+    await assert.rejects(renderAndroidV7FourFormatPreview(saved, source), { message: 'unsupported_body_preview' });
+  }
+});

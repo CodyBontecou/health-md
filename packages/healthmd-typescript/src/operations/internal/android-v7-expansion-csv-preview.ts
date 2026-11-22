@@ -132,6 +132,7 @@ const bodyDetails = [
   ['bodyWaterMassSamples', 'Body Water Mass Sample', 'kg', 1],
 ] as const;
 const integerFields = new Set(['steps', 'flightsClimbed', 'wheelchairPushes', 'swimmingStrokes', 'activityIntensityMinutes']);
+const pathSettings = ['filenameFormat', 'folderStructure', 'subfolder'] as const;
 const settingsForCsv = { ...savedSettings, exportFormats: ['MARKDOWN', 'OBSIDIAN_BASES', 'JSON', 'CSV'] };
 
 type Append = (category: string, metric: string, value: string, unit: string, time?: string) => void;
@@ -236,7 +237,12 @@ function appendNutrition(append: Append, raw: JsonValue, detailed: boolean): voi
 export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8Array) {
   const keys = Object.keys(settingsForCsv);
   const configuration = await parse(settings);
-  const saved = fields(configuration, keys);
+  const saved = fields(configuration, [...keys, ...pathSettings, 'folderOrganization']);
+  // Kotlin owns artifact paths; these settings are carried unchanged alongside the payload.
+  for (const key of pathSettings) if (saved.has(key)) text(saved.get(key));
+  if (saved.has('folderOrganization') && !['FLAT', 'BY_YEAR', 'BY_MONTH', 'BY_YEAR_MONTH'].includes(text(saved.get('folderOrganization')))) {
+    invalid();
+  }
   const metadata = saved.get('includeMetadata');
   if (metadata !== undefined && metadata.kind !== 'boolean') invalid();
   const detail = readV7Detail(saved.get('detailOverrides'));

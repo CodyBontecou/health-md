@@ -71,6 +71,10 @@ class AnalyticalV7BodyPreviewShadowTest {
         verifyNativePreview("renderV7FourFormatPreview", includeMetadata = true, heartAndVitals = true,
             sleepAndMobility = true, reproductiveAndMindfulness = true)
 
+    @Test fun configuredPathsKeepNativePublicationAuthority() =
+        verifyNativePreview("renderV7FolderDestinationPreview", includeMetadata = true,
+            writeMode = WriteMode.UPDATE, configuredPath = true)
+
     private fun verifyNativePreview(
         operation: String,
         includeMetadata: Boolean = false,
@@ -79,6 +83,7 @@ class AnalyticalV7BodyPreviewShadowTest {
         heartAndVitals: Boolean = false,
         sleepAndMobility: Boolean = false,
         reproductiveAndMindfulness: Boolean = false,
+        configuredPath: Boolean = false,
     ) = runTest {
         val expanded = operation != "renderV7BodyPreview"
         val destination = writeMode != WriteMode.OVERWRITE
@@ -110,10 +115,13 @@ class AnalyticalV7BodyPreviewShadowTest {
             .withDetailChoice(ExportDetailGroup.SLEEP, ExportDetailChoice.DETAILED)
             .withDetailChoice(ExportDetailGroup.MOBILITY, ExportDetailChoice.DETAILED)
         else cardiacSettings
-        val saved = if (reproductiveAndMindfulness) sleepMobilitySettings
+        val detailSettings = if (reproductiveAndMindfulness) sleepMobilitySettings
             .withDetailChoice(ExportDetailGroup.REPRODUCTIVE_HEALTH, ExportDetailChoice.DETAILED)
             .withDetailChoice(ExportDetailGroup.MINDFULNESS, ExportDetailChoice.DETAILED)
         else sleepMobilitySettings
+        val saved = if (configuredPath) detailSettings.copy(
+            filenameFormat = "daily-{date}", subfolder = "/archive/source/", folderStructure = "{year}/{month}",
+        ) else detailSettings
         val captured = saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
         val exporter = JsonExporter()
         val evidence = mutableListOf<Comparison>()
@@ -125,7 +133,8 @@ class AnalyticalV7BodyPreviewShadowTest {
         var unreadablePath: String? = null
         val prior = mapOf("markdown" to "## Custom\nmy note", "bases" to "", "json" to "{}", "csv" to "old csv")
             .mapValues { (format, bytes) -> if (mixed && (format == "json" || format == "csv")) null else bytes }
-        val paths = listOf("health/$date.md", "health/$date-bases.md", "health/$date.json", "health/$date.csv")
+        val prefix = if (configuredPath) "archive/source/2026/03/daily-$date" else "health/$date"
+        val paths = listOf("$prefix.md", "$prefix-bases.md", "$prefix.json", "$prefix.csv")
         val priorByPath = paths.zip(prior.values).toMap()
         every { manager.readFileAtRelativePath(folder, any()) } answers {
             val path = secondArg<String>()

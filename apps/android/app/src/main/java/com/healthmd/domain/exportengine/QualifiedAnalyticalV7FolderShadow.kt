@@ -71,6 +71,10 @@ internal object QualifiedAnalyticalV7FolderShadow {
                 exportFormats = folderSettings.exportFormats,
                 includeMetadata = false,
                 detailOverrides = emptyMap(),
+                filenameFormat = folderSettings.filenameFormat,
+                folderStructure = folderSettings.folderStructure,
+                subfolder = folderSettings.subfolder,
+                folderOrganization = folderSettings.folderOrganization,
             ) == folderSettings
     }
 
@@ -93,7 +97,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
         val saved: ExportSettings? = null,
         val preview: Preview? = null,
         val operation: AnalyticalV7FolderOperation? = null,
-        val formats: List<ExportFormat> = emptyList(),
+        val paths: Map<ExportFormat, String> = emptyMap(),
     ) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
         companion object Key : CoroutineContext.Key<Owner>
@@ -126,9 +130,18 @@ internal object QualifiedAnalyticalV7FolderShadow {
         }
         if (operation == AnalyticalV7FolderOperation.WRITE && !currentCoroutineContext().allowsInteractiveRouteConsent()) return block(data)
         if (captured != saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)) return block(data)
+        val fileName = saved.formatFilename(data.date)
+        if (fileName.isBlank() || '/' in fileName) return block(data)
+        val paths = saved.selectedExportFormats.sortedBy { it.ordinal }
+            .associateWith { saved.aggregateRelativePath(data.date, it) }
+        try {
+            paths.values.forEach(::validateRelativePath)
+        } catch (_: ExportArtifactPlanValidationException) {
+            return block(data)
+        }
+        if (paths.values.map(::portableArtifactPathKey).distinct().size != paths.size) return block(data)
         val frozen = data.snapshot()
-        val formats = saved.selectedExportFormats.sortedBy { it.ordinal }
-        return withContext(Owner(frozen, captured, saved, preview, operation, formats)) { block(frozen) }
+        return withContext(Owner(frozen, captured, saved, preview, operation, paths)) { block(frozen) }
     }
 
     suspend fun ownsWrite(data: HealthData, settings: ExportSettings): Boolean {
@@ -245,14 +258,12 @@ internal object QualifiedAnalyticalV7FolderShadow {
         return AnalyticalV7FolderObserver { operation, data, settings, files, baseline ->
             val owner = currentCoroutineContext()[Owner] ?: return@AnalyticalV7FolderObserver
             val preview = owner.preview ?: return@AnalyticalV7FolderObserver
-            val formats = owner.formats
+            val formats = owner.paths.keys.toList()
             if (owner.operation != operation || owner.data !== data || owner.captured != settings ||
                 (if (settings.writeMode == WriteMode.OVERWRITE) baseline != null else baseline?.keys != formats.toSet()) ||
                 files.map { it.format } != formats ||
                 files.any { file ->
-                    val needsBasesSuffix = file.format == ExportFormat.OBSIDIAN_BASES && ExportFormat.MARKDOWN in formats
-                    val base = if (needsBasesSuffix) "${data.date}-bases" else "${data.date}"
-                    file.relativePath != "health/$base.${file.format.fileExtension}" ||
+                    file.relativePath != owner.paths[file.format] ||
                         file.byteCount !in 1..preview.maximumOutputBytes || file.previewOmittedByteCount != 0
                 } ||
                 files.sumOf { it.byteCount } > MAXIMUM_FOLDER_TOTAL_BYTES ||
