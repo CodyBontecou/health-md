@@ -1,0 +1,192 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import {
+  normalizeSharedSetupSelection, planSharedSetupCandidate, planSharedSetupImport,
+} from "@healthmd/typescript-preview/operations/shared-setup-profile-registry";
+
+const fixture = new URL("../../contracts/shared-setup/v2/fixtures/transaction-scenarios-v1.json", import.meta.url);
+const { scenario } = JSON.parse(await readFile(fixture, "utf8"));
+const existing = scenario.existing_state;
+
+async function review(target = "android", document = scenario.source_document) {
+  const result = await planSharedSetupImport(Buffer.from(JSON.stringify(document)), target, async () => {});
+  assert.equal(result.ok, true, JSON.stringify(result));
+  return result.preview;
+}
+
+function request() {
+  return {
+    mode: "add",
+    selectedBundleIds: [...scenario.caller_selection],
+    expectedRevision: "synthetic-state-1",
+    snapshot: {
+      revision: "synthetic-state-1",
+      profiles: existing.profiles.map(({ profile_id, name }) => ({ profileId: profile_id, name })),
+      schedules: existing.schedules.map(({ schedule_id, profile_id }) => ({ scheduleId: schedule_id, profileId: profile_id })),
+      sidecarProfileIds: existing.sidecar.profiles.map(({ profile_id }) => profile_id),
+      blockedProfileIds: [...existing.blocked_profile_ids],
+      activeProfileId: existing.active_profile_id,
+    },
+    identities: scenario.caller_selection.map((bundleId) => ({
+      bundleId,
+      profileId: scenario.generated_profile_ids[bundleId],
+      scheduleId: scenario.generated_schedule_ids[bundleId] ?? null,
+    })),
+  };
+}
+
+function candidate(preview, input) {
+  const result = planSharedSetupCandidate(preview, input);
+  assert.equal(result.ok, true, JSON.stringify(result));
+  return result.candidate;
+}
+
+function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`).join(",")}}`;
+}
+
+function assertFrozen(value) {
+  if (value === null || typeof value !== "object") return;
+  assert.ok(Object.isFrozen(value));
+  for (const child of Object.values(value)) assertFrozen(child);
+}
+
+for (const target of ["apple", "android"]) {
+  for (const mode of ["add", "replace"]) {
+    test(`${target} ${mode} matches the canonical transaction candidate`, async () => {
+      const preview = await review(target);
+      const input = { ...request(), mode };
+      const before = structuredClone(input);
+      assert.deepEqual(normalizeSharedSetupSelection(preview, input.selectedBundleIds),
+        { ok: true, bundleIds: scenario.normalized_selection });
+      const result = candidate(preview, input);
+      assert.deepEqual(input, before);
+      assert.equal(result.mode, mode);
+      assert.equal(result.baseRevision, input.snapshot.revision);
+      assert.deepEqual(result.selectedBundleIds, scenario.normalized_selection);
+      assertFrozen(result);
+      for (const [index, profile] of result.importedProfiles.entries()) {
+        assert.strictEqual(profile.review, preview.profiles.find(({ source }) => source.bundle_id === result.selectedBundleIds[index]));
+        assert.strictEqual(result.importedSidecarRows[index].sourceProfile, profile.review.source);
+      }
+      for (const schedule of result.importedSchedules) {
+        assert.strictEqual(schedule.intent, result.importedProfiles.find(({ profileId }) => profileId === schedule.profileId).review.source.schedule);
+      }
+
+      const { undo_snapshot: _undo, ...expected } = scenario[`expected_${mode}_state`];
+      assert.deepEqual({
+        active_profile_id: result.activeProfileId,
+        blocked_profile_ids: result.blockedProfileIds,
+        profiles: [
+          ...result.retainedProfileIds.map((id) => existing.profiles.find((row) => row.profile_id === id)),
+          ...result.importedProfiles.map((profile) => ({
+            profile_id: profile.profileId,
+            name: profile.name,
+            settings_source_bundle_id: profile.review.source.bundle_id,
+            source_profile_sha256: createHash("sha256").update(canonical(profile.review.source)).digest("hex"),
+            destination_intent: profile.review.source.destination.kind,
+            folder_binding_id: profile.folderBindingId,
+            api_endpoint_binding_id: profile.apiEndpointBindingId,
+          })),
+        ],
+        schedules: [
+          ...result.retainedScheduleIds.map((id) => existing.schedules.find((row) => row.schedule_id === id)),
+          ...result.importedSchedules.map((schedule) => ({
+            schedule_id: schedule.scheduleId, profile_id: schedule.profileId, is_enabled: schedule.isEnabled,
+            enabled_at: null, history: [], pending_work: null, progress: null, worker_id: null,
+          })),
+        ],
+        sidecar: {
+          version: 1,
+          profiles: [
+            ...result.retainedSidecarProfileIds.map((id) => existing.sidecar.profiles.find((row) => row.profile_id === id)),
+            ...result.importedSidecarRows.map((row) => ({
+              profile_id: row.profileId, source_bundle_id: row.sourceBundleId,
+              source_profile: row.sourceProfile, unsupported_semantic_ids: row.unsupportedSemanticIds,
+            })),
+          ],
+        },
+      }, expected);
+    });
+  }
+}
+
+test("rejects forged previews and empty, duplicate, unknown or malformed selections", async () => {
+  const preview = await review();
+  const input = request();
+  assert.deepEqual(planSharedSetupCandidate(structuredClone(preview), input), { ok: false, reason: "invalid_preview" });
+  for (const ids of [[], ["profile-001", "profile-001"], ["missing"], [" profile-001"], [1], null]) {
+    assert.deepEqual(normalizeSharedSetupSelection(preview, ids), { ok: false, reason: "invalid_selection" });
+    assert.deepEqual(planSharedSetupCandidate(preview, { ...input, selectedBundleIds: ids }),
+      { ok: false, reason: "invalid_selection" });
+  }
+});
+
+test("refuses stale, inconsistent and over-capacity native snapshots", async () => {
+  const preview = await review();
+  const input = request();
+  assert.deepEqual(planSharedSetupCandidate(preview, { ...input, expectedRevision: "stale" }),
+    { ok: false, reason: "stale_snapshot" });
+  for (const patch of [
+    { blockedProfileIds: [existing.active_profile_id] },
+    { sidecarProfileIds: [...existing.profiles].reverse().map((row) => row.profile_id) },
+    { schedules: [{ scheduleId: "orphan", profileId: "missing" }] },
+  ]) {
+    assert.deepEqual(planSharedSetupCandidate(preview, { ...input, snapshot: { ...input.snapshot, ...patch } }),
+      { ok: false, reason: "invalid_snapshot" });
+  }
+  input.snapshot.profiles.push(...Array.from({ length: 98 }, (_, index) => ({ profileId: `local-${index}`, name: `Local ${index}` })));
+  assert.deepEqual(planSharedSetupCandidate(preview, input), { ok: false, reason: "profile_limit" });
+  assert.equal(candidate(preview, { ...input, mode: "replace" }).importedProfiles.length, 2);
+});
+
+test("rejects stale, reused or misplaced identities even when replacing all profiles", async () => {
+  const preview = await review();
+  const input = { ...request(), mode: "replace" };
+  const [unscheduled, scheduled] = input.identities;
+  for (const identities of [
+    [unscheduled], [scheduled, scheduled],
+    [unscheduled, { ...scheduled, profileId: unscheduled.profileId }],
+    [unscheduled, { ...scheduled, profileId: existing.active_profile_id }],
+    [unscheduled, { ...scheduled, profileId: unscheduled.bundleId }],
+    [unscheduled, { ...scheduled, scheduleId: existing.schedules[0].schedule_id }],
+    [unscheduled, { ...scheduled, scheduleId: null }],
+    [{ ...unscheduled, scheduleId: "unexpected" }, scheduled],
+  ]) {
+    assert.deepEqual(planSharedSetupCandidate(preview, { ...input, identities }),
+      { ok: false, reason: "invalid_native_identity" });
+  }
+});
+
+test("falls back to the first selected profile and preserves existing sidecar and blocks on Add", async () => {
+  const input = request();
+  const existingIds = input.snapshot.profiles.map((row) => row.profileId);
+  input.snapshot.activeProfileId = "missing";
+  input.snapshot.sidecarProfileIds = existingIds;
+  input.snapshot.blockedProfileIds = [existingIds[1]];
+  input.identities = input.identities.filter(({ bundleId }) => bundleId === "profile-001");
+  input.selectedBundleIds = ["profile-001"];
+  const result = candidate(await review(), input);
+  assert.equal(result.activeProfileId, scenario.generated_profile_ids["profile-001"]);
+  assert.deepEqual(result.retainedSidecarProfileIds, existingIds);
+  assert.deepEqual(result.blockedProfileIds, [existingIds[1], result.activeProfileId]);
+});
+
+test("keeps nonrepresentable schedule intent in the sidecar and rejects overlong collision suffixes", async () => {
+  const document = structuredClone(scenario.source_document);
+  const source = document.profiles.find(({ bundle_id }) => bundle_id === "profile-001");
+  source.schedule.lookback_days = 31;
+  source.name = "x".repeat(256);
+  const preview = await review("android", document);
+  const input = request();
+  input.identities = input.identities.map((identity) => ({ ...identity, scheduleId: null }));
+  const result = candidate(preview, input);
+  assert.deepEqual(result.importedSchedules, []);
+  assert.equal(result.importedSidecarRows[0].sourceProfile.schedule.lookback_days, 31);
+  input.snapshot.profiles[0].name = source.name;
+  assert.deepEqual(planSharedSetupCandidate(preview, input), { ok: false, reason: "profile_name_limit" });
+});

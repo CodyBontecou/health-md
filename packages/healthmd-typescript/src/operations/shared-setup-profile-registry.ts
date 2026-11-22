@@ -1,6 +1,6 @@
 import type { JsonEntry, JsonValue } from "../encoding/types.js";
 import { inventories } from "../generated/registry.js";
-import { unicodeRenderPolicy } from "../generated/unicode-render-policy.js";
+import { sharedSetupNameKey, validSharedSetupLabel } from "./internal/shared-setup-names.js";
 import { decodeSharedSetupEnvelope, sharedSetupField as field } from "./internal/shared-setup-envelope-json.js";
 import type { SharedSetupEnvelopeFailure } from "./internal/shared-setup-envelope-json.js";
 import { portableFieldsProblem } from "./internal/shared-setup-portable-fields.js";
@@ -12,12 +12,15 @@ import { projectSharedSetup } from "./internal/shared-setup-project.js";
 
 export type { SharedSetupImportPreview, SharedSetupTarget } from "./internal/shared-setup-compatibility.js";
 export type { SharedSetupDocument, SharedSetupProfile } from "./internal/shared-setup-project.js";
+export { normalizeSharedSetupSelection, planSharedSetupCandidate } from "./internal/shared-setup-candidate.js";
+export type {
+  SharedSetupCandidate, SharedSetupCandidateRequest, SharedSetupCandidateResult, SharedSetupNativeSnapshot,
+} from "./internal/shared-setup-candidate.js";
 
 const registrySchema = "healthmd.metric_registry";
 const registrySha256 = "56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99";
 const maximumProfileMetrics = 256;
 const equivalences = new Set(["platform_exact_or_unavailable", "mapped_alias", "platform_distinct"]);
-const caseFolds = new Map(unicodeRenderPolicy.full_non_turkic_casefolds);
 
 export type SharedSetupProfileRegistryResult = SharedSetupEnvelopeFailure
   | Readonly<{ ok: false; reason: "invalid_creator" | "invalid_profiles" | "invalid_registry" | "invalid_aliases" | "registry_mismatch" }>
@@ -87,20 +90,6 @@ function object(value: JsonValue | undefined): readonly JsonEntry[] {
 
 function text(value: JsonValue | undefined): string | undefined {
   return value?.kind === "string" ? value.value : undefined;
-}
-
-function shortText(value: string | undefined): value is string {
-  return value !== undefined && value.length <= 512 && value.trim().length !== 0 &&
-    !/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(value) && [...value].length <= 256;
-}
-
-function foldedName(name: string): string {
-  const characters: string[] = [];
-  for (const character of name) {
-    const replacement = caseFolds.get(character.codePointAt(0)!);
-    characters.push(replacement === undefined ? character.toLowerCase() : String.fromCodePoint(...replacement));
-  }
-  return characters.join("");
 }
 
 function isIdentifier(value: string | undefined): value is string {
@@ -193,7 +182,7 @@ async function readValidatedSetup(
 function validateProfileRegistry(root: readonly JsonEntry[]): SharedSetupProfileRegistryResult {
   const creator = object(field(root, "created_by"));
   const platform = text(field(creator, "platform"));
-  if ((platform !== "apple" && platform !== "android") || !shortText(text(field(creator, "app_version")))) {
+  if ((platform !== "apple" && platform !== "android") || !validSharedSetupLabel(text(field(creator, "app_version")))) {
     return { ok: false, reason: "invalid_creator" };
   }
 
@@ -218,10 +207,10 @@ function validateProfileRegistry(root: readonly JsonEntry[]): SharedSetupProfile
     const id = text(field(profile, "bundle_id"));
     const name = text(field(profile, "name"));
     if (id !== `profile-${String(index + 1).padStart(3, "0")}` ||
-        !shortText(name) || name !== name.trim() || !collectProfileMetrics(profile, referenced)) {
+        !validSharedSetupLabel(name) || name !== name.trim() || !collectProfileMetrics(profile, referenced)) {
       return { ok: false, reason: "invalid_profiles" };
     }
-    const folded = foldedName(name);
+    const folded = sharedSetupNameKey(name);
     if (names.has(folded)) return { ok: false, reason: "invalid_profiles" };
     names.add(folded);
     if (id === active) activeFound = true;

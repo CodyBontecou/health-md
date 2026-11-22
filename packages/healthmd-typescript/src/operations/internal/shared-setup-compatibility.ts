@@ -48,6 +48,11 @@ const androidTokens = new Set([...portableTokens, "reproductive_health_metrics",
 const androidSections = new Set([...portableSections, "reproductive_health", "planned_workouts", "medical_resources"]);
 const tokenPattern = /\{\{([#/]?)([A-Za-z0-9_]+)\}\}/g;
 const maximumLocalLookbackDays = 30;
+const reviewedPreviews = new WeakSet<SharedSetupImportPreview>();
+
+export function isReviewedSharedSetupPreview(preview: SharedSetupImportPreview): boolean {
+  return reviewedPreviews.has(preview);
+}
 
 function templateCanApply(markdown: SharedSetupProfile["presentation"]["markdown"], target: SharedSetupTarget): boolean {
   if (markdown.style !== "custom") return true;
@@ -124,10 +129,12 @@ export function makeSharedSetupPreview(
       customTemplateCanApplyExactly, destinationKindIsSupported, scheduleCanApplyExactly,
     });
   });
-  return Object.freeze({
+  const preview: SharedSetupImportPreview = Object.freeze({
     target, document, activeBundleId: document.active_profile,
     defaultSelectedBundleIds: Object.freeze(profiles.map(({ source }) => source.bundle_id)),
     findings: Object.freeze(exactRegistry ? [] : [finding("registry", "requires_action")]),
     profiles: Object.freeze(profiles),
   });
+  reviewedPreviews.add(preview);
+  return preview;
 }
