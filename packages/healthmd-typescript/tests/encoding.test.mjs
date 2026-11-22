@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { isUtf8 } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
+import { runLockedRustOracle } from './helpers/locked-rust-oracle.mjs';
 
 const built = process.env.HEALTHMD_ENCODING_OUT_DIR
   ? pathToFileURL(process.env.HEALTHMD_ENCODING_OUT_DIR.replace(/\/$/, '') + '/') : new URL('../dist/', import.meta.url);
@@ -33,8 +33,7 @@ function rust(inputs) {
   const source = new URL('../../healthmd-core-rust/crates/healthmd-core/examples/migration_daily_shadow_oracle.rs', import.meta.url);
   assert.equal(sha256(readFileSync(source)), '67c249c3dea41c73ec685b942e716bd4a16a40c760fdf0b5ab2feec59dbd5812', 'Oracle source must match its characterization receipt (optional probe schedule; legacy vectors unchanged)');
   const binary = fileURLToPath(new URL('../../healthmd-core-rust/target/debug/examples/migration_daily_shadow_oracle', import.meta.url));
-  const run = spawnSync(binary, [], { input: JSON.stringify({ steps: inputs.map(json => ({ op: 'json_roundtrip', json })) }),
-    encoding: 'utf8', timeout: 30_000, maxBuffer: 32 * 1024 * 1024 });
+  const run = runLockedRustOracle(binary, { steps: inputs.map(json => ({ op: 'json_roundtrip', json })) }, 32 * 1024 * 1024);
   assert.ifError(run.error); assert.equal(run.status, 0); assert.equal(run.stderr, '');
   const results = JSON.parse(run.stdout).results;
   assert.equal(results.length, inputs.length);

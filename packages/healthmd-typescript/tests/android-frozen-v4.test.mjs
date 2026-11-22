@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { runLockedRustOracle } from './helpers/locked-rust-oracle.mjs';
 const built = process.env.HEALTHMD_RENDERER_OUT_DIR ? pathToFileURL(process.env.HEALTHMD_RENDERER_OUT_DIR.replace(/\/$/, '') + '/') : new URL('../dist/', import.meta.url);
 const {
   createAndroidFrozenV4Renderer,
@@ -242,11 +242,7 @@ test('actual capture-once Kotlin fixtures produce all four exact artifact descri
 });
 function rust(request) {
   const path = process.env.HEALTHMD_SDK_ORACLE ?? fileURLToPath(new URL('../../healthmd-core-rust/target/debug/examples/migration_daily_shadow_oracle', import.meta.url));
-  const run = spawnSync(path, [], {
-    input: JSON.stringify(request),
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024
-  });
+  const run = runLockedRustOracle(path, request, 64 * 1024 * 1024);
   assert.ifError(run.error);
   assert.equal(run.status, 0);
   assert.equal(run.stderr, '');

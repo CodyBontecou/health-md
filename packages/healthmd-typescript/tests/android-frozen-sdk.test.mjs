@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { createAndroidFrozenSdkSemanticSession, SemanticFailure } from '../dist/domain/android-frozen-sdk.js';
 import { losslessJson } from '../dist/encoding/json.js';
 import { exactScalars } from '../dist/encoding/numbers.js';
 import { inventories } from '../dist/generated/registry.js';
+import { runLockedRustOracle } from './helpers/locked-rust-oracle.mjs';
 const liveSkip = process.env.HEALTHMD_SEMANTIC_FROZEN_ONLY === '1'
   ? 'Explicit frozen-only CI mode: live locked Rust equivalence runs in the full qualification gate' : false;
 const oraclePath = process.env.HEALTHMD_SDK_ORACLE ?? fileURLToPath(new URL('../../healthmd-core-rust/target/debug/examples/migration_daily_shadow_oracle', import.meta.url));
@@ -52,12 +52,8 @@ async function semanticTrajectory(request, expected) {
   }
 }
 function oracle(request) {
-  const result = spawnSync(oraclePath, [], {
-    input: JSON.stringify(request),
-    encoding: 'utf8',
-    maxBuffer: 16 * 1024 * 1024
-  });
-  assert.equal(result.error, undefined, 'build the locked migration_daily_shadow_oracle before these tests');
+  const result = runLockedRustOracle(oraclePath, request, 16 * 1024 * 1024);
+  assert.ifError(result.error);
   assert.equal(result.status, 0);
   assert.equal(result.stderr, '');
   return JSON.parse(result.stdout);
