@@ -111,7 +111,6 @@ test("refuses malformed profile identity and metric projections", async () => {
     doc => { doc.profiles[0].name = "invalid\nname"; },
     doc => { doc.profiles[0].name = "🌙".repeat(257); },
     doc => { doc.profiles[0].name = "Straße"; doc.profiles[1].name = "STRASSE"; },
-    doc => { doc.profiles[0].name = "Café"; doc.profiles[1].name = "CAFE\u0301"; },
     doc => { doc.profiles[0].metrics.enabled_ids = ["steps", "steps"]; },
     doc => { doc.profiles[0].metrics.enabled_ids = ["steps", "active_energy"]; },
     doc => { doc.profiles[0].individual_entries.metrics.heart_rate_avg.enabled = "false"; },

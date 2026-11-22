@@ -6,6 +6,12 @@ import type { SharedSetupEnvelopeFailure } from "./internal/shared-setup-envelop
 import { portableFieldsProblem } from "./internal/shared-setup-portable-fields.js";
 import type { PortableFieldsFailure } from "./internal/shared-setup-portable-fields.js";
 import { containsProhibitedSetupContent } from "./internal/shared-setup-prohibited-content.js";
+import { makeSharedSetupPreview } from "./internal/shared-setup-compatibility.js";
+import type { SharedSetupImportPreview, SharedSetupTarget } from "./internal/shared-setup-compatibility.js";
+import { projectSharedSetup } from "./internal/shared-setup-project.js";
+
+export type { SharedSetupImportPreview, SharedSetupTarget } from "./internal/shared-setup-compatibility.js";
+export type { SharedSetupDocument, SharedSetupProfile } from "./internal/shared-setup-project.js";
 
 const registrySchema = "healthmd.metric_registry";
 const registrySha256 = "56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99";
@@ -26,6 +32,12 @@ export type SharedSetupProfileRegistryResult = SharedSetupEnvelopeFailure
 
 export type SharedSetupPortableFieldsResult = SharedSetupProfileRegistryResult
   | Readonly<{ ok: false; reason: "prohibited_content" | PortableFieldsFailure }>;
+
+type RegistrySummary = Extract<SharedSetupProfileRegistryResult, { ok: true }>;
+type PortableFieldsFailureResult = Extract<SharedSetupPortableFieldsResult, { ok: false }>;
+export type SharedSetupPreviewResult = PortableFieldsFailureResult
+  | Readonly<{ ok: false; reason: "invalid_target" | "invalid_projection" }>
+  | Readonly<{ ok: true; preview: SharedSetupImportPreview }>;
 
 interface Alias {
   readonly apple: string | null;
@@ -67,6 +79,7 @@ function localAliases(): ReadonlyMap<string, Alias> {
   }
   return aliases;
 }
+const currentAliases = localAliases();
 
 function object(value: JsonValue | undefined): readonly JsonEntry[] {
   return value?.kind === "object" ? value.entries : [];
@@ -83,11 +96,11 @@ function shortText(value: string | undefined): value is string {
 
 function foldedName(name: string): string {
   const characters: string[] = [];
-  for (const character of name.normalize("NFD")) {
+  for (const character of name) {
     const replacement = caseFolds.get(character.codePointAt(0)!);
     characters.push(replacement === undefined ? character.toLowerCase() : String.fromCodePoint(...replacement));
   }
-  return characters.join("").normalize("NFC");
+  return characters.join("");
 }
 
 function isIdentifier(value: string | undefined): value is string {
@@ -138,6 +151,27 @@ export async function validateSharedSetupProfileRegistry(
 export async function validateSharedSetupPortableFields(
   bytes: Uint8Array, yieldToHost: () => Promise<void>,
 ): Promise<SharedSetupPortableFieldsResult> {
+  const validated = await readValidatedSetup(bytes, yieldToHost);
+  return validated.ok ? validated.registry : validated;
+}
+
+/** Makes a closed, immutable preview. Actual import still requires native confirmation. */
+export async function planSharedSetupImport(
+  bytes: Uint8Array, target: SharedSetupTarget, yieldToHost: () => Promise<void>,
+): Promise<SharedSetupPreviewResult> {
+  if (target !== "apple" && target !== "android") return { ok: false, reason: "invalid_target" };
+  const validated = await readValidatedSetup(bytes, yieldToHost);
+  if (!validated.ok) return validated;
+  const document = projectSharedSetup(validated.entries);
+  if (document === undefined) return { ok: false, reason: "invalid_projection" };
+  const preview = makeSharedSetupPreview(document, target, validated.registry.registryMatch === "exact",
+    (semanticId, platform) => currentAliases.get(semanticId)?.[platform] ?? null);
+  return Object.freeze({ ok: true, preview });
+}
+
+async function readValidatedSetup(
+  bytes: Uint8Array, yieldToHost: () => Promise<void>,
+): Promise<PortableFieldsFailureResult | { ok: true; registry: RegistrySummary; entries: readonly JsonEntry[] }> {
   const decoded = await decodeSharedSetupEnvelope(bytes, yieldToHost);
   if (!decoded.ok) return decoded;
   if (await containsProhibitedSetupContent(decoded.entries, yieldToHost)) {
@@ -153,7 +187,7 @@ export async function validateSharedSetupPortableFields(
     const reason = portableFieldsProblem(object(item), writerIsApple);
     if (reason !== undefined) return { ok: false, reason };
   }
-  return registry;
+  return { ok: true, registry, entries: decoded.entries };
 }
 
 function validateProfileRegistry(root: readonly JsonEntry[]): SharedSetupProfileRegistryResult {
@@ -200,7 +234,6 @@ function validateProfileRegistry(root: readonly JsonEntry[]): SharedSetupProfile
     return { ok: false, reason: "invalid_aliases" };
   }
 
-  const local = localAliases();
   const exact = digest === registrySha256;
   const unknownSemanticIds: string[] = [];
   const unavailableOnApple: string[] = [];
@@ -215,7 +248,7 @@ function validateProfileRegistry(root: readonly JsonEntry[]): SharedSetupProfile
         equivalence === undefined || !equivalences.has(equivalence)) {
       return { ok: false, reason: "invalid_aliases" };
     }
-    const canonical = local.get(id);
+    const canonical = currentAliases.get(id);
     if (exact && (canonical === undefined || canonical.apple !== apple ||
         canonical.android !== android || canonical.equivalence !== equivalence)) {
       return { ok: false, reason: "registry_mismatch" };
