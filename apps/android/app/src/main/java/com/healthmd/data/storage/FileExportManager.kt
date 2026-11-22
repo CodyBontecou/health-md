@@ -55,11 +55,12 @@ class FileExportManager(private val context: Context) {
         writeMode: WriteMode = WriteMode.OVERWRITE,
     ): Boolean = writeFile(folderUriString, subfolder, fileName, extension, content, writeMode, null)
 
-    internal data class ExistingMerge(val baseline: String, val published: String)
+    /** A null baseline represents known absence. An unknown baseline has no publication record. */
+    internal data class PublishedFile(val baseline: String?, val content: String)
 
-    internal data class CapturedWrite(val succeeded: Boolean, val merge: ExistingMerge?)
+    internal data class CapturedWrite(val succeeded: Boolean, val publication: PublishedFile?)
 
-    internal fun writeFileCapturingExistingMerge(
+    internal fun writeFileCapturingPublication(
         folderUriString: String,
         subfolder: String?,
         fileName: String,
@@ -67,11 +68,11 @@ class FileExportManager(private val context: Context) {
         content: String,
         writeMode: WriteMode,
     ): CapturedWrite {
-        var merge: ExistingMerge? = null
+        var publication: PublishedFile? = null
         val succeeded = writeFile(folderUriString, subfolder, fileName, extension, content, writeMode) { previous, published ->
-            merge = ExistingMerge(previous, published)
+            publication = PublishedFile(previous, published)
         }
-        return CapturedWrite(succeeded, merge)
+        return CapturedWrite(succeeded, publication)
     }
 
     private fun writeFile(
@@ -81,7 +82,7 @@ class FileExportManager(private val context: Context) {
         extension: String,
         content: String,
         writeMode: WriteMode,
-        onPublishedMerge: ((String, String) -> Unit)?,
+        onPublication: ((String?, String) -> Unit)?,
     ): Boolean {
         return try {
             val treeUri = Uri.parse(folderUriString)
@@ -97,7 +98,9 @@ class FileExportManager(private val context: Context) {
             val mimeType = mimeTypeForExtension(extension)
 
             // Check if file already exists
-            val existingFileUri = findExistingFile(treeUri, targetFolderUri, fullFileName)
+            var missing = false
+            val recordAbsent = onPublication?.let { { missing = true } }
+            val existingFileUri = findExistingFile(treeUri, targetFolderUri, fullFileName, recordAbsent)
 
             if (existingFileUri == null) {
                 val newFileUri = DocumentsContract.createDocument(
@@ -106,7 +109,9 @@ class FileExportManager(private val context: Context) {
                     mimeType,
                     fullFileName,
                 ) ?: return false
-                return writeContent(newFileUri, content)
+                val succeeded = writeContent(newFileUri, content)
+                if (succeeded && missing) onPublication?.invoke(null, content)
+                return succeeded
             }
             if (writeMode == WriteMode.OVERWRITE) return writeContent(existingFileUri, content)
 
@@ -118,7 +123,7 @@ class FileExportManager(private val context: Context) {
                 else -> content
             }
             val succeeded = writeContent(existingFileUri, published)
-            if (succeeded && existing != null) onPublishedMerge?.invoke(existing, published)
+            if (succeeded && existing != null) onPublication?.invoke(existing, published)
             succeeded
         } catch (_: Exception) {
             false
@@ -146,14 +151,25 @@ class FileExportManager(private val context: Context) {
         )
     }
 
-    fun readFileAtRelativePath(folderUriString: String, relativePath: String): String? {
+    fun readFileAtRelativePath(folderUriString: String, relativePath: String): String? =
+        readFileAtRelativePath(folderUriString, relativePath, null)
+
+    internal data class PreviewFileRead(val content: String?, val missing: Boolean)
+
+    internal fun readPreviewFile(folderUriString: String, relativePath: String): PreviewFileRead {
+        var missing = false
+        val content = readFileAtRelativePath(folderUriString, relativePath) { missing = true }
+        return PreviewFileRead(content, missing)
+    }
+
+    private fun readFileAtRelativePath(folderUriString: String, relativePath: String, onMissing: (() -> Unit)?): String? {
         return try {
             val treeUri = Uri.parse(folderUriString)
             val normalized = normalizePath(relativePath)
             val parent = normalized.substringBeforeLast('/', missingDelimiterValue = "")
             val fileName = normalized.substringAfterLast('/')
             val folderUri = findFolder(treeUri, parent) ?: return null
-            val fileUri = findExistingFile(treeUri, folderUri, fileName) ?: return null
+            val fileUri = findExistingFile(treeUri, folderUri, fileName, onMissing) ?: return null
             readContent(fileUri)
         } catch (_: Exception) {
             null
@@ -556,11 +572,11 @@ class FileExportManager(private val context: Context) {
         }
     }
 
-    private fun findExistingFile(treeUri: Uri, folderUri: Uri, fileName: String): Uri? {
+    private fun findExistingFile(treeUri: Uri, folderUri: Uri, fileName: String, onMissing: (() -> Unit)? = null): Uri? {
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
             treeUri, DocumentsContract.getDocumentId(folderUri)
         )
-        context.contentResolver.query(
+        val complete = context.contentResolver.query(
             childrenUri,
             arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME),
             null, null, null,
@@ -572,7 +588,14 @@ class FileExportManager(private val context: Context) {
                     return DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
                 }
             }
+            onMissing != null && try {
+                val extras = cursor.extras
+                !extras.getBoolean(DocumentsContract.EXTRA_LOADING) && !extras.containsKey(DocumentsContract.EXTRA_ERROR)
+            } catch (_: Exception) {
+                false
+            }
         }
+        if (complete == true) onMissing?.invoke()
         return null
     }
 

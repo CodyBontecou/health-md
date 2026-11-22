@@ -880,26 +880,26 @@ class ExportRepositoryImpl(
         }
 
         var published = if (compareV7 && writeMode != FileExportManager.WriteMode.OVERWRITE)
-            linkedMapOf<ExportFormat, FileExportManager.ExistingMerge>() else null
+            linkedMapOf<ExportFormat, FileExportManager.PublishedFile>() else null
         for (planned in aggregateFiles) {
             val captured = published
             if (captured == null) {
                 if (!fileExportManager.writeFile(folderUri, planned.subfolder, planned.fileName, planned.extension,
                         planned.content, writeMode)) return false
             } else {
-                val result = fileExportManager.writeFileCapturingExistingMerge(folderUri, planned.subfolder,
+                val result = fileExportManager.writeFileCapturingPublication(folderUri, planned.subfolder,
                     planned.fileName, planned.extension, planned.content, writeMode)
                 if (!result.succeeded) return false
-                val merge = result.merge
-                if (merge == null || merge.baseline.length > QualifiedAnalyticalV7FolderShadow.MAXIMUM_FOLDER_FILE_BYTES ||
-                    merge.published.length > QualifiedAnalyticalV7FolderShadow.MAXIMUM_FOLDER_FILE_BYTES
+                val file = result.publication
+                if (file == null || (file.baseline?.length ?: 0) > QualifiedAnalyticalV7FolderShadow.MAXIMUM_FOLDER_FILE_BYTES ||
+                    file.content.length > QualifiedAnalyticalV7FolderShadow.MAXIMUM_FOLDER_FILE_BYTES
                 ) published = null
-                else captured[planned.format] = merge
+                else captured[planned.format] = file
             }
         }
         published?.let { records ->
             val files = aggregateFiles.map { planned ->
-                val content = records.getValue(planned.format).published
+                val content = records.getValue(planned.format).content
                 ExportPreviewFile(planned.format, planned.relativePath, content.encodeToByteArray().size, content)
             }
             try {
@@ -1384,16 +1384,17 @@ class ExportRepositoryImpl(
         settings: ExportSettings,
         onBaseline: ((String?) -> Unit)? = null,
     ): String {
-        val existing = when {
-            folderUri == null || settings.writeMode == SettingsWriteMode.OVERWRITE -> null
-            else -> fileExportManager.readFileAtRelativePath(folderUri, relativePath)
-        }
+        val read = if (onBaseline != null && folderUri != null) fileExportManager.readPreviewFile(folderUri, relativePath) else null
+        val existing = if (read != null) read.content
+        else if (folderUri != null && settings.writeMode != SettingsWriteMode.OVERWRITE)
+            fileExportManager.readFileAtRelativePath(folderUri, relativePath)
+        else null
         val existingFileExists = existing != null ||
             (folderUri != null && settings.writeMode == SettingsWriteMode.APPEND &&
                 fileExportManager.fileExistsAtRelativePath(folderUri, relativePath))
 
-        // A null provider read can also indicate an error. The comparison needs a known baseline.
-        if (existing != null || folderUri == null) {
+        // Preserve the incumbent Append recheck if the file appears after the first lookup.
+        if (existing != null || folderUri == null || read?.missing == true && !existingFileExists) {
             onBaseline?.invoke(existing)
         }
         return when {

@@ -56,10 +56,17 @@ class AnalyticalV7BodyPreviewShadowTest {
     @Test fun updatePreviewComparesTheBaselineFromTheNativeRead() =
         verifyNativePreview("renderV7FolderDestinationPreview", includeMetadata = true, writeMode = WriteMode.UPDATE)
 
+    @Test fun appendUsesMissingAndEmptyBaselinesInTheSameExport() =
+        verifyNativePreview("renderV7FolderDestinationPreview", includeMetadata = true, writeMode = WriteMode.APPEND, mixed = true)
+
+    @Test fun updateUsesMissingAndEmptyBaselinesInTheSameExport() =
+        verifyNativePreview("renderV7FolderDestinationPreview", includeMetadata = true, writeMode = WriteMode.UPDATE, mixed = true)
+
     private fun verifyNativePreview(
         operation: String,
         includeMetadata: Boolean = false,
         writeMode: WriteMode = WriteMode.OVERWRITE,
+        mixed: Boolean = false,
     ) = runTest {
         val expanded = operation != "renderV7BodyPreview"
         val destination = writeMode != WriteMode.OVERWRITE
@@ -88,6 +95,7 @@ class AnalyticalV7BodyPreviewShadowTest {
         val readPaths = mutableListOf<String>()
         var unreadablePath: String? = null
         val prior = mapOf("markdown" to "## Custom\nmy note", "bases" to "", "json" to "{}", "csv" to "old csv")
+            .mapValues { (format, bytes) -> if (mixed && (format == "json" || format == "csv")) null else bytes }
         val paths = listOf("health/$date.md", "health/$date-bases.md", "health/$date.json", "health/$date.csv")
         val priorByPath = paths.zip(prior.values).toMap()
         every { manager.readFileAtRelativePath(folder, any()) } answers {
@@ -95,7 +103,15 @@ class AnalyticalV7BodyPreviewShadowTest {
             readPaths += path
             if (path == unreadablePath) null else priorByPath[path]
         }
-        every { manager.fileExistsAtRelativePath(folder, any()) } returns true
+        every { manager.readPreviewFile(folder, any()) } answers {
+            val path = secondArg<String>()
+            readPaths += path
+            FileExportManager.PreviewFileRead(if (path == unreadablePath) null else priorByPath[path],
+                missing = path != unreadablePath && path in priorByPath && priorByPath[path] == null)
+        }
+        every { manager.fileExistsAtRelativePath(folder, any()) } answers {
+            secondArg<String>() == unreadablePath || priorByPath[secondArg<String>()] != null
+        }
         val health = mockk<HealthRepository>()
         var offered = source
         coEvery { health.resolveCaptureContext(any(), any()) } returns clock
@@ -126,9 +142,9 @@ class AnalyticalV7BodyPreviewShadowTest {
                             """{"ok":true,"result":null}"""
                         }
                         else -> {
-                            val format = prior.keys.single { controlJSON ==
-                                """{"version":1,"op":"acceptV7FolderBaseline","format":"$it","present":true}""" }
-                            assertEquals(prior.getValue(format), chunk)
+                            val baseline = prior.entries.single { (format, content) -> controlJSON ==
+                                """{"version":1,"op":"acceptV7FolderBaseline","format":"$format","present":${content != null}}""" }
+                            assertEquals(baseline.value.orEmpty(), chunk)
                             """{"ok":true,"result":null}"""
                         }
                     }
@@ -207,11 +223,11 @@ class AnalyticalV7BodyPreviewShadowTest {
             val written = mutableListOf<String>()
             var failedPath: String? = null
             var missingBaseline: String? = null
-            every { manager.writeFileCapturingExistingMerge(folder, any(), any(), any(), any(), any()) } answers {
+            every { manager.writeFileCapturingPublication(folder, any(), any(), any(), any(), any()) } answers {
                 val path = "${arg<String>(1)}/${arg<String>(2)}.${arg<String>(3)}"
                 written += path
                 val succeeded = path != failedPath
-                val merged = if (succeeded && path != missingBaseline) FileExportManager.ExistingMerge(
+                val merged = if (succeeded && path != missingBaseline) FileExportManager.PublishedFile(
                     priorByPath.getValue(path), incumbent.files.single { it.relativePath == path }.content,
                 ) else null
                 FileExportManager.CapturedWrite(succeeded, merged)

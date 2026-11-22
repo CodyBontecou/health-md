@@ -87,12 +87,12 @@ class AnalyticalV7ExistingWriterHermesTest {
                     ExportFormat.CSV -> CsvExporter().export(capture, customization, detail = detail)
                 }
                 val filename = names.getValue(key)
-                val result = manager.writeFileCapturingExistingMerge(synthetic.tree.toString(), "health",
+                val result = manager.writeFileCapturingPublication(synthetic.tree.toString(), "health",
                     filename.substringBeforeLast('.'), format.fileExtension, payload, mode)
                 assertTrue(result.succeeded)
-                val merge = checkNotNull(result.merge)
+                val merge = checkNotNull(result.publication)
                 assertEquals(seeds.getValue(key), merge.baseline)
-                assertArrayEquals(merge.published.encodeToByteArray(), synthetic.contents(key))
+                assertArrayEquals(merge.content.encodeToByteArray(), synthetic.contents(key))
                 val output = reference.getValue("outputs").jsonObject.getValue(key).jsonObject
                 assertEquals(output.getValue("bytes").jsonPrimitive.int, synthetic.contents(key).size)
                 assertEquals(output.getValue("sha256").jsonPrimitive.content, sha(synthetic.contents(key)))
@@ -109,11 +109,11 @@ class AnalyticalV7ExistingWriterHermesTest {
                 assertEquals(JsonNull, transport.call("acceptV7BodyPreviewSettings", chunk = frame(settingsWire)))
                 for ((key, merge) in published) {
                     assertEquals(JsonNull, transport.call("acceptV7FolderBaseline", "format" to JsonPrimitive(key),
-                        "present" to JsonPrimitive(true), chunk = frame(merge.baseline)))
+                        "present" to JsonPrimitive(true), chunk = frame(checkNotNull(merge.baseline))))
                 }
                 val response = transport.call("renderV7FolderDestinationPreview", chunk = frame(captureWire)).jsonObject
                 assertEquals(keys, response.keys.toList())
-                for ((key, merge) in published) assertEquals(frame(merge.published), response.getValue(key).jsonPrimitive.content)
+                for ((key, merge) in published) assertEquals(frame(merge.content), response.getValue(key).jsonPrimitive.content)
                 assertEquals(JsonNull, transport.call("disposeSession"))
             } finally {
                 host.close()
