@@ -60,7 +60,7 @@ test('four-format frames return the full keyed file set and reject crossed setti
   runInNewContext(bundle, globals);
   for (const [settings, operation, exact] of [
     [four.settings.utf8, 'renderV7FourFormatPreview', true],
-    [fixture.settings.utf8, 'renderV7FourFormatPreview', false],
+    [four.settings.utf8.replace('"CSV"', '"JSON"'), 'renderV7FourFormatPreview', false],
     [four.settings.utf8, 'renderV7ExpansionPreview', false],
   ]) {
     const control = globals.HealthMdDailyShadowHost.createControl();

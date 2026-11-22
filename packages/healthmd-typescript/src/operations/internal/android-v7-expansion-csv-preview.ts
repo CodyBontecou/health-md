@@ -11,6 +11,7 @@ import { appendMindfulnessCsv, appendReproductiveCsv } from './android-v7-reprod
 import { appendPlannedMedicalCsv } from './android-v7-planned-medical-preview.js';
 import { appendProvenanceCsv } from './android-v7-provenance-preview.js';
 import { appendCompletedWorkoutsCsv } from './android-v7-completed-workouts-preview.js';
+import { selectedV7FolderFormats } from './android-v7-folder-format-selection.js';
 import { readV7Detail } from './android-v7-detail-selection.js';
 import type { V7Detail } from './android-v7-detail-selection.js';
 import { appendHeartCsv, appendVitalsCsv } from './android-v7-heart-vitals-preview.js';
@@ -240,7 +241,7 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
   if (metadata !== undefined && metadata.kind !== 'boolean') invalid();
   const detail = readV7Detail(saved.get('detailOverrides'));
   for (const key of keys as (keyof typeof settingsForCsv)[]) {
-    if (key === 'detailOverrides' || key === 'includeMetadata') continue;
+    if (key === 'detailOverrides' || key === 'includeMetadata' || key === 'exportFormat' || key === 'exportFormats') continue;
     const value = saved.get(key);
     if (!value || pretty(value) !== JSON.stringify(settingsForCsv[key], null, 4)) invalid();
   }
@@ -250,7 +251,7 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
     'mindfulness', 'workouts', 'plannedWorkouts', 'medicalResources', 'compatibilityProvenance',
   ]);
   // Kotlin omits settings that match their defaults.
-  return { source, detail, day: date(source.get('date')), includeMetadata: metadata?.value ?? true };
+  return { source, detail, formats: selectedV7FolderFormats(saved), day: date(source.get('date')), includeMetadata: metadata?.value ?? true };
 }
 
 export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields, detail: V7Detail, maximumBytes = maximumFolderFileBytes): Uint8Array {

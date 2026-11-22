@@ -11,6 +11,7 @@ import type { FolderLimits } from './android-v7-folder-limits.js';
 import { plannedMedicalText } from './android-v7-planned-medical-preview.js';
 import { provenanceText } from './android-v7-provenance-preview.js';
 import { completedWorkoutsText } from './android-v7-completed-workouts-preview.js';
+import type { AndroidV7FolderFormat } from './android-v7-folder-format-selection.js';
 import type { V7Detail } from './android-v7-detail-selection.js';
 import { heartText, vitalsText } from './android-v7-heart-vitals-preview.js';
 
@@ -252,13 +253,21 @@ function bytes(content: string, maximumBytes: number): Uint8Array {
   return raw;
 }
 
-/** Private ordered projection of Kotlin's four local preview files. */
+export type AndroidV7FolderFiles = Partial<Record<AndroidV7FolderFormat, Uint8Array>>;
+
+/** Private ordered projection of Kotlin's selected local preview files. */
 export async function renderAndroidV7FourFormatPreview(settings: Uint8Array, capture: Uint8Array, limits: FolderLimits = compactFolderLimits) {
-  const { day, source, includeMetadata, detail } = await readFourFormatPreview(settings, capture);
-  const json = renderAndroidV7ExpansionJsonDocument(source, limits.file, detail);
-  const csv = renderAndroidV7ExpansionCsvDocument(day, source, detail, limits.file);
-  const text = sections(day, source, includeMetadata, detail);
-  const files = { markdown: bytes(text.markdown, limits.file), bases: bytes(text.bases, limits.file), json, csv };
-  if (Object.values(files).reduce((total, file) => total + file.byteLength, 0) > limits.total) invalid();
+  const { day, source, includeMetadata, detail, formats } = await readFourFormatPreview(settings, capture);
+  const text = formats.includes('markdown') || formats.includes('bases') ? sections(day, source, includeMetadata, detail) : undefined;
+  const files: AndroidV7FolderFiles = {};
+  let total = 0;
+  for (const format of formats) {
+    const file = format === 'json' ? renderAndroidV7ExpansionJsonDocument(source, limits.file, detail)
+      : format === 'csv' ? renderAndroidV7ExpansionCsvDocument(day, source, detail, limits.file)
+      : bytes(text![format], limits.file);
+    total += file.length;
+    if (total > limits.total) invalid();
+    files[format] = file;
+  }
   return files;
 }

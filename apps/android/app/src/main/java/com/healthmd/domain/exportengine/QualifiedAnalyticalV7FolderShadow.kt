@@ -61,28 +61,23 @@ internal object QualifiedAnalyticalV7FolderShadow {
         .withDetailChoice(ExportDetailGroup.ACTIVITY, ExportDetailChoice.DETAILED)
         .withDetailChoice(ExportDetailGroup.NUTRITION, ExportDetailChoice.DETAILED)
 
-    private val fourFormatSettings = bodySettings.copy(
-        exportFormats = Preview.FOUR_FORMATS.formats.toSet(),
-        detailOverrides = emptyMap(),
-    )
+    private val folderSettings = bodySettings.copy(detailOverrides = emptyMap())
 
-    private fun qualifiesFourFormats(settings: ExportSettings): Boolean {
-        if (ExportDetailOverrides.validated(settings.detailOverrides) == null) return false
+    private fun qualifiesFolder(settings: ExportSettings): Boolean {
+        if (settings.selectedExportFormats.isEmpty() || ExportDetailOverrides.validated(settings.detailOverrides) == null) return false
         return settings.exportDetailSelection().analyticalExpansion &&
-            settings.copy(includeMetadata = false, detailOverrides = emptyMap()) == fourFormatSettings
+            settings.copy(
+                exportFormat = folderSettings.exportFormat,
+                exportFormats = folderSettings.exportFormats,
+                includeMetadata = false,
+                detailOverrides = emptyMap(),
+            ) == folderSettings
     }
 
-    private enum class Preview(
-        val operation: String,
-        val maximumOutputBytes: Int,
-        val formats: List<ExportFormat> = listOf(ExportFormat.JSON),
-    ) {
+    private enum class Preview(val operation: String, val maximumOutputBytes: Int) {
         BODY("renderV7BodyPreview", 16_384),
         EXPANSION("renderV7ExpansionPreview", 32_768),
-        FOUR_FORMATS(
-            "renderV7FourFormatPreview", MAXIMUM_FOLDER_FILE_BYTES,
-            listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV),
-        ),
+        FOLDER("renderV7FourFormatPreview", MAXIMUM_FOLDER_FILE_BYTES),
     }
 
     private fun ExportFormat.previewKey(): String = when (this) {
@@ -98,6 +93,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
         val saved: ExportSettings? = null,
         val preview: Preview? = null,
         val operation: AnalyticalV7FolderOperation? = null,
+        val formats: List<ExportFormat> = emptyList(),
     ) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
         companion object Key : CoroutineContext.Key<Owner>
@@ -121,20 +117,18 @@ internal object QualifiedAnalyticalV7FolderShadow {
         ) return block(data)
 
         val formatSettings = saved.copy(writeMode = WriteMode.OVERWRITE)
-        val preview = when (formatSettings) {
-            bodySettings -> Preview.BODY
-            expansionSettings -> Preview.EXPANSION
-            else -> if (qualifiesFourFormats(formatSettings)) Preview.FOUR_FORMATS else return block(data)
+        val standalone = operation == AnalyticalV7FolderOperation.PREVIEW && saved.writeMode == WriteMode.OVERWRITE
+        val preview = when {
+            standalone && formatSettings == bodySettings && admits(data, Preview.BODY) -> Preview.BODY
+            standalone && formatSettings == expansionSettings && admits(data, Preview.EXPANSION) -> Preview.EXPANSION
+            qualifiesFolder(formatSettings) && data.hasAnyData -> Preview.FOLDER
+            else -> return block(data)
         }
-        if (preview != Preview.FOUR_FORMATS &&
-            (saved.writeMode != WriteMode.OVERWRITE || operation == AnalyticalV7FolderOperation.WRITE)
-        ) return block(data)
         if (operation == AnalyticalV7FolderOperation.WRITE && !currentCoroutineContext().allowsInteractiveRouteConsent()) return block(data)
-        if (captured != saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true) ||
-            !admits(data, preview)
-        ) return block(data)
+        if (captured != saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)) return block(data)
         val frozen = data.snapshot()
-        return withContext(Owner(frozen, captured, saved, preview, operation)) { block(frozen) }
+        val formats = saved.selectedExportFormats.sortedBy { it.ordinal }
+        return withContext(Owner(frozen, captured, saved, preview, operation, formats)) { block(frozen) }
     }
 
     suspend fun ownsWrite(data: HealthData, settings: ExportSettings): Boolean {
@@ -155,7 +149,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
             (data.body.hasDetailExpansion || data.activity.hasDetailExpansion || data.nutrition.hydrationSamples.isNotEmpty()) &&
                 data == admitted
         }
-        Preview.FOUR_FORMATS -> data.hasAnyData
+        Preview.FOLDER -> data.hasAnyData
     }
 
     private fun HealthData.snapshot(): HealthData = copy(
@@ -251,11 +245,13 @@ internal object QualifiedAnalyticalV7FolderShadow {
         return AnalyticalV7FolderObserver { operation, data, settings, files, baseline ->
             val owner = currentCoroutineContext()[Owner] ?: return@AnalyticalV7FolderObserver
             val preview = owner.preview ?: return@AnalyticalV7FolderObserver
+            val formats = owner.formats
             if (owner.operation != operation || owner.data !== data || owner.captured != settings ||
-                (if (settings.writeMode == WriteMode.OVERWRITE) baseline != null else baseline?.keys != preview.formats.toSet()) ||
-                files.map { it.format } != preview.formats ||
+                (if (settings.writeMode == WriteMode.OVERWRITE) baseline != null else baseline?.keys != formats.toSet()) ||
+                files.map { it.format } != formats ||
                 files.any { file ->
-                    val base = if (file.format == ExportFormat.OBSIDIAN_BASES) "${data.date}-bases" else "${data.date}"
+                    val needsBasesSuffix = file.format == ExportFormat.OBSIDIAN_BASES && ExportFormat.MARKDOWN in formats
+                    val base = if (needsBasesSuffix) "${data.date}-bases" else "${data.date}"
                     file.relativePath != "health/$base.${file.format.fileExtension}" ||
                         file.byteCount !in 1..preview.maximumOutputBytes || file.previewOmittedByteCount != 0
                 } ||
@@ -272,9 +268,9 @@ internal object QualifiedAnalyticalV7FolderShadow {
                     require(content == null || content.length <= preview.maximumOutputBytes)
                     content?.encodeToByteArray()?.also { require(it.size <= preview.maximumOutputBytes) }
                 }
-                val framed = preview == Preview.FOUR_FORMATS &&
+                val framed = preview == Preview.FOLDER &&
                     (needsFrames(incumbent) || needsFrames(destination?.values?.filterNotNull().orEmpty()))
-                val candidate = render(hostFactory, preview, configuration, capture, destination, framed)
+                val candidate = render(hostFactory, preview, formats, configuration, capture, destination, framed)
                 if (candidate.zip(incumbent).all { (rendered, expected) -> rendered.contentEquals(expected) }) {
                     Comparison.MATCH
                 } else Comparison.MISMATCH
@@ -299,13 +295,14 @@ internal object QualifiedAnalyticalV7FolderShadow {
     private suspend fun render(
         factory: TypeScriptDailyShadowHostFactory,
         preview: Preview,
+        formats: List<ExportFormat>,
         settings: ByteArray,
         capture: ByteArray,
         destination: Map<ExportFormat, ByteArray?>?,
         framed: Boolean,
     ): List<ByteArray> =
         runInterruptible(Dispatchers.Default) {
-            val captureLimit = if (preview == Preview.FOUR_FORMATS) MAXIMUM_FOLDER_CAPTURE_BYTES else MAXIMUM_INPUT_BYTES
+            val captureLimit = if (preview == Preview.FOLDER) MAXIMUM_FOLDER_CAPTURE_BYTES else MAXIMUM_INPUT_BYTES
             require(settings.size in 1..MAXIMUM_INPUT_BYTES && capture.size in 1..captureLimit)
             require(destination == null || destination.values.sumOf { it?.size ?: 0 } <= MAXIMUM_FOLDER_TOTAL_BYTES)
             val encoder = Base64.getEncoder()
@@ -316,7 +313,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
                 val configure = if (framed) "acceptV7FramedFolderSettings" else "acceptV7BodyPreviewSettings"
                 check(transport.call(configure, chunk = encoder.encodeToString(settings)) === JsonNull)
                 destination?.let { baseline ->
-                    for (format in preview.formats) {
+                    for (format in formats) {
                         val prior = baseline.getValue(format)
                         if (framed) sendBaseline(transport, format, prior, encoder)
                         else check(transport.call("acceptV7FolderBaseline",
@@ -327,9 +324,9 @@ internal object QualifiedAnalyticalV7FolderShadow {
                 }
                 val operation = if (destination == null) preview.operation else "renderV7FolderDestinationPreview"
                 val output = transport.call(operation, chunk = encoder.encodeToString(capture))
-                val bytes = if (preview == Preview.FOUR_FORMATS) {
+                val bytes = if (preview == Preview.FOLDER) {
                     val files = output as? JsonObject
-                    val keys = preview.formats.map { it.previewKey() }
+                    val keys = formats.map { it.previewKey() }
                     check(files != null && files.keys == keys.toSet())
                     if (framed) readFiles(transport, files, keys)
                     else keys.map { decodeFile(files.getValue(it), FRAME_BYTES) }

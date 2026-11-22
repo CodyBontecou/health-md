@@ -301,3 +301,46 @@ test('honors default detail and independent mixed choices on the same full captu
     assert.equal((await host.execute('disposeSession')).ok, true);
   }
 });
+
+test('the closed bridge renders Kotlin bytes and file order for all 60 saved mask and primary configurations', async () => {
+  const raw = await fixture('android-v7-folder-format-mask-native-v1');
+  assert.equal(hash(raw), '4cb4f8a4ee0bd56885263e7b2b36f7a48df20b0520c05f8c43829153b32f6809');
+  const matrix = JSON.parse(raw);
+  for (const ref of [matrix.capture, matrix.matrix, ...Object.values(matrix.previews)]) exact(Buffer.from(ref.utf8), ref);
+  const cases = JSON.parse(matrix.matrix.utf8);
+  const keys = { MARKDOWN: 'markdown', OBSIDIAN_BASES: 'bases', JSON: 'json', CSV: 'csv' };
+  assert.equal(cases.length, 60);
+  assert.equal(new Set(cases.map(entry => entry.mask)).size, 15);
+  for (const { mask, primary, settings, artifacts } of cases) {
+    const selected = artifacts.map(artifact => keys[artifact.format]);
+    const framed = primary === 'MARKDOWN' || primary === 'CSV';
+    const host = bundledHost();
+    const op = framed ? 'acceptV7FramedFolderSettings' : 'acceptV7BodyPreviewSettings';
+    assert.equal((await host.execute(op, settings)).ok, true);
+    const result = await host.execute('renderV7FourFormatPreview', matrix.capture.utf8);
+    assert.equal(result.ok, true, mask + '/' + primary);
+    assert.deepEqual(Object.keys(result.result), selected);
+    for (const { format, byteCount } of artifacts) {
+      const key = keys[format];
+      if (framed) assert.equal(result.result[key], byteCount);
+      const file = framed ? (await host.execute('readV7FolderFile', '', { format: key, offset: 0 })).result : result.result[key];
+      exact(Buffer.from(file, 'base64'), matrix.previews[key]);
+    }
+    assert.equal((await host.execute('disposeSession')).ok, true);
+  }
+
+  const { settings } = cases.find(entry => entry.mask === 2 && entry.primary === 'CSV');
+  const destination = JSON.stringify({ ...JSON.parse(settings), writeMode: 'APPEND' });
+  const host = bundledHost();
+  assert.equal((await host.execute('acceptV7FramedFolderSettings', destination)).ok, true);
+  const send = (format, text) => host.execute('acceptV7FolderBaselinePart', text, { format, offset: 0, present: true, last: true });
+  assert.equal((await send('markdown', 'outside mask')).error.code, 'invalid_request');
+  assert.equal((await send('bases', 'prior')).ok, true);
+  assert.equal((await send('json', 'outside mask')).error.code, 'invalid_request');
+  const result = await host.execute('renderV7FolderDestinationPreview', matrix.capture.utf8);
+  assert.deepEqual(result, { ok: true, result: { bases: matrix.previews.bases.bytes + 6 } });
+  assert.equal((await host.execute('readV7FolderFile', '', { format: 'json', offset: 0 })).error.code, 'invalid_request');
+  const file = await host.execute('readV7FolderFile', '', { format: 'bases', offset: 0 });
+  assert.equal(Buffer.from(file.result, 'base64').toString(), 'prior\n' + matrix.previews.bases.utf8);
+  assert.equal((await host.execute('disposeSession')).ok, true);
+});

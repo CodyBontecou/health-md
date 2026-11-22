@@ -92,8 +92,8 @@ test('derives the distinct Kotlin Markdown, Bases, JSON and CSV presentations fr
 
 test('rejects changed saved formats, unowned categories and non-integer counts', async () => {
   const rejected = { message: 'unsupported_body_preview' };
-  const noCsv = Buffer.from(fixture.settings.utf8.replace(',"CSV"', ''));
-  await assert.rejects(renderAndroidV7FourFormatPreview(noCsv, capture), rejected);
+  const invalidMask = Buffer.from(fixture.settings.utf8.replace('"CSV"', '"UNKNOWN"'));
+  await assert.rejects(renderAndroidV7FourFormatPreview(invalidMask, capture), rejected);
   const invalidMetadata = Buffer.from(fixture.settings.utf8.replace('"includeMetadata":false', '"includeMetadata":"true"'));
   await assert.rejects(renderAndroidV7FourFormatPreview(invalidMetadata, capture), rejected);
   const wrongFacts = Buffer.from(fixture.capture.utf8.replace('"body":', '"unknown":{},"body":'));

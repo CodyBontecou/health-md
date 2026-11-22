@@ -3,10 +3,11 @@ import { encodeBase64UrlNoPad } from '../encoding/base64-url.js';
 import type { DailyShadowControl } from './daily-shadow-control.js';
 import { renderAndroidV7ExpansionJsonPreview } from './internal/android-v7-expansion-json-preview.js';
 import { renderAndroidV7FourFormatPreview } from './internal/android-v7-four-format-preview.js';
-import { renderAndroidV7BodyJsonPreview } from './internal/android-v7-body-json-preview.js';
-import { androidV7FolderFormats, renderAndroidV7FolderDestinationPreview } from './internal/android-v7-folder-destination-preview.js';
+import { fields, parse, renderAndroidV7BodyJsonPreview } from './internal/android-v7-body-json-preview.js';
+import { renderAndroidV7FolderDestinationPreview } from './internal/android-v7-folder-destination-preview.js';
 import { compactFolderLimits, framedFolderLimits, maximumFolderCaptureBytes, maximumFolderFileBytes } from './internal/android-v7-folder-limits.js';
-import type { AndroidV7FolderFormat } from './internal/android-v7-folder-destination-preview.js';
+import { androidV7FolderFormats, selectedV7FolderFormats } from './internal/android-v7-folder-format-selection.js';
+import type { AndroidV7FolderFormat } from './internal/android-v7-folder-format-selection.js';
 
 const maximumFrameBytes = 16_384;
 const configure = '{"version":1,"op":"acceptV7BodyPreviewSettings"}';
@@ -42,10 +43,12 @@ export function createV7BodyPreviewControl(): DailyShadowControl {
   const baseline = new Map<AndroidV7FolderFormat, Uint8Array | null>();
   let baselineBytes = 0;
   let framed = false;
+  let selected: readonly AndroidV7FolderFormat[] = [];
   let state: 'new' | 'configured' | 'rendering' | 'reading' | 'finished' | 'disposed' = 'new';
   let pending: Uint8Array[] = [];
   let pendingBytes = 0;
   let result: Partial<Record<AndroidV7FolderFormat, Uint8Array>> = {};
+  let resultFormats: readonly AndroidV7FolderFormat[] = [];
   let resultIndex = 0;
   let resultOffset = 0;
   let cancelled = false;
@@ -57,7 +60,7 @@ export function createV7BodyPreviewControl(): DailyShadowControl {
   }
 
   function acceptBaselinePart(match: RegExpExecArray, body: string): string {
-    const format = androidV7FolderFormats[baseline.size];
+    const format = selected[baseline.size];
     const present = match[3] === 'true';
     const last = match[4] === 'true';
     if (!format || match[1] !== format || Number(match[2]) !== pendingBytes ||
@@ -89,7 +92,7 @@ export function createV7BodyPreviewControl(): DailyShadowControl {
 
   function readResult(control: string, body: string): string {
     const match = readFile.exec(control);
-    const format = androidV7FolderFormats[resultIndex];
+    const format = resultFormats[resultIndex];
     if (!format || !match || body || match[1] !== format || Number(match[2]) !== resultOffset) {
       return failure('render', 'invalid_request');
     }
@@ -101,7 +104,7 @@ export function createV7BodyPreviewControl(): DailyShadowControl {
       delete result[format];
       resultIndex++;
       resultOffset = 0;
-      if (resultIndex === androidV7FolderFormats.length) state = 'finished';
+      if (resultIndex === resultFormats.length) state = 'finished';
     }
     return success(chunk);
   }
@@ -117,6 +120,17 @@ export function createV7BodyPreviewControl(): DailyShadowControl {
       if ((control === configure || control === configureFramed) && state === 'new') {
         const bytes = decode(body);
         if (!bytes) return failure('render', 'invalid_request');
+        if (control === configureFramed) {
+          // Preserve render-stage settings validation while checking framed upload order.
+          let formats: readonly AndroidV7FolderFormat[];
+          try {
+            formats = selectedV7FolderFormats(fields(await parse(bytes)));
+          } catch {
+            formats = [];
+          }
+          if (state !== 'new') return failure('render', 'invalid_request');
+          selected = formats;
+        }
         settings = bytes;
         framed = control === configureFramed;
         state = 'configured';
@@ -154,14 +168,7 @@ export function createV7BodyPreviewControl(): DailyShadowControl {
         if (fourFormats) {
           let files;
           if (control === renderDestination) {
-            const markdown = baseline.get('markdown');
-            const bases = baseline.get('bases');
-            const json = baseline.get('json');
-            const csv = baseline.get('csv');
-            if (markdown === undefined || bases === undefined || json === undefined || csv === undefined) {
-              return failure('render', 'invalid_request');
-            }
-            files = await renderAndroidV7FolderDestinationPreview(settings, capture, { markdown, bases, json, csv }, limits);
+            files = await renderAndroidV7FolderDestinationPreview(settings, capture, Object.fromEntries(baseline), limits);
           } else {
             files = await renderAndroidV7FourFormatPreview(settings, capture, limits);
           }
@@ -169,6 +176,7 @@ export function createV7BodyPreviewControl(): DailyShadowControl {
           const entries = Object.entries(files);
           if (framed) {
             result = files;
+            resultFormats = androidV7FolderFormats.filter(format => files[format] !== undefined);
             state = 'reading';
             return success(Object.fromEntries(entries.map(([format, bytes]) => [format, bytes.length])));
           }

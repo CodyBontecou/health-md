@@ -11,7 +11,6 @@ import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow
 import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow.Comparison
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostClient
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostFactory
-import com.healthmd.domain.model.HeartData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportDetailChoice
 import com.healthmd.domain.model.ExportDetailGroup
@@ -210,13 +209,8 @@ class AnalyticalV7BodyPreviewShadowTest {
         assertEquals(listOf(3, 3, 1), listOf(hosts, closes, cancels))
         assertEquals(incumbent, orchestrator.previewDates(listOf(date), captured).days.single())
         assertEquals(2, orchestrator.previewDates(listOf(date, date.minusDays(1)), saved).previewedDateCount)
-        if (allFormats) {
-            val incompatible = saved.copy(detailOverrides = saved.detailOverrides + ("heart" to "sessions"))
-            assertEquals(1, orchestrator.previewDates(listOf(date), incompatible).previewedDateCount)
-        } else {
-            offered = source.copy(heart = HeartData(restingHeartRate = 60.0))
-            assertEquals(1, orchestrator.previewDates(listOf(date), saved).previewedDateCount)
-        }
+        val incompatible = saved.copy(detailOverrides = saved.detailOverrides + ("heart" to "sessions"))
+        assertEquals(1, orchestrator.previewDates(listOf(date), incompatible).previewedDateCount)
         if (destination) {
             offered = source
             unreadablePath = paths.last()
