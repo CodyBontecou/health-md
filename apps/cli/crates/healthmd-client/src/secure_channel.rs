@@ -66,10 +66,7 @@ impl SecureChannel {
     ///
     /// Returns an error if JSON encoding, encryption, or TCP writing fails.
     pub async fn send_v2(&mut self, message: &v2::Envelope) -> Result<(), ClientError> {
-        message
-            .validate_version()
-            .map_err(|_| ClientError::MalformedPacket)?;
-        let plaintext = canonical_json(message).map_err(|_| ClientError::MalformedPacket)?;
+        let plaintext = encode_v2_plaintext(message)?;
         self.send_encrypted(&plaintext).await
     }
 
@@ -172,6 +169,13 @@ impl SecureChannel {
     }
 }
 
+fn encode_v2_plaintext(message: &v2::Envelope) -> Result<Vec<u8>, ClientError> {
+    message
+        .validate_version()
+        .map_err(|_| ClientError::MalformedPacket)?;
+    canonical_json(message).map_err(|_| ClientError::MalformedPacket)
+}
+
 #[allow(clippy::needless_pass_by_value)]
 fn crypto_error(error: crypto::CryptoError) -> ClientError {
     ClientError::Authentication(error.to_string())
@@ -203,3 +207,6 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod v2_export_request_conformance;
