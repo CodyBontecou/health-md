@@ -578,6 +578,9 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
 
         var sourceOutputKeys: Set<String> = []
         var rustPlan: NativeExportArtifactPlan
+#if os(macOS)
+        var typeScriptShadowRequest: AppleV8SavedTypeScriptShadow.Request?
+#endif
         do {
             let semanticConfiguration = try HealthMdSemanticInputAdapter.sessionConfiguration(
                 sessionID: identity.sessionID,
@@ -704,6 +707,20 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
                 batches: renderInput.batches
             )
             let completeRustPlan = try CoreArtifactPlanConverter.convert(corePlan, pin: pin)
+#if os(macOS)
+            if AppleV8SavedTypeScriptShadow.isEnabled,
+               AppleV8SavedTypeScriptShadow.admits(
+                   surface: surface, savedPin: suppliedPin,
+                   ownerCount: orderedRecords.count, hasRange: requestedRange != nil
+               ) {
+                typeScriptShadowRequest = AppleV8SavedTypeScriptShadow.Request(
+                    identity: identity, pin: pin,
+                    semanticConfiguration: semanticConfiguration,
+                    semanticBatches: semanticBatches.map(\.data), semanticResult: semanticResult,
+                    renderConfiguration: renderInput.configuration, renderBatches: renderInput.batches
+                )
+            }
+#endif
             if requestedMode == .shadow {
                 rustPlan = try Self.filterPlan(
                     completeRustPlan,
@@ -786,6 +803,11 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
             for diagnostic in diagnostics {
                 await diagnosticSink(.planMismatch(diagnostic))
             }
+#if os(macOS)
+            if let typeScriptShadowRequest, shadowNativePlan == rustPlan {
+                await AppleV8SavedTypeScriptShadow.observe(typeScriptShadowRequest, incumbent: shadowNativePlan)
+            }
+#endif
             return try Self.plannedOperation(
                 authority: .shadow,
                 identity: identity,
