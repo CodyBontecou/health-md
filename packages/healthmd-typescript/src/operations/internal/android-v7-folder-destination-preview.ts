@@ -2,7 +2,7 @@ import { decodeUtf8, encodeUtf8 } from '../../encoding/utf8.js';
 import { mergeAndroidMarkdown } from '../../render/android-markdown-merge.js';
 import { fields, invalid, object, parse, pretty, text } from './android-v7-body-json-preview.js';
 import { renderAndroidV7FourFormatPreview } from './android-v7-four-format-preview.js';
-import { maximumFolderTotalBytes } from './android-v7-folder-limits.js';
+import { maximumFolderFileBytes, maximumFolderTotalBytes } from './android-v7-folder-limits.js';
 
 const formats = ['markdown', 'bases', 'json', 'csv'] as const;
 export type AndroidV7FolderFormat = typeof formats[number];
@@ -27,7 +27,7 @@ export async function renderAndroidV7FolderDestinationPreview(
   for (const format of formats) {
     const prior = baseline[format];
     if (prior === null) continue;
-    if (!(prior instanceof Uint8Array) || prior.length > maximumFolderTotalBytes) invalid();
+    if (!(prior instanceof Uint8Array) || prior.length > maximumFolderFileBytes) invalid();
     baselineBytes += prior.length;
   }
   if (baselineBytes > maximumFolderTotalBytes) invalid();
@@ -43,7 +43,7 @@ export async function renderAndroidV7FolderDestinationPreview(
         const payload = decodeUtf8(generated[format]);
         if (payload === undefined) invalid();
         const output = encodeUtf8(mode === 'APPEND' ? existing + '\n' + payload : mergeAndroidMarkdown(existing, payload));
-        if (!output || output.length > maximumFolderTotalBytes) invalid();
+        if (!output || output.length > maximumFolderFileBytes) invalid();
         generated[format] = output;
       }
     }

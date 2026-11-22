@@ -152,3 +152,17 @@ test('closed destination frames handle absence, empty files, cancellation and bo
   assert.equal((await pending).error.code, 'host_cancelled');
   assert.equal((await cancelled.execute('disposeSession')).ok, true);
 });
+
+test('the aggregate baseline boundary keeps the 64 KiB individual file guard', async () => {
+  const host = bundledHost();
+  assert.deepEqual(await host.execute('acceptV7BodyPreviewSettings', native.cases.update.settings.utf8), { ok: true, result: null });
+  const accept = (format, bytes) => host.execute('acceptV7FolderBaseline', Buffer.alloc(bytes, 32), { format, present: true });
+  assert.equal((await accept('json', 65_537)).error.code, 'invalid_request');
+  assert.equal((await accept('json', 65_536)).ok, true);
+  assert.equal((await accept('csv', 6_145)).error.code, 'invalid_request');
+  assert.equal((await accept('csv', 6_144)).ok, true);
+  for (const format of ['markdown', 'bases']) assert.equal((await accept(format, 0)).ok, true);
+  const reply = await host.execute('renderV7FolderDestinationPreview', capture);
+  assert.equal(reply.ok, true);
+  assert.deepEqual(Object.keys(reply.result), formats);
+});

@@ -4,8 +4,9 @@ import { double, fields, integer, invalid, localDateTime, sample } from './andro
 import type { Fields } from './android-v7-body-json-preview.js';
 import { fixed, readFourFormatPreview, renderAndroidV7ExpansionCsvDocument } from './android-v7-expansion-csv-preview.js';
 import { renderAndroidV7ExpansionJsonDocument } from './android-v7-expansion-json-preview.js';
-import { maximumFolderTotalBytes } from './android-v7-folder-limits.js';
+import { maximumFolderFileBytes, maximumFolderTotalBytes } from './android-v7-folder-limits.js';
 import { cyclingMetrics, mobilityFacts, mobilityText, sleepText } from './android-v7-sleep-mobility-preview.js';
+import { mindfulnessText, reproductiveText } from './android-v7-reproductive-mindfulness-preview.js';
 import { heartText, vitalsText } from './android-v7-heart-vitals-preview.js';
 
 const activityPresentation = [
@@ -210,6 +211,15 @@ function sections(day: string, source: Fields, includeMetadata: boolean) {
   const mobilitySection = mobilityText(mobility);
   if (mobility.size) markdown.push('', '## Mobility', '', ...mobilitySection.markdown);
   yaml.push(...mobilitySection.yaml);
+  for (const [group, label, project] of [
+    ['reproductiveHealth', 'Reproductive Health', reproductiveText], ['mindfulness', 'Mindfulness', mindfulnessText],
+  ] as const) {
+    const raw = source.get(group);
+    if (raw === undefined) continue;
+    const section = project(raw);
+    if (section.hasData) markdown.push('', '## ' + label, '', ...section.markdown);
+    yaml.push(...section.yaml);
+  }
   const frontmatter = (version: 5 | 7) =>
     ['---', `healthmd_schema_profile: android-analytical-v${version}`, ...yaml, '---', ''].join('\n');
   return {
@@ -220,14 +230,14 @@ function sections(day: string, source: Fields, includeMetadata: boolean) {
 
 function bytes(content: string): Uint8Array {
   const raw = encodeUtf8(content);
-  if (!raw || raw.length > maximumFolderTotalBytes) invalid();
+  if (!raw || raw.length > maximumFolderFileBytes) invalid();
   return raw;
 }
 
 /** Private ordered projection of Kotlin's four local preview files. */
 export async function renderAndroidV7FourFormatPreview(settings: Uint8Array, capture: Uint8Array) {
   const { day, source, includeMetadata } = await readFourFormatPreview(settings, capture);
-  const json = renderAndroidV7ExpansionJsonDocument(source, maximumFolderTotalBytes);
+  const json = renderAndroidV7ExpansionJsonDocument(source, maximumFolderFileBytes);
   const csv = renderAndroidV7ExpansionCsvDocument(day, source);
   const text = sections(day, source, includeMetadata);
   const files = { markdown: bytes(text.markdown), bases: bytes(text.bases), json, csv };

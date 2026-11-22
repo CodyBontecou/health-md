@@ -1,5 +1,5 @@
-import type { JsonValue } from '../../encoding/types.js';
-import { exactTimestamp, invalid, localDateTime, text } from './android-v7-body-json-preview.js';
+import type { JsonEntry, JsonValue } from '../../encoding/types.js';
+import { entry, exactIdentity, exactTimestamp, invalid, localDateTime, sortedStringMap, text } from './android-v7-body-json-preview.js';
 import type { Fields } from './android-v7-body-json-preview.js';
 
 export function nativeDouble(value: number): string {
@@ -38,4 +38,36 @@ export function items(value: JsonValue | undefined): readonly JsonValue[] {
   if (value === undefined) return [];
   if (value.kind !== 'array' || value.items.length > 32) invalid();
   return value.items;
+}
+
+export function intervalFields(record: Fields): JsonEntry[] {
+  const entries: JsonEntry[] = [];
+  const metadata = record.get('metadata');
+  if (metadata !== undefined) {
+    const values = sortedStringMap(metadata);
+    if (values.entries.length) entries.push(entry('metadata', values));
+  }
+  for (const key of ['exactStartTime', 'exactEndTime']) {
+    const value = record.get(key);
+    if (value !== undefined) entries.push(entry(key, exactTimestamp(value)));
+  }
+  const identity = record.get('identity');
+  if (identity !== undefined) entries.push(entry('identity', exactIdentity(identity)));
+  return entries;
+}
+
+export const intervalKeys = ['startTime', 'endTime', 'source', 'metadata', 'exactStartTime', 'exactEndTime', 'identity'];
+export function durationSeconds(value: JsonValue | undefined): number {
+  if (value === undefined) return 0;
+  if (value.kind !== 'number') invalid();
+  const seconds = Number(value.lexeme);
+  if (!Number.isFinite(seconds) || Math.abs(seconds) >= 10_000_000) invalid();
+  return seconds;
+}
+
+export function formatDuration(seconds: number): string {
+  const hours = Math.trunc(seconds / 3600);
+  const minutes = Math.trunc(seconds / 60) % 60;
+  if (!hours) return minutes + 'm';
+  return hours + 'h' + (minutes ? ' ' + minutes + 'm' : '');
 }

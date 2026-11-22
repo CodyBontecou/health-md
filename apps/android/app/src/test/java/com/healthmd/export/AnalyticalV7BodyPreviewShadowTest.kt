@@ -68,6 +68,10 @@ class AnalyticalV7BodyPreviewShadowTest {
     @Test fun sleepAndMobilityKeepNativePreviewAndWriteAuthority() =
         verifyNativePreview("renderV7FourFormatPreview", includeMetadata = true, heartAndVitals = true, sleepAndMobility = true)
 
+    @Test fun reproductiveAndMindfulnessKeepNativePreviewAndWriteAuthority() =
+        verifyNativePreview("renderV7FourFormatPreview", includeMetadata = true, heartAndVitals = true,
+            sleepAndMobility = true, reproductiveAndMindfulness = true)
+
     private fun verifyNativePreview(
         operation: String,
         includeMetadata: Boolean = false,
@@ -75,6 +79,7 @@ class AnalyticalV7BodyPreviewShadowTest {
         mixed: Boolean = false,
         heartAndVitals: Boolean = false,
         sleepAndMobility: Boolean = false,
+        reproductiveAndMindfulness: Boolean = false,
     ) = runTest {
         val expanded = operation != "renderV7BodyPreview"
         val destination = writeMode != WriteMode.OVERWRITE
@@ -84,7 +89,10 @@ class AnalyticalV7BodyPreviewShadowTest {
         val base = if (expanded) HealthData(fixture.date, activity = fixture.activity, body = fixture.body, nutrition = fixture.nutrition)
         else HealthData(fixture.date, body = fixture.body)
         val cardiac = if (heartAndVitals) base.copy(heart = fixture.heart, vitals = fixture.vitals) else base
-        val source = if (sleepAndMobility) cardiac.copy(sleep = fixture.sleep, mobility = fixture.mobility) else cardiac
+        val sleepMobility = if (sleepAndMobility) cardiac.copy(sleep = fixture.sleep, mobility = fixture.mobility) else cardiac
+        val source = if (reproductiveAndMindfulness) sleepMobility.copy(
+            reproductiveHealth = fixture.reproductiveHealth, mindfulness = fixture.mindfulness,
+        ) else sleepMobility
         val date = source.date
         val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
         val bodySettings = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = formats,
@@ -99,10 +107,14 @@ class AnalyticalV7BodyPreviewShadowTest {
             .withDetailChoice(ExportDetailGroup.HEART, ExportDetailChoice.DETAILED)
             .withDetailChoice(ExportDetailGroup.VITALS, ExportDetailChoice.DETAILED)
         else expansionSettings
-        val saved = if (sleepAndMobility) cardiacSettings
+        val sleepMobilitySettings = if (sleepAndMobility) cardiacSettings
             .withDetailChoice(ExportDetailGroup.SLEEP, ExportDetailChoice.DETAILED)
             .withDetailChoice(ExportDetailGroup.MOBILITY, ExportDetailChoice.DETAILED)
         else cardiacSettings
+        val saved = if (reproductiveAndMindfulness) sleepMobilitySettings
+            .withDetailChoice(ExportDetailGroup.REPRODUCTIVE_HEALTH, ExportDetailChoice.DETAILED)
+            .withDetailChoice(ExportDetailGroup.MINDFULNESS, ExportDetailChoice.DETAILED)
+        else sleepMobilitySettings
         val captured = saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
         val exporter = JsonExporter()
         val evidence = mutableListOf<Comparison>()
@@ -199,6 +211,7 @@ class AnalyticalV7BodyPreviewShadowTest {
         assertEquals(incumbent, orchestrator.previewDates(listOf(date), captured).days.single())
         assertEquals(2, orchestrator.previewDates(listOf(date, date.minusDays(1)), saved).previewedDateCount)
         offered = when {
+            reproductiveAndMindfulness -> source.copy(plannedWorkouts = fixture.plannedWorkouts)
             sleepAndMobility -> source.copy(mindfulness = fixture.mindfulness)
             heartAndVitals -> source.copy(sleep = fixture.sleep)
             else -> source.copy(heart = HeartData(restingHeartRate = 60.0))

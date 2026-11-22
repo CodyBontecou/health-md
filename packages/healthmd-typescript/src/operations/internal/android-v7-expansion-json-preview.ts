@@ -1,10 +1,12 @@
 import type { JsonEntry, JsonValue } from '../../encoding/types.js';
 import {
-  bodyPreview, date, double, entry, exactIdentity, exactTimestamp, fields, integer, invalid,
-  localDateTime, object, parse, pretty, previewDocument, sample, savedSettings, sortedStringMap, string, text,
+  bodyPreview, date, double, entry, fields, integer, invalid,
+  localDateTime, object, parse, pretty, previewDocument, sample, savedSettings, string, text,
 } from './android-v7-body-json-preview.js';
 import type { Fields, ObjectValue } from './android-v7-body-json-preview.js';
 import { cyclingMetrics, mobilityFacts, mobilityJson, sleepJson } from './android-v7-sleep-mobility-preview.js';
+import { intervalFields, intervalKeys } from './android-v7-preview-presentation.js';
+import { mindfulnessJson, reproductiveJson } from './android-v7-reproductive-mindfulness-preview.js';
 import { heartVitalsJson } from './android-v7-heart-vitals-preview.js';
 
 const activityOrder = [
@@ -69,23 +71,6 @@ function strings(source: Fields, keys: readonly string[]): JsonEntry[] {
   return entries;
 }
 
-function intervalFields(record: Fields): JsonEntry[] {
-  const entries: JsonEntry[] = [];
-  const metadata = record.get('metadata');
-  if (metadata !== undefined) {
-    const values = sortedStringMap(metadata);
-    if (values.entries.length) entries.push(entry('metadata', values));
-  }
-  for (const key of ['exactStartTime', 'exactEndTime']) {
-    const value = record.get(key);
-    if (value !== undefined) entries.push(entry(key, exactTimestamp(value)));
-  }
-  const identity = record.get('identity');
-  if (identity !== undefined) entries.push(entry('identity', exactIdentity(identity)));
-  return entries;
-}
-
-const intervalKeys = ['startTime', 'endTime', 'source', 'metadata', 'exactStartTime', 'exactEndTime', 'identity'];
 function interval(value: JsonValue, extras: readonly string[]): { record: Fields; times: JsonEntry[] } {
   const record = fields(value, [...intervalKeys, ...extras]);
   return { record, times: [
@@ -195,6 +180,10 @@ export function renderAndroidV7ExpansionJsonDocument(captured: Fields, maximumBy
   const nutritionFacts = captured.get('nutrition');
   if (nutritionFacts !== undefined) output.push(...nutrition(nutritionFacts));
   output.push(...mobilityJson(mobility));
+  const reproductive = captured.get('reproductiveHealth');
+  if (reproductive !== undefined) output.push(...reproductiveJson(reproductive));
+  const mindfulness = captured.get('mindfulness');
+  if (mindfulness !== undefined) output.push(...mindfulnessJson(mindfulness));
   if (!output.length) invalid();
   return previewDocument(date(captured.get('date')), output, maximumBytes);
 }

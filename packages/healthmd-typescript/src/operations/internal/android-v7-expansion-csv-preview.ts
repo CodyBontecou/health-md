@@ -1,5 +1,5 @@
 import { encodeUtf8 } from '../../encoding/utf8.js';
-import { maximumFolderCaptureBytes, maximumFolderTotalBytes } from './android-v7-folder-limits.js';
+import { maximumFolderCaptureBytes, maximumFolderFileBytes } from './android-v7-folder-limits.js';
 import type { JsonValue } from '../../encoding/types.js';
 import {
   date, double, fields, integer, invalid, parse, pretty, sample, savedSettings, text,
@@ -7,6 +7,7 @@ import {
 import type { Fields } from './android-v7-body-json-preview.js';
 import { fixed, items, nativeDouble, timestamp } from './android-v7-preview-presentation.js';
 import { appendMobilityCsv, appendSleepCsv, cyclingMetrics, mobilityFacts } from './android-v7-sleep-mobility-preview.js';
+import { appendMindfulnessCsv, appendReproductiveCsv } from './android-v7-reproductive-mindfulness-preview.js';
 import { appendHeartCsv, appendVitalsCsv } from './android-v7-heart-vitals-preview.js';
 
 const activityRows = [
@@ -233,10 +234,10 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
   const groups = ['activity', 'body', 'nutrition'];
   const heartVitals = [...groups, 'heart', 'vitals'];
   const sleepMobility = [...heartVitals, 'sleep', 'mobility'];
-  const details = fields(saved.get('detailOverrides'), sleepMobility);
-  const admitted = details.size === sleepMobility.length ? sleepMobility
-    : details.size === heartVitals.length ? heartVitals : groups;
-  if (details.size !== admitted.length || admitted.some(group => text(details.get(group)) !== 'detailed')) invalid();
+  const reproductiveMindfulness = [...sleepMobility, 'reproductive_health', 'mindfulness'];
+  const details = fields(saved.get('detailOverrides'), reproductiveMindfulness);
+  const admitted = [groups, heartVitals, sleepMobility, reproductiveMindfulness].find(group => group.length === details.size);
+  if (!admitted || admitted.some(group => text(details.get(group)) !== 'detailed')) invalid();
   for (const key of keys as (keyof typeof settingsForCsv)[]) {
     if (key === 'detailOverrides' || key === 'includeMetadata') continue;
     const value = saved.get(key);
@@ -244,7 +245,7 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
   }
 
   const source = fields(await parse(capture, maximumFolderCaptureBytes),
-    ['date', ...admitted]);
+    ['date', ...admitted.map(group => group === 'reproductive_health' ? 'reproductiveHealth' : group)]);
   // Kotlin omits settings that match their defaults.
   return { source, day: date(source.get('date')), includeMetadata: metadata?.value ?? true };
 }
@@ -265,9 +266,13 @@ export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields)
     if (value !== undefined) renderer(append, value);
   }
   appendMobilityCsv(append, mobility);
+  const reproductive = source.get('reproductiveHealth');
+  if (reproductive !== undefined) appendReproductiveCsv(append, reproductive);
+  const mindfulness = source.get('mindfulness');
+  if (mindfulness !== undefined) appendMindfulnessCsv(append, mindfulness);
   if (rows.length === 2) invalid();
   const result = encodeUtf8(rows.join('\n') + '\n');
-  if (!result || result.length > maximumFolderTotalBytes) invalid();
+  if (!result || result.length > maximumFolderFileBytes) invalid();
   return result;
 }
 

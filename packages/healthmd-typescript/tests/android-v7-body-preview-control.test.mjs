@@ -101,3 +101,31 @@ test('the four-format bridge transports native bytes beyond the old capture and 
   const refusal = await oversized.execute(frame('renderV7FourFormatPreview'), base64(trailing));
   assert.equal(JSON.parse(refusal).error.code, 'invalid_request');
 });
+
+test('the closed bridge returns the sealed reproductive and mindfulness detail above 64 KiB', async () => {
+  const raw = await readFile(new URL('./fixtures/android-v7-reproductive-mindfulness-native-preview-v1.json', import.meta.url));
+  const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+  assert.equal(hash(raw), '9829c7667019d216b71359372bebd5a1e5f676f1b760c9cc57c45cbae064fc41');
+  const native = JSON.parse(raw);
+  for (const file of [native.settings, native.capture, ...Object.values(native.previews)]) {
+    assert.equal(Buffer.byteLength(file.utf8), file.bytes);
+    assert.equal(hash(file.utf8), file.sha256);
+  }
+  assert.equal(Object.values(native.previews).reduce((bytes, file) => bytes + file.bytes, 0), 67_293);
+  const globals = {};
+  runInNewContext(bundle, globals);
+  const control = globals.HealthMdDailyShadowHost.createControl();
+  assert.equal(await control.execute(frame('acceptV7BodyPreviewSettings'), base64(native.settings.utf8)), ok(null));
+  const reply = await control.execute(frame('renderV7FourFormatPreview'), base64(native.capture.utf8));
+  const expected = Object.fromEntries(Object.entries(native.previews).map(([key, file]) => [key, base64(file.utf8)]));
+  assert.equal(reply, ok(expected));
+  assert.ok(Buffer.byteLength(reply) <= 98_304);
+  assert.equal(await control.execute(frame('disposeSession'), ''), ok(null));
+
+  const settings = JSON.parse(native.settings.utf8);
+  delete settings.detailOverrides.reproductive_health;
+  const crossed = globals.HealthMdDailyShadowHost.createControl();
+  assert.equal(await crossed.execute(frame('acceptV7BodyPreviewSettings'), base64(JSON.stringify(settings))), ok(null));
+  assert.equal(JSON.parse(await crossed.execute(frame('renderV7FourFormatPreview'), base64(native.capture.utf8))).error.code,
+    'invalid_request');
+});

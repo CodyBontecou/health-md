@@ -3,7 +3,7 @@ import {
   double, entry, exactIdentity, exactTimestamp, fields, integer, invalid, localDateTime, object, sortedStringMap, string, text,
 } from './android-v7-body-json-preview.js';
 import type { Fields } from './android-v7-body-json-preview.js';
-import { fixed, items, nativeDouble, timestamp } from './android-v7-preview-presentation.js';
+import { durationSeconds, fixed, formatDuration, items, nativeDouble, timestamp } from './android-v7-preview-presentation.js';
 
 const durations = [
   ['totalDuration', 'totalDuration', 'sleep_total_hours', 'Total Duration', 'Total'],
@@ -19,13 +19,6 @@ type Append = (category: string, label: string, value: string, unit: string, at?
 
 function clock(iso: string): string {
   return iso.slice(11, 16);
-}
-
-function formatDuration(seconds: number): string {
-  const hours = Math.trunc(seconds / 3600);
-  const minutes = Math.trunc(seconds / 60) % 60;
-  if (!hours) return minutes + 'm';
-  return hours + 'h' + (minutes ? ' ' + minutes + 'm' : '');
 }
 
 function localParts(iso: string): { seconds: number; nanos: number } {
@@ -62,14 +55,7 @@ function interval(record: Fields) {
 
 function sleep(raw: JsonValue) {
   const record = fields(raw, [...durations.map(([key]) => key), 'sessionStart', 'sessionEnd', 'stages', 'sessions']);
-  const spans = durations.map(([input, ...labels]) => {
-    const value = record.get(input);
-    if (value === undefined) return { labels, seconds: 0 };
-    if (value.kind !== 'number') invalid();
-    const seconds = Number(value.lexeme);
-    if (!Number.isFinite(seconds) || Math.abs(seconds) >= 10_000_000) invalid();
-    return { labels, seconds };
-  });
+  const spans = durations.map(([input, ...labels]) => ({ labels, seconds: durationSeconds(record.get(input)) }));
   const stages = items(record.get('stages')).map(value => {
     const row = fields(value, [...intervalKeys, 'stage']);
     const stamp = interval(row);

@@ -43,8 +43,9 @@ fun interface AnalyticalV7FolderObserver {
 
 internal object QualifiedAnalyticalV7FolderShadow {
     private const val MAXIMUM_INPUT_BYTES = 16_384
-    private const val MAXIMUM_RESPONSE_FILE_BYTES = 65_536
-    const val MAXIMUM_FOLDER_FILE_BYTES = MAXIMUM_RESPONSE_FILE_BYTES
+    const val MAXIMUM_FOLDER_FILE_BYTES = 65_536
+    // Four Base64 files and the response keys fit the 96 KiB host envelope.
+    private const val MAXIMUM_FOLDER_TOTAL_BYTES = 71_680
     private const val MAXIMUM_FOLDER_CAPTURE_BYTES = 65_536
     private val bodySettings = ExportSettings(
         exportFormat = ExportFormat.JSON,
@@ -68,6 +69,11 @@ internal object QualifiedAnalyticalV7FolderShadow {
         .withDetailChoice(ExportDetailGroup.SLEEP, ExportDetailChoice.DETAILED)
         .withDetailChoice(ExportDetailGroup.MOBILITY, ExportDetailChoice.DETAILED)
     private val sleepMobilityMetadataSettings = sleepMobilitySettings.copy(includeMetadata = true)
+
+    private val reproductiveMindfulnessSettings = sleepMobilitySettings
+        .withDetailChoice(ExportDetailGroup.REPRODUCTIVE_HEALTH, ExportDetailChoice.DETAILED)
+        .withDetailChoice(ExportDetailGroup.MINDFULNESS, ExportDetailChoice.DETAILED)
+    private val reproductiveMindfulnessMetadataSettings = reproductiveMindfulnessSettings.copy(includeMetadata = true)
 
     private enum class Preview(
         val operation: String,
@@ -118,13 +124,12 @@ internal object QualifiedAnalyticalV7FolderShadow {
         ) return block(data)
 
         val formatSettings = saved.copy(writeMode = WriteMode.OVERWRITE)
-        val sleepAndMobility = formatSettings == sleepMobilitySettings || formatSettings == sleepMobilityMetadataSettings
-        val heartAndVitals = sleepAndMobility || formatSettings == heartVitalsSettings || formatSettings == heartVitalsMetadataSettings
         val preview = when (formatSettings) {
             bodySettings -> Preview.BODY
             expansionSettings -> Preview.EXPANSION
             fourFormatSettings, fourFormatMetadataSettings, heartVitalsSettings, heartVitalsMetadataSettings,
-            sleepMobilitySettings, sleepMobilityMetadataSettings -> Preview.FOUR_FORMATS
+            sleepMobilitySettings, sleepMobilityMetadataSettings,
+            reproductiveMindfulnessSettings, reproductiveMindfulnessMetadataSettings -> Preview.FOUR_FORMATS
             else -> return block(data)
         }
         if (preview != Preview.FOUR_FORMATS &&
@@ -132,7 +137,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
         ) return block(data)
         if (operation == AnalyticalV7FolderOperation.WRITE && !currentCoroutineContext().allowsInteractiveRouteConsent()) return block(data)
         if (captured != saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true) ||
-            !admits(data, preview, heartAndVitals, sleepAndMobility)
+            !admits(data, preview, formatSettings)
         ) return block(data)
         val frozen = data.snapshot()
         return withContext(Owner(frozen, captured, saved, preview, operation)) { block(frozen) }
@@ -152,14 +157,20 @@ internal object QualifiedAnalyticalV7FolderShadow {
     private fun admits(
         data: HealthData,
         preview: Preview,
-        heartAndVitals: Boolean,
-        sleepAndMobility: Boolean,
+        admittedSettings: ExportSettings,
     ): Boolean = when (preview) {
         Preview.BODY -> data.body.hasDetailExpansion && data == HealthData(data.date, body = data.body)
         Preview.EXPANSION, Preview.FOUR_FORMATS -> {
+            fun allows(group: ExportDetailGroup) = group.wireId in admittedSettings.detailOverrides
             val base = HealthData(data.date, activity = data.activity, body = data.body, nutrition = data.nutrition)
-            val cardiac = if (heartAndVitals) base.copy(heart = data.heart, vitals = data.vitals) else base
-            val admitted = if (sleepAndMobility) cardiac.copy(sleep = data.sleep, mobility = data.mobility) else cardiac
+            val admitted = base.copy(
+                heart = if (allows(ExportDetailGroup.HEART)) data.heart else base.heart,
+                vitals = if (allows(ExportDetailGroup.VITALS)) data.vitals else base.vitals,
+                sleep = if (allows(ExportDetailGroup.SLEEP)) data.sleep else base.sleep,
+                mobility = if (allows(ExportDetailGroup.MOBILITY)) data.mobility else base.mobility,
+                reproductiveHealth = if (allows(ExportDetailGroup.REPRODUCTIVE_HEALTH)) data.reproductiveHealth else base.reproductiveHealth,
+                mindfulness = if (allows(ExportDetailGroup.MINDFULNESS)) data.mindfulness else base.mindfulness,
+            )
             (data.body.hasDetailExpansion || data.activity.hasDetailExpansion || data.nutrition.hydrationSamples.isNotEmpty()) &&
                 data == admitted
         }
@@ -169,6 +180,12 @@ internal object QualifiedAnalyticalV7FolderShadow {
         sleep = sleep.copy(
             stages = sleep.stages.toList(),
             sessions = sleep.sessions.map { it.copy(metadata = it.metadata.toMap()) },
+        ),
+        reproductiveHealth = reproductiveHealth.copy(
+            menstruationPeriods = reproductiveHealth.menstruationPeriods.map { it.copy(metadata = it.metadata.toMap()) },
+        ),
+        mindfulness = mindfulness.copy(
+            sessions = mindfulness.sessions.map { it.copy(metadata = it.metadata.toMap()) },
         ),
         activity = activity.copy(
             stepSamples = activity.stepSamples.snapshot(),
@@ -222,7 +239,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
                     file.relativePath != "health/$base.${file.format.fileExtension}" ||
                         file.byteCount !in 1..preview.maximumOutputBytes || file.previewOmittedByteCount != 0
                 } ||
-                files.sumOf { it.byteCount } > MAXIMUM_RESPONSE_FILE_BYTES ||
+                files.sumOf { it.byteCount } > MAXIMUM_FOLDER_TOTAL_BYTES ||
                 !owner.claimed.compareAndSet(false, true)
             ) return@AnalyticalV7FolderObserver
             val comparison = try {
@@ -264,7 +281,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
         runInterruptible(Dispatchers.Default) {
             val captureLimit = if (preview == Preview.FOUR_FORMATS) MAXIMUM_FOLDER_CAPTURE_BYTES else MAXIMUM_INPUT_BYTES
             require(settings.size in 1..MAXIMUM_INPUT_BYTES && capture.size in 1..captureLimit)
-            require(destination == null || destination.values.sumOf { it?.size ?: 0 } <= MAXIMUM_RESPONSE_FILE_BYTES)
+            require(destination == null || destination.values.sumOf { it?.size ?: 0 } <= MAXIMUM_FOLDER_TOTAL_BYTES)
             val encoder = Base64.getEncoder()
             val host = factory.create()
             var completed = false
@@ -288,7 +305,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
                     check(files != null && files.keys == keys.toSet())
                     keys.map { decodeFile(files.getValue(it), preview.maximumOutputBytes) }
                 } else listOf(decodeFile(output, preview.maximumOutputBytes))
-                check(bytes.sumOf { it.size } <= MAXIMUM_RESPONSE_FILE_BYTES)
+                check(bytes.sumOf { it.size } <= MAXIMUM_FOLDER_TOTAL_BYTES)
                 check(transport.call("disposeSession") === JsonNull)
                 completed = true
                 bytes
