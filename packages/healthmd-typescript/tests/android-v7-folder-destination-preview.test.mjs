@@ -717,3 +717,49 @@ test('native non-UTC Append and Update preserve destination bytes through the bu
     assert.deepEqual(await host.execute('disposeSession'), { ok: true, result: null });
   }
 });
+
+test('an edited destination produces the Kotlin publication bytes for the second snapshot', async () => {
+  const editedBytes = await fixture('android-v7-native-zone-edited-folder-v1');
+  assert.equal(hash(editedBytes), 'd1349e0e7c3b105ffc8f89fb307419b132b949aeae36f64077486133d834b386');
+  const beforeBytes = await fixture('android-v7-native-zone-existing-folder-v1');
+  const edited = JSON.parse(editedBytes);
+  const before = JSON.parse(beforeBytes);
+  const source = await fixture('android-v7-native-zone-folder-v1');
+  assert.equal(hash(beforeBytes), edited.beforeFixtureSha256);
+  assert.equal(hash(source), before.captureFixtureSha256);
+  for (const { matrix } of [before, edited]) exact(Buffer.from(matrix.utf8), matrix);
+  const oldRows = JSON.parse(before.matrix.utf8);
+  const newRows = JSON.parse(edited.matrix.utf8);
+  const { captures } = JSON.parse(source);
+  const keys = { MARKDOWN: 'markdown', OBSIDIAN_BASES: 'bases', JSON: 'json', CSV: 'csv' };
+  assert.deepEqual(newRows.map(({ case: name, mode }) => [name, mode]), [['fall-back', 'UPDATE'], ['non-hour', 'APPEND']]);
+
+  for (const row of newRows) {
+    const prior = oldRows.find(candidate => candidate.case === row.case && candidate.mode === row.mode);
+    assert.equal(row.captureFile, prior.captureFile);
+    assert.equal(row.settings, prior.settings);
+    assert.equal(row.ownerDate, prior.ownerDate);
+    const capture = Buffer.from(captures[row.captureFile].utf8);
+    exact(capture, captures[row.captureFile]);
+
+    const outputs = [];
+    for (const { baseline, artifacts } of [prior, row]) {
+      const destination = Object.fromEntries(Object.entries(baseline).map(([format, text]) =>
+        [keys[format], text === null ? null : Buffer.from(text)]));
+      const result = await renderAndroidV7FolderDestinationPreview(Buffer.from(row.settings), capture, destination);
+      for (const artifact of artifacts) exact(result[keys[artifact.format]], artifact);
+      outputs.push(result);
+    }
+    const [preview, publication] = outputs;
+    assert.notDeepEqual(publication.markdown, preview.markdown);
+    assert.match(Buffer.from(publication.markdown).toString(), /Edited after preview\./);
+    if (row.mode === 'UPDATE') {
+      assert.equal(prior.baseline.JSON, '');
+      assert.notEqual(row.baseline.JSON, '');
+      assert.deepEqual(publication.json, preview.json);
+    } else {
+      assert.equal(prior.baseline.CSV, null);
+      assert.deepEqual(Buffer.from(publication.csv), Buffer.concat([Buffer.from(row.baseline.CSV + '\n'), preview.csv]));
+    }
+  }
+});
