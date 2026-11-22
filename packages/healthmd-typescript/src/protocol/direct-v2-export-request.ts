@@ -1,14 +1,12 @@
-import { parseAgentDataStoredInstant } from '../domain/agent-data-time.js';
 import { losslessJson } from '../encoding/json.js';
 import type { JsonValue } from '../encoding/types.js';
 import { encodeUtf8 } from '../encoding/utf8.js';
-import { boolean, fields, identifier, label, matches, oneOf, text, textArray, type Check } from './direct-v2-json-shape.js';
+import { boolean, fields, identifier, label, matches, oneOf, text, textArray, timestamp } from './direct-v2-json-shape.js';
 
 const maximumEnvelopeBytes = 2 * 1024 * 1024;
 const envelopePrefix = encodeUtf8('{"payload":')!;
 const envelopeSuffix = encodeUtf8(',"protocol_version":2,"type":"export_request"}')!;
 const maximumPayloadBytes = maximumEnvelopeBytes - envelopePrefix.length - envelopeSuffix.length;
-const utcSecond = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:[0-6]\dZ$/;
 
 export class DirectV2ExportRequestUnsupported extends Error {
   constructor() {
@@ -16,9 +14,6 @@ export class DirectV2ExportRequestUnsupported extends Error {
     this.name = 'DirectV2ExportRequestUnsupported';
   }
 }
-
-const timestamp: Check = value => value.kind === 'string' && value.value.length === 20 &&
-  utcSecond.test(value.value) && parseAgentDataStoredInstant(value.value) !== undefined;
 
 function dateSelection(value: JsonValue): boolean {
   const entries = fields(value);

@@ -12,7 +12,7 @@ use healthmd_protocol::{
 };
 use serde::Deserialize;
 
-use super::encode_v2_plaintext;
+use super::{decode_v2_plaintext, encode_v2_plaintext};
 
 #[derive(Deserialize)]
 struct Vector {
@@ -199,5 +199,116 @@ fn synthetic_v2_transfer_acknowledgements_match_typescript_at_the_pre_encryption
         assert_eq!(portable.status.code(), Some(2));
         assert!(portable.stdout.is_empty());
         assert!(portable.stderr == b"Direct v2 transfer acknowledgement unavailable.\n");
+    }
+}
+
+#[test]
+#[ignore = "requires a built TypeScript package and an explicitly selected Node binary"]
+fn synthetic_v2_source_transfer_matches_typescript_at_the_post_decryption_boundary() {
+    let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+    assert!(node.is_absolute());
+    let id = "11111111-2222-4333-8444-555555555555";
+    let digest = "a".repeat(64);
+    let binding = format!(r#""session_id":"{id}","job_id":"{id}""#);
+    let request = format!(r#"{binding},"request_fingerprint":"{digest}""#);
+    let session = format!(
+        r#"{request},"created_at":"2026-07-24T10:11:12Z","partition_target_bytes":67108864,"peer_binding":{{"source_installation_id":"{id}","destination_installation_id":"{id}"}}"#
+    );
+    let partition = format!(
+        r#""index":1,"transfer_id":"{id}","artifact_id":"{id}","artifact_offset":9007199254740993,"byte_count":15,"chunk_count":1,"sha256":"{digest}""#
+    );
+    let artifact = format!(
+        r#""job_id":"{id}","artifact_id":"{id}","byte_count":9223372036854775807,"sha256":"{digest}""#
+    );
+    let cases = [
+        ("transfer_session", session.clone()),
+        (
+            "transfer_open",
+            format!(r#""session":{{{session}}},"partition":{{{partition}}}"#),
+        ),
+        (
+            "transfer_open",
+            format!(
+                r#""session":{{{session}}},"partition":{{{partition},"previous_sha256":"{digest}"}}"#
+            ),
+        ),
+        (
+            "transfer_partition_complete",
+            format!(
+                r#"{binding},"transfer_id":"{id}","partition_index":1,"partition_sha256":"{digest}""#
+            ),
+        ),
+        (
+            "transfer_finalize",
+            format!(
+                r#"{request},"total_partitions":2,"total_bytes":9007199254740993,"final_partition_sha256":"{digest}""#
+            ),
+        ),
+        (
+            "transfer_finalize",
+            format!(r#"{request},"total_partitions":0,"total_bytes":0"#),
+        ),
+        (
+            "artifact_manifest",
+            format!(
+                r#"{artifact},"kind":"raw_snapshot","schema":{{"major":1,"id":"healthmd.raw-snapshot"}},"media_type":"application/x-ndjson","logical_checksum_sha256":"{digest}","provider_id":"health_connect","snapshot_status":"complete""#
+            ),
+        ),
+        (
+            "artifact_manifest",
+            format!(
+                r#"{artifact},"kind":"generated_file","schema":{{"major":1,"id":"healthmd.generated-files"}},"media_type":"text/markdown","relative_path":"synthetic.md","write_mode":"merge_markdown","scoped_note_policy":{{"version":1,"record_profile":"android-frozen-v4","owner_date":"2026-07-01","calendar_timezone":"UTC","create_if_missing":false,"inject_sections":true}}"#
+            ),
+        ),
+        (
+            "artifact_manifest",
+            format!(
+                r#"{artifact},"kind":"daily_records","schema":{{"major":4,"id":"healthmd.health_data"}},"media_type":"application/json""#
+            ),
+        ),
+        ("completion_confirmed", format!(r#""job_id":"{id}""#)),
+    ];
+    let frame = |kind: &str, fields: &str| {
+        format!(r#"{{"type":"{kind}","protocol_version":2,"payload":{{{fields}}}}}"#)
+    };
+    for (kind, fields) in cases {
+        let input = frame(kind, &fields);
+        let native = decode_v2_plaintext(input.as_bytes()).unwrap();
+        let expected = canonicalize_android_v2_envelope(input.as_bytes()).unwrap();
+        let portable = candidate(&node, "source-transfer", input.as_bytes());
+        assert!(
+            portable.status.success() && portable.stderr.is_empty(),
+            "candidate failed"
+        );
+        assert!(
+            portable.stdout == expected,
+            "source transfer bytes diverged"
+        );
+        assert!(
+            decode_v2_plaintext(&portable.stdout).unwrap() == native,
+            "received message diverged"
+        );
+    }
+    for input in [
+        frame(
+            "completion_confirmed",
+            &format!(r#""job_id":"{id}","unexpected":0"#),
+        ),
+        frame(
+            "transfer_open",
+            &format!(
+                r#""session":{{{session}}},"partition":{{{partition},"previous_sha256":null}}"#
+            ),
+        ),
+        frame(
+            "transfer_finalize",
+            &format!(r#"{request},"total_partitions":1,"total_bytes":9223372036854775808"#),
+        ),
+    ] {
+        assert!(canonicalize_android_v2_envelope(input.as_bytes()).is_err());
+        let portable = candidate(&node, "source-transfer", input.as_bytes());
+        assert_eq!(portable.status.code(), Some(2));
+        assert!(portable.stdout.is_empty());
+        assert!(portable.stderr == b"Direct v2 source transfer control unavailable.\n");
     }
 }

@@ -121,12 +121,9 @@ impl SecureChannel {
         if plaintext.starts_with(BINARY_FRAME_MAGIC) {
             return Ok(V2SecurePayload::BinaryTransferFrame(plaintext));
         }
-        let envelope: v2::Envelope =
-            serde_json::from_slice(&plaintext).map_err(|_| ClientError::MalformedPacket)?;
-        envelope
-            .validate_version()
-            .map_err(|_| ClientError::MalformedPacket)?;
-        Ok(V2SecurePayload::Message(Box::new(envelope)))
+        Ok(V2SecurePayload::Message(Box::new(decode_v2_plaintext(
+            &plaintext,
+        )?)))
     }
 
     async fn receive_plaintext(&mut self) -> Result<Vec<u8>, ClientError> {
@@ -174,6 +171,15 @@ fn encode_v2_plaintext(message: &v2::Envelope) -> Result<Vec<u8>, ClientError> {
         .validate_version()
         .map_err(|_| ClientError::MalformedPacket)?;
     canonical_json(message).map_err(|_| ClientError::MalformedPacket)
+}
+
+fn decode_v2_plaintext(plaintext: &[u8]) -> Result<v2::Envelope, ClientError> {
+    let envelope: v2::Envelope =
+        serde_json::from_slice(plaintext).map_err(|_| ClientError::MalformedPacket)?;
+    envelope
+        .validate_version()
+        .map_err(|_| ClientError::MalformedPacket)?;
+    Ok(envelope)
 }
 
 #[allow(clippy::needless_pass_by_value)]
