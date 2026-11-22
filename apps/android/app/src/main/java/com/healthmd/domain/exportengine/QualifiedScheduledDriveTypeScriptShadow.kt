@@ -16,6 +16,10 @@ import kotlinx.coroutines.withContext
 internal object QualifiedScheduledDriveTypeScriptShadow {
     private val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
     private val activityOnly = DataTypeSelection().deselectAll().copy(activity = true)
+    private val activityAndBody = activityOnly.copy(body = true)
+    private val defaults = ExportSettings()
+
+    private enum class CaptureKind { STEPS, MIXED_BODY }
     private val healthConnect = HealthProviderCaptureAuthority(selectedProviderId = "health_connect",
         providerIds = listOf("health_connect"), connectionIds = emptyMap())
 
@@ -36,12 +40,13 @@ internal object QualifiedScheduledDriveTypeScriptShadow {
         if (parent[WorkerScope] != null || parent[BundleScope] != null) return withoutWorker(export)
         val dates = ownerDates.toList()
         val pin = settings.executionEnginePin
+        val kind = captureKind(settings) ?: return export()
         if (!qualifiedBuild() || !isFirstAttempt || dates.size != 1 ||
             !operationId.startsWith("profile-drive-$profileId-") || profileId.isEmpty() ||
             pin == null || !admitsPin(pin) || !admitsSettings(settings) ||
             settings.executionProviderCaptureAuthorityIsFrozen || settings.executionProviderCaptureAuthority != null) return export()
         return withContext(FreshWorker(context.applicationContext, operationId, profileId, dates.single(), pin,
-            sha256Hex(settingsSnapshotJson.encodeToByteArray()))) { export() }
+            sha256Hex(settingsSnapshotJson.encodeToByteArray()), kind)) { export() }
     }
 
     suspend fun <T> withFreshBundle(
@@ -61,7 +66,8 @@ internal object QualifiedScheduledDriveTypeScriptShadow {
         if (owner.operationId != operationId || owner.profileId != profileId || source != "scheduled" ||
             captured == null || captured.date != owner.date || requestedDates != listOf(owner.date) ||
             captureFailures.isNotEmpty() || owner.pin != settings.executionEnginePin ||
-            !admitsSettings(settings) || !settings.executionProviderCaptureAuthorityIsFrozen ||
+            !admitsSettings(settings) || captureKind(settings) != owner.captureKind ||
+            !settings.executionProviderCaptureAuthorityIsFrozen ||
             settings.executionProviderCaptureAuthority != healthConnect ||
             sha256Hex(settingsSnapshotJson.encodeToByteArray()) != owner.snapshotSha256 ||
             !owner.bundleClaim.compareAndSet(false, true)) return withoutBundle(materialize)
@@ -72,8 +78,12 @@ internal object QualifiedScheduledDriveTypeScriptShadow {
         val bundle = currentCoroutineContext()[BundleScope] as? CapturedBundle ?: return false
         val steps = request.data.activity.steps ?: return false
         val day = bundle.owner.date
-        return qualifiedBuild() && steps > 0 && request.data === bundle.data &&
-            request.data == HealthData(day, activity = ActivityData(steps = steps)) &&
+        if (steps <= 0 || request.data !== bundle.data || request.data.date != day) return false
+        val admittedData = when (bundle.owner.captureKind) {
+            CaptureKind.STEPS -> request.data == HealthData(day, activity = ActivityData(steps = steps))
+            CaptureKind.MIXED_BODY -> day.year in 1..9999 && admitsFrozenV4BodySummary(request.data)
+        }
+        return qualifiedBuild() && admittedData &&
             request.suppliedPin == bundle.owner.pin && request.profile == bundle.owner.pin.profile &&
             request.mode == ExportEngineMode.shadow && request.captureContext == clock &&
             request.formats == listOf(ExportFormat.JSON) && request.relativePath(ExportFormat.JSON) == "$day.json" &&
@@ -128,12 +138,23 @@ internal object QualifiedScheduledDriveTypeScriptShadow {
             pin.renderProfileRevision == HealthMdCoreService.EXPECTED_RENDER_PROFILE_REVISION &&
             ExportEnginePinCodec.isStructurallyValid(pin)
 
+    private fun captureKind(settings: ExportSettings): CaptureKind? {
+        if (settings.dataTypes == activityOnly) return CaptureKind.STEPS
+        if (settings.dataTypes != activityAndBody || settings.exportFormats != setOf(ExportFormat.JSON) ||
+            settings.writeMode != WriteMode.OVERWRITE || settings.detailOverrides.isNotEmpty() ||
+            settings.captureDetailSelection() != ExportDetailSelection() ||
+            settings.individualTracking != defaults.individualTracking ||
+            settings.dailyNoteInjection != defaults.dailyNoteInjection
+        ) return null
+        return CaptureKind.MIXED_BODY
+    }
+
     private fun admitsSettings(settings: ExportSettings): Boolean =
         settings.exportTarget == ExportTarget.GOOGLE_DRIVE && settings.scheduledExportTarget == ExportTarget.GOOGLE_DRIVE &&
             settings.executionEngineAuthorityIsFrozen && settings.executionSleepCaptureAuthorityIsFrozen &&
             settings.executionSleepCaptureContext == clock &&
             AndroidDailyAggregateExportPlanner.supportsNonLegacy(settings.copy(exportTarget = ExportTarget.DEVICE_FOLDER)) &&
-            settings.dataTypes == activityOnly && settings.exportFormat == ExportFormat.MARKDOWN &&
+            settings.exportFormat == ExportFormat.MARKDOWN &&
             settings.selectedExportFormats == setOf(ExportFormat.JSON) &&
             settings.includeMetadata && settings.groupByCategory && settings.subfolder.isEmpty() &&
             settings.folderOrganization == FolderOrganization.FLAT && settings.folderStructure.isEmpty() &&
@@ -156,7 +177,8 @@ internal object QualifiedScheduledDriveTypeScriptShadow {
     }
     private object DeniedWorker : WorkerScope()
     private class FreshWorker(val context: Context, val operationId: String, val profileId: String,
-        val date: LocalDate, val pin: ExportEnginePin, val snapshotSha256: String) : WorkerScope() {
+        val date: LocalDate, val pin: ExportEnginePin, val snapshotSha256: String,
+        val captureKind: CaptureKind) : WorkerScope() {
         val bundleClaim = AtomicBoolean(false)
     }
     private sealed class BundleScope : AbstractCoroutineContextElement(Key) {
