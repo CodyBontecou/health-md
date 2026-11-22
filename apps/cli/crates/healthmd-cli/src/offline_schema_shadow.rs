@@ -1,6 +1,5 @@
 // Build-only developer checkpoint. The ordinary build omits this whole module.
 use std::{
-    ffi::OsString,
     fs::{self, File, Metadata, OpenOptions},
     io::{Read as _, Write as _},
     os::unix::fs::{MetadataExt as _, OpenOptionsExt as _},
@@ -13,35 +12,15 @@ use serde_json::Value;
 use sha2::{Digest as _, Sha256};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 
-use crate::{McpSchemaArgs, output::OutputMode};
-
 // The trusted local build recipe supplies a reviewed fixed bootstrap and tool path.
 // Nothing in the ordinary command's environment or arguments can choose either.
 include!(env!("HEALTHMD_DEV_SCHEMA_SHADOW_CONFIG"));
 
-const SELECTOR: [&str; 5] = ["--json", "mcp", "schema", "--data", "healthmd_data_catalog"];
 const RESPONSE_BYTES: usize = 1_762;
 const FRAME_LIMIT: usize = RESPONSE_BYTES + 1;
 const SCRIPT_LIMIT: usize = 512 * 1024;
 const DEADLINE: Duration = Duration::from_secs(3);
 const REAP_GRACE: Duration = Duration::from_millis(100);
-
-pub(super) fn eligible(
-    argv: &[OsString],
-    options: &McpSchemaArgs,
-    mode: OutputMode,
-    terminal: bool,
-) -> bool {
-    !terminal
-        && mode == OutputMode::Json
-        && options.data
-        && options.tool.as_deref() == Some(SELECTOR[4])
-        && argv.len() == SELECTOR.len()
-        && argv
-            .iter()
-            .zip(SELECTOR)
-            .all(|(word, expected)| word.as_os_str() == std::ffi::OsStr::new(expected))
-}
 
 fn stable(left: &Metadata, right: &Metadata) -> bool {
     left.dev() == right.dev()

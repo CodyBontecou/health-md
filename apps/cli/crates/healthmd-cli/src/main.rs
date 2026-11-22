@@ -4,8 +4,22 @@
 mod direct_denial_test_support;
 mod guidance;
 #[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    target_arch = "aarch64",
+    healthmd_installed_schema_shadow
+))]
+mod installed_offline_schema_shadow;
+#[allow(unexpected_cfgs)]
 #[cfg(all(target_os = "macos", healthmd_dev_schema_shadow))]
 mod offline_schema_shadow;
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    healthmd_dev_schema_shadow,
+    healthmd_installed_schema_shadow
+))]
+compile_error!("Choose one private offline schema shadow provider.");
 mod output;
 
 use std::{
@@ -735,6 +749,32 @@ impl CommandSuccess {
     }
 }
 
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    any(
+        healthmd_dev_schema_shadow,
+        all(target_arch = "aarch64", healthmd_installed_schema_shadow)
+    )
+))]
+fn offline_schema_shadow_eligible(
+    argv: &[std::ffi::OsString],
+    options: &McpSchemaArgs,
+    mode: output::OutputMode,
+    terminal: bool,
+) -> bool {
+    const SELECTOR: [&str; 5] = ["--json", "mcp", "schema", "--data", "healthmd_data_catalog"];
+    !terminal
+        && mode == output::OutputMode::Json
+        && options.data
+        && options.tool.as_deref() == Some(SELECTOR[4])
+        && argv.len() == SELECTOR.len()
+        && argv
+            .iter()
+            .zip(SELECTOR)
+            .all(|(word, expected)| word.as_os_str() == std::ffi::OsStr::new(expected))
+}
+
 fn main() -> ExitCode {
     std::panic::set_hook(Box::new(|_| {
         eprintln!(
@@ -812,14 +852,29 @@ fn main() -> ExitCode {
         return match mcp_schema(options) {
             Ok(value) if write_value_stdout(&value, output_mode).is_ok() => {
                 #[allow(unexpected_cfgs)]
-                #[cfg(all(target_os = "macos", healthmd_dev_schema_shadow))]
-                if offline_schema_shadow::eligible(
+                #[cfg(all(
+                    target_os = "macos",
+                    any(
+                        healthmd_dev_schema_shadow,
+                        all(target_arch = "aarch64", healthmd_installed_schema_shadow)
+                    )
+                ))]
+                if offline_schema_shadow_eligible(
                     &raw_arguments[1..],
                     options,
                     output_mode,
                     io::stdout().is_terminal(),
                 ) {
+                    #[allow(unexpected_cfgs)]
+                    #[cfg(all(target_os = "macos", healthmd_dev_schema_shadow))]
                     offline_schema_shadow::observe(&value);
+                    #[allow(unexpected_cfgs)]
+                    #[cfg(all(
+                        target_os = "macos",
+                        target_arch = "aarch64",
+                        healthmd_installed_schema_shadow
+                    ))]
+                    installed_offline_schema_shadow::observe(&value);
                 }
                 ExitCode::SUCCESS
             }
