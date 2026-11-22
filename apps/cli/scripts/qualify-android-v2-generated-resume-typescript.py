@@ -157,8 +157,16 @@ def execute(args, *, cold_fixture=None, overwrite=False, merge_markdown=False):
             sha(portable / "src/desktop/android-generated-resume-conformance.ts"),
             sha(portable / "tests/android-generated-resume-conformance.test.mjs"),
         )
-        # The exact older packaged overwrite port remains a combined-source regression.
-        assert current in ({overwrite_pins, merge_pins} if overwrite else {merge_pins})
+        # The older private packages remain exact retained regressions while the current
+        # source also carries the independently qualified post-install port.
+        post_install_pins = (
+            "43f34ae192288df39d80c11e5128011c1f020df5d2d524595b8ccd61fc2007d8",
+            MERGE_PORT_TEST_SHA,
+        )
+        retained = {merge_pins, post_install_pins}
+        if overwrite:
+            retained.add(overwrite_pins)
+        assert current in retained
     package = args.package.resolve()
     assert sha(package) == go["package_tarball_sha256"]
     native_receipt = json.loads(args.native_build_receipt.read_bytes())

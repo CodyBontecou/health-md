@@ -1,0 +1,297 @@
+#[derive(serde::Deserialize)]
+struct InterruptedCommit {
+    request: v2::ExportRequest,
+    accepted: v2::ExportAccepted,
+    session: v2::TransferSession,
+    manifests: std::collections::BTreeMap<Uuid, v2::ArtifactManifest>,
+    committed_partitions: Vec<v2::TransferPartition>,
+}
+
+const POST_INSTALL_FRONTIER: &[u8] = concat!(
+    r#"{"artifactSchema":"healthmd.generated-files","artifactSchemaMajor":1,"committedBytes":"5","committedPartitions":1,"#,
+    r#""jobId":"01234567-89ab-4cde-8012-3456789ac202","jobRecordVersion":2,"productId":"generated_files_v1","#,
+    r#""receiptPresent":false,"settingsPolicy":"saved_device_settings","stage":"transferring","version":1,"writeMode":"append"}"#,
+    "\n",
+).as_bytes();
+
+fn read_post_install_command(mut reader: impl std::io::Read) -> std::io::Result<bool> {
+    const RESUME: &[u8] = b"resume\n";
+    let mut input = [0; 8];
+    let mut len = 0;
+    while len < input.len() {
+        match reader.read(&mut input[len..]) {
+            Ok(0) => break,
+            Ok(count) => len += count,
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(error),
+        }
+    }
+    match &input[..len] {
+        [] => Ok(false),
+        bytes if bytes == RESUME => Ok(true),
+        _ => Err(std::io::ErrorKind::InvalidData.into()),
+    }
+}
+
+struct PostInstallHeldFile {
+    file: cap_std::fs::File,
+    name: String,
+    identity: SealedFileIdentity,
+    bytes: Vec<u8>,
+    maximum: u64,
+}
+
+impl PostInstallHeldFile {
+    fn open(root: &Dir, name: String, maximum: u64) -> Self {
+        let mut file = open_sealed_regular(root, &name);
+        let identity = file_identity(&file.metadata().unwrap());
+        let bytes = read_held(&mut file, maximum);
+        assert_eq!(file_identity(&file.metadata().unwrap()), identity);
+        assert_eq!(u64::try_from(bytes.len()).unwrap(), identity.len);
+        Self { file, name, identity, bytes, maximum }
+    }
+
+    fn revalidate(&mut self, root: &Dir) {
+        let named = open_sealed_regular(root, &self.name);
+        assert_eq!(file_identity(&named.metadata().unwrap()), self.identity);
+        assert_eq!(file_identity(&self.file.metadata().unwrap()), self.identity);
+        assert_eq!(read_held(&mut self.file, self.maximum), self.bytes);
+        assert_eq!(file_identity(&self.file.metadata().unwrap()), self.identity);
+    }
+}
+
+fn assert_post_install_receipt_absent(root: &Dir, job: Uuid) {
+    let state = root.open_dir_nofollow("state").unwrap();
+    let responses = state.open_dir_nofollow("response-spools-v2").unwrap();
+    // Both pinned preimages lack the entire response directory for this job.
+    // Refuse even a dangling symlink or an empty directory at that name.
+    assert_eq!(
+        responses.symlink_metadata(job.to_string()).unwrap_err().kind(),
+        std::io::ErrorKind::NotFound,
+    );
+}
+
+fn report_post_install_refusal() {
+    let _ = writeln!(std::io::stderr().lock(), "private post-install owner unavailable");
+}
+
+pub async fn run() {
+    // This copied owner is the only entry point in this private process.
+    // Do not emit wrapped I/O or assertion details into the host protocol.
+    std::panic::set_hook(Box::new(|_| report_post_install_refusal()));
+    if run_post_install().await.is_err() {
+        report_post_install_refusal();
+        std::process::exit(2);
+    }
+}
+
+async fn run_post_install() -> std::io::Result<()> {
+    let path = Path::new(env!("HEALTHMD_CRASH_FIXTURE_ROOT"));
+    let parent = held_private_directory(path.parent().unwrap());
+    let root = parent.open_dir_nofollow(path.file_name().unwrap()).unwrap();
+    let metadata = root.dir_metadata().unwrap();
+    assert_eq!(metadata.dev(), env!("HEALTHMD_CRASH_FIXTURE_DEV").parse::<u64>().unwrap());
+    assert_eq!(metadata.ino(), env!("HEALTHMD_CRASH_FIXTURE_INO").parse::<u64>().unwrap());
+    assert_eq!(metadata.uid(), env!("HEALTHMD_SYNTHETIC_GENERATED_ATOMIC_UID").parse::<u32>().unwrap());
+    assert_eq!(metadata.mode() & 0o777, 0o700);
+    let job = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789ac202);
+    let artifact = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789ac204);
+    let job_file = format!("state/jobs-v2/{job}/record.json");
+    let spool = format!("state/artifact-spools-v2/{job}");
+    let mut journal = PostInstallHeldFile::open(&root, format!("{spool}/receiver-journal.json"), 1048576);
+    assert_eq!(sha256_hex(&journal.bytes), env!("HEALTHMD_CRASH_JOURNAL_SHA"));
+    let mut job_record = PostInstallHeldFile::open(&root, job_file, 1048576);
+    assert_eq!(sha256_hex(&job_record.bytes), env!("HEALTHMD_CRASH_RECORD_SHA"));
+    let record: V2JobRecord = serde_json::from_slice(&job_record.bytes).unwrap();
+    let saved: InterruptedCommit = serde_json::from_slice(&journal.bytes).unwrap();
+    assert_eq!(record.state, JobState::Transferring);
+    assert_eq!(record.version, 2);
+    assert_eq!(record.request.job_id, job);
+    assert!(record.failure.is_none());
+    assert!(matches!(
+        &record.request.product,
+        v2::ExportProduct::GeneratedFilesV1 {
+            settings_policy: v2::SettingsPolicy::SavedDeviceSettings,
+            profile_reference: None,
+        }
+    ));
+    assert_eq!(record.request, saved.request);
+    assert_eq!(record.destination_root.as_deref(), path.join("destination").to_str());
+    assert_eq!(record.committed_bytes, 5);
+    assert_eq!(record.committed_partitions, 1);
+    assert_eq!(record.session_id, Some(saved.session.session_id));
+    assert_eq!(record.peer_binding, Some(saved.session.peer_binding.clone()));
+    assert!(record.response_artifact.is_none());
+    let manifest = saved.manifests.get(&artifact).unwrap();
+    assert_eq!(saved.manifests.len(), 1);
+    assert_eq!(manifest.write_mode, Some(v2::FileWriteMode::Append));
+    assert_eq!(manifest.schema.id, "healthmd.generated-files");
+    assert_eq!(manifest.schema.major, 1);
+    assert_eq!(manifest.relative_path.as_deref(), Some("daily.md"));
+    assert_eq!(manifest.sha256, sha256_hex(b"fresh"));
+    let [partition] = saved.committed_partitions.as_slice() else { panic!("one sealed partition") };
+    assert_eq!(partition.byte_count, 5);
+    assert_eq!(partition.sha256, manifest.sha256);
+    let mut partition_file = PostInstallHeldFile::open(&root, format!("{spool}/partition-00000000.bin"), 5);
+    assert_eq!(partition_file.bytes, b"fresh");
+    let mut stage = PostInstallHeldFile::open(&root, format!("{spool}/commit-{artifact}.stage"), 9);
+    assert_eq!(stage.bytes, b"old\nfresh");
+    let mut target = PostInstallHeldFile::open(&root, "destination/daily.md".into(), 9);
+    let installed = target.identity.clone();
+    assert_eq!(installed.dev, env!("HEALTHMD_CRASH_TARGET_DEV").parse::<u64>().unwrap());
+    assert_eq!(installed.ino, env!("HEALTHMD_CRASH_TARGET_INO").parse::<u64>().unwrap());
+    assert_eq!(target.bytes, b"old\nfresh");
+    let mut identity_file = PostInstallHeldFile::open(&root, "state/identity.json".into(), 4096);
+    assert_eq!(sha256_hex(&identity_file.bytes), env!("HEALTHMD_CRASH_IDENTITY_SHA"));
+    let identity: ClientIdentity = serde_json::from_slice(&identity_file.bytes).unwrap();
+    let trust = FakeMobileTrust {
+        installation_id: SwiftUuid(Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789ac201)),
+        display_name: "Synthetic Android generated source".into(),
+        reconnect_secret: vec![0xa7; 32],
+    };
+    assert_eq!(saved.request.source_installation_id, trust.installation_id.0);
+    assert_eq!(saved.session.peer_binding.destination_installation_id, identity.installation_id.0);
+    let proof = held_private_directory(Path::new(env!("HEALTHMD_CRASH_RECOVERY_PROOF")));
+    assert_eq!(
+        proof.symlink_metadata("recovery.json").unwrap_err().kind(),
+        std::io::ErrorKind::NotFound,
+    );
+    let destination = path.join("destination");
+    let binding = &record.request.destination.as_ref().unwrap().binding_sha256;
+    assert_eq!(&GeneratedDestination::open(&destination).unwrap().binding_sha256().unwrap(), binding);
+    assert_post_install_receipt_absent(&root, job);
+    validate_v2_job_time(record.request.created_at, record.request.expires_at).unwrap();
+
+    {
+        let mut stdout = std::io::stdout().lock();
+        stdout.write_all(POST_INSTALL_FRONTIER)?;
+        stdout.flush()?;
+    }
+    if !read_post_install_command(std::io::stdin().lock())? {
+        return Ok(());
+    }
+
+    // Both the held capability and the name used by the retained receiver
+    // must still resolve to the same private root before invoking it.
+    let named_parent = held_private_directory(path.parent().unwrap());
+    let named_parent_info = named_parent.dir_metadata().unwrap();
+    let held_parent_info = parent.dir_metadata().unwrap();
+    assert_eq!(
+        (named_parent_info.dev(), named_parent_info.ino()),
+        (held_parent_info.dev(), held_parent_info.ino()),
+    );
+    let named_root = named_parent.open_dir_nofollow(path.file_name().unwrap()).unwrap();
+    let named_root_info = named_root.dir_metadata().unwrap();
+    assert_eq!(
+        (named_root_info.dev(), named_root_info.ino(), named_root_info.uid(), named_root_info.mode()),
+        (metadata.dev(), metadata.ino(), metadata.uid(), metadata.mode()),
+    );
+    assert_eq!(&GeneratedDestination::open(&destination).unwrap().binding_sha256().unwrap(), binding);
+    for file in [&mut journal, &mut job_record, &mut identity_file, &mut stage, &mut partition_file, &mut target] {
+        file.revalidate(&root);
+    }
+    assert_post_install_receipt_absent(&root, job);
+    validate_v2_job_time(record.request.created_at, record.request.expires_at).unwrap();
+
+    let credentials = MemoryCredentials::default();
+    let layout = StorageLayout { root: path.join("state") };
+    let client = DirectClient {
+        identity: IdentityStore::new(layout.clone()).load_or_create(Utc::now()).unwrap(),
+        layout: layout.clone(),
+        display_name: "Hermetic test CLI".into(),
+        trust_store: TrustStore::new(credentials.clone()),
+    };
+    assert_eq!(client.identity, identity);
+    let mut state = TrustState::empty(identity.installation_id);
+    state.save_client(TrustedClient {
+        installation_id: trust.installation_id,
+        display_name: trust.display_name.clone(),
+        platform: Some(PeerPlatform::Android),
+        reconnect_secret: trust.reconnect_secret.clone(),
+        paired_at: saved.request.created_at,
+        last_connected_at: saved.request.created_at,
+        wake: None,
+    }).unwrap();
+    client.trust_store.save(&state).await.unwrap();
+    let response = format!("state/response-spools-v2/{job}/file-receipt.json");
+    let (listener, peer, port) = bind_synthetic_android_listener().await;
+    let resume = SYNTHETIC_RESUME_LISTENER.scope(std::cell::RefCell::new(Some(listener)), async {
+        let result = client.resume_android(job, Some(trust.installation_id.0), port, Duration::from_secs(5)).await;
+        assert!(SYNTHETIC_RESUME_LISTENER.with(|slot| slot.borrow().is_none()));
+        result
+    });
+    let peer = async {
+        let mut channel = android_generated_confirmation_peer(
+            peer, identity.installation_id, &trust, &saved.request,
+        ).await;
+        open_android_raw_session(&mut channel, &saved.accepted, &saved.session, manifest).await;
+        offer_android_raw_partition(
+            &mut channel, &saved.session, partition, v2::TransferDispositionKind::AlreadyCommitted,
+        ).await;
+        channel.send_v2(&v2::Envelope::new(v2::Message::TransferFinalize(v2::TransferFinalize {
+            session_id: saved.session.session_id, job_id: job,
+            request_fingerprint: saved.session.request_fingerprint.clone(),
+            total_partitions: 1, total_bytes: 5, final_partition_sha256: Some(partition.sha256.clone()),
+        }))).await.unwrap();
+        let v2::Message::TransferFinalAcknowledgement(ack) = channel.receive_v2().await.unwrap().message else {
+            panic!("one matching final acknowledgement")
+        };
+        assert!(ack.accepted);
+        assert_eq!(ack.job_id, job);
+        assert_eq!(ack.session_id, saved.session.session_id);
+        assert_eq!((ack.total_partitions, ack.total_bytes), (1, 5));
+        assert_eq!(ack.final_partition_sha256.as_ref(), Some(&partition.sha256));
+        assert_eq!(client.v2_job_record(job).unwrap().state, JobState::AwaitingPeerAcknowledgement);
+        assert_eq!(file_identity(&open_sealed_regular(&root, "destination/daily.md").metadata().unwrap()), installed);
+        channel.send_v2(&v2::Envelope::new(v2::Message::CompletionConfirmed(v2::JobPayload {
+            job_id: job,
+        }))).await.unwrap();
+        assert!(matches!(channel.receive_v2_payload().await, Err(ClientError::Connection(_))));
+        ack
+    };
+    let (result, ack) = tokio::time::timeout(Duration::from_secs(10), async {
+        tokio::join!(resume, peer)
+    }).await.unwrap();
+    let result = result.unwrap();
+    assert_eq!(result.port, port);
+    assert_eq!(result.receipt.path, path.join(&response));
+    let receipt = read_regular(&root, &response, 65536);
+    assert!(!receipt.is_empty());
+    let digest = sha256_hex(&receipt);
+    assert_eq!(ack.response_byte_count, Some(receipt.len() as u64));
+    assert_eq!(ack.response_sha256.as_ref(), Some(&digest));
+    assert_eq!(result.receipt.sha256, digest);
+    assert_eq!(result.receipt.byte_count, receipt.len() as u64);
+    assert_eq!(result.receipt.product_id, v2::ProductId::GeneratedFilesV1);
+    assert_eq!(result.receipt.status, "success");
+    let completed = client.v2_job_record(job).unwrap();
+    assert_eq!(completed.state, JobState::Completed);
+    assert_eq!(completed.request, record.request);
+    assert_eq!(completed.peer_binding, record.peer_binding);
+    assert_eq!(completed.session_id, record.session_id);
+    assert_eq!(completed.destination_root, record.destination_root);
+    assert_eq!(completed.committed_partitions, 1);
+    assert_eq!(completed.committed_bytes, 5);
+    assert_eq!(completed.response_artifact.as_ref().unwrap().sha256, digest);
+    assert!(!path.join(spool).exists());
+    identity_file.revalidate(&root);
+    target.revalidate(&root);
+    let counts = credential_counts(&credentials);
+    assert_eq!((counts.1, counts.2), (2, 0));
+    publish(&proof, "recovery.json", &serde_json::to_vec(&json!({
+        "pid":std::process::id(),"root_dev":metadata.dev(),"root_ino":metadata.ino(),
+        "target_dev":installed.dev,"target_ino":installed.ino,"ack":ack,
+        "partition_disposition":"already_committed","binary_frames":0,"confirmations":1,
+        "receipt_sha256":digest,"receipt_bytes":receipt.len(),"credential_counts":counts,
+    })).unwrap());
+    assert!(HELD_FIXTURE_DIRECTORIES.set(vec![parent, root, proof]).is_ok());
+    let mut stdout = std::io::stdout().lock();
+    writeln!(
+        stdout,
+        r#"{{"byteCount":"{}","sha256":"{digest}","version":1}}"#,
+        receipt.len(),
+    )?;
+    stdout.write_all(&receipt)?;
+    stdout.flush()?;
+    Ok(())
+}

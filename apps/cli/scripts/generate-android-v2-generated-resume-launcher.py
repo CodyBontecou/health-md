@@ -21,7 +21,7 @@ ROOT = Path(
     ).strip()
 )
 RAW_SHA = "e872f1de0490af430a6091e1725db52b936aa2f7cb19a1a08ae5a8c091d4aa37"
-GENERATED_SHA = "22a67fbb50a5baff01bd9c95a9a10866a2da3087d385139ea30f3f14e6887463"
+GENERATED_SHA = "9a7b2eab6c0fb677ca19a0bfdfeaf3fd92c1661938e89a0bd09714a1b283188d"
 
 
 def render(repository=ROOT):
@@ -87,7 +87,7 @@ def render(repository=ROOT):
     end = s.index("#endif", start) + len("#endif")
     s = (
         s[:start]
-        + "                         proof.dispatches == 2 && proof.awaiting_reads == 1 &&\n                         proof.resume_calls == 1 && proof.control_validated_before_v8 &&\n                         proof.child_descriptor_verified && !proof.abandoned &&\n"
+        + "#if defined(HEALTHMD_SYNTHETIC_GENERATED_POST_INSTALL_APPEND)\n                         proof.dispatches == 1 && proof.awaiting_reads == 0 &&\n#else\n                         proof.dispatches == 2 && proof.awaiting_reads == 1 &&\n#endif\n                         proof.resume_calls == 1 && proof.control_validated_before_v8 &&\n                         proof.child_descriptor_verified && !proof.abandoned &&\n"
         + s[end:]
     )
     s = s.replace(
@@ -101,7 +101,7 @@ def render(repository=ROOT):
     )
     s = s.replace(
         '#include "android-generated-resume-conformance-config.h"',
-        '#include "android-generated-resume-conformance-config.h"\n#include "android-generated-control.h"\n#include "android-generated-receipt-check.h"',
+        '#include "android-generated-resume-conformance-config.h"\n#include <span>\n#include "android-generated-control.h"\n#include "android-generated-receipt-check.h"',
     )
     s = s.replace(
         "         first.st_size == second.st_size;",

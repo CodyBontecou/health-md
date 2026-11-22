@@ -10,45 +10,26 @@ public:
     }
   }
   Proof &proof() { return proof_; }
-  bool ReadAwaiting() {
+  bool ReadFrontier() {
     deadline_ = Clock::now() + std::chrono::seconds(20);
     if (!Start())
       return false;
-    std::size_t size = 0, discarded = 0;
-    char unused = 0;
-    while (size < frame_.size() && Clock::now() < deadline_) {
-      pollfd pipes[]{{output_.value, POLLIN, 0}, {error_.value, POLLIN, 0}};
-      const int available = ::poll(pipes, 2, 10);
-      if (available < 0 && errno == EINTR)
-        continue;
-      if (available < 0 || (pipes[0].revents & POLLNVAL) ||
-          (pipes[1].revents & POLLNVAL))
-        return false;
-      if (pipes[1].revents &&
-          (!ReadOutput(error_, &unused, 0, discarded) || error_.value < 0))
-        return false;
-      if (!pipes[0].revents)
-        continue;
-      const auto count = ::read(output_.value, frame_.data() + size, 1);
-      if (count < 0 &&
-          (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK))
-        continue;
-      if (count != 1)
-        return false;
-      ++size;
-      if (frame_[size - 1] == '\n')
-        break;
-    }
-    if (size == 0 || frame_[size - 1] != '\n' ||
-        !healthmd_generated_bridge::ParseControl(
-            std::string_view(frame_.data(), size), metadata_))
+    const auto frame = ReadControlLine(frame_);
+#if defined(HEALTHMD_SYNTHETIC_GENERATED_POST_INSTALL_APPEND)
+    if (!healthmd_generated_bridge::ParsePostInstallFrontier(frame))
       return false;
+#else
+    if (!healthmd_generated_bridge::ParseControl(frame, metadata_))
+      return false;
+#endif
+    std::size_t discarded = 0;
+    char unused = 0;
     // Canonical byte admission happens BEFORE any V8 string/JSON construction.
     if (!ReadOutput(output_, &unused, 0, discarded) || output_.value < 0 ||
         !ReadOutput(error_, &unused, 0, discarded) || error_.value < 0 ||
         child_.Reap(WNOHANG))
       return false;
-    proof_.control_frame_bytes = size;
+    proof_.control_frame_bytes = frame.size();
     proof_.control_validated_before_v8 = true;
     proof_.expected_receipt_bytes = metadata_.bytes;
     proof_.expected_receipt_sha256 = metadata_.sha256;
@@ -69,6 +50,7 @@ public:
     if (!v8::JSON::Parse(context, json).ToLocal(&value) || !value->IsObject())
       return {};
     auto object = value.As<v8::Object>();
+#if !defined(HEALTHMD_SYNTHETIC_GENERATED_POST_INSTALL_APPEND)
     v8::Local<v8::Value> receipt;
     if (!object
              ->Get(context, v8::String::NewFromUtf8Literal(isolate, "receipt"))
@@ -76,8 +58,10 @@ public:
         !receipt->IsObject() ||
         !receipt.As<v8::Object>()
              ->SetIntegrityLevel(context, v8::IntegrityLevel::kFrozen)
-             .FromMaybe(false) ||
-        !object->SetIntegrityLevel(context, v8::IntegrityLevel::kFrozen)
+             .FromMaybe(false))
+      return {};
+#endif
+    if (!object->SetIntegrityLevel(context, v8::IntegrityLevel::kFrozen)
              .FromMaybe(false))
       return {};
     return value;
@@ -101,6 +85,15 @@ public:
     }
     input_
         .close(); // EOF alone abandons; resume+EOF is the only success command.
+#if defined(HEALTHMD_SYNTHETIC_GENERATED_POST_INSTALL_APPEND)
+    if (resume) {
+      std::array<char, healthmd_generated_bridge::kMaximumControlBytes> frame{};
+      if (!healthmd_generated_bridge::ParseControl(ReadControlLine(frame), metadata_))
+        return false;
+      proof_.expected_receipt_bytes = metadata_.bytes;
+      proof_.expected_receipt_sha256 = metadata_.sha256;
+    }
+#endif
     std::size_t output_size = 0, error_size = 0;
     char unused = 0;
     const std::size_t limit = resume ? metadata_.bytes : 0;
@@ -137,6 +130,35 @@ public:
   }
 
 private:
+  std::string_view ReadControlLine(std::span<char> frame) {
+    std::size_t size = 0, discarded = 0;
+    char unused = 0;
+    while (size < frame.size() && Clock::now() < deadline_) {
+      pollfd pipes[]{{output_.value, POLLIN, 0}, {error_.value, POLLIN, 0}};
+      const int available = ::poll(pipes, 2, 10);
+      if (available < 0 && errno == EINTR)
+        continue;
+      if (available < 0 || (pipes[0].revents & POLLNVAL) ||
+          (pipes[1].revents & POLLNVAL))
+        return {};
+      if (pipes[1].revents && !ReadOutput(error_, &unused, 0, discarded))
+        return {};
+      if (!pipes[0].revents)
+        continue;
+      const auto count = ::read(output_.value, frame.data() + size, 1);
+      if (count < 0 &&
+          (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK))
+        continue;
+      if (count != 1)
+        return {};
+      ++size;
+      if (frame[size - 1] == '\n')
+        break;
+    }
+    if (size == 0 || frame[size - 1] != '\n')
+      return {};
+    return {frame.data(), size};
+  }
   bool Start() {
     struct sigaction policy{};
     if (::sigaction(SIGCHLD, nullptr, &policy) != 0 ||
@@ -213,6 +235,7 @@ void DenyGenerated(const v8::FunctionCallbackInfo<v8::Value> &args,
   isolate->ThrowException(v8::Exception::Error(v8::String::NewFromUtf8Literal(
       isolate, "Private Android generated resume unavailable.")));
 }
+#if !defined(HEALTHMD_SYNTHETIC_GENERATED_POST_INSTALL_APPEND)
 void ReadGenerated(const v8::FunctionCallbackInfo<v8::Value> &args) {
   auto &owner = GeneratedOwner(args);
   auto &proof = owner.proof();
@@ -220,7 +243,7 @@ void ReadGenerated(const v8::FunctionCallbackInfo<v8::Value> &args) {
   ++proof.awaiting_reads;
   try {
     if (!proof.denied && proof.dispatches == 1 && args.Length() == 0 &&
-        owner.ReadAwaiting()) {
+        owner.ReadFrontier()) {
       v8::Local<v8::Value> value;
       if (owner.ParseApprovedView(args.GetIsolate()->GetCurrentContext())
               .ToLocal(&value)) {
@@ -232,6 +255,7 @@ void ReadGenerated(const v8::FunctionCallbackInfo<v8::Value> &args) {
   }
   DenyGenerated(args, proof);
 }
+#endif
 void ResumeGenerated(const v8::FunctionCallbackInfo<v8::Value> &args) {
   auto &owner = GeneratedOwner(args);
   auto &proof = owner.proof();
@@ -240,7 +264,12 @@ void ResumeGenerated(const v8::FunctionCallbackInfo<v8::Value> &args) {
   ++proof.dispatches;
   ++proof.resume_calls;
   try {
-    if (!proof.denied && proof.dispatches == 2 && proof.awaiting_reads == 1 &&
+    if (!proof.denied &&
+#if defined(HEALTHMD_SYNTHETIC_GENERATED_POST_INSTALL_APPEND)
+        proof.dispatches == 1 && proof.control_validated_before_v8 &&
+#else
+        proof.dispatches == 2 && proof.awaiting_reads == 1 &&
+#endif
         proof.resume_calls == 1 && args.Length() == 0 && owner.Finish(true)) {
       auto value = v8::Object::New(isolate);
       if (value
@@ -268,22 +297,37 @@ bool InstallPort(v8::Local<v8::Context> context, GeneratedOracle &owner) {
   auto port = v8::Object::New(isolate);
   auto data =
       v8::External::New(isolate, &owner, v8::kExternalPointerTypeTagDefault);
-  v8::Local<v8::Function> read, resume;
-  return v8::Function::New(context, ReadGenerated, data, 0,
+  v8::Local<v8::Function> resume;
+  if (!v8::Function::New(context, ResumeGenerated, data, 0,
+                         v8::ConstructorBehavior::kThrow).ToLocal(&resume))
+    return false;
+#if defined(HEALTHMD_SYNTHETIC_GENERATED_POST_INSTALL_APPEND)
+  v8::Local<v8::Value> frontier;
+  if (!owner.ReadFrontier() || !owner.ParseApprovedView(context).ToLocal(&frontier) ||
+      !port->CreateDataProperty(context,
+                                v8::String::NewFromUtf8Literal(isolate, "frontier"),
+                                frontier).FromMaybe(false))
+    return false;
+#else
+  v8::Local<v8::Function> read;
+  if (!v8::Function::New(context, ReadGenerated, data, 0,
                            v8::ConstructorBehavior::kThrow)
-             .ToLocal(&read) &&
-         v8::Function::New(context, ResumeGenerated, data, 0,
-                           v8::ConstructorBehavior::kThrow)
-             .ToLocal(&resume) &&
-         port->CreateDataProperty(context,
+             .ToLocal(&read) ||
+      !port->CreateDataProperty(context,
                                   v8::String::NewFromUtf8Literal(
                                       isolate, "readFixedAwaitingGeneratedJob"),
                                   read)
-             .FromMaybe(false) &&
-         port->CreateDataProperty(
+             .FromMaybe(false))
+    return false;
+#endif
+  return port->CreateDataProperty(
                  context,
                  v8::String::NewFromUtf8Literal(
+#if defined(HEALTHMD_SYNTHETIC_GENERATED_POST_INSTALL_APPEND)
+                     isolate, "resumeFixedPostInstallGeneratedAppendJob"),
+#else
                      isolate, "resumeFixedAwaitingGeneratedJob"),
+#endif
                  resume)
              .FromMaybe(false) &&
          port->SetIntegrityLevel(context, v8::IntegrityLevel::kFrozen)

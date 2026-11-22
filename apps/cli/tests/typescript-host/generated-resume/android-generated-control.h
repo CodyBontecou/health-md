@@ -17,7 +17,23 @@ struct ReceiptMetadata {
     defined(HEALTHMD_SYNTHETIC_GENERATED_RESUME_OVERWRITE)
 #error "Select one private generated-file mode"
 #endif
+#if defined(HEALTHMD_SYNTHETIC_GENERATED_POST_INSTALL_APPEND) && \
+    (defined(HEALTHMD_SYNTHETIC_GENERATED_RESUME_MERGE_MARKDOWN) || \
+     defined(HEALTHMD_SYNTHETIC_GENERATED_RESUME_OVERWRITE))
+#error "Select one private generated-file mode"
+#endif
+
+inline bool ParsePostInstallFrontier(std::string_view frame) noexcept {
+  constexpr std::string_view expected = "{\"artifactSchema\":\"healthmd.generated-files\",\"artifactSchemaMajor\":1,\"committedBytes\":\"5\",\"committedPartitions\":1,\"jobId\":\"01234567-89ab-4cde-8012-3456789ac202\",\"jobRecordVersion\":2,\"productId\":\"generated_files_v1\",\"receiptPresent\":false,\"settingsPolicy\":\"saved_device_settings\",\"stage\":\"transferring\",\"version\":1,\"writeMode\":\"append\"}\n";
+  return frame == expected;
+}
+
 inline bool ParseControl(std::string_view frame, ReceiptMetadata &output) {
+#if defined(HEALTHMD_SYNTHETIC_GENERATED_POST_INSTALL_APPEND)
+  constexpr std::string_view prefix = "{\"byteCount\":\"";
+  constexpr std::string_view middle = "\",\"sha256\":\"";
+  constexpr std::string_view suffix = "\",\"version\":1}\n";
+#else
   constexpr std::string_view prefix =
       "{\"artifactSchema\":\"healthmd.generated-files\","
       "\"artifactSchemaMajor\":1,"
@@ -41,6 +57,7 @@ inline bool ParseControl(std::string_view frame, ReceiptMetadata &output) {
       "\"overwrite\"}\n";
 #else
       "\"append\"}\n";
+#endif
 #endif
   if (frame.size() > kMaximumControlBytes || !frame.starts_with(prefix))
     return false;

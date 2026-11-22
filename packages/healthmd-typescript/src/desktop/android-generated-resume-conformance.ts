@@ -107,3 +107,47 @@ export function resumeFixedAwaitingGeneratedMergeMarkdownJob(
 ): typeof completed {
   return resumeSealedFrontier(port, 'merge_markdown');
 }
+
+/** Private capability for the sealed post-install APPEND crash specimen. */
+export interface FixedPostInstallGeneratedAppendResumePort {
+  readonly frontier: unknown;
+  /** Native revalidates and consumes the held recovery claim before acting. */
+  resumeFixedPostInstallGeneratedAppendJob(): unknown;
+}
+
+const consumedPostInstallCallbacks = new WeakSet<object>();
+
+function hasPostInstallAppendFrontier(value: unknown): boolean {
+  const [version, stage, jobVersion, jobId, product, policy, mode, partitions, bytes,
+    schema, major, receiptPresent] = ownData(value, [
+    'version', 'stage', 'jobRecordVersion', 'jobId', 'productId', 'settingsPolicy',
+    'writeMode', 'committedPartitions', 'committedBytes', 'artifactSchema',
+    'artifactSchemaMajor', 'receiptPresent',
+  ]);
+  return version === 1 && stage === 'transferring' && jobVersion === 2 &&
+    jobId === '01234567-89ab-4cde-8012-3456789ac202' && product === 'generated_files_v1' &&
+    policy === 'saved_device_settings' && mode === 'append' && partitions === 1 && bytes === '5' &&
+    schema === 'healthmd.generated-files' && major === 1 && receiptPresent === false &&
+    Object.isFrozen(value);
+}
+
+/** The native owner retains the journal, authenticated confirmation and receipt. */
+export function resumeFixedPostInstallGeneratedAppendJob(
+  port: FixedPostInstallGeneratedAppendResumePort,
+): typeof completed {
+  try {
+    const [frontier, resume] = ownData(port, ['frontier', 'resumeFixedPostInstallGeneratedAppendJob']);
+    if (
+      typeof resume === 'function' && Object.isFrozen(port) &&
+      hasPostInstallAppendFrontier(frontier) && !consumedPostInstallCallbacks.has(resume)
+    ) {
+      consumedPostInstallCallbacks.add(resume);
+      const result: unknown = Reflect.apply(resume, undefined, []);
+      const [version, outcome] = ownData(result, ['version', 'outcome']);
+      if (version === 1 && outcome === 'completed' && Object.isFrozen(result)) return completed;
+    }
+  } catch {
+    // A spent callback cannot be retried after a native failure or invalid acknowledgement.
+  }
+  throw new PrivateAndroidGeneratedResumeScope();
+}
