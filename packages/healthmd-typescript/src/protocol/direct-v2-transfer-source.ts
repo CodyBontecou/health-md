@@ -1,4 +1,5 @@
 import type { JsonValue } from '../encoding/types.js';
+import { encodeUtf8 } from '../encoding/utf8.js';
 import { boolean, fields, identifier, matches, oneOf, text, timestamp, type Check } from './direct-v2-json-shape.js';
 import { canonicalizeDirectV2TransferEnvelope, count, digest, integer } from './direct-v2-transfer-envelope.js';
 
@@ -23,6 +24,21 @@ const scopedNotePolicy: Check = value => matches(fields(value), {
   version: u16, record_profile: text, owner_date: text, calendar_timezone: text,
   create_if_missing: boolean, inject_sections: boolean,
 });
+const progressUnits = integer(1_000_000n);
+const progressBytes = integer(64n * 1024n * 1024n * 1024n);
+const safeMessage: Check = value => value.kind === 'string' && value.value.length > 0 &&
+  !/[\u0000-\u001f\u007f-\u009f]/.test(value.value) && (encodeUtf8(value.value)?.length ?? Infinity) <= 512;
+
+function exportProgress(value: JsonValue): boolean {
+  const payload = fields(value);
+  if (!matches(payload, {
+    ...job, phase: oneOf('preparing', 'reading', 'validating', 'transferring', 'awaiting_final_acknowledgement', 'completed'),
+    completed_units: progressUnits, total_units: progressUnits, committed_bytes: progressBytes, message: safeMessage,
+  })) return false;
+  const completed = payload?.get('completed_units');
+  const total = payload?.get('total_units');
+  return completed?.kind === 'number' && total?.kind === 'number' && BigInt(completed.lexeme) <= BigInt(total.lexeme);
+}
 
 export class DirectV2SourceTransferUnsupported extends Error {
   constructor() {
@@ -33,6 +49,8 @@ export class DirectV2SourceTransferUnsupported extends Error {
 
 function validPayload(kind: string | undefined, value: JsonValue): boolean {
   switch (kind) {
+    case 'export_progress':
+      return exportProgress(value);
     case 'artifact_manifest':
       return matches(fields(value), {
         ...job, artifact_id: identifier, kind: oneOf('raw_snapshot', 'generated_file', 'daily_records'),
@@ -54,6 +72,7 @@ function validPayload(kind: string | undefined, value: JsonValue): boolean {
       return matches(fields(value), { ...requestBinding, total_partitions: count, total_bytes: count },
         { final_partition_sha256: digest });
     case 'completion_confirmed':
+    case 'cancel_acknowledged':
       return matches(fields(value), job);
     default:
       return false;

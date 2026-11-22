@@ -1,6 +1,7 @@
 use super::*;
 use crate::{
     ClientError,
+    direct::record_android_progress,
     file_receiver::GeneratedDestination,
     packet::PacketConnection,
     secure_channel::{SecureChannel, V2SecurePayload},
@@ -25,6 +26,7 @@ enum Journey {
     Confirm,
     Disconnect,
     Reconnect,
+    Cancel,
 }
 
 async fn drive_connection(
@@ -33,7 +35,7 @@ async fn drive_connection(
     jobs: &V2JobStore,
     fixture: &ConnectionFixture,
     journey: Journey,
-) -> Vec<u8> {
+) -> Option<Vec<u8>> {
     let job_id = fixture.request.job_id;
     let source = fixture.accepted.peer_binding.source_installation_id;
     let destination = fixture.accepted.peer_binding.destination_installation_id;
@@ -62,6 +64,20 @@ async fn drive_connection(
                 destination,
                 "test".into(),
             );
+            if journey == Journey::Cancel {
+                peer.send_v2(&v2::Envelope::new(v2::Message::ExportProgress(
+                    v2::ExportProgress {
+                        job_id,
+                        phase: v2::ExportPhase::Preparing,
+                        completed_units: 1,
+                        total_units: 2,
+                        committed_bytes: 0,
+                        message: "Synthetic progress.".into(),
+                    },
+                )))
+                .await
+                .unwrap();
+            }
             for message in [
                 v2::Message::TransferSession(session),
                 v2::Message::ArtifactManifest(manifest),
@@ -85,6 +101,17 @@ async fn drive_connection(
                 assert!(
                     matches!(peer.receive_v2().await.unwrap().message, v2::Message::TransferChunkAcknowledgement(value) if value.accepted)
                 );
+                if journey == Journey::Cancel {
+                    assert!(
+                        matches!(peer.receive_v2().await.unwrap().message, v2::Message::Cancel(value) if value.job_id == job_id)
+                    );
+                    peer.send_v2(&v2::Envelope::new(v2::Message::CancelAcknowledged(
+                        v2::JobPayload { job_id },
+                    )))
+                    .await
+                    .unwrap();
+                    return;
+                }
                 peer.send_v2(&v2::Envelope::new(v2::Message::TransferPartitionComplete(
                     complete,
                 )))
@@ -115,21 +142,23 @@ async fn drive_connection(
     let mut child = spawn_candidate(node, "connection-bridge");
     let mut input = child.stdin.take().unwrap();
     let mut output = BufReader::new(child.stdout.take().unwrap());
-    send(&mut input, json!({}));
+    send(&mut input, json!({"jobId":job_id}));
     let encode = |message| encode_v2_plaintext(&v2::Envelope::new(message)).unwrap();
     let mut expected_ack = None;
     let mut inbound = None;
     let mut acknowledgements = 0;
     let mut final_acknowledgement = None;
+    let mut cancellation_sent = false;
+    let mut progress_count = 0;
     loop {
         let call: Value = receive(&mut output);
         if let Some(outcome) = call["outcome"].as_str() {
             assert_eq!(
                 outcome,
-                if journey == Journey::Disconnect {
-                    "disconnected"
-                } else {
-                    "confirmed"
+                match journey {
+                    Journey::Disconnect => "disconnected",
+                    Journey::Cancel => "cancelled",
+                    _ => "confirmed",
                 }
             );
             assert!(inbound.is_none() && expected_ack.is_none());
@@ -137,7 +166,10 @@ async fn drive_connection(
         }
         let request: PortCall = serde_json::from_value(call).unwrap();
         let bytes = STANDARD.decode(request.bytes).unwrap();
-        let reply = if request.method == "receive" {
+        let reply = if request.method == "cancellationRequested" {
+            assert!(bytes.is_empty() && inbound.is_none());
+            json!({"ok":true,"requested":jobs.cancellation_requested(job_id)})
+        } else if request.method == "receive" {
             assert!(bytes.is_empty() && inbound.is_none() && expected_ack.is_none());
             match timeout(Duration::from_secs(5), channel.receive_v2_payload())
                 .await
@@ -161,16 +193,32 @@ async fn drive_connection(
                 Err(error) => panic!("unexpected synthetic channel failure: {error}"),
             }
         } else if request.method == "send" {
-            let expected: Vec<u8> = expected_ack.take().unwrap();
+            let message = decode_v2_plaintext(&bytes).unwrap();
+            let expected: Vec<u8> = if let Some(expected) = expected_ack.take() {
+                expected
+            } else {
+                assert!(
+                    journey == Journey::Cancel
+                        && jobs.cancellation_requested(job_id)
+                        && !cancellation_sent
+                );
+                cancellation_sent = true;
+                encode(v2::Message::Cancel(v2::JobPayload { job_id }))
+            };
             assert!(
                 bytes == expected,
                 "candidate sent a changed acknowledgement"
             );
-            channel
-                .send_v2(&decode_v2_plaintext(&bytes).unwrap())
-                .await
-                .unwrap();
+            channel.send_v2(&message).await.unwrap();
             acknowledgements += 1;
+            if journey == Journey::Cancel
+                && matches!(
+                    message.message,
+                    v2::Message::TransferChunkAcknowledgement(_)
+                )
+            {
+                jobs.request_cancellation(job_id).unwrap();
+            }
             json!({"ok":true})
         } else {
             match inbound.take().unwrap() {
@@ -188,6 +236,29 @@ async fn drive_connection(
                         "candidate changed a control frame"
                     );
                     match (request.method.as_str(), envelope.message) {
+                        ("recordProgress", v2::Message::ExportProgress(progress)) => {
+                            record_android_progress(jobs, job_id, &progress).unwrap();
+                            assert_eq!(
+                                jobs.load(job_id).unwrap().message.as_deref(),
+                                Some("Android direct export is progressing.")
+                            );
+                            progress_count += 1;
+                            json!({"ok":true})
+                        }
+                        ("cancelAcknowledged", v2::Message::CancelAcknowledged(value)) => {
+                            assert_eq!(value.job_id, job_id);
+                            assert!(cancellation_sent && jobs.cancellation_requested(job_id));
+                            assert_ne!(jobs.load(job_id).unwrap().state, JobState::Cancelled);
+                            assert!(
+                                layout
+                                    .v2_artifact_spools_dir()
+                                    .join(job_id.to_string())
+                                    .join("pending.partition")
+                                    .is_file()
+                            );
+                            jobs.mark_cancelled(job_id).unwrap();
+                            json!({"ok":true})
+                        }
                         ("admitSession", v2::Message::TransferSession(session)) => {
                             receiver
                                 .prepare(fixture.request.clone(), fixture.accepted.clone(), session)
@@ -258,17 +329,22 @@ async fn drive_connection(
         .unwrap();
     assert_eq!(
         acknowledgements,
-        if journey == Journey::Reconnect { 2 } else { 4 }
+        match journey {
+            Journey::Reconnect => 2,
+            Journey::Cancel => 3,
+            _ => 4,
+        }
     );
     assert_eq!(
         jobs.load(job_id).unwrap().state,
-        if journey == Journey::Disconnect {
-            JobState::AwaitingPeerAcknowledgement
-        } else {
-            JobState::Completed
+        match journey {
+            Journey::Disconnect => JobState::AwaitingPeerAcknowledgement,
+            Journey::Cancel => JobState::Cancelled,
+            _ => JobState::Completed,
         }
     );
-    final_acknowledgement.unwrap()
+    assert_eq!(progress_count, u32::from(journey == Journey::Cancel));
+    final_acknowledgement
 }
 
 fn synthetic_raw() -> (ConnectionFixture, Vec<u8>) {
@@ -398,6 +474,31 @@ async fn synthetic_v2_generated_transfer_reconnect_does_not_append_twice() {
         read_receipt() == initial_receipt,
         "durable generated receipt changed"
     );
+    assert!(
+        !layout
+            .v2_artifact_spools_dir()
+            .join(job_id.to_string())
+            .exists()
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires a built TypeScript package, pinned Node and a synthetic localhost peer"]
+async fn synthetic_v2_connection_progress_and_cancel_use_native_job_authority() {
+    let (node, _temporary, layout, jobs) = test_context();
+    let (fixture, _) = synthetic_raw();
+    let job_id = fixture.request.job_id;
+    jobs.save(&V2JobRecord::new(fixture.request.clone(), None))
+        .unwrap();
+    assert!(
+        drive_connection(&node, &layout, &jobs, &fixture, Journey::Cancel)
+            .await
+            .is_none()
+    );
+    let record = jobs.load(job_id).unwrap();
+    assert_eq!(record.state, JobState::Cancelled);
+    assert!(record.response_artifact.is_none());
+    assert!(!jobs.cancellation_requested(job_id));
     assert!(
         !layout
             .v2_artifact_spools_dir()

@@ -2285,14 +2285,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         }
                     }
                     v2::Message::ExportProgress(value) => {
-                        if value.job_id != request.job_id || !valid_android_progress(&value) {
-                            return Err(ClientError::UnexpectedMessage);
-                        }
-                        let mut record = jobs.load(request.job_id)?;
-                        record.updated_at = Utc::now();
-                        record.message = Some("Android direct export is progressing.".into());
-                        record.committed_bytes = record.committed_bytes.max(value.committed_bytes);
-                        jobs.save(&record)?;
+                        record_android_progress(jobs, request.job_id, &value)?;
                     }
                     v2::Message::ExportRejected(value)
                         if value.job_id.is_none() || value.job_id == Some(request.job_id) =>
@@ -3951,6 +3944,21 @@ fn valid_ios_progress(value: &healthmd_protocol::models::ExportProgress) -> bool
         && value.committed_bytes >= 0
         && u64::try_from(value.committed_bytes).is_ok_and(|bytes| bytes <= MAXIMUM_JOB_BYTES)
         && is_safe_peer_message(&value.message)
+}
+
+pub(crate) fn record_android_progress(
+    jobs: &V2JobStore,
+    job_id: Uuid,
+    value: &v2::ExportProgress,
+) -> Result<(), ClientError> {
+    if value.job_id != job_id || !valid_android_progress(value) {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    let mut record = jobs.load(job_id)?;
+    record.updated_at = Utc::now();
+    record.message = Some("Android direct export is progressing.".into());
+    record.committed_bytes = record.committed_bytes.max(value.committed_bytes);
+    jobs.save(&record)
 }
 
 fn valid_android_progress(value: &v2::ExportProgress) -> bool {

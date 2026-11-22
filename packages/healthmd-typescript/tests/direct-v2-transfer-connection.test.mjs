@@ -24,7 +24,7 @@ const ack = control('transfer_final_acknowledgement', {
 function given(frames, overrides = {}) {
   const calls = [];
   const operation = name => async () => { calls.push(name); };
-  const result = receiveDirectV2TransferConnection({
+  const result = receiveDirectV2TransferConnection(id, {
     yieldToHost: async () => {},
     async receive() { return frames.shift(); },
     admitSession: operation('admit'),
@@ -35,6 +35,9 @@ function given(frames, overrides = {}) {
     sha256: operation('hash'),
     async finalize() { calls.push('finalize'); return ack.bytes; },
     send: operation('send'),
+    cancellationRequested: async () => false,
+    cancelAcknowledged: operation('cancel'),
+    recordProgress: operation('progress'),
     confirm: operation('confirm'),
     ...overrides,
   });
@@ -64,4 +67,39 @@ test('refuses crossed frame order and never confirms after a send failure', asyn
   });
   await assert.rejects(failed.result, { message: 'Private Direct v2 transfer connection is unavailable.' });
   assert.deepEqual(failed.calls, ['admit', 'finalize']);
+});
+
+test('polls again after a native idle read and cancels only after the bound acknowledgement', async () => {
+  let polls = 0;
+  const acknowledgement = control('cancel_acknowledged', { job_id: id });
+  const progress = control('export_progress', {
+    job_id: id, phase: 'reading', total_units: 2, completed_units: 1, committed_bytes: 0, message: 'Synthetic progress.',
+  });
+  const sent = [];
+  const { calls, result } = given([progress, { kind: 'idle' }, acknowledgement], {
+    async cancellationRequested() { return ++polls === 3; },
+    async send(bytes) { sent.push(Buffer.from(bytes).toString()); },
+  });
+  assert.equal(await result, 'cancelled');
+  assert.deepEqual(sent, [`{"payload":{"job_id":"${id}"},"protocol_version":2,"type":"cancel"}`]);
+  assert.deepEqual(calls, ['progress', 'cancel']);
+});
+
+test('rejects unsolicited, crossed and malformed progress or cancellation without a durable transition', async () => {
+  for (const [frame, requested] of [
+    [control('cancel_acknowledged', { job_id: id }), false],
+    [control('cancel_acknowledged', { job_id: '22222222-2222-4333-8444-555555555555' }), true],
+    ...[{ completed_units: 2 }, { committed_bytes: 64 * 1024 ** 3 + 1 }, { message: 'x\n' }, { message: '🧪'.repeat(129) }]
+      .map(change => [control('export_progress', {
+        job_id: id, phase: 'reading', total_units: 1, completed_units: 1, committed_bytes: 0, message: 'Synthetic.',
+        ...change,
+      }), false]),
+  ]) {
+    const { calls, result } = given([frame], { cancellationRequested: async () => requested });
+    await assert.rejects(result, DirectV2TransferConnectionUnavailable);
+    assert.deepEqual(calls, requested ? ['send'] : []);
+  }
+  const disconnected = given([], { cancellationRequested: async () => true });
+  assert.equal(await disconnected.result, 'disconnected');
+  assert.deepEqual(disconnected.calls, ['send']);
 });
