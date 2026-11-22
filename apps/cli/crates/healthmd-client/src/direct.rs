@@ -4050,7 +4050,7 @@ fn connection_error(error: std::io::Error) -> ClientError {
 
 #[cfg(test)]
 #[path = "direct_fake_peer_tests.rs"]
-mod fake_peer_tests;
+pub(crate) mod fake_peer_tests;
 
 #[cfg(test)]
 mod tests {

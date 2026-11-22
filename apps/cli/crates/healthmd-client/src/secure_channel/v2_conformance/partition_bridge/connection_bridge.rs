@@ -2,8 +2,9 @@ use super::*;
 use crate::{
     ClientError,
     direct::{
-        admit_android_export_request, negotiate_android_export_peer, record_android_acceptance,
-        record_android_progress, record_android_rejection,
+        admit_android_export_request, fake_peer_tests::PairedAndroidPeer,
+        negotiate_android_export_peer, record_android_acceptance, record_android_progress,
+        record_android_rejection,
     },
     file_receiver::GeneratedDestination,
     packet::PacketConnection,
@@ -124,15 +125,15 @@ async fn drive_connection(
     jobs: &V2JobStore,
     fixture: &ConnectionFixture,
     journey: Journey,
+    paired: &PairedAndroidPeer,
 ) -> Option<Vec<u8>> {
     let job_id = fixture.request.job_id;
-    let source = fixture.accepted.peer_binding.source_installation_id;
-    let destination = fixture.accepted.peer_binding.destination_installation_id;
-    let key = if journey == Journey::Reconnect {
-        [8; 32]
-    } else {
-        [7; 32]
-    };
+    let (source, destination) = paired.binding();
+    assert_eq!(fixture.accepted.peer_binding.source_installation_id, source);
+    assert_eq!(
+        fixture.accepted.peer_binding.destination_installation_id,
+        destination
+    );
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let peer = tokio::spawn({
@@ -147,14 +148,12 @@ async fn drive_connection(
         let frame = fixture.frame.clone();
         let complete = fixture.complete.clone();
         let finalize = fixture.finalize.clone();
+        let paired = paired.clone();
         async move {
-            let stream = TcpStream::connect(address).await.unwrap();
-            let mut peer = SecureChannel::new(
-                PacketConnection::new(stream),
-                key,
-                destination,
-                "test".into(),
-            );
+            if journey == Journey::Reconnect {
+                paired.assert_wrong_credential_refused(address).await;
+            }
+            let mut peer = paired.connect(address).await;
             send_source_hellos(
                 &mut peer,
                 source,
@@ -263,12 +262,12 @@ async fn drive_connection(
             }
         }
     });
-    let (stream, _) = listener.accept().await.unwrap();
-    let mut channel = SecureChannel::new(PacketConnection::new(stream), key, source, "test".into());
+    let connection = paired.accept(layout, &listener).await;
+    let mut channel = connection.channel;
     negotiate_android_export_peer(
         &mut channel,
         SwiftUuid(destination),
-        Some(PeerPlatform::Android),
+        connection.device.platform,
     )
     .await
     .unwrap();
@@ -516,11 +515,11 @@ async fn drive_connection(
     final_acknowledgement
 }
 
-fn synthetic_raw() -> (ConnectionFixture, Vec<u8>) {
+fn synthetic_raw((source, destination): (Uuid, Uuid)) -> (ConnectionFixture, Vec<u8>) {
     let raw = raw_snapshot_fixture(
         Utc::now().with_nanosecond(0).unwrap(),
-        Uuid::from_u128(1),
-        Uuid::from_u128(2),
+        source,
+        destination,
         Uuid::from_u128(3),
     );
     (
@@ -538,8 +537,8 @@ fn synthetic_raw() -> (ConnectionFixture, Vec<u8>) {
     )
 }
 
-fn synthetic_generated(target: &Path) -> ConnectionFixture {
-    let (mut fixture, _) = synthetic_raw();
+fn synthetic_generated(target: &Path, binding: (Uuid, Uuid)) -> ConnectionFixture {
+    let (mut fixture, _) = synthetic_raw(binding);
     let destination = GeneratedDestination::open(target).unwrap();
     fixture.request.product = v2::ExportProduct::GeneratedFilesV1 {
         settings_policy: v2::SettingsPolicy::SavedDeviceSettings,
@@ -601,7 +600,7 @@ fn test_context() -> (PathBuf, tempfile::TempDir, StorageLayout, V2JobStore) {
 #[tokio::test]
 #[ignore = "requires a synthetic localhost peer"]
 async fn synthetic_v2_connection_refuses_unqualified_sources_before_request() {
-    let (fixture, _) = synthetic_raw();
+    let (fixture, _) = synthetic_raw((Uuid::from_u128(1), Uuid::from_u128(2)));
     let source = fixture.accepted.peer_binding.source_installation_id;
     let destination = fixture.accepted.peer_binding.destination_installation_id;
     let wrong_identity = Uuid::from_u128(10);
@@ -723,10 +722,11 @@ async fn synthetic_v2_connection_refuses_unqualified_sources_before_request() {
 #[ignore = "requires a built TypeScript package, pinned Node and a synthetic localhost peer"]
 async fn synthetic_v2_full_transfer_connection_uses_native_secure_channel() {
     let (node, _temporary, layout, jobs) = test_context();
-    let (fixture, expected) = synthetic_raw();
+    let paired = PairedAndroidPeer::pair(&layout).await;
+    let (fixture, expected) = synthetic_raw(paired.binding());
     jobs.save(&V2JobRecord::new(fixture.request.clone(), None))
         .unwrap();
-    drive_connection(&node, &layout, &jobs, &fixture, Journey::Confirm).await;
+    drive_connection(&node, &layout, &jobs, &fixture, Journey::Confirm, &paired).await;
     let receiver = V2ArtifactReceiver::new(layout, jobs);
     assert!(fs::read(receiver.receipt(fixture.request.job_id).unwrap().path).unwrap() == expected);
 }
@@ -739,14 +739,23 @@ async fn synthetic_v2_generated_transfer_reconnect_does_not_append_twice() {
     fs::create_dir(&target).unwrap();
     let note = target.join("daily.md");
     fs::write(&note, b"old").unwrap();
-    let fixture = synthetic_generated(&target);
+    let paired = PairedAndroidPeer::pair(&layout).await;
+    let fixture = synthetic_generated(&target, paired.binding());
     let job_id = fixture.request.job_id;
     jobs.save(&V2JobRecord::new(
         fixture.request.clone(),
         Some(target.to_string_lossy().into()),
     ))
     .unwrap();
-    let first_ack = drive_connection(&node, &layout, &jobs, &fixture, Journey::Disconnect).await;
+    let first_ack = drive_connection(
+        &node,
+        &layout,
+        &jobs,
+        &fixture,
+        Journey::Disconnect,
+        &paired,
+    )
+    .await;
     assert_eq!(fs::read(&note).unwrap(), b"old\nfresh");
     let read_receipt = || {
         let receiver = V2ArtifactReceiver::new(layout.clone(), jobs.clone());
@@ -773,7 +782,8 @@ async fn synthetic_v2_generated_transfer_reconnect_does_not_append_twice() {
         jobs.load(job_id).unwrap().state,
         JobState::AwaitingPeerAcknowledgement
     );
-    let replay = drive_connection(&node, &layout, &jobs, &fixture, Journey::Reconnect).await;
+    let replay =
+        drive_connection(&node, &layout, &jobs, &fixture, Journey::Reconnect, &paired).await;
     assert!(
         first_ack == replay,
         "native final acknowledgement changed on reconnect"
@@ -795,12 +805,13 @@ async fn synthetic_v2_generated_transfer_reconnect_does_not_append_twice() {
 #[ignore = "requires a built TypeScript package, pinned Node and a synthetic localhost peer"]
 async fn synthetic_v2_connection_progress_and_cancel_use_native_job_authority() {
     let (node, _temporary, layout, jobs) = test_context();
-    let (fixture, _) = synthetic_raw();
+    let paired = PairedAndroidPeer::pair(&layout).await;
+    let (fixture, _) = synthetic_raw(paired.binding());
     let job_id = fixture.request.job_id;
     jobs.save(&V2JobRecord::new(fixture.request.clone(), None))
         .unwrap();
     assert!(
-        drive_connection(&node, &layout, &jobs, &fixture, Journey::Cancel)
+        drive_connection(&node, &layout, &jobs, &fixture, Journey::Cancel, &paired)
             .await
             .is_none()
     );
@@ -820,12 +831,13 @@ async fn synthetic_v2_connection_progress_and_cancel_use_native_job_authority() 
 #[ignore = "requires a built TypeScript package, pinned Node and a synthetic localhost peer"]
 async fn synthetic_v2_connection_rejection_is_recorded_without_peer_text() {
     let (node, _temporary, layout, jobs) = test_context();
-    let (fixture, _) = synthetic_raw();
+    let paired = PairedAndroidPeer::pair(&layout).await;
+    let (fixture, _) = synthetic_raw(paired.binding());
     let job_id = fixture.request.job_id;
     jobs.save(&V2JobRecord::new(fixture.request.clone(), None))
         .unwrap();
     assert!(
-        drive_connection(&node, &layout, &jobs, &fixture, Journey::Reject)
+        drive_connection(&node, &layout, &jobs, &fixture, Journey::Reject, &paired)
             .await
             .is_none()
     );

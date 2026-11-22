@@ -1,5 +1,6 @@
 use std::{
     collections::HashMap,
+    net::SocketAddr,
     sync::{Arc, Mutex},
     time::Duration,
 };
@@ -13,8 +14,8 @@ use healthmd_protocol::{
     v2,
     wire::{
         DirectMessage, DirectQueryCapabilities, DirectQueryDetailLevel, DirectQueryRequest,
-        DirectQueryResponse, PairingRequest, PeerCapabilities, PeerPlatform, RawProfile,
-        SyncPacket, Unlabeled,
+        DirectQueryResponse, PairingRejected, PairingRequest, PeerCapabilities, PeerPlatform,
+        RawProfile, SyncPacket, Unlabeled,
     },
 };
 use secrecy::{ExposeSecret as _, SecretString};
@@ -66,6 +67,7 @@ impl CredentialStore for MemoryCredentials {
     }
 }
 
+#[derive(Clone)]
 struct FakeMobileTrust {
     installation_id: SwiftUuid,
     display_name: String,
@@ -80,9 +82,18 @@ fn test_client_with_credentials(
     temporary: &TempDir,
     credentials: MemoryCredentials,
 ) -> DirectClient<MemoryCredentials> {
-    let layout = StorageLayout {
-        root: temporary.path().join("state"),
-    };
+    memory_client(
+        StorageLayout {
+            root: temporary.path().join("state"),
+        },
+        credentials,
+    )
+}
+
+fn memory_client(
+    layout: StorageLayout,
+    credentials: MemoryCredentials,
+) -> DirectClient<MemoryCredentials> {
     let identity = IdentityStore::new(layout.clone())
         .load_or_create(Utc::now())
         .unwrap();
@@ -124,6 +135,18 @@ async fn authenticate_fake_mobile(
     pairing_code: Option<&str>,
     saved: Option<&FakeMobileTrust>,
 ) -> (SecureChannel, FakeMobileTrust) {
+    try_authenticate_fake_mobile(stream, protocol_version, display_name, pairing_code, saved)
+        .await
+        .expect("expected pairing response")
+}
+
+async fn try_authenticate_fake_mobile(
+    stream: TcpStream,
+    protocol_version: i32,
+    display_name: &str,
+    pairing_code: Option<&str>,
+    saved: Option<&FakeMobileTrust>,
+) -> Result<(SecureChannel, FakeMobileTrust), PairingRejected> {
     let installation_id =
         saved.map_or_else(|| SwiftUuid(Uuid::new_v4()), |value| value.installation_id);
     let (private_key, public_key) = crypto::ephemeral_key_pair().unwrap();
@@ -160,32 +183,63 @@ async fn authenticate_fake_mobile(
         )))
         .await
         .unwrap();
-    let SyncPacket::PairingResponse(Unlabeled { value: response }) =
-        packet.receive().await.unwrap()
-    else {
-        panic!("expected pairing response");
+    let response = match packet.receive().await.unwrap() {
+        SyncPacket::PairingResponse(Unlabeled { value }) => value,
+        SyncPacket::PairingRejected(Unlabeled { value }) => return Err(value),
+        _ => panic!("expected pairing response"),
     };
     assert_eq!(response.protocol_version, protocol_version);
     let server_id = response.mac_installation_id.unwrap();
+    let sealed_reconnect_secret = response.sealed_reconnect_secret.as_ref().unwrap();
+    let expected_verifier = if let Some(saved) = saved {
+        crypto::trusted_server_verifier(
+            &saved.reconnect_secret,
+            installation_id.0,
+            &public_key,
+            &nonce,
+            server_id.0,
+            &response.server_public_key,
+            &response.server_nonce,
+        )
+    } else {
+        let verify = match protocol_version {
+            1 => crypto::pairing_server_verifier,
+            2 => crypto::android_pairing_server_verifier,
+            3 => crypto::shared_pairing_server_verifier,
+            _ => unreachable!("unsupported fake pairing selector"),
+        };
+        verify(
+            pairing_code.unwrap(),
+            installation_id.0,
+            &public_key,
+            &nonce,
+            server_id.0,
+            &response.server_public_key,
+            &response.server_nonce,
+            sealed_reconnect_secret,
+        )
+    };
+    assert!(crypto::constant_time_equal(
+        response.authentication_verifier.as_deref().unwrap(),
+        &expected_verifier,
+    ));
     let shared = crypto::x25519_shared_secret(&private_key, &response.server_public_key).unwrap();
     let session_key = crypto::session_key(&shared, &nonce, &response.server_nonce);
-    let reconnect_secret = if let Some(saved) = saved {
-        saved.reconnect_secret.clone()
-    } else {
-        crypto::open(
-            response.sealed_reconnect_secret.as_ref().unwrap(),
-            &session_key,
-        )
-        .unwrap()
-    };
-    (
+    let reconnect_secret = crypto::open(sealed_reconnect_secret, &session_key).unwrap();
+    if let Some(saved) = saved {
+        assert!(crypto::constant_time_equal(
+            &reconnect_secret,
+            &saved.reconnect_secret
+        ));
+    }
+    Ok((
         SecureChannel::new(packet, session_key, server_id.0, response.mac_name),
         FakeMobileTrust {
             installation_id,
             display_name: display_name.into(),
             reconnect_secret,
         },
-    )
+    ))
 }
 
 async fn receive_cli_hello(channel: &mut SecureChannel) -> PeerCapabilities {
@@ -324,13 +378,18 @@ async fn respond_with_ios_status(port: u16, trust: &FakeMobileTrust, app_active:
 }
 
 async fn pair_fake_android(client: &DirectClient<MemoryCredentials>) -> FakeMobileTrust {
+    let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let port = listener.local_addr().unwrap().port();
     let (port_sender, port_receiver) = oneshot::channel();
-    let pair = client.pair(
-        "123456",
-        "12345678901234567890",
-        0,
-        Duration::from_secs(5),
-        move |port| port_sender.send(port).unwrap(),
+    let pair = SYNTHETIC_RESUME_LISTENER.scope(
+        std::cell::RefCell::new(Some(listener)),
+        client.pair(
+            "123456",
+            "12345678901234567890",
+            port,
+            Duration::from_secs(5),
+            move |port| port_sender.send(port).unwrap(),
+        ),
     );
     let peer = async {
         let port = port_receiver.await.unwrap();
@@ -364,6 +423,75 @@ async fn pair_fake_android(client: &DirectClient<MemoryCredentials>) -> FakeMobi
     let (paired, trust) = tokio::join!(pair, peer);
     paired.unwrap();
     trust
+}
+
+#[derive(Clone)]
+pub(crate) struct PairedAndroidPeer {
+    credentials: MemoryCredentials,
+    trust: FakeMobileTrust,
+    owner_id: Uuid,
+}
+
+impl PairedAndroidPeer {
+    pub(crate) async fn pair(layout: &StorageLayout) -> Self {
+        let credentials = MemoryCredentials::default();
+        let client = memory_client(layout.clone(), credentials.clone());
+        let trust = pair_fake_android(&client).await;
+        Self {
+            credentials,
+            trust,
+            owner_id: client.identity.installation_id.0,
+        }
+    }
+
+    pub(crate) fn binding(&self) -> (Uuid, Uuid) {
+        (self.trust.installation_id.0, self.owner_id)
+    }
+
+    pub(crate) async fn accept(
+        &self,
+        layout: &StorageLayout,
+        listener: &TcpListener,
+    ) -> AuthenticatedConnection {
+        let client = memory_client(layout.clone(), self.credentials.clone());
+        let (source, owner) = self.binding();
+        assert_eq!(client.identity.installation_id.0, owner);
+        let connection = client
+            .accept_compatible(listener, None, Some(source), Duration::from_secs(5))
+            .await
+            .unwrap();
+        assert!(!connection.was_new_pairing);
+        assert_eq!(connection.device.installation_id.0, source);
+        assert_eq!(connection.device.platform, Some(PeerPlatform::Android));
+        connection
+    }
+
+    pub(crate) async fn connect(&self, address: SocketAddr) -> SecureChannel {
+        let stream = TcpStream::connect(address).await.unwrap();
+        let (channel, _) =
+            authenticate_fake_mobile(stream, 2, &self.trust.display_name, None, Some(&self.trust))
+                .await;
+        assert_eq!(channel.peer_installation_id, self.owner_id);
+        channel
+    }
+
+    pub(crate) async fn assert_wrong_credential_refused(&self, address: SocketAddr) {
+        let mut invalid_trust = self.trust.clone();
+        invalid_trust.reconnect_secret[0] ^= 1;
+        let stream = TcpStream::connect(address).await.unwrap();
+        let Err(refusal) = try_authenticate_fake_mobile(
+            stream,
+            2,
+            &invalid_trust.display_name,
+            None,
+            Some(&invalid_trust),
+        )
+        .await
+        else {
+            panic!("native listener accepted a wrong reconnect credential");
+        };
+        assert_eq!(refusal.reason, "direct authentication failed");
+    }
 }
 
 async fn respond_with_android_status(port: u16, trust: &FakeMobileTrust, app_active: bool) {
