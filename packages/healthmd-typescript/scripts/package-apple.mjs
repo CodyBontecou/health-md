@@ -19,10 +19,12 @@ for (const [source, destination] of [
   ['../tests/fixtures/apple-v8-steps-json-markdown-plan-oracle-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-steps-json-markdown-plan-oracle-v1.json'],
   ['../tests/fixtures/apple-v8-fallback-bases-rust-oracle-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-fallback-bases-rust-oracle-v1.json'],
   ['../tests/fixtures/apple-v8-saved-bases-overwrite-oracle-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-saved-bases-overwrite-oracle-v1.json'],
+  ['../tests/fixtures/apple-v8-saved-all-four-utc-owner-dates-oracle-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v8-saved-all-four-utc-owner-dates-oracle-v1.json'],
   ...[
     'apple-v7-historical-four-format-plan-host.js',
     'apple-v7-historical-structural-four-format-plan-host.js',
     'apple-v8-fallback-bases-plan-host.js',
+    'apple-v8-saved-all-four-utc-date-overwrite-host.js',
     'apple-v11-f-range-json-shadow-host.js',
     'apple-v11-f-daily-json-shadow-host.js',
     'apple-v11-f-full-json-shadow-host.js',
