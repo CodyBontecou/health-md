@@ -23,15 +23,15 @@ internal object QualifiedForegroundGatewayTypeScriptShadow {
     private val capture = HealthData(day, activity = ActivityData(steps = 2_345))
     private val formats = listOf(ExportFormat.MARKDOWN, ExportFormat.JSON)
     private val media = listOf("text/markdown; charset=utf-8", "application/json")
-    private val paths = listOf("health/$day.md", "health/$day.json")
     private val defaults = ExportSettings(exportTarget = ExportTarget.AGENT_DATA_GATEWAY,
         exportFormat = ExportFormat.MARKDOWN, exportFormats = formats.toSet())
 
     fun admittedForegroundDay(dates: List<LocalDate>, settings: ExportSettings): LocalDate? {
-        if (!QualifiedForegroundTypeScriptShadow.isQualifiedBuild() || dates.singleOrNull() != day ||
+        val ownerDate = dates.singleOrNull() ?: return null
+        if (!QualifiedForegroundTypeScriptShadow.isQualifiedBuild() || ownerDate.year !in 1..9999 ||
             settings.selectedExportFormats.toList() != formats ||
             settings.copy(agentDataGatewayUrl = "") != defaults) return null
-        return day
+        return ownerDate
     }
 
     suspend fun <T> withOwnerDay(date: LocalDate, plan: suspend () -> T): T =
@@ -61,7 +61,7 @@ internal object QualifiedForegroundGatewayTypeScriptShadow {
             evidenceSink = evidence,
         )
         return DailyAggregateTypeScriptShadowObserver { request, incumbent ->
-            if (currentCoroutineContext()[GatewayOwnerDay]?.date == day && admits(request, incumbent)) {
+            if (currentCoroutineContext()[GatewayOwnerDay]?.date == request.data.date && admits(request, incumbent)) {
                 comparing.observe(request.forFreshForegroundShadow(), incumbent)
             }
         }
@@ -69,15 +69,18 @@ internal object QualifiedForegroundGatewayTypeScriptShadow {
 
     private fun admits(request: FrozenDailyAggregateExportRequest, incumbent: ExportArtifactPlan): Boolean {
         val clock = request.captureContext ?: return false
+        val ownerDate = request.data.date
+        val hasQualifiedCapture = request.data == capture || admitsFrozenV4BodySummary(request.data)
         if (request.mode != ExportEngineMode.shadow || request.profile != AndroidExportProfile.android_frozen_v4 ||
-            request.suppliedPin != null || request.data != capture || clock.zoneId.id != "UTC" ||
+            request.suppliedPin != null || !hasQualifiedCapture || ownerDate.year !in 1..9999 || clock.zoneId.id != "UTC" ||
             clock.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS || clock.exportProfileID != null ||
-            request.formats != formats || request.aggregateSubfolder != "health" || request.baseName != day.toString() ||
+            request.formats != formats || request.aggregateSubfolder != "health" || request.baseName != ownerDate.toString() ||
             !request.includeMetadata || !request.groupByCategory || request.includeGranularData ||
             request.detail != ExportDetailSelection() || request.customization != FormatCustomization() ||
             request.metricSelection != MetricSelectionState() ||
             incumbent.profile != request.profile || incumbent.requestId != request.ids.requestId ||
             incumbent.sessionId != request.ids.sessionId || incumbent.items.size != formats.size) return false
+        val paths = listOf("health/$ownerDate.md", "health/$ownerDate.json")
         return formats.indices.all { index ->
             val item = incumbent.items[index]
             request.relativePath(formats[index]) == paths[index] && item.relativePath == paths[index] &&
