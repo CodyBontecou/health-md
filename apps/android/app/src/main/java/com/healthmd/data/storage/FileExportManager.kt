@@ -2,6 +2,7 @@ package com.healthmd.data.storage
 
 import android.content.Context
 import android.content.Intent
+import android.database.Cursor
 import android.net.Uri
 import android.provider.DocumentsContract
 import com.healthmd.data.export.MarkdownMerger
@@ -168,7 +169,7 @@ class FileExportManager(private val context: Context) {
             val normalized = normalizePath(relativePath)
             val parent = normalized.substringBeforeLast('/', missingDelimiterValue = "")
             val fileName = normalized.substringAfterLast('/')
-            val folderUri = findFolder(treeUri, parent) ?: return null
+            val folderUri = findFolder(treeUri, parent, onMissing) ?: return null
             val fileUri = findExistingFile(treeUri, folderUri, fileName, onMissing) ?: return null
             readContent(fileUri)
         } catch (_: Exception) {
@@ -405,23 +406,23 @@ class FileExportManager(private val context: Context) {
         return currentUri
     }
 
-    private fun findFolder(treeUri: Uri, path: String): Uri? {
+    private fun findFolder(treeUri: Uri, path: String, onMissing: (() -> Unit)? = null): Uri? {
         var currentUri = DocumentsContract.buildDocumentUriUsingTree(
             treeUri, DocumentsContract.getTreeDocumentId(treeUri)
         )
         if (path.isBlank()) return currentUri
 
         for (segment in path.split("/").filter { it.isNotEmpty() }) {
-            currentUri = findChildFolder(treeUri, currentUri, segment) ?: return null
+            currentUri = findChildFolder(treeUri, currentUri, segment, onMissing) ?: return null
         }
         return currentUri
     }
 
-    private fun findChildFolder(treeUri: Uri, parentUri: Uri, name: String): Uri? {
+    private fun findChildFolder(treeUri: Uri, parentUri: Uri, name: String, onMissing: (() -> Unit)? = null): Uri? {
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
             treeUri, DocumentsContract.getDocumentId(parentUri)
         )
-        context.contentResolver.query(
+        val complete = context.contentResolver.query(
             childrenUri,
             arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE),
             null, null, null,
@@ -434,7 +435,9 @@ class FileExportManager(private val context: Context) {
                     return DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
                 }
             }
+            onMissing != null && listingIsComplete(cursor)
         }
+        if (complete == true) onMissing?.invoke()
         return null
     }
 
@@ -588,15 +591,17 @@ class FileExportManager(private val context: Context) {
                     return DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
                 }
             }
-            onMissing != null && try {
-                val extras = cursor.extras
-                !extras.getBoolean(DocumentsContract.EXTRA_LOADING) && !extras.containsKey(DocumentsContract.EXTRA_ERROR)
-            } catch (_: Exception) {
-                false
-            }
+            onMissing != null && listingIsComplete(cursor)
         }
         if (complete == true) onMissing?.invoke()
         return null
+    }
+
+    private fun listingIsComplete(cursor: Cursor): Boolean = try {
+        val extras = cursor.extras
+        !extras.getBoolean(DocumentsContract.EXTRA_LOADING) && !extras.containsKey(DocumentsContract.EXTRA_ERROR)
+    } catch (_: Exception) {
+        false
     }
 
     private fun writeContent(uri: Uri, content: String): Boolean {

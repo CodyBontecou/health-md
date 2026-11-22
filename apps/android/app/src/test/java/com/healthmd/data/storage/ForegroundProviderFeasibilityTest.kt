@@ -14,6 +14,20 @@ import org.robolectric.annotation.Config
 @Config(manifest = Config.NONE, application = Application::class, sdk = [35],
     shadows = [ForegroundDocumentsResolverShadow::class])
 class ForegroundProviderFeasibilityTest {
+    @Test fun previewRecognizesAnAbsentParentWithoutOpeningADocument() {
+        val controller = ForegroundOwnedDocumentsProvider.create()
+        try {
+            val provider = controller.get()
+            val manager = FileExportManager(ApplicationProvider.getApplicationContext())
+            val missing = manager.readPreviewFile(ForegroundOwnedDocumentsProvider.TREE_URI, "health/missing/report.json")
+            assertEquals(FileExportManager.PreviewFileRead(null, missing = true), missing)
+            assertTrue(provider.events.none { it.startsWith("open:") })
+            assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, provider.sentinelBytes())
+        } finally {
+            controller.shutdown()
+        }
+    }
+
     @Test fun realWriterOverwritesExistingOwnedDocumentThroughResolver() {
         assumeTrue("Explicit synthetic provider characterization only",
             System.getenv("HEALTHMD_CHARACTERIZE_FOREGROUND_LOCAL") == "1")
