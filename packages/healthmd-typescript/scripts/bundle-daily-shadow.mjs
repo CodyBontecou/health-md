@@ -18,7 +18,7 @@ try {
   const built = spawnSync(join(packageRoot, 'node_modules/.bin/tsc'), ['-p', join(scratch, 'tsconfig.json')], { encoding: 'utf8' });
   if (built.status !== 0 || built.error) throw Error('Daily shadow CommonJS compilation failed\n' + built.stdout + built.stderr);
   const root = join(scratch, 'dist');
-  function writeBundle(filename, globalName, entries, entrySource, destination = join(packageRoot, 'dist')) {
+  function closedModules(entries, wrapModule) {
     const modules = new Map();
     const active = new Set();
     function visit(id) {
@@ -36,16 +36,23 @@ try {
         dependencies.set(match[1], target); visit(target);
       }
       if (/\bimport\s*\(|\bimport\.meta/.test(source)) throw Error('Daily shadow dynamic runtime dependency');
-      const imports = [...dependencies].map(([name, target]) => `case ${JSON.stringify(name)}: return modules[${JSON.stringify(target)}];`).join('\n');
       active.delete(id);
-      modules.set(id, `modules[${JSON.stringify(id)}] = (() => {\nconst exports = Object.create(null);\n` +
-        `function require(name) { switch (name) {\n${imports}\ndefault: throw new Error("host_unavailable");\n} }\n` +
-        source + '\nreturn Object.freeze(exports);\n})();\n');
+      modules.set(id, wrapModule(id, source, dependencies));
     }
     for (const entry of entries) visit(entry);
+    return [...modules.values()].join('');
+  }
+
+  function writeBundle(filename, globalName, entries, entrySource, destination = join(packageRoot, 'dist')) {
+    const modules = closedModules(entries, (id, source, dependencies) => {
+      const imports = [...dependencies].map(([name, target]) => `case ${JSON.stringify(name)}: return modules[${JSON.stringify(target)}];`).join('\n');
+      return `modules[${JSON.stringify(id)}] = (() => {\nconst exports = Object.create(null);\n` +
+        `function require(name) { switch (name) {\n${imports}\ndefault: throw new Error("host_unavailable");\n} }\n` +
+        source + '\nreturn Object.freeze(exports);\n})();\n';
+    });
     writeFileSync(join(destination, filename),
       `globalThis.${globalName} = (() => {\n"use strict";\nconst modules = Object.create(null);\n` +
-      [...modules.values()].join('') + entrySource + '\n})();\n');
+      modules + entrySource + '\n})();\n');
   }
 
   writeBundle('daily-shadow-host.js', 'HealthMdDailyShadowHost',
@@ -151,4 +158,23 @@ return Object.freeze({execute});`);
   const callableSleepEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-sleep-range-session-callable.js'), 'utf8');
   writeBundle('apple-v11-sleep-range-session-callable-host.js', 'HealthMdAppleV11SleepRangeSessionCallableHost',
     ['operations/internal/apple-v11-sleep-range-session.js'], '\nreturn ' + callableSleepEntry, conformance);
+
+  // Keep the native desktop provider's fixed stdin program outside the npm package.
+  const desktop = join(packageRoot, 'build', 'desktop-host');
+  mkdirSync(desktop, { recursive: true });
+  const desktopModules = closedModules(['desktop/schema-host.js'], (id, source, dependencies) => {
+    if (/\bimport\s*(?:\(|[{'"*])|\beval\s*\(|\bnew\s+Function\b/.test(source)) throw Error('Desktop schema dynamic code');
+    const imports = [...dependencies].map(([name, target]) => `case ${JSON.stringify(name)}:return modules[${JSON.stringify(target)}];`).join('\n');
+    return `modules[${JSON.stringify(id)}]=(()=>{const exports=Object.create(null);function require(name){switch(name){${imports}default:throw Error("closed module unavailable");}}\n${source}\nreturn Object.freeze(exports);})();\n`;
+  });
+  writeFileSync(join(desktop, 'offline-data-catalog-shadow.cjs'), '"use strict";\nconst modules=Object.create(null);\n' + desktopModules + `
+if (process.versions.node !== "24.3.0" || !process.permission ||
+    process.permission.has("child") || process.permission.has("fs.write")) throw Error();
+const args = Object.freeze(["--json","mcp","schema","--data","healthmd_data_catalog"]);
+const status = modules["desktop/schema-host.js"].runOfflineSchemaCli(args,{
+  stdout:{write(chunk){process.stdout.write(chunk);}},
+  stderr:{write(){throw Error();}},
+});
+if (status !== 0) throw Error();
+`);
 } finally { rmSync(scratch, { recursive: true, force: true }); }

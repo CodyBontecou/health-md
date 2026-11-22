@@ -18,6 +18,34 @@ assert.equal(createHash("sha256").update(dataFixtureBytes).digest("hex"),
   "The independent Rust oracle transcript is immutable; characterize changes instead of regenerating from TypeScript");
 const dataTranscripts = JSON.parse(dataFixtureBytes);
 
+test("the packaged native shadow program runs one fixed data schema in the pinned closed runtime", () => {
+  const program = readFileSync(new URL("../build/desktop-host/offline-data-catalog-shadow.cjs", import.meta.url));
+  const expected = dataTranscripts.cases.find(({ case: name }) => name === "01-healthmd_data_catalog");
+  assert.ok(expected);
+  const invoke = options => {
+    const result = spawnSync(process.execPath, [...options, "--input-type=commonjs", "-"], {
+      input: program, env: {}, timeout: 5_000, maxBuffer: 16_384,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.signal, null);
+    return result;
+  };
+  for (const options of [[], ["--permission", "--allow-child-process"]]) {
+    const refused = invoke(options);
+    assert.equal(refused.status, 1);
+    assert.equal(refused.stdout.length, 0);
+  }
+  const result = invoke(["--permission"]);
+  if (process.versions.node === "24.3.0") {
+    assert.equal(result.status, expected.exit_status);
+    assert.deepEqual(result.stderr, Buffer.from(expected.stderr_base64, "base64"));
+    assert.deepEqual(result.stdout, Buffer.from(expected.stdout_base64, "base64"));
+  } else {
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout.length, 0);
+  }
+});
+
 test("installed desktop preview matches incumbent offline schema stdout, stderr and exit", () => {
   assert.ok(existsSync(rustBinary), "Build the source-matched incumbent: cd apps/cli && cargo build -p healthmd-cli --bin healthmd --locked --offline");
   assert.equal(declarations.length, 21, "Reviewed direct catalog inventory changed; characterize before expanding");
