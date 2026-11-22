@@ -536,3 +536,45 @@ test('saved frontmatter matches Kotlin ordering, sparse defaults, and the Markdo
       { message: 'unsupported_body_preview' });
   }
 });
+
+test('saved Markdown templates match Kotlin metadata, summaries, detail sections and literal conditionals', async () => {
+  const raw = await fixture('android-v7-folder-markdown-template-native-v1');
+  assert.equal(hash(raw), '6d7c143ed244668c911325374e382b926ebb0b20577fb0e725bf7ef2502f3e9b');
+  const cases = JSON.parse(raw);
+  assert.equal(cases.length, 20);
+  assert.equal(new Set(cases.map(({ detail, templatePolicy, includeMetadata }) =>
+    [detail, templatePolicy, includeMetadata].join('/'))).size, 20);
+  const capture = JSON.parse(await fixture('android-v7-folder-path-matrix-native-v1')).capture.utf8;
+  assert.equal(hash(capture), '41b83ecb7c52bdb9268d9bc2e5888bd20cd1bfa1fd44d1adfd5f86ebe912bc96');
+  for (const { settings, detail, dateFormat, displayDates, timeFormat, clockPeriods, templatePolicy, includeMetadata, artifacts } of cases) {
+    const configuration = JSON.parse(settings);
+    if (dateFormat === 'FRIENDLY') configuration.localizedDisplayDates = displayDates;
+    if (timeFormat.startsWith('HOUR_12')) configuration.localizedClockPeriods = clockPeriods;
+    await assertBundledFolderArtifacts(configuration, capture, artifacts, detail === 'detailed',
+      [detail, templatePolicy, includeMetadata].join('/'));
+  }
+
+  const saved = JSON.parse(cases.find(({ detail, templatePolicy }) => detail === 'mixed' && templatePolicy === 'stock').settings);
+  const markdownOnly = { ...saved, exportFormat: 'MARKDOWN', exportFormats: ['MARKDOWN'], includeMetadata: false };
+  const configure = markdownTemplate => Buffer.from(JSON.stringify({
+    ...markdownOnly, formatCustomization: { ...markdownOnly.formatCustomization, markdownTemplate },
+  }));
+  const sparse = Buffer.from('{"date":"2026-03-15","body":{"weight":75.5}}');
+  const customTemplate = '$& {{#sleep}}no sleep{{/sleep}}{{#body}}{{body_metrics}}{{/body}}{{#missing}}literal{{/missing}}';
+  const result = await renderAndroidV7FourFormatPreview(configure({ style: 'CUSTOM', customTemplate }), sparse);
+  assert.equal(Buffer.from(result.markdown).toString(), '$& - **Weight:** 75.5 kg\n{{#missing}}literal{{/missing}}');
+
+  const oversized = { style: 'CUSTOM', customTemplate: '{{metrics}}'.repeat(1000) };
+  const basesOnly = { ...saved, exportFormat: 'OBSIDIAN_BASES', exportFormats: ['OBSIDIAN_BASES'],
+    formatCustomization: { ...saved.formatCustomization, markdownTemplate: oversized } };
+  const bases = await renderAndroidV7FourFormatPreview(Buffer.from(JSON.stringify(basesOnly)), Buffer.from(capture));
+  const control = cases.find(({ detail, templatePolicy }) => detail === 'mixed' && templatePolicy === 'stock');
+  assert.equal(hash(bases.bases), control.artifacts.find(({ format }) => format === 'OBSIDIAN_BASES').sha256);
+
+  for (const template of [
+    { style: 'UNKNOWN' }, { bulletStyle: '?' }, { useEmoji: 1 }, { sectionHeaderLevel: -1 }, oversized,
+  ]) {
+    await assert.rejects(renderAndroidV7FourFormatPreview(configure(template), Buffer.from(capture)),
+      { message: 'unsupported_body_preview' });
+  }
+});

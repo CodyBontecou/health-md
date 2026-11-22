@@ -151,6 +151,7 @@ export function sleepText(raw: JsonValue, detail: SleepDetail, formatDate: (day:
     const { labels: [, , , name], seconds } = data.spans[index]!;
     if (seconds > 0) markdown.push('- **' + name + ':** ' + formatDuration(seconds));
   }
+  const summary = markdown.slice();
   if (detail !== 'summary' && data.sessions.length) {
     markdown.push('', '| Session start | Session end | Duration | Source |', '|---------------|-------------|----------|--------|');
     data.sessions.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : a.end < b.end ? -1 : Number(a.end > b.end)));
@@ -168,7 +169,7 @@ export function sleepText(raw: JsonValue, detail: SleepDetail, formatDate: (day:
     markdown.push('', '| Start | End | Stage |', '|-------|-----|-------|');
     for (const stage of data.stages) markdown.push('| ' + clock(stage.start) + ' | ' + clock(stage.end) + ' | ' + stage.label + ' |');
   }
-  return { yaml, markdown, hasData: yaml.length > 0 || markdown.length > 0 || data.sessions.length > 0 };
+  return { yaml, markdown, summary, hasData: yaml.length > 0 || data.sessions.length > 0 || data.stages.length > 0 };
 }
 
 const mobilityMetrics = [

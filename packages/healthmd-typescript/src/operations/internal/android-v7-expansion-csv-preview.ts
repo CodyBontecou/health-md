@@ -5,6 +5,7 @@ import {
   date, double, fields, integer, invalid, localDateTime, parse, pretty, sample, savedSettings, text,
 } from './android-v7-body-json-preview.js';
 import type { Fields } from './android-v7-body-json-preview.js';
+import { readV7MarkdownTemplate } from './android-v7-markdown-template.js';
 import { readV7Frontmatter } from './android-v7-frontmatter.js';
 import { v7Units } from './android-v7-units.js';
 import type { V7Units } from './android-v7-units.js';
@@ -313,7 +314,7 @@ export async function readFourFormatPreview(configuration: JsonValue, capture: U
   if (metadata !== undefined && metadata.kind !== 'boolean') invalid();
   const detail = readV7Detail(saved.get('detailOverrides'));
   const defaults = Object.entries(settingsForCsv.formatCustomization);
-  const customization = fields(saved.get('formatCustomization'), ['dateFormat', 'timeFormat', 'unitPreference', 'frontmatterConfig', ...defaults.map(([key]) => key)]);
+  const customization = fields(saved.get('formatCustomization'), ['dateFormat', 'timeFormat', 'unitPreference', 'frontmatterConfig', 'markdownTemplate', ...defaults.map(([key]) => key)]);
   for (const [key, expected] of defaults) {
     const value = customization.get(key);
     if (!value || pretty(value) !== JSON.stringify(expected)) invalid();
@@ -337,7 +338,8 @@ export async function readFourFormatPreview(configuration: JsonValue, capture: U
   const day = date(source.get('date'));
   const formatDate = folderDateFormatter(format, saved.get('localizedDisplayDates'));
   return { source, detail, formats: selectedV7FolderFormats(saved),
-    displayDate: formatDate(day), formatDate, frontmatter: readV7Frontmatter(customization.get('frontmatterConfig')), units: v7Units(preference), clock: folderClock(timeFormat, saved.get('localizedClockPeriods')), includeMetadata: metadata?.value ?? true };
+    displayDate: formatDate(day), formatDate, frontmatter: readV7Frontmatter(customization.get('frontmatterConfig')),
+    template: readV7MarkdownTemplate(customization.get('markdownTemplate')), units: v7Units(preference), clock: folderClock(timeFormat, saved.get('localizedClockPeriods')), includeMetadata: metadata?.value ?? true };
 }
 
 export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields, detail: V7Detail, maximumBytes: number, clock: V7Clock, units: V7Units): Uint8Array {

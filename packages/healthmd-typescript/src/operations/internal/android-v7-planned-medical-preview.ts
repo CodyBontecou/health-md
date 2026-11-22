@@ -115,30 +115,30 @@ export function appendPlannedMedicalCsv(append: Append, source: Fields, detailed
 }
 
 export function plannedMedicalText(source: Fields, clock: V7Clock) {
-  const markdown: string[] = [];
+  const plansMarkdown: string[] = [];
+  const medicalMarkdown: string[] = [];
   const yaml: string[] = [];
   const planned = plans(source.get('plannedWorkouts'));
   if (planned.length) {
     yaml.push('planned_workout_count: ' + planned.length);
-    markdown.push('', '## Planned Workouts', '');
     for (const plan of planned) {
       const duration = plan.seconds < 0 ? Math.trunc(plan.seconds / 60) + 'm' : formatDuration(plan.seconds);
       let bullet = '- **' + (plan.title ?? plan.name) + '** — ' + duration + ' (at ' + clock(plan.start) + ')';
       if (!plan.explicit.value) bullet += ' — flexible time';
       if (plan.blocks > 0) bullet += ' — ' + plan.blocks + ' blocks';
       if (plan.completed !== undefined) bullet += ' — completed';
-      markdown.push(bullet);
-      if (plan.notes && /[^\p{White_Space}\u001c-\u001f]/u.test(plan.notes)) markdown.push('  - Notes: ' + plan.notes);
+      plansMarkdown.push(bullet);
+      if (plan.notes && /[^\p{White_Space}\u001c-\u001f]/u.test(plan.notes)) plansMarkdown.push('  - Notes: ' + plan.notes);
     }
   }
   const records = medical(source.get('medicalResources'));
   if (records.hasData) {
     if (records.resources.length) yaml.push('medical_resource_count: ' + records.resources.length);
-    markdown.push('', '## Medical Resources', '', '- **FHIR resources:** ' + records.resources.length);
+    medicalMarkdown.push('- **FHIR resources:** ' + records.resources.length);
     for (const [type, count] of records.entries) {
       const label = type.replaceAll('_', ' ');
-      markdown.push('- **' + label.slice(0, 1).toUpperCase() + label.slice(1) + ':** ' + count);
+      medicalMarkdown.push('- **' + label.slice(0, 1).toUpperCase() + label.slice(1) + ':** ' + count);
     }
   }
-  return { yaml, markdown };
+  return { yaml, plansMarkdown, medicalMarkdown };
 }

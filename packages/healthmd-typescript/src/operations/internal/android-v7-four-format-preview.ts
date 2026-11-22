@@ -1,3 +1,5 @@
+import { markdownLines, renderV7CustomMarkdown } from './android-v7-markdown-template.js';
+import type { V7MarkdownTemplate, V7Section } from './android-v7-markdown-template.js';
 import type { V7Frontmatter } from './android-v7-frontmatter.js';
 import type { V7Units } from './android-v7-units.js';
 import type { V7Clock } from './android-v7-preview-presentation.js';
@@ -173,16 +175,22 @@ function tableRows(value: JsonValue | undefined, header: string, scale: number, 
   })];
 }
 
-function sections(day: string, source: Fields, includeMetadata: boolean, detail: V7Detail, formatDate: (day: string) => string, clock: V7Clock, units: V7Units, frontmatterLines: V7Frontmatter) {
+function sections(day: string, source: Fields, includeMetadata: boolean, detail: V7Detail, formatDate: (day: string) => string, clock: V7Clock, units: V7Units, frontmatterLines: V7Frontmatter, template: V7MarkdownTemplate, markdownByteLimit: number | undefined) {
   const rawProvenance = source.get('compatibilityProvenance');
   const provenance = rawProvenance === undefined ? undefined : provenanceText(rawProvenance);
-  const markdown = [...(provenance?.markdown ?? []), `# Health Data — ${day}`];
+  const markdown: string[] = [];
+  const summaries = new Map<V7Section, string>();
+  const section = (key: V7Section, title: string, body: readonly string[], summary = body) => {
+    if (markdownByteLimit === undefined) return;
+    markdown.push('', template.heading(key, title), '', ...body.map(template.bullet));
+    if (template.style === 'CUSTOM') summaries.set(key, markdownLines(summary.map(template.bullet)));
+  };
   const yaml: string[] = [];
   const sleep = source.get('sleep');
   if (sleep !== undefined) {
-    const section = sleepText(sleep, detail.sleep, formatDate, clock);
-    if (section.hasData) markdown.push('', '## Sleep', '', ...section.markdown);
-    yaml.push(...section.yaml);
+    const sleepSection = sleepText(sleep, detail.sleep, formatDate, clock);
+    if (sleepSection.hasData) section('sleep', 'Sleep', sleepSection.markdown, sleepSection.summary);
+    yaml.push(...sleepSection.yaml);
   }
   const mobility = mobilityFacts(source.get('mobility'));
   const cycling = cyclingMetrics.flatMap(([key, label]) => {
@@ -199,9 +207,9 @@ function sections(day: string, source: Fields, includeMetadata: boolean, detail:
       for (const [group, label, project] of [['heart', 'Heart', heartText], ['vitals', 'Vitals', vitalsText]] as const) {
         const raw = source.get(group);
         if (raw === undefined) continue;
-        const section = project(raw, detail.detailed(group), clock, units);
-        if (section.hasData) markdown.push('', '## ' + label, '', ...section.markdown);
-        yaml.push(...section.yaml);
+        const result = project(raw, detail.detailed(group), clock, units);
+        if (result.hasData) section(group, label, result.markdown, result.summary);
+        yaml.push(...result.yaml);
       }
     }
     const facts = source.get(key);
@@ -223,34 +231,39 @@ function sections(day: string, source: Fields, includeMetadata: boolean, detail:
       const records = data.get(name);
       return records?.kind === 'array' && records.items.length > 0;
     }) || (intensity?.kind === 'array' && intensity.items.length)) {
-      markdown.push('', `## ${heading}`, '', ...metrics.markdown, ...tables);
+      section(key, heading, [...metrics.markdown, ...tables], metrics.markdown);
     }
     yaml.push(...metrics.yaml);
   }
   const mobilitySection = mobilityText(mobility, units);
-  if (mobility.size) markdown.push('', '## Mobility', '', ...mobilitySection.markdown);
+  if (mobility.size) section('mobility', 'Mobility', mobilitySection.markdown);
   yaml.push(...mobilitySection.yaml);
   for (const [group, label, project] of [
     ['reproductiveHealth', 'Reproductive Health', reproductiveText], ['mindfulness', 'Mindfulness', mindfulnessText],
   ] as const) {
     const raw = source.get(group);
     if (raw === undefined) continue;
-    const section = project(raw);
-    if (section.hasData) markdown.push('', '## ' + label, '', ...section.markdown);
-    yaml.push(...section.yaml);
+    const result = project(raw);
+    if (result.hasData) section(group === 'reproductiveHealth' ? 'reproductive_health' : group, label, result.markdown);
+    yaml.push(...result.yaml);
   }
   const archive = plannedMedicalText(source, clock);
-  markdown.push(...archive.markdown);
+  if (archive.plansMarkdown.length) section('planned_workouts', 'Planned Workouts', archive.plansMarkdown);
+  if (archive.medicalMarkdown.length) section('medical_resources', 'Medical Resources', archive.medicalMarkdown);
   yaml.push(...archive.yaml);
   const workouts = completedWorkoutsText(source.get('workouts'), clock, units);
-  markdown.push(...workouts.markdown);
+  if (workouts.markdown.length) section('workouts', 'Workouts', workouts.markdown);
   yaml.push(...workouts.yaml);
   const frontmatter = (version: 5 | 7) => {
     const fields = frontmatterLines(day, yaml, version === 5 ? provenance?.yaml ?? [] : []);
     return ['---', `healthmd_schema_profile: android-analytical-v${version}`, ...fields, '---', ''].join('\n');
   };
+  const metrics = markdownLines(markdown);
+  const body = template.style === 'CUSTOM' && markdownByteLimit !== undefined
+    ? renderV7CustomMarkdown(template.custom, day, summaries, metrics, markdownByteLimit)
+    : `# Health Data — ${day}\n` + metrics;
   return {
-    markdown: (includeMetadata ? frontmatter(7) + '\n' : '') + markdown.join('\n') + '\n',
+    markdown: (includeMetadata ? frontmatter(7) + '\n' : '') + markdownLines(provenance?.markdown ?? []) + body,
     bases: frontmatter(5),
   };
 }
@@ -269,10 +282,10 @@ export async function renderAndroidV7FourFormatPreview(settings: Uint8Array, cap
 }
 
 export async function renderAndroidV7FourFormatFromConfiguration(configuration: JsonValue, capture: Uint8Array, limits: FolderLimits) {
-  const { displayDate, formatDate, clock, units, frontmatter, source, includeMetadata, detail, formats } =
+  const { displayDate, formatDate, clock, units, frontmatter, template, source, includeMetadata, detail, formats } =
     await readFourFormatPreview(configuration, capture);
   const text = formats.includes('markdown') || formats.includes('bases')
-    ? sections(displayDate, source, includeMetadata, detail, formatDate, clock, units, frontmatter) : undefined;
+    ? sections(displayDate, source, includeMetadata, detail, formatDate, clock, units, frontmatter, template, formats.includes('markdown') ? limits.file : undefined) : undefined;
   const files: AndroidV7FolderFiles = {};
   let total = 0;
   for (const format of formats) {

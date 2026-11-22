@@ -284,7 +284,6 @@ export function completedWorkoutsText(raw: JsonValue | undefined, clock: V7Clock
   ] as const) {
     if (value !== undefined) yaml.push(key + ': ' + value);
   }
-  markdown.push('', '## Workouts', '');
   for (const [index, record] of workouts.entries()) {
     const rawMetadata = record.get('metadata');
     const metadata = rawMetadata === undefined ? new Map() : fields(rawMetadata);

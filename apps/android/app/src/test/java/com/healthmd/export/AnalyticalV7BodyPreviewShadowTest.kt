@@ -21,6 +21,9 @@ import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.FrontmatterKeyStyle
 import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.BulletStyle
+import com.healthmd.domain.model.MarkdownTemplateConfig
+import com.healthmd.domain.model.MarkdownTemplateStyle
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.TimeFormatPreference
 import com.healthmd.domain.model.UnitPreference
@@ -100,6 +103,16 @@ class AnalyticalV7BodyPreviewShadowTest {
         verifyNativePreview("renderV7FolderDestinationPreview", includeMetadata = true, writeMode = WriteMode.APPEND,
             frontmatter = FrontmatterConfiguration().withKeyStyle(FrontmatterKeyStyle.CAMEL_CASE))
 
+    @Test fun savedCustomMarkdownTemplateKeepsNativePublicationAuthority() =
+        verifyNativePreview("renderV7FourFormatPreview", includeMetadata = true, sleepAndMobility = true,
+            markdownTemplate = MarkdownTemplateConfig(
+                style = MarkdownTemplateStyle.CUSTOM,
+                customTemplate = "{{date}}\n{{#sleep}}sleep\n{{sleep_metrics}}{{/sleep}}\n{{metrics}}",
+                sectionHeaderLevel = 3,
+                bulletStyle = BulletStyle.PLUS,
+                useEmoji = true,
+            ))
+
     private fun verifyNativePreview(
         operation: String,
         includeMetadata: Boolean = false,
@@ -113,6 +126,7 @@ class AnalyticalV7BodyPreviewShadowTest {
         clockStyle: TimeFormatPreference = TimeFormatPreference.HOUR_24,
         unitPreference: UnitPreference = UnitPreference.METRIC,
         frontmatter: FrontmatterConfiguration = FrontmatterConfiguration(),
+        markdownTemplate: MarkdownTemplateConfig = MarkdownTemplateConfig(),
     ) = runTest {
         val expanded = operation != "renderV7BodyPreview"
         val destination = writeMode != WriteMode.OVERWRITE
@@ -131,7 +145,7 @@ class AnalyticalV7BodyPreviewShadowTest {
         val bodySettings = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = formats,
             includeMetadata = includeMetadata,
             formatCustomization = FormatCustomization.analyticalDefault().copy(
-                dateFormat = displayDate, timeFormat = clockStyle, unitPreference = unitPreference, frontmatterConfig = frontmatter,
+                dateFormat = displayDate, timeFormat = clockStyle, unitPreference = unitPreference, frontmatterConfig = frontmatter, markdownTemplate = markdownTemplate,
             ),
             writeMode = writeMode)
             .withDetailChoice(ExportDetailGroup.BODY, ExportDetailChoice.DETAILED)

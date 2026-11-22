@@ -12,6 +12,7 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.MarkdownTemplateConfig
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.TimeFormatPreference
 import com.healthmd.domain.model.TimestampedSample
@@ -83,6 +84,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
                     timeFormat = TimeFormatPreference.HOUR_24,
                     unitPreference = UnitPreference.METRIC,
                     frontmatterConfig = FrontmatterConfiguration(),
+                    markdownTemplate = MarkdownTemplateConfig(),
                 ),
                 detailOverrides = emptyMap(),
                 filenameFormat = folderSettings.filenameFormat,

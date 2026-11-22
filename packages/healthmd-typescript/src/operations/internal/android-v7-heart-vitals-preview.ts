@@ -195,8 +195,9 @@ export function heartText(raw: JsonValue, detailed: boolean, clock: V7Clock) {
     markdown.push('- **' + label + ':** ' + rate + (key === 'hrv' ? ' ms' : ' bpm'));
     yaml.push(field + ': ' + rate);
   }
+  const summary = markdown.slice();
   if (detailed) for (const [key,,,, header, format] of heartRecords) markdown.push(...table(facts, key, header, '', format, clock));
-  return { markdown, yaml, hasData: markdown.length > 0 || heartRecords.some(([key]) => items(facts.get(key)).length > 0) };
+  return { markdown, yaml, summary, hasData: markdown.length > 0 || yaml.length > 0 || heartRecords.some(([key]) => items(facts.get(key)).length > 0) };
 }
 
 export function vitalsText(raw: JsonValue, detailed: boolean, clock: V7Clock, units: V7Units) {
@@ -244,6 +245,7 @@ export function vitalsText(raw: JsonValue, detailed: boolean, clock: V7Clock, un
   }
   const baseline = number(facts, 'skinTemperatureBaseline');
   if (baseline !== undefined) push('Skin Temperature Baseline', units.temperatureText(baseline));
+  const summary = markdown.slice();
   if (detailed) for (const [key,,, header, format] of vitalsRecords) {
     const temperature = key === 'bodyTemperatureSamples';
     if (header) markdown.push(...table(facts, key, header, temperature ? units.temperatureUnit : '', format, clock,
@@ -251,5 +253,5 @@ export function vitalsText(raw: JsonValue, detailed: boolean, clock: V7Clock, un
   }
   const hasData = vitalsRules.some(([key]) => facts.has(key + 'Avg')) ||
     extras.some(key => facts.has(key)) || vitalsRecords.some(([key]) => items(facts.get(key)).length > 0);
-  return { markdown, yaml, hasData };
+  return { markdown, yaml, summary, hasData };
 }
