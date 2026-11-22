@@ -4,6 +4,7 @@ import { writeDesktopJson, type DesktopOutput } from './json.js';
 const role = 'private_local_agent_data_first_directory_import';
 const retryRole = 'private_local_agent_data_directory_import_retry';
 const invalidOnlyRole = 'private_local_agent_data_invalid_only_directory_import';
+const excludedOnlyRole = 'private_local_agent_data_excluded_only_directory_import';
 const unavailable = 'healthmd: private native Agent Data first directory import unavailable\n';
 const consumed = new WeakSet<object>();
 const nativeId = /^[0-9a-f]{12}4[0-9a-f]{3}[89ab][0-9a-f]{15}$/u;
@@ -25,6 +26,7 @@ const invalidOnlySources = [
   ['invalid', null],
   ['excluded_unsupported', null],
 ] as const;
+const excludedOnlySources = [['excluded_unsupported', null]] as const;
 
 const firstReport = {
   artifact_count: 5,
@@ -45,6 +47,7 @@ const retryReport = { ...firstReport, duplicate_artifact_count: 1, imported_arti
 const invalidOnlyReport = {
   ...firstReport, artifact_count: 0, imported_artifact_count: 0, record_count: 0, scanned_file_count: 1,
 } as const;
+const excludedOnlyReport = { ...invalidOnlyReport, invalid_file_count: 0, scanned_file_count: 0 } as const;
 
 /** A host binds an already completed native import. This port cannot start or modify the store. */
 export interface NativeHostedFirstDirectoryImport {
@@ -61,7 +64,7 @@ export type NativeHostedDirectoryImport = NativeHostedFirstDirectoryImport | {
   readonly interruptedIndexRevision: string;
   takeTerminalReceipt(): Promise<unknown>;
 } | {
-  readonly role: typeof invalidOnlyRole;
+  readonly role: typeof invalidOnlyRole | typeof excludedOnlyRole;
   readonly storeId: string;
   readonly indexRevision: string;
   readonly initialIndexRevision: string;
@@ -87,10 +90,12 @@ async function readTerminal(value: unknown) {
   if (!offeredRole || !Object.hasOwn(offeredRole, 'value')) throw Error();
   const retry = offeredRole.value === retryRole;
   const invalidOnly = offeredRole.value === invalidOnlyRole;
-  if (!retry && !invalidOnly && offeredRole.value !== role) throw Error();
+  const excludedOnly = offeredRole.value === excludedOnlyRole;
+  const emptyContent = invalidOnly || excludedOnly;
+  if (!retry && !emptyContent && offeredRole.value !== role) throw Error();
   const ownerKeys = ['role', 'storeId', 'indexRevision', 'takeTerminalReceipt'];
   if (retry) ownerKeys.push('interruptedIndexRevision');
-  if (invalidOnly) ownerKeys.push('initialIndexRevision');
+  if (emptyContent) ownerKeys.push('initialIndexRevision');
   const owner = dataFields(value, ownerKeys);
   const { storeId, indexRevision, initialIndexRevision, interruptedIndexRevision, takeTerminalReceipt } = owner;
   if (owner.role !== offeredRole.value || typeof storeId !== 'string' || !nativeId.test(storeId) ||
@@ -98,7 +103,8 @@ async function readTerminal(value: unknown) {
       typeof takeTerminalReceipt !== 'function' ||
       (retry && (typeof interruptedIndexRevision !== 'string' || !revision.test(interruptedIndexRevision) ||
         interruptedIndexRevision === indexRevision)) ||
-      (invalidOnly && initialIndexRevision !== indexRevision)) throw Error();
+      (emptyContent && initialIndexRevision !== indexRevision) ||
+      (excludedOnly && (storeId.length !== 32 || indexRevision.length !== 64))) throw Error();
   consumed.add(value);
   const reply: unknown = Reflect.apply(takeTerminalReceipt, value, []);
   if (reply === null || typeof reply !== 'object' || Object.getPrototypeOf(reply) !== Promise.prototype ||
@@ -108,19 +114,21 @@ async function readTerminal(value: unknown) {
   const terminalKeys = ['version', 'outcome', 'storeId', 'indexRevision',
     'auditedImportCount', 'sourceObservations', 'report'];
   if (retry) terminalKeys.push('interruptedIndexRevision', 'firstCommittedArtifactId', 'abandonedAuditCount');
-  if (invalidOnly) terminalKeys.push('initialIndexRevision');
+  if (emptyContent) terminalKeys.push('initialIndexRevision');
   const terminal = dataFields(result, terminalKeys);
-  const outcome = invalidOnly ? 'completed_invalid_only_first_import'
+  const outcome = excludedOnly ? 'completed_excluded_only_first_import'
+    : invalidOnly ? 'completed_invalid_only_first_import'
     : retry ? 'completed_retry_after_interruption' : 'completed_first_import';
   if (terminal.version !== 1 || terminal.outcome !== outcome ||
       terminal.storeId !== storeId || terminal.indexRevision !== indexRevision ||
       terminal.auditedImportCount !== (retry ? 2 : 1)) throw Error();
   if (retry && (terminal.interruptedIndexRevision !== interruptedIndexRevision ||
       terminal.firstCommittedArtifactId !== orderedSources[0][1] || terminal.abandonedAuditCount !== 1)) throw Error();
-  if (invalidOnly && terminal.initialIndexRevision !== initialIndexRevision) throw Error();
-  checkSourceOrder(terminal.sourceObservations, invalidOnly ? invalidOnlySources : orderedSources);
+  if (emptyContent && terminal.initialIndexRevision !== initialIndexRevision) throw Error();
+  checkSourceOrder(terminal.sourceObservations,
+    excludedOnly ? excludedOnlySources : invalidOnly ? invalidOnlySources : orderedSources);
   if (!Object.isFrozen(terminal.report)) throw Error();
-  const expectedReport = invalidOnly ? invalidOnlyReport : retry ? retryReport : firstReport;
+  const expectedReport = excludedOnly ? excludedOnlyReport : invalidOnly ? invalidOnlyReport : retry ? retryReport : firstReport;
   const report = dataFields(terminal.report, [...Object.keys(expectedReport), 'index_revision']);
   if (report.index_revision !== indexRevision ||
       Object.entries(expectedReport).some(([key, expected]) => report[key] !== expected)) throw Error();

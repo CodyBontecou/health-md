@@ -1,0 +1,16 @@
+{
+  "schema": "healthmd.synthetic_agent_data_excluded_only_native_v1",
+  "native_source_commit": "97edd116e3ceb68492dd6f19111b948668970cc7",
+  "native_receipt_sha256": "b99f45578d1bccab9318e0add9c20ca8e8c896ff2890ff32b020dcdd3f275df3",
+  "store_id": "fc84ffa49a734fcf95e359c91e79d7f9",
+  "index_revision": "3b92cdf6a8634390c6984f40416292fa06268ea2da92e319a5f801b61d67e952",
+  "stdout_sha256": "12e305e93fd235369a54f3f0d29eecd3906a4d3521fcc148c5473a91f05c68c5",
+  "stdout_utf8": "{\n  \"artifact_count\": 0,\n  \"database_schema_version\": 2,\n  \"duplicate_artifact_count\": 0,\n  \"ignored_file_count\": 0,\n  \"imported_artifact_count\": 0,\n  \"index_revision\": \"3b92cdf6a8634390c6984f40416292fa06268ea2da92e319a5f801b61d67e952\",\n  \"invalid_file_count\": 0,\n  \"non_destructive\": true,\n  \"record_count\": 0,\n  \"scanned_file_count\": 0,\n  \"schema\": \"healthmd.agent_data_import\",\n  \"schema_version\": 1,\n  \"status\": \"success\",\n  \"supersession_observation_count\": 0\n}\n",
+  "source_observations": [
+    {
+      "ordinal": 0,
+      "kind": "excluded_unsupported",
+      "artifactId": null
+    }
+  ]
+}

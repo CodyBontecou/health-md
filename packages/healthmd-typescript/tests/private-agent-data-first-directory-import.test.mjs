@@ -419,3 +419,94 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
     assert.equal(getters, 0);
   });
 }
+
+const excludedOnlyRole = 'private_local_agent_data_excluded_only_directory_import';
+const excludedOnly = JSON.parse(await readFile(new URL('./fixtures/agent-data-excluded-only-first-native-v1.json', import.meta.url)));
+assert.equal(excludedOnly.native_receipt_sha256, 'b99f45578d1bccab9318e0add9c20ca8e8c896ff2890ff32b020dcdd3f275df3');
+assert.equal(Buffer.byteLength(excludedOnly.stdout_utf8), 467);
+assert.equal(sha(excludedOnly.stdout_utf8), excludedOnly.stdout_sha256);
+assert.equal(excludedOnly.stdout_sha256, '12e305e93fd235369a54f3f0d29eecd3906a4d3521fcc148c5473a91f05c68c5');
+
+function excludedOnlyTerminal(patch = {}) {
+  return Object.freeze({
+    version: 1, outcome: 'completed_excluded_only_first_import',
+    storeId: excludedOnly.store_id, indexRevision: excludedOnly.index_revision,
+    initialIndexRevision: excludedOnly.index_revision, auditedImportCount: 1,
+    sourceObservations: Object.freeze(excludedOnly.source_observations.map(row => Object.freeze({ ...row }))),
+    report: Object.freeze(JSON.parse(excludedOnly.stdout_utf8)),
+    ...patch,
+  });
+}
+
+function excludedOnlyBinding(callback, patch = {}) {
+  return binding(excludedOnly, callback, { role: excludedOnlyRole, initialIndexRevision: excludedOnly.index_revision, ...patch });
+}
+
+for (const run of [runDesktopCli, runClosedDesktopCli]) {
+  test(`${run.name} projects the exact native zero-scan audit only after settlement`, async () => {
+    let calls = 0, stdout = '', stderr = '', finish;
+    const settled = new Promise(resolve => { finish = resolve; });
+    const value = excludedOnlyBinding(function (...args) {
+      assert.equal(this, value);
+      assert.deepEqual(args, []);
+      calls++;
+      return settled;
+    });
+    const caps = { localFirstDirectoryImport: value };
+    const waiting = run(argv, {
+      stdout: { write(text) { stdout += text; } }, stderr: { write(text) { stderr += text; } },
+    }, caps);
+    assert.equal(calls, 1);
+    assert.equal(stdout, '');
+    assert.deepEqual(await invoke(run, argv, caps), blocked);
+    finish(excludedOnlyTerminal());
+    assert.equal(await waiting, 0);
+    assert.equal(stdout, excludedOnly.stdout_utf8);
+    assert.equal(stderr, '');
+    assert.deepEqual(await invoke(run, argv, caps), blocked);
+    assert.equal(calls, 1);
+  });
+
+  test(`${run.name} refuses crossed or malformed zero-scan offers before dispatch`, async () => {
+    let calls = 0, getters = 0;
+    const read = async () => { calls++; return excludedOnlyTerminal(); };
+    const crossedRevision = excludedOnly.index_revision + '\n';
+    for (const value of [
+      excludedOnlyBinding(read, { initialIndexRevision: a.index_revision }),
+      excludedOnlyBinding(read, { initialIndexRevision: crossedRevision, indexRevision: crossedRevision }),
+      excludedOnlyBinding(read, { storeId: excludedOnly.store_id + '\n' }),
+      excludedOnlyBinding(read, { role: retryRole }),
+      Object.freeze({ ...excludedOnlyBinding(read), get role() { getters++; return excludedOnlyRole; } }),
+    ]) {
+      assert.deepEqual(await invoke(run, argv, { localFirstDirectoryImport: value }), blocked);
+    }
+    const caps = { localFirstDirectoryImport: excludedOnlyBinding(read), get localInvalidOnlyDirectoryRetry() { getters++; return {}; } };
+    assert.deepEqual(await invoke(run, argv, caps), blocked);
+    assert.deepEqual(await invoke(run, argv, {}), fallback);
+    assert.equal(calls, 0);
+    assert.equal(getters, 0);
+  });
+
+  test(`${run.name} withholds crossed or incomplete zero-scan outcomes and never retries`, async () => {
+    let calls = 0;
+    const exact = excludedOnlyTerminal();
+    const source = exact.sourceObservations[0];
+    const replies = [
+      excludedOnlyTerminal({ auditedImportCount: 2 }),
+      excludedOnlyTerminal({ initialIndexRevision: a.index_revision }),
+      excludedOnlyTerminal({ storeId: a.store_id }),
+      excludedOnlyTerminal({ sourceObservations: Object.freeze([Object.freeze({ ...source, ordinal: 1 })]) }),
+      excludedOnlyTerminal({ sourceObservations: invalidOnlySources }),
+      excludedOnlyTerminal({ report: Object.freeze({ ...exact.report, scanned_file_count: 1 }) }),
+      excludedOnlyTerminal({ report: Object.freeze({ ...exact.report, invalid_file_count: 1 }) }),
+      excludedOnlyTerminal({ outcome: 'completed_invalid_only_first_import' }),
+      excludedOnlyTerminal({ version: 2 }),
+    ];
+    for (const reply of replies) {
+      const caps = { localFirstDirectoryImport: excludedOnlyBinding(async () => { calls++; return reply; }) };
+      assert.deepEqual(await invoke(run, argv, caps), blocked);
+      assert.deepEqual(await invoke(run, argv, caps), blocked);
+    }
+    assert.equal(calls, replies.length);
+  });
+}
