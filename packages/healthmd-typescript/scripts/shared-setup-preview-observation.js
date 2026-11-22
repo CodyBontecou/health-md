@@ -1,4 +1,4 @@
-// Closed preview transport shared by the conformance harness and the opt-in Android debug asset.
+// Closed preview transport shared by native hosts.
 const { planSharedSetupImport } = modules["operations/shared-setup-profile-registry.js"];
 const { decodeBase64UrlNoPad } = modules["encoding/base64-url-decode.js"];
 const maximumSourceBytes = 4 * 1024 * 1024;
@@ -11,7 +11,7 @@ function decodeChunk(chunk) {
 }
 
 // A private framed observation. Result rows are read individually to keep every reply bounded.
-function createPreviewObservation(yieldToHost) {
+function createPreviewObservation(yieldToHost, receiver = "android") {
   let upload;
   let completed;
   const invalid = Object.freeze({ok: false, reason: "invalid_request"});
@@ -64,7 +64,7 @@ function createPreviewObservation(yieldToHost) {
     }
     current.finishing = true;
     try {
-      const reply = await planSharedSetupImport(current.bytes, "android", async () => {
+      const reply = await planSharedSetupImport(current.bytes, receiver, async () => {
         await yieldToHost();
         if (current !== upload) throw new Error("cancelled");
       });

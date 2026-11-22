@@ -774,6 +774,55 @@ extension SharedSetupV2TransactionScenariosTests {
         }
     }
 
+    func testClosedShadowMatchesNativeApplePreview() throws {
+        let host = try SharedSetupApplePreviewTestHost(bundle: String(contentsOf: repositoryFileURL(
+            "packages/healthmd-typescript/build/shared-setup-host-conformance/shared-setup-apple-preview-host.js"
+        ), encoding: .utf8))
+        let fixtures = "packages/contracts/shared-setup/v2/fixtures"
+        let apple = try Data(contentsOf: repositoryFileURL("\(fixtures)/apple-shared-setup-v2.json"))
+        let android = try Data(contentsOf: repositoryFileURL("\(fixtures)/android-shared-setup-v2.json"))
+        let maximum = SharedSetupV2.maximumEncodedBytes
+        let padded = apple + Data(repeating: 0x20, count: maximum - apple.count)
+        let registry = try SharedSetupMetricRegistry.current()
+        let before = rawCandidateDomain()
+
+        for bytes in [apple, android, padded] {
+            let document = try SharedSetupVersionedCodec.decode(bytes)
+            let native = SharedSetupV2Mapper.preview(document, registry: registry)
+            XCTAssertFalse(native.hasInvalidItems)
+            let shadow = try host.preview(bytes)
+            XCTAssertEqual(shadow.activeBundleId, native.activeBundleID)
+            XCTAssertEqual(shadow.profiles.map(\.bundleId), native.defaultSelectedBundleIDs)
+            XCTAssertEqual(shadow.profiles.count, native.profiles.count)
+            for ((actual, profile), source) in zip(zip(shadow.profiles, native.profiles), document.profiles) {
+                let enabled = source.metrics.enabledIDs.filter { semanticID in
+                    guard let selection = registry.semanticToApple[semanticID] else { return false }
+                    return profile.supportedMetricSelectionIDs.contains(selection)
+                }
+                let supported = Set(enabled + profile.supportedIndividualMetrics.map(\.semanticID))
+                XCTAssertEqual(actual.name, profile.name)
+                XCTAssertEqual(actual.supportedMetricIds, supported.sorted())
+                XCTAssertEqual(actual.unavailableMetricIds, profile.unsupportedPreservedSemanticIDs)
+                XCTAssertEqual(actual.destinationKind, profile.destinationIntent.kind.rawValue)
+                XCTAssertEqual(actual.destinationKindIsSupported, profile.destinationKindIsSupported)
+                XCTAssertEqual(actual.hasSchedule, profile.scheduleIntent != nil)
+                XCTAssertEqual(actual.hasAppleExtension, source.platformExtensions.apple != nil)
+                XCTAssertEqual(actual.hasAndroidExtension, profile.preservedAndroidExtension != nil)
+                XCTAssertFalse(profile.destinationIsLocallyBound)
+                XCTAssertFalse(profile.importsScheduleEnabled)
+            }
+        }
+
+        let v1 = Data(#"{"schema":"healthmd.shared_setup","schema_version":1}"#.utf8)
+        for (input, reason) in [(v1, "unsupported_version"), (padded + Data([0x20]), "too_large")] {
+            XCTAssertThrowsError(try SharedSetupVersionedCodec.decode(input))
+            XCTAssertThrowsError(try host.preview(input)) {
+                XCTAssertEqual($0 as? SharedSetupApplePreviewTestHost.PreviewError, .rejected(reason))
+            }
+        }
+        XCTAssertEqual(rawCandidateDomain(), before)
+    }
+
     func testClosedShadowMatchesCommittedAndRolledBackNativeCandidates() throws {
         try requireSentinelMappingMatchesFixture()
         let host = try SharedSetupCandidateTestHost(bundle: String(contentsOf: repositoryFileURL(

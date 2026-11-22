@@ -73,10 +73,14 @@ try {
   const setupModules = ['operations/shared-setup-profile-registry.js', 'encoding/utf8.js', 'encoding/base64-url-decode.js'];
   writeBundle('shared-setup-candidate-host.js', 'HealthMdSharedSetupCandidateHost',
     setupModules, setupObservation + setupEntry, setupConformance);
-  writeBundle('shared-setup-preview-host.js', 'HealthMdDailyShadowHost', setupModules, setupObservation + `
+  for (const [filename, globalName, receiver] of [
+    ['shared-setup-preview-host.js', 'HealthMdDailyShadowHost', 'android'],
+    ['shared-setup-apple-preview-host.js', 'HealthMdSharedSetupPreviewHost', 'apple'],
+  ]) {
+    writeBundle(filename, globalName, setupModules, setupObservation + `
 return Object.freeze({
   createControl(ports) {
-    const observer = createPreviewObservation(ports.yieldToHost);
+    const observer = createPreviewObservation(ports.yieldToHost, ${JSON.stringify(receiver)});
     return Object.freeze({
       async execute(controlJSON, chunk) {
         const control = JSON.parse(controlJSON);
@@ -90,6 +94,7 @@ return Object.freeze({
   },
 });
 `, setupConformance);
+  }
 
   writeBundle('apple-v8-daily-json-host.js', 'HealthMdAppleV8DailyJsonHost',
     ['render/apple-v8-daily-json-shadow.js', 'encoding/utf8.js'], `

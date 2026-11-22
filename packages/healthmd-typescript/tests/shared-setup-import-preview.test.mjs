@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
 import { planSharedSetupImport } from "@healthmd/typescript-preview/operations/shared-setup-profile-registry";
 
 const directory = new URL("../../contracts/shared-setup/v2/fixtures/", import.meta.url);
@@ -15,6 +16,34 @@ async function preview(document, target) {
   return result.preview;
 }
 const status = (profile, kind) => profile.findings.find(item => item.kind === kind)?.status;
+
+test("closed native preview hosts bind their receiver independently of the sender and request", async () => {
+  const directory = new URL("../build/shared-setup-host-conformance/", import.meta.url);
+  for (const [file, global, supportsAndroidMetric] of [
+    ["shared-setup-apple-preview-host.js", "HealthMdSharedSetupPreviewHost", false],
+    ["shared-setup-preview-host.js", "HealthMdDailyShadowHost", true],
+  ]) {
+    const sandbox = {};
+    runInNewContext(await readFile(new URL(file, directory), "utf8"), sandbox);
+    assert.equal(sandbox.HealthMdSharedSetupCandidateHost, undefined);
+    assert.deepEqual(Object.keys(sandbox[global]), ["createControl"]);
+    const host = sandbox[global].createControl({ yieldToHost });
+    const send = async (control, chunk = "") =>
+      JSON.parse(await host.execute(JSON.stringify(control), chunk)).result;
+    assert.deepEqual(await send({ operation: "apply" }), { ok: false, reason: "invalid_request" });
+    assert.deepEqual(await send({ operation: "preview", phase: "open", length: android.length }), { ok: true });
+    assert.deepEqual(await send({ operation: "preview", phase: "append", offset: 0 }, android.toString("base64")), { ok: true });
+    assert.deepEqual(await send({ operation: "preview", phase: "finish", target: supportsAndroidMetric ? "apple" : "android" }),
+      { ok: true, activeBundleId: "profile-002", profileCount: 2 });
+    const profile = await send({ operation: "preview", phase: "profile", index: 1 });
+    assert.equal(profile.destinationKind, "device_folder");
+    assert.equal(profile.destinationKindIsSupported, true);
+    assert.deepEqual(profile.unavailableMetricIds, supportsAndroidMetric ? [] : ["android.hrv_rmssd"]);
+    host.cancel();
+    assert.deepEqual(await send({ operation: "preview", phase: "profile", index: 1 }),
+      { ok: false, reason: "invalid_request" });
+  }
+});
 
 function assertFrozen(value) {
   if (value === null || typeof value !== "object") return;
