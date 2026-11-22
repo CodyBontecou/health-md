@@ -1,4 +1,4 @@
-import type { ByteSink, JsonParseOptions, JsonParseResult, JsonStructuralLimits, JsonValue, LosslessJsonCodec } from './types.js';
+import type { ByteSink, JsonParseOptions, JsonParseResult, JsonValue, LosslessJsonCodec } from './types.js';
 import { exactScalars, serdeNumberSteps } from './numbers.js';
 import { scalarAt, scalarBytes, utf8Scalar } from './utf8.js';
 
@@ -46,12 +46,7 @@ async function numberValue(raw: string, work: Work) {
 }
 class Parser {
   private at = 0;
-  private values = 0;
-  constructor(
-    private readonly bytes: Uint8Array,
-    private readonly work: Work,
-    private readonly limits?: JsonStructuralLimits,
-  ) {}
+  constructor(private readonly bytes: Uint8Array, private readonly work: Work) {}
   private peek(): number { return this.bytes[this.at] ?? -1; }
   private async byte(): Promise<number> {
     if (this.at === this.bytes.length) throw new Malformed();
@@ -81,12 +76,10 @@ class Parser {
   private async string(): Promise<string> {
     if (await this.byte() !== 34) throw new Malformed();
     let value = '';
-    let remaining = this.limits?.maximumStringScalars ?? Infinity;
     while (true) {
       const code = this.peek();
       if (code < 0 || code < 32) throw new Malformed();
       if (code === 34) { await this.byte(); return value; }
-      if (remaining-- === 0) throw new Malformed();
       if (code === 92) {
         await this.byte();
         const escape = await this.byte();
@@ -140,9 +133,6 @@ class Parser {
     return { kind: 'number', lexeme };
   }
   private async value(depth: number): Promise<JsonValue> {
-    if (this.limits && (depth > this.limits.maximumDepth || ++this.values > this.limits.maximumValues)) {
-      throw new Malformed();
-    }
     await this.whitespace();
     const byte = this.peek();
     if (byte === 34) return { kind: 'string', value: await this.string() };
@@ -156,12 +146,10 @@ class Parser {
     if (byte !== 91 && byte !== 123 || depth >= 127) throw new Malformed();
     await this.byte();
     await this.whitespace();
-    const maximumEntries = this.limits?.maximumContainerEntries ?? Infinity;
     if (byte === 91) {
       const items: JsonValue[] = [];
       if (this.peek() === 93) { await this.byte(); return { kind: 'array', items }; }
       while (true) {
-        if (items.length >= maximumEntries) throw new Malformed();
         items.push(await this.value(depth + 1));
         await this.whitespace();
         const separator = await this.byte();
@@ -172,7 +160,6 @@ class Parser {
     const entries: { key: string; value: JsonValue }[] = [];
     if (this.peek() === 125) { await this.byte(); return { kind: 'object', entries }; }
     while (true) {
-      if (entries.length >= maximumEntries) throw new Malformed();
       await this.whitespace();
       const key = await this.string();
       await this.whitespace();
@@ -300,7 +287,7 @@ async function quoted(text: string, output: Output, work: Work): Promise<void> {
 export const losslessJson: LosslessJsonCodec = {
   async parse(bytes: Uint8Array, options: JsonParseOptions): Promise<JsonParseResult> {
     if (bytes.length > options.maximumBytes) return { ok: false, reason: 'too_large' };
-    try { return { ok: true, value: await new Parser(bytes, new Work(options.yieldToHost), options.limits).parse() }; }
+    try { return { ok: true, value: await new Parser(bytes, new Work(options.yieldToHost)).parse() }; }
     catch (error) { if (error instanceof Malformed) return { ok: false, reason: 'malformed' }; throw error; }
   },
   async writeCanonical(value, sink, yieldToHost) {

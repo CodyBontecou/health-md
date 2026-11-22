@@ -20,17 +20,8 @@ export interface ByteSink {
 
 export interface JsonParseOptions {
   readonly maximumBytes: number;
-  readonly limits?: JsonStructuralLimits;
   /** Yield without deciding domain cancellation; its exact precedence belongs to the session. */
   readonly yieldToHost: () => Promise<void>;
-}
-
-export interface JsonStructuralLimits {
-  /** Depth of the root is zero. Object keys count as text, rather than JSON values. */
-  readonly maximumDepth: number;
-  readonly maximumValues: number;
-  readonly maximumContainerEntries: number;
-  readonly maximumStringScalars: number;
 }
 
 export type JsonParseResult =
