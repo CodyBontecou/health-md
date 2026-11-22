@@ -9,6 +9,7 @@ typedef void (^HMDMixedPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *,
 @interface HMDTypeScriptRegistryHost (AppleV8Conformance)
 + (instancetype _Nullable)newAppleV8ConformanceHost;
 + (instancetype _Nullable)newAppleV8StepsJsonPlanConformanceHost;
++ (instancetype _Nullable)newSharedSetupPreviewConformanceHost;
 + (instancetype _Nullable)newAppleV8StepsJsonMarkdownPlanConformanceHostWithHashWitnessObserver:
     (HMDMixedPlanHashWitnessObserver)observer;
 @end
@@ -65,6 +66,92 @@ typedef void (^HMDMixedPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *,
   XCTAssertEqualObjects(error.domain, HMDRegistryHostErrorDomain);
   XCTAssertEqualObjects(error.userInfo[@"code"], code);
   XCTAssertEqualObjects(error.localizedDescription, code);
+}
+
+- (NSDictionary *)previewFrame:(NSDictionary *)fields host:(HMDTypeScriptRegistryHost *)host
+{
+  NSError *error = nil;
+  NSData *encoded = [NSJSONSerialization dataWithJSONObject:fields options:0 error:&error];
+  XCTAssertNil(error);
+  const NSUInteger requestLimit = 4096;
+  XCTAssertLessThanOrEqual(encoded.length, requestLimit);
+  NSString *request = [[NSString alloc] initWithData:encoded encoding:NSUTF8StringEncoding];
+  XCTAssertNotNil(request);
+  if (!request || encoded.length > requestLimit) return @{};
+  __block NSDictionary *result = @{};
+  [self invoke:request host:host assert:^(NSString *response, NSError *failure) {
+    XCTAssertNil(failure);
+    XCTAssertNotNil(response);
+    NSData *bytes = [response dataUsingEncoding:NSUTF8StringEncoding];
+    if (!bytes) return;
+    NSError *decodeError = nil;
+    id reply = [NSJSONSerialization JSONObjectWithData:bytes options:0 error:&decodeError];
+    XCTAssertNil(decodeError);
+    if (![reply isKindOfClass:NSDictionary.class]) return;
+    XCTAssertEqualObjects(reply[@"ok"], @YES);
+    if ([reply[@"result"] isKindOfClass:NSDictionary.class]) result = reply[@"result"];
+  }];
+  return result;
+}
+
+- (NSDictionary *)uploadPreviewFixture:(NSData *)input host:(HMDTypeScriptRegistryHost *)host
+{
+  NSDictionary *opened = [self previewFrame:@{@"operation": @"preview", @"phase": @"open",
+                                             @"length": @(input.length)} host:host];
+  if (![opened[@"ok"] isEqual:@YES]) return opened;
+  // Keep the base64 payload and control together below the existing 4096-byte native limit.
+  const NSUInteger chunkBytes = 2048;
+  for (NSUInteger offset = 0; offset < input.length; offset += chunkBytes) {
+    NSData *chunk = [input subdataWithRange:NSMakeRange(offset, MIN(input.length - offset, chunkBytes))];
+    NSDictionary *appended = [self previewFrame:@{@"operation": @"preview", @"phase": @"append",
+                                                 @"offset": @(offset), @"chunk": [chunk base64EncodedStringWithOptions:0]} host:host];
+    if (![appended[@"ok"] isEqual:@YES]) return appended;
+  }
+  return [self previewFrame:@{@"operation": @"preview", @"phase": @"finish"} host:host];
+}
+
+- (void)testSharedSetupPreviewThroughPackagedAppleHermes
+{
+  NSString *const resourceName = @"healthmd-shared-setup-preview.ios";
+  NSBundle *tests = [NSBundle bundleForClass:self.class];
+  XCTAssertNotNil([tests URLForResource:resourceName withExtension:@"js"]);
+  XCTAssertNil([NSBundle.mainBundle URLForResource:resourceName withExtension:@"js"]);
+  HMDTypeScriptRegistryHost *host = [HMDTypeScriptRegistryHost newSharedSetupPreviewConformanceHost];
+  XCTAssertNotNil(host);
+  if (!host) return;
+  NSArray *fixtures = @[
+    @[@"apple-shared-setup-v2", @"51c4151a040f487cc1f1b1fff1fa9cd0dc7891babf1395d5e1c5ade58e7807c0", @"profile-004", @4],
+    @[@"android-shared-setup-v2", @"1072b48321ec8a3a19c3dfd900108bac0527df62c57d0fd326ca82488ded72d0", @"profile-002", @2]
+  ];
+  for (NSArray *fixture in fixtures) {
+    NSURL *url = [tests URLForResource:fixture[0] withExtension:@"json"];
+    XCTAssertNotNil(url);
+    NSData *input = url ? [NSData dataWithContentsOfURL:url] : nil;
+    XCTAssertNotNil(input);
+    if (!input) continue;
+    XCTAssertEqualObjects([self sha256:input], fixture[1]);
+    NSDictionary *summary = [self uploadPreviewFixture:input host:host];
+    XCTAssertEqualObjects(summary, (@{@"ok": @YES, @"activeBundleId": fixture[2], @"profileCount": fixture[3]}));
+    NSDictionary *second = [self previewFrame:@{@"operation": @"preview", @"phase": @"profile", @"index": @1} host:host];
+    XCTAssertEqualObjects(second[@"bundleId"], @"profile-002");
+    XCTAssertEqualObjects(second[@"destinationKindIsSupported"], @YES);
+    if ([fixture[0] isEqual:@"apple-shared-setup-v2"]) {
+      XCTAssertEqualObjects(second[@"destinationKind"], @"connected_mac");
+      XCTAssertEqualObjects(second[@"supportedMetricIds"], (@[@"heart_rate_avg", @"sleep_core"]));
+    } else {
+      XCTAssertEqualObjects(second[@"destinationKind"], @"device_folder");
+      XCTAssertEqualObjects(second[@"supportedMetricIds"], (@[@"sleep_core"]));
+      XCTAssertEqualObjects(second[@"unavailableMetricIds"], (@[@"android.hrv_rmssd"]));
+    }
+  }
+  NSDictionary *oversized = [self previewFrame:@{@"operation": @"preview", @"phase": @"open", @"length": @4194305} host:host];
+  XCTAssertEqualObjects(oversized, (@{@"ok": @NO, @"reason": @"too_large"}));
+  NSData *legacy = [@"{\"schema\":\"healthmd.shared_setup\",\"schema_version\":1}" dataUsingEncoding:NSUTF8StringEncoding];
+  XCTAssertEqualObjects([self uploadPreviewFixture:legacy host:host], (@{@"ok": @NO, @"reason": @"unsupported_version"}));
+  NSDictionary *afterRefusal = [self previewFrame:@{@"operation": @"preview", @"phase": @"profile", @"index": @0} host:host];
+  XCTAssertEqualObjects(afterRefusal, (@{@"ok": @NO, @"reason": @"invalid_request"}));
+  XCTAssertEqualObjects([self previewFrame:@{@"operation": @"apply"} host:host], (@{@"ok": @NO, @"reason": @"invalid_request"}));
+  [host close];
 }
 
 - (void)testAll150FrozenIncumbentCasesMatchPackagedRuntimeByteLengthsAndHashes

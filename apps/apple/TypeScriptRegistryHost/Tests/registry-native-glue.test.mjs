@@ -46,6 +46,44 @@ test('glue is a fixed dispatch and never evaluates request text', () => {
   assert.deepEqual(calls[1], { token: 'fixed-token', value: response });
 });
 
+test('the packaged iOS Shared Setup callable frames the Apple preview and clears rejected input', async () => {
+  const fixtures = new URL('../HostConformance/Fixtures/', import.meta.url);
+  const packaged = readFileSync(new URL('healthmd-shared-setup-preview.ios.js', fixtures), 'utf8');
+  const source = readFileSync(new URL('android-shared-setup-v2.json', fixtures));
+  let callable;
+  let completed;
+  const host = {
+    RN$registerCallableModule(name, factory) {
+      assert.equal(name, 'SharedSetupPreviewCallable');
+      callable = factory();
+    },
+    __healthmdSharedSetupPreviewComplete(token, response) {
+      completed = {token, response};
+    },
+  };
+  runInNewContext(packaged, host);
+  const send = async (fields) => {
+    const request = JSON.stringify({operation: 'preview', ...fields});
+    assert.ok(Buffer.byteLength(request) <= 4096);
+    await callable.execute('fixture-token', request);
+    assert.equal(completed.token, 'fixture-token');
+    return JSON.parse(completed.response)?.result ?? null;
+  };
+  assert.deepEqual(await send({phase: 'open', length: source.length}), {ok: true});
+  for (let offset = 0; offset < source.length; offset += 2048) {
+    const chunk = source.subarray(offset, offset + 2048).toString('base64');
+    assert.deepEqual(await send({phase: 'append', offset, chunk}), {ok: true});
+  }
+  assert.deepEqual(await send({phase: 'finish', target: 'android'}),
+    {ok: true, activeBundleId: 'profile-002', profileCount: 2});
+  assert.deepEqual((await send({phase: 'profile', index: 1})).unavailableMetricIds, ['android.hrv_rmssd']);
+  assert.equal(await send({phase: 'open', chunk: 123}), null);
+  assert.deepEqual(await send({phase: 'profile', index: 1}), {ok: false, reason: 'invalid_request'});
+  assert.deepEqual(await send({operation: 'apply'}), {ok: false, reason: 'invalid_request'});
+  assert.equal(host.HealthMdSharedSetupCandidateHost, undefined);
+  assert.equal(host.nativeModuleProxy, undefined);
+});
+
 test('the separate iOS Apple v8 callable returns only the token and exact bytes or a null refusal', async () => {
   const fixture = JSON.parse(readFileSync(new URL(
     '../HostConformance/Fixtures/apple-v8-daily-json-shadow-oracle-v1.json', import.meta.url,

@@ -23,7 +23,7 @@
 NSErrorDomain const HMDRegistryHostErrorDomain = @"healthmd.typescript_host";
 static const NSUInteger HMDMaximumRequestBytes = 1024;
 static const NSUInteger HMDMaximumResponseBytes = 2 * 1024 * 1024;
-static const NSUInteger HMDAppleV8MaximumMessageBytes = 4096;
+static const NSUInteger HMDFixtureMaximumMessageBytes = 4096;
 static const NSUInteger HMDMaximumBundleBytes = 8 * 1024 * 1024;
 // Operational bound, not a measured runtime performance qualification threshold.
 static const int64_t HMDTimeoutSeconds = 30;
@@ -33,6 +33,7 @@ typedef NS_ENUM(NSUInteger, HMDConformanceOperation) {
   HMDConformanceOperationAppleV8DailyJson,
   HMDConformanceOperationAppleV8StepsJsonPlan,
   HMDConformanceOperationAppleV8StepsJsonMarkdownPlan,
+  HMDConformanceOperationSharedSetupPreview,
 };
 
 typedef void (^HMDPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *, id> *> *);
@@ -131,11 +132,12 @@ protected:
         throw jsi::JSError(rt, "host_capability_unavailable");
       }));
   const HMDConformanceOperation operation = self.operation;
-  const bool appleV8Conformance = operation != HMDConformanceOperationRegistry;
+  const bool fixtureConformance = operation != HMDConformanceOperationRegistry;
   const NSUInteger maximumResponseBytes =
-      appleV8Conformance ? HMDAppleV8MaximumMessageBytes : HMDMaximumResponseBytes;
+      fixtureConformance ? HMDFixtureMaximumMessageBytes : HMDMaximumResponseBytes;
   const char *completionName = "__healthmdRegistryComplete";
   if (operation == HMDConformanceOperationAppleV8DailyJson) completionName = "__healthmdAppleV8DailyJsonComplete";
+  if (operation == HMDConformanceOperationSharedSetupPreview) completionName = "__healthmdSharedSetupPreviewComplete";
   if (HMDPlanHashLimit(operation) != 0) {
     const BOOL mixed = operation == HMDConformanceOperationAppleV8StepsJsonMarkdownPlan;
     completionName = mixed ? "__healthmdAppleV8StepsJsonMarkdownPlanComplete" : "__healthmdAppleV8StepsJsonPlanComplete";
@@ -149,10 +151,10 @@ protected:
       auto hexString = args[1].getString(rt);
       const size_t characters = hexString.length(rt);
       const size_t bytes = characters / 2;
-      if (bytes == 0 || bytes >= HMDAppleV8MaximumMessageBytes || characters % 2 != 0) return jsi::Value::null();
+      if (bytes == 0 || bytes >= HMDFixtureMaximumMessageBytes || characters % 2 != 0) return jsi::Value::null();
       std::string hex = hexString.utf8(rt);
       if (hex.size() != characters) return jsi::Value::null();
-      std::array<unsigned char, HMDAppleV8MaximumMessageBytes - 1> input;
+      std::array<unsigned char, HMDFixtureMaximumMessageBytes - 1> input;
       for (size_t i = 0; i < bytes; ++i) {
         int high = HMDLowerHexDigit(hex[2 * i]);
         int low = HMDLowerHexDigit(hex[2 * i + 1]);
@@ -179,11 +181,11 @@ protected:
   }
   auto complete = jsi::Function::createFromHostFunction(runtime,
       jsi::PropNameID::forAscii(runtime, completionName), 2,
-      [weakSelf, appleV8Conformance, maximumResponseBytes](
+      [weakSelf, fixtureConformance, maximumResponseBytes](
           jsi::Runtime &rt, const jsi::Value &, const jsi::Value *args, size_t count) -> jsi::Value {
     HMDRegistryFactory *strongSelf = weakSelf;
     if (!strongSelf) return jsi::Value::undefined();
-    const bool rejected = count == 2 && appleV8Conformance && args[1].isNull();
+    const bool rejected = count == 2 && fixtureConformance && args[1].isNull();
     const bool driverFailed = count == 2 && strongSelf.failedOperation && args[1].isUndefined();
     if (count != 2 || !args[0].isString() || (!rejected && !driverFailed && !args[1].isString())) {
       if (strongSelf.failed) strongSelf.failed();
@@ -244,7 +246,7 @@ protected:
 @implementation HMDTypeScriptRegistryHost {
   dispatch_queue_t _stateQueue;
   // Set only by the fixed, app-identity-checked conformance factory before publication.
-  NSBundle *_appleV8ConformanceBundle;
+  NSBundle *_fixtureConformanceBundle;
   HMDConformanceOperation _operation;
   HMDPlanHashWitnessObserver _planHashWitnessObserver;
   // State queue only. At most one pending request and one runtime generation.
@@ -265,7 +267,7 @@ protected:
   return self;
 }
 
-+ (instancetype _Nullable)newV8HostForOperation:(HMDConformanceOperation)operation
++ (instancetype _Nullable)newFixtureHostForOperation:(HMDConformanceOperation)operation
 {
   NSBundle *app = NSBundle.mainBundle;
   if (![app.bundleIdentifier isEqualToString:@"org.cocoapods.HealthMdTypeScriptRegistryHost-ConformanceHost"]) {
@@ -281,26 +283,31 @@ protected:
     return nil;
   }
   HMDTypeScriptRegistryHost *host = [HMDTypeScriptRegistryHost new];
-  host->_appleV8ConformanceBundle = testBundle;
+  host->_fixtureConformanceBundle = testBundle;
   host->_operation = operation;
   return host;
 }
 
 + (instancetype _Nullable)newAppleV8ConformanceHost
 {
-  return [self newV8HostForOperation:HMDConformanceOperationAppleV8DailyJson];
+  return [self newFixtureHostForOperation:HMDConformanceOperationAppleV8DailyJson];
 }
 
 + (instancetype _Nullable)newAppleV8StepsJsonPlanConformanceHost
 {
-  return [self newV8HostForOperation:HMDConformanceOperationAppleV8StepsJsonPlan];
+  return [self newFixtureHostForOperation:HMDConformanceOperationAppleV8StepsJsonPlan];
+}
+
++ (instancetype _Nullable)newSharedSetupPreviewConformanceHost
+{
+  return [self newFixtureHostForOperation:HMDConformanceOperationSharedSetupPreview];
 }
 
 + (instancetype _Nullable)newAppleV8StepsJsonMarkdownPlanConformanceHostWithHashWitnessObserver:
     (HMDPlanHashWitnessObserver)observer
 {
   if (!observer) return nil;
-  HMDTypeScriptRegistryHost *host = [self newV8HostForOperation:HMDConformanceOperationAppleV8StepsJsonMarkdownPlan];
+  HMDTypeScriptRegistryHost *host = [self newFixtureHostForOperation:HMDConformanceOperationAppleV8StepsJsonMarkdownPlan];
   if (host) host->_planHashWitnessObserver = [observer copy];
   return host;
 }
@@ -311,13 +318,14 @@ protected:
   if (_operation == HMDConformanceOperationAppleV8DailyJson) module = @"AppleV8DailyJsonCallable";
   if (_operation == HMDConformanceOperationAppleV8StepsJsonPlan) module = @"AppleV8StepsJsonPlanCallable";
   if (_operation == HMDConformanceOperationAppleV8StepsJsonMarkdownPlan) module = @"AppleV8StepsJsonMarkdownPlanCallable";
+  if (_operation == HMDConformanceOperationSharedSetupPreview) module = @"SharedSetupPreviewCallable";
   [_host callFunctionOnJSModule:module method:@"execute" args:@[token, request]];
 }
 
 - (void)executeRequest:(NSString *)request completion:(HMDRegistryHostCompletion)completion
 {
   BOOL wrongThread = NSThread.isMainThread;
-  NSUInteger maximumRequestBytes = _appleV8ConformanceBundle ? HMDAppleV8MaximumMessageBytes : HMDMaximumRequestBytes;
+  NSUInteger maximumRequestBytes = _fixtureConformanceBundle ? HMDFixtureMaximumMessageBytes : HMDMaximumRequestBytes;
   // Bound before taking ownership: NSMutableString.copy could allocate arbitrary input size.
   // Copy a bounded character range into our own immutable snapshot instead.
   NSString *ownedRequest = nil;
@@ -325,7 +333,7 @@ protected:
     @try {
       NSUInteger count = request.length;
       if (count <= maximumRequestBytes) {
-        unichar characters[HMDAppleV8MaximumMessageBytes];
+        unichar characters[HMDFixtureMaximumMessageBytes];
         [request getCharacters:characters range:NSMakeRange(0, count)];
         ownedRequest = [[NSString alloc] initWithCharacters:characters length:count];
       }
@@ -380,7 +388,8 @@ protected:
   if (_operation == HMDConformanceOperationAppleV8StepsJsonMarkdownPlan) {
     resource = @"healthmd-apple-v8-steps-json-markdown-plan.ios";
   }
-  NSBundle *bundle = _appleV8ConformanceBundle ?: NSBundle.mainBundle;
+  if (_operation == HMDConformanceOperationSharedSetupPreview) resource = @"healthmd-shared-setup-preview.ios";
+  NSBundle *bundle = _fixtureConformanceBundle ?: NSBundle.mainBundle;
   NSURL *bundleURL = [bundle URLForResource:resource withExtension:@"js"];
   if (!bundleURL.isFileURL) { [self enqueueFailureForEpoch:epoch]; return; }
   NSNumber *fileSize = nil;
