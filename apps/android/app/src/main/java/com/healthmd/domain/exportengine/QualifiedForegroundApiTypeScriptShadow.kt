@@ -121,13 +121,16 @@ internal object QualifiedForegroundApiTypeScriptShadow {
         callerSettings: ExportSettings,
         request: FrozenAPIExportRequest,
     ): Boolean =
-        callerDates.size == 2 && callerDates == request.requestedDates &&
+        callerDates.size in 1..2 && callerDates == request.requestedDates &&
             callerSettings.executionSleepCaptureContext == null &&
             !callerSettings.executionSleepCaptureAuthorityIsFrozen &&
             callerSettings.metricSelection.effectiveNativeDetailMetricIds.isEmpty() &&
             request.captureContext?.exportProfileID == null &&
-            request.records.all { (it.activity.steps ?: 0) > 0 } &&
-            admitsTypeScriptApiTwoSuccessfulDays(request) && admits(request)
+            callerSettings.metricSelection == MetricSelectionState() &&
+            request.failedDateDetails.isEmpty() && request.records.size == callerDates.size &&
+            request.records.zip(callerDates).all { (record, date) ->
+                (record.activity.steps ?: 0) > 0 && isStepsOnly(record, date)
+            } && admits(request)
 
     private fun isStepsOnly(record: HealthData, date: LocalDate): Boolean {
         val steps = record.activity.steps ?: return false

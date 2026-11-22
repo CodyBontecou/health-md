@@ -63,6 +63,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 private const val NO_DATA_OWNER_RENDER_SHA256 = "b9143c5d7758df6d7fbe0e300ba9839c393651489e8738b1e067c6a11982d5b4"
+private const val SINGLE_SUCCESS_OWNER_RENDER_SHA256 = "7a8a2c7b118bd8749dd4b71f407ed53be1dbceaee94639e8a55f72a898309741"
 private const val TWO_SUCCESS_OWNER_RENDER_SHA256 = "bc05d3c4efd005de6684692b89205c99b2946629da98089e5fa9da3e0b50f9c5"
 
 class QualifiedForegroundApiTypeScriptShadowTest {
@@ -153,19 +154,56 @@ class QualifiedForegroundApiTypeScriptShadowTest {
 
     @Test fun manualApiPreviewComparesTwoSuccessfulDaysWithoutOpeningEffects(): Unit = runBlocking {
         requireOwningGate()
-        val expected = previewTwoSuccessfulDays(PreviewControl.DISABLED)
-        for (control in PreviewControl.entries.filter { it != PreviewControl.DISABLED }) {
-            assertEquals("Preview changed for $control", expected, previewTwoSuccessfulDays(control))
-        }
-    }
-
-    private enum class PreviewControl { DISABLED, QUALIFIED, REVERSED, PRELOADED, RUST_UNAVAILABLE, HOST_UNAVAILABLE }
-
-    private suspend fun previewTwoSuccessfulDays(control: PreviewControl): ExportPreview {
         val fixture = TypeScriptTwoSuccessApiFixture.cases().single {
             it.text("case_id") == "steps-only-two-success-default"
         }
-        val requestFixture = fixture.request()
+        verifyStepsPreview(
+            fixture.request(), fixture.value, TWO_SUCCESS_OWNER_RENDER_SHA256, PreviewControl.REVERSED,
+        )
+    }
+
+    @Test fun manualApiPreviewComparesOneSuccessfulDayWithoutOpeningEffects(): Unit = runBlocking {
+        requireOwningGate()
+        val fixture = ApiShadowFixture.cases().single {
+            it.captured.id == "steps-only" &&
+                it.text("max_encoded_bytes") == FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_BYTES.toString()
+        }
+        val archivedRust = fixture.text("full_rust_artifact_plan_utf8")
+        assertEquals("64c6751b3a397268c93ed3d3dc68f7ea74a15f5e5f87ecb645774797f6d79d41",
+            sha256Hex(archivedRust.encodeToByteArray()))
+        verifyStepsPreview(
+            fixture.request(), fixture.variant, SINGLE_SUCCESS_OWNER_RENDER_SHA256, PreviewControl.DUPLICATE,
+            rustOracle = apiOnly(archivedRust),
+        )
+    }
+
+    private enum class PreviewControl {
+        DISABLED, QUALIFIED, REVERSED, DUPLICATE, PRELOADED, RUST_UNAVAILABLE, HOST_UNAVAILABLE,
+    }
+
+    private suspend fun verifyStepsPreview(
+        requestFixture: FrozenAPIExportRequest,
+        frames: JsonObject,
+        ownerRenderSha256: String,
+        callerControl: PreviewControl,
+        rustOracle: JsonObject = frames.getValue("native_api_plan").jsonObject,
+    ) {
+        val expected = previewSteps(requestFixture, frames, ownerRenderSha256, rustOracle, PreviewControl.DISABLED)
+        val controls = listOf(PreviewControl.QUALIFIED, callerControl, PreviewControl.PRELOADED,
+            PreviewControl.RUST_UNAVAILABLE, PreviewControl.HOST_UNAVAILABLE)
+        for (control in controls) {
+            assertEquals("Preview changed for $control", expected,
+                previewSteps(requestFixture, frames, ownerRenderSha256, rustOracle, control))
+        }
+    }
+
+    private suspend fun previewSteps(
+        requestFixture: FrozenAPIExportRequest,
+        frames: JsonObject,
+        ownerRenderSha256: String,
+        rustOracle: JsonObject,
+        control: PreviewControl,
+    ): ExportPreview {
         val dates = requestFixture.requestedDates
         val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
         val events = mutableListOf<String>()
@@ -198,7 +236,7 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         val envelope = APIExportEnvelopeBuilder(JsonExporter())
         val native = ProductionAPIExportNativePlanBuilder(envelope)
         val rust = HealthMdRustAPIExportPlanner(coreService = core)
-        val expected = fixture.value.getValue("native_api_plan").jsonObject
+        val expected = frames.getValue("native_api_plan").jsonObject
         val diagnostics = mutableListOf<ShadowExportDiagnostic>()
         val evidence = mutableListOf<TypeScriptApiShadowEvidence>()
         val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
@@ -240,7 +278,8 @@ class QualifiedForegroundApiTypeScriptShadowTest {
             nativePlanner = APIExportNativePlanBuilder { request ->
                 events += "kotlin"
                 assertNull(request.suppliedPin)
-                assertTwoSuccessfulDaysQualification(request)
+                if (dates.size == 2) assertTwoSuccessfulDaysQualification(request)
+                else assertTrue(QualifiedForegroundApiTypeScriptShadow.admits(request))
                 native.plan(request).also {
                     ApiShadowFixture.assertPlan(expected, it)
                     nativePlans += it
@@ -249,7 +288,7 @@ class QualifiedForegroundApiTypeScriptShadowTest {
             rustPlanner = APIExportRustPlanner { request ->
                 events += "rust"
                 if (control == PreviewControl.RUST_UNAVAILABLE) error("Synthetic incumbent unavailable")
-                rust.plan(request).also { ApiShadowFixture.assertPlan(expected, it.plan) }
+                rust.plan(request).also { ApiShadowFixture.assertPlan(rustOracle, it.plan) }
             },
             diagnosticSink = ShadowExportDiagnosticSink(diagnostics::add),
             idSource = APIExportIdSource { requestFixture.ids },
@@ -259,13 +298,19 @@ class QualifiedForegroundApiTypeScriptShadowTest {
             foregroundTypeScriptShadowObserver = observer,
         )
         val progress = mutableListOf<Triple<Int, Int, String>>()
-        val preview = runner.previewDates(if (control == PreviewControl.REVERSED) dates.reversed() else dates,
-            settings) { current, total, date -> progress += Triple(current, total, date) }
+        val callerDates = when (control) {
+            PreviewControl.REVERSED -> dates.reversed()
+            PreviewControl.DUPLICATE -> listOf(dates.single(), dates.single())
+            else -> dates
+        }
+        val preview = runner.previewDates(callerDates, settings) { current, total, date ->
+            progress += Triple(current, total, date)
+        }
         confirmVerified(credentials, uploader, store)
         val captureOrder = dates.reversed()
         assertEquals(captureOrder.mapIndexed { index, date -> Triple(index + 1, dates.size, date.toString()) }, progress)
-        assertEquals(2, preview.requestedDateCount)
-        assertEquals(2, preview.previewedDateCount)
+        assertEquals(dates.size, preview.requestedDateCount)
+        assertEquals(dates.size, preview.previewedDateCount)
         assertFalse(preview.isTruncated)
         val day = preview.days.single()
         assertEquals(dates, day.requestedDates)
@@ -276,8 +321,9 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         assertEquals(ExportFormat.JSON, file.format)
         assertEquals(item.relativePath, file.relativePath)
         assertArrayEquals(item.content, file.content.encodeToByteArray())
-        assertEquals(1344, file.byteCount)
-        assertEquals("650ce304179132e4f2b9be934331bfa906ee5a91545a9b9f650dba7e0399b850", item.sha256)
+        val expectedItem = expected.getValue("items").jsonArray.single().jsonObject
+        assertEquals(expectedItem.getValue("byte_count").jsonPrimitive.int, file.byteCount)
+        assertEquals(expectedItem.getValue("sha256").jsonPrimitive.content, item.sha256)
 
         val observes = control == PreviewControl.QUALIFIED || control == PreviewControl.HOST_UNAVAILABLE
         val context = if (control == PreviewControl.PRELOADED) emptyList() else listOf("context")
@@ -300,7 +346,7 @@ class QualifiedForegroundApiTypeScriptShadowTest {
             } else {
                 assertEquals(0, host.cancelCalls)
                 assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
-                assertExactRangeFrames(fixture.value, host, TWO_SUCCESS_OWNER_RENDER_SHA256)
+                assertExactRangeFrames(frames, host, ownerRenderSha256, archivedDayCap = requestFixture.maxDaysPerBatch)
             }
         }
         return preview
@@ -787,13 +833,14 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         host: TypeScriptDailyShadowProcessHost,
         ownerRenderSha256: String,
         beforeRenderBatch: Boolean = false,
+        archivedDayCap: Int = 2,
     ) {
         fun text(key: String) = sample.getValue(key).jsonPrimitive.content
         fun texts(key: String) = sample.getValue(key).jsonArray.map { it.jsonPrimitive.content }
 
-        // The archived probe used a two-day cap. Independently pinned owner frames use the shipped cap.
+        // Independently pinned owner frames use the shipped cap even when the archive used a smaller probe cap.
         val ownerRender = text("render_configuration_utf8").replace(
-            "\"max_days_per_batch\":2,",
+            "\"max_days_per_batch\":$archivedDayCap,",
             "\"max_days_per_batch\":${FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_DAYS},",
         )
         assertEquals(ownerRenderSha256, sha256Hex(ownerRender.encodeToByteArray()))
