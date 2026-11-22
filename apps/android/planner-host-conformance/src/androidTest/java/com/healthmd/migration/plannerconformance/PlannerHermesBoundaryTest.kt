@@ -197,6 +197,54 @@ class PlannerHermesBoundaryTest {
         }
     }
 
+    /** Production Worker/journal creation and READY recovery are covered in the owning JVM gate. */
+    @Test fun qualifiedBuildObservesFreshScheduledMixedBodyThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        assertEquals(android.content.pm.PackageManager.PERMISSION_DENIED,
+            context.checkSelfPermission(android.Manifest.permission.INTERNET))
+        val owner = readPinnedCorpus(context, "android-frozen-scheduled-mixed-body-host-frames-v1.json",
+            32711, "357e92921c8ae081125c420c90baf2ded85dcae43810e1a8ce79e2162e519397")
+        assertEquals("healthmd.synthetic_scheduled_mixed_body_host_frames", owner.text("schema"))
+        assertEquals("1", owner.text("schema_version"))
+        val donor = findCase(readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
+            "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92"), "steps-body-bmi")
+        val capture = donor.text("capture_utf8")
+        assertEquals("ecef8fe32c4927ad6abf4ad5d140ca4308b1aae0160348bd1b3c5c48fbbb8103",
+            sha256(capture.encodeToByteArray()))
+        val data = Json.decodeFromString(HealthData.serializer(), capture)
+        val day = LocalDate.of(2026, 3, 15)
+        assertEquals(day, data.date)
+        assertEquals(1_234, data.activity.steps)
+        assertEquals(81.0.toRawBits(), checkNotNull(data.body.weight).toRawBits())
+        assertEquals(1.8.toRawBits(), checkNotNull(data.body.height).toRawBits())
+        assertEquals(25.0.toRawBits(), checkNotNull(data.body.bmi).toRawBits())
+        val snapshot = AndroidExportSettingsSnapshotCodec.decodeScheduled(owner.text("settings_snapshot_utf8"))
+        val settings = snapshot.restoreOnto(ExportSettings())
+        val types = DataTypeSelection().deselectAll().copy(activity = true, body = true)
+        assertEquals(types, settings.dataTypes)
+        assertEquals(ExportTarget.DEVICE_FOLDER, settings.exportTarget)
+        assertEquals(ExportTarget.DEVICE_FOLDER, settings.scheduledExportTarget)
+        assertTrue(settings.executionEngineAuthorityIsFrozen)
+        assertTrue(settings.executionSleepCaptureAuthorityIsFrozen)
+        assertEquals(AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS),
+            settings.executionSleepCaptureContext)
+        val pin = requireNotNull(ExportEnginePinCodec.decodeOrNull(owner.text("native_pin_utf8")))
+        assertEquals(pin, snapshot.enginePin)
+        val plan = owner.text("native_plan_utf8")
+        assertEquals("bf8d5c085b755e7d02b846842ec8baddaab10872ded8fbca2bc5b23a6215e213",
+            sha256(plan.encodeToByteArray()))
+        val expected = Json.parseToJsonElement(plan).jsonObject
+        assertEquals("713", expected.text("total_byte_count"))
+        val items = expected.getValue("items").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("231", "97", "213", "172"), items.map { it.text("byte_count") })
+        assertEquals(listOf(".md", "-bases.md", ".json", ".csv").map { "health/$day$it" },
+            items.map { it.text("relative_path") })
+        val frames = appendOwnedHandleTemplates(owner.getValue("accepted_candidate_frames").jsonArray.map { it.jsonObject })
+        assertEquals(25, frames.size)
+        verifyScheduledCapture(context, data, settings, expected, pin, verifyExistingCapture = true,
+            verifyHistoricalPin = true, exactTranscript = frames, capturedDataTypes = types)
+    }
+
     /** Real two-date prepared owner composition; Worker/journal/native destination effects are separate JVM evidence. */
     @Test fun qualifiedFreshScheduledRangeConsumesBothOriginalDaysThroughPackagedHermes() = runBlocking {
         val context = isolatedContext()
@@ -2461,13 +2509,14 @@ class PlannerHermesBoundaryTest {
         legacyTranscript: JsonArray? = null,
         legacySample: JsonObject? = null,
         exactTranscript: List<JsonArray>? = null,
+        capturedDataTypes: DataTypeSelection = DataTypeSelection().deselectAll().copy(activity = true),
     ) {
         require((legacyTranscript == null) != (exactTranscript == null))
         require((legacyTranscript == null) == (legacySample == null))
         require(!verifyHistoricalPin || verifyExistingCapture)
         val captureContext = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
         val settings = savedSettings.copy(
-            dataTypes = DataTypeSelection().deselectAll().copy(activity = true),
+            dataTypes = capturedDataTypes,
             executionSleepCaptureContext = captureContext,
             executionEngineAuthorityIsFrozen = true,
         )
