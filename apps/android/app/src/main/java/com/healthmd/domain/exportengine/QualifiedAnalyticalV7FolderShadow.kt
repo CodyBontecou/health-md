@@ -64,6 +64,11 @@ internal object QualifiedAnalyticalV7FolderShadow {
         .withDetailChoice(ExportDetailGroup.VITALS, ExportDetailChoice.DETAILED)
     private val heartVitalsMetadataSettings = heartVitalsSettings.copy(includeMetadata = true)
 
+    private val sleepMobilitySettings = heartVitalsSettings
+        .withDetailChoice(ExportDetailGroup.SLEEP, ExportDetailChoice.DETAILED)
+        .withDetailChoice(ExportDetailGroup.MOBILITY, ExportDetailChoice.DETAILED)
+    private val sleepMobilityMetadataSettings = sleepMobilitySettings.copy(includeMetadata = true)
+
     private enum class Preview(
         val operation: String,
         val maximumOutputBytes: Int,
@@ -113,11 +118,13 @@ internal object QualifiedAnalyticalV7FolderShadow {
         ) return block(data)
 
         val formatSettings = saved.copy(writeMode = WriteMode.OVERWRITE)
-        val heartAndVitals = formatSettings == heartVitalsSettings || formatSettings == heartVitalsMetadataSettings
+        val sleepAndMobility = formatSettings == sleepMobilitySettings || formatSettings == sleepMobilityMetadataSettings
+        val heartAndVitals = sleepAndMobility || formatSettings == heartVitalsSettings || formatSettings == heartVitalsMetadataSettings
         val preview = when (formatSettings) {
             bodySettings -> Preview.BODY
             expansionSettings -> Preview.EXPANSION
-            fourFormatSettings, fourFormatMetadataSettings, heartVitalsSettings, heartVitalsMetadataSettings -> Preview.FOUR_FORMATS
+            fourFormatSettings, fourFormatMetadataSettings, heartVitalsSettings, heartVitalsMetadataSettings,
+            sleepMobilitySettings, sleepMobilityMetadataSettings -> Preview.FOUR_FORMATS
             else -> return block(data)
         }
         if (preview != Preview.FOUR_FORMATS &&
@@ -125,7 +132,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
         ) return block(data)
         if (operation == AnalyticalV7FolderOperation.WRITE && !currentCoroutineContext().allowsInteractiveRouteConsent()) return block(data)
         if (captured != saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true) ||
-            !admits(data, preview, heartAndVitals)
+            !admits(data, preview, heartAndVitals, sleepAndMobility)
         ) return block(data)
         val frozen = data.snapshot()
         return withContext(Owner(frozen, captured, saved, preview, operation)) { block(frozen) }
@@ -142,17 +149,27 @@ internal object QualifiedAnalyticalV7FolderShadow {
             owner.captured == settings && settings.writeMode != WriteMode.OVERWRITE
     }
 
-    private fun admits(data: HealthData, preview: Preview, heartAndVitals: Boolean): Boolean = when (preview) {
+    private fun admits(
+        data: HealthData,
+        preview: Preview,
+        heartAndVitals: Boolean,
+        sleepAndMobility: Boolean,
+    ): Boolean = when (preview) {
         Preview.BODY -> data.body.hasDetailExpansion && data == HealthData(data.date, body = data.body)
         Preview.EXPANSION, Preview.FOUR_FORMATS -> {
             val base = HealthData(data.date, activity = data.activity, body = data.body, nutrition = data.nutrition)
-            val admitted = if (heartAndVitals) base.copy(heart = data.heart, vitals = data.vitals) else base
+            val cardiac = if (heartAndVitals) base.copy(heart = data.heart, vitals = data.vitals) else base
+            val admitted = if (sleepAndMobility) cardiac.copy(sleep = data.sleep, mobility = data.mobility) else cardiac
             (data.body.hasDetailExpansion || data.activity.hasDetailExpansion || data.nutrition.hydrationSamples.isNotEmpty()) &&
                 data == admitted
         }
     }
 
     private fun HealthData.snapshot(): HealthData = copy(
+        sleep = sleep.copy(
+            stages = sleep.stages.toList(),
+            sessions = sleep.sessions.map { it.copy(metadata = it.metadata.toMap()) },
+        ),
         activity = activity.copy(
             stepSamples = activity.stepSamples.snapshot(),
             activityIntensityEntries = activity.activityIntensityEntries.map { it.copy(metadata = it.metadata.toMap()) },

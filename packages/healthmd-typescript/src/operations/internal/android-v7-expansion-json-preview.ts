@@ -4,6 +4,7 @@ import {
   localDateTime, object, parse, pretty, previewDocument, sample, savedSettings, sortedStringMap, string, text,
 } from './android-v7-body-json-preview.js';
 import type { Fields, ObjectValue } from './android-v7-body-json-preview.js';
+import { cyclingMetrics, mobilityFacts, mobilityJson, sleepJson } from './android-v7-sleep-mobility-preview.js';
 import { heartVitalsJson } from './android-v7-heart-vitals-preview.js';
 
 const activityOrder = [
@@ -114,8 +115,7 @@ function addRecords(entries: JsonEntry[], key: string, value: JsonValue | undefi
   if (value.items.length) entries.push(entry(key, { kind: 'array', items: value.items.map(render) }));
 }
 
-function activity(value: JsonValue): JsonEntry[] {
-  const facts = fields(value, [...activityOrder, ...activityDetails, 'stepSamples', 'activityIntensityEntries']);
+function activity(facts: Fields, mobility: Fields): JsonEntry[] {
   const output: JsonEntry[] = [];
   for (const key of activityOrder) {
     const number = facts.get(key);
@@ -127,15 +127,22 @@ function activity(value: JsonValue): JsonEntry[] {
     }
     if (distanceKeys.has(key)) output.push(entry(key + 'Km', computedDouble(Number(double(number).lexeme) / 1000)));
   }
+  output.push(...doubles(mobility, ['vo2Max']), ...strings(mobility, ['vo2MaxMeasurementMethod']));
   addRecords(output, 'stepSamples', facts.get('stepSamples'), record => sample(record, true, true));
   addRecords(output, 'activityIntensity', facts.get('activityIntensityEntries'), intensity);
   for (const key of activityDetails) addRecords(output, key, facts.get(key), record => sample(record, true));
-  const sections = output.length === 0 ? [] : [entry('activity', object(output))];
-  const cycling = facts.get('cyclingDistance');
-  if (cycling !== undefined) {
-    sections.push(entry('cyclingPerformance', object([entry('cycling_km', roundKotlin(Number(double(cycling).lexeme) / 1000, 2))])));
+  return output.length === 0 ? [] : [entry('activity', object(output))];
+}
+
+function cycling(activity: Fields, mobility: Fields): JsonEntry[] {
+  const output: JsonEntry[] = [];
+  const distance = activity.get('cyclingDistance');
+  if (distance !== undefined) output.push(entry('cycling_km', roundKotlin(Number(double(distance).lexeme) / 1000, 2)));
+  for (const [key, label] of cyclingMetrics) {
+    const value = mobility.get(key);
+    if (value !== undefined) output.push(entry(label, roundKotlin(Number(double(value).lexeme), 0)));
   }
-  return sections;
+  return output.length ? [entry('cyclingPerformance', object(output))] : [];
 }
 
 function nutrition(value: JsonValue): JsonEntry[] {
@@ -173,8 +180,13 @@ export async function renderAndroidV7ExpansionJsonPreview(settings: Uint8Array, 
 
 export function renderAndroidV7ExpansionJsonDocument(captured: Fields, maximumBytes: number): Uint8Array {
   const output: JsonEntry[] = [];
-  const activityFacts = captured.get('activity');
-  if (activityFacts !== undefined) output.push(...activity(activityFacts));
+  const sleepFacts = captured.get('sleep');
+  if (sleepFacts !== undefined) output.push(...sleepJson(sleepFacts));
+  const rawActivity = captured.get('activity');
+  const activityFacts = rawActivity === undefined ? new Map()
+    : fields(rawActivity, [...activityOrder, ...activityDetails, 'stepSamples', 'activityIntensityEntries']);
+  const mobility = mobilityFacts(captured.get('mobility'));
+  output.push(...activity(activityFacts, mobility), ...cycling(activityFacts, mobility));
   output.push(...heartVitalsJson(captured));
   if (captured.has('body')) {
     const body = bodyPreview(captured.get('body'), false);
@@ -182,6 +194,7 @@ export function renderAndroidV7ExpansionJsonDocument(captured: Fields, maximumBy
   }
   const nutritionFacts = captured.get('nutrition');
   if (nutritionFacts !== undefined) output.push(...nutrition(nutritionFacts));
+  output.push(...mobilityJson(mobility));
   if (!output.length) invalid();
   return previewDocument(date(captured.get('date')), output, maximumBytes);
 }

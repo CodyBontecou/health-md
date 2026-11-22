@@ -23,6 +23,7 @@ export function fixed(value: number, precision: number): string {
   }
   const digits = String(whole).padStart(precision + 1, '0');
   const prefix = value < 0 || Object.is(value, -0) ? '-' : '';
+  if (precision === 0) return prefix + digits;
   return prefix + digits.slice(0, -precision) + '.' + digits.slice(-precision);
 }
 

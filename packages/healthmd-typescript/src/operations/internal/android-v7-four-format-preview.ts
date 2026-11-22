@@ -5,6 +5,7 @@ import type { Fields } from './android-v7-body-json-preview.js';
 import { fixed, readFourFormatPreview, renderAndroidV7ExpansionCsvDocument } from './android-v7-expansion-csv-preview.js';
 import { renderAndroidV7ExpansionJsonDocument } from './android-v7-expansion-json-preview.js';
 import { maximumFolderTotalBytes } from './android-v7-folder-limits.js';
+import { cyclingMetrics, mobilityFacts, mobilityText, sleepText } from './android-v7-sleep-mobility-preview.js';
 import { heartText, vitalsText } from './android-v7-heart-vitals-preview.js';
 
 const activityPresentation = [
@@ -119,12 +120,15 @@ function display(value: number, format: Format): string {
   }
 }
 
-function metricLines(data: Fields, rules: readonly Metric[]) {
+function metricLines(data: Fields, rules: readonly Metric[], cycling: readonly string[]) {
   const markdown: string[] = [];
   const yaml: string[] = [];
   for (const [key, yamlKey, yamlFormat, label, markdownFormat, unit] of rules) {
     const fact = data.get(key);
-    if (fact === undefined) continue;
+    if (fact === undefined) {
+      if (key === 'cyclingDistance') yaml.push(...cycling);
+      continue;
+    }
     const value = integralActivity.has(key)
       ? integer(fact, -2147483648, 2147483647)
       : Number(double(fact).lexeme);
@@ -133,6 +137,7 @@ function metricLines(data: Fields, rules: readonly Metric[]) {
       : display(value, markdownFormat) + unit;
     markdown.push(`- **${label}:** ${presentation}`);
     yaml.push(`${yamlKey}: ${display(value, yamlFormat)}`);
+    if (key === 'cyclingDistance') yaml.push(...cycling);
   }
   return { markdown, yaml };
 }
@@ -156,6 +161,17 @@ function tableRows(value: JsonValue | undefined, header: string, scale: number, 
 function sections(day: string, source: Fields, includeMetadata: boolean) {
   const markdown = [`# Health Data — ${day}`];
   const yaml = [`date: ${day}`, 'type: health-data'];
+  const sleep = source.get('sleep');
+  if (sleep !== undefined) {
+    const section = sleepText(sleep);
+    if (section.hasData) markdown.push('', '## Sleep', '', ...section.markdown);
+    yaml.push(...section.yaml);
+  }
+  const mobility = mobilityFacts(source.get('mobility'));
+  const cycling = cyclingMetrics.flatMap(([key, label]) => {
+    const value = mobility.get(key);
+    return value === undefined ? [] : [label + ': ' + fixed(Number(double(value).lexeme), 0)];
+  });
   const categories = [
     ['activity', 'Activity', activityPresentation, activityDetails, ['activityIntensityEntries']],
     ['body', 'Body', bodyPresentation, bodyDetails, []],
@@ -172,9 +188,12 @@ function sections(day: string, source: Fields, includeMetadata: boolean) {
       }
     }
     const facts = source.get(key);
-    if (facts === undefined) continue;
+    if (facts === undefined) {
+      if (key === 'activity') yaml.push(...cycling);
+      continue;
+    }
     const data = fields(facts, [...rules.map(([key]) => key), ...details.map(([key]) => key), ...extras]);
-    const metrics = metricLines(data, rules);
+    const metrics = metricLines(data, rules, key === 'activity' ? cycling : []);
     const meals = data.get('meals');
     if (meals?.kind === 'array' && meals.items.length > 0) {
       metrics.markdown.push(`- **Meals:** ${meals.items.length}`);
@@ -188,6 +207,9 @@ function sections(day: string, source: Fields, includeMetadata: boolean) {
     }
     yaml.push(...metrics.yaml);
   }
+  const mobilitySection = mobilityText(mobility);
+  if (mobility.size) markdown.push('', '## Mobility', '', ...mobilitySection.markdown);
+  yaml.push(...mobilitySection.yaml);
   const frontmatter = (version: 5 | 7) =>
     ['---', `healthmd_schema_profile: android-analytical-v${version}`, ...yaml, '---', ''].join('\n');
   return {

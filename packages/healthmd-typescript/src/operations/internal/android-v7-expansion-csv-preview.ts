@@ -6,6 +6,7 @@ import {
 } from './android-v7-body-json-preview.js';
 import type { Fields } from './android-v7-body-json-preview.js';
 import { fixed, items, nativeDouble, timestamp } from './android-v7-preview-presentation.js';
+import { appendMobilityCsv, appendSleepCsv, cyclingMetrics, mobilityFacts } from './android-v7-sleep-mobility-preview.js';
 import { appendHeartCsv, appendVitalsCsv } from './android-v7-heart-vitals-preview.js';
 
 const activityRows = [
@@ -153,8 +154,8 @@ function records(append: Append, category: string, name: string, unit: string, r
   }
 }
 
-function appendActivity(append: Append, raw: JsonValue): void {
-  const activity = fields(raw, [...activityRows.map(([key]) => key), ...activityDetails.map(([key]) => key),
+function appendActivity(append: Append, raw: JsonValue | undefined, mobility: Fields): void {
+  const activity = raw === undefined ? new Map() : fields(raw, [...activityRows.map(([key]) => key), ...activityDetails.map(([key]) => key),
     'stepSamples', 'activityIntensityEntries']);
   for (const [key, name, unit] of activityRows) {
     const value = activity.get(key);
@@ -162,6 +163,8 @@ function appendActivity(append: Append, raw: JsonValue): void {
     const rendered = integerFields.has(key) ? String(integer(value, -2147483648, 2147483647)) : rawNumber(value);
     append('Activity', name, rendered, unit);
   }
+  const vo2 = mobility.get('vo2Max');
+  if (vo2 !== undefined) append('Activity', 'Cardio Fitness (VO2 Max)', fixed(Number(rawNumber(vo2)), 1), 'mL/kg/min');
   for (const value of items(activity.get('stepSamples'))) {
     sample(value, true, true);
     const record = fields(value);
@@ -179,6 +182,10 @@ function appendActivity(append: Append, raw: JsonValue): void {
   for (const [key, name, unit] of activityDetails) records(append, 'Activity', name, unit, activity.get(key));
   const cycle = activity.get('cyclingDistance');
   if (cycle !== undefined) append('Cycling', 'Cycling Distance', fixed(Number(rawNumber(cycle)) / 1000, 2), 'km');
+  for (const [key, , label, unit] of cyclingMetrics) {
+    const value = mobility.get(key);
+    if (value !== undefined) append('Cycling', label, fixed(Number(rawNumber(value)), 0), unit);
+  }
 }
 
 function appendBody(append: Append, raw: JsonValue): void {
@@ -224,10 +231,12 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
   const metadata = saved.get('includeMetadata');
   if (metadata !== undefined && metadata.kind !== 'boolean') invalid();
   const groups = ['activity', 'body', 'nutrition'];
-  const details = fields(saved.get('detailOverrides'), [...groups, 'heart', 'vitals']);
-  const heartAndVitals = details.has('heart') && details.has('vitals');
-  if (groups.some(group => !details.has(group)) || details.size !== (heartAndVitals ? 5 : 3) ||
-      [...details.values()].some(value => text(value) !== 'detailed')) invalid();
+  const heartVitals = [...groups, 'heart', 'vitals'];
+  const sleepMobility = [...heartVitals, 'sleep', 'mobility'];
+  const details = fields(saved.get('detailOverrides'), sleepMobility);
+  const admitted = details.size === sleepMobility.length ? sleepMobility
+    : details.size === heartVitals.length ? heartVitals : groups;
+  if (details.size !== admitted.length || admitted.some(group => text(details.get(group)) !== 'detailed')) invalid();
   for (const key of keys as (keyof typeof settingsForCsv)[]) {
     if (key === 'detailOverrides' || key === 'includeMetadata') continue;
     const value = saved.get(key);
@@ -235,7 +244,7 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
   }
 
   const source = fields(await parse(capture, maximumFolderCaptureBytes),
-    heartAndVitals ? ['date', ...groups, 'heart', 'vitals'] : ['date', ...groups]);
+    ['date', ...admitted]);
   // Kotlin omits settings that match their defaults.
   return { source, day: date(source.get('date')), includeMetadata: metadata?.value ?? true };
 }
@@ -246,11 +255,16 @@ export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields)
     rows.push([day, category, name, value, unit, time].map(cell).join(','));
   };
   append('Metadata', 'Schema Profile', 'android-analytical-v7', '');
-  for (const [group, renderer] of [['activity', appendActivity], ['heart', appendHeartCsv], ['vitals', appendVitalsCsv],
+  const sleep = source.get('sleep');
+  if (sleep !== undefined) appendSleepCsv(append, sleep);
+  const mobility = mobilityFacts(source.get('mobility'));
+  appendActivity(append, source.get('activity'), mobility);
+  for (const [group, renderer] of [['heart', appendHeartCsv], ['vitals', appendVitalsCsv],
     ['body', appendBody], ['nutrition', appendNutrition]] as const) {
     const value = source.get(group);
     if (value !== undefined) renderer(append, value);
   }
+  appendMobilityCsv(append, mobility);
   if (rows.length === 2) invalid();
   const result = encodeUtf8(rows.join('\n') + '\n');
   if (!result || result.length > maximumFolderTotalBytes) invalid();

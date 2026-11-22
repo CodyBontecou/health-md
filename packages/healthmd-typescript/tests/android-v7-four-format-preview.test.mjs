@@ -101,3 +101,23 @@ test('rejects changed saved formats, unowned categories and non-integer counts',
   const wrongNumber = Buffer.from(fixture.capture.utf8.replace('"steps":12345', '"steps":12345.0'));
   await assert.rejects(renderAndroidV7FourFormatPreview(settings, wrongNumber), rejected);
 });
+
+test('matches the sealed native Sleep and Mobility detail in all four files', async () => {
+  const raw = await readFile(new URL('./fixtures/android-v7-sleep-mobility-native-preview-v1.json', import.meta.url));
+  assert.equal(hash(raw), '3ab3dc207efc1b753cb9c3ffd7f66718766fdf8a2c827d350f6a3e3996ccae22');
+  const detailed = JSON.parse(raw);
+  for (const item of [detailed.capture, detailed.settings, ...Object.values(detailed.previews)]) {
+    assert.equal(Buffer.byteLength(item.utf8), item.bytes);
+    assert.equal(hash(item.utf8), item.sha256);
+  }
+  const capture = Buffer.from(detailed.capture.utf8);
+  const rendered = await renderAndroidV7FourFormatPreview(Buffer.from(detailed.settings.utf8), capture);
+  assert.deepEqual(Object.keys(rendered), ['markdown', 'bases', 'json', 'csv']);
+  for (const [format, bytes] of Object.entries(rendered)) {
+    assert.deepEqual(Buffer.from(bytes).toString(), detailed.previews[format].utf8, format);
+  }
+
+  const saved = JSON.parse(detailed.settings.utf8);
+  delete saved.detailOverrides.mobility;
+  await assert.rejects(renderAndroidV7FourFormatPreview(Buffer.from(JSON.stringify(saved)), capture));
+});
