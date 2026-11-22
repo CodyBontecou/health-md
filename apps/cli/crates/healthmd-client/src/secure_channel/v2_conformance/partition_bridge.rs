@@ -38,9 +38,15 @@ fn send(stream: &mut impl Write, value: Value) {
 }
 
 fn receive<T: serde::de::DeserializeOwned>(stream: &mut impl BufRead) -> T {
-    const MAX_LINE: u64 = 1024 * 1024;
+    receive_bounded(stream, 1024 * 1024)
+}
+
+fn receive_bounded<T: serde::de::DeserializeOwned>(stream: &mut impl BufRead, maximum: u64) -> T {
     let mut line = Vec::new();
-    stream.take(MAX_LINE).read_until(b'\n', &mut line).unwrap();
+    stream
+        .take(maximum + 1)
+        .read_until(b'\n', &mut line)
+        .unwrap();
     assert_eq!(line.last(), Some(&b'\n'), "missing bounded bridge reply");
     serde_json::from_slice(&line).expect("valid bridge reply")
 }

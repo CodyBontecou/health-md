@@ -119,6 +119,27 @@ async fn send_source_hellos(
     }
 }
 
+fn spawn_connection_candidate(node: &Path) -> Child {
+    let package = std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").map_or_else(
+        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../packages/healthmd-typescript"),
+        PathBuf::from,
+    );
+    assert!(package.is_absolute());
+    let package = package.canonicalize().expect("preview package exists");
+    let dist = package.join("dist");
+    Command::new(node)
+        .env_clear()
+        .current_dir(&package)
+        .arg("--permission")
+        .arg(format!("--allow-fs-read={}/*", dist.display()))
+        .arg(dist.join("desktop/internal/private-direct-v2-runner.mjs"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("private desktop runner starts")
+}
+
 async fn drive_connection(
     node: &Path,
     layout: &StorageLayout,
@@ -275,12 +296,12 @@ async fn drive_connection(
         .await
         .unwrap();
     let mut receiver = V2ArtifactReceiver::new(layout.clone(), jobs.clone());
-    let mut child = spawn_candidate(node, "connection-bridge");
+    let mut child = spawn_connection_candidate(node);
     let mut input = child.stdin.take().unwrap();
     let mut output = BufReader::new(child.stdout.take().unwrap());
     send(
         &mut input,
-        json!({"request":STANDARD.encode(canonical_json(&fixture.request).unwrap())}),
+        json!({"version":1,"request":STANDARD.encode(canonical_json(&fixture.request).unwrap())}),
     );
     let encode = |message| encode_v2_plaintext(&v2::Envelope::new(message)).unwrap();
     let mut expected_ack = Some(encode(v2::Message::ExportRequest(fixture.request.clone())));
@@ -291,7 +312,10 @@ async fn drive_connection(
     let mut cancellation_sent = false;
     let mut progress_count = 0;
     loop {
-        let call: Value = receive(&mut output);
+        let call: Value = receive_bounded(
+            &mut output,
+            4 * MAXIMUM_PACKET_BYTES.div_ceil(3) as u64 + 256,
+        );
         if let Some(outcome) = call["outcome"].as_str() {
             assert_eq!(
                 outcome,
