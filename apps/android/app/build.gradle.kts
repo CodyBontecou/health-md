@@ -216,9 +216,12 @@ android {
 
 androidComponents {
     finalizeDsl { extension ->
+        val syntheticSetupPreview = providers.gradleProperty("healthmd.syntheticSharedSetupPreview").orNull == "true"
         // Keep the export debug policy inlined without linking the full generated config.
         extension.buildTypes.forEach { buildType ->
             buildType.buildConfigField("boolean", "EXPORT_ENGINE_DEBUGGABLE", buildType.isDebuggable.toString())
+            buildType.buildConfigField("boolean", "SYNTHETIC_SHARED_SETUP_PREVIEW",
+                (syntheticSetupPreview && buildType.isDebuggable).toString())
         }
     }
 }

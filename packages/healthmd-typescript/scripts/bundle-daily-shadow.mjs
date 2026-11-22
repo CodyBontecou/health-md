@@ -68,9 +68,28 @@ try {
 
   const setupConformance = join(packageRoot, 'build', 'shared-setup-host-conformance');
   mkdirSync(setupConformance, { recursive: true });
+  const setupObservation = readFileSync(join(packageRoot, 'scripts/shared-setup-preview-observation.js'), 'utf8') + '\n';
   const setupEntry = readFileSync(join(packageRoot, 'scripts/shared-setup-candidate-host-entry.js'), 'utf8');
+  const setupModules = ['operations/shared-setup-profile-registry.js', 'encoding/utf8.js', 'encoding/base64-url-decode.js'];
   writeBundle('shared-setup-candidate-host.js', 'HealthMdSharedSetupCandidateHost',
-    ['operations/shared-setup-profile-registry.js', 'encoding/utf8.js', 'encoding/base64-url-decode.js'], setupEntry, setupConformance);
+    setupModules, setupObservation + setupEntry, setupConformance);
+  writeBundle('shared-setup-preview-host.js', 'HealthMdDailyShadowHost', setupModules, setupObservation + `
+return Object.freeze({
+  createControl(ports) {
+    const observer = createPreviewObservation(ports.yieldToHost);
+    return Object.freeze({
+      async execute(controlJSON, chunk) {
+        const control = JSON.parse(controlJSON);
+        const result = control.operation === "preview"
+          ? await observer.exchange(control, chunk)
+          : { ok: false, reason: "invalid_request" };
+        return JSON.stringify({ ok: true, result });
+      },
+      cancel: observer.cancel,
+    });
+  },
+});
+`, setupConformance);
 
   writeBundle('apple-v8-daily-json-host.js', 'HealthMdAppleV8DailyJsonHost',
     ['render/apple-v8-daily-json-shadow.js', 'encoding/utf8.js'], `

@@ -1,6 +1,8 @@
 package com.healthmd.sharedsetup
 
+import android.content.Context
 import com.google.common.truth.Truth.assertThat
+import com.healthmd.BuildConfig
 import com.healthmd.data.scheduler.ScheduledProfileEntryStore
 import com.healthmd.data.settings.ExportProfileRepository
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshot
@@ -13,12 +15,63 @@ import com.healthmd.domain.model.MetricSelectionState
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.io.File
 import java.time.ZoneId
 
 class SharedSetupServiceTest {
+    @Test
+    fun `preview returns the same plan when the observer throws and never observes invalid documents`() = runTest {
+        val bytes = v2FixtureFile().readBytes()
+        val expected = SharedSetupService(FixtureRegistry).previewVersioned(bytes).getOrThrow()
+        var submissions = 0
+        val service = SharedSetupService(FixtureRegistry) { _, _ ->
+            submissions++
+            error("comparison unavailable")
+        }
+
+        assertThat(service.previewVersioned(bytes).getOrThrow()).isEqualTo(expected)
+        assertThat(service.previewVersioned(byteArrayOf(0)).isFailure).isTrue()
+        assertThat(submissions).isEqualTo(1)
+    }
+
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun `comparison admits an exact frozen snapshot and contains host failures`() = runTest {
+        val bytes = v2FixtureFile().readBytes()
+        val plan = SharedSetupService(FixtureRegistry).previewVersioned(bytes).getOrThrow()
+        val outcomes = mutableListOf<SharedSetupPreviewOutcome>()
+        var opens = 0
+        val observer = SyntheticSharedSetupPreviewObserver(this, {
+            opens++
+            error("comparison unavailable")
+        }, outcomes::add, StandardTestDispatcher(testScheduler))
+
+        val changed = bytes.copyOf().apply { this[0] = 0 }
+        observer.submit(changed, plan)
+        advanceUntilIdle()
+        assertThat(opens).isEqualTo(0)
+        assertThat(outcomes).isEmpty()
+
+        observer.submit(bytes, plan)
+        observer.submit(bytes, plan)
+        bytes[0] = 0
+        advanceUntilIdle()
+        assertThat(opens).isEqualTo(1)
+        assertThat(outcomes).containsExactly(SharedSetupPreviewOutcome.UNAVAILABLE)
+    }
+
+    @Test
+    fun `default build keeps preview observation disabled before accessing Android context`() {
+        if (!BuildConfig.SYNTHETIC_SHARED_SETUP_PREVIEW) {
+            assertThat(nativeSyntheticSharedSetupPreviewObservation(mockk<Context>())).isNull()
+        }
+    }
+
     @Test
     fun `versioned preview is a zero-write v2 import plan`() = runTest {
         val service = SharedSetupService(FixtureRegistry)

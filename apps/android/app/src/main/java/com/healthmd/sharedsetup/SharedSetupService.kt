@@ -1,5 +1,7 @@
 package com.healthmd.sharedsetup
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -20,15 +22,22 @@ import javax.inject.Singleton
 class SharedSetupService private constructor(
     private val versionedCodec: SharedSetupV2Codec,
     private val v2Mapper: SharedSetupV2Mapper,
+    private val previewObservation: SharedSetupPreviewObservation?,
 ) {
     @Inject
+    constructor(@ApplicationContext context: Context) : this(
+        AndroidSharedSetupMetricRegistry(), nativeSyntheticSharedSetupPreviewObservation(context),
+    )
+
     constructor() : this(AndroidSharedSetupMetricRegistry())
 
     internal constructor(
         registry: SharedSetupMetricRegistry,
+        previewObservation: SharedSetupPreviewObservation? = null,
     ) : this(
         SharedSetupV2Codec(registry),
         SharedSetupV2Mapper(registry),
+        previewObservation,
     )
 
     private val transactionMutex = Mutex()
@@ -53,14 +62,19 @@ class SharedSetupService private constructor(
     }
 
     /** Bounded strict version dispatch and compatibility analysis only; this performs zero writes. */
-    suspend fun previewVersioned(bytes: ByteArray): Result<SharedSetupV2ImportPlan> =
-        when (val decoded = versionedCodec.decode(bytes)) {
+    suspend fun previewVersioned(bytes: ByteArray): Result<SharedSetupV2ImportPlan> {
+        val result = when (val decoded = versionedCodec.decode(bytes)) {
             is SharedSetupVersionedDecodeResult.Invalid ->
                 Result.failure(IllegalArgumentException(decoded.message))
             is SharedSetupVersionedDecodeResult.Valid -> runCatching {
                 v2Mapper.planImport(decoded.document)
             }
         }
+        previewObservation?.let { observer ->
+            result.getOrNull()?.let { plan -> runCatching { observer.submit(bytes, plan) } }
+        }
+        return result
+    }
 
     /**
      * Validates an untampered v2 plan and selection before invoking the post-merge transaction.

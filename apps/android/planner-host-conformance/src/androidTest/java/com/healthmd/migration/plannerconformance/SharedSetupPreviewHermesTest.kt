@@ -4,11 +4,16 @@ import android.app.Application
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.healthmd.sharedsetup.AndroidSharedSetupMetricRegistry
+import com.healthmd.sharedsetup.SharedSetupPreviewOutcome
 import com.healthmd.sharedsetup.SharedSetupService
 import com.healthmd.sharedsetup.SharedSetupV2CompatibilityStatus
+import com.healthmd.sharedsetup.nativeSyntheticSharedSetupPreviewObservation
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
 import java.util.Base64
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -26,6 +31,16 @@ class SharedSetupPreviewHermesTest {
         val service = SharedSetupService()
         val apple = context.assets.open("apple-shared-setup-v2.json").use { it.readBytes() }
         val android = context.assets.open("android-shared-setup-v2.json").use { it.readBytes() }
+
+        if (context.assets.list("")!!.contains("healthmd-shared-setup-preview.android.js")) {
+            for (fixture in listOf(apple, android)) {
+                val observed = CompletableDeferred<SharedSetupPreviewOutcome>()
+                val observer = requireNotNull(nativeSyntheticSharedSetupPreviewObservation(context) { observed.complete(it) })
+                val observedService = SharedSetupService(AndroidSharedSetupMetricRegistry(), observer)
+                assertEquals(service.previewVersioned(fixture).getOrThrow(), observedService.previewVersioned(fixture).getOrThrow())
+                assertEquals(SharedSetupPreviewOutcome.MATCHED, withTimeout(30_000) { observed.await() })
+            }
+        }
 
         // Reuse the packaged test host without exposing a production asset selector.
         val constructor = HealthMdDailyShadowHost::class.java.getDeclaredConstructor(Context::class.java, String::class.java)

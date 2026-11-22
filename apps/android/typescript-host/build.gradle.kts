@@ -32,6 +32,7 @@ val buildRegistryBundle = tasks.register<Exec>("buildHealthMdRegistryBundle") {
     }
     outputs.dir(typescriptPackage.dir("dist"))
     outputs.file(typescriptPackage.file("build/shared-setup-host-conformance/shared-setup-candidate-host.js"))
+    outputs.file(typescriptPackage.file("build/shared-setup-host-conformance/shared-setup-preview-host.js"))
     // Dependencies must already be installed with frozen npm ci. Never install from a native build.
     commandLine("npm", "run", "build")
 }
@@ -98,6 +99,21 @@ val packageV7BodyPreview = tasks.register("packageV7BodyPreview") {
     }
 }
 
+val syntheticSetupPreview = providers.gradleProperty("healthmd.syntheticSharedSetupPreview").orNull == "true"
+val setupPreviewBundle = typescriptPackage.file("build/shared-setup-host-conformance/shared-setup-preview-host.js")
+val setupPreviewAssets = layout.buildDirectory.dir("generated/synthetic-setup-preview-assets")
+val packageSetupPreview = tasks.register("packageSyntheticSharedSetupPreview") {
+    dependsOn(buildRegistryBundle)
+    inputs.file(setupPreviewBundle)
+    inputs.file(dailyShadowGlue)
+    outputs.dir(setupPreviewAssets)
+    doLast {
+        val destination = setupPreviewAssets.get().file("healthmd-shared-setup-preview.android.js").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(setupPreviewBundle.asFile.readBytes() + byteArrayOf(10) + dailyShadowGlue.asFile.readBytes())
+    }
+}
+
 android {
     namespace = "com.healthmd.typescripthost"
     compileSdk = 36
@@ -110,6 +126,7 @@ android {
     sourceSets.getByName("main").assets.srcDir(dailyShadowAssets)
     sourceSets.getByName("debug").assets.srcDir(v5FourFormatAssets)
     sourceSets.getByName("debug").assets.srcDir(v7BodyPreviewAssets)
+    if (syntheticSetupPreview) sourceSets.getByName("debug").assets.srcDir(setupPreviewAssets)
     sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/registry-runtime-test-assets"))
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -117,6 +134,7 @@ android {
     }
 }
 tasks.matching { it.name == "mergeDebugAssets" }.configureEach { dependsOn(packageV5FourFormatShadow, packageV7BodyPreview) }
+if (syntheticSetupPreview) tasks.matching { it.name == "mergeDebugAssets" }.configureEach { dependsOn(packageSetupPreview) }
 
 tasks.named("preBuild").configure { dependsOn(packageRegistryBundle, packageDailyShadowBundle) }
 
