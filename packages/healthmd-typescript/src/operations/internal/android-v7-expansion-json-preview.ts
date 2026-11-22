@@ -1,0 +1,181 @@
+import type { JsonEntry, JsonValue } from '../../encoding/types.js';
+import {
+  bodyPreview, date, double, entry, exactIdentity, exactTimestamp, fields, integer, invalid,
+  localDateTime, object, parse, pretty, previewDocument, sample, savedSettings, sortedStringMap, string, text,
+} from './android-v7-body-json-preview.js';
+import type { Fields, ObjectValue } from './android-v7-body-json-preview.js';
+
+const activityOrder = [
+  'steps', 'activeCalories', 'totalCalories', 'basalEnergyBurned', 'exerciseMinutes', 'flightsClimbed',
+  'walkingRunningDistance', 'cyclingDistance', 'elevationGained', 'wheelchairPushes', 'swimmingDistance',
+  'swimmingStrokes', 'wheelchairDistance', 'downhillSnowSportsDistance', 'activityIntensityMinutes',
+  'moderateActivityMinutes', 'vigorousActivityMinutes',
+];
+const activityDetails = ['activeCaloriesSamples', 'totalCaloriesSamples', 'distanceSamples', 'floorsSamples', 'elevationSamples'];
+const activityCounts = new Set(['steps', 'flightsClimbed', 'wheelchairPushes', 'swimmingStrokes', 'activityIntensityMinutes']);
+const distanceKeys = new Set(['walkingRunningDistance', 'cyclingDistance', 'wheelchairDistance', 'downhillSnowSportsDistance']);
+const nutritionOrder = [
+  'dietaryEnergy', 'energyFromFat', 'protein', 'carbohydrates', 'fat', 'saturatedFat', 'monounsaturatedFat',
+  'polyunsaturatedFat', 'unsaturatedFat', 'transFat', 'fiber', 'sugar', 'sodium', 'potassium', 'calcium', 'iron',
+  'magnesium', 'zinc', 'phosphorus', 'iodine', 'selenium', 'copper', 'manganese', 'chromium', 'molybdenum', 'chloride',
+  'vitaminA', 'vitaminB6', 'vitaminB12', 'vitaminC', 'vitaminD', 'vitaminE', 'vitaminK', 'thiamin', 'riboflavin',
+  'niacin', 'folate', 'folicAcid', 'pantothenicAcid', 'biotin', 'cholesterol', 'water', 'caffeine',
+];
+const vitamins = [
+  ['vitaminA', 'vitamin_a_ug', 1], ['vitaminB6', 'vitamin_b6_mg', 2], ['vitaminB12', 'vitamin_b12_ug', 2],
+  ['vitaminC', 'vitamin_c_mg', 1], ['vitaminD', 'vitamin_d_ug', 1], ['vitaminE', 'vitamin_e_mg', 2],
+  ['vitaminK', 'vitamin_k_ug', 1], ['thiamin', 'thiamin_mg', 2], ['riboflavin', 'riboflavin_mg', 2],
+  ['niacin', 'niacin_mg', 1], ['folate', 'folate_ug', 1], ['biotin', 'biotin_ug', 1], ['pantothenicAcid', 'pantothenic_acid_mg', 2],
+] as const;
+const minerals = [
+  ['calcium', 'calcium_mg', 1], ['iron', 'iron_mg', 2], ['potassium', 'potassium_mg', 1],
+  ['magnesium', 'magnesium_mg', 1], ['phosphorus', 'phosphorus_mg', 1], ['zinc', 'zinc_mg', 2],
+  ['selenium', 'selenium_ug', 1], ['copper', 'copper_mg', 3], ['manganese', 'manganese_mg', 2],
+  ['chromium', 'chromium_ug', 1], ['molybdenum', 'molybdenum_ug', 1], ['chloride', 'chloride_mg', 1], ['iodine', 'iodine_ug', 1],
+] as const;
+
+function computedDouble(value: number): JsonValue {
+  const magnitude = Math.abs(value);
+  if (!Number.isFinite(value) || magnitude >= 10_000_000 || (magnitude > 0 && magnitude < 0.001)) invalid();
+  const lexeme = Object.is(value, -0) ? '-0.0' : Number.isInteger(value) ? `${value}.0` : String(value);
+  return { kind: 'number', lexeme };
+}
+
+function roundKotlin(value: number, decimals: number): JsonValue {
+  const scale = 10 ** decimals;
+  const scaled = value * scale;
+  const floor = Math.floor(scaled);
+  const rounded = scaled - floor === 0.5 ? (floor % 2 === 0 ? floor : floor + 1) : Math.round(scaled);
+  return computedDouble(rounded === 0 && value < 0 ? -0 : rounded / scale);
+}
+
+function doubles(source: Fields, keys: readonly string[]): JsonEntry[] {
+  const entries: JsonEntry[] = [];
+  for (const key of keys) {
+    const value = source.get(key);
+    if (value !== undefined) entries.push(entry(key, double(value)));
+  }
+  return entries;
+}
+
+function strings(source: Fields, keys: readonly string[]): JsonEntry[] {
+  const entries: JsonEntry[] = [];
+  for (const key of keys) {
+    const value = source.get(key);
+    if (value !== undefined) entries.push(entry(key, string(text(value))));
+  }
+  return entries;
+}
+
+function intervalFields(record: Fields): JsonEntry[] {
+  const entries: JsonEntry[] = [];
+  const metadata = record.get('metadata');
+  if (metadata !== undefined) {
+    const values = sortedStringMap(metadata);
+    if (values.entries.length) entries.push(entry('metadata', values));
+  }
+  for (const key of ['exactStartTime', 'exactEndTime']) {
+    const value = record.get(key);
+    if (value !== undefined) entries.push(entry(key, exactTimestamp(value)));
+  }
+  const identity = record.get('identity');
+  if (identity !== undefined) entries.push(entry('identity', exactIdentity(identity)));
+  return entries;
+}
+
+const intervalKeys = ['startTime', 'endTime', 'source', 'metadata', 'exactStartTime', 'exactEndTime', 'identity'];
+function interval(value: JsonValue, extras: readonly string[]): { record: Fields; times: JsonEntry[] } {
+  const record = fields(value, [...intervalKeys, ...extras]);
+  return { record, times: [
+    entry('startTimeISO', string(localDateTime(record.get('startTime')))),
+    entry('endTimeISO', string(localDateTime(record.get('endTime')))),
+  ] };
+}
+
+function intensity(value: JsonValue): ObjectValue {
+  const { record, times } = interval(value, ['duration', 'intensity']);
+  const duration = Math.trunc(Number(double(record.get('duration')).lexeme));
+  if (duration < 0) invalid();
+  return object([...times, entry('duration', { kind: 'number', lexeme: String(duration) }),
+    entry('intensity', string(text(record.get('intensity')))), ...strings(record, ['source']), ...intervalFields(record)]);
+}
+
+const mealMeasurements = ['dietaryEnergy', 'energyFromFat', 'protein', 'carbohydrates', 'fat'];
+function meal(value: JsonValue): ObjectValue {
+  const { record, times } = interval(value, ['name', 'mealType', ...mealMeasurements]);
+  return object([...times, ...strings(record, ['name', 'mealType']), ...doubles(record, mealMeasurements),
+    ...strings(record, ['source']), ...intervalFields(record)]);
+}
+
+function addRecords(entries: JsonEntry[], key: string, value: JsonValue | undefined, render: (value: JsonValue) => ObjectValue) {
+  if (value === undefined) return;
+  if (value.kind !== 'array' || value.items.length > 32) invalid();
+  if (value.items.length) entries.push(entry(key, { kind: 'array', items: value.items.map(render) }));
+}
+
+function activity(value: JsonValue): JsonEntry[] {
+  const facts = fields(value, [...activityOrder, ...activityDetails, 'stepSamples', 'activityIntensityEntries']);
+  const output: JsonEntry[] = [];
+  for (const key of activityOrder) {
+    const number = facts.get(key);
+    if (number === undefined) continue;
+    if (activityCounts.has(key)) integer(number, -2147483648, 2147483647);
+    else double(number);
+    if (key !== 'wheelchairDistance' && key !== 'downhillSnowSportsDistance') {
+      output.push(entry(key === 'wheelchairPushes' ? 'pushCount' : key, number));
+    }
+    if (distanceKeys.has(key)) output.push(entry(key + 'Km', computedDouble(Number(double(number).lexeme) / 1000)));
+  }
+  addRecords(output, 'stepSamples', facts.get('stepSamples'), record => sample(record, true, true));
+  addRecords(output, 'activityIntensity', facts.get('activityIntensityEntries'), intensity);
+  for (const key of activityDetails) addRecords(output, key, facts.get(key), record => sample(record, true));
+  const sections = output.length === 0 ? [] : [entry('activity', object(output))];
+  const cycling = facts.get('cyclingDistance');
+  if (cycling !== undefined) {
+    sections.push(entry('cyclingPerformance', object([entry('cycling_km', roundKotlin(Number(double(cycling).lexeme) / 1000, 2))])));
+  }
+  return sections;
+}
+
+function nutrition(value: JsonValue): JsonEntry[] {
+  const facts = fields(value, [...nutritionOrder, 'meals', 'hydrationSamples']);
+  const output = doubles(facts, nutritionOrder);
+  addRecords(output, 'meals', facts.get('meals'), meal);
+  addRecords(output, 'hydrationSamples', facts.get('hydrationSamples'), record => sample(record, true));
+  const sections = output.length === 0 ? [] : [entry('nutrition', object(output))];
+  for (const [name, metrics] of [['vitamins', vitamins], ['minerals', minerals]] as const) {
+    const others: JsonEntry[] = [];
+    for (const [field, key, precision] of metrics) {
+      const number = facts.get(field);
+      if (number !== undefined) others.push(entry(key, roundKotlin(Number(double(number).lexeme), precision)));
+    }
+    if (others.length) sections.push(entry(name, object(others)));
+  }
+  return sections;
+}
+
+/** Private comparison for the three explicit Android expansion groups. */
+export async function renderAndroidV7ExpansionJsonPreview(settings: Uint8Array, capture: Uint8Array): Promise<Uint8Array> {
+  const expectedKeys = Object.keys(savedSettings);
+  const saved = fields(await parse(settings), expectedKeys);
+  const details = fields(saved.get('detailOverrides'), ['activity', 'body', 'nutrition']);
+  if (details.size !== 3 || [...details.values()].some(value => text(value) !== 'detailed')) invalid();
+  for (const key of expectedKeys as (keyof typeof savedSettings)[]) {
+    if (key === 'detailOverrides') continue;
+    const value = saved.get(key);
+    if (!value || pretty(value) !== JSON.stringify(savedSettings[key], null, 4)) invalid();
+  }
+
+  const captured = fields(await parse(capture), ['date', 'activity', 'body', 'nutrition']);
+  const output: JsonEntry[] = [];
+  const activityFacts = captured.get('activity');
+  if (activityFacts !== undefined) output.push(...activity(activityFacts));
+  if (captured.has('body')) {
+    const body = bodyPreview(captured.get('body'), false);
+    if (body.entries.length) output.push(entry('body', body));
+  }
+  const nutritionFacts = captured.get('nutrition');
+  if (nutritionFacts !== undefined) output.push(...nutrition(nutritionFacts));
+  if (!output.length) invalid();
+  return previewDocument(date(captured.get('date')), output, 32_768);
+}

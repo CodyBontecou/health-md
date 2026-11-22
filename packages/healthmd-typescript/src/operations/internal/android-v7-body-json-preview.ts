@@ -130,9 +130,15 @@ function exactIdentity(value: JsonValue): ObjectValue {
   return object(entries);
 }
 
-function sample(value: JsonValue): ObjectValue {
-  const record = fields(value, ['time', 'value', 'source', 'context', 'metadata', 'exactTime', 'identity']);
-  const entries = [entry('timestamp', string(localDateTime(record.get('time')))), entry('value', double(record.get('value')))];
+function sample(value: JsonValue, allowEndTime = false, wholeValue = false): ObjectValue {
+  const allowed = ['time', 'value', 'source', 'context', 'metadata', 'exactTime', 'identity'];
+  if (allowEndTime) allowed.push('exactEndTime');
+  const record = fields(value, allowed);
+  const number = double(record.get('value'));
+  const rendered = wholeValue
+    ? { kind: 'number' as const, lexeme: String(Math.trunc(Number(number.lexeme))) }
+    : number;
+  const entries = [entry('timestamp', string(localDateTime(record.get('time')))), entry('value', rendered)];
   if (record.has('source')) entries.push(entry('source', string(text(record.get('source')))));
   for (const key of ['context', 'metadata']) {
     const value = record.get(key);
@@ -141,6 +147,7 @@ function sample(value: JsonValue): ObjectValue {
     if (ordered.entries.length) entries.push(entry(key, ordered));
   }
   if (record.has('exactTime')) entries.push(entry('exactTime', exactTimestamp(record.get('exactTime'))));
+  if (record.has('exactEndTime')) entries.push(entry('exactEndTime', exactTimestamp(record.get('exactEndTime'))));
   if (record.has('identity')) entries.push(entry('identity', exactIdentity(record.get('identity')!)));
   return object(entries);
 }
@@ -168,14 +175,8 @@ async function parse(bytes: Uint8Array): Promise<JsonValue> {
   return decoded.value;
 }
 
-/** Private output comparison for a metadata-off metric Body preview. It has no pin or destination input. */
-export async function renderAndroidV7BodyJsonPreview(settings: Uint8Array, capture: Uint8Array): Promise<Uint8Array> {
-  const parsedSettings = await parse(settings);
-  // Native saved defaults serialize by omission. This version compares the observed scope only.
-  if (pretty(parsedSettings) !== JSON.stringify(savedSettings, null, 4)) invalid();
-  const captured = fields(await parse(capture), ['date', 'body']);
-  const ownerDate = date(captured.get('date'));
-  const body = fields(captured.get('body'), [...summaryKeys, ...detailKeys]);
+function bodyPreview(value: JsonValue | undefined, requireRecords: boolean): ObjectValue {
+  const body = fields(value, [...summaryKeys, ...detailKeys]);
   const values: JsonEntry[] = [];
   for (const key of summaryKeys) {
     const value = body.get(key);
@@ -191,18 +192,38 @@ export async function renderAndroidV7BodyJsonPreview(settings: Uint8Array, captu
     if (detail.kind !== 'array' || detail.items.length > maximumSamplesPerMetric) invalid();
     if (detail.items.length) {
       records += detail.items.length;
-      values.push(entry(key, { kind: 'array', items: detail.items.map(sample) }));
+      values.push(entry(key, { kind: 'array', items: detail.items.map(value => sample(value)) }));
     }
   }
-  if (records === 0) invalid();
+  if (requireRecords && records === 0) invalid();
+  return object(values);
+}
+
+function previewDocument(ownerDate: string, sections: readonly JsonEntry[], maximumOutputBytes: number): Uint8Array {
   const bytes = encodeUtf8(pretty(object([
     entry('date', string(ownerDate)),
     entry('type', string('health-data')),
     entry('units', string('metric')),
     entry('schemaProfile', string('android-analytical-v7')),
     entry('schemaVersion', { kind: 'number', lexeme: '7' }),
-    entry('body', object(values)),
+    ...sections,
   ])));
-  if (!bytes || bytes.byteLength > maximumRequestBytes) invalid();
+  if (!bytes || bytes.byteLength > maximumOutputBytes) invalid();
   return bytes;
 }
+
+/** Private output comparison for a metadata-off metric Body preview. It has no pin or destination input. */
+export async function renderAndroidV7BodyJsonPreview(settings: Uint8Array, capture: Uint8Array): Promise<Uint8Array> {
+  const parsedSettings = await parse(settings);
+  // Native saved defaults serialize by omission. This version compares the observed scope only.
+  if (pretty(parsedSettings) !== JSON.stringify(savedSettings, null, 4)) invalid();
+  const captured = fields(await parse(capture), ['date', 'body']);
+  const body = bodyPreview(captured.get('body'), true);
+  return previewDocument(date(captured.get('date')), [entry('body', body)], maximumRequestBytes);
+}
+
+export {
+  bodyPreview, date, double, entry, exactIdentity, exactTimestamp, fields, integer, invalid,
+  localDateTime, object, parse, pretty, previewDocument, sample, savedSettings, sortedStringMap, string, text,
+};
+export type { Fields, ObjectValue };
