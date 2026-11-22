@@ -11,6 +11,7 @@
     "./desktop/host": { "types": "./dist/desktop/host.d.ts", "default": "./dist/desktop/host.js" },
     "./operations/direct-devices": { "types": "./dist/operations/direct-devices.d.ts", "default": "./dist/operations/direct-devices.js" },
     "./operations/schema": { "types": "./dist/operations/schema.d.ts", "default": "./dist/operations/schema.js" },
+    "./operations/shared-setup-envelope": { "types": "./dist/operations/shared-setup-envelope.d.ts", "default": "./dist/operations/shared-setup-envelope.js" },
     "./operations/agent-data-metadata-session": { "types": "./dist/operations/agent-data-metadata-session.d.ts", "default": "./dist/operations/agent-data-metadata-session.js" },
     "./operations/agent-data-cursor": { "types": "./dist/operations/agent-data-cursor.d.ts", "default": "./dist/operations/agent-data-cursor.js" },
     "./operations/agent-data-catalog": { "types": "./dist/operations/agent-data-catalog.d.ts", "default": "./dist/operations/agent-data-catalog.js" },
