@@ -137,12 +137,13 @@ internal object QualifiedAnalyticalV7FolderShadow {
         if (currentCoroutineContext()[Owner] != null) return withContext(Owner(null, null)) { block(data) }
         val clock = captured.executionSleepCaptureContext
         if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || datesCount !in 1..MAXIMUM_FRESH_DAYS ||
-            clock?.zoneId?.id != "UTC" || clock.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
+            clock?.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
             clock.exportProfileID != null
         ) return block(data)
 
         val formatSettings = saved.copy(writeMode = WriteMode.OVERWRITE)
-        val standalone = datesCount == 1 && operation == AnalyticalV7FolderOperation.PREVIEW && saved.writeMode == WriteMode.OVERWRITE
+        val standalone = clock.zoneId.id == "UTC" && datesCount == 1 &&
+            operation == AnalyticalV7FolderOperation.PREVIEW && saved.writeMode == WriteMode.OVERWRITE
         val preview = when {
             standalone && formatSettings == bodySettings && admits(data, Preview.BODY) -> Preview.BODY
             standalone && formatSettings == expansionSettings && admits(data, Preview.EXPANSION) -> Preview.EXPANSION

@@ -651,3 +651,30 @@ test('each nonempty native range day compares through a separate bundled session
     await assertBundledFolderArtifacts(JSON.parse(settings), capture.utf8, artifacts, false, date);
   }
 });
+
+test('native folder owner dates and exact source offsets survive daylight changes and non-hour offsets', async () => {
+  const raw = await fixture('android-v7-native-zone-folder-v1');
+  assert.equal(hash(raw), '19918dfe676cdc34c34ebd35eceffa0719ccff055d4dddb0f25304e61004e6d0');
+  const { matrix, captures } = JSON.parse(raw);
+  assert.equal(hash(matrix.utf8), matrix.sha256);
+  assert.equal(Buffer.byteLength(matrix.utf8), matrix.bytes);
+  const cases = JSON.parse(matrix.utf8);
+  assert.deepEqual(cases.map(({ case: name, zone, ownerDate, elapsedSeconds }) =>
+    [name, zone, ownerDate, elapsedSeconds]), [
+    ['spring-forward', 'America/New_York', '2026-03-08', 3600],
+    ['fall-back', 'America/New_York', '2026-11-01', 3600],
+    ['non-hour', 'Asia/Kathmandu', '2026-03-07', 6300],
+  ]);
+  assert.equal(Object.keys(captures).length, cases.length);
+  for (const { case: name, ownerDate, settings, captureFile, artifacts } of cases) {
+    const capture = captures[captureFile];
+    assert.equal(hash(capture.utf8), capture.sha256);
+    assert.equal(Buffer.byteLength(capture.utf8), capture.bytes);
+    assert.equal(JSON.parse(capture.utf8).date, ownerDate);
+    assert.equal(artifacts.length, 4);
+    for (const { relativePath } of artifacts) {
+      assert.ok(relativePath.startsWith(`health/${ownerDate.slice(0, 4)}/${ownerDate.slice(5, 7)}/day-${ownerDate}`));
+    }
+    await assertBundledFolderArtifacts(JSON.parse(settings), capture.utf8, artifacts, false, name);
+  }
+});
