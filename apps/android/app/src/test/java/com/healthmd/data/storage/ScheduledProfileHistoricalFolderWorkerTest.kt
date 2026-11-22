@@ -66,6 +66,7 @@ import java.time.ZoneId
 import java.util.Base64
 import java.util.TimeZone
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
@@ -152,6 +153,11 @@ class ScheduledProfileHistoricalFolderWorkerTest {
     @Test
     fun freshTwoDayRangeAcknowledgesAlreadyPublishedResidualWithoutWritingAgain(): Unit = runBlocking {
         exerciseTwoDayRange(RangeComparison.PUBLISHED_REPLY_LOST)
+    }
+
+    @Test
+    fun actualParentCancelAfterFirstDatePublicationResumesOriginalReadyRange(): Unit = runBlocking {
+        exerciseTwoDayRange(RangeComparison.PARENT_CANCEL_AFTER_FIRST_DATE_PUBLISH)
     }
 
     @Test
@@ -272,13 +278,19 @@ class ScheduledProfileHistoricalFolderWorkerTest {
         assertEquals(beforeRefusals, calls.get())
     }
 
-    private enum class RangeComparison { NATIVE_ONLY, COMPARE, HOST_FAILURE_FIRST, EXISTING_CAPTURE, PARENT_CANCEL, PUBLISHED_REPLY_LOST }
+    private enum class RangeComparison {
+        NATIVE_ONLY, COMPARE, HOST_FAILURE_FIRST, EXISTING_CAPTURE, PARENT_CANCEL, PUBLISHED_REPLY_LOST,
+        PARENT_CANCEL_AFTER_FIRST_DATE_PUBLISH,
+    }
 
     private suspend fun exerciseTwoDayRange(comparison: RangeComparison) {
         val losesPublishedReply = comparison == RangeComparison.PUBLISHED_REPLY_LOST
+        val cancelsAfterPublication = comparison == RangeComparison.PARENT_CANCEL_AFTER_FIRST_DATE_PUBLISH
         val requestedGate = when (comparison) {
             RangeComparison.NATIVE_ONLY -> "HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_CATCHUP"
             RangeComparison.PUBLISHED_REPLY_LOST -> "HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_PUBLISHED_REPLY_LOST"
+            RangeComparison.PARENT_CANCEL_AFTER_FIRST_DATE_PUBLISH ->
+                "HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_PARENT_CANCEL_AFTER_PUBLICATION"
             else -> "HEALTHMD_CHARACTERIZE_SCHEDULED_TWO_DAY_SHADOW"
         }
         assumeTrue("Explicit synthetic two-day current-pin Worker comparison", System.getenv(requestedGate) == "1")
@@ -352,6 +364,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             assertEquals(fire, due.fireAtMillis); assertEquals(dates, due.exportDates); assertNull(due.pendingExport)
             assertNull(due.refreshSlotMillis)
             assertTrue(entries.upsert(entry))
+            val admittedEntryBytes = if (cancelsAfterPublication) preferenceFile.readBytes() else null
             val operationId = "profile-folder-${saved.id}-$fire"
             val directory = state.resolve("journal").also { check(it.mkdir()) }
             val store = ScheduledFolderExportJournalStore(directory)
@@ -359,7 +372,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             val csvPath = "health/${dates.last()}.csv"
             // Reuse the exact existing destination custody seam, not a second provider implementation.
             val destination = ScheduledFolderExportDurabilityTest.InMemoryDurableDestination(
-                failFirstWriteFor = csvPath.takeUnless { losesPublishedReply },
+                failFirstWriteFor = csvPath.takeUnless { losesPublishedReply || cancelsAfterPublication },
                 loseRenameReplyAfterPublishFor = csvPath.takeIf { losesPublishedReply },
             )
             val expected = donors.flatMap { donor -> donor.plan.getValue("items").jsonArray.map { value ->
@@ -484,7 +497,8 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                     DailyAggregateTypeScriptCandidatePlanner { request ->
                         checked {
                             assertTrue(comparison in setOf(RangeComparison.COMPARE, RangeComparison.HOST_FAILURE_FIRST,
-                                RangeComparison.PARENT_CANCEL, RangeComparison.PUBLISHED_REPLY_LOST))
+                                RangeComparison.PARENT_CANCEL, RangeComparison.PUBLISHED_REPLY_LOST,
+                                RangeComparison.PARENT_CANCEL_AFTER_FIRST_DATE_PUBLISH))
                             assertNull(request.suppliedPin)
                             assertEquals(AndroidCaptureContext(zone, SleepDayAttribution.NIGHT_BEGINS, profile.publicProfileId), request.captureContext)
                             assertEquals(requireNotNull(byDate[request.data.date]).data, request.data)
@@ -610,7 +624,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                     .setInputData(workDataOf(ScheduledProfileExportWorker.INPUT_PROFILE_ID to saved.id))
                     .build()
             }
-            suspend fun record(name: String, result: ListenableWorker.Result, journalStore: ScheduledFolderExportJournalStore = store) {
+            fun saveCandidateTraces() {
                 for ((date, host) in hosts) {
                     save("candidate-$date-trace.json", buildJsonObject {
                         put("owner_date", date.toString()); put("frames", JsonArray(frames.getValue(date)))
@@ -625,10 +639,18 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                         put("close_calls", host.closeCalls); put("cancel_calls", host.cancelCalls)
                     }.toString().encodeToByteArray())
                 }
+            }
+            suspend fun record(
+                name: String,
+                result: ListenableWorker.Result?,
+                journalStore: ScheduledFolderExportJournalStore,
+                entryStore: ScheduledProfileEntryStore,
+            ) {
                 val loaded = journalStore.load(operationId)
+                val recordedEntry = checkNotNull(entryStore.entry(saved.id))
                 save("$name.json", buildJsonObject {
                     put("operation_id", operationId); put("settings_snapshot_utf8", snapshotJson)
-                    put("worker_result", result.toString()); put("range_calls", rangeCalls)
+                    put("worker_result", result?.toString()); put("range_calls", rangeCalls)
                     put("history", JsonArray(history.map { item -> buildJsonObject {
                         put("reconciliation_key", item.reconciliationKey)
                         put("success_count", item.successCount); put("file_count", item.fileCount)
@@ -648,7 +670,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                     put("destination_events", JsonArray(destination.events.map(::JsonPrimitive)))
                     put("journal_utf8", if (loaded is ScheduledFolderJournalLoad.Found)
                         json.encodeToString(ScheduledFolderExportJournal.serializer(), loaded.journal) else null)
-                    put("entry_utf8", entries.entry(saved.id)?.let { json.encodeToString(ScheduledProfileEntry.serializer(), it) })
+                    put("entry_utf8", json.encodeToString(ScheduledProfileEntry.serializer(), recordedEntry))
                     put("documents", JsonArray(expected.map { (path, _) -> buildJsonObject {
                         put("relative_path", path)
                         put("content_base64", destination.content(path)?.let { Base64.getEncoder().encodeToString(it) })
@@ -716,10 +738,57 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                 assertEquals(ScheduledFolderJournalPhase.CAPTURING, after.journal.phase)
                 return
             }
-            val first = worker(profiles, entries, health, repository(store, owningPlanner), 0).doWork()
-            record("first-worker", first) // Preserve actual frontier before assertions or callback failures escape isolation.
+            val firstDateCsv = "health/${dates.first()}.csv"
+            var publishedThenCancelledId: String? = null
+            var journalAtPublication: ScheduledFolderExportJournal? = null
+            val first = if (cancelsAfterPublication) {
+                kotlinx.coroutines.coroutineScope {
+                    var workerReturned = false
+                    val job = async(Dispatchers.Default, start = CoroutineStart.LAZY) {
+                        worker(profiles, entries, health, repository(store, owningPlanner), 0).doWork()
+                            .also { workerReturned = true }
+                    }
+                    destination.afterRename = { path, id ->
+                        if (path == firstDateCsv) checked {
+                            assertNull(publishedThenCancelledId)
+                            publishedThenCancelledId = id
+                            val current = runBlocking { journal(store, operationId) }
+                            journalAtPublication = current
+                            val csv = current.days.first().artifacts.last()
+                            assertEquals(firstDateCsv, csv.relativePath)
+                            assertEquals(id, csv.documentId)
+                            assertEquals(id, destination.documentId(firstDateCsv))
+                            assertArrayEquals(Base64.getDecoder().decode(csv.contentBase64), destination.content(firstDateCsv))
+                            assertEquals(4, destination.totalSuccessfulWrites())
+                            val disk = directory.resolve(sha256Hex(operationId.encodeToByteArray()) + ".json")
+                            val midPublicationBytes = disk.readBytes()
+                            assertArrayEquals(json.encodeToString(ScheduledFolderExportJournal.serializer(), current)
+                                .encodeToByteArray(), midPublicationBytes)
+                            save("journal-at-publication.json", midPublicationBytes)
+                            job.cancel()
+                        }
+                    }
+                    try {
+                        kotlinx.coroutines.withTimeout(60_000) { job.await() }
+                    } catch (error: kotlinx.coroutines.CancellationException) {
+                        if (error is kotlinx.coroutines.TimeoutCancellationException || !job.isCancelled) throw error
+                        null
+                    } finally {
+                        job.cancelAndJoin()
+                        destination.afterRename = null
+                        assertFalse("The parent-cancelled Worker returned a result", workerReturned)
+                    }
+                }
+            } else worker(profiles, entries, health, repository(store, owningPlanner), 0).doWork()
+            saveCandidateTraces()
+            record("first-worker", first, store, entries) // Preserve actual frontier before assertions or callback failures escape isolation.
             failures.firstOrNull()?.let { throw it }
-            assertEquals(ListenableWorker.Result.retry(), first)
+            if (cancelsAfterPublication) {
+                assertNull("The cancelled Worker must propagate cancellation before returning a result", first)
+                assertNotNull("The cancellation must have followed the first date's final publication", publishedThenCancelledId)
+            } else {
+                assertEquals(ListenableWorker.Result.retry(), first)
+            }
             assertEquals(LIVE_FOLDER, folder)
             assertEquals(dates, sdkDates); assertEquals(1, rangeCalls); assertTrue(readyBeforeFirstBind)
             assertEquals(2, idCalls); assertEquals(dates, nativePlans.keys.toList()); assertEquals(dates, rustPlans.keys.toList())
@@ -733,7 +802,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             assertTrue(diagnostics.all { it is ShadowComparisonDiagnostic && it.comparison.matches })
             assertEquals(2, ordinaryEvidence.size); assertTrue(ordinaryEvidence.all { it is TypeScriptDailyShadowEvidence.Skipped })
             val expectedCandidates = if (comparison in setOf(RangeComparison.COMPARE, RangeComparison.HOST_FAILURE_FIRST,
-                    RangeComparison.PUBLISHED_REPLY_LOST)) 2 else 0
+                    RangeComparison.PUBLISHED_REPLY_LOST, RangeComparison.PARENT_CANCEL_AFTER_FIRST_DATE_PUBLISH)) 2 else 0
             assertEquals(expectedCandidates, candidateCalls); assertEquals(expectedCandidates, candidateRegistryReads)
             assertEquals(expectedCandidates, hosts.size); assertEquals(expectedCandidates, scheduledEvidence.size)
             if (expectedCandidates > 0) {
@@ -784,6 +853,136 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                     assertEquals(item.sha256, savedArtifact.sha256)
                     assertArrayEquals(item.content, Base64.getDecoder().decode(savedArtifact.contentBase64))
                 }
+            }
+            if (cancelsAfterPublication) {
+                val publicationStates = List(3) { ScheduledFolderArtifactState.ACKNOWLEDGED } +
+                    ScheduledFolderArtifactState.STAGING_WRITTEN + List(4) { ScheduledFolderArtifactState.PREPARED }
+                val acknowledged = List(8) { ScheduledFolderArtifactState.ACKNOWLEDGED }
+                val publication = requireNotNull(journalAtPublication)
+                assertTwoDayJournal(publication, publicationStates)
+                // READY commit has a deliberate NonCancellable boundary. Only Worker bookkeeping stops.
+                assertTwoDayJournal(partial, acknowledged)
+                assertEquals(publication.planSha256, partial.planSha256)
+                assertEquals(0, destination.lostRenameReplies)
+                assertTrue(history.isEmpty())
+                coVerify(exactly = 0) { scheduler.reconcile() }
+                val sourceDisk = directory.resolve(sha256Hex(operationId.encodeToByteArray()) + ".json")
+                val cancelledJournalBytes = sourceDisk.readBytes()
+                save("cancelled-journal-on-disk.json", cancelledJournalBytes)
+                assertArrayEquals(json.encodeToString(ScheduledFolderExportJournal.serializer(), partial)
+                    .encodeToByteArray(), cancelledJournalBytes)
+                assertEquals(listOf(sourceDisk), requireNotNull(directory.listFiles { it.extension == "json" }).toList())
+                val cancelledEntry = requireNotNull(entries.entry(saved.id))
+                save("cancelled-entry.json", json.encodeToString(ScheduledProfileEntry.serializer(), cancelledEntry)
+                    .encodeToByteArray())
+                assertEquals(entry, cancelledEntry)
+                assertEquals(saved, profiles.profileById(saved.id))
+                assertArrayEquals(requireNotNull(admittedEntryBytes), preferenceFile.readBytes())
+                val rows = partial.days.flatMap { it.artifacts }
+                val publicationRows = publication.days.flatMap { it.artifacts }
+                assertEquals(firstDateCsv, publicationRows[3].relativePath)
+                assertEquals(publishedThenCancelledId, publicationRows[3].documentId)
+                assertEquals(rows.take(3), publicationRows.take(3))
+                assertEquals(rows[3], publicationRows[3].copy(state = ScheduledFolderArtifactState.ACKNOWLEDGED))
+                rows.drop(4).zip(publicationRows.drop(4)).forEach { (done, before) ->
+                    assertNull(before.documentId)
+                    assertEquals(done, before.copy(state = ScheduledFolderArtifactState.ACKNOWLEDGED, documentId = done.documentId))
+                }
+                assertEquals(8, destination.totalSuccessfulWrites())
+                val oldDocumentIds = rows.map { row ->
+                    assertNull(destination.documentId(row.stagingRelativePath))
+                    assertNull(destination.content(row.stagingRelativePath))
+                    assertArrayEquals(Base64.getDecoder().decode(row.contentBase64), destination.content(row.relativePath))
+                    assertEquals(1, destination.successfulWriteCount(row.relativePath))
+                    requireNotNull(destination.documentId(row.relativePath)).also { assertEquals(row.documentId, it) }
+                }
+                assertEquals(8, oldDocumentIds.distinct().size)
+                val initialEvents = rows.flatMap { row ->
+                    listOf("bind:${row.stagingRelativePath}", "write:${row.stagingRelativePath}",
+                        "rename:${row.stagingRelativePath}->${row.relativePath}")
+                }
+                assertEquals(initialEvents, destination.events)
+
+                scope.coroutineContext.job.cancelAndJoin()
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+                val reopened = openPreferences()
+                val reopenedProfiles = ExportProfileRepository(reopened, context)
+                val reopenedEntries = ScheduledProfileEntryStore(reopened, context)
+                val reopenedStore = ScheduledFolderExportJournalStore(directory)
+                assertEquals(saved, reopenedProfiles.profileById(saved.id))
+                assertEquals(entry, reopenedEntries.entry(saved.id))
+                assertArrayEquals(cancelledJournalBytes, sourceDisk.readBytes())
+                assertEquals(partial, journal(reopenedStore, operationId))
+                val dueAgain = requireNotNull(ScheduledProfileOccurrenceMath.dueOccurrence(entry, System.currentTimeMillis()))
+                assertEquals(fire, dueAgain.fireAtMillis)
+                assertEquals(dates, dueAgain.exportDates)
+                assertNull(dueAgain.pendingExport)
+                val permissionOnly = mockk<HealthRepository>()
+                // Without a pending entry, the ordinary permission check still precedes READY reopening.
+                coEvery { permissionOnly.hasBackgroundReadPermission() } returns true
+                val reads = mutableListOf<String>()
+                destination.onInspect = { selectedFolder, path ->
+                    assertEquals(PROFILE_FOLDER, selectedFolder)
+                    reads += path
+                }
+                val noRender = LocalDailyAggregateExportPlanner { _, _ -> error("Cancelled READY range must not render") }
+                val second = worker(reopenedProfiles, reopenedEntries, permissionOnly, repository(reopenedStore, noRender), 1)
+                    .doWork()
+                destination.onInspect = null
+                record("reopened-worker", second, reopenedStore, reopenedEntries)
+                assertEquals(ListenableWorker.Result.success(), second)
+                assertEquals(LIVE_FOLDER, folder)
+                val finished = journal(reopenedStore, operationId)
+                assertEquals(partial, finished)
+                assertArrayEquals(cancelledJournalBytes, sourceDisk.readBytes())
+                assertEquals(listOf(sourceDisk), requireNotNull(directory.listFiles { it.extension == "json" }).toList())
+                assertEquals(oldDocumentIds, rows.map { destination.documentId(it.relativePath) })
+                assertEquals(8, destination.totalSuccessfulWrites())
+                assertEquals(0, destination.lostRenameReplies)
+                assertEquals(initialEvents, destination.events)
+                assertEquals(rows.map { it.relativePath }, reads)
+                rows.zip(expected).forEach { (row, file) ->
+                    assertEquals(file.first, row.relativePath)
+                    assertEquals(row.documentId, destination.documentId(file.first))
+                    assertArrayEquals(file.second, destination.content(file.first))
+                    assertEquals(1, destination.successfulWriteCount(file.first))
+                    assertNull(destination.documentId(row.stagingRelativePath))
+                }
+                assertEquals(entry.copy(lastSuccessEpochMillis = fire), reopenedEntries.entry(saved.id))
+                assertEquals("profile-$operationId", history.single().reconciliationKey)
+                assertEquals(dates.first(), history.single().dateRangeStart)
+                assertEquals(dates.last(), history.single().dateRangeEnd)
+                assertEquals(2, history.single().successCount)
+                assertEquals(8, history.single().fileCount)
+                assertNull(history.single().failureReason)
+                assertEquals(dates, sdkDates)
+                assertEquals(1, rangeCalls)
+                assertEquals(2, idCalls)
+                assertEquals(2, nativePlans.size)
+                assertEquals(2, rustPlans.size)
+                assertEquals(2, candidateCalls)
+                assertEquals(2, candidateRegistryReads)
+                assertEquals(2, hosts.size)
+                assertEquals(2, scheduledEvidence.size)
+                coVerify(exactly = 2) { client.aggregate(any()) }
+                coVerify(exactly = 1) { permissions.getGrantedPermissions() }
+                coVerify(exactly = 1) { permissionOnly.hasBackgroundReadPermission() }
+                coVerify(exactly = 0) { permissionOnly.isBeforeFirstUnlock() }
+                coVerify(exactly = 0) { permissionOnly.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) }
+                coVerify(exactly = 1) { scheduler.reconcile() }
+                save("committed-on-disk.json", sourceDisk.readBytes())
+                save("passed.json", buildJsonObject {
+                    put("status", "parent_cancel_after_first_date_publication_drains_ready_then_reads_without_mutation")
+                    put("operation_id", operationId)
+                    put("immutable_plan_sha256", finished.planSha256)
+                    put("completed_before_retry_document_ids", JsonArray(oldDocumentIds.map(::JsonPrimitive)))
+                    put("resume_inspections", JsonArray(reads.map(::JsonPrimitive)))
+                    put("resume_mutations", JsonArray(destination.events.drop(initialEvents.size).map(::JsonPrimitive)))
+                    put("candidate_calls", candidateCalls)
+                    put("sdk_calls", sdkDates.size)
+                    put("native_background_permission_checks_on_resume", 1)
+                }.toString().encodeToByteArray())
+                return
             }
             val finalOutstandingState = if (losesPublishedReply) ScheduledFolderArtifactState.STAGING_WRITTEN
                 else ScheduledFolderArtifactState.STAGING_BOUND

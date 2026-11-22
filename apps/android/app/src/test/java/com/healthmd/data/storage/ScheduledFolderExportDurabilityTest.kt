@@ -1049,6 +1049,7 @@ class ScheduledFolderExportDurabilityTest {
         var onBind: (() -> Unit)? = null
         var onWrite: (() -> Unit)? = null
         var onInspect: ((folderUri: String, path: String) -> Unit)? = null
+        var afterRename: ((path: String, id: String) -> Unit)? = null
         var lostRenameReplies = 0
             private set
         val manager: FileExportManager = mockk(relaxed = true)
@@ -1129,6 +1130,7 @@ class ScheduledFolderExportDurabilityTest {
                     lostRenameReplies++
                     return@answers null
                 }
+                afterRename?.invoke(finalPath, document.id)
                 FileExportManager.DurableBoundFile(document.id)
             }
         }
