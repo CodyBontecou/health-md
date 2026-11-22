@@ -139,6 +139,100 @@ class ScheduledProfileHistoricalFolderWorkerTest {
         exercise(ComparisonCase.EXISTING_CAPTURE, singletonNativeDonors().single { it.label == "march16" })
     }
 
+    @Test
+    fun freshMixedActivityBodyWorkerPreservesAllFourNativeFilesOnReadyRetry(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic mixed Activity and Body scheduled owner only",
+            System.getenv("HEALTHMD_CHARACTERIZE_SCHEDULED_MIXED_BODY") == "1")
+        exercise(ComparisonCase.INCUMBENT, mixedBodyDonor(), mixedBody = true)
+    }
+
+    @Test
+    fun freshMixedActivityBodyWorkerComparesBeforeAllFourWritesAndResumesReadyCsv(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic scheduled mixed-body shadow",
+            System.getenv("HEALTHMD_CHARACTERIZE_SCHEDULED_MIXED_BODY_SHADOW") == "1")
+        exercise(ComparisonCase.FRESH, mixedBodyDonor(), mixedBody = true)
+    }
+
+    @Test
+    fun existingMixedActivityBodyCapturingDoesNotOpenCandidate(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic scheduled mixed-body shadow",
+            System.getenv("HEALTHMD_CHARACTERIZE_SCHEDULED_MIXED_BODY_SHADOW") == "1")
+        exercise(ComparisonCase.EXISTING_CAPTURE, mixedBodyDonor(), mixedBody = true)
+    }
+
+    @Test
+    fun mixedBodyCaptureClaimRejectsCrossedSettingsPinsAndUnsupportedData(): Unit = runBlocking {
+        assumeTrue("Explicit synthetic scheduled mixed-body shadow",
+            System.getenv("HEALTHMD_CHARACTERIZE_SCHEDULED_MIXED_BODY_SHADOW") == "1")
+        assertEquals("shadow", BuildConfig.EXPORT_ENGINE_ANDROID_FROZEN_V4)
+        val donor = mixedBodyDonor()
+        val date = donor.data.date
+        val operation = "profile-folder-mixed-body-claim"
+        val pin = testPin(ExportEngineMode.shadow).copy(ianaTimeZone = "UTC")
+        val settings = donor.settings.copy(
+            dataTypes = DataTypeSelection().deselectAll().copy(activity = true, body = true),
+            executionEnginePin = pin, executionEngineAuthorityIsFrozen = true,
+            executionSleepCaptureContext = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS),
+            executionSleepCaptureAuthorityIsFrozen = true,
+        )
+
+        suspend fun admits(
+            workerSettings: ExportSettings = settings,
+            preparedSettings: ExportSettings = workerSettings,
+            dates: List<java.time.LocalDate> = listOf(date),
+            firstAttempt: Boolean = true,
+            ownerOperation: String = operation,
+            persistedPin: String = ExportEnginePinCodec.encodeCanonical(checkNotNull(workerSettings.executionEnginePin)),
+            data: HealthData = donor.data,
+        ): Boolean {
+            val request = FrozenDailyAggregateExportRequest.capture(
+                data, preparedSettings, AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, donor.ids,
+            )
+            return QualifiedScheduledFolderTypeScriptShadow.withFreshWorker(operation, dates, workerSettings, firstAttempt) {
+                QualifiedScheduledFolderTypeScriptShadow.withCreatedCapture(
+                    ownerOperation, dates, date, persistedPin, preparedSettings,
+                ) { QualifiedScheduledFolderTypeScriptShadow.admitsPinnedRequest(request) }
+            }
+        }
+
+        assertTrue(admits())
+        assertFalse(admits(workerSettings = settings.copy(exportFormats = setOf(ExportFormat.MARKDOWN))))
+        assertFalse(admits(workerSettings = settings.copy(exportFormat = ExportFormat.JSON)))
+        assertFalse(admits(workerSettings = settings.copy(includeMetadata = false)))
+        assertFalse(admits(workerSettings = settings.copy(folderOrganization = FolderOrganization.BY_YEAR)))
+        assertFalse(admits(workerSettings = settings.copy(writeMode = WriteMode.UPDATE)))
+        assertFalse(admits(workerSettings = settings.copy(dataTypes = settings.dataTypes.copy(heart = true))))
+        assertFalse(admits(workerSettings = settings.copy(detailOverrides = mapOf("body" to "detailed"))))
+        assertFalse(admits(preparedSettings = settings.copy(dataTypes = settings.dataTypes.copy(body = false))))
+        assertFalse(admits(persistedPin = "crossed-native-pin"))
+        assertFalse(admits(ownerOperation = "profile-folder-other-owner"))
+        assertFalse(admits(dates = listOf(date, date.plusDays(1))))
+        assertFalse(admits(firstAttempt = false))
+        val oldPin = pin.copy(registrySha256 = ExportEnginePin.HISTORICAL_REGISTRY_SHA256, renderProfileRevision = 1u)
+        assertFalse(admits(workerSettings = settings.copy(executionEnginePin = oldPin)))
+        assertFalse(admits(data = donor.data.copy(date = date.plusDays(1))))
+        assertFalse(admits(data = donor.data.copy(body = donor.data.body.copy(weight = 81.5))))
+        assertFalse(admits(data = HealthData(date, activity = donor.data.activity)))
+    }
+
+    private fun mixedBodyDonor(): SingletonNativeDonor {
+        val capture = TypeScriptDailyShadowTestSupport.cases().single { it.id == "steps-body-bmi" }
+        assertEquals("ecef8fe32c4927ad6abf4ad5d140ca4308b1aae0160348bd1b3c5c48fbbb8103",
+            sha256Hex(capture.text("capture_utf8").encodeToByteArray()))
+        assertEquals("8886f0e5a0a6d7e53107e88fbcf85445d8985fc530bf212ecc508fb3dd176f99",
+            sha256Hex(capture.text("artifact_plan_utf8").encodeToByteArray()))
+        assertEquals(java.time.LocalDate.of(2026, 3, 15), capture.data().date)
+        val settings = capture.settings()
+        assertEquals(listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV),
+            settings.selectedExportFormats.sortedBy(ExportFormat::ordinal))
+        val plan = capture.plan()
+        assertEquals(listOf("231", "97", "213", "172"), plan.getValue("items").jsonArray.map {
+            it.jsonObject.getValue("byte_count").jsonPrimitive.content
+        })
+        return SingletonNativeDonor("mixed-body", capture.data(), settings,
+            capture.ids(), plan, capture.text("capture_utf8"))
+    }
+
     /** Native-only baseline remains separate from the newly admitted diagnostic. */
     @Test
     fun freshTwoDayLookbackKeepsOneNativeJournalAndResumesOnlySecondDay(): Unit = runBlocking {
@@ -1338,7 +1432,12 @@ class ScheduledProfileHistoricalFolderWorkerTest {
         INCUMBENT, FRESH, EXISTING_CAPTURE, RUST_FAILURE,
     }
 
-    private suspend fun exercise(comparison: ComparisonCase, donor: SingletonNativeDonor? = null) {
+    private suspend fun exercise(
+        comparison: ComparisonCase,
+        donor: SingletonNativeDonor? = null,
+        mixedBody: Boolean = false,
+    ) {
+        require(!mixedBody || (comparison != ComparisonCase.RUST_FAILURE && donor != null))
         require(donor == null || comparison in setOf(ComparisonCase.INCUMBENT, ComparisonCase.FRESH,
             ComparisonCase.EXISTING_CAPTURE))
         val trialBase = System.getenv(if (comparison == ComparisonCase.INCUMBENT) {
@@ -1375,7 +1474,11 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             val ownerPlan = donor?.plan ?: sample.plan()
             val ownerCaptureUtf8 = donor?.captureUtf8 ?: sample.text("capture_utf8")
             if (donor != null) {
-                val raw = root.resolve(".pi/rn-migration/M2/android-v4-profile-closure/scheduled-singleton-family-native-stage/raw-runs")
+                val raw = root.resolve(if (mixedBody) {
+                    if (comparison == ComparisonCase.INCUMBENT) {
+                        ".pi/rn-migration/M2/android-v4-scheduled-mixed-body-native-ef3fbba-next/raw-runs"
+                    } else ".pi/rn-migration/M2/android-v4-scheduled-mixed-body-native-ef3fbba-next/shadow-next/raw-runs"
+                } else ".pi/rn-migration/M2/android-v4-profile-closure/scheduled-singleton-family-native-stage/raw-runs")
                 Files.createDirectories(raw)
                 nativeOutput = Files.createDirectory(raw.resolve(trial))
                 Files.write(checkNotNull(nativeOutput).resolve("source-capture.json"), ownerCaptureUtf8.encodeToByteArray(), CREATE_NEW)
@@ -1394,7 +1497,7 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             val fire = if (donor == null) Instant.parse("2026-03-16T08:00:00Z").toEpochMilli()
                 else date.plusDays(1).atTime(8, 0).atZone(zone).toInstant().toEpochMilli()
             val sourceSettings = ownerSettings.copy(
-                dataTypes = DataTypeSelection().deselectAll().copy(activity = true),
+                dataTypes = DataTypeSelection().deselectAll().copy(activity = true, body = mixedBody),
                 executionSleepCaptureContext = null,
                 executionSleepCaptureAuthorityIsFrozen = false,
             )
@@ -1473,17 +1576,12 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                     HealthConnectFeatures.FEATURE_STATUS_UNAVAILABLE
                 }
             }
-            val aggregates = mockk<AggregationResult>()
-            val sourceSteps = requireNotNull(ownerData.activity.steps)
-            assertEquals(HealthData(date, activity = ActivityData(steps = sourceSteps)), ownerData)
-            every { aggregates[StepsRecord.COUNT_TOTAL] } returns sourceSteps.toLong()
             val client = mockk<HealthConnectClient>()
             every { client.permissionController } returns permissions
             every { client.features } returns features
             var sdkAggregateReads = 0
-            coEvery { client.aggregate(any()) } coAnswers {
+            suspend fun auditSteps(request: AggregateRequest) {
                 sdkAggregateReads++
-                val request = firstArg<AggregateRequest>()
                 assertEquals(setOf(StepsRecord.COUNT_TOTAL), requestField(request, "metrics"))
                 val range = requestField(request, "timeRangeFilter") as TimeRangeFilter
                 assertEquals(date.atStartOfDay(zone).toInstant(), range.startTime)
@@ -1499,11 +1597,21 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                 assertEquals(0, destination.totalSuccessfulWrites())
                 assertNull(capturing)
                 capturing = header
-                aggregates
             }
-            coEvery { client.aggregateGroupByPeriod(any<AggregateGroupByPeriodRequest>()) } returns emptyList()
-            coEvery { client.readRecords(any<ReadRecordsRequest<ExerciseSessionRecord>>()) } returns
-                ReadRecordsResponse(emptyList(), null)
+            val mixedSdk = if (mixedBody) FrozenMixedBodySdkCapture(client, date, ::auditSteps) else null
+            if (mixedSdk == null) {
+                val aggregates = mockk<AggregationResult>()
+                val sourceSteps = requireNotNull(ownerData.activity.steps)
+                assertEquals(HealthData(date, activity = ActivityData(steps = sourceSteps)), ownerData)
+                every { aggregates[StepsRecord.COUNT_TOTAL] } returns sourceSteps.toLong()
+                coEvery { client.aggregate(any()) } coAnswers {
+                    auditSteps(firstArg<AggregateRequest>())
+                    aggregates
+                }
+                coEvery { client.aggregateGroupByPeriod(any<AggregateGroupByPeriodRequest>()) } returns emptyList()
+                coEvery { client.readRecords(any<ReadRecordsRequest<ExerciseSessionRecord>>()) } returns
+                    ReadRecordsResponse(emptyList(), null)
+            }
             val sdkContext = mockk<Context>()
             val userManager = mockk<UserManager>()
             every { sdkContext.getSystemService(Context.USER_SERVICE) } returns userManager
@@ -1691,6 +1799,21 @@ class ScheduledProfileHistoricalFolderWorkerTest {
                             JsonPrimitive(TypeScriptDailyShadowTestSupport.strictUtf8(it))
                         }))
                     } }))
+                    if (mixedSdk != null) {
+                        put("sdk_transcript", JsonArray(mixedSdk.transcript.map(::JsonPrimitive)))
+                        put("rust_diagnostics", JsonArray(diagnostics.map { diagnostic -> buildJsonObject {
+                            put("type", diagnostic.javaClass.simpleName)
+                            put("profile", diagnostic.profile.name)
+                            when (diagnostic) {
+                                is ShadowComparisonDiagnostic -> {
+                                    put("matched", diagnostic.comparison.matches)
+                                    put("dimensions", JsonArray(diagnostic.comparison.dimensions.map { it.name }
+                                        .sorted().map(::JsonPrimitive)))
+                                }
+                                is ShadowRustFailureDiagnostic -> put("code", diagnostic.code.name)
+                            }
+                        } }))
+                    }
                     put("native_failure_classes", JsonArray(nativeFailures.map { JsonPrimitive(it.javaClass.name) }))
                     put("sdk_aggregate_reads", sdkAggregateReads)
                     put("native_selection_type", nativeSelection?.javaClass?.name)
@@ -1744,12 +1867,17 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             val firstResult = worker(profiles, entries, health, repository(store, owningPlanner), 0).doWork()
             recordNativeObservation("first-worker")
             if (donor != null) {
-                nativeFailures.firstOrNull()?.let { throw it }
+                if (!mixedBody) nativeFailures.firstOrNull()?.let { throw it }
                 assertEquals(1, sdkAggregateReads)
                 assertTrue(nativeSelection is LocalDailyAggregatePlanningResult.Planned)
                 assertSame(nativePlan, (nativeSelection as LocalDailyAggregatePlanningResult.Planned).plan)
-                assertEquals(1, semanticConfigurations.size); assertEquals(1, renderInputs.size)
+                if (!mixedBody) {
+                    assertEquals(1, semanticConfigurations.size); assertEquals(1, renderInputs.size)
+                }
             }
+            mixedSdk?.assertExactReadScope()
+            val firstSemanticCalls = semanticConfigurations.size
+            val firstRenderCalls = renderInputs.size
             assertEquals(ListenableWorker.Result.retry(), firstResult)
             assertEquals(LIVE_FOLDER, folder)
             assertNotNull(capturing)
@@ -1757,6 +1885,19 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             if (comparison == ComparisonCase.RUST_FAILURE) {
                 assertNull(rustPlan)
                 assertTrue(diagnostics.single() is ShadowRustFailureDiagnostic)
+            } else if (mixedBody) {
+                assertEquals(713uL, checkNotNull(nativePlan).totalByteCount)
+                when (val diagnostic = diagnostics.single()) {
+                    is ShadowComparisonDiagnostic -> {
+                        val direct = ExportArtifactPlanComparator().compare(checkNotNull(nativePlan), checkNotNull(rustPlan))
+                        assertEquals(direct.matches, diagnostic.comparison.matches)
+                        assertEquals(direct.dimensions, diagnostic.comparison.dimensions)
+                        assertEquals(1, firstSemanticCalls); assertEquals(1, firstRenderCalls)
+                        if (comparison == ComparisonCase.FRESH) assertTrue(direct.matches)
+                        if (direct.matches) TypeScriptDailyShadowTestSupport.assertPlan(ownerPlan, checkNotNull(rustPlan))
+                    }
+                    is ShadowRustFailureDiagnostic -> assertTrue(nativeFailures.isNotEmpty())
+                }
             } else {
                 TypeScriptDailyShadowTestSupport.assertPlan(ownerPlan, checkNotNull(rustPlan))
                 assertTrue((diagnostics.single() as ShadowComparisonDiagnostic).comparison.matches)
@@ -1848,8 +1989,11 @@ class ScheduledProfileHistoricalFolderWorkerTest {
             assertEquals(ListenableWorker.Result.success(), retryResult)
             if (donor != null) {
                 assertEquals(1, sdkAggregateReads)
-                assertEquals(1, semanticConfigurations.size); assertEquals(1, renderInputs.size)
+                assertEquals(firstSemanticCalls, semanticConfigurations.size)
+                assertEquals(firstRenderCalls, renderInputs.size)
             }
+            mixedSdk?.assertExactReadScope()
+            if (mixedBody) io.mockk.confirmVerified(noHealth)
             assertEquals(LIVE_FOLDER, folder)
             val completed = journal(reopenedStore, operationId)
             assertJournal(completed, checkNotNull(capturing), checkNotNull(nativePlan),

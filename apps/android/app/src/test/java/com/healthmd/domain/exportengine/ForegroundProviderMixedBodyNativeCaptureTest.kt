@@ -87,81 +87,11 @@ class ForegroundProviderMixedBodyNativeCaptureTest {
 
         val day = LocalDate.of(2026, 3, 15)
         val zone = ZoneId.of("UTC")
-        val dayStart = day.atStartOfDay()
-        val dayEnd = day.plusDays(1).atStartOfDay()
-        val instantStart = dayStart.toInstant(ZoneOffset.UTC)
-        val instantEnd = dayEnd.toInstant(ZoneOffset.UTC)
-        val aggregateRequest = AggregateRequest(
-            setOf(StepsRecord.COUNT_TOTAL), TimeRangeFilter.between(instantStart, instantEnd))
-        val stepResult = MixedBodySdkAggregationFixture.steps(1_234L)
-        assertEquals(1_234L, stepResult[StepsRecord.COUNT_TOTAL])
-
-        val activityPeriodRequest = AggregateGroupByPeriodRequest(
-            setOf(
-                ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL,
-                TotalCaloriesBurnedRecord.ENERGY_TOTAL,
-                BasalMetabolicRateRecord.BASAL_CALORIES_TOTAL,
-                FloorsClimbedRecord.FLOORS_CLIMBED_TOTAL,
-                DistanceRecord.DISTANCE_TOTAL,
-                ElevationGainedRecord.ELEVATION_GAINED_TOTAL,
-                WheelchairPushesRecord.COUNT_TOTAL,
-            ),
-            TimeRangeFilter.between(dayStart, dayEnd), Period.ofDays(1),
-        )
-        val bodyPeriodRequest = AggregateGroupByPeriodRequest(
-            setOf(WeightRecord.WEIGHT_AVG, HeightRecord.HEIGHT_AVG),
-            TimeRangeFilter.between(dayStart, dayEnd), Period.ofDays(1),
-        )
-        val bodyMean = MixedBodySdkAggregationFixture.bodyMean(80.0, 1.75)
-        val periodResult = MixedBodySdkAggregationFixture.period(bodyMean, dayStart, dayEnd)
-        assertEquals(Mass.kilograms(80.0), bodyMean[WeightRecord.WEIGHT_AVG])
-        assertEquals(Length.meters(1.75), bodyMean[HeightRecord.HEIGHT_AVG])
-
-        val early = day.atTime(9, 0).toInstant(ZoneOffset.UTC)
-        val late = day.atTime(12, 0).toInstant(ZoneOffset.UTC)
-        val weights = listOf(
-            WeightRecord(early, ZoneOffset.UTC, Mass.kilograms(79.0), Metadata.manualEntry("synthetic-mixed-weight-early")),
-            WeightRecord(late, ZoneOffset.UTC, Mass.kilograms(81.0), Metadata.manualEntry("synthetic-mixed-weight-late")),
-        )
-        val heights = listOf(
-            HeightRecord(early, ZoneOffset.UTC, Length.meters(1.7), Metadata.manualEntry("synthetic-mixed-height-early")),
-            HeightRecord(late, ZoneOffset.UTC, Length.meters(1.8), Metadata.manualEntry("synthetic-mixed-height-late")),
-        )
         val features = mockk<HealthConnectFeatures>()
         every { features.getFeatureStatus(any()) } returns HealthConnectFeatures.FEATURE_STATUS_UNAVAILABLE
         val client = mockk<HealthConnectClient>()
         every { client.features } returns features
-        val transcript = mutableListOf<String>()
-        val reads = mutableListOf<ReadRecordsRequest<*>>()
-        coEvery { client.aggregate(any()) } answers {
-            assertEquals(aggregateRequest, firstArg<AggregateRequest>())
-            transcript += "aggregate:steps"
-            stepResult
-        }
-        coEvery { client.aggregateGroupByPeriod(any()) } answers {
-            when (firstArg<AggregateGroupByPeriodRequest>()) {
-                activityPeriodRequest -> {
-                    transcript += "period:activity"
-                    emptyList()
-                }
-                bodyPeriodRequest -> {
-                    transcript += "period:body"
-                    listOf(periodResult)
-                }
-                else -> throw AssertionError("Unexpected synthetic period request")
-            }
-        }
-        coEvery { client.readRecords(any<ReadRecordsRequest<Record>>()) } answers {
-            val request = firstArg<ReadRecordsRequest<*>>()
-            reads += request
-            transcript += "read:${request.recordType.simpleName}"
-            val records: List<Record> = when (request.recordType) {
-                WeightRecord::class -> weights
-                HeightRecord::class -> heights
-                else -> emptyList()
-            }
-            ReadRecordsResponse(records, null)
-        }
+        val fixture = FrozenMixedBodySdkCapture(client, day)
 
         val preferences = mockk<SettingsRepository>()
         coEvery { preferences.getSelectedHealthProviderId() } returns "health_connect"
@@ -194,13 +124,13 @@ class ForegroundProviderMixedBodyNativeCaptureTest {
             put("settings_utf8", Json.encodeToString(ExportSettings.serializer(), settings))
             put("calendar_time_zone", context.zoneId.id)
             put("sleep_day_attribution", context.sleepDayAttribution.name)
-            put("start_utc", instantStart.toString())
-            put("end_utc", instantEnd.toString())
-            put("steps", stepResult[StepsRecord.COUNT_TOTAL])
-            put("weight_mean_kg", bodyMean[WeightRecord.WEIGHT_AVG]?.inKilograms)
-            put("height_mean_m", bodyMean[HeightRecord.HEIGHT_AVG]?.inMeters)
-            put("trace", JsonArray(transcript.map(::JsonPrimitive)))
-            put("weights", JsonArray(weights.map { record ->
+            put("start_utc", fixture.instantStart.toString())
+            put("end_utc", fixture.instantEnd.toString())
+            put("steps", fixture.stepResult[StepsRecord.COUNT_TOTAL])
+            put("weight_mean_kg", fixture.bodyMean[WeightRecord.WEIGHT_AVG]?.inKilograms)
+            put("height_mean_m", fixture.bodyMean[HeightRecord.HEIGHT_AVG]?.inMeters)
+            put("trace", JsonArray(fixture.transcript.map(::JsonPrimitive)))
+            put("weights", JsonArray(fixture.weights.map { record ->
                 buildJsonObject {
                     put("time", record.time.toString())
                     put("offset", record.zoneOffset.toString())
@@ -208,7 +138,7 @@ class ForegroundProviderMixedBodyNativeCaptureTest {
                     put("client_record_id", record.metadata.clientRecordId)
                 }
             }))
-            put("heights", JsonArray(heights.map { record ->
+            put("heights", JsonArray(fixture.heights.map { record ->
                 buildJsonObject {
                     put("time", record.time.toString())
                     put("offset", record.zoneOffset.toString())
@@ -216,7 +146,7 @@ class ForegroundProviderMixedBodyNativeCaptureTest {
                     put("client_record_id", record.metadata.clientRecordId)
                 }
             }))
-            put("raw_reads", JsonArray(reads.map { request ->
+            put("raw_reads", JsonArray(fixture.reads.map { request ->
                 buildJsonObject {
                     put("record_type", request.recordType.simpleName)
                     put("start_utc", request.timeRangeFilter.startTime.toString())
@@ -228,15 +158,7 @@ class ForegroundProviderMixedBodyNativeCaptureTest {
             }))
         })
 
-        val readTypes = listOf(ExerciseSessionRecord::class, WeightRecord::class, HeightRecord::class,
-            BodyFatRecord::class, LeanBodyMassRecord::class, BodyWaterMassRecord::class, BoneMassRecord::class)
-        assertEquals(listOf("aggregate:steps", "period:activity", "period:body") +
-            readTypes.map { "read:${it.simpleName}" }, transcript)
-        assertEquals(readTypes, reads.map { it.recordType })
-        assertTrue(reads.all {
-            it.timeRangeFilter.startTime == instantStart && it.timeRangeFilter.endTime == instantEnd &&
-                it.ascendingOrder && it.pageSize == 1_000 && it.pageToken == null && it.dataOriginFilter.isEmpty()
-        })
+        fixture.assertExactReadScope()
         assertEquals(fixed.text("capture_utf8"), capture)
         assertEquals(fixed.data(), data)
         assertEquals(81.0.toRawBits(), requireNotNull(data.body.weight).toRawBits())
@@ -278,5 +200,101 @@ class ForegroundProviderMixedBodyNativeCaptureTest {
                 put("content_base64", Base64.getEncoder().encodeToString(item.content))
             }
         }))
+    }
+}
+
+
+/** The shared immutable synthetic Health Connect donor used by the two test owners. */
+internal class FrozenMixedBodySdkCapture(
+    client: HealthConnectClient,
+    day: LocalDate,
+    beforeSteps: suspend (AggregateRequest) -> Unit = {},
+) {
+    private val dayStart = day.atStartOfDay()
+    private val dayEnd = day.plusDays(1).atStartOfDay()
+    val instantStart = dayStart.toInstant(ZoneOffset.UTC)
+    val instantEnd = dayEnd.toInstant(ZoneOffset.UTC)
+    private val aggregateRequest = AggregateRequest(
+        setOf(StepsRecord.COUNT_TOTAL), TimeRangeFilter.between(instantStart, instantEnd))
+    val stepResult = MixedBodySdkAggregationFixture.steps(1_234L)
+
+    val activityPeriodRequest = AggregateGroupByPeriodRequest(
+        setOf(
+            ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL,
+            TotalCaloriesBurnedRecord.ENERGY_TOTAL,
+            BasalMetabolicRateRecord.BASAL_CALORIES_TOTAL,
+            FloorsClimbedRecord.FLOORS_CLIMBED_TOTAL,
+            DistanceRecord.DISTANCE_TOTAL,
+            ElevationGainedRecord.ELEVATION_GAINED_TOTAL,
+            WheelchairPushesRecord.COUNT_TOTAL,
+        ),
+        TimeRangeFilter.between(dayStart, dayEnd), Period.ofDays(1),
+    )
+    val bodyPeriodRequest = AggregateGroupByPeriodRequest(
+        setOf(WeightRecord.WEIGHT_AVG, HeightRecord.HEIGHT_AVG),
+        TimeRangeFilter.between(dayStart, dayEnd), Period.ofDays(1),
+    )
+    val bodyMean = MixedBodySdkAggregationFixture.bodyMean(80.0, 1.75)
+    private val periodResult = MixedBodySdkAggregationFixture.period(bodyMean, dayStart, dayEnd)
+
+    val early = day.atTime(9, 0).toInstant(ZoneOffset.UTC)
+    val late = day.atTime(12, 0).toInstant(ZoneOffset.UTC)
+    val weights = listOf(
+        WeightRecord(early, ZoneOffset.UTC, Mass.kilograms(79.0), Metadata.manualEntry("synthetic-mixed-weight-early")),
+        WeightRecord(late, ZoneOffset.UTC, Mass.kilograms(81.0), Metadata.manualEntry("synthetic-mixed-weight-late")),
+    )
+    val heights = listOf(
+        HeightRecord(early, ZoneOffset.UTC, Length.meters(1.7), Metadata.manualEntry("synthetic-mixed-height-early")),
+        HeightRecord(late, ZoneOffset.UTC, Length.meters(1.8), Metadata.manualEntry("synthetic-mixed-height-late")),
+    )
+    val transcript = mutableListOf<String>()
+    val reads = mutableListOf<ReadRecordsRequest<*>>()
+
+    init {
+        assertEquals(1_234L, stepResult[StepsRecord.COUNT_TOTAL])
+        assertEquals(Mass.kilograms(80.0), bodyMean[WeightRecord.WEIGHT_AVG])
+        assertEquals(Length.meters(1.75), bodyMean[HeightRecord.HEIGHT_AVG])
+        coEvery { client.aggregate(any()) } coAnswers {
+            assertEquals(aggregateRequest, firstArg<AggregateRequest>())
+            beforeSteps(firstArg<AggregateRequest>())
+            transcript += "aggregate:steps"
+            stepResult
+        }
+        coEvery { client.aggregateGroupByPeriod(any()) } answers {
+            when (firstArg<AggregateGroupByPeriodRequest>()) {
+                activityPeriodRequest -> {
+                    transcript += "period:activity"
+                    emptyList()
+                }
+                bodyPeriodRequest -> {
+                    transcript += "period:body"
+                    listOf(periodResult)
+                }
+                else -> throw AssertionError("Unexpected synthetic period request")
+            }
+        }
+        coEvery { client.readRecords(any<ReadRecordsRequest<Record>>()) } answers {
+            val request = firstArg<ReadRecordsRequest<*>>()
+            reads += request
+            transcript += "read:${request.recordType.simpleName}"
+            val records: List<Record> = when (request.recordType) {
+                WeightRecord::class -> weights
+                HeightRecord::class -> heights
+                else -> emptyList()
+            }
+            ReadRecordsResponse(records, null)
+        }
+    }
+
+    fun assertExactReadScope() {
+        val readTypes = listOf(ExerciseSessionRecord::class, WeightRecord::class, HeightRecord::class,
+            BodyFatRecord::class, LeanBodyMassRecord::class, BodyWaterMassRecord::class, BoneMassRecord::class)
+        assertEquals(listOf("aggregate:steps", "period:activity", "period:body") +
+            readTypes.map { "read:${it.simpleName}" }, transcript)
+        assertEquals(readTypes, reads.map { it.recordType })
+        assertTrue(reads.all {
+            it.timeRangeFilter.startTime == instantStart && it.timeRangeFilter.endTime == instantEnd &&
+                it.ascendingOrder && it.pageSize == 1_000 && it.pageToken == null && it.dataOriginFilter.isEmpty()
+        })
     }
 }

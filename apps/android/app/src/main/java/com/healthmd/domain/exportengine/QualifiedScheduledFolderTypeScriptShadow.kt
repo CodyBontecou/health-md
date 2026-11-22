@@ -9,12 +9,14 @@ import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FolderOrganization
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.HEALTHMD_CORE_REGISTRY_SHA256
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.WriteMode
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicBoolean
@@ -23,7 +25,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 
-/** Debug comparison for admitted fresh UTC Steps ranges. The scheduled journal and output keep their native pin. */
+/** Debug comparison for admitted fresh UTC folder captures. The scheduled journal and output keep their native pin. */
 internal object QualifiedScheduledFolderTypeScriptShadow {
     private val capture = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
     private val formats = listOf(
@@ -31,6 +33,10 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
     )
     private val threeDayFormats = listOf(ExportFormat.MARKDOWN, ExportFormat.JSON)
     private val activityOnly = DataTypeSelection().deselectAll().copy(activity = true)
+    private val activityAndBody = activityOnly.copy(body = true)
+    private val defaults = ExportSettings()
+
+    private enum class CaptureKind { STEPS, MIXED_BODY }
 
     private fun isQualifiedBuild(): Boolean = BuildConfig.EXPORT_ENGINE_DEBUGGABLE && BuildConfig.BUILD_TYPE == "debug" &&
         BuildConfig.EXPORT_ENGINE_ANDROID_FROZEN_V4 == "shadow"
@@ -50,10 +56,11 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
         val ownerFormats = formats.filter(settings.selectedExportFormats::contains)
         if (ownerDates.size == 3 && ownerFormats != threeDayFormats) return export()
         val pin = settings.executionEnginePin
+        val kind = captureKind(settings, ownerDates.size, ownerFormats) ?: return export()
         if (!isQualifiedBuild() || !isFirstAttempt ||
             !operationId.startsWith("profile-folder-") || pin == null ||
             !admitsSettings(settings, ownerFormats) || !admitsPin(pin)) return export()
-        return withContext(FreshWorker(operationId, ownerDates, pin, ownerFormats)) { export() }
+        return withContext(FreshWorker(operationId, ownerDates, pin, ownerFormats, kind)) { export() }
     }
 
     // The repository calls this only after the lock-held journal save reports a successful
@@ -70,18 +77,24 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
         val owner = currentCoroutineContext()[WorkerScope] as? FreshWorker
         if (owner == null || owner.operationId != operationId || ownerDates != owner.dates || ownerDate !in owner.dates ||
             owner.pin != settings.executionEnginePin || !admitsSettings(settings, owner.formats) ||
+            captureKind(settings, owner.dates.size, owner.formats) != owner.captureKind ||
             persistedPinJson != ExportEnginePinCodec.encodeCanonical(owner.pin)) return withoutCreatedCapture(plan)
         val ownerPaths = owner.formats.associateWith { settings.aggregateRelativePath(ownerDate, it) }
         // A day attempt cannot be retried for comparison after failure/cancellation.
         if (!owner.claimDay(ownerDate)) return withoutCreatedCapture(plan)
-        return withContext(CreatedCapture(ownerDate, owner.pin, owner.formats, ownerPaths)) { plan() }
+        return withContext(CreatedCapture(ownerDate, owner.pin, owner.formats, ownerPaths, owner.captureKind)) { plan() }
     }
 
     suspend fun admitsPinnedRequest(request: FrozenDailyAggregateExportRequest): Boolean {
         val owner = currentCoroutineContext()[CaptureScope] as? CreatedCapture ?: return false
         val steps = request.data.activity.steps ?: return false
         val day = owner.date
-        if (steps <= 0 || request.data != HealthData(day, activity = ActivityData(steps = steps))) return false
+        if (steps <= 0 || request.data.date != day) return false
+        val admittedData = when (owner.captureKind) {
+            CaptureKind.STEPS -> request.data == HealthData(day, activity = ActivityData(steps = steps))
+            CaptureKind.MIXED_BODY -> admitsFrozenV4BodySummary(request.data)
+        }
+        if (!admittedData) return false
         return request.suppliedPin == owner.pin && request.profile == owner.pin.profile &&
             request.mode == owner.pin.engine && request.captureContext == capture &&
             request.formats == owner.formats &&
@@ -132,12 +145,25 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
             pin.renderProfileRevision == HealthMdCoreService.EXPECTED_RENDER_PROFILE_REVISION &&
             ExportEnginePinCodec.isStructurallyValid(pin)
 
+    private fun captureKind(settings: ExportSettings, ownerDayCount: Int, ownerFormats: List<ExportFormat>): CaptureKind? {
+        if (settings.dataTypes == activityOnly) return CaptureKind.STEPS
+        if (settings.dataTypes != activityAndBody || ownerDayCount != 1 || ownerFormats != formats ||
+            settings.exportFormat != ExportFormat.MARKDOWN || settings.exportFormats != formats.toSet() ||
+            settings.exportTarget != ExportTarget.DEVICE_FOLDER || settings.scheduledExportTarget != ExportTarget.DEVICE_FOLDER ||
+            settings.writeMode != WriteMode.OVERWRITE || settings.detailOverrides.isNotEmpty() ||
+            settings.captureDetailSelection() != ExportDetailSelection() ||
+            settings.individualTracking != defaults.individualTracking ||
+            settings.dailyNoteInjection != defaults.dailyNoteInjection
+        ) return null
+        return CaptureKind.MIXED_BODY
+    }
+
     private fun admitsSettings(settings: ExportSettings, ownerFormats: List<ExportFormat>): Boolean =
         settings.executionEngineAuthorityIsFrozen && settings.executionSleepCaptureAuthorityIsFrozen &&
             settings.executionSleepCaptureContext == capture &&
             !settings.executionProviderCaptureAuthorityIsFrozen && settings.executionProviderCaptureAuthority == null &&
             AndroidDailyAggregateExportPlanner.supportsNonLegacy(settings) &&
-            settings.dataTypes == activityOnly && ownerFormats.isNotEmpty() &&
+            ownerFormats.isNotEmpty() &&
             settings.selectedExportFormats == ownerFormats.toSet() &&
             settings.includeMetadata && settings.groupByCategory && settings.subfolder == "health" &&
             settings.folderOrganization == FolderOrganization.FLAT && settings.folderStructure.isEmpty() &&
@@ -166,6 +192,7 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
 
     private class FreshWorker(
         val operationId: String, val dates: List<LocalDate>, val pin: ExportEnginePin, val formats: List<ExportFormat>,
+        val captureKind: CaptureKind,
     ) : WorkerScope() {
         private val remainingDates = dates.toMutableSet()
 
@@ -183,6 +210,7 @@ internal object QualifiedScheduledFolderTypeScriptShadow {
     private class CreatedCapture(
         val date: LocalDate, val pin: ExportEnginePin, val formats: List<ExportFormat>,
         val paths: Map<ExportFormat, String>,
+        val captureKind: CaptureKind,
     ) : CaptureScope() {
         val comparisonClaim = AtomicBoolean(false)
     }
