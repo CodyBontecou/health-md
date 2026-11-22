@@ -3,6 +3,9 @@ import { inventories } from "../generated/registry.js";
 import { unicodeRenderPolicy } from "../generated/unicode-render-policy.js";
 import { decodeSharedSetupEnvelope, sharedSetupField as field } from "./internal/shared-setup-envelope-json.js";
 import type { SharedSetupEnvelopeFailure } from "./internal/shared-setup-envelope-json.js";
+import { portableFieldsProblem } from "./internal/shared-setup-portable-fields.js";
+import type { PortableFieldsFailure } from "./internal/shared-setup-portable-fields.js";
+import { containsProhibitedSetupContent } from "./internal/shared-setup-prohibited-content.js";
 
 const registrySchema = "healthmd.metric_registry";
 const registrySha256 = "56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99";
@@ -20,6 +23,9 @@ export type SharedSetupProfileRegistryResult = SharedSetupEnvelopeFailure
       unavailableOnApple: readonly string[];
       unavailableOnAndroid: readonly string[];
     }>;
+
+export type SharedSetupPortableFieldsResult = SharedSetupProfileRegistryResult
+  | Readonly<{ ok: false; reason: "prohibited_content" | PortableFieldsFailure }>;
 
 interface Alias {
   readonly apple: string | null;
@@ -125,9 +131,32 @@ export async function validateSharedSetupProfileRegistry(
   bytes: Uint8Array, yieldToHost: () => Promise<void>,
 ): Promise<SharedSetupProfileRegistryResult> {
   const decoded = await decodeSharedSetupEnvelope(bytes, yieldToHost);
-  if (!decoded.ok) return decoded;
-  const root = decoded.entries;
+  return decoded.ok ? validateProfileRegistry(decoded.entries) : decoded;
+}
 
+/** Checks portable profile fields and screens all content before reporting registry metadata. */
+export async function validateSharedSetupPortableFields(
+  bytes: Uint8Array, yieldToHost: () => Promise<void>,
+): Promise<SharedSetupPortableFieldsResult> {
+  const decoded = await decodeSharedSetupEnvelope(bytes, yieldToHost);
+  if (!decoded.ok) return decoded;
+  if (await containsProhibitedSetupContent(decoded.entries, yieldToHost)) {
+    return { ok: false, reason: "prohibited_content" };
+  }
+  const registry = validateProfileRegistry(decoded.entries);
+  if (!registry.ok) return registry;
+  const creator = object(field(decoded.entries, "created_by"));
+  const writerIsApple = text(field(creator, "platform")) === "apple";
+  const profiles = field(decoded.entries, "profiles");
+  if (profiles?.kind !== "array") return { ok: false, reason: "invalid_profiles" };
+  for (const item of profiles.items) {
+    const reason = portableFieldsProblem(object(item), writerIsApple);
+    if (reason !== undefined) return { ok: false, reason };
+  }
+  return registry;
+}
+
+function validateProfileRegistry(root: readonly JsonEntry[]): SharedSetupProfileRegistryResult {
   const creator = object(field(root, "created_by"));
   const platform = text(field(creator, "platform"));
   if ((platform !== "apple" && platform !== "android") || !shortText(text(field(creator, "app_version")))) {
