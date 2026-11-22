@@ -17,11 +17,14 @@ nonisolated enum AppleV8SavedTypeScriptShadow {
 
     private static let log = Logger(subsystem: "com.healthmd", category: "AppleV8TypeScriptShadow")
     private static let utcStepsRevision = "6cfa43aed03ee4fea7af55e17680e5ae6b43e27b"
+    private static let nativeCsvRevision = "97edd116e3ceb68492dd6f19111b948668970cc7"
+    private static let nativeCsvDate = "2026-03-15"
     private static let kathmanduBasesRevision = "c2745e940ea23baa16dcf58d816f75fc26644cfe"
     private static let kathmanduBasesDate = "2026-07-25"
 
     enum Program: String, Sendable {
         case utcAllFour = "healthmd.private_apple_v8_saved_all_four_overwrite"
+        case nativeUtcCsv = "healthmd.private_apple_v8_native_csv_overwrite"
         case kathmanduBases = "healthmd.private_apple_v8_saved_bases_overwrite"
 
         func accepts(_ artifacts: [NativeExportArtifact]) -> Bool {
@@ -29,6 +32,10 @@ nonisolated enum AppleV8SavedTypeScriptShadow {
             switch self {
             case .utcAllFour:
                 return artifacts.count == 4
+            case .nativeUtcCsv:
+                guard artifacts.count == 1, let artifact = artifacts.first else { return false }
+                return artifact.relativePath == "Health/2026-03-15.csv"
+                    && artifact.mediaType == "text/csv; charset=utf-8"
             case .kathmanduBases:
                 guard artifacts.count == 1, let artifact = artifacts.first else { return false }
                 return artifact.relativePath == "Health/Bases/2026-07-25.md"
@@ -51,6 +58,11 @@ nonisolated enum AppleV8SavedTypeScriptShadow {
               ownerDates.count == 1, !hasRange else { return nil }
         if savedPin.coreSourceRevision == utcStepsRevision && savedPin.calendarTimeZoneIdentifier == "UTC" {
             return .utcAllFour
+        }
+        if savedPin.coreSourceRevision == nativeCsvRevision
+            && savedPin.calendarTimeZoneIdentifier == "UTC"
+            && ownerDates == [nativeCsvDate] && formats == [.csv] && isFrozenOverwrite {
+            return .nativeUtcCsv
         }
         if savedPin.coreSourceRevision == kathmanduBasesRevision
             && savedPin.calendarTimeZoneIdentifier == "Asia/Kathmandu"
@@ -148,6 +160,10 @@ nonisolated enum AppleV8SavedTypeScriptShadow {
                 let host = try HealthMdAppleV8SavedAllFourUTCDateOverwriteShadowHost()
                 defer { host.close() }
                 result = try host.plan(requestJSON: json, checkingCancellation: checkingCancellation)
+            case .nativeUtcCsv:
+                let host = try HealthMdAppleV8NativeCsvOverwriteShadowHost()
+                defer { host.close() }
+                result = try host.plan(requestJSON: json)
             case .kathmanduBases:
                 let host = try HealthMdAppleV8SavedBasesOverwriteShadowHost()
                 defer { host.close() }
