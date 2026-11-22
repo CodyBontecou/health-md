@@ -77,6 +77,10 @@ internal object QualifiedAnalyticalV7FolderShadow {
         .withDetailChoice(ExportDetailGroup.MINDFULNESS, ExportDetailChoice.DETAILED)
     private val reproductiveMindfulnessMetadataSettings = reproductiveMindfulnessSettings.copy(includeMetadata = true)
 
+    private val detailedSettings = reproductiveMindfulnessSettings
+        .withDetailChoice(ExportDetailGroup.WORKOUTS, ExportDetailChoice.DETAILED)
+    private val detailedMetadataSettings = detailedSettings.copy(includeMetadata = true)
+
     private enum class Preview(
         val operation: String,
         val maximumOutputBytes: Int,
@@ -131,7 +135,8 @@ internal object QualifiedAnalyticalV7FolderShadow {
             expansionSettings -> Preview.EXPANSION
             fourFormatSettings, fourFormatMetadataSettings, heartVitalsSettings, heartVitalsMetadataSettings,
             sleepMobilitySettings, sleepMobilityMetadataSettings,
-            reproductiveMindfulnessSettings, reproductiveMindfulnessMetadataSettings -> Preview.FOUR_FORMATS
+            reproductiveMindfulnessSettings, reproductiveMindfulnessMetadataSettings,
+            detailedSettings, detailedMetadataSettings -> Preview.FOUR_FORMATS
             else -> return block(data)
         }
         if (preview != Preview.FOUR_FORMATS &&
@@ -165,6 +170,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
         Preview.EXPANSION, Preview.FOUR_FORMATS -> {
             fun allows(group: ExportDetailGroup) = group.wireId in admittedSettings.detailOverrides
             val base = HealthData(data.date, activity = data.activity, body = data.body, nutrition = data.nutrition)
+            val detailed = allows(ExportDetailGroup.WORKOUTS)
             val admitted = base.copy(
                 heart = if (allows(ExportDetailGroup.HEART)) data.heart else base.heart,
                 vitals = if (allows(ExportDetailGroup.VITALS)) data.vitals else base.vitals,
@@ -172,6 +178,9 @@ internal object QualifiedAnalyticalV7FolderShadow {
                 mobility = if (allows(ExportDetailGroup.MOBILITY)) data.mobility else base.mobility,
                 reproductiveHealth = if (allows(ExportDetailGroup.REPRODUCTIVE_HEALTH)) data.reproductiveHealth else base.reproductiveHealth,
                 mindfulness = if (allows(ExportDetailGroup.MINDFULNESS)) data.mindfulness else base.mindfulness,
+                plannedWorkouts = if (detailed) data.plannedWorkouts else base.plannedWorkouts,
+                medicalResources = if (detailed) data.medicalResources else base.medicalResources,
+                compatibilityProvenance = if (detailed) data.compatibilityProvenance else base.compatibilityProvenance,
             )
             (data.body.hasDetailExpansion || data.activity.hasDetailExpansion || data.nutrition.hydrationSamples.isNotEmpty()) &&
                 data == admitted
@@ -216,6 +225,28 @@ internal object QualifiedAnalyticalV7FolderShadow {
             boneMassSamples = body.boneMassSamples.snapshot(),
             bodyWaterMassSamples = body.bodyWaterMassSamples.snapshot(),
         ),
+        plannedWorkouts = plannedWorkouts.map {
+            it.copy(metadata = it.metadata.toMap(), blockDescriptions = it.blockDescriptions.toList())
+        },
+        medicalResources = medicalResources.copy(
+            resources = medicalResources.resources.toList(),
+            countsByType = medicalResources.countsByType.toMap(),
+        ),
+        compatibilityProvenance = compatibilityProvenance?.let { provenance ->
+            provenance.copy(
+                providerIdsAttempted = provenance.providerIdsAttempted.toList(),
+                providerIdsSucceeded = provenance.providerIdsSucceeded.toList(),
+                providerFailures = provenance.providerFailures.toList(),
+                categorySelections = provenance.categorySelections.map {
+                    it.copy(omittedOverlappingProviderIds = it.omittedOverlappingProviderIds.toList())
+                },
+                workoutDetailSources = provenance.workoutDetailSources.map {
+                    it.copy(sourceIdsByDetail = it.sourceIdsByDetail.mapValues { (_, ids) -> ids.toList() })
+                },
+                workoutSources = provenance.workoutSources.toList(),
+                workoutDedupeDecisions = provenance.workoutDedupeDecisions.toList(),
+            )
+        },
         nutrition = nutrition.copy(
             meals = nutrition.meals.map { it.copy(metadata = it.metadata.toMap()) },
             hydrationSamples = nutrition.hydrationSamples.snapshot(),

@@ -8,6 +8,8 @@ import type { Fields } from './android-v7-body-json-preview.js';
 import { fixed, items, nativeDouble, timestamp } from './android-v7-preview-presentation.js';
 import { appendMobilityCsv, appendSleepCsv, cyclingMetrics, mobilityFacts } from './android-v7-sleep-mobility-preview.js';
 import { appendMindfulnessCsv, appendReproductiveCsv } from './android-v7-reproductive-mindfulness-preview.js';
+import { appendPlannedMedicalCsv } from './android-v7-planned-medical-preview.js';
+import { appendProvenanceCsv } from './android-v7-provenance-preview.js';
 import { appendHeartCsv, appendVitalsCsv } from './android-v7-heart-vitals-preview.js';
 
 const activityRows = [
@@ -235,8 +237,9 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
   const heartVitals = [...groups, 'heart', 'vitals'];
   const sleepMobility = [...heartVitals, 'sleep', 'mobility'];
   const reproductiveMindfulness = [...sleepMobility, 'reproductive_health', 'mindfulness'];
-  const details = fields(saved.get('detailOverrides'), reproductiveMindfulness);
-  const admitted = [groups, heartVitals, sleepMobility, reproductiveMindfulness].find(group => group.length === details.size);
+  const detailed = [...reproductiveMindfulness, 'workouts'];
+  const details = fields(saved.get('detailOverrides'), detailed);
+  const admitted = [groups, heartVitals, sleepMobility, reproductiveMindfulness, detailed].find(group => group.length === details.size);
   if (!admitted || admitted.some(group => text(details.get(group)) !== 'detailed')) invalid();
   for (const key of keys as (keyof typeof settingsForCsv)[]) {
     if (key === 'detailOverrides' || key === 'includeMetadata') continue;
@@ -244,8 +247,12 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
     if (!value || pretty(value) !== JSON.stringify(settingsForCsv[key], null, 4)) invalid();
   }
 
-  const source = fields(await parse(capture, maximumFolderCaptureBytes),
-    ['date', ...admitted.map(group => group === 'reproductive_health' ? 'reproductiveHealth' : group)]);
+  const keysForCapture = admitted.flatMap(group => {
+    if (group === 'reproductive_health') return ['reproductiveHealth'];
+    if (group === 'workouts') return ['plannedWorkouts', 'medicalResources', 'compatibilityProvenance'];
+    return [group];
+  });
+  const source = fields(await parse(capture, maximumFolderCaptureBytes), ['date', ...keysForCapture]);
   // Kotlin omits settings that match their defaults.
   return { source, day: date(source.get('date')), includeMetadata: metadata?.value ?? true };
 }
@@ -256,6 +263,8 @@ export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields,
     rows.push([day, category, name, value, unit, time].map(cell).join(','));
   };
   append('Metadata', 'Schema Profile', 'android-analytical-v7', '');
+  const provenance = source.get('compatibilityProvenance');
+  if (provenance !== undefined) appendProvenanceCsv(append, provenance);
   const sleep = source.get('sleep');
   if (sleep !== undefined) appendSleepCsv(append, sleep);
   const mobility = mobilityFacts(source.get('mobility'));
@@ -270,6 +279,7 @@ export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields,
   if (reproductive !== undefined) appendReproductiveCsv(append, reproductive);
   const mindfulness = source.get('mindfulness');
   if (mindfulness !== undefined) appendMindfulnessCsv(append, mindfulness);
+  appendPlannedMedicalCsv(append, source);
   if (rows.length === 2) invalid();
   const result = encodeUtf8(rows.join('\n') + '\n');
   if (!result || result.length > maximumBytes) invalid();

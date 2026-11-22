@@ -8,6 +8,8 @@ import { compactFolderLimits } from './android-v7-folder-limits.js';
 import { cyclingMetrics, mobilityFacts, mobilityText, sleepText } from './android-v7-sleep-mobility-preview.js';
 import { mindfulnessText, reproductiveText } from './android-v7-reproductive-mindfulness-preview.js';
 import type { FolderLimits } from './android-v7-folder-limits.js';
+import { plannedMedicalText } from './android-v7-planned-medical-preview.js';
+import { provenanceText } from './android-v7-provenance-preview.js';
 import { heartText, vitalsText } from './android-v7-heart-vitals-preview.js';
 
 const activityPresentation = [
@@ -161,7 +163,9 @@ function tableRows(value: JsonValue | undefined, header: string, scale: number, 
 }
 
 function sections(day: string, source: Fields, includeMetadata: boolean) {
-  const markdown = [`# Health Data — ${day}`];
+  const rawProvenance = source.get('compatibilityProvenance');
+  const provenance = rawProvenance === undefined ? undefined : provenanceText(rawProvenance);
+  const markdown = [...(provenance?.markdown ?? []), `# Health Data — ${day}`];
   const yaml = [`date: ${day}`, 'type: health-data'];
   const sleep = source.get('sleep');
   if (sleep !== undefined) {
@@ -221,8 +225,13 @@ function sections(day: string, source: Fields, includeMetadata: boolean) {
     if (section.hasData) markdown.push('', '## ' + label, '', ...section.markdown);
     yaml.push(...section.yaml);
   }
-  const frontmatter = (version: 5 | 7) =>
-    ['---', `healthmd_schema_profile: android-analytical-v${version}`, ...yaml, '---', ''].join('\n');
+  const archive = plannedMedicalText(source);
+  markdown.push(...archive.markdown);
+  yaml.push(...archive.yaml);
+  const frontmatter = (version: 5 | 7) => {
+    const fields = version === 5 && provenance ? [...yaml.slice(0, 2), ...provenance.yaml, ...yaml.slice(2)] : yaml;
+    return ['---', `healthmd_schema_profile: android-analytical-v${version}`, ...fields, '---', ''].join('\n');
+  };
   return {
     markdown: (includeMetadata ? frontmatter(7) + '\n' : '') + markdown.join('\n') + '\n',
     bases: frontmatter(5),

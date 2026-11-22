@@ -7,6 +7,8 @@ import type { Fields, ObjectValue } from './android-v7-body-json-preview.js';
 import { cyclingMetrics, mobilityFacts, mobilityJson, sleepJson } from './android-v7-sleep-mobility-preview.js';
 import { intervalFields, intervalKeys } from './android-v7-preview-presentation.js';
 import { mindfulnessJson, reproductiveJson } from './android-v7-reproductive-mindfulness-preview.js';
+import { plannedMedicalJson } from './android-v7-planned-medical-preview.js';
+import { provenanceJson } from './android-v7-provenance-preview.js';
 import { heartVitalsJson } from './android-v7-heart-vitals-preview.js';
 
 const activityOrder = [
@@ -165,6 +167,8 @@ export async function renderAndroidV7ExpansionJsonPreview(settings: Uint8Array, 
 
 export function renderAndroidV7ExpansionJsonDocument(captured: Fields, maximumBytes: number): Uint8Array {
   const output: JsonEntry[] = [];
+  const provenance = captured.get('compatibilityProvenance');
+  if (provenance !== undefined) output.push(provenanceJson(provenance));
   const sleepFacts = captured.get('sleep');
   if (sleepFacts !== undefined) output.push(...sleepJson(sleepFacts));
   const rawActivity = captured.get('activity');
@@ -184,6 +188,7 @@ export function renderAndroidV7ExpansionJsonDocument(captured: Fields, maximumBy
   if (reproductive !== undefined) output.push(...reproductiveJson(reproductive));
   const mindfulness = captured.get('mindfulness');
   if (mindfulness !== undefined) output.push(...mindfulnessJson(mindfulness));
+  output.push(...plannedMedicalJson(captured));
   if (!output.length) invalid();
   return previewDocument(date(captured.get('date')), output, maximumBytes);
 }

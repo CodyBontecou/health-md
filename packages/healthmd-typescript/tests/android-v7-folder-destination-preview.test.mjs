@@ -211,3 +211,33 @@ test('framed destination transfers a split UTF-8 baseline and returns bounded or
   }
   assert.deepEqual(await host.execute('disposeSession'), { ok: true, result: null });
 });
+
+test('the framed bridge reproduces planned workouts, medical resources and all-connected provenance', async () => {
+  const encodedFixture = await fixture('android-v7-planned-medical-provenance-native-preview-v1');
+  assert.equal(hash(encodedFixture), '47dbef09da5087521286b791143f0d14a337a97ef2cbf5016b56f6100a5dfcef');
+  const qualified = JSON.parse(encodedFixture);
+  for (const record of [qualified.settings, qualified.capture, ...Object.values(qualified.previews)]) {
+    exact(Buffer.from(record.utf8), record);
+  }
+  assert.equal(Object.values(qualified.previews).reduce((total, file) => total + file.bytes, 0), 74_277);
+
+  const host = bundledHost();
+  assert.equal((await host.execute('acceptV7FramedFolderSettings', qualified.settings.utf8)).ok, true);
+  const reply = await host.execute('renderV7FourFormatPreview', qualified.capture.utf8);
+  assert.deepEqual(reply, { ok: true, result: Object.fromEntries(formats.map(format => [format, qualified.previews[format].bytes])) });
+  for (const format of formats) {
+    const file = await host.execute('readV7FolderFile', '', { format, offset: 0 });
+    assert.equal(file.ok, true);
+    exact(Buffer.from(file.result, 'base64'), qualified.previews[format]);
+  }
+  assert.equal((await host.execute('disposeSession')).ok, true);
+
+  for (const [saved, facts] of [
+    [qualified.settings.utf8.replace(',"workouts":"detailed"', ''), qualified.capture.utf8],
+    [qualified.settings.utf8, qualified.capture.utf8.replace('"plannedWorkouts":', '"workouts":[],"plannedWorkouts":')],
+  ]) {
+    const crossed = bundledHost();
+    assert.equal((await crossed.execute('acceptV7FramedFolderSettings', saved)).ok, true);
+    assert.equal((await crossed.execute('renderV7FourFormatPreview', facts)).error.code, 'invalid_request');
+  }
+});
