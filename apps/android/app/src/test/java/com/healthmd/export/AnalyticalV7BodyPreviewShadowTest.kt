@@ -46,7 +46,10 @@ class AnalyticalV7BodyPreviewShadowTest {
     @Test fun fourFormatPreviewKeepsKotlinAuthorityForMismatchAndIncompleteReply() =
         verifyNativePreview("renderV7FourFormatPreview")
 
-    private fun verifyNativePreview(operation: String) = runTest {
+    @Test fun fourFormatMetadataKeepsKotlinPreviewAndWriteAuthority() =
+        verifyNativePreview("renderV7FourFormatPreview", includeMetadata = true)
+
+    private fun verifyNativePreview(operation: String, includeMetadata: Boolean = false) = runTest {
         val expanded = operation != "renderV7BodyPreview"
         val allFormats = operation == "renderV7FourFormatPreview"
         val formats = if (allFormats) ExportFormat.entries.toSet() else setOf(ExportFormat.JSON)
@@ -56,7 +59,7 @@ class AnalyticalV7BodyPreviewShadowTest {
         val date = source.date
         val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
         val bodySettings = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = formats,
-            includeMetadata = false, formatCustomization = FormatCustomization.analyticalDefault())
+            includeMetadata = includeMetadata, formatCustomization = FormatCustomization.analyticalDefault())
             .withDetailChoice(ExportDetailGroup.BODY, ExportDetailChoice.DETAILED)
         val saved = if (expanded) bodySettings
             .withDetailChoice(ExportDetailGroup.ACTIVITY, ExportDetailChoice.DETAILED)

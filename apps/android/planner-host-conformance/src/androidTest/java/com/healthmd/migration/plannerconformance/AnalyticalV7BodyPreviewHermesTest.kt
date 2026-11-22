@@ -26,6 +26,7 @@ import java.time.ZoneId
 import java.util.Base64
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -55,23 +56,46 @@ class AnalyticalV7BodyPreviewHermesTest {
         "renderV7FourFormatPreview",
     )
 
-    private fun verifyPreview(fixtureName: String, size: Int, digest: String, renderOperation: String) = runBlocking {
+    @Test fun nativeMetadataPreviewMatchesPackagedHermesAndRetires() = verifyPreview(
+        "android-v7-four-format-native-preview-v1.json", 60830,
+        "99921d3a2f0ccbb78a5fd84dac1b3e57143b4929360b141f5d959f7e56f0ef27",
+        "renderV7FourFormatPreview", includeMetadata = true,
+    )
+
+    private fun verifyPreview(
+        fixtureName: String,
+        size: Int,
+        digest: String,
+        renderOperation: String,
+        includeMetadata: Boolean = false,
+    ) = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals(StrictSyntheticRunner.PACKAGE, context.packageName)
         assertEquals(Application::class.java, context.applicationContext.javaClass)
         assertEquals(PackageManager.PERMISSION_DENIED, context.checkSelfPermission(Manifest.permission.INTERNET))
-        val fixture = context.assets.open(fixtureName).use { it.readBytes() }
-        assertEquals(size, fixture.size)
-        assertEquals(digest, sha(fixture))
-        val corpus = Json.parseToJsonElement(fixture.decodeToString()).jsonObject
-        fun wire(name: String): String = corpus.getValue(name).jsonObject.getValue("utf8").jsonPrimitive.content
-        val saved = Json.decodeFromString(ExportSettings.serializer(), wire("settings"))
+        fun readFixture(name: String, length: Int, sha256: String): JsonObject {
+            val fixture = context.assets.open(name).use { it.readBytes() }
+            assertEquals(length, fixture.size)
+            assertEquals(sha256, sha(fixture))
+            return Json.parseToJsonElement(fixture.decodeToString()).jsonObject
+        }
+        val corpus = readFixture(fixtureName, size, digest)
+        val metadata = if (includeMetadata) readFixture(
+            "android-v7-metadata-native-writer-v1.json", 5197,
+            "900c2d1e6e338e6cb27976bf58485b61cc1b0e0beaea2ace64e5afa9a8ae697a",
+        ) else null
+        metadata?.let { assertEquals(digest, it.getValue("base_fixture_sha256").jsonPrimitive.content) }
+        fun wire(name: String, document: JsonObject = corpus): String =
+            document.getValue(name).jsonObject.getValue("utf8").jsonPrimitive.content
+        val settingsWire = wire("settings", metadata ?: corpus)
+        val saved = Json.decodeFromString(ExportSettings.serializer(), settingsWire)
+        assertEquals(includeMetadata, saved.includeMetadata)
         val source = Json.decodeFromString(HealthData.serializer(), wire("capture"))
         val formats = saved.selectedExportFormats.sortedBy { it.ordinal }
         val keys = if (formats.size == 4) listOf("markdown", "bases", "json", "csv") else listOf("json")
         val expectedContents = if (formats.size == 4) {
             val previews = corpus.getValue("previews").jsonObject
-            keys.map { previews.getValue(it).jsonObject.getValue("utf8").jsonPrimitive.content }
+            keys.map { key -> wire(key, if (key == "markdown" && metadata != null) metadata else previews) }
         } else listOf(wire("preview_v7"))
         val chunks = expectedContents.map { Base64.getEncoder().encodeToString(it.encodeToByteArray()) }
         val rendered = if (formats.size == 4) buildJsonObject { keys.zip(chunks).forEach { (key, chunk) -> put(key, chunk) } }
@@ -93,7 +117,7 @@ class AnalyticalV7BodyPreviewHermesTest {
                     val index = controls.size
                     val operation = listOf("acceptV7BodyPreviewSettings", renderOperation, "disposeSession")[index]
                     assertEquals("""{"version":1,"op":"$operation"}""", controlJSON)
-                    assertEquals(listOf(wire("settings"), wire("capture"), "")[index], bytes.decodeToString())
+                    assertEquals(listOf(settingsWire, wire("capture"), "")[index], bytes.decodeToString())
                     controls += operation
                     return host.execute(controlJSON, chunkBase64).also { response ->
                         val result = if (index == 1) rendered.toString() else "null"

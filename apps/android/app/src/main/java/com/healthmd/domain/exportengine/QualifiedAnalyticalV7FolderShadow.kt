@@ -54,6 +54,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
         .withDetailChoice(ExportDetailGroup.NUTRITION, ExportDetailChoice.DETAILED)
 
     private val fourFormatSettings = expansionSettings.copy(exportFormats = Preview.FOUR_FORMATS.formats.toSet())
+    private val fourFormatMetadataSettings = fourFormatSettings.copy(includeMetadata = true)
 
     private enum class Preview(
         val operation: String,
@@ -103,21 +104,20 @@ internal object QualifiedAnalyticalV7FolderShadow {
             clock.exportProfileID != null
         ) return block(data)
 
-        if (operation == AnalyticalV7FolderOperation.WRITE &&
-            (saved != fourFormatSettings || !currentCoroutineContext().allowsInteractiveRouteConsent())
-        ) return block(data)
-
-        val (configuration, preview) = when (saved) {
-            bodySettings -> bodySettings to Preview.BODY
-            expansionSettings -> expansionSettings to Preview.EXPANSION
-            fourFormatSettings -> fourFormatSettings to Preview.FOUR_FORMATS
+        val preview = when (saved) {
+            bodySettings -> Preview.BODY
+            expansionSettings -> Preview.EXPANSION
+            fourFormatSettings, fourFormatMetadataSettings -> Preview.FOUR_FORMATS
             else -> return block(data)
         }
-        if (captured != configuration.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true) ||
+        if (operation == AnalyticalV7FolderOperation.WRITE &&
+            (preview != Preview.FOUR_FORMATS || !currentCoroutineContext().allowsInteractiveRouteConsent())
+        ) return block(data)
+        if (captured != saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true) ||
             !admits(data, preview)
         ) return block(data)
         val frozen = data.snapshot()
-        return withContext(Owner(frozen, captured, configuration, preview, operation)) { block(frozen) }
+        return withContext(Owner(frozen, captured, saved, preview, operation)) { block(frozen) }
     }
 
     suspend fun ownsWrite(data: HealthData, settings: ExportSettings): Boolean {
