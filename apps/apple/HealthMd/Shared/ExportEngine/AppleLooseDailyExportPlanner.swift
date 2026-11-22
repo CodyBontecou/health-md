@@ -620,6 +620,9 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
 #if os(macOS)
         var typeScriptShadowRequest: AppleV8SavedTypeScriptShadow.Request?
 #endif
+#if os(macOS) && DEBUG && HEALTHMD_APPLE_V7_TYPESCRIPT_SHADOW
+        var historicalV7ShadowRequest: AppleV7SavedTypeScriptShadow.Request?
+#endif
         do {
             let semanticConfiguration = try HealthMdSemanticInputAdapter.sessionConfiguration(
                 sessionID: identity.sessionID,
@@ -763,6 +766,18 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
                 )
             }
 #endif
+#if os(macOS) && DEBUG && HEALTHMD_APPLE_V7_TYPESCRIPT_SHADOW
+            historicalV7ShadowRequest = AppleV7SavedTypeScriptShadow.Request(
+                surface: surface, savedPin: suppliedPin, ownerDates: ownerDates,
+                hasRollups: requestedRange != nil || !settingsSnapshot.operationRollupPeriods.isEmpty,
+                formats: settingsSnapshot.exportFormats,
+                isFrozenOverwrite: settingsSnapshot.appleExportEngineAuthorityIsFrozen
+                    && settingsSnapshot.writeMode == .overwrite,
+                identity: identity, semanticBatchCount: semanticBatches.count,
+                semanticResult: semanticResult, renderConfiguration: renderInput.configuration,
+                renderBatches: renderInput.batches
+            )
+#endif
             if requestedMode == .shadow {
                 rustPlan = try Self.filterPlan(
                     completeRustPlan,
@@ -848,6 +863,13 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
 #if os(macOS)
             if let typeScriptShadowRequest, shadowNativePlan == rustPlan {
                 await AppleV8SavedTypeScriptShadow.observe(typeScriptShadowRequest, incumbent: shadowNativePlan)
+            }
+#endif
+#if os(macOS) && DEBUG && HEALTHMD_APPLE_V7_TYPESCRIPT_SHADOW
+            if let historicalV7ShadowRequest {
+                await AppleV7SavedTypeScriptShadow.observe(
+                    historicalV7ShadowRequest, native: shadowNativePlan, rust: rustPlan
+                )
             }
 #endif
             return try Self.plannedOperation(

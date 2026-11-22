@@ -178,7 +178,7 @@ nonisolated enum AppleV8SavedTypeScriptShadow {
         }
     }
 
-    private struct ComparedPlan: Decodable {
+    fileprivate struct ComparedPlan: Decodable {
         struct Item: Decodable {
             let artifact_id: String
             let relative_path: String
@@ -197,13 +197,17 @@ nonisolated enum AppleV8SavedTypeScriptShadow {
         let items: [Item]
         let total_byte_count: UInt64
 
-        func matches(_ plan: NativeExportArtifactPlan) -> Bool {
+        func matches(
+            _ plan: NativeExportArtifactPlan,
+            profileID: String = AppleExportEnginePin.profileID,
+            coreProfile: CoreMetricRegistryProfile = .appleHealthDataV8
+        ) -> Bool {
             guard schema == NativeExportArtifactPlan.schema,
                   artifact_plan_version == plan.artifactPlanVersion,
                   request_id.utf8.elementsEqual(plan.requestID.utf8),
                   session_id.utf8.elementsEqual(plan.sessionID.utf8),
-                  profile == AppleExportEnginePin.profileID,
-                  plan.profile == .appleHealthDataV8,
+                  profile == profileID,
+                  plan.profile == coreProfile,
                   total_byte_count == plan.totalByteCount,
                   items.count == plan.artifacts.count else { return false }
             return zip(items, plan.artifacts).allSatisfy { item, artifact in
@@ -219,4 +223,94 @@ nonisolated enum AppleV8SavedTypeScriptShadow {
         }
     }
 }
+
+#if DEBUG && HEALTHMD_APPLE_V7_TYPESCRIPT_SHADOW
+/// Compare the archived saved v7 UTC Steps singleton while native selection remains authoritative.
+nonisolated enum AppleV7SavedTypeScriptShadow {
+    private static let log = Logger(subsystem: "com.healthmd", category: "AppleV7TypeScriptShadow")
+    private static let profile = "apple_health_data_v7"
+    private static let savedRevision = "c77024b87170260531f8df8fc5b604ad35375466"
+    private static let ownerDate = "2026-03-15"
+
+    /// The package's version-2 ingress binds the already chosen native operation IDs.
+    struct Request: Encodable, Sendable {
+        let schema = "healthmd.private_apple_v7_maintained_steps_json"
+        let version = 2
+        let request_id: String
+        let session_id: String
+        let semantic_result: String
+        let render_configuration: String
+        let render_batch: String
+
+        init?(
+            surface: AppleExportOperationSurface, savedPin: AppleExportEnginePin?, ownerDates: [String],
+            hasRollups: Bool, formats: Set<ExportFormat>, isFrozenOverwrite: Bool,
+            identity: AppleExportOperationIdentity, semanticBatchCount: Int, semanticResult: Data,
+            renderConfiguration: Data, renderBatches: [Data]
+        ) {
+            // The planner has already validated every compatibility field of this pin
+            // with the incumbent core and registry. Keep this observation on the archived pin.
+            guard surface == .localVaultWithoutSideEffects, let savedPin,
+                  savedPin.engine == .shadow, savedPin.profile == AppleV7SavedTypeScriptShadow.profile,
+                  savedPin.registrySHA256 == AppleExportEnginePin.historicalRegistrySHA256,
+                  savedPin.coreSourceRevision == AppleV7SavedTypeScriptShadow.savedRevision,
+                  savedPin.calendarTimeZoneIdentifier == "UTC", identity.calendarTimeZoneIdentifier == "UTC",
+                  ownerDates == [AppleV7SavedTypeScriptShadow.ownerDate], !hasRollups,
+                  formats == [.json], isFrozenOverwrite, semanticBatchCount == 1, renderBatches.count == 1 else { return nil }
+
+            func frame(_ bytes: Data) -> String? {
+                guard bytes.count <= 2_048, let text = String(data: bytes, encoding: .utf8),
+                      text.utf8.elementsEqual(bytes) else { return nil }
+                return text
+            }
+            guard let semanticResult = frame(semanticResult), let renderConfiguration = frame(renderConfiguration),
+                  let renderBatch = frame(renderBatches[0]) else { return nil }
+            request_id = identity.requestID
+            session_id = identity.sessionID
+            semantic_result = semanticResult
+            render_configuration = renderConfiguration
+            render_batch = renderBatch
+        }
+    }
+
+    static func observe(_ request: Request, native: NativeExportArtifactPlan, rust: NativeExportArtifactPlan) async {
+        guard !Task.isCancelled, native == rust, native.profile == .appleHealthDataV7,
+              request.request_id.utf8.elementsEqual(native.requestID.utf8),
+              request.session_id.utf8.elementsEqual(native.sessionID.utf8),
+              native.artifacts.count == 1, let artifact = native.artifacts.first, let rustArtifact = rust.artifacts.first,
+              artifact.role == .file, artifact.writeMode == .overwrite,
+              artifact.relativePath == "Health/\(ownerDate).json", artifact.mediaType == "application/json",
+              artifact.byteCount == 358,
+              artifact.sha256 == "d2267cc937b08f197c8775698710a620b58f9c27843c6a15eac1ce70af7c5260",
+              case .inline(let bytes) = artifact.content, case .inline(let rustBytes) = rustArtifact.content,
+              bytes == rustBytes else { return }
+
+        let worker = Task.detached(priority: .utility) {
+            try? compare(request, native: native)
+        }
+        let result = await withTaskCancellationHandler {
+            await worker.value
+        } onCancel: {
+            worker.cancel()
+        }
+        guard !Task.isCancelled else { return }
+        let outcome = result.map { $0 ? "matched" : "mismatched" } ?? "unavailable"
+        log.debug("Saved Apple v7 TypeScript comparison: \(outcome, privacy: .public)")
+    }
+
+    private static func compare(_ request: Request, native: NativeExportArtifactPlan) throws -> Bool? {
+        try Task.checkCancellation()
+        let bytes = try JSONEncoder().encode(request)
+        guard bytes.count <= HealthMdAppleV7MaintainedStepsJSONShadowHost.maximumRequestBytes,
+              let json = String(data: bytes, encoding: .utf8) else { return nil }
+        try Task.checkCancellation()
+        let host = try HealthMdAppleV7MaintainedStepsJSONShadowHost()
+        defer { host.close() }
+        let result = try host.plan(requestJSON: json)
+        try Task.checkCancellation()
+        return try JSONDecoder().decode(AppleV8SavedTypeScriptShadow.ComparedPlan.self, from: result)
+            .matches(native, profileID: profile, coreProfile: .appleHealthDataV7)
+    }
+}
+#endif
 #endif
