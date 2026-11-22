@@ -15,12 +15,9 @@ export type SharedSetupEnvelopeResult =
   | Readonly<{ ok: false; reason: "too_large" | "invalid_json" | "invalid_envelope" | "unsupported_version" }>;
 
 function field(entries: readonly JsonEntry[], key: string): JsonValue | undefined {
-  // Match native generic object decoding when an input repeats a member.
-  for (let index = entries.length - 1; index >= 0; index--) {
-    const entry = entries[index]!;
-    if (entry.key === key) return entry.value;
-  }
-  return undefined;
+  // Foundation and Kotlin choose different values for repeated dispatch fields.
+  const matches = entries.filter((entry) => entry.key === key);
+  return matches.length === 1 ? matches[0]?.value : undefined;
 }
 
 /** Checks generic JSON bounds and lexical version dispatch before typed setup validation. */

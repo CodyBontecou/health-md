@@ -28,8 +28,9 @@ test("dispatches only the actual v2 integer token", async () => {
   assert.deepEqual(await inspect("[]"), invalidEnvelope);
   assert.deepEqual(await inspect('{"schema":"unknown","schema_version":2}'), invalidEnvelope);
   assert.deepEqual(await inspect(`{"schema":"${schema}"}`), invalidEnvelope);
-  assert.deepEqual(await inspect(`{"schema":"${schema}","schema_version":1,"schema_version":2}`), accepted);
-  assert.deepEqual(await inspect(`{"schema":"${schema}","schema_version":2,"schema_version":1}`), unsupportedVersion);
+  assert.deepEqual(await inspect(`{"schema":"${schema}","schema_version":1,"schema_version":2}`), invalidEnvelope);
+  assert.deepEqual(await inspect(`{"schema":"${schema}","schema_version":2,"schema_version":1}`), invalidEnvelope);
+  assert.deepEqual(await inspect(`{"schema":"${schema}","schema":"${schema}","schema_version":2}`), invalidEnvelope);
 });
 
 test("rejects unsafe scalar encodings, malformed JSON, and nonfinite values in unknown fields", async () => {

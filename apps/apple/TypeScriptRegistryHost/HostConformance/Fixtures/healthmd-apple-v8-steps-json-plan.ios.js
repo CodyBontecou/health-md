@@ -1554,10 +1554,13 @@ async function numberValue(raw, work) {
 class Parser {
     bytes;
     work;
+    limits;
     at = 0;
-    constructor(bytes, work) {
+    values = 0;
+    constructor(bytes, work, limits) {
         this.bytes = bytes;
         this.work = work;
+        this.limits = limits;
     }
     peek() { return this.bytes[this.at] ?? -1; }
     async byte() {
@@ -1593,6 +1596,7 @@ class Parser {
         if (await this.byte() !== 34)
             throw new Malformed();
         let value = '';
+        let remaining = this.limits?.maximumStringScalars ?? Infinity;
         while (true) {
             const code = this.peek();
             if (code < 0 || code < 32)
@@ -1601,6 +1605,8 @@ class Parser {
                 await this.byte();
                 return value;
             }
+            if (remaining-- === 0)
+                throw new Malformed();
             if (code === 92) {
                 await this.byte();
                 const escape = await this.byte();
@@ -1675,6 +1681,9 @@ class Parser {
         return { kind: 'number', lexeme };
     }
     async value(depth) {
+        if (this.limits && (depth > this.limits.maximumDepth || ++this.values > this.limits.maximumValues)) {
+            throw new Malformed();
+        }
         await this.whitespace();
         const byte = this.peek();
         if (byte === 34)
@@ -1693,6 +1702,7 @@ class Parser {
             throw new Malformed();
         await this.byte();
         await this.whitespace();
+        const maximumEntries = this.limits?.maximumContainerEntries ?? Infinity;
         if (byte === 91) {
             const items = [];
             if (this.peek() === 93) {
@@ -1700,6 +1710,8 @@ class Parser {
                 return { kind: 'array', items };
             }
             while (true) {
+                if (items.length >= maximumEntries)
+                    throw new Malformed();
                 items.push(await this.value(depth + 1));
                 await this.whitespace();
                 const separator = await this.byte();
@@ -1715,6 +1727,8 @@ class Parser {
             return { kind: 'object', entries };
         }
         while (true) {
+            if (entries.length >= maximumEntries)
+                throw new Malformed();
             await this.whitespace();
             const key = await this.string();
             await this.whitespace();
@@ -1877,7 +1891,7 @@ exports.losslessJson = {
         if (bytes.length > options.maximumBytes)
             return { ok: false, reason: 'too_large' };
         try {
-            return { ok: true, value: await new Parser(bytes, new Work(options.yieldToHost)).parse() };
+            return { ok: true, value: await new Parser(bytes, new Work(options.yieldToHost), options.limits).parse() };
         }
         catch (error) {
             if (error instanceof Malformed)
