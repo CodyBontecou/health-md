@@ -46,7 +46,7 @@ internal object QualifiedScheduledDriveTypeScriptShadow {
             pin == null || !admitsPin(pin) || !admitsSettings(settings) ||
             settings.executionProviderCaptureAuthorityIsFrozen || settings.executionProviderCaptureAuthority != null) return export()
         return withContext(FreshWorker(context.applicationContext, operationId, profileId, dates.single(), pin,
-            sha256Hex(settingsSnapshotJson.encodeToByteArray()), kind)) { export() }
+            sha256Hex(settingsSnapshotJson.encodeToByteArray()), kind, settings.exportFormat)) { export() }
     }
 
     suspend fun <T> withFreshBundle(
@@ -67,6 +67,7 @@ internal object QualifiedScheduledDriveTypeScriptShadow {
             captured == null || captured.date != owner.date || requestedDates != listOf(owner.date) ||
             captureFailures.isNotEmpty() || owner.pin != settings.executionEnginePin ||
             !admitsSettings(settings) || captureKind(settings) != owner.captureKind ||
+            settings.exportFormat != owner.savedPrimaryFormat ||
             !settings.executionProviderCaptureAuthorityIsFrozen ||
             settings.executionProviderCaptureAuthority != healthConnect ||
             sha256Hex(settingsSnapshotJson.encodeToByteArray()) != owner.snapshotSha256 ||
@@ -154,7 +155,7 @@ internal object QualifiedScheduledDriveTypeScriptShadow {
             settings.executionEngineAuthorityIsFrozen && settings.executionSleepCaptureAuthorityIsFrozen &&
             settings.executionSleepCaptureContext == clock &&
             AndroidDailyAggregateExportPlanner.supportsNonLegacy(settings.copy(exportTarget = ExportTarget.DEVICE_FOLDER)) &&
-            settings.exportFormat == ExportFormat.MARKDOWN &&
+            (settings.exportFormat == ExportFormat.MARKDOWN || settings.exportFormat == ExportFormat.JSON) &&
             settings.selectedExportFormats == setOf(ExportFormat.JSON) &&
             settings.includeMetadata && settings.groupByCategory && settings.subfolder.isEmpty() &&
             settings.folderOrganization == FolderOrganization.FLAT && settings.folderStructure.isEmpty() &&
@@ -178,7 +179,7 @@ internal object QualifiedScheduledDriveTypeScriptShadow {
     private object DeniedWorker : WorkerScope()
     private class FreshWorker(val context: Context, val operationId: String, val profileId: String,
         val date: LocalDate, val pin: ExportEnginePin, val snapshotSha256: String,
-        val captureKind: CaptureKind) : WorkerScope() {
+        val captureKind: CaptureKind, val savedPrimaryFormat: ExportFormat) : WorkerScope() {
         val bundleClaim = AtomicBoolean(false)
     }
     private sealed class BundleScope : AbstractCoroutineContextElement(Key) {
