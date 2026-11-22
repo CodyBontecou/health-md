@@ -1,0 +1,71 @@
+{
+  "native_receipt_sha256": "fd566ff98f09e4a881792391e94dcd7158d1183a0a797ab1a4a0b1a5a808fdcb",
+  "cases": [
+    {
+      "case": "one",
+      "store_id": "7260f7bfa0c2468a9ab1d0ab72e17c6f",
+      "index_revision": "824844cdf7151ce84613327cbc1cb52a0415e677f10548d221f8c2fa83a391f4",
+      "initial_index_revision": "824844cdf7151ce84613327cbc1cb52a0415e677f10548d221f8c2fa83a391f4",
+      "audited_import_count": 2,
+      "closed_output": {
+        "storeId": "7260f7bfa0c2468a9ab1d0ab72e17c6f",
+        "indexRevision": "824844cdf7151ce84613327cbc1cb52a0415e677f10548d221f8c2fa83a391f4",
+        "finished": true,
+        "importId": 1,
+        "scannedFileCount": 0,
+        "importedCount": 0,
+        "duplicateCount": 0,
+        "ignoredCount": 0,
+        "invalidCount": 0,
+        "exitCode": 1,
+        "deliveredStdoutBytes": 0
+      },
+      "retry": {
+        "storeId": "7260f7bfa0c2468a9ab1d0ab72e17c6f",
+        "indexRevision": "824844cdf7151ce84613327cbc1cb52a0415e677f10548d221f8c2fa83a391f4",
+        "finished": true,
+        "importId": 2,
+        "scannedFileCount": 0,
+        "importedCount": 0,
+        "duplicateCount": 0,
+        "ignoredCount": 0,
+        "invalidCount": 0
+      },
+      "stdout_utf8": "{\n  \"artifact_count\": 0,\n  \"database_schema_version\": 2,\n  \"duplicate_artifact_count\": 0,\n  \"ignored_file_count\": 0,\n  \"imported_artifact_count\": 0,\n  \"index_revision\": \"824844cdf7151ce84613327cbc1cb52a0415e677f10548d221f8c2fa83a391f4\",\n  \"invalid_file_count\": 0,\n  \"non_destructive\": true,\n  \"record_count\": 0,\n  \"scanned_file_count\": 0,\n  \"schema\": \"healthmd.agent_data_import\",\n  \"schema_version\": 1,\n  \"status\": \"success\",\n  \"supersession_observation_count\": 0\n}\n",
+      "stdout_sha256": "20dcd51ba069457f60598728e15a5b0ee7fb0e3a0c9beffd6c64d94f17484250"
+    },
+    {
+      "case": "two",
+      "store_id": "79f4fece1095461db45d1d9cf6c5f6b6",
+      "index_revision": "13ac5acb72b64ce35a74fac82f7f205a631de2d294e1233a7c9fba2d6d6b42ea",
+      "initial_index_revision": "13ac5acb72b64ce35a74fac82f7f205a631de2d294e1233a7c9fba2d6d6b42ea",
+      "audited_import_count": 2,
+      "closed_output": {
+        "storeId": "79f4fece1095461db45d1d9cf6c5f6b6",
+        "indexRevision": "13ac5acb72b64ce35a74fac82f7f205a631de2d294e1233a7c9fba2d6d6b42ea",
+        "finished": true,
+        "importId": 1,
+        "scannedFileCount": 0,
+        "importedCount": 0,
+        "duplicateCount": 0,
+        "ignoredCount": 0,
+        "invalidCount": 0,
+        "exitCode": 1,
+        "deliveredStdoutBytes": 0
+      },
+      "retry": {
+        "storeId": "79f4fece1095461db45d1d9cf6c5f6b6",
+        "indexRevision": "13ac5acb72b64ce35a74fac82f7f205a631de2d294e1233a7c9fba2d6d6b42ea",
+        "finished": true,
+        "importId": 2,
+        "scannedFileCount": 0,
+        "importedCount": 0,
+        "duplicateCount": 0,
+        "ignoredCount": 0,
+        "invalidCount": 0
+      },
+      "stdout_utf8": "{\n  \"artifact_count\": 0,\n  \"database_schema_version\": 2,\n  \"duplicate_artifact_count\": 0,\n  \"ignored_file_count\": 0,\n  \"imported_artifact_count\": 0,\n  \"index_revision\": \"13ac5acb72b64ce35a74fac82f7f205a631de2d294e1233a7c9fba2d6d6b42ea\",\n  \"invalid_file_count\": 0,\n  \"non_destructive\": true,\n  \"record_count\": 0,\n  \"scanned_file_count\": 0,\n  \"schema\": \"healthmd.agent_data_import\",\n  \"schema_version\": 1,\n  \"status\": \"success\",\n  \"supersession_observation_count\": 0\n}\n",
+      "stdout_sha256": "c455b436c891e3d6426853b3f2e602c90032970eb7d084ed66514bb404ba8b40"
+    }
+  ]
+}

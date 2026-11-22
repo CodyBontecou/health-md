@@ -147,64 +147,77 @@ export async function runBoundFirstDirectoryImport(value: unknown, output: Deskt
   return 0;
 }
 
-const invalidOnlyRetryRole = 'private_local_agent_data_invalid_only_directory_import_retry';
-const invalidOnlyRetryOutcome = 'completed_invalid_only_retry_after_closed_output';
-const invalidOnlyAuditCounts = {
-  scannedFileCount: 1, importedCount: 0, duplicateCount: 0, ignoredCount: 0, invalidCount: 1,
+const invalidOnlyRetry = {
+  role: 'private_local_agent_data_invalid_only_directory_import_retry',
+  outcome: 'completed_invalid_only_retry_after_closed_output',
+  auditCounts: { scannedFileCount: 1, importedCount: 0, duplicateCount: 0, ignoredCount: 0, invalidCount: 1 },
+  sources: invalidOnlySources,
+  report: invalidOnlyReport,
 } as const;
+const excludedOnlyRetry = {
+  role: 'private_local_agent_data_excluded_only_directory_import_retry',
+  outcome: 'completed_excluded_only_retry_after_closed_output',
+  auditCounts: { scannedFileCount: 0, importedCount: 0, duplicateCount: 0, ignoredCount: 0, invalidCount: 0 },
+  sources: excludedOnlySources,
+  report: excludedOnlyReport,
+} as const;
+type DirectoryRetry = typeof invalidOnlyRetry | typeof excludedOnlyRetry;
 const settlementFields = ['storeId', 'indexRevision', 'initialIndexRevision', 'auditedImportCount', 'closedOutput', 'retry'];
 
-interface NativeFinishedInvalidOnlyAudit {
+interface NativeFinishedDirectoryAudit<Count extends 0 | 1> {
   readonly storeId: string;
   readonly indexRevision: string;
   readonly finished: true;
-  readonly scannedFileCount: 1;
+  readonly scannedFileCount: Count;
   readonly importedCount: 0;
   readonly duplicateCount: 0;
   readonly ignoredCount: 0;
-  readonly invalidCount: 1;
+  readonly invalidCount: Count;
 }
 
 /** Native holds the same SQLite owner and scoped source files across both settled audits. */
-export interface NativeHostedInvalidOnlyDirectoryRetry {
-  readonly role: typeof invalidOnlyRetryRole;
-  readonly outcome: typeof invalidOnlyRetryOutcome;
+interface NativeHostedEmptyDirectoryRetry<Policy extends DirectoryRetry> {
+  readonly role: Policy['role'];
+  readonly outcome: Policy['outcome'];
   readonly storeId: string;
   readonly indexRevision: string;
   readonly initialIndexRevision: string;
   readonly auditedImportCount: 2;
-  readonly closedOutput: NativeFinishedInvalidOnlyAudit & {
+  readonly closedOutput: NativeFinishedDirectoryAudit<Policy['auditCounts']['scannedFileCount']> & {
     readonly importId: 1;
     readonly exitCode: 1;
     readonly deliveredStdoutBytes: 0;
   };
-  readonly retry: NativeFinishedInvalidOnlyAudit & { readonly importId: 2 };
+  readonly retry: NativeFinishedDirectoryAudit<Policy['auditCounts']['scannedFileCount']> & { readonly importId: 2 };
   takeTerminalReceipt(): Promise<unknown>;
 }
 
-function checkInvalidOnlyRetrySettlement(value: Record<string, unknown>) {
+export type NativeHostedInvalidOnlyDirectoryRetry = NativeHostedEmptyDirectoryRetry<typeof invalidOnlyRetry>;
+export type NativeHostedExcludedOnlyDirectoryRetry = NativeHostedEmptyDirectoryRetry<typeof excludedOnlyRetry>;
+
+function checkDirectoryRetrySettlement(value: Record<string, unknown>, counts: DirectoryRetry['auditCounts']) {
   const { storeId, indexRevision, initialIndexRevision, closedOutput, retry } = value;
   if (typeof storeId !== 'string' || storeId.length !== 32 || !nativeId.test(storeId) ||
       typeof indexRevision !== 'string' || indexRevision.length !== 64 || !revision.test(indexRevision) ||
       initialIndexRevision !== indexRevision ||
       value.auditedImportCount !== 2 || !Object.isFrozen(closedOutput) || !Object.isFrozen(retry)) throw Error();
-  const auditFields = ['storeId', 'indexRevision', 'finished', 'importId', ...Object.keys(invalidOnlyAuditCounts)];
+  const auditFields = ['storeId', 'indexRevision', 'finished', 'importId', ...Object.keys(counts)];
   const first = dataFields(closedOutput, [...auditFields, 'exitCode', 'deliveredStdoutBytes']);
   const second = dataFields(retry, auditFields);
   if (first.importId !== 1 || first.exitCode !== 1 || first.deliveredStdoutBytes !== 0 || second.importId !== 2) throw Error();
   for (const audit of [first, second]) {
     if (audit.storeId !== storeId || audit.indexRevision !== indexRevision || audit.finished !== true ||
-        Object.entries(invalidOnlyAuditCounts).some(([key, count]) => audit[key] !== count)) throw Error();
+        Object.entries(counts).some(([key, count]) => audit[key] !== count)) throw Error();
   }
   return { storeId, indexRevision };
 }
 
-async function readInvalidOnlyDirectoryRetry(value: unknown) {
+async function readDirectoryRetry(value: unknown, policy: DirectoryRetry) {
   if (value === null || typeof value !== 'object' || !Object.isFrozen(value) || consumed.has(value)) throw Error();
   const owner = dataFields(value, ['role', 'outcome', ...settlementFields, 'takeTerminalReceipt']);
-  if (owner.role !== invalidOnlyRetryRole || owner.outcome !== invalidOnlyRetryOutcome ||
+  if (owner.role !== policy.role || owner.outcome !== policy.outcome ||
       typeof owner.takeTerminalReceipt !== 'function') throw Error();
-  const { storeId, indexRevision } = checkInvalidOnlyRetrySettlement(owner);
+  const { storeId, indexRevision } = checkDirectoryRetrySettlement(owner, policy.auditCounts);
   consumed.add(value);
   const reply: unknown = Reflect.apply(owner.takeTerminalReceipt, value, []);
   if (reply === null || typeof reply !== 'object' || Object.getPrototypeOf(reply) !== Promise.prototype ||
@@ -212,25 +225,33 @@ async function readInvalidOnlyDirectoryRetry(value: unknown) {
   const result: unknown = await Promise.prototype.then.call(reply);
   if (!Object.isFrozen(result)) throw Error();
   const terminal = dataFields(result, ['version', 'outcome', ...settlementFields, 'sourceObservations', 'report']);
-  if (terminal.version !== 1 || terminal.outcome !== invalidOnlyRetryOutcome ||
+  if (terminal.version !== 1 || terminal.outcome !== policy.outcome ||
       terminal.storeId !== storeId || terminal.indexRevision !== indexRevision) throw Error();
-  checkInvalidOnlyRetrySettlement(terminal);
-  checkSourceOrder(terminal.sourceObservations, invalidOnlySources);
+  checkDirectoryRetrySettlement(terminal, policy.auditCounts);
+  checkSourceOrder(terminal.sourceObservations, policy.sources);
   if (!Object.isFrozen(terminal.report)) throw Error();
-  const report = dataFields(terminal.report, [...Object.keys(invalidOnlyReport), 'index_revision']);
+  const report = dataFields(terminal.report, [...Object.keys(policy.report), 'index_revision']);
   if (report.index_revision !== indexRevision ||
-      Object.entries(invalidOnlyReport).some(([key, expected]) => report[key] !== expected)) throw Error();
-  return { ...invalidOnlyReport, index_revision: indexRevision };
+      Object.entries(policy.report).some(([key, expected]) => report[key] !== expected)) throw Error();
+  return { ...policy.report, index_revision: indexRevision };
 }
 
-export async function runBoundInvalidOnlyDirectoryRetry(value: unknown, output: DesktopOutput): Promise<0 | 1> {
-  let report: Awaited<ReturnType<typeof readInvalidOnlyDirectoryRetry>>;
+async function runBoundDirectoryRetry(value: unknown, output: DesktopOutput, policy: DirectoryRetry): Promise<0 | 1> {
+  let report: Awaited<ReturnType<typeof readDirectoryRetry>>;
   try {
-    report = await readInvalidOnlyDirectoryRetry(value);
+    report = await readDirectoryRetry(value, policy);
   } catch {
     output.stderr.write(unavailable);
     return 1;
   }
   writeDesktopJson(report, output);
   return 0;
+}
+
+export function runBoundInvalidOnlyDirectoryRetry(value: unknown, output: DesktopOutput): Promise<0 | 1> {
+  return runBoundDirectoryRetry(value, output, invalidOnlyRetry);
+}
+
+export function runBoundExcludedOnlyDirectoryRetry(value: unknown, output: DesktopOutput): Promise<0 | 1> {
+  return runBoundDirectoryRetry(value, output, excludedOnlyRetry);
 }
