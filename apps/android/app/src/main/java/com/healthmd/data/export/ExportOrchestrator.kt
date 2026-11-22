@@ -4,6 +4,7 @@ import com.healthmd.data.health.isLikelyHealthConnectRateLimit
 import com.healthmd.domain.model.*
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.AndroidExportProfile
+import com.healthmd.domain.exportengine.QualifiedAnalyticalV7BodyPreviewShadow
 import com.healthmd.domain.exportengine.QualifiedForegroundSparseV5Shadow
 import com.healthmd.domain.exportengine.QualifiedForegroundV5FourFormatShadow
 import com.healthmd.domain.exportengine.QualifiedForegroundTypeScriptShadow
@@ -423,7 +424,9 @@ class ExportOrchestrator(
                         }
                     } else {
                         QualifiedWakeDateV6PreviewShadow.withFreshOwner(dates.size, settings, operationSettings, filteredData) {
-                            exportRepository.previewHealthData(filteredData, operationSettings)
+                            QualifiedAnalyticalV7BodyPreviewShadow.withFreshOwner(dates.size, settings, operationSettings, filteredData) { data ->
+                                exportRepository.previewHealthData(data, operationSettings)
+                            }
                         }
                     }
                 } catch (e: CancellationException) {

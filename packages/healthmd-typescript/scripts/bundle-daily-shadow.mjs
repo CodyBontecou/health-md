@@ -62,6 +62,10 @@ try {
     ['operations/android-v5-four-format-shadow-control.js'],
     '\nreturn Object.freeze({createControl: modules["operations/android-v5-four-format-shadow-control.js"].createV5FourFormatShadowControl});');
 
+  writeBundle('v7-body-preview-host.js', 'HealthMdDailyShadowHost',
+    ['operations/android-v7-body-preview-control.js'],
+    '\nreturn Object.freeze({createControl: modules["operations/android-v7-body-preview-control.js"].createV7BodyPreviewControl});');
+
   writeBundle('apple-v8-daily-json-host.js', 'HealthMdAppleV8DailyJsonHost',
     ['render/apple-v8-daily-json-shadow.js', 'encoding/utf8.js'], `
 const renderer = modules["render/apple-v8-daily-json-shadow.js"];

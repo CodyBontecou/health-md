@@ -11,6 +11,7 @@ import com.healthmd.data.export.JsonExporter
 import com.healthmd.data.export.MarkdownExporter
 import com.healthmd.data.export.MarkdownMerger
 import com.healthmd.data.export.ObsidianBasesExporter
+import com.healthmd.domain.exportengine.AnalyticalV7BodyPreviewObserver
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.AndroidExportProfile
 import com.healthmd.domain.exportengine.DailyAggregateExportIds
@@ -120,6 +121,7 @@ class ExportRepositoryImpl(
     },
     private val foregroundScopedNightNoteShadow: ForegroundScopedNightNoteShadow? = null,
     private val folderPreviewPlanCandidate: FolderPreviewPlanCandidate? = null,
+    private val analyticalV7BodyPreviewObserver: AnalyticalV7BodyPreviewObserver? = null,
 ) : ExportRepository {
 
     private val dailyNoteInjector = DailyNoteInjector()
@@ -707,8 +709,15 @@ class ExportRepositoryImpl(
             return planningFailurePreview(data)
         }
         return when (selection) {
-            LocalDailyAggregatePlanningResult.Legacy ->
-                previewLegacy(folderUri, data, settings)
+            LocalDailyAggregatePlanningResult.Legacy -> {
+                val native = previewLegacy(folderUri, data, settings)
+                try {
+                    analyticalV7BodyPreviewObserver?.observe(data, settings, native)
+                } catch (error: Throwable) {
+                    rethrowCancellationOrFatal(error)
+                }
+                native
+            }
             is LocalDailyAggregatePlanningResult.Failed -> planningFailurePreview(data)
             is LocalDailyAggregatePlanningResult.Planned ->
                 previewPlan(data, selection.plan, selection.formats, settings, folderUri)

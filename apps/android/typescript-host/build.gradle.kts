@@ -80,6 +80,20 @@ val packageV5FourFormatShadow = tasks.register("packageV5FourFormatShadow") {
     }
 }
 
+val v7BodyPreviewBundle = typescriptPackage.file("dist/v7-body-preview-host.js")
+val v7BodyPreviewAssets = layout.buildDirectory.dir("generated/v7-body-preview-assets")
+val packageV7BodyPreview = tasks.register("packageV7BodyPreview") {
+    dependsOn(buildRegistryBundle)
+    inputs.file(v7BodyPreviewBundle)
+    inputs.file(dailyShadowGlue)
+    outputs.dir(v7BodyPreviewAssets)
+    doLast {
+        val destination = v7BodyPreviewAssets.get().file("healthmd-v7-body-preview.android.js").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(v7BodyPreviewBundle.asFile.readBytes() + byteArrayOf(10) + dailyShadowGlue.asFile.readBytes())
+    }
+}
+
 android {
     namespace = "com.healthmd.typescripthost"
     compileSdk = 36
@@ -91,13 +105,14 @@ android {
     sourceSets.getByName("main").assets.srcDir(registryAssets)
     sourceSets.getByName("main").assets.srcDir(dailyShadowAssets)
     sourceSets.getByName("debug").assets.srcDir(v5FourFormatAssets)
+    sourceSets.getByName("debug").assets.srcDir(v7BodyPreviewAssets)
     sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/registry-runtime-test-assets"))
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
-tasks.matching { it.name == "mergeDebugAssets" }.configureEach { dependsOn(packageV5FourFormatShadow) }
+tasks.matching { it.name == "mergeDebugAssets" }.configureEach { dependsOn(packageV5FourFormatShadow, packageV7BodyPreview) }
 
 tasks.named("preBuild").configure { dependsOn(packageRegistryBundle, packageDailyShadowBundle) }
 

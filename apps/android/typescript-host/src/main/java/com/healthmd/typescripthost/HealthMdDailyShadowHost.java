@@ -61,6 +61,10 @@ public final class HealthMdDailyShadowHost implements AutoCloseable {
         return new HealthMdDailyShadowHost(context, "assets://healthmd-v5-four-format-shadow.android.js");
     }
 
+    public static HealthMdDailyShadowHost forV7BodyPreviewComparison(Context context) {
+        return new HealthMdDailyShadowHost(context, "assets://healthmd-v7-body-preview.android.js");
+    }
+
     private HealthMdDailyShadowHost(Context context, String asset) {
         this.context = context.getApplicationContext();
         this.asset = asset;
