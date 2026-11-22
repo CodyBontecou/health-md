@@ -149,7 +149,7 @@
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedAnalyticalV7FolderShadow.kt",
       "package": "com.healthmd.domain.exportengine",
-      "sha256": "01473ce3a9e2c320274d9d72b88e4490216afeff291cef89df81e45ba3cf177a"
+      "sha256": "946cc68067b60e8671a67968ed3926f94d0d57f27a104c3b7a5b714a31dc589e"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedWakeDateV6PreviewShadow.kt",

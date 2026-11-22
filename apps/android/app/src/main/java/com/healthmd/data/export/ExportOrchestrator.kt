@@ -429,7 +429,7 @@ class ExportOrchestrator(
                         }
                     } else {
                         QualifiedWakeDateV6PreviewShadow.withFreshOwner(dates.size, settings, operationSettings, filteredData) {
-                            QualifiedAnalyticalV7FolderShadow.withFreshOwner(dates.size, settings, operationSettings, filteredData) { data ->
+                            QualifiedAnalyticalV7FolderShadow.withFreshOwner(normalizedDates.size, settings, operationSettings, filteredData) { data ->
                                 exportRepository.previewHealthData(data, operationSettings)
                             }
                         }

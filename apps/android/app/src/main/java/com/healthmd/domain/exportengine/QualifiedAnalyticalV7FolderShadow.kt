@@ -52,6 +52,7 @@ fun interface AnalyticalV7FolderObserver {
 }
 
 internal object QualifiedAnalyticalV7FolderShadow {
+    private const val MAXIMUM_FRESH_DAYS = 3
     private const val MAXIMUM_INPUT_BYTES = 16_384
     private const val FRAME_BYTES = 65_536
     // Four compact Base64 files and the response keys fit the 96 KiB host envelope.
@@ -135,13 +136,13 @@ internal object QualifiedAnalyticalV7FolderShadow {
     ): T {
         if (currentCoroutineContext()[Owner] != null) return withContext(Owner(null, null)) { block(data) }
         val clock = captured.executionSleepCaptureContext
-        if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || datesCount != 1 ||
+        if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || datesCount !in 1..MAXIMUM_FRESH_DAYS ||
             clock?.zoneId?.id != "UTC" || clock.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
             clock.exportProfileID != null
         ) return block(data)
 
         val formatSettings = saved.copy(writeMode = WriteMode.OVERWRITE)
-        val standalone = operation == AnalyticalV7FolderOperation.PREVIEW && saved.writeMode == WriteMode.OVERWRITE
+        val standalone = datesCount == 1 && operation == AnalyticalV7FolderOperation.PREVIEW && saved.writeMode == WriteMode.OVERWRITE
         val preview = when {
             standalone && formatSettings == bodySettings && admits(data, Preview.BODY) -> Preview.BODY
             standalone && formatSettings == expansionSettings && admits(data, Preview.EXPANSION) -> Preview.EXPANSION

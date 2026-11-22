@@ -296,7 +296,7 @@ class AnalyticalV7BodyPreviewShadowTest {
         assertEquals(listOf(Comparison.MATCH, Comparison.MISMATCH, Comparison.FAILED), evidence)
         assertEquals(listOf(3, 3, 1), listOf(hosts, closes, cancels))
         assertEquals(incumbent, orchestrator.previewDates(listOf(date), captured).days.single())
-        assertEquals(2, orchestrator.previewDates(listOf(date, date.minusDays(1)), saved).previewedDateCount)
+        assertEquals(4, orchestrator.previewDates((0L..3L).map(date::minusDays), saved).previewedDateCount)
         val incompatible = saved.copy(detailOverrides = saved.detailOverrides + ("heart" to "sessions"))
         assertEquals(1, orchestrator.previewDates(listOf(date), incompatible).previewedDateCount)
         if (configuredSelection) {

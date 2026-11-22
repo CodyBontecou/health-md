@@ -633,3 +633,21 @@ test('Kotlin-filtered category and metric captures preserve exact output through
       { message: 'unsupported_body_preview' });
   }
 });
+
+test('each nonempty native range day compares through a separate bundled session', async () => {
+  const raw = await fixture('android-v7-native-three-day-folder-v1');
+  assert.equal(hash(raw), '14b4fb5afba6483635617a10d2345f39ff3b5118ed80d1e287a3b4470a960149');
+  const { matrix, captures } = JSON.parse(raw);
+  assert.equal(hash(matrix.utf8), matrix.sha256);
+  const days = JSON.parse(matrix.utf8);
+  assert.deepEqual(days.map(({ date }) => date), ['2026-03-15', '2026-03-13']);
+  assert.equal(Object.keys(captures).length, 2);
+  assert.equal(new Set(days.flatMap(({ artifacts }) => artifacts.map(({ relativePath }) => relativePath))).size, 8);
+  for (const { date, settings, captureFile, artifacts } of days) {
+    const capture = captures[captureFile];
+    assert.equal(hash(capture.utf8), capture.sha256);
+    assert.equal(Buffer.byteLength(capture.utf8), capture.bytes);
+    assert.equal(JSON.parse(capture.utf8).date, date);
+    await assertBundledFolderArtifacts(JSON.parse(settings), capture.utf8, artifacts, false, date);
+  }
+});
