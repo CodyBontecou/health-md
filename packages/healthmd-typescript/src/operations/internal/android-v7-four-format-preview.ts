@@ -151,9 +151,9 @@ function tableRows(value: JsonValue | undefined, header: string, scale: number, 
   })];
 }
 
-function sections(day: string, source: Fields) {
+function sections(day: string, source: Fields, includeMetadata: boolean) {
   const markdown = [`# Health Data — ${day}`];
-  const yaml = ['---', 'healthmd_schema_profile: android-analytical-v5', `date: ${day}`, 'type: health-data'];
+  const yaml = [`date: ${day}`, 'type: health-data'];
   const categories = [
     ['activity', 'Activity', activityPresentation, activityDetails, ['activityIntensityEntries']],
     ['body', 'Body', bodyPresentation, bodyDetails, []],
@@ -177,8 +177,12 @@ function sections(day: string, source: Fields) {
     }
     yaml.push(...metrics.yaml);
   }
-  yaml.push('---');
-  return { markdown: markdown.join('\n') + '\n', bases: yaml.join('\n') + '\n' };
+  const frontmatter = (version: 5 | 7) =>
+    ['---', `healthmd_schema_profile: android-analytical-v${version}`, ...yaml, '---', ''].join('\n');
+  return {
+    markdown: (includeMetadata ? frontmatter(7) + '\n' : '') + markdown.join('\n') + '\n',
+    bases: frontmatter(5),
+  };
 }
 
 function bytes(content: string): Uint8Array {
@@ -189,14 +193,16 @@ function bytes(content: string): Uint8Array {
 
 /** Private ordered projection of Kotlin's four local preview files. */
 export async function renderAndroidV7FourFormatPreview(settings: Uint8Array, capture: Uint8Array) {
-  const { configuration, day, source } = await readFourFormatPreview(settings, capture);
+  const { configuration, day, source, includeMetadata } = await readFourFormatPreview(settings, capture);
   if (configuration.kind !== 'object') invalid();
-  const jsonSettings = bytes(pretty(object(configuration.entries.map(member =>
-    member.key === 'exportFormats'
-      ? entry('exportFormats', { kind: 'array', items: [string('JSON')] })
-      : member))));
+  const jsonSettings = bytes(pretty(object([
+    ...configuration.entries.filter(({ key }) => key !== 'exportFormats' && key !== 'includeMetadata'),
+    entry('exportFormats', { kind: 'array', items: [string('JSON')] }),
+    // The top-level metadata setting only affects Markdown.
+    entry('includeMetadata', { kind: 'boolean', value: false }),
+  ])));
   const json = await renderAndroidV7ExpansionJsonPreview(jsonSettings, capture);
   const csv = renderAndroidV7ExpansionCsvDocument(day, source);
-  const text = sections(day, source);
+  const text = sections(day, source, includeMetadata);
   return { markdown: bytes(text.markdown), bases: bytes(text.bases), json, csv };
 }

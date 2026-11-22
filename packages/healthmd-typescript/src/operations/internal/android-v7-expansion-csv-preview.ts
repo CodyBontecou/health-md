@@ -255,16 +255,19 @@ export async function readFourFormatPreview(settings: Uint8Array, capture: Uint8
   const keys = Object.keys(settingsForCsv);
   const configuration = await parse(settings);
   const saved = fields(configuration, keys);
+  const metadata = saved.get('includeMetadata');
+  if (metadata !== undefined && metadata.kind !== 'boolean') invalid();
   const details = fields(saved.get('detailOverrides'), ['activity', 'body', 'nutrition']);
   if (details.size !== 3 || [...details.values()].some(value => text(value) !== 'detailed')) invalid();
   for (const key of keys as (keyof typeof settingsForCsv)[]) {
-    if (key === 'detailOverrides') continue;
+    if (key === 'detailOverrides' || key === 'includeMetadata') continue;
     const value = saved.get(key);
     if (!value || pretty(value) !== JSON.stringify(settingsForCsv[key], null, 4)) invalid();
   }
 
   const source = fields(await parse(capture), ['date', 'activity', 'body', 'nutrition']);
-  return { configuration, source, day: date(source.get('date')) };
+  // Kotlin omits settings that match their defaults.
+  return { configuration, source, day: date(source.get('date')), includeMetadata: metadata?.value ?? true };
 }
 
 export function renderAndroidV7ExpansionCsvDocument(day: string, source: Fields): Uint8Array {

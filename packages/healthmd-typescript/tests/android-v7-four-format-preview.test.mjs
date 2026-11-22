@@ -30,6 +30,28 @@ test('reproduces all four ordered native v7 previews from the same captured Kotl
   assert.doesNotMatch(fixture.summary_control.csv.utf8, /Weight Sample/u);
 });
 
+test('reproduces the four native v7 writer files with Markdown metadata enabled', async () => {
+  const rawMetadata = await readFile(new URL('./fixtures/android-v7-metadata-native-writer-v1.json', import.meta.url));
+  const metadata = JSON.parse(rawMetadata);
+  assert.equal(hash(rawMetadata), '900c2d1e6e338e6cb27976bf58485b61cc1b0e0beaea2ace64e5afa9a8ae697a');
+  assert.equal(metadata.schema, 'healthmd.synthetic_android_analytical_v7_metadata_writer');
+  assert.equal(metadata.base_fixture_sha256, hash(raw));
+  for (const item of [metadata.settings, metadata.markdown]) {
+    assert.equal(Buffer.byteLength(item.utf8), item.bytes);
+    assert.equal(hash(item.utf8), item.sha256);
+  }
+  const { includeMetadata, ...defaultSettings } = JSON.parse(fixture.settings.utf8);
+  assert.equal(includeMetadata, false);
+  assert.deepEqual(JSON.parse(metadata.settings.utf8), defaultSettings);
+
+  const actual = await renderAndroidV7FourFormatPreview(Buffer.from(metadata.settings.utf8), capture);
+  assert.deepEqual(Object.keys(actual), ['markdown', 'bases', 'json', 'csv']);
+  for (const [name, bytes] of Object.entries(actual)) {
+    const expected = name === 'markdown' ? metadata.markdown : fixture.previews[name];
+    assert.deepEqual(Buffer.from(bytes), Buffer.from(expected.utf8), name);
+  }
+});
+
 test('derives the distinct Kotlin Markdown, Bases, JSON and CSV presentations from changed facts', async () => {
   const altered = Buffer.from('{"date":"2026-11-01","body":{"weight":1.25,"bodyFatPercentage":0.2},' +
     '"activity":{"walkingRunningDistance":850.5,"cyclingDistance":1125.0,"stepSamples":[{"time":"2026-11-01T06:00","value":123.9,"exactTime":{"epochSecond":1793527200,"nano":1000000,"offset":"-04:00"}}]},' +
@@ -53,6 +75,8 @@ test('rejects changed saved formats, unowned categories and non-integer counts',
   const rejected = { message: 'unsupported_body_preview' };
   const noCsv = Buffer.from(fixture.settings.utf8.replace(',"CSV"', ''));
   await assert.rejects(renderAndroidV7FourFormatPreview(noCsv, capture), rejected);
+  const invalidMetadata = Buffer.from(fixture.settings.utf8.replace('"includeMetadata":false', '"includeMetadata":"true"'));
+  await assert.rejects(renderAndroidV7FourFormatPreview(invalidMetadata, capture), rejected);
   const wrongFacts = Buffer.from(fixture.capture.utf8.replace('"body":', '"heart":{},"body":'));
   await assert.rejects(renderAndroidV7FourFormatPreview(settings, wrongFacts), rejected);
   const wrongNumber = Buffer.from(fixture.capture.utf8.replace('"steps":12345', '"steps":12345.0'));
