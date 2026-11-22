@@ -133,4 +133,7 @@ return Object.freeze({execute});`);
   const fRangeEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-f-range-json-shadow.js'), 'utf8');
   writeBundle('apple-v11-f-range-json-shadow-host.js', 'HealthMdAppleV11FRangeJsonShadowHost',
     ['operations/internal/apple-v11-f-range-json-shadow.js'], '\nreturn ' + fRangeEntry, conformance);
+  const fDailyEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-f-daily-json-shadow.js'), 'utf8');
+  writeBundle('apple-v11-f-daily-json-shadow-host.js', 'HealthMdAppleV11FDailyJsonShadowHost',
+    ['operations/internal/apple-v11-f-daily-json-shadow.js'], '\nreturn ' + fDailyEntry, conformance);
 } finally { rmSync(scratch, { recursive: true, force: true }); }
