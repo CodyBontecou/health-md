@@ -322,6 +322,17 @@ Record `manifest_sha256` from `verify` alongside each archive SHA-256. With both
 files before moving the shared pointer. Both archive versions remain available for
 subsequent rehearsals.
 
+On macOS or GNU/Linux, [run the upgrade qualification script](../scripts/qualify-typescript-preview-upgrade.py)
+with Python 3.11 or later and the frozen Agent Data catalog stdout. It allocates a disposable
+prefix, checks both installed roles, and exercises concurrent installs and pinned rollback.
+
+```bash
+python3 apps/cli/scripts/qualify-typescript-preview-upgrade.py \
+  --old "$previous_archive" "$previous_sha256" "$previous_manifest_sha256" \
+  --candidate "$candidate_archive" "$candidate_sha256" "$candidate_manifest_sha256" \
+  --catalog "$frozen_catalog_stdout"
+```
+
 On Windows x64, use an unused prefix with an existing private parent on a local NTFS drive.
 Use two verified native Windows archives carrying the same installed dispatcher. Install
 each with its own archive and extracted-launcher pins and the shared dispatcher pin.
