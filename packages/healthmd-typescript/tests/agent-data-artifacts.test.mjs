@@ -107,6 +107,42 @@ test('native metadata/accessors and page validation fail closed without invoking
   assert.equal(getters, 0); assert.deepEqual(good.calls, { grant: 1, snapshot: 1, payload: 0 });
 });
 
+test('verified windows preserve offsets beyond the legacy payload cap and reject inconsistent native replies', async () => {
+  const p = port();
+  const artifact = p.snapshot.artifacts.find(a => a.artifactId === originalId);
+  const count = 9007199254740997n;
+  artifact.byteCountRaw = String(count);
+  const bytes = Uint8Array.of(1, 2, 3);
+  let nativeReply = { status: 'success', bytes, totalByteCount: String(count) };
+  const windows = [];
+  p.readVerifiedArtifactChunk = async (...args) => {
+    windows.push(args);
+    return nativeReply;
+  };
+  const context = await openAgentDataArtifacts(p);
+  const requested = { ...page, offset: count - 4n, maxBytes: 2052 };
+  const result = await context.artifactRead(requested, originalId);
+  assert.deepEqual(windows, [[artifact.capability, count - 4n, 3]]);
+  assert.equal(result.nextOffset, count - 1n);
+  assert.match(await canonical(result.items[0]), /"total_byte_count":9007199254740997/);
+  assert.equal(p.calls.payload, 0);
+  for (const invalid of [
+    { ...nativeReply, totalByteCount: String(count - 1n) },
+    { ...nativeReply, bytes: bytes.subarray(0, 2) },
+    { ...nativeReply, bytes: Uint8Array.of(1, 2, 3, 4) },
+  ]) {
+    nativeReply = invalid;
+    await assert.rejects(context.artifactRead(requested, originalId), e => e.code === 'healthmd_agent_store_corrupt');
+  }
+  nativeReply = { status: 'success', bytes: new Uint8Array(), totalByteCount: String(count) };
+  assert.equal((await context.artifactRead({ ...requested, offset: count }, originalId)).nextOffset, null);
+  nativeReply = { status: 'failure', reason: 'cursor_invalid' };
+  await assert.rejects(context.artifactRead({ ...requested, offset: count + 1n }, originalId), e => e.code === 'healthmd_agent_cursor_invalid');
+  nativeReply = { status: 'failure', reason: 'source_changed' };
+  await assert.rejects(context.artifactRead(requested, originalId), e => e.code === 'healthmd_agent_source_changed');
+  assert.equal(p.calls.payload, 0);
+});
+
 test('metadata/page and verified payload ownership survives mutation after native delivery', async () => {
   const p = port(), expected = JSON.parse(JSON.parse(corpus.cases.find(r => r.case_id === 'full').stdout_utf8.trim().split('\n').at(-1)).result.content[0].text).items;
   p.loadArtifactsSnapshot = async () => {

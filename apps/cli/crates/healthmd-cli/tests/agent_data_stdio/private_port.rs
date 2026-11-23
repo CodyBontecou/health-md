@@ -64,6 +64,7 @@ struct Preview {
     tokens: BTreeMap<String, NativeAgentDataCapability>,
     next_token: u64,
     reads: usize,
+    chunk_requests: Vec<(u64, usize)>,
 }
 
 impl Preview {
@@ -92,6 +93,7 @@ impl Preview {
             tokens: BTreeMap::new(),
             next_token: 0,
             reads: 0,
+            chunk_requests: Vec::new(),
         };
         preview.send(json!({"version":1,"backing":store.backing(),"productVersion":env!("CARGO_PKG_VERSION")})).await;
         assert_eq!(preview.exchange(store).await, json!({"ready":1}));
@@ -159,6 +161,36 @@ impl Preview {
                                 json!({"status":"failure","reason":"source_changed"})
                             }
                             Err(_) => json!({"status":"failure","reason":"index_invalid"}),
+                        }
+                    } else {
+                        json!({"status":"failure","reason":"index_invalid"})
+                    }
+                }
+                "read_chunk" => {
+                    let token = value["token"].as_str().unwrap();
+                    let offset = value["offset"].as_str().unwrap().parse().unwrap();
+                    let maximum = usize::try_from(value["maximumBytes"].as_u64().unwrap()).unwrap();
+                    self.chunk_requests.push((offset, maximum));
+                    if let Some(capability) = self.tokens.get(token) {
+                        match self
+                            .snapshot
+                            .as_ref()
+                            .unwrap()
+                            .read_verified_artifact_chunk(capability, offset, maximum)
+                            .await
+                        {
+                            Ok((bytes, length)) => {
+                                assert!(bytes.len() <= maximum);
+                                json!({"status":"success","bytes":STANDARD.encode(bytes),"totalByteCount":length.to_string()})
+                            }
+                            Err(error) => {
+                                let reason = match error.code.as_str() {
+                                    "healthmd_agent_source_changed" => "source_changed",
+                                    "healthmd_agent_cursor_invalid" => "cursor_invalid",
+                                    _ => "index_invalid",
+                                };
+                                json!({"status":"failure","reason":reason})
+                            }
                         }
                     } else {
                         json!({"status":"failure","reason":"index_invalid"})
@@ -267,22 +299,36 @@ async fn compare(store: Store) {
         assert!(available.is_empty());
     }
     let reads = preview.reads;
+    let download = json!({"type":"artifact_read","artifact_id":digest});
     let artifact = preview
         .query(
             &store,
             6,
-            json!({"type":"artifact_read","artifact_id":digest}),
-            page,
+            download.clone(),
+            json!({"max_items":1,"max_bytes":2052,"cursor":null}),
         )
         .await;
     assert!(reads >= 2);
     if bulk {
-        assert!(artifact["items"].is_array());
-        assert_eq!(preview.reads, reads + 1);
+        assert_eq!(artifact["items"][0]["byte_count"], 3);
+        let cursor = artifact["next_cursor"].as_str().unwrap();
+        let next = preview
+            .query(
+                &store,
+                7,
+                download,
+                json!({
+                    "max_items":1,"max_bytes":2052,"cursor":cursor,
+                }),
+            )
+            .await;
+        assert_eq!(next["items"][0]["offset"], 3);
+        assert_eq!(preview.chunk_requests, [(0, 3), (3, 3)]);
     } else {
         assert_eq!(artifact["error"], "healthmd_agent_bulk_download_denied");
-        assert_eq!(preview.reads, reads);
+        assert!(preview.chunk_requests.is_empty());
     }
+    assert_eq!(preview.reads, reads);
     preview.close().await;
 }
 

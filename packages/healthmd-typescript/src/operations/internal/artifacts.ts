@@ -13,6 +13,9 @@ const text = (value: string): JsonValue => ({ kind: 'string', value });
 const number = (value: bigint | number): JsonValue => ({ kind: 'number', lexeme: String(value) });
 const object = (values: Record<string, JsonValue>): JsonValue => ({ kind: 'object', entries: Object.entries(values).map(([key, value]) => ({ key, value })) });
 const fail = (code: string, message: string): never => { throw new AgentDataCatalogFailure(code, message, 'query'); };
+const cursorInvalid = (): never => fail('healthmd_agent_cursor_invalid', 'The Agent Data cursor is invalid.');
+const boundedReadFailure = (code: string): never => fail(code, 'The Agent Data store could not complete the bounded read.');
+const corrupt = (): never => fail('healthmd_agent_store_corrupt', 'The Agent Data store failed its stored-byte integrity verification.');
 interface Artifact {
   id: string; count: bigint; media: string; physical: string; capture: string; records: bigint;
   schemas: { schema: string; version: bigint | null }[]; levels: string[]; capability: unknown;
@@ -81,12 +84,41 @@ export async function artifactReadFromSnapshot(port: NativeAgentDataArtifactsPor
   const artifact = current.artifacts.find(a => a.id === id);
   if (!artifact) return fail('healthmd_agent_artifact_unavailable', 'The requested Agent Data artifact is unavailable.');
   if (p.maxBytes <= 2048) return fail('healthmd_agent_page_too_small', 'The requested Agent Data page is too small for a data chunk.');
-  const bytes = await readVerifiedPayload(port, { count: artifact.count, capability: artifact.capability });
-  if (p.offset > BigInt(bytes.length)) return fail('healthmd_agent_cursor_invalid', 'The Agent Data cursor is invalid.');
-  const maximum = Math.max(1, Math.floor((p.maxBytes - 2048) / 4) * 3), start = Number(p.offset), end = Math.min(bytes.length, start + maximum);
-  const chunk = bytes.subarray(start, end), complete = end === bytes.length;
-  return { indexRevision: current.revision, items: [object({ type: text('artifact_chunk'), artifact_id: text(artifact.id), offset: number(p.offset), byte_count: number(chunk.length), total_byte_count: number(bytes.length),
-    media_type: text(artifact.media), encoding: text('base64'), data: text(encodeBase64UrlNoPad(chunk)), complete: { kind: 'boolean', value: complete }, sha256: text(artifact.id) })], nextOffset: complete ? null : BigInt(end) };
+  const maximum = Math.max(1, Math.floor((p.maxBytes - 2048) / 4) * 3);
+  const chunk = await artifactChunk(port, artifact, p.offset, maximum);
+  const end = p.offset + BigInt(chunk.length), complete = end === artifact.count;
+  return { indexRevision: current.revision, items: [object({ type: text('artifact_chunk'), artifact_id: text(artifact.id), offset: number(p.offset), byte_count: number(chunk.length), total_byte_count: number(artifact.count),
+    media_type: text(artifact.media), encoding: text('base64'), data: text(encodeBase64UrlNoPad(chunk)), complete: { kind: 'boolean', value: complete }, sha256: text(artifact.id) })], nextOffset: complete ? null : end };
+}
+async function artifactChunk(port: NativeAgentDataArtifactsPort, artifact: Artifact, offset: bigint, maximum: number): Promise<Uint8Array> {
+  if (!port.readVerifiedArtifactChunk) {
+    const bytes = await readVerifiedPayload(port, artifact);
+    if (offset > artifact.count) return cursorInvalid();
+    return bytes.subarray(Number(offset), Number(offset) + maximum);
+  }
+  try {
+    const raw = await port.readVerifiedArtifactChunk(artifact.capability, offset, maximum);
+    if (Object.getOwnPropertyDescriptor(raw as object, 'status')?.value === 'failure') {
+      const { reason } = nativeObject(raw, ['status', 'reason']);
+      switch (reason) {
+        case 'cursor_invalid': return cursorInvalid();
+        case 'source_changed': return boundedReadFailure('healthmd_agent_source_changed');
+        case 'store_corrupt': return corrupt();
+        default: return boundedReadFailure('healthmd_agent_index_invalid');
+      }
+    }
+    const { status, bytes, totalByteCount } = nativeObject(raw, ['status', 'bytes', 'totalByteCount']);
+    if (status !== 'success' || !(bytes instanceof Uint8Array)) throw Error('shape');
+    const total = exactScalars.parseU64(scalar(totalByteCount));
+    if (total === undefined) throw Error('shape');
+    if (total !== artifact.count || offset > total) return corrupt();
+    const expected = Number(total - offset > BigInt(maximum) ? BigInt(maximum) : total - offset);
+    if (bytes.length !== expected) return corrupt();
+    return new Uint8Array(bytes);
+  } catch (error) {
+    if (error instanceof AgentDataCatalogFailure) throw error;
+    return boundedReadFailure('healthmd_agent_index_invalid');
+  }
 }
 export async function openAgentDataArtifacts(port: NativeAgentDataArtifactsPort): Promise<AgentDataArtifactsContext> {
   const grant = await openAgentDataGrant(port);

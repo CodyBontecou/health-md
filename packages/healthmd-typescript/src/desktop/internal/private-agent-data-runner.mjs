@@ -53,6 +53,14 @@ async function run() {
       const result = await call('read', { token });
       return result.status === 'success' ? { status: 'success', bytes: decode(result.bytes, 64 * 1024 * 1024) } : result;
     },
+    async readVerifiedArtifactChunk(capability, offset, maximumBytes) {
+      const token = tokens.get(capability);
+      if (token === undefined) return { status: 'failure', reason: 'index_invalid' };
+      const result = await call('read_chunk', { token, offset: String(offset), maximumBytes });
+      return result.status === 'success'
+        ? { status: 'success', bytes: decode(result.bytes, maximumBytes), totalByteCount: result.totalByteCount }
+        : result;
+    },
   };
   const sha = {
     async create() { return createHash('sha256'); },

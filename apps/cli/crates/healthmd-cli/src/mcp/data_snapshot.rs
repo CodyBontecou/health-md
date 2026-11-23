@@ -2,17 +2,16 @@
 
 use std::{collections::HashSet, sync::Arc};
 
-use healthmd_operations::{BackendError, data::AgentDataGrant};
+use healthmd_operations::{BackendError, data::AgentDataGrant, limits::MAXIMUM_PAGE_BYTES};
 use hmac::{Hmac, Mac as _};
 use serde_json::{Value, json};
 use sha2::Sha256;
 
 use super::data_backend::{
-    ArtifactByteSource, ArtifactEntry, ArtifactIndex, RecordEntry, RecordLocator,
+    ArtifactByteSource, ArtifactEntry, ArtifactIndex, RecordEntry, RecordLocator, invalid_cursor,
 };
 
-// The current JS payload port reads one whole verified artifact in memory. Match the native
-// JSON artifact bound and refuse larger bytes until the private port supports streaming.
+// The record projection still reads a whole verified payload for value extraction.
 const MAXIMUM_PROJECTED_PAYLOAD_BYTES: u64 = 64 * 1024 * 1024;
 const MAXIMUM_CURSOR_PAYLOAD_BYTES: usize = 8192;
 
@@ -134,29 +133,64 @@ impl NativeAgentDataSnapshot {
         &self,
         capability: &NativeAgentDataCapability,
     ) -> Result<Vec<u8>, BackendError> {
-        if !Arc::ptr_eq(&self.generation, &capability.generation) {
-            return Err(index_error());
-        }
-        let artifact = self
-            .index
-            .artifacts
-            .get(capability.artifact_index)
-            .ok_or_else(index_error)?;
+        let artifact = self.artifact(capability)?;
         if artifact.byte_count > MAXIMUM_PROJECTED_PAYLOAD_BYTES
             || (!self.grant.allows_full_artifacts()
                 && !self.allowed_artifacts.contains(&artifact.artifact_id))
         {
             return Err(index_error());
         }
+        let requested = usize::try_from(artifact.byte_count).map_err(|_| index_error())?;
+        let (bytes, _) = self.verified_chunk(artifact, 0, requested).await?;
+        Ok(bytes)
+    }
+
+    /// Return only the verified window for a bulk-authorized artifact in this snapshot.
+    pub async fn read_verified_artifact_chunk(
+        &self,
+        capability: &NativeAgentDataCapability,
+        offset: u64,
+        maximum_bytes: usize,
+    ) -> Result<(Vec<u8>, usize), BackendError> {
+        if !self.grant.allows_full_artifacts() || !(1..=MAXIMUM_PAGE_BYTES).contains(&maximum_bytes)
+        {
+            return Err(index_error());
+        }
+        let artifact = self.artifact(capability)?;
+        let offset = usize::try_from(offset).map_err(|_| invalid_cursor())?;
+        self.verified_chunk(artifact, offset, maximum_bytes).await
+    }
+
+    fn artifact(
+        &self,
+        capability: &NativeAgentDataCapability,
+    ) -> Result<&ArtifactEntry, BackendError> {
+        if !Arc::ptr_eq(&self.generation, &capability.generation) {
+            return Err(index_error());
+        }
+        self.index
+            .artifacts
+            .get(capability.artifact_index)
+            .ok_or_else(index_error)
+    }
+
+    async fn verified_chunk(
+        &self,
+        artifact: &ArtifactEntry,
+        offset: usize,
+        maximum_bytes: usize,
+    ) -> Result<(Vec<u8>, usize), BackendError> {
         let source = Arc::clone(&self.source);
         let artifact = artifact.clone();
         tokio::task::spawn_blocking(move || {
-            let requested = usize::try_from(artifact.byte_count).map_err(|_| index_error())?;
-            let (bytes, length) = source.verified_chunk(&artifact, 0, requested)?;
-            if length != requested || bytes.len() != requested {
+            let (bytes, length) = source.verified_chunk(&artifact, offset, maximum_bytes)?;
+            if u64::try_from(length).ok() != Some(artifact.byte_count)
+                || offset > length
+                || bytes.len() != (length - offset).min(maximum_bytes)
+            {
                 return Err(index_error());
             }
-            Ok(bytes)
+            Ok((bytes, length))
         })
         .await
         .map_err(|_| index_error())?
@@ -218,4 +252,121 @@ fn artifact_metadata(entry: &ArtifactEntry, capability: Value) -> Value {
     json!({"artifactId":entry.artifact_id,"byteCountRaw":entry.byte_count.to_string(),"mediaType":entry.media_type,
         "physicalFormatRaw":entry.physical_format,"captureStatus":entry.capture_status,"recordCountRaw":entry.record_count.to_string(),
         "schemasRaw":schemas,"detailLevelsRaw":entry.detail_levels,"capability":capability})
+}
+
+#[cfg(test)]
+mod tests {
+    use healthmd_operations::data::{AGENT_DATA_GRANT_SCHEMA, AGENT_DATA_SCHEMA_VERSION};
+    use std::{fs, io::Write as _};
+
+    use super::*;
+    use crate::mcp::{DataServeOptions, DirectoryArtifactStore};
+
+    #[tokio::test]
+    async fn native_directory_chunk_verifies_a_snapshot_larger_than_the_whole_payload_limit() {
+        let temporary = tempfile::TempDir::new().unwrap();
+        let directory = temporary.path().join("exports");
+        fs::create_dir(&directory).unwrap();
+        let path = directory.join("large.ndjson");
+        let mut file = fs::File::create(&path).unwrap();
+        let header = br#"{"kind":"header","header":{"schema":"healthmd.raw-snapshot","version":1,"snapshotId":"synthetic"}}"#;
+        let manifest = br#"{"kind":"manifest","manifest":{"schema":"healthmd.raw-snapshot.manifest","version":1,"status":"COMPLETE","snapshotId":"synthetic","recordCount":0}}"#;
+        file.write_all(header).unwrap();
+        file.write_all(b"\n").unwrap();
+        let mut issue = br#"{"kind":"issue"}"#.to_vec();
+        issue.resize(1_048_576 - 1, b' ');
+        issue.push(b'\n');
+        for _ in 0..65 {
+            file.write_all(&issue).unwrap();
+        }
+        let offset = file.metadata().unwrap().len();
+        file.write_all(manifest).unwrap();
+        file.write_all(b"\n").unwrap();
+        let total = usize::try_from(file.metadata().unwrap().len()).unwrap();
+
+        let grant_path = temporary.path().join("grant.json");
+        let mut grant = json!({
+            "schema": AGENT_DATA_GRANT_SCHEMA,
+            "schema_version": AGENT_DATA_SCHEMA_VERSION,
+            "metrics": {"type":"all_available"},
+            "sources": {"type":"all_available"},
+            "dates": {"type":"all_available"},
+            "times": {"type":"all_available"},
+            "detail_levels": ["common", "lossless"],
+            "bulk_download": true,
+        });
+        fs::write(&grant_path, grant.to_string()).unwrap();
+        let options = || DataServeOptions::Directory {
+            directory: directory.clone(),
+            grant: grant_path.clone(),
+            index: Some(temporary.path().join("index.json")),
+        };
+        let store = DirectoryArtifactStore::open(options()).unwrap();
+        let snapshot = store.native_snapshot().await.unwrap();
+        let mut capabilities = Vec::new();
+        snapshot.artifacts(|capability| {
+            capabilities.push(capability);
+            Value::Null
+        });
+        assert_eq!(capabilities.len(), 1);
+        let capability = &capabilities[0];
+        assert_eq!(
+            snapshot
+                .read_verified_artifact(capability)
+                .await
+                .unwrap_err()
+                .code,
+            "healthmd_agent_index_invalid"
+        );
+        assert_eq!(
+            snapshot
+                .read_verified_artifact_chunk(capability, offset, 16)
+                .await
+                .unwrap(),
+            (manifest[..16].to_vec(), total)
+        );
+        let fresh = store.native_snapshot().await.unwrap();
+        assert_eq!(
+            fresh
+                .read_verified_artifact_chunk(capability, offset, 16)
+                .await
+                .unwrap_err()
+                .code,
+            "healthmd_agent_index_invalid"
+        );
+
+        grant["bulk_download"] = json!(false);
+        fs::write(&grant_path, grant.to_string()).unwrap();
+        let scoped = DirectoryArtifactStore::open(options())
+            .unwrap()
+            .native_snapshot()
+            .await
+            .unwrap();
+        let mut scoped_capability = None;
+        scoped.artifacts(|capability| {
+            scoped_capability = Some(capability);
+            Value::Null
+        });
+        assert_eq!(
+            scoped
+                .read_verified_artifact_chunk(&scoped_capability.unwrap(), offset, 16)
+                .await
+                .unwrap_err()
+                .code,
+            "healthmd_agent_index_invalid"
+        );
+
+        // Alter a byte before the requested window without changing the indexed size.
+        drop(file);
+        let mut file = fs::OpenOptions::new().write(true).open(path).unwrap();
+        file.write_all(b"[").unwrap();
+        assert_eq!(
+            snapshot
+                .read_verified_artifact_chunk(capability, offset, 16)
+                .await
+                .unwrap_err()
+                .code,
+            "healthmd_agent_source_changed"
+        );
+    }
 }

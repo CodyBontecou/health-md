@@ -4,6 +4,8 @@ export interface NativeAgentDataArtifactsPort {
   loadGrant(): Promise<unknown>;
   loadArtifactsSnapshot(): Promise<unknown>;
   readVerifiedArtifact(capability: unknown): Promise<unknown>;
+  /** Verify the stored artifact and return only the requested byte window. */
+  readVerifiedArtifactChunk?(capability: unknown, offset: bigint, maximumBytes: number): Promise<unknown>;
 }
 export interface NativeAgentDataArtifactMetadata {
   readonly artifactId: string;
