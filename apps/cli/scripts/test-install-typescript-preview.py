@@ -146,7 +146,8 @@ class PreviewVerifyTests(unittest.TestCase):
         preview_digest = sha256(preview.read_bytes()).hexdigest()
         module.PACKAGER["package"](self.target, upstream, preview, preview_digest, output)
         self.args = Namespace(target=self.target, archive=output, sha256=sha256(output.read_bytes()).hexdigest(),
-                              node_archive=upstream, preview_archive=preview, preview_sha256=preview_digest)
+                              node_archive=upstream, preview_archive=preview, preview_sha256=preview_digest,
+                              windows_launcher=None, windows_launcher_sha256=None)
 
     def test_verifies_pinned_windows_archive_without_a_windows_installation(self):
         report = module.verify_archive(self.args)
@@ -169,6 +170,28 @@ class PreviewVerifyTests(unittest.TestCase):
         module.PACKAGER["write_distribution"](self.args.archive, files, True)
         self.args.sha256 = sha256(self.args.archive.read_bytes()).hexdigest()
         with self.assertRaisesRegex(ValueError, "differs from the pinned Node archive"):
+            module.verify_archive(self.args)
+
+    def test_native_windows_roles_both_require_the_exact_launcher_input(self):
+        with ZipFile(self.args.node_archive) as runtime:
+            launcher = runtime.read("node-v26.13.0-win-x64/node.exe") + b"launcher fixture"
+        self.args.archive = self.args.archive.with_name("native.zip")
+        module.PACKAGER["package"](self.target, self.args.node_archive, self.args.preview_archive,
+                                    self.args.preview_sha256, self.args.archive, launcher)
+        self.args.sha256 = sha256(self.args.archive.read_bytes()).hexdigest()
+        with ZipFile(self.args.archive) as archive:
+            self.assertEqual({name for name in archive.namelist() if name.startswith("bin/")},
+                             {f"bin/{role}.exe" for role in module.ROLES})
+        with self.assertRaisesRegex(ValueError, "unexpected preview archive entry"):
+            module.verify_archive(self.args)
+        self.args.windows_launcher = self.args.archive.with_name("launcher.exe")
+        self.args.windows_launcher.write_bytes(launcher)
+        self.args.windows_launcher_sha256 = sha256(launcher).hexdigest()
+        self.assertEqual(module.verify_archive(self.args)["members"], 8)
+        changed = launcher + b"X"
+        self.args.windows_launcher.write_bytes(changed)
+        self.args.windows_launcher_sha256 = sha256(changed).hexdigest()
+        with self.assertRaisesRegex(ValueError, "pinned Windows launcher"):
             module.verify_archive(self.args)
 
     def test_refuses_zip_paths_and_link_entries_before_reading_them(self):

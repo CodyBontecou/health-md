@@ -257,6 +257,18 @@ python3 apps/cli/scripts/install-typescript-preview.py verify "$candidate_archiv
   --preview-archive "$preview_archive" --preview-sha256 "$preview_sha256"
 ```
 
+For the native Windows x64 preview, build the shared console launcher from the repository root.
+
+```bash
+zig cc -target x86_64-windows-gnu -Os -g0 -Wall -Wextra -Werror \
+  apps/cli/native/windows-preview-launcher.c -o windows-preview-launcher.exe
+```
+
+Pass `--windows-launcher` and `--windows-launcher-sha256` to both packaging and verification.
+The resulting ZIP uses the same executable at both role paths under `bin/` and requires
+Windows 10 or later. Qualify both roles on Windows with redirected standard streams,
+UTF-16 arguments, and Ctrl-C and supervisor termination before proceeding to signing.
+
 After extraction, run both commands with `--version` and run
 `healthmd-js-preview mcp schema --data` without an external Node on the search path.
 Signing, installer upgrades and credential continuity are release qualification gates.

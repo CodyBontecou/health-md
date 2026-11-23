@@ -27,6 +27,7 @@ RUNTIMES = {
     "x86_64-pc-windows-msvc": ("win-x64", "zip", "dcc60d59a0746999f99064a01c020445d54d84228c691cdbf25b49ac3b59150a"),
 }
 ROLES = {"healthmd-js-preview": "dist/desktop/main.js", "healthmd-mcp-js-preview": "dist/desktop/mcp-launcher-main.js"}
+WINDOWS_TARGET = "x86_64-pc-windows-msvc"
 MIB = 1024 * 1024
 PREVIEW_FILE_TYPES = frozenset((".js", ".mjs", ".ts", ".json", ".md"))
 PORTABLE_COMPONENT = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*")
@@ -39,6 +40,21 @@ def bounded_input(path: Path, size: int, expected: str) -> bytes:
     if len(data) > size or sha256(data).hexdigest() != expected:
         raise ValueError(f"input does not match its pinned SHA-256: {path.name}")
     return data
+
+
+def read_windows_launcher(target: str, path: Path | None, digest: str | None) -> bytes | None:
+    if path is None and digest is None:
+        return None
+    if target != WINDOWS_TARGET or path is None or digest is None:
+        raise ValueError("native Windows launcher requires a Windows target, file, and SHA-256")
+    data = bounded_input(path, 2 * MIB, digest)
+    check_image(data, "win-x64")
+    return data
+
+
+def executable_paths(target: str, native_windows: bool = False) -> dict[str, str]:
+    extension = (".exe" if native_windows else ".cmd") if target == WINDOWS_TARGET else ""
+    return {role: f"bin/{role}{extension}" for role in ROLES}
 
 
 def check_image(data: bytes, platform: str) -> None:
@@ -193,9 +209,12 @@ def write_distribution(output: Path, files: dict[str, tuple[int, bytes]], window
         Path(temporary.name).unlink()
 
 
-def package(target: str, upstream: Path, preview: Path, preview_sha: str, output: Path) -> None:
+def package(target: str, upstream: Path, preview: Path, preview_sha: str, output: Path,
+            windows_launcher: bytes | None = None) -> None:
     platform, extension, runtime_sha = RUNTIMES[target]
     windows = extension == "zip"
+    if windows_launcher is not None and not windows:
+        raise ValueError("native Windows launcher requires a Windows target")
     if not output.name.endswith(".zip" if windows else ".tar.gz"):
         raise ValueError("output extension does not match the selected target")
     if os.path.lexists(output):
@@ -203,8 +222,8 @@ def package(target: str, upstream: Path, preview: Path, preview_sha: str, output
     node, license_bytes = unpack_runtime(bounded_input(upstream, 128 * MIB, runtime_sha), platform, extension)
     version, workspace = unpack_preview(bounded_input(preview, 8 * MIB, preview_sha))
     files = {f"preview/{path}": (0o644, data) for path, data in workspace.items()}
-    for role, entry in ROLES.items():
-        files[f"bin/{role}" + (".cmd" if windows else "")] = (0o755, launcher(entry, windows))
+    for role, path in executable_paths(target, windows_launcher is not None).items():
+        files[path] = (0o755, windows_launcher if windows_launcher is not None else launcher(ROLES[role], windows))
     files["runtime/node.exe" if windows else "runtime/node"] = (0o755, node)
     files["licenses/node.LICENSE"] = (0o644, license_bytes)
     files["licenses/healthmd.LICENSE"] = (0o644, (Path(__file__).resolve().parents[1] / "LICENSE").read_bytes())
@@ -216,6 +235,8 @@ def package(target: str, upstream: Path, preview: Path, preview_sha: str, output
         "files": {path: {"bytes": len(raw), "sha256": sha256(raw).hexdigest(), "mode": mode}
                   for path, (mode, raw) in sorted(files.items())},
     }
+    if windows_launcher is not None:
+        manifest["windows_launcher_sha256"] = sha256(windows_launcher).hexdigest()
     files["manifest.json"] = (0o644, (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode())
     write_distribution(output, files, windows)
 
@@ -227,9 +248,12 @@ def main() -> None:
     parser.add_argument("--preview-archive", type=Path, required=True)
     parser.add_argument("--preview-sha256", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--windows-launcher", type=Path)
+    parser.add_argument("--windows-launcher-sha256")
     args = parser.parse_args()
     try:
-        package(args.target, args.node_archive, args.preview_archive, args.preview_sha256, args.output)
+        native = read_windows_launcher(args.target, args.windows_launcher, args.windows_launcher_sha256)
+        package(args.target, args.node_archive, args.preview_archive, args.preview_sha256, args.output, native)
     except (OSError, ValueError, tarfile.TarError, BadZipFile) as error:
         parser.exit(1, f"desktop preview packaging failed: {error}\n")
 
