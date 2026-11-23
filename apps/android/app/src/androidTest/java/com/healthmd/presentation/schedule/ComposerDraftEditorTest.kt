@@ -1,0 +1,143 @@
+package com.healthmd.presentation.schedule
+
+import android.content.Context
+import android.content.Intent
+import android.os.ParcelFileDescriptor
+import android.os.Process
+import android.os.SystemClock
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.healthmd.BuildConfig
+import com.healthmd.R
+import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshot
+import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec
+import com.healthmd.domain.model.DailyNoteInjectionSettings
+import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.ExportTarget
+import com.healthmd.presentation.MainActivity
+import com.healthmd.presentation.navigation.NavDestination
+import com.healthmd.rawexport.ExportMode
+import com.healthmd.sharedsetup.SharedSetupInstrumentationEntryPoint
+import com.healthmd.testing.TestMode
+import dagger.hilt.android.EntryPointAccessors
+import java.time.ZoneId
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ComposerDraftEditorTest {
+    @get:Rule val compose = createEmptyComposeRule()
+
+    @Test fun syntheticNoteDraftComparesThenPersistsOnlyOnSave() {
+        assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        assertEquals("com.healthmd.android.e2e", context.packageName)
+        assertEquals("fdroid", BuildConfig.FLAVOR)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(TestMode.EXTRA_ENABLED, true)
+            putExtra(TestMode.KEY_HAS_COMPLETED_ONBOARDING, true)
+            putExtra(TestMode.KEY_HEALTH_AUTHORIZED, false)
+            putExtra(MainActivity.EXTRA_START_ROUTE, NavDestination.AUTOMATIONS.route)
+        }
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+            assertTrue(TestMode.isActive)
+            assertFalse(TestMode.healthAuthorized)
+            val access = EntryPointAccessors.fromApplication(context, SharedSetupInstrumentationEntryPoint::class.java)
+            val repository = access.exportProfileRepository()
+            val settings = ExportSettings(
+                exportMode = ExportMode.COMPATIBILITY,
+                exportFormats = setOf(ExportFormat.MARKDOWN),
+                filenameFormat = "{year}",
+                dailyNoteInjection = DailyNoteInjectionSettings(enabled = false, folderPath = "Synthetic"),
+            )
+            val profile = runBlocking {
+                withTimeout(10_000) {
+                    access.settingsRepository().setPreventAccidentalChanges(false)
+                    repository.add(
+                        name = "Synthetic composer comparison",
+                        settingsSnapshotJson = AndroidExportSettingsSnapshotCodec.encodeCanonical(
+                            AndroidExportSettingsSnapshot.capture(settings, pin = null, zone = ZoneId.of("UTC")),
+                        ),
+                        target = ExportTarget.DEVICE_FOLDER,
+                    )
+                }
+            }
+            fun savedSettings(): AndroidExportSettingsSnapshot = runBlocking {
+                withTimeout(10_000) {
+                    AndroidExportSettingsSnapshotCodec.decode(requireNotNull(repository.profileById(profile.id)).settingsSnapshotJson)
+                }
+            }
+            val leave = context.getString(R.string.composer_note_leave)
+            val update = context.getString(R.string.composer_note_update)
+            val save = context.getString(R.string.composer_save)
+            try {
+                awaitText(profile.name)
+                compose.onNodeWithText(profile.name).performScrollTo().performClick()
+                compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).performScrollTo().performClick()
+                awaitText(leave)
+                assertFalse(savedSettings().dailyNoteInjection.enabled)
+                val preceding = outcomes()
+                compose.onNodeWithText(leave).performScrollTo().performClick()
+                awaitText(update)
+                awaitMatchAfter(preceding)
+                assertFalse(savedSettings().dailyNoteInjection.enabled)
+
+                scenario.recreate()
+                awaitText(update)
+                assertFalse(savedSettings().dailyNoteInjection.enabled)
+                compose.onNodeWithText(save).performClick()
+                compose.waitUntil(timeoutMillis = 15_000) { savedSettings().dailyNoteInjection.enabled }
+                val saved = savedSettings()
+                assertEquals("Synthetic", saved.dailyNoteInjection.folderPath)
+                assertEquals("{year}", saved.filenameFormat)
+                compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).performScrollTo().performClick()
+                compose.onNodeWithText(update).performScrollTo().assertIsDisplayed()
+            } finally {
+                runBlocking { withTimeout(10_000) { repository.delete(profile.id) } }
+            }
+        }
+    }
+
+    private fun awaitText(text: String) {
+        compose.waitUntil(timeoutMillis = 15_000) {
+            compose.onAllNodesWithText(text).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+    }
+
+    private fun awaitMatchAfter(preceding: List<String>) {
+        val deadline = SystemClock.elapsedRealtime() + 65_000
+        var following: List<String>
+        do {
+            following = outcomes().drop(preceding.size)
+            if (following.isNotEmpty()) break
+            SystemClock.sleep(200)
+        } while (SystemClock.elapsedRealtime() < deadline)
+        assertEquals(listOf("matched"), following)
+    }
+
+    private fun outcomes(): List<String> {
+        val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(
+            "logcat --pid=${Process.myPid()} -d -v raw -s ComposerDraftShadow:D",
+        )
+        return ParcelFileDescriptor.AutoCloseInputStream(descriptor).bufferedReader().useLines { lines ->
+            lines.filter { it in setOf("matched", "mismatch", "rejected", "unavailable") }.toList()
+        }
+    }
+}
