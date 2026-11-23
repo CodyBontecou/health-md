@@ -11,10 +11,13 @@ val defaultTestPackage = "com.healthmd.migration.plannerconformance.test"
 // The overlap proof can coexist with the protected historical planner test installation.
 val profileOverlapFixture = providers.gradleProperty("healthmd.profileOverlapFixture")
     .map(String::toBooleanStrict).getOrElse(false)
-val testPackage = if (profileOverlapFixture) {
-    "com.healthmd.migration.profileoverlap.test"
-} else {
-    defaultTestPackage
+val composerDraftFixture = providers.gradleProperty("healthmd.composerDraftFixture")
+    .map(String::toBooleanStrict).getOrElse(false)
+require(!(profileOverlapFixture && composerDraftFixture))
+val testPackage = when {
+    profileOverlapFixture -> "com.healthmd.migration.profileoverlap.test"
+    composerDraftFixture -> "com.healthmd.migration.composerdraft.test"
+    else -> defaultTestPackage
 }
 val runner = "com.healthmd.migration.plannerconformance.StrictSyntheticRunner"
 val appOwner = project(":app")
@@ -36,6 +39,7 @@ val prepareOwnerJar = tasks.register<Exec>("prepareProductionPlannerOwnerJar") {
 }
 val fixtureDirectory = rootProject.layout.projectDirectory.dir("../../packages/healthmd-typescript/tests/fixtures")
 val fixtures = listOf(
+    Triple("automation-composer-draft-native-transitions-v1.json", 553, "3ce3256b3e90252ccdd5d736d4bf27e1e86e04164ca608dae4e63a1a21db896e"),
     Triple("android-frozen-scheduled-mixed-format-mask-host-frames-v1.json", 57661, "4a6225cc2e53f2763229ba21a5433fc534af0e225384f32ac654c596a2cdce29"),
     Triple("android-frozen-scheduled-mixed-body-drive-host-frames-v1.json", 86056, "245df582bf9cd41fadadf9261e0676c5ac359abaab10d729d5898659fee40c04"),
     Triple("android-frozen-berlin-api-native-capture-v1.json", 58663, "f65f4e8f65b3b30d3c71174730102c4e42504de527fde04d5a6847611579c4a0"),
@@ -169,24 +173,29 @@ val packageSetupFixture = tasks.register("packageSharedSetupCandidateFixture") {
         )
     }
 }
-val overlapBundle = rootProject.layout.projectDirectory.file(
-    "../../packages/healthmd-typescript/build/profile-overlap-host-conformance/profile-overlap-host.js",
-)
-val overlapEntry = layout.projectDirectory.file("src/androidTest/js/profile-overlap-entry.js")
-val overlapAssets = layout.buildDirectory.dir("generated/profile-overlap-test-assets")
-val packageOverlapHost = tasks.register("packageProfileOverlapHost") {
-    dependsOn(":typescript-host:buildHealthMdRegistryBundle")
-    inputs.files(overlapBundle, overlapEntry, setupGlue)
-    outputs.dir(overlapAssets)
-    doLast {
-        val destination = overlapAssets.get().file("healthmd-profile-overlap.android.js").asFile
-        destination.parentFile.mkdirs()
-        destination.writeBytes(
-            overlapBundle.asFile.readBytes() + byteArrayOf(10) + overlapEntry.asFile.readBytes() +
-                byteArrayOf(10) + setupGlue.asFile.readBytes(),
+fun packageComparisonHost(task: String, name: String) =
+    layout.buildDirectory.dir("generated/$name-test-assets").let { assets ->
+        val bundle = rootProject.layout.projectDirectory.file(
+            "../../packages/healthmd-typescript/build/$name-host-conformance/$name-host.js",
         )
+        val entry = layout.projectDirectory.file("src/androidTest/js/$name-entry.js")
+        val packageTask = tasks.register(task) {
+            dependsOn(":typescript-host:buildHealthMdRegistryBundle")
+            inputs.files(bundle, entry, setupGlue)
+            outputs.dir(assets)
+            doLast {
+                val destination = assets.get().file("healthmd-$name.android.js").asFile
+                destination.parentFile.mkdirs()
+                destination.writeBytes(
+                    bundle.asFile.readBytes() + byteArrayOf(10) + entry.asFile.readBytes() +
+                        byteArrayOf(10) + setupGlue.asFile.readBytes(),
+                )
+            }
+        }
+        assets to packageTask
     }
-}
+val (overlapAssets, packageOverlapHost) = packageComparisonHost("packageProfileOverlapHost", "profile-overlap")
+val (composerAssets, packageComposerHost) = packageComparisonHost("packageComposerDraftHost", "automation-composer-draft")
 android {
     namespace = "com.healthmd.migration.plannerconformance"
     testNamespace = defaultTestPackage
@@ -195,7 +204,7 @@ android {
         minSdk = 28
         targetSdk = 36
         testInstrumentationRunner = runner
-        if (profileOverlapFixture) testApplicationId = testPackage
+        if (testPackage != defaultTestPackage) testApplicationId = testPackage
         providers.gradleProperty("healthmd.ciAbi").orNull?.let {
             require(it in setOf("arm64-v8a", "x86_64"))
             ndk.abiFilters += it
@@ -204,6 +213,7 @@ android {
     sourceSets.getByName("androidTest").assets.srcDir(fixtureAssets)
     sourceSets.getByName("androidTest").assets.srcDir(setupAssets)
     sourceSets.getByName("androidTest").assets.srcDir(overlapAssets)
+    sourceSets.getByName("androidTest").assets.srcDir(composerAssets)
     sourceSets.getByName("androidTest").java.srcDir(setupAssertionSources)
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -229,7 +239,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
 }
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
-    dependsOn(prepareOwnerJar, packageFixture, packageSetupFixture, prepareSetupAssertions, packageOverlapHost)
+    dependsOn(prepareOwnerJar, packageFixture, packageSetupFixture, prepareSetupAssertions, packageOverlapHost, packageComposerHost)
 }
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>()
     .matching { it.name == "compileDebugAndroidTestKotlin" }.configureEach {

@@ -11,6 +11,7 @@ typedef void (^HMDMixedPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *,
 + (instancetype _Nullable)newAppleV8StepsJsonPlanConformanceHost;
 + (instancetype _Nullable)newSharedSetupPreviewConformanceHost;
 + (instancetype _Nullable)newProfileOverlapConformanceHost;
++ (instancetype _Nullable)newComposerDraftConformanceHost;
 + (instancetype _Nullable)newAppleV8StepsJsonMarkdownPlanConformanceHostWithHashWitnessObserver:
     (HMDMixedPlanHashWitnessObserver)observer;
 @end
@@ -190,6 +191,43 @@ typedef void (^HMDMixedPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *,
   [self invoke:@"[]" host:host assert:^(NSString *response, NSError *error) {
     XCTAssertNil(error);
     XCTAssertEqualObjects(response, @"[]");
+  }];
+  [host close];
+}
+
+- (void)testComposerDraftThroughPackagedAppleHermes
+{
+  NSBundle *tests = [NSBundle bundleForClass:self.class];
+  NSString *resource = @"healthmd-automation-composer-draft.ios";
+  XCTAssertNotNil([tests URLForResource:resource withExtension:@"js"]);
+  XCTAssertNil([NSBundle.mainBundle URLForResource:resource withExtension:@"js"]);
+  NSURL *url = [tests URLForResource:@"automation-composer-draft-native-transitions-v1" withExtension:@"json"];
+  NSData *data = url ? [NSData dataWithContentsOfURL:url] : nil;
+  XCTAssertNotNil(data);
+  if (!data) return;
+  XCTAssertEqualObjects([self sha256:data], @"3ce3256b3e90252ccdd5d736d4bf27e1e86e04164ca608dae4e63a1a21db896e");
+  NSArray<NSArray *> *transitions = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+  XCTAssertEqual(transitions.count, 10u);
+  HMDTypeScriptRegistryHost *host = [HMDTypeScriptRegistryHost newComposerDraftConformanceHost];
+  XCTAssertNotNil(host);
+  if (!host) return;
+  for (NSArray *transition in transitions) {
+    NSData *input = [NSJSONSerialization dataWithJSONObject:transition[0] options:0 error:nil];
+    NSData *output = [NSJSONSerialization dataWithJSONObject:transition[1] options:0 error:nil];
+    NSString *request = [[NSString alloc] initWithData:input encoding:NSUTF8StringEncoding];
+    NSString *expected = [[NSString alloc] initWithData:output encoding:NSUTF8StringEncoding];
+    [self invoke:request host:host assert:^(NSString *response, NSError *error) {
+      XCTAssertNil(error);
+      XCTAssertEqualObjects(response, expected);
+    }];
+  }
+  [self invoke:@"[[[0,true],[0,false]],null,1,false]" host:host assert:^(NSString *response, NSError *error) {
+    XCTAssertNil(response);
+    XCTAssertEqualObjects(error.userInfo[@"code"], @"invalid_request");
+  }];
+  [self invoke:@"[[],null,null,false]" host:host assert:^(NSString *response, NSError *error) {
+    XCTAssertNil(error);
+    XCTAssertEqualObjects(response, @"[[],true,false]");
   }];
   [host close];
 }

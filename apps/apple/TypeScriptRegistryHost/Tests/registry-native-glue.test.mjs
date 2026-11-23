@@ -137,3 +137,22 @@ test('packaged iOS overlap callable preserves the native projection and survives
   }
   assert.deepEqual(received, [['invalid', null], ...cases.map(entry => [entry.case, JSON.stringify(entry.expected)])]);
 });
+
+test('packaged iOS composer callable preserves native draft frames after a refused request', () => {
+  const fixtures = new URL('../HostConformance/Fixtures/', import.meta.url);
+  const bundle = readFileSync(new URL('healthmd-automation-composer-draft.ios.js', fixtures), 'utf8');
+  const cases = JSON.parse(readFileSync(new URL('automation-composer-draft-native-transitions-v1.json', fixtures)));
+  let callable;
+  const received = [];
+  runInNewContext(bundle, {
+    RN$registerCallableModule(name, factory) {
+      assert.equal(name, 'ComposerDraftCallable');
+      callable = factory();
+    },
+    __healthmdComposerDraftComplete(token, response) { received.push([token, response]); },
+  });
+  assert.equal(cases.length, 10);
+  callable.execute('invalid', '[[[0,true],[0,false]],null,1,false]');
+  for (const [index, [input]] of cases.entries()) callable.execute(index, JSON.stringify(input));
+  assert.deepEqual(received, [['invalid', null], ...cases.map(([, output], index) => [index, JSON.stringify(output)])]);
+});

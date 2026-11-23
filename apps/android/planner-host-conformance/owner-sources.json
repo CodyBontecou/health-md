@@ -2,6 +2,11 @@
   "scope": "Exact test-only selected production class bytes, no class rewriting",
   "owners": [
     {
+      "path": "apps/android/app/src/main/java/com/healthmd/presentation/schedule/ComposerDraft.kt",
+      "package": "com.healthmd.presentation.schedule",
+      "sha256": "a5c323d26dc12699e63c96f71815c2a4fbbae85a071d9658639b44416701b82d"
+    },
+    {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/ExportProfileOverlapDetector.kt",
       "package": "com.healthmd.domain.exportengine",
       "sha256": "89d1d84979a75940c4f78a058e560e3e7313e92259dd68dbb4694a76d4949bdc"

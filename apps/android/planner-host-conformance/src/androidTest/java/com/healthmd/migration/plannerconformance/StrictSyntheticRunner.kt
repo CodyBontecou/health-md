@@ -11,7 +11,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
     override fun newApplication(loader: ClassLoader, className: String, context: Context): Application {
         check(className == "android.app.Application")
         val packageName = context.packageName
-        check(packageName == PACKAGE || packageName == PROFILE_OVERLAP_PACKAGE)
+        check(packageName == PACKAGE || packageName == PROFILE_OVERLAP_PACKAGE || packageName == COMPOSER_DRAFT_PACKAGE)
         @Suppress("DEPRECATION")
         val info = context.packageManager.getPackageInfo(packageName,
             PackageManager.GET_PERMISSIONS or PackageManager.GET_PROVIDERS or
@@ -76,6 +76,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         val selector = arguments?.getString("class")
         val admitted = when (targetContext.packageName) {
             PROFILE_OVERLAP_PACKAGE -> selector == PROFILE_OVERLAP_SELECTOR
+            COMPOSER_DRAFT_PACKAGE -> selector == COMPOSER_DRAFT_SELECTOR
             PACKAGE -> selector in allowed
             else -> false
         }
@@ -91,6 +92,8 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
     companion object {
         const val PACKAGE = "com.healthmd.migration.plannerconformance.test"
         const val PROFILE_OVERLAP_PACKAGE = "com.healthmd.migration.profileoverlap.test"
+        const val COMPOSER_DRAFT_PACKAGE = "com.healthmd.migration.composerdraft.test"
+        const val COMPOSER_DRAFT_SELECTOR = "com.healthmd.migration.plannerconformance.ComposerDraftHermesTest#comparesNativeDraftThroughPackagedHermes"
         const val SHARED_SETUP_SELECTOR = "com.healthmd.migration.plannerconformance.SharedSetupCandidateHermesTest#matchesCanonicalCandidatesAndRefusals"
         const val SHARED_SETUP_NATIVE_TRANSACTION_SELECTOR = "com.healthmd.migration.plannerconformance.SharedSetupNativeTransactionHermesTest#observesNativeCommitsRollbackAndUndoInPackagedHermes"
         const val SHARED_SETUP_PREVIEW_SELECTOR = "com.healthmd.migration.plannerconformance.SharedSetupPreviewHermesTest#comparesOrdinaryNativePreviewThroughPackagedHermes"

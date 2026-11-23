@@ -88,6 +88,13 @@ const iosConformanceAssets = [
   ]), 'HostConformance/Fixtures/healthmd-profile-overlap.ios.js'],
   [readFileSync(new URL('../tests/fixtures/apple-profile-overlap-native-projection-v1.json', import.meta.url)),
     'HostConformance/Fixtures/apple-profile-overlap-native-projection-v1.json'],
+  [Buffer.concat([
+    readFileSync(new URL('../build/automation-composer-draft-host-conformance/automation-composer-draft-host.js', import.meta.url)),
+    Buffer.from('\n'),
+    readFileSync(new URL('JavaScript/automation-composer-draft-native-glue.js', iosRoot)),
+  ]), 'HostConformance/Fixtures/healthmd-automation-composer-draft.ios.js'],
+  [readFileSync(new URL('../tests/fixtures/automation-composer-draft-native-transitions-v1.json', import.meta.url)),
+    'HostConformance/Fixtures/automation-composer-draft-native-transitions-v1.json'],
 ];
 for (const [bytes, destination] of iosConformanceAssets) {
   const target = new URL(destination, iosRoot);
