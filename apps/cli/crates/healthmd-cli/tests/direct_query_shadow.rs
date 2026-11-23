@@ -2,10 +2,12 @@
 
 use std::{
     path::Path,
+    process::Command,
     sync::{
         Arc, Mutex,
         atomic::{AtomicUsize, Ordering},
     },
+    time::Duration,
 };
 
 use healthmd_cli::query_shadow::{QueryComparison, execute_with_query_comparison};
@@ -135,4 +137,87 @@ async fn sealed_query_comparison_replays_native_pages_without_a_second_fetch() {
             assert_eq!(result["receipt"]["traversal_complete"], true);
         }
     }
+}
+
+fn preview_pid(title: &str) -> Option<u32> {
+    let output = Command::new("/bin/ps")
+        .args(["-axo", "pid=,ppid=,command="])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .filter_map(|line| {
+            let mut fields = line.split_whitespace();
+            let pid = fields.next()?.parse().ok()?;
+            let parent: u32 = fields.next()?.parse().ok()?;
+            (parent == std::process::id() && fields.next()? == title).then_some(pid)
+        })
+        .next()
+}
+
+#[tokio::test]
+#[ignore = "requires an explicitly sealed synthetic fault bundle"]
+async fn interrupted_preview_is_reaped_before_returning_native_result() {
+    let root = std::env::var_os("HEALTHMD_TEST_QUERY_BUNDLE").expect("sealed fault preview");
+    let digest = std::env::var("HEALTHMD_TEST_QUERY_MANIFEST_DIGEST").expect("manifest pin");
+    let title = std::env::var("HEALTHMD_TEST_QUERY_STALL_TITLE").expect("fixture phase marker");
+    let wait_for_timeout = std::env::var_os("HEALTHMD_TEST_QUERY_EXPECT_TIMEOUT").is_some();
+    assert!(title.starts_with("healthmd-query-stall-"));
+    let runner = PrivateAgentDataRunner::from_installed_bundle(Path::new(&root), &digest).unwrap();
+    let backend = Arc::new(SyntheticBackend {
+        last_page: 1,
+        ..Default::default()
+    });
+    let arguments = json!({ "dates":{"type":"all_available"} });
+    let argv = argv(&arguments);
+    let cancellation = CancellationToken::new();
+    let operation = execute_with_query_comparison(
+        backend.clone(),
+        &runner,
+        &argv,
+        TOOL,
+        &arguments,
+        cancellation.clone(),
+    );
+    let interrupt = async {
+        let pid = tokio::time::timeout(Duration::from_secs(8), async {
+            loop {
+                if let Some(pid) = preview_pid(&title) {
+                    return pid;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("preview must reach the intended fault phase");
+        assert_eq!(backend.calls.load(Ordering::SeqCst), 1);
+        if !wait_for_timeout {
+            cancellation.cancel();
+        }
+        pid
+    };
+    let ((result, comparison), pid) = tokio::join!(operation, interrupt);
+    assert_eq!(
+        comparison,
+        if wait_for_timeout {
+            QueryComparison::Unavailable
+        } else {
+            QueryComparison::Skipped
+        }
+    );
+    assert_eq!(
+        result.unwrap(),
+        json!({ "items":[{"synthetic":1}], "next_cursor":null })
+    );
+    assert_eq!(backend.calls.load(Ordering::SeqCst), 1);
+    let probe = Command::new("/bin/ps")
+        .args(["-p", &pid.to_string(), "-o", "pid="])
+        .output()
+        .unwrap();
+    assert!(
+        !probe.status.success() && probe.stdout.is_empty(),
+        "child still exists"
+    );
+    println!("Synthetic preview phase {title}: native page preserved and child reaped");
 }

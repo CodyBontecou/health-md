@@ -30,6 +30,8 @@ use crate::{
 mod bundle;
 #[cfg(unix)]
 use bundle::BundleCustody;
+#[cfg(unix)]
+use tokio_util::sync::CancellationToken;
 mod pairing_receipt;
 mod recovery;
 mod wake_window;
@@ -281,6 +283,18 @@ impl DesktopInstallation {
     }
 
     async fn attest(&self, mut child: Child) -> Result<RunnerIo, ClientError> {
+        let (input, output) = self.attest_pipes(&mut child).await?;
+        Ok(RunnerIo {
+            child,
+            input,
+            output,
+        })
+    }
+
+    async fn attest_pipes(
+        &self,
+        child: &mut Child,
+    ) -> Result<(ChildStdin, BufReader<ChildStdout>), ClientError> {
         let mut input = child.stdin.take().ok_or(ClientError::UnexpectedMessage)?;
         let mut output = BufReader::new(child.stdout.take().ok_or(ClientError::UnexpectedMessage)?);
         write_frame(&mut input, json!({"probe": 1})).await?;
@@ -291,11 +305,7 @@ impl DesktopInstallation {
         {
             return Err(ClientError::UnexpectedMessage);
         }
-        Ok(RunnerIo {
-            child,
-            input,
-            output,
-        })
+        Ok((input, output))
     }
 }
 
@@ -322,13 +332,33 @@ impl PrivateAgentDataRunner {
     ///
     /// Returns an error if the bundle changed, runtime admission failed, or the deadline elapsed.
     pub async fn start(&self, deadline: Instant) -> Result<PrivateAgentDataProcess, ClientError> {
-        timeout_at(deadline, async {
-            self.0.verify_installation().await?;
-            let child = self.0.spawn()?;
-            self.0.attest(child).await.map(PrivateAgentDataProcess)
-        })
-        .await
-        .map_err(|_| ClientError::TimedOut)?
+        self.start_cancellable(deadline, &CancellationToken::new())
+            .await
+    }
+
+    /// Start and attest without surrendering custody of a spawned child on cancellation.
+    pub async fn start_cancellable(
+        &self,
+        deadline: Instant,
+        cancellation: &CancellationToken,
+    ) -> Result<PrivateAgentDataProcess, ClientError> {
+        until_preview_deadline(deadline, cancellation, self.0.verify_installation()).await?;
+        if cancellation.is_cancelled() {
+            return Err(ClientError::WaitCancelled);
+        }
+        let mut child = self.0.spawn()?;
+        match until_preview_deadline(deadline, cancellation, self.0.attest_pipes(&mut child)).await
+        {
+            Ok((input, output)) => Ok(PrivateAgentDataProcess(RunnerIo {
+                child,
+                input,
+                output,
+            })),
+            Err(error) => {
+                reap_preview(&mut child).await?;
+                Err(error)
+            }
+        }
     }
 }
 
@@ -359,27 +389,43 @@ impl PrivateAgentDataProcess {
     }
 
     /// End the session and confirm the process exited, killing and reaping on failure.
-    pub async fn close(mut self, deadline: Instant) -> Result<(), ClientError> {
-        let sent = timeout_at(deadline, self.send(json!({"close":true}))).await;
+    pub async fn close(self, deadline: Instant) -> Result<(), ClientError> {
+        self.close_cancellable(deadline, &CancellationToken::new())
+            .await
+    }
+
+    /// End the session, retaining the child until it exits or is killed and reaped.
+    pub async fn close_cancellable(
+        self,
+        deadline: Instant,
+        cancellation: &CancellationToken,
+    ) -> Result<(), ClientError> {
         let RunnerIo {
             mut child,
-            input,
+            mut input,
             mut output,
         } = self.0;
-        drop(input);
-        if matches!(sent, Ok(Ok(()))) {
-            let closed = timeout_at(deadline, async {
-                let bytes = output.read(&mut [0]).await?;
-                let status = child.wait().await?;
-                Ok::<_, io::Error>(bytes == 0 && status.success())
-            })
-            .await;
-            if matches!(closed, Ok(Ok(true))) {
+        let closed = until_preview_deadline(deadline, cancellation, async {
+            write_frame(&mut input, json!({"close":true})).await?;
+            drop(input);
+            let bytes = output
+                .read(&mut [0])
+                .await
+                .map_err(|_| ClientError::UnexpectedMessage)?;
+            let status = child
+                .wait()
+                .await
+                .map_err(|_| ClientError::UnexpectedMessage)?;
+            if bytes == 0 && status.success() {
                 return Ok(());
             }
+            Err(ClientError::UnexpectedMessage)
+        })
+        .await;
+        if closed.is_err() {
+            reap_preview(&mut child).await?;
         }
-        let _ = reap_preview(&mut child).await;
-        Err(ClientError::UnexpectedMessage)
+        closed
     }
 
     /// Kill and wait for an unavailable preview before returning to native-only operation.
@@ -391,6 +437,19 @@ impl PrivateAgentDataProcess {
         } = self.0;
         drop((input, output));
         reap_preview(&mut child).await
+    }
+}
+
+#[cfg(unix)]
+async fn until_preview_deadline<T>(
+    deadline: Instant,
+    cancellation: &CancellationToken,
+    operation: impl std::future::Future<Output = Result<T, ClientError>>,
+) -> Result<T, ClientError> {
+    tokio::select! {
+        biased;
+        () = cancellation.cancelled() => Err(ClientError::WaitCancelled),
+        result = timeout_at(deadline, operation) => result.map_err(|_| ClientError::TimedOut)?,
     }
 }
 

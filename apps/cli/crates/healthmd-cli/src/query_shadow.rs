@@ -6,6 +6,7 @@ use std::{
 };
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
+use healthmd_client::ClientError;
 use healthmd_client::direct::{PrivateAgentDataProcess, PrivateAgentDataRunner};
 use healthmd_operations::{
     BackendCapabilities, BackendError, CallContext, HealthDataBackend, QueryDetailLevel,
@@ -191,8 +192,10 @@ async fn compare(
         "stderrBytes": 0, "consumed": pages.len(),
     });
     let deadline = Instant::now() + STARTUP_TIMEOUT;
-    let Ok(mut child) = runner.start(deadline).await else {
-        return QueryComparison::Unavailable;
+    let mut child = match runner.start_cancellable(deadline, cancellation).await {
+        Ok(child) => child,
+        Err(ClientError::WaitCancelled) => return QueryComparison::Skipped,
+        Err(_) => return QueryComparison::Unavailable,
     };
     let deadline = Instant::now() + REPLAY_TIMEOUT;
     let observed = tokio::select! {
@@ -201,15 +204,19 @@ async fn compare(
         result = timeout_at(deadline, replay(&mut child, argv, pages)) => result.ok().and_then(Result::ok),
     };
     let Some(observed) = observed else {
-        let _ = child.terminate().await;
+        if child.terminate().await.is_err() {
+            return QueryComparison::Unavailable;
+        }
         return if cancellation.is_cancelled() {
             QueryComparison::Skipped
         } else {
             QueryComparison::Unavailable
         };
     };
-    if child.close(deadline).await.is_err() {
-        return QueryComparison::Unavailable;
+    match child.close_cancellable(deadline, cancellation).await {
+        Ok(()) => {}
+        Err(ClientError::WaitCancelled) => return QueryComparison::Skipped,
+        Err(_) => return QueryComparison::Unavailable,
     }
     if cancellation.is_cancelled() {
         QueryComparison::Skipped
