@@ -21,6 +21,11 @@ SCRIPT = Path(__file__).with_name("install-typescript-preview.py")
 spec = importlib.util.spec_from_file_location("preview_install", SCRIPT)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
+upgrade_spec = importlib.util.spec_from_file_location(
+    "preview_upgrade", SCRIPT.with_name("qualify-typescript-preview-upgrade.py")
+)
+upgrade = importlib.util.module_from_spec(upgrade_spec)
+upgrade_spec.loader.exec_module(upgrade)
 TARGET = "aarch64-apple-darwin"
 
 
@@ -187,6 +192,30 @@ class PreviewVerifyTests(unittest.TestCase):
         self.assertEqual(report["archive_sha256"], self.args.sha256)
         self.assertEqual(report["target"], self.target)
         self.assertEqual(report["members"], 8)
+
+    def test_upgrade_checker_requires_an_independent_windows_manifest_pin(self):
+        with ZipFile(self.args.archive) as archive:
+            manifest = archive.read("manifest.json")
+        pins = [str(self.args.archive), self.args.sha256, sha256(manifest).hexdigest()]
+        checked = upgrade.pinned_archive(pins, windows=True)
+        self.assertEqual(checked["metadata"]["target"], self.target)
+        with self.assertRaisesRegex(ValueError, "manifest pin differs"):
+            upgrade.pinned_archive([*pins[:2], "0" * 64], windows=True)
+        with self.assertRaisesRegex(ValueError, "archive pin differs"):
+            upgrade.pinned_archive([pins[0], "0" * 64, pins[2]], windows=True)
+
+    def test_upgrade_checker_requires_windows_inputs_only_on_windows(self):
+        path = self.args.archive
+        inputs = Namespace(windows_scratch_parent=path.parent, old_windows_launcher=(str(path), "1" * 64),
+                           candidate_windows_launcher=(str(path), "2" * 64), windows_dispatcher=(str(path), "3" * 64))
+        with self.assertRaisesRegex(ValueError, "require a Windows host"):
+            upgrade.windows_inputs(inputs, windows=False)
+        checked = upgrade.windows_inputs(inputs, windows=True)
+        self.assertEqual(checked["parent"], path.parent.resolve())
+        self.assertEqual(checked["candidate_launcher"], (path.resolve(), "2" * 64))
+        inputs.windows_dispatcher = None
+        with self.assertRaisesRegex(ValueError, "private NTFS parent and three executable pins"):
+            upgrade.windows_inputs(inputs, windows=True)
 
     def test_refuses_a_self_consistent_bundle_with_changed_runtime_bytes(self):
         with ZipFile(self.args.archive) as archive:

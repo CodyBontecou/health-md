@@ -348,6 +348,20 @@ python apps/cli/scripts/install-typescript-preview.py --prefix "$previewPrefix" 
 ```
 
 The two installed `.exe` paths stay fixed as the installer selects a verified retained slot.
+Run the same upgrade qualification on Windows with the verified pins for both archives and
+their launchers. Use a private NTFS scratch parent. The harness creates and removes its own
+prefix under that parent and runs both installed executables there.
+
+```powershell
+python apps/cli/scripts/qualify-typescript-preview-upgrade.py `
+  --old "$previousArchive" "$previousArchiveSha256" "$previousManifestSha256" `
+  --candidate "$candidateArchive" "$candidateSha256" "$candidateManifestSha256" `
+  --catalog "$frozenCatalogStdout" --windows-scratch-parent "$privateNtfsDirectory" `
+  --old-windows-launcher "$previousLauncher" "$previousLauncherSha256" `
+  --candidate-windows-launcher "$launcher" "$launcherSha256" `
+  --windows-dispatcher "$dispatcher" "$dispatcherSha256"
+```
+
 Record Windows execution, concurrent activation, and interruption results before signing.
 
 ## Automated gate

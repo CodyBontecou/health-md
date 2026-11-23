@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rehearse a private preview install, upgrade and rollback on macOS or GNU/Linux."""
+"""Rehearse a private preview install, upgrade and rollback on a matching desktop OS."""
 
 from __future__ import annotations
 
@@ -14,11 +14,13 @@ import subprocess
 import sys
 import tarfile
 from tempfile import TemporaryDirectory
+from zipfile import BadZipFile, ZipFile
 
 
 INSTALLER = Path(__file__).with_name("install-typescript-preview.py").resolve()
 ROLES = ("healthmd-js-preview", "healthmd-mcp-js-preview")
 DIGEST = re.compile(r"[a-f0-9]{64}")
+WINDOWS_TARGET = "x86_64-pc-windows-msvc"
 
 
 def require(condition: bool, message: str) -> None:
@@ -26,7 +28,21 @@ def require(condition: bool, message: str) -> None:
         raise ValueError(message)
 
 
-def pinned_archive(arguments: list[str]) -> dict:
+def read_manifest(path: Path, windows: bool) -> bytes:
+    if windows:
+        with ZipFile(path) as archive:
+            member = archive.getinfo("manifest.json")
+            require(not member.is_dir() and member.file_size <= 2 * 1024 * 1024, "invalid manifest entry")
+            return archive.read(member)
+    with tarfile.open(path, "r:gz") as archive:
+        member = archive.getmember("manifest.json")
+        require(member.isfile() and member.size <= 2 * 1024 * 1024, "invalid manifest entry")
+        source = archive.extractfile(member)
+        require(source is not None, "missing manifest")
+        return source.read()
+
+
+def pinned_archive(arguments: list[str], windows: bool = False) -> dict:
     value, archive_digest, manifest_digest = arguments
     require(bool(DIGEST.fullmatch(archive_digest) and DIGEST.fullmatch(manifest_digest)),
             "expected exact lowercase archive and manifest digests")
@@ -34,26 +50,56 @@ def pinned_archive(arguments: list[str]) -> dict:
     require(path.is_file() and path.stat().st_size <= 128 * 1024 * 1024, "invalid archive input")
     with path.open("rb") as archive:
         require(file_digest(archive, "sha256").hexdigest() == archive_digest, "archive pin differs")
-    with tarfile.open(path, "r:gz") as archive:
-        member = archive.getmember("manifest.json")
-        require(member.isfile() and member.size <= 2 * 1024 * 1024, "invalid manifest entry")
-        source = archive.extractfile(member)
-        require(source is not None, "missing manifest")
-        raw = source.read()
+    raw = read_manifest(path, windows)
     require(sha256(raw).hexdigest() == manifest_digest, "manifest pin differs")
     return {"path": path, "archive": archive_digest, "manifest": manifest_digest, "metadata": json.loads(raw)}
 
 
-def rehearse(old: dict, candidate: dict, catalog: bytes) -> dict:
+def windows_inputs(args: argparse.Namespace, windows: bool) -> dict | None:
+    inputs = (args.windows_scratch_parent, args.old_windows_launcher, args.candidate_windows_launcher,
+              args.windows_dispatcher)
+    if not windows:
+        require(all(value is None for value in inputs), "Windows inputs require a Windows host")
+        return None
+    require(all(value is not None for value in inputs), "Windows requires a private NTFS parent and three executable pins")
+    parent, old_launcher, candidate_launcher, dispatcher = inputs
+    parent = parent.resolve(strict=True)
+    require(parent.is_dir(), "Windows scratch parent must be an existing directory")
+
+    def executable(pin):
+        source, digest = pin
+        require(bool(DIGEST.fullmatch(digest)), "expected an exact lowercase executable SHA-256")
+        return Path(source).resolve(strict=True), digest
+
+    return {"parent": parent, "old_launcher": executable(old_launcher),
+            "candidate_launcher": executable(candidate_launcher), "dispatcher": executable(dispatcher)}
+
+
+def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = None) -> dict:
     require(old["archive"] != candidate["archive"], "upgrade archives must be distinct")
     target = old["metadata"]["target"]
     require(target == candidate["metadata"]["target"], "upgrade archives must have the same target")
+    require((windows is not None) == (target == WINDOWS_TARGET), "archives must match the installation platform")
 
-    with TemporaryDirectory(prefix="healthmd-upgrade-") as directory:
+    parent = windows["parent"] if windows else None
+    archive_flags = {}
+    activate_flags = ()
+    with TemporaryDirectory(prefix="healthmd-upgrade-", dir=parent) as directory:
         scratch = Path(directory).resolve()
         prefix = scratch / "preview Ω"
+        suffix = ".exe" if windows else ""
+        cli, mcp = (prefix / "bin" / (role + suffix) for role in ROLES)
         environment = {"HOME": str(scratch), "PATH": "", "TMPDIR": str(scratch), "TERM": "dumb",
                        "NODE_OPTIONS": "--definitely-invalid-preview-flag"}
+        if windows:
+            system_root = os.environ.get("SystemRoot")
+            require(bool(system_root), "the Windows host has no SystemRoot")
+            environment.update(SystemRoot=system_root, USERPROFILE=str(scratch), TEMP=str(scratch), TMP=str(scratch))
+            dispatcher, dispatcher_digest = windows["dispatcher"]
+            activate_flags = ("--windows-dispatcher-sha256", dispatcher_digest)
+            for pin, launcher in ((old, windows["old_launcher"]), (candidate, windows["candidate_launcher"])):
+                archive_flags[pin["archive"]] = ("--windows-launcher", launcher[0], "--windows-launcher-sha256",
+                                                launcher[1], "--windows-dispatcher", dispatcher, *activate_flags)
 
         def execute(*arguments):
             return subprocess.run(arguments, cwd=scratch, env=environment, stdin=subprocess.DEVNULL,
@@ -61,11 +107,12 @@ def rehearse(old: dict, candidate: dict, catalog: bytes) -> dict:
 
         def install(pin, digest=None):
             return execute(sys.executable, "-B", INSTALLER, "--prefix", prefix,
-                           "install", pin["path"], "--sha256", digest or pin["archive"])
+                           "install", pin["path"], "--sha256", digest or pin["archive"],
+                           *archive_flags.get(pin["archive"], ()))
 
         def activate(pin):
             return execute(sys.executable, "-B", INSTALLER, "--prefix", prefix, "activate",
-                           "--sha256", pin["archive"], "--manifest-sha256", pin["manifest"])
+                           "--sha256", pin["archive"], "--manifest-sha256", pin["manifest"], *activate_flags)
 
         def check_mutation(result, pin):
             require(result.returncode == 0 and not result.stderr, "installer refused a qualified archive")
@@ -74,21 +121,30 @@ def rehearse(old: dict, candidate: dict, catalog: bytes) -> dict:
             }, "unexpected installer receipt")
 
         def check_launch(pin):
-            require(os.readlink(prefix / "current") == f"versions/{pin['archive']}", "wrong active slot")
-            raw = (prefix / "current/manifest.json").read_bytes()
+            selector = prefix / "current"
+            slot = prefix / "versions" / pin["archive"]
+            if windows:
+                require(selector.read_bytes() == f"{pin['archive']}\n".encode(), "wrong active slot")
+            else:
+                require(os.readlink(selector) == f"versions/{pin['archive']}", "wrong active slot")
+            raw = (slot / "manifest.json").read_bytes()
             require(sha256(raw).hexdigest() == pin["manifest"], "active manifest differs")
             results = (
-                (execute(prefix / "bin" / ROLES[0], "mcp", "schema", "--data"), catalog),
-                (execute(prefix / "bin" / ROLES[1], "--version"),
-                 f"{ROLES[1]} {pin['metadata']['version']}\n".encode()),
+                (execute(cli, "mcp", "schema", "--data"), catalog),
+                (execute(mcp, "--version"), f"{ROLES[1]} {pin['metadata']['version']}\n".encode()),
             )
             for result, stdout in results:
                 require((result.returncode, result.stdout, result.stderr) == (0, stdout, b""),
                         "installed role output differs")
 
+        def role_identities():
+            stats = (cli.lstat(), mcp.lstat())
+            require(all(info.st_ino for info in stats), "cannot identify installed role paths")
+            return [(info.st_dev, info.st_ino) for info in stats]
+
         check_mutation(install(old), old)
         check_launch(old)
-        links = {role: (prefix / "bin" / role).lstat().st_ino for role in ROLES}
+        links = role_identities()
         wrong_archive = install(candidate, old["archive"])
         require(wrong_archive.returncode == 1 and not wrong_archive.stdout, "wrong archive pin succeeded")
         check_launch(old)
@@ -111,7 +167,8 @@ def rehearse(old: dict, candidate: dict, catalog: bytes) -> dict:
         def overwrite(path, value):
             path.chmod(0o644)
             path.write_bytes(value)
-            path.chmod(0o444)
+            if not windows:
+                path.chmod(0o444)
 
         for path, value in zip((payload, manifest, binding), (tampered, tampered_manifest, tampered_binding), strict=True):
             overwrite(path, value)
@@ -124,8 +181,7 @@ def rehearse(old: dict, candidate: dict, catalog: bytes) -> dict:
             overwrite(path, value)
         check_mutation(activate(old), old)
         check_launch(old)
-        require({role: (prefix / "bin" / role).lstat().st_ino for role in ROLES} == links,
-                "installed role paths changed")
+        require(role_identities() == links, "installed role paths changed")
         require({path.name for path in (prefix / "versions").iterdir()} == {old["archive"], candidate["archive"]},
                 "installer did not retain both exact slots")
 
@@ -140,14 +196,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     for label in ("old", "candidate"):
         parser.add_argument(f"--{label}", nargs=3, metavar=("ARCHIVE", "ARCHIVE_SHA256", "MANIFEST_SHA256"), required=True)
+        parser.add_argument(f"--{label}-windows-launcher", nargs=2, metavar=("PATH", "SHA256"))
+    parser.add_argument("--windows-scratch-parent", type=Path, help="Existing private local NTFS directory")
+    parser.add_argument("--windows-dispatcher", nargs=2, metavar=("PATH", "SHA256"))
     parser.add_argument("--catalog", type=Path, required=True, help="Frozen incumbent Agent Data catalog stdout")
     args = parser.parse_args()
     try:
-        require(sys.platform in ("darwin", "linux"), "qualification requires macOS or GNU/Linux")
+        require(sys.platform in ("darwin", "linux", "win32"), "qualification requires macOS, GNU/Linux or Windows")
+        windows = windows_inputs(args, sys.platform == "win32")
         require(args.catalog.is_file() and args.catalog.stat().st_size <= 2 * 1024 * 1024, "invalid catalog input")
-        print(json.dumps(rehearse(pinned_archive(args.old), pinned_archive(args.candidate), args.catalog.read_bytes()),
-                         sort_keys=True))
-    except (OSError, ValueError, KeyError, tarfile.TarError, subprocess.SubprocessError) as error:
+        old = pinned_archive(args.old, windows is not None)
+        candidate = pinned_archive(args.candidate, windows is not None)
+        print(json.dumps(rehearse(old, candidate, args.catalog.read_bytes(), windows), sort_keys=True))
+    except (OSError, ValueError, KeyError, BadZipFile, tarfile.TarError, subprocess.SubprocessError) as error:
         parser.exit(1, f"preview upgrade qualification failed: {error}\n")
 
 
