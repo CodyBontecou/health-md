@@ -7,6 +7,14 @@ mod guidance;
 #[cfg(all(
     target_os = "macos",
     target_arch = "aarch64",
+    feature = "private-codex-setup-shadow",
+    healthmd_installed_codex_setup_shadow
+))]
+mod installed_codex_setup_shadow;
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    target_arch = "aarch64",
     feature = "private-direct-export-invocation-shadow",
     healthmd_installed_direct_export_invocation_shadow
 ))]
@@ -1782,6 +1790,7 @@ async fn setup_codex_pairing(
     })
 }
 
+#[allow(unexpected_cfgs)]
 async fn setup_codex(
     options: SetupCodexArgs,
     requested_device: Option<Uuid>,
@@ -1812,7 +1821,7 @@ async fn setup_codex(
             }
         })?;
 
-    Ok(json!({
+    let result = json!({
         "schema": "healthmd.codex_setup",
         "schema_version": 1,
         "status": "success",
@@ -1836,7 +1845,17 @@ async fn setup_codex(
         } else {
             "Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor."
         }
-    }))
+    });
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        feature = "private-codex-setup-shadow",
+        healthmd_installed_codex_setup_shadow
+    ))]
+    if options.skip_pairing {
+        installed_codex_setup_shadow::observe(&receipt, pairing.device_id, port, &result).await;
+    }
+    Ok(result)
 }
 
 fn validate_wake_timeout(options: WakeArgs) -> Result<(), CommandError> {
