@@ -18,6 +18,7 @@ private-direct-query-shadow = ["healthmd-client/private-android-typescript"]
 private-direct-v1-status-shadow = ["healthmd-client/private-android-typescript"]
 private-direct-v2-status-shadow = ["healthmd-client/private-android-typescript"]
 private-direct-export-invocation-shadow = ["healthmd-client/private-android-typescript"]
+private-direct-resume-planner = ["healthmd-client/private-android-typescript"]
 # Compatibility alias retained for alpha.6 source-install commands. Wake support is always built.
 wake-worker = ["healthmd-client/wake-worker"]
 # TLS egress for the object-store backing (`https://` S3/R2 endpoints). Off by default so

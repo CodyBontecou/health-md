@@ -15,6 +15,14 @@ mod installed_direct_export_invocation_shadow;
 #[cfg(all(
     target_os = "macos",
     target_arch = "aarch64",
+    feature = "private-direct-resume-planner",
+    healthmd_installed_direct_resume_planner
+))]
+mod installed_direct_resume_planner;
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    target_arch = "aarch64",
     any(
         all(feature = "private-direct-v1-status-shadow", healthmd_installed_direct_v1_status_shadow),
         all(feature = "private-direct-v2-status-shadow", healthmd_installed_direct_v2_status_shadow)
@@ -2450,6 +2458,7 @@ async fn direct_extract(
 }
 
 #[allow(clippy::too_many_lines)]
+#[allow(unexpected_cfgs)]
 async fn direct_resume(
     options: ResumeArgs,
     device: Option<Uuid>,
@@ -2494,10 +2503,29 @@ async fn direct_resume(
                     pinned_wake_device(device, record.request.source_installation_id)?;
                 wait_for_wake_window(&client, Some(wake_device), port, options.wake).await?;
             }
-            let result = client
-                .resume_android(job_id, device, port, Duration::from_secs(options.timeout))
-                .await
-                .map_err(map_direct_client_error)?;
+            let timeout = Duration::from_secs(options.timeout);
+            #[cfg(all(
+                target_os = "macos",
+                target_arch = "aarch64",
+                feature = "private-direct-resume-planner",
+                healthmd_installed_direct_resume_planner
+            ))]
+            let result = match installed_direct_resume_planner::for_v2(&record) {
+                Some(planner) => {
+                    client
+                        .resume_android_with_private_recovery(&planner, job_id, device, port, timeout)
+                        .await
+                }
+                None => client.resume_android(job_id, device, port, timeout).await,
+            };
+            #[cfg(not(all(
+                target_os = "macos",
+                target_arch = "aarch64",
+                feature = "private-direct-resume-planner",
+                healthmd_installed_direct_resume_planner
+            )))]
+            let result = client.resume_android(job_id, device, port, timeout).await;
+            let result = result.map_err(map_direct_client_error)?;
             let exit_code =
                 u8::from(result.receipt.status == "partial_success" && !options.allow_partial);
             return Ok(CommandSuccess {
@@ -2525,6 +2553,16 @@ async fn direct_resume(
         };
         wait_for_wake_window(&client, wake_device, port, options.wake).await?;
     }
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        feature = "private-direct-resume-planner",
+        healthmd_installed_direct_resume_planner
+    ))]
+    let client = match installed_direct_resume_planner::for_v1(&record) {
+        Some(planner) => client.with_private_legacy_recovery(planner),
+        None => client,
+    };
     if record.request.response_mode == ResponseMode::WriteFiles {
         if options.format == Some(ExtractionFormat::Jsonl) {
             return Err(usage_error(
