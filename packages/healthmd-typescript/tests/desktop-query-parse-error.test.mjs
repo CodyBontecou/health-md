@@ -9,7 +9,11 @@ const dist = process.env.HEALTHMD_QUERY_PARSE_ERROR_TEST_DIST ?? new URL('../dis
 const { runDesktopCli } = await import(pathToFileURL(resolve(dist, 'desktop/host.js')));
 const { runClosedDesktopCli } = await import(pathToFileURL(resolve(dist, 'desktop/closed-host.js')));
 const { presentationForEnvironment } = await import(pathToFileURL(resolve(dist, 'desktop/internal/structured-presentation.js')));
-const { offlineQueryParseFailure } = await import(pathToFileURL(resolve(dist, 'desktop/query-parse-error.js')));
+const { parseOfflineQuery } = await import(pathToFileURL(resolve(dist, 'desktop/query-parse-error.js')));
+function offlineQueryParseFailure(argv) {
+  const parsed = parseOfflineQuery(argv);
+  return parsed?.kind === 'error' ? parsed.document : undefined;
+}
 const raw = readFileSync(new URL('./fixtures/desktop-query-missing-value-rust-v1.json', import.meta.url));
 assert.equal(createHash('sha256').update(raw).digest('hex'),
   'b1b13453f5e6354bd4264ae687abb1f6a75bb24178a5f21356fb9a35a628a63c');
@@ -83,6 +87,27 @@ test('both hosts match native query failures for human and terminal output', asy
   }
 });
 
+test('both hosts match native query discovery and errors with global options on either side', async () => {
+  const bytes = readFileSync(new URL('./fixtures/desktop-query-global-options-rust-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),
+    'c20633f81f9a31164b59fca951d911c4f62d6faa8dfb0e086a66a211731cd0e6');
+  const { cases } = JSON.parse(bytes);
+  const capabilities = new Proxy({}, {
+    get() { throw Error('Offline query accessed native authority'); },
+    getOwnPropertyDescriptor() { throw Error('Offline query inspected native authority'); },
+  });
+  for (const host of [runDesktopCli, runClosedDesktopCli]) {
+    for (const item of cases) {
+      const actual = await run(item.argv, capabilities, false, { COLUMNS: '51', NO_COLOR: '1' }, host);
+      const label = JSON.stringify(item.argv);
+      assert.equal(actual.exit, item.exit, label);
+      assert.equal(actual.stderr, '', label);
+      assert.equal(Buffer.byteLength(actual.stdout), item.stdout_bytes, label);
+      assert.equal(createHash('sha256').update(actual.stdout).digest('hex'), item.stdout_sha256, label);
+    }
+  }
+});
+
 test('query parser preserves native validation precedence and operation guidance', async () => {
   const operation = 'healthmd_sleep_sessions';
   for (const [args, kind, guidance] of [
@@ -115,9 +140,9 @@ test('query parser preserves native validation precedence and operation guidance
 
 test('the parser leaves well-formed and out-of-scope arguments to their existing handlers', async () => {
   for (const argv of [
-    ['--json', 'query', '--arguments', '{}'],
-    ['--json', '--json', 'query', '--arguments'],
-    ['--json', 'query', '--arguments='], ['--json', 'mcp', 'serve'], ['--json', 'direct', 'devices'],
+    ['--json', 'query', 'healthmd_sleep_sessions', '--arguments', '{}'],
+    ['--json', 'query', 'healthmd_sleep_sessions', '--arguments='],
+    ['--json', 'mcp', 'serve'], ['--json', 'direct', 'devices'],
   ]) {
     assert.equal(offlineQueryParseFailure(argv), undefined);
     assert.deepEqual(await run(argv), { stdout: '', stderr: usage, exit: 2 });

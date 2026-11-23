@@ -83,8 +83,12 @@ test("changed selector, argument bytes, and TTY preserve previous behavior witho
     [8, first.arguments_utf8 + " "], [10, "6"], [12, "1"],
   ]);
   const controls = [...drift].map(([index, changed]) => exact.map((value, at) => at === index ? changed : value));
-  controls.push([...exact.slice(0, -1)], [...exact, "--no-wake"], [...exact.slice(1), exact[0]]);
+  controls.push([...exact.slice(0, -1)], [...exact.slice(1), exact[0]]);
   for (const control of controls) assert.deepEqual(await invoke(control, capabilities), knownFallback);
+  const duplicate = await invoke([...exact, "--no-wake"], capabilities);
+  assert.equal(duplicate.exit, 2);
+  assert.equal(duplicate.stderr, "");
+  assert.equal(JSON.parse(duplicate.stdout).error_kind, "argument_conflict");
   assert.deepEqual(await invoke(exact, capabilities, true), knownFallback);
   assert.equal(getterReads, 0);
 });

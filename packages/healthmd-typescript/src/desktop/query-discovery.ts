@@ -54,7 +54,7 @@ export function queryCatalogGuidance() {
   };
 }
 
-/** Local guidance only. The caller must not admit --arguments through this path. */
+/** Local catalog or operation schema guidance. */
 export function queryDiscovery(requestedOperation?: string) {
   const operation = definitions.find(candidate => candidate.name === requestedOperation);
   if (operation === undefined) return queryCatalogGuidance();

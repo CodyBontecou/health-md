@@ -51,16 +51,21 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
   });
 
   test(`${run.name} coverage leaves unadmitted arguments and capability accessors closed`, async () => {
-    for (const [argv, terminal, own] of [
-      [[...words, '--all-pages'], false, true],
-      [words.map(value => value === '--no-wake' ? '--wake' : value), false, true],
+    for (const [argv, terminal, own, errorKind] of [
+      [[...words, '--all-pages'], false, true, 'unknown_argument'],
+      [words.map(value => value === '--no-wake' ? '--wake' : value), false, true, 'unknown_argument'],
       [words.map(value => value === sample.arguments_utf8 ? value + ' ' : value), false, true],
       [words, true, true],
       [words, false, false],
     ]) {
       const h = fixture(undefined, terminal);
       assert.equal(await run(argv, h.output, own ? h.capabilities : Object.create(h.capabilities)), 2);
-      assert.deepEqual(h.stdout, []);
+      if (errorKind === undefined) {
+        assert.deepEqual(h.stdout, []);
+      } else {
+        assert.deepEqual(h.stderr, []);
+        assert.equal(JSON.parse(h.stdout.join('')).error_kind, errorKind);
+      }
       assert.equal(h.calls(), 0);
     }
     const h = fixture();
@@ -123,15 +128,20 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
       assert.equal(await run(words, h.output, capabilities), 1);
       assert.deepEqual([h.stdout, h.stderr], [[], [unavailable]]);
     }
-    for (const [argv, terminal, capabilities] of [
+    for (const [argv, terminal, capabilities, errorKind] of [
       [words, false, Object.create({ coverage: raw })],
       [words, true, { coverage: raw }],
-      [[...words, '--all-pages'], false, { coverage: raw }],
+      [[...words, '--all-pages'], false, { coverage: raw }, 'unknown_argument'],
       [words.map(word => word === source.arguments_utf8 ? word + ' ' : word), false, { coverage: raw }],
     ]) {
       const h = fixture(undefined, terminal);
       assert.equal(await run(argv, h.output, capabilities), 2);
-      assert.deepEqual(h.stdout, []);
+      if (errorKind === undefined) {
+        assert.deepEqual(h.stdout, []);
+      } else {
+        assert.deepEqual(h.stderr, []);
+        assert.equal(JSON.parse(h.stdout.join('')).error_kind, errorKind);
+      }
     }
     assert.deepEqual(calls, []);
     assert.equal(getterReads, 0);

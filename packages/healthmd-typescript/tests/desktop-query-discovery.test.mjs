@@ -76,7 +76,6 @@ test('query guidance precedes native capability access, with exact fallback and 
   assert.equal(nativeReads, 0);
   for (const argv of [
     ['--json', 'query', 'healthmd_sleep_sessions', '--arguments', '{}'],
-    ['--json', '--json', 'query'],
   ]) {
     let stdout = '', stderr = '';
     const status = await runDesktopCli(argv, {

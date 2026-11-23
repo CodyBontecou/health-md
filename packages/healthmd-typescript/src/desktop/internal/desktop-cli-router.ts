@@ -2,9 +2,8 @@ import { encodeUtf8 } from "../../encoding/utf8.js";
 import { listDirectDevices, listUnorderedDirectDevices, DirectDevicesFailure } from "../../operations/direct-devices.js";
 import type { NativePairedSourcesFailure, NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../../operations/direct-devices.types.js";
 import { writeDesktopJson, type DesktopOutput } from "../json.js";
-import { runQueryDiscovery } from "../query-discovery-host.js";
+import { runOfflineQuery } from "../query-discovery-host.js";
 import { offlineHelpText } from "../offline-help.js";
-import { runQueryParseFailure } from "../query-parse-error.js";
 import { runOfflineSchemaCli } from "../schema-host.js";
 import { dataFields } from "./native-query.js";
 import {
@@ -372,10 +371,8 @@ export async function runDesktopCliCore(
     output.stdout.write(help);
     return 0;
   }
-  const queryFailure = runQueryParseFailure(arguments_, output, isTerminal);
-  if (queryFailure !== undefined) return queryFailure;
-  const discovery = runQueryDiscovery(arguments_, output, isTerminal);
-  if (discovery !== undefined) return discovery;
+  const offlineQuery = runOfflineQuery(arguments_, output, isTerminal);
+  if (offlineQuery !== undefined) return offlineQuery;
   if (!isTerminal && arguments_.length === comparisonArgv.length &&
       comparisonArgv.every((argument, index) => arguments_[index] === argument)) {
     const code = await runBoundPeriodComparison(capabilities, output, encodeUtf8(comparisonArgv[8])!);

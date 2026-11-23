@@ -1,0 +1,351 @@
+{
+  "source": "Ordinary Rust healthmd CLI, piped with COLUMNS=51 and NO_COLOR=1",
+  "cases": [
+    {
+      "argv": [
+        "--json",
+        "--json",
+        "query",
+        "--arguments"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10892,
+      "stdout_sha256": "44afc850399dec6db6e97fbfb110f588126508e58c9a2b0ff7f7893b66c85e4a"
+    },
+    {
+      "argv": [
+        "--json",
+        "--human",
+        "query",
+        "--arguments"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10887,
+      "stdout_sha256": "92ddf393d32087e53439bb18e37539d44a24eec2ae083ba1cf91fdadb90b8ca4"
+    },
+    {
+      "argv": [
+        "--json",
+        "--human",
+        "query"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10892,
+      "stdout_sha256": "44afc850399dec6db6e97fbfb110f588126508e58c9a2b0ff7f7893b66c85e4a"
+    },
+    {
+      "argv": [
+        "--port",
+        "bad",
+        "query",
+        "--unknown"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10892,
+      "stdout_sha256": "09da77f5648b95764b9c66abbcc6db1d90e12531f37bfdf4c8a115fe88be81f6"
+    },
+    {
+      "argv": [
+        "--port=bad",
+        "query",
+        "--unknown"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10890,
+      "stdout_sha256": "78803cbcc2ae527443fd7d8a713dea62f45327fc68e4b8b3d45be50f0fb9fbc0"
+    },
+    {
+      "argv": [
+        "--port",
+        "1",
+        "--port",
+        "bad",
+        "query",
+        "--arguments"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10887,
+      "stdout_sha256": "92ddf393d32087e53439bb18e37539d44a24eec2ae083ba1cf91fdadb90b8ca4"
+    },
+    {
+      "argv": [
+        "--port",
+        "bad",
+        "--port",
+        "1",
+        "query",
+        "--arguments"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10890,
+      "stdout_sha256": "78803cbcc2ae527443fd7d8a713dea62f45327fc68e4b8b3d45be50f0fb9fbc0"
+    },
+    {
+      "argv": [
+        "--port",
+        "query",
+        "--arguments"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10892,
+      "stdout_sha256": "09da77f5648b95764b9c66abbcc6db1d90e12531f37bfdf4c8a115fe88be81f6"
+    },
+    {
+      "argv": [
+        "--port",
+        "query"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10890,
+      "stdout_sha256": "78803cbcc2ae527443fd7d8a713dea62f45327fc68e4b8b3d45be50f0fb9fbc0"
+    },
+    {
+      "argv": [
+        "--transport",
+        "query"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10887,
+      "stdout_sha256": "92ddf393d32087e53439bb18e37539d44a24eec2ae083ba1cf91fdadb90b8ca4"
+    },
+    {
+      "argv": [
+        "--port",
+        "query",
+        "query",
+        "--bad"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10892,
+      "stdout_sha256": "09da77f5648b95764b9c66abbcc6db1d90e12531f37bfdf4c8a115fe88be81f6"
+    },
+    {
+      "argv": [
+        "--port",
+        "query",
+        "unexpected"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10887,
+      "stdout_sha256": "91b304d44702f48fbb3a033c2bbee206729179e09f8f748659ff1062315171fd"
+    },
+    {
+      "argv": [
+        "--",
+        "query"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10892,
+      "stdout_sha256": "09da77f5648b95764b9c66abbcc6db1d90e12531f37bfdf4c8a115fe88be81f6"
+    },
+    {
+      "argv": [
+        "qur",
+        "query"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10887,
+      "stdout_sha256": "91b304d44702f48fbb3a033c2bbee206729179e09f8f748659ff1062315171fd"
+    },
+    {
+      "argv": [
+        "--json=1",
+        "query",
+        "--arguments"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10892,
+      "stdout_sha256": "2aa418159ca1c98c288ff7f35d932e24bcfb4dadb29c9ed49c05c6e3fb274188"
+    },
+    {
+      "argv": [
+        "--no-wake",
+        "query",
+        "--arguments"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10892,
+      "stdout_sha256": "09da77f5648b95764b9c66abbcc6db1d90e12531f37bfdf4c8a115fe88be81f6"
+    },
+    {
+      "argv": [
+        "--port",
+        "1",
+        "query",
+        "--port",
+        "2",
+        "--arguments"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10887,
+      "stdout_sha256": "92ddf393d32087e53439bb18e37539d44a24eec2ae083ba1cf91fdadb90b8ca4"
+    },
+    {
+      "argv": [
+        "--device=bad",
+        "query",
+        "healthmd_sleep_sessions",
+        "--unrecognized"
+      ],
+      "exit": 2,
+      "stdout_bytes": 15911,
+      "stdout_sha256": "5973302e2fd50d96a4fa5544f82b967a82044cfaaa7cdb614155158b4534c9e7"
+    },
+    {
+      "argv": [
+        "--device",
+        "bad",
+        "query",
+        "healthmd_sleep_sessions",
+        "--unrecognized"
+      ],
+      "exit": 2,
+      "stdout_bytes": 15913,
+      "stdout_sha256": "f3216be69614a241ebb5048225171331850ba37a26ea03132f01c4792c6b96a3"
+    },
+    {
+      "argv": [
+        "--device",
+        "bad",
+        "query",
+        "healthmd_sleep_sessions"
+      ],
+      "exit": 2,
+      "stdout_bytes": 15911,
+      "stdout_sha256": "5973302e2fd50d96a4fa5544f82b967a82044cfaaa7cdb614155158b4534c9e7"
+    },
+    {
+      "argv": [
+        "--transport",
+        "nearby",
+        "query",
+        "healthmd_sleep_sessions"
+      ],
+      "exit": 0,
+      "stdout_bytes": 10113,
+      "stdout_sha256": "1a931d6e4b37b3ea17522621af16f42f3a03f4dfed52959288e434ab72fdb7f0"
+    },
+    {
+      "argv": [
+        "--human",
+        "--transport=nearby",
+        "query",
+        "healthmd_sleep_sessions"
+      ],
+      "exit": 0,
+      "stdout_bytes": 1808,
+      "stdout_sha256": "0efbb755a3186fc0f422dc14f6f7966c31bfa0647270953613f2511b15dad4b4"
+    },
+    {
+      "argv": [
+        "--transport=nearby",
+        "query",
+        "--port=0",
+        "--human"
+      ],
+      "exit": 0,
+      "stdout_bytes": 1975,
+      "stdout_sha256": "61c001818211f0f86eb034e0f8f2ba43ae00c7040c2548606cda2c71f22e4865"
+    },
+    {
+      "argv": [
+        "--transport=nearby",
+        "--human",
+        "query",
+        "--json",
+        "healthmd_data_record_read"
+      ],
+      "exit": 0,
+      "stdout_bytes": 1476,
+      "stdout_sha256": "3e8ff1565ebf60ffdf577db998fb9d68f622260ca3562701ade0c3d4a0c83d06"
+    },
+    {
+      "argv": [
+        "--json",
+        "--device",
+        "00000000000000000000000000000000",
+        "query",
+        "--device",
+        "11111111111111111111111111111111",
+        "healthmd_sleep_sessions"
+      ],
+      "exit": 0,
+      "stdout_bytes": 10113,
+      "stdout_sha256": "1a931d6e4b37b3ea17522621af16f42f3a03f4dfed52959288e434ab72fdb7f0"
+    },
+    {
+      "argv": [
+        "--port=1",
+        "query",
+        "--port=2",
+        "--timeout=0",
+        "healthmd_sleep_sessions"
+      ],
+      "exit": 0,
+      "stdout_bytes": 10113,
+      "stdout_sha256": "1a931d6e4b37b3ea17522621af16f42f3a03f4dfed52959288e434ab72fdb7f0"
+    },
+    {
+      "argv": [
+        "--port=2",
+        "query",
+        "--arguments={}"
+      ],
+      "exit": 0,
+      "stdout_bytes": 5576,
+      "stdout_sha256": "449dd82459600592a07138d31cb3edb64e5fb4f84a56024c46ab6ea766940b32"
+    },
+    {
+      "argv": [
+        "--human",
+        "query",
+        "--arguments="
+      ],
+      "exit": 0,
+      "stdout_bytes": 1975,
+      "stdout_sha256": "61c001818211f0f86eb034e0f8f2ba43ae00c7040c2548606cda2c71f22e4865"
+    },
+    {
+      "argv": [
+        "query",
+        "--arguments=--human"
+      ],
+      "exit": 0,
+      "stdout_bytes": 5576,
+      "stdout_sha256": "449dd82459600592a07138d31cb3edb64e5fb4f84a56024c46ab6ea766940b32"
+    },
+    {
+      "argv": [
+        "query",
+        "--",
+        "--human"
+      ],
+      "exit": 0,
+      "stdout_bytes": 5576,
+      "stdout_sha256": "449dd82459600592a07138d31cb3edb64e5fb4f84a56024c46ab6ea766940b32"
+    },
+    {
+      "argv": [
+        "--human",
+        "query",
+        "--",
+        "--json"
+      ],
+      "exit": 0,
+      "stdout_bytes": 1975,
+      "stdout_sha256": "61c001818211f0f86eb034e0f8f2ba43ae00c7040c2548606cda2c71f22e4865"
+    },
+    {
+      "argv": [
+        "query",
+        "--transport",
+        "nearby",
+        "--",
+        "healthmd_sleep_sessions"
+      ],
+      "exit": 0,
+      "stdout_bytes": 10113,
+      "stdout_sha256": "1a931d6e4b37b3ea17522621af16f42f3a03f4dfed52959288e434ab72fdb7f0"
+    }
+  ]
+}

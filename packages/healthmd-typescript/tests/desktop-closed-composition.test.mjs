@@ -97,7 +97,10 @@ test('pure statically selected sleep and workout projections retain native exact
           ? 'healthmd: private native sleep query unavailable\n' : 'healthmd: private native workout query unavailable\n',
       });
       assert.equal(getter, 0);
-      assert.deepEqual(await invoke(entry, [...argv, '--no-wake'], guarded), fallback);
+      const duplicate = await invoke(entry, [...argv, '--no-wake'], guarded);
+      assert.equal(duplicate.exit, 2);
+      assert.equal(duplicate.stderr, '');
+      assert.equal(JSON.parse(duplicate.stdout).error_kind, 'argument_conflict');
       assert.deepEqual(await invoke(entry, argv, guarded, true), fallback);
       assert.equal(getter, 0);
       assert.equal(calls, 1);
