@@ -21,20 +21,18 @@ internal class SyntheticProfileOverlapObserver(private val context: Context) {
     private data class Observation(
         val profileId: String,
         val identities: List<ProfilePathIdentity>,
-        val draftGeneration: Any?,
+        val isDraft: Boolean,
     )
 
     private var comparison: Job? = null
     private val pending = mutableMapOf<Boolean, Observation>()
-    private var lastDraft: Observation? = null
+    private var latestDraft: Observation? = null
     private var activeDraftSession: Any? = null
-    private var draftGeneration: Any? = null
 
     fun endDraft(session: Any) {
         if (session !== activeDraftSession) return
         activeDraftSession = null
-        draftGeneration = null
-        lastDraft = null
+        latestDraft = null
         pending.remove(true)
     }
 
@@ -49,22 +47,21 @@ internal class SyntheticProfileOverlapObserver(private val context: Context) {
         if (isDraft) {
             if (activeDraftSession !== draftSession) {
                 activeDraftSession = draftSession
-                draftGeneration = Any()
-                lastDraft = null
+                latestDraft = null
                 pending.remove(true)
             }
         }
         if (identities.size > MAXIMUM_ROWS || identities.none { it.profileId == profileId }) {
             if (isDraft) {
-                lastDraft = null
+                latestDraft = null
                 pending.remove(true)
             }
             return
         }
-        val observation = Observation(profileId, identities, if (isDraft) draftGeneration else null)
+        val observation = Observation(profileId, identities, isDraft)
         if (isDraft) {
-            if (lastDraft == observation) return
-            lastDraft = observation
+            if (latestDraft == observation) return
+            latestDraft = observation
         }
         pending[isDraft] = observation
         if (comparison?.isActive == true) return
@@ -81,8 +78,8 @@ internal class SyntheticProfileOverlapObserver(private val context: Context) {
                 } catch (_: LinkageError) {
                     "unavailable"
                 }
-                if (next.draftGeneration == null || next.draftGeneration === draftGeneration) {
-                    Log.d(if (next.draftGeneration != null) "ProfileOverlapDraftShadow" else "ProfileOverlapShadow", status)
+                if (!next.isDraft || next === latestDraft) {
+                    Log.d(if (next.isDraft) "ProfileOverlapDraftShadow" else "ProfileOverlapShadow", status)
                 }
             }
         }

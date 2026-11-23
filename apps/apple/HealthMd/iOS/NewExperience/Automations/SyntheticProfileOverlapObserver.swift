@@ -9,23 +9,27 @@ enum SyntheticProfileOverlapObserver {
         && Bundle.main.url(forResource: "healthmd-profile-overlap.ios", withExtension: "js") != nil
     private static let log = Logger(subsystem: "com.healthmd", category: "ProfileOverlapShadow")
     private static let draftLog = Logger(subsystem: "com.healthmd", category: "ProfileOverlapDraftShadow")
-    private struct Observation: Equatable {
+    private final class Observation {
         let request: String
         let expected: String
-        let draftGeneration: UUID?
+        let isDraft: Bool
+
+        init(request: String, expected: String, isDraft: Bool) {
+            self.request = request
+            self.expected = expected
+            self.isDraft = isDraft
+        }
     }
 
     private static var isComparing = false
     private static var pending: [Bool: Observation] = [:]
-    private static var lastDraft: Observation?
+    private static var latestDraft: Observation?
     private static var activeDraftSession: UUID?
-    private static var draftGeneration: UUID?
 
     static func endDraft(session: UUID) {
         guard activeDraftSession == session else { return }
         activeDraftSession = nil
-        draftGeneration = nil
-        lastDraft = nil
+        latestDraft = nil
         pending.removeValue(forKey: true)
     }
 
@@ -37,14 +41,13 @@ enum SyntheticProfileOverlapObserver {
         guard enabled else { return }
         if let draftSession, activeDraftSession != draftSession {
             activeDraftSession = draftSession
-            draftGeneration = UUID()
-            lastDraft = nil
+            latestDraft = nil
             pending.removeValue(forKey: true)
         }
         let isDraft = draftSession != nil
         guard identities.count <= 16, identities.contains(where: { $0.profileID == profileID }) else {
             if isDraft {
-                lastDraft = nil
+                latestDraft = nil
                 pending.removeValue(forKey: true)
             }
             return
@@ -60,7 +63,7 @@ enum SyntheticProfileOverlapObserver {
         guard let bytes = try? JSONSerialization.data(withJSONObject: payload, options: .sortedKeys),
               bytes.count <= 1024 else {
             if isDraft {
-                lastDraft = nil
+                latestDraft = nil
                 pending.removeValue(forKey: true)
             }
             return
@@ -82,11 +85,11 @@ enum SyntheticProfileOverlapObserver {
         let observation = Observation(
             request: String(decoding: bytes, as: UTF8.self),
             expected: "[" + indices.map(String.init).joined(separator: ",") + "]",
-            draftGeneration: isDraft ? draftGeneration : nil
+            isDraft: isDraft
         )
         if isDraft {
-            guard observation != lastDraft else { return }
-            lastDraft = observation
+            guard observation.request != latestDraft?.request || observation.expected != latestDraft?.expected else { return }
+            latestDraft = observation
         }
         pending[isDraft] = observation
         if !isComparing { compareNext() }
@@ -99,8 +102,8 @@ enum SyntheticProfileOverlapObserver {
         HMDTypeScriptRegistryHost.compareSyntheticProfileOverlap(observation.request, expected: observation.expected) { status in
             Task { @MainActor in
                 isComparing = false
-                if observation.draftGeneration == nil || observation.draftGeneration == draftGeneration {
-                    let logger = observation.draftGeneration == nil ? log : draftLog
+                if !observation.isDraft || observation === latestDraft {
+                    let logger = observation.isDraft ? draftLog : log
                     logger.debug("\(status, privacy: .public)")
                 }
                 compareNext()
