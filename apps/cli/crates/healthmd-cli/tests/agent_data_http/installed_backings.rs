@@ -1,7 +1,9 @@
 use super::*;
 use std::{
     path::Path,
-    time::{Instant, UNIX_EPOCH},
+    process::Command,
+    thread,
+    time::{Duration, Instant, UNIX_EPOCH},
 };
 
 #[path = "../fixtures/frozen_agent_data_database.rs"]
@@ -87,75 +89,16 @@ fn spawn(
     })
 }
 
-fn shutdown(server: &mut HttpMcpServer) {
-    assert!(
-        Command::new("/bin/kill")
-            .args(["-INT", &server.child.id().to_string()])
-            .status()
-            .unwrap()
-            .success()
-    );
-    let deadline = Instant::now() + Duration::from_secs(30);
-    loop {
-        if let Some(status) = server.child.try_wait().unwrap() {
-            assert!(status.success());
-            return;
-        }
-        assert!(Instant::now() < deadline, "native HTTP shutdown timed out");
-        thread::sleep(Duration::from_millis(25));
-    }
-}
-
-fn call(server: &mut HttpMcpServer, name: &str, arguments: Value) -> (Vec<u8>, Value) {
-    let raw = server.request(
-        "tools/call",
-        &json!({"name":format!("healthmd_data_{name}"),"arguments":arguments}),
-    );
-    let reply = raw.json();
-    assert_eq!(reply["result"]["isError"], false);
-    let text = reply["result"]["content"][0]["text"].as_str().unwrap();
-    (raw.body, serde_json::from_str(text).unwrap())
-}
-
 fn sequence(server: &mut HttpMcpServer, backing: &Backing, digest: &str) -> Vec<Vec<u8>> {
     let initialize = server.initialize();
     assert_eq!(initialize["result"]["protocolVersion"], PROTOCOL_VERSION);
-    let catalog = call(server, "catalog", json!({}));
     let (kind, revision) = backing.kind_and_revision();
-    assert_eq!(catalog.1["receipt"]["source_kind"], kind);
-    assert_eq!(catalog.1["receipt"]["index_revision"], revision);
-    let artifacts = call(server, "artifacts", json!({}));
-    let records = call(
-        server,
-        "records",
-        json!({
-            "metrics":{"type":"explicit","metric_ids":["healthmd.raw-snapshot#wire:steps"]},
-            "detail_level":"lossless",
-        }),
-    );
-    let record = call(
-        server,
-        "record_read",
-        json!({"record_id":records.1["items"][0]["record_id"]}),
-    );
-    let artifact = call(server, "artifact_read", json!({"artifact_id":digest}));
-    let (_, head) = call(
-        server,
-        "artifact_read",
-        json!({"artifact_id":digest,"page":page(1,2052,None)}),
-    );
-    let (_, next) = call(
-        server,
-        "artifact_read",
-        json!({"artifact_id":digest,"page":page(1,2052,head["next_cursor"].as_str())}),
-    );
-    assert_eq!(head["items"][0]["byte_count"], 3);
-    assert_eq!(next["items"][0]["offset"], 3);
+    let bodies = http_client::qualification_reads(server, digest, kind, revision);
     assert_eq!(
         server.request("ping", &json!({})).json()["result"],
         json!({})
     );
-    vec![catalog.0, artifacts.0, records.0, record.0, artifact.0]
+    bodies
 }
 
 #[test]
@@ -271,7 +214,7 @@ fn qualify_backing(corpus: &Corpus, backing: &Backing, grant: &Path) {
     let scoped = corpus.grant_steps_only();
     let mut restricted = spawn(binary, backing, &scoped, &diagnostics, [48_291, 48_293]);
     restricted.initialize();
-    let (_, listing) = call(&mut restricted, "artifacts", json!({}));
+    let (_, listing) = http_client::call_success(&mut restricted, "artifacts", json!({}));
     assert_eq!(listing["items"], json!([]));
     let denial = restricted
         .request(
@@ -339,7 +282,7 @@ fn stalled_sqlite_http_reaps_preview_while_native_stays_live() {
     );
     server.initialize();
     assert_eq!(
-        call(&mut server, "catalog", json!({})).1["receipt"]["index_revision"],
+        http_client::call_success(&mut server, "catalog", json!({})).1["receipt"]["index_revision"],
         DATABASE_REVISION
     );
     assert_eq!(
@@ -360,7 +303,7 @@ fn stalled_sqlite_http_reaps_preview_while_native_stays_live() {
         "healthmd Agent Data shadow: database catalog timeout reaped\n"
     );
     assert_eq!(
-        call(&mut server, "artifacts", json!({})).1["items"]
+        http_client::call_success(&mut server, "artifacts", json!({})).1["items"]
             .as_array()
             .unwrap()
             .len(),

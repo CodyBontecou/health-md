@@ -79,6 +79,10 @@ use tempfile::TempDir;
 mod shadow_cli;
 use shadow_cli::{Cli, sequence};
 
+#[cfg(all(feature = "streamable-http", target_os = "macos"))]
+#[path = "agent_data_object_tls/installed_http.rs"]
+mod installed_http;
+
 const PROTOCOL_VERSION: &str = "2025-11-25";
 const RESPONSE_TIMEOUT: Duration = Duration::from_secs(30);
 
