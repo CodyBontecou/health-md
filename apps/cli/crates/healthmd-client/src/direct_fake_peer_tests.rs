@@ -106,6 +106,7 @@ fn memory_client(
         display_name: "Hermetic test CLI".into(),
         trust_store: TrustStore::new(credentials),
         android_runner: None,
+        legacy_recovery_runner: None,
     }
 }
 
@@ -2251,6 +2252,27 @@ async fn note_hello_offer_is_conditional_for_ios_and_strict_android_peers() {
 #[tokio::test]
 #[allow(clippy::too_many_lines)]
 async fn public_ios_file_export_negotiates_and_returns_a_truthful_missing_note_skip() {
+    check_ios_scoped_note_export(None).await;
+}
+
+#[tokio::test]
+#[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
+async fn synthetic_private_legacy_resume_preserves_marker_and_cached_receipt() {
+    let launches = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let mut runner = private_direct_test_runner();
+    runner.events = Some(TestRunnerEvents {
+        launches: Arc::clone(&launches),
+        idle_after_chunk: Arc::new(tokio::sync::Notify::new()),
+        require_partial: false,
+    });
+    check_ios_scoped_note_export(Some((runner, Arc::clone(&launches)))).await;
+    assert_eq!(launches.load(std::sync::atomic::Ordering::Relaxed), 3);
+}
+
+#[allow(clippy::too_many_lines)]
+async fn check_ios_scoped_note_export(
+    private: Option<(PrivateAndroidRunner, Arc<std::sync::atomic::AtomicUsize>)>,
+) {
     use healthmd_protocol::{
         models as ios,
         notes::ScopedDailyNotePolicy,
@@ -2258,6 +2280,11 @@ async fn public_ios_file_export_negotiates_and_returns_a_truthful_missing_note_s
     };
     let temporary = TempDir::new().unwrap();
     let client = test_client(&temporary);
+    let (client, launches) = if let Some((runner, launches)) = private {
+        (client.with_private_legacy_recovery(runner), Some(launches))
+    } else {
+        (client, None)
+    };
     let trust = pair_fake_ios(&client).await;
     let destination = temporary.path().join("vault");
     fs::create_dir(&destination).unwrap();
@@ -2278,15 +2305,83 @@ async fn public_ios_file_export_negotiates_and_returns_a_truthful_missing_note_s
             root_path: destination.to_string_lossy().into(),
         }),
     };
-    let probe = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
-    let port = probe.local_addr().unwrap().port();
-    drop(probe);
-    let export = client.export_files(
-        request.clone(),
-        Some(trust.installation_id.0),
-        port,
-        Duration::from_secs(5),
-    );
+    let job_id = request.job_id.0;
+    if let Some(launches) = &launches {
+        let jobs = JobStore::new(client.layout.clone()).unwrap();
+        let mut record = JobRecord::new(request.clone());
+        record.peer_binding = Some(PeerBinding {
+            source_installation_id: trust.installation_id,
+            destination_installation_id: client.identity.installation_id,
+        });
+        record.state = JobState::Paused;
+        jobs.save(&record).unwrap();
+        jobs.request_cancellation(job_id).unwrap();
+        let refused = SYNTHETIC_RESUME_LISTENER
+            .scope(
+                std::cell::RefCell::new(None),
+                client.resume_files(
+                    job_id,
+                    Some(trust.installation_id.0),
+                    0,
+                    Duration::from_secs(5),
+                ),
+            )
+            .await;
+        assert!(matches!(refused, Err(ClientError::JobNotResumable(id, _)) if id == job_id));
+        assert_eq!(launches.load(std::sync::atomic::Ordering::Relaxed), 0);
+        assert_eq!(jobs.load(job_id).unwrap(), record);
+        assert!(jobs.cancellation_requested(job_id));
+        jobs.clear_cancellation_request(job_id);
+
+        let mut raw = request.clone();
+        raw.job_id = SwiftUuid(Uuid::new_v4());
+        raw.response_mode = ResponseMode::RawJson;
+        raw.raw_profile = Some(RawProfile::CanonicalSourceRecordsV1);
+        raw.destination = None;
+        let mut raw_record = JobRecord::new(raw);
+        raw_record.state = JobState::Paused;
+        raw_record.peer_binding = record.peer_binding;
+        let raw_id = raw_record.request.job_id.0;
+        jobs.save(&raw_record).unwrap();
+        let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let paused = SYNTHETIC_RESUME_LISTENER
+            .scope(
+                std::cell::RefCell::new(Some(listener)),
+                client.resume_raw(
+                    raw_id,
+                    Some(trust.installation_id.0),
+                    port,
+                    Duration::from_millis(50),
+                ),
+            )
+            .await;
+        assert!(matches!(paused, Err(ClientError::ExportPaused(id)) if id == raw_id));
+        assert_eq!(jobs.load(raw_id).unwrap().state, JobState::Paused);
+    }
+    let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let export = SYNTHETIC_RESUME_LISTENER.scope(std::cell::RefCell::new(Some(listener)), async {
+        if launches.is_some() {
+            client
+                .resume_files(
+                    job_id,
+                    Some(trust.installation_id.0),
+                    port,
+                    Duration::from_secs(5),
+                )
+                .await
+        } else {
+            client
+                .export_files(
+                    request.clone(),
+                    Some(trust.installation_id.0),
+                    port,
+                    Duration::from_secs(5),
+                )
+                .await
+        }
+    });
     let peer = async {
         let (mut channel, reconnect) =
             connect_fake_mobile(port, 1, &trust.display_name, None, Some(&trust)).await;
@@ -2458,6 +2553,16 @@ async fn public_ios_file_export_negotiates_and_returns_a_truthful_missing_note_s
         ["Daily/2026-07-23.md"]
     );
     assert!(!destination.join("Daily").exists());
+    if launches.is_some() {
+        let cached = SYNTHETIC_RESUME_LISTENER
+            .scope(
+                std::cell::RefCell::new(None),
+                client.resume_files(job_id, Some(trust.installation_id.0), 0, Duration::ZERO),
+            )
+            .await
+            .unwrap();
+        assert_eq!(cached.receipt.payload, receipt.payload);
+    }
 }
 
 #[tokio::test]

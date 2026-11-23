@@ -1,7 +1,7 @@
-export type AndroidV2RecoveryAction = 'cached' | 'connect' | 'reconcile' | 'blocked';
+export type DirectRecoveryAction = 'cached' | 'connect' | 'reconcile' | 'blocked';
 
 /** Plan recovery from a native-validated durable state. The host retains the journal and lease. */
-export function planAndroidV2Recovery(state: unknown): AndroidV2RecoveryAction {
+export function planDirectRecovery(state: unknown): DirectRecoveryAction {
   switch (state) {
     case 'completed':
       return 'cached';
@@ -20,6 +20,6 @@ export function planAndroidV2Recovery(state: unknown): AndroidV2RecoveryAction {
     case 'paused':
       return 'connect';
     default:
-      throw new Error('Unknown native Android v2 job state.');
+      throw new Error('Unknown native Direct job state.');
   }
 }

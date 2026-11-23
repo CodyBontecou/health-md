@@ -212,14 +212,14 @@ pub struct AndroidExportResult {
     derive(serde::Deserialize),
     serde(rename_all = "snake_case")
 )]
-enum AndroidRecoveryAction {
+enum DirectRecoveryAction {
     Cached,
     Connect,
     Reconcile,
     Blocked,
 }
 
-impl AndroidRecoveryAction {
+impl DirectRecoveryAction {
     const fn for_state(state: JobState) -> Self {
         match state {
             JobState::Completed => Self::Cached,
@@ -262,6 +262,8 @@ pub struct DirectClient<C = OsCredentialStore> {
     trust_store: TrustStore<C>,
     #[cfg(any(test, feature = "private-android-typescript"))]
     android_runner: Option<PrivateAndroidRunner>,
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    legacy_recovery_runner: Option<PrivateAndroidRunner>,
 }
 
 struct PairedWakeListener<'a, C> {
@@ -370,6 +372,8 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             trust_store: TrustStore::new(credentials),
             #[cfg(any(test, feature = "private-android-typescript"))]
             android_runner: None,
+            #[cfg(any(test, feature = "private-android-typescript"))]
+            legacy_recovery_runner: None,
         })
     }
 
@@ -379,6 +383,29 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
     pub fn with_private_android_runner(mut self, runner: PrivateAndroidRunner) -> Self {
         self.android_runner = Some(runner);
         self
+    }
+
+    /// Select an explicitly installed recovery planner for legacy raw and file resumes.
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    #[must_use]
+    pub fn with_private_legacy_recovery(mut self, runner: PrivateAndroidRunner) -> Self {
+        self.legacy_recovery_runner = Some(runner);
+        self
+    }
+
+    async fn legacy_recovery_action(
+        &self,
+        state: JobState,
+        create_if_missing: bool,
+    ) -> Result<DirectRecoveryAction, ClientError> {
+        if create_if_missing {
+            return Ok(DirectRecoveryAction::for_state(state));
+        }
+        #[cfg(any(test, feature = "private-android-typescript"))]
+        if let Some(runner) = &self.legacy_recovery_runner {
+            return runner.plan_recovery(state).await;
+        }
+        Ok(DirectRecoveryAction::for_state(state))
     }
 
     /// List locally trusted mobile sources without making a network connection.
@@ -1120,7 +1147,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             Ok(())
         };
         ensure_lifetime()?;
-        let action = AndroidRecoveryAction::for_state(record.state);
+        let action = DirectRecoveryAction::for_state(record.state);
         #[cfg(any(test, feature = "private-android-typescript"))]
         let action = if let Some(runner) = recovery_runner {
             let plan = runner.plan_recovery(record.state).await?;
@@ -1129,7 +1156,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         } else {
             action
         };
-        if action == AndroidRecoveryAction::Blocked {
+        if action == DirectRecoveryAction::Blocked {
             return Err(ClientError::JobNotResumable(
                 request.job_id,
                 format!("{:?}", record.state).to_lowercase(),
@@ -1147,7 +1174,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             return Err(ClientError::DeviceNotPaired(selected));
         }
         record.peer_binding = Some(binding);
-        if action == AndroidRecoveryAction::Connect {
+        if action == DirectRecoveryAction::Connect {
             record.state = JobState::Connecting;
             record.updated_at = Utc::now();
             record.message = Some("Waiting for the paired Android source to connect.".into());
@@ -1344,6 +1371,41 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             .await
     }
 
+    async fn admit_legacy_connection(
+        &self,
+        jobs: &JobStore,
+        record: &JobRecord,
+        timeout: Duration,
+        create_if_missing: bool,
+    ) -> Result<(), ClientError> {
+        ensure_job_execution_window(record, timeout)?;
+        if matches!(
+            record.state,
+            JobState::Cancelled | JobState::CancellationPending | JobState::Failed
+        ) || jobs.cancellation_requested(record.request.job_id.0)
+        {
+            return Err(ClientError::JobNotResumable(
+                record.request.job_id.0,
+                format!("{:?}", record.state).to_lowercase(),
+            ));
+        }
+        let action = self
+            .legacy_recovery_action(record.state, create_if_missing)
+            .await?;
+        ensure_job_execution_window(record, timeout)?;
+        if !matches!(
+            action,
+            DirectRecoveryAction::Connect | DirectRecoveryAction::Reconcile
+        ) || jobs.cancellation_requested(record.request.job_id.0)
+        {
+            return Err(ClientError::JobNotResumable(
+                record.request.job_id.0,
+                format!("{:?}", record.state).to_lowercase(),
+            ));
+        }
+        Ok(())
+    }
+
     #[allow(clippy::too_many_lines)]
     async fn export_raw_for(
         &self,
@@ -1364,6 +1426,13 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         let _ = jobs.remove_expired(Utc::now())?;
         let (_execution, mut record) = match jobs.open_for_export(&request, create_if_missing)? {
             ExportAdmission::Completed => {
+                if self
+                    .legacy_recovery_action(JobState::Completed, create_if_missing)
+                    .await?
+                    != DirectRecoveryAction::Cached
+                {
+                    return Err(ClientError::UnexpectedMessage);
+                }
                 let receiver = RawReceiver::new(self.layout.clone(), jobs);
                 return Ok(RawExportResult {
                     artifact: receiver.artifact(request.job_id.0)?,
@@ -1372,17 +1441,8 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             }
             ExportAdmission::Execute(execution, record) => (execution, *record),
         };
-        ensure_job_execution_window(&record, timeout)?;
-        if matches!(
-            record.state,
-            JobState::Cancelled | JobState::CancellationPending | JobState::Failed
-        ) || jobs.cancellation_requested(request.job_id.0)
-        {
-            return Err(ClientError::JobNotResumable(
-                request.job_id.0,
-                format!("{:?}", record.state).to_lowercase(),
-            ));
-        }
+        self.admit_legacy_connection(&jobs, &record, timeout, create_if_missing)
+            .await?;
         let intended_binding = PeerBinding {
             source_installation_id: SwiftUuid(selected),
             destination_installation_id: self.identity.installation_id,
@@ -1512,6 +1572,13 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         let _ = jobs.remove_expired(Utc::now())?;
         let (_execution, mut record) = match jobs.open_for_export(&request, create_if_missing)? {
             ExportAdmission::Completed => {
+                if self
+                    .legacy_recovery_action(JobState::Completed, create_if_missing)
+                    .await?
+                    != DirectRecoveryAction::Cached
+                {
+                    return Err(ClientError::UnexpectedMessage);
+                }
                 return Ok(FileExportResult {
                     receipt: FileReceiver::new(self.layout.clone(), jobs)
                         .receipt(request.job_id.0)?,
@@ -1520,17 +1587,8 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             }
             ExportAdmission::Execute(execution, record) => (execution, *record),
         };
-        ensure_job_execution_window(&record, timeout)?;
-        if matches!(
-            record.state,
-            JobState::Cancelled | JobState::CancellationPending | JobState::Failed
-        ) || jobs.cancellation_requested(request.job_id.0)
-        {
-            return Err(ClientError::JobNotResumable(
-                request.job_id.0,
-                format!("{:?}", record.state).to_lowercase(),
-            ));
-        }
+        self.admit_legacy_connection(&jobs, &record, timeout, create_if_missing)
+            .await?;
         let binding = PeerBinding {
             source_installation_id: SwiftUuid(selected),
             destination_installation_id: self.identity.installation_id,
