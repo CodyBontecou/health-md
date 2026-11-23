@@ -246,6 +246,21 @@ async function run() {
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;
     }
+    if (initial.version === 1 && initial.role === 'ingest_promotion_compare' && Object.keys(initial).length === 2) {
+      const { decodeAgentDataIngestManifest } = await import('../../operations/agent-data-ingest-manifest.js');
+      const { planAgentDataIngestPromotion } = await import('../../operations/agent-data-ingest-promotion.js');
+      const frame = await receive();
+      if (Object.keys(frame).length !== 2 || typeof frame.manifest !== 'string' ||
+          !Array.isArray(frame.preimage) || frame.preimage.length > 1024) {
+        throw Error('invalid native ingest promotion observation');
+      }
+      const parsed = await decodeAgentDataIngestManifest(decode(frame.manifest, 1_048_576), 'local', async () => {});
+      if (parsed.status !== 'valid') throw Error('invalid native ingest promotion manifest');
+      await send(planAgentDataIngestPromotion(parsed.manifest, frame.preimage));
+      const close = await receive();
+      if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
+      return;
+    }
     if (initial.version === 1 && initial.role === 'ingest_http_head_compare' && Object.keys(initial).length === 2) {
       const { classifyAgentDataIngestListener, prepareAgentDataIngestHttpRequest } =
         await import('../../operations/agent-data-ingest-head.js');

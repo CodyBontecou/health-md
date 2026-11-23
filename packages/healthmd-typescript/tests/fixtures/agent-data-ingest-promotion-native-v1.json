@@ -1,0 +1,676 @@
+{
+  "schema": "healthmd.native_agent_data_ingest_promotion/v1",
+  "binary_sha256": "d3c2164e81d83b8e6ed54ad6e5c8b9440636c69b6963c62efc899fb116f3e57a",
+  "cases": [
+    {
+      "name": "first-partial",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTUiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODMsInNoYTI1NiI6ImU5NTk5Zjk2Y2UwMmQ1ZmE1OWFkYmIzMjMyODhlNWJiZWQ2MTYxNmJlZGEwNWU5NTg3ODE1YmVhZjM4ZTFlZWEiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6InBhcnRpYWwiLCJmaW5hbGl6ZWQiOnRydWUsImNvdmVyZWRfb3duZXJfZGF0ZXMiOlsiMjAyNi0wMy0xNSIsIjIwMjYtMDMtMTQiXX19",
+      "preimage": [],
+      "revision": {
+        "revisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea",
+        "ownerDate": "2026-03-15",
+        "completeness": "partial",
+        "coveredOwnerDates": [
+          "2026-03-15",
+          "2026-03-14"
+        ],
+        "byteCount": 183,
+        "ingestSequence": null
+      },
+      "supersession": null,
+      "native_stdout_base64": "ewogICJvdXRjb21lIjogImFjY2VwdGVkIiwKICAicGFydGl0aW9uIjogewogICAgImF1dGhvcml0YXRpdmUiOiB7CiAgICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICAgImNvdmVyZWRfb3duZXJfZGF0ZXMiOiBbCiAgICAgICAgICAiMjAyNi0wMy0xNSIsCiAgICAgICAgICAiMjAyNi0wMy0xNCIKICAgICAgICBdLAogICAgICAgICJmaW5hbGl6ZWQiOiB0cnVlLAogICAgICAgICJ0eXBlIjogInBhcnRpYWwiCiAgICAgIH0sCiAgICAgICJyZXZpc2lvbl9pZCI6ICJlOTU5OWY5NmNlMDJkNWZhNTlhZGJiMzIzMjg4ZTViYmVkNjE2MTZiZWRhMDVlOTU4NzgxNWJlYWYzOGUxZWVhIgogICAgfSwKICAgICJjb21wbGV0ZV9yZXZpc2lvbl9wcmVzZW50IjogZmFsc2UsCiAgICAib3duZXJfZGF0ZSI6ICIyMDI2LTAzLTE1IiwKICAgICJwYXJ0aWFsX3JldmlzaW9uX3ByZXNlbnQiOiB0cnVlCiAgfSwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsCiAgInNjaGVtYV92ZXJzaW9uIjogMSwKICAic3RvcmVkIjogewogICAgImJ5dGVfY291bnQiOiAxODMsCiAgICAiY29tcGxldGVuZXNzIjogewogICAgICAiY292ZXJlZF9vd25lcl9kYXRlcyI6IFsKICAgICAgICAiMjAyNi0wMy0xNSIsCiAgICAgICAgIjIwMjYtMDMtMTQiCiAgICAgIF0sCiAgICAgICJmaW5hbGl6ZWQiOiB0cnVlLAogICAgICAidHlwZSI6ICJwYXJ0aWFsIgogICAgfSwKICAgICJyZXZpc2lvbl9pZCI6ICJlOTU5OWY5NmNlMDJkNWZhNTlhZGJiMzIzMjg4ZTViYmVkNjE2MTZiZWRhMDVlOTU4NzgxNWJlYWYzOGUxZWVhIgogIH0KfQo="
+    },
+    {
+      "name": "newest-partial-displaces",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTUiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODMsInNoYTI1NiI6IjExMGQ3YzVjOWExNjIwNTViMzZkYzhlZDMyNTRlODYwZDA4ZWVjOWQ0NmMwMzU1MDEwNzc0YjcyNzFhNmZkODkiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6InBhcnRpYWwiLCJmaW5hbGl6ZWQiOnRydWUsImNvdmVyZWRfb3duZXJfZGF0ZXMiOlsiMjAyNi0wMy0xNCIsIjIwMjYtMDMtMTUiXX19",
+      "preimage": [
+        {
+          "revisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea",
+          "ownerDate": "2026-03-15",
+          "completeness": "partial",
+          "coveredOwnerDates": [
+            "2026-03-15",
+            "2026-03-14"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "1"
+        }
+      ],
+      "revision": {
+        "revisionId": "110d7c5c9a162055b36dc8ed3254e860d08eec9d46c0355010774b7271a6fd89",
+        "ownerDate": "2026-03-15",
+        "completeness": "partial",
+        "coveredOwnerDates": [
+          "2026-03-14",
+          "2026-03-15"
+        ],
+        "byteCount": 183,
+        "ingestSequence": null
+      },
+      "supersession": {
+        "relativePath": "ingest-partition:2026-03-15",
+        "supersededRevisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea",
+        "supersedingRevisionId": "110d7c5c9a162055b36dc8ed3254e860d08eec9d46c0355010774b7271a6fd89"
+      },
+      "native_stdout_base64": "ewogICJvdXRjb21lIjogImFjY2VwdGVkIiwKICAicGFydGl0aW9uIjogewogICAgImF1dGhvcml0YXRpdmUiOiB7CiAgICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICAgImNvdmVyZWRfb3duZXJfZGF0ZXMiOiBbCiAgICAgICAgICAiMjAyNi0wMy0xNCIsCiAgICAgICAgICAiMjAyNi0wMy0xNSIKICAgICAgICBdLAogICAgICAgICJmaW5hbGl6ZWQiOiB0cnVlLAogICAgICAgICJ0eXBlIjogInBhcnRpYWwiCiAgICAgIH0sCiAgICAgICJyZXZpc2lvbl9pZCI6ICIxMTBkN2M1YzlhMTYyMDU1YjM2ZGM4ZWQzMjU0ZTg2MGQwOGVlYzlkNDZjMDM1NTAxMDc3NGI3MjcxYTZmZDg5IgogICAgfSwKICAgICJjb21wbGV0ZV9yZXZpc2lvbl9wcmVzZW50IjogZmFsc2UsCiAgICAib3duZXJfZGF0ZSI6ICIyMDI2LTAzLTE1IiwKICAgICJwYXJ0aWFsX3JldmlzaW9uX3ByZXNlbnQiOiB0cnVlCiAgfSwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsCiAgInNjaGVtYV92ZXJzaW9uIjogMSwKICAic3RvcmVkIjogewogICAgImJ5dGVfY291bnQiOiAxODMsCiAgICAiY29tcGxldGVuZXNzIjogewogICAgICAiY292ZXJlZF9vd25lcl9kYXRlcyI6IFsKICAgICAgICAiMjAyNi0wMy0xNCIsCiAgICAgICAgIjIwMjYtMDMtMTUiCiAgICAgIF0sCiAgICAgICJmaW5hbGl6ZWQiOiB0cnVlLAogICAgICAidHlwZSI6ICJwYXJ0aWFsIgogICAgfSwKICAgICJyZXZpc2lvbl9pZCI6ICIxMTBkN2M1YzlhMTYyMDU1YjM2ZGM4ZWQzMjU0ZTg2MGQwOGVlYzlkNDZjMDM1NTAxMDc3NGI3MjcxYTZmZDg5IgogIH0KfQo="
+    },
+    {
+      "name": "older-partial-replay-updates-coverage-without-reordering",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTUiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODMsInNoYTI1NiI6ImU5NTk5Zjk2Y2UwMmQ1ZmE1OWFkYmIzMjMyODhlNWJiZWQ2MTYxNmJlZGEwNWU5NTg3ODE1YmVhZjM4ZTFlZWEiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6InBhcnRpYWwiLCJmaW5hbGl6ZWQiOnRydWUsImNvdmVyZWRfb3duZXJfZGF0ZXMiOlsiMjAyNi0wMy0xNSJdfX0=",
+      "preimage": [
+        {
+          "revisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea",
+          "ownerDate": "2026-03-15",
+          "completeness": "partial",
+          "coveredOwnerDates": [
+            "2026-03-15",
+            "2026-03-14"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "1"
+        },
+        {
+          "revisionId": "110d7c5c9a162055b36dc8ed3254e860d08eec9d46c0355010774b7271a6fd89",
+          "ownerDate": "2026-03-15",
+          "completeness": "partial",
+          "coveredOwnerDates": [
+            "2026-03-14",
+            "2026-03-15"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "9007199254740991"
+        }
+      ],
+      "revision": {
+        "revisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea",
+        "ownerDate": "2026-03-15",
+        "completeness": "partial",
+        "coveredOwnerDates": [
+          "2026-03-15"
+        ],
+        "byteCount": 183,
+        "ingestSequence": "1"
+      },
+      "supersession": null,
+      "native_stdout_base64": "ewogICJvdXRjb21lIjogImFjY2VwdGVkIiwKICAicGFydGl0aW9uIjogewogICAgImF1dGhvcml0YXRpdmUiOiB7CiAgICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICAgImNvdmVyZWRfb3duZXJfZGF0ZXMiOiBbCiAgICAgICAgICAiMjAyNi0wMy0xNCIsCiAgICAgICAgICAiMjAyNi0wMy0xNSIKICAgICAgICBdLAogICAgICAgICJmaW5hbGl6ZWQiOiB0cnVlLAogICAgICAgICJ0eXBlIjogInBhcnRpYWwiCiAgICAgIH0sCiAgICAgICJyZXZpc2lvbl9pZCI6ICIxMTBkN2M1YzlhMTYyMDU1YjM2ZGM4ZWQzMjU0ZTg2MGQwOGVlYzlkNDZjMDM1NTAxMDc3NGI3MjcxYTZmZDg5IgogICAgfSwKICAgICJjb21wbGV0ZV9yZXZpc2lvbl9wcmVzZW50IjogZmFsc2UsCiAgICAib3duZXJfZGF0ZSI6ICIyMDI2LTAzLTE1IiwKICAgICJwYXJ0aWFsX3JldmlzaW9uX3ByZXNlbnQiOiB0cnVlCiAgfSwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsCiAgInNjaGVtYV92ZXJzaW9uIjogMSwKICAic3RvcmVkIjogewogICAgImJ5dGVfY291bnQiOiAxODMsCiAgICAiY29tcGxldGVuZXNzIjogewogICAgICAiY292ZXJlZF9vd25lcl9kYXRlcyI6IFsKICAgICAgICAiMjAyNi0wMy0xNSIKICAgICAgXSwKICAgICAgImZpbmFsaXplZCI6IHRydWUsCiAgICAgICJ0eXBlIjogInBhcnRpYWwiCiAgICB9LAogICAgInJldmlzaW9uX2lkIjogImU5NTk5Zjk2Y2UwMmQ1ZmE1OWFkYmIzMjMyODhlNWJiZWQ2MTYxNmJlZGEwNWU5NTg3ODE1YmVhZjM4ZTFlZWEiCiAgfQp9Cg=="
+    },
+    {
+      "name": "older-partial-upgrades-complete-in-place",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTUiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODMsInNoYTI1NiI6ImU5NTk5Zjk2Y2UwMmQ1ZmE1OWFkYmIzMjMyODhlNWJiZWQ2MTYxNmJlZGEwNWU5NTg3ODE1YmVhZjM4ZTFlZWEiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6ImNvbXBsZXRlIn19",
+      "preimage": [
+        {
+          "revisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea",
+          "ownerDate": "2026-03-15",
+          "completeness": "partial",
+          "coveredOwnerDates": [
+            "2026-03-15"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "1"
+        },
+        {
+          "revisionId": "110d7c5c9a162055b36dc8ed3254e860d08eec9d46c0355010774b7271a6fd89",
+          "ownerDate": "2026-03-15",
+          "completeness": "partial",
+          "coveredOwnerDates": [
+            "2026-03-14",
+            "2026-03-15"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "9007199254740991"
+        }
+      ],
+      "revision": {
+        "revisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea",
+        "ownerDate": "2026-03-15",
+        "completeness": "complete",
+        "coveredOwnerDates": [
+          "2026-03-15"
+        ],
+        "byteCount": 183,
+        "ingestSequence": "1"
+      },
+      "supersession": {
+        "relativePath": "ingest-partition:2026-03-15",
+        "supersededRevisionId": "110d7c5c9a162055b36dc8ed3254e860d08eec9d46c0355010774b7271a6fd89",
+        "supersedingRevisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea"
+      },
+      "native_stdout_base64": "ewogICJvdXRjb21lIjogImFjY2VwdGVkIiwKICAicGFydGl0aW9uIjogewogICAgImF1dGhvcml0YXRpdmUiOiB7CiAgICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICAgInR5cGUiOiAiY29tcGxldGUiCiAgICAgIH0sCiAgICAgICJyZXZpc2lvbl9pZCI6ICJlOTU5OWY5NmNlMDJkNWZhNTlhZGJiMzIzMjg4ZTViYmVkNjE2MTZiZWRhMDVlOTU4NzgxNWJlYWYzOGUxZWVhIgogICAgfSwKICAgICJjb21wbGV0ZV9yZXZpc2lvbl9wcmVzZW50IjogdHJ1ZSwKICAgICJvd25lcl9kYXRlIjogIjIwMjYtMDMtMTUiLAogICAgInBhcnRpYWxfcmV2aXNpb25fcHJlc2VudCI6IHRydWUKICB9LAogICJzY2hlbWEiOiAiaGVhbHRobWQuYWdlbnRfaW5nZXN0X3Jlc3BvbnNlIiwKICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICJzdG9yZWQiOiB7CiAgICAiYnl0ZV9jb3VudCI6IDE4MywKICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICJ0eXBlIjogImNvbXBsZXRlIgogICAgfSwKICAgICJyZXZpc2lvbl9pZCI6ICJlOTU5OWY5NmNlMDJkNWZhNTlhZGJiMzIzMjg4ZTViYmVkNjE2MTZiZWRhMDVlOTU4NzgxNWJlYWYzOGUxZWVhIgogIH0KfQo="
+    },
+    {
+      "name": "partial-replay-cannot-demote-complete",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTUiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODMsInNoYTI1NiI6ImU5NTk5Zjk2Y2UwMmQ1ZmE1OWFkYmIzMjMyODhlNWJiZWQ2MTYxNmJlZGEwNWU5NTg3ODE1YmVhZjM4ZTFlZWEiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6InBhcnRpYWwiLCJmaW5hbGl6ZWQiOnRydWUsImNvdmVyZWRfb3duZXJfZGF0ZXMiOlsiMjAyNi0wMy0xNCIsIjIwMjYtMDMtMTUiXX19",
+      "preimage": [
+        {
+          "revisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea",
+          "ownerDate": "2026-03-15",
+          "completeness": "complete",
+          "coveredOwnerDates": [
+            "2026-03-15"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "1"
+        },
+        {
+          "revisionId": "110d7c5c9a162055b36dc8ed3254e860d08eec9d46c0355010774b7271a6fd89",
+          "ownerDate": "2026-03-15",
+          "completeness": "partial",
+          "coveredOwnerDates": [
+            "2026-03-14",
+            "2026-03-15"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "9007199254740991"
+        }
+      ],
+      "revision": {
+        "revisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea",
+        "ownerDate": "2026-03-15",
+        "completeness": "complete",
+        "coveredOwnerDates": [
+          "2026-03-15"
+        ],
+        "byteCount": 183,
+        "ingestSequence": "1"
+      },
+      "supersession": null,
+      "native_stdout_base64": "ewogICJvdXRjb21lIjogImFjY2VwdGVkIiwKICAicGFydGl0aW9uIjogewogICAgImF1dGhvcml0YXRpdmUiOiB7CiAgICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICAgInR5cGUiOiAiY29tcGxldGUiCiAgICAgIH0sCiAgICAgICJyZXZpc2lvbl9pZCI6ICJlOTU5OWY5NmNlMDJkNWZhNTlhZGJiMzIzMjg4ZTViYmVkNjE2MTZiZWRhMDVlOTU4NzgxNWJlYWYzOGUxZWVhIgogICAgfSwKICAgICJjb21wbGV0ZV9yZXZpc2lvbl9wcmVzZW50IjogdHJ1ZSwKICAgICJvd25lcl9kYXRlIjogIjIwMjYtMDMtMTUiLAogICAgInBhcnRpYWxfcmV2aXNpb25fcHJlc2VudCI6IHRydWUKICB9LAogICJzY2hlbWEiOiAiaGVhbHRobWQuYWdlbnRfaW5nZXN0X3Jlc3BvbnNlIiwKICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICJzdG9yZWQiOiB7CiAgICAiYnl0ZV9jb3VudCI6IDE4MywKICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICJjb3ZlcmVkX293bmVyX2RhdGVzIjogWwogICAgICAgICIyMDI2LTAzLTE0IiwKICAgICAgICAiMjAyNi0wMy0xNSIKICAgICAgXSwKICAgICAgImZpbmFsaXplZCI6IHRydWUsCiAgICAgICJ0eXBlIjogInBhcnRpYWwiCiAgICB9LAogICAgInJldmlzaW9uX2lkIjogImU5NTk5Zjk2Y2UwMmQ1ZmE1OWFkYmIzMjMyODhlNWJiZWQ2MTYxNmJlZGEwNWU5NTg3ODE1YmVhZjM4ZTFlZWEiCiAgfQp9Cg=="
+    },
+    {
+      "name": "newest-complete-displaces",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTUiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODMsInNoYTI1NiI6ImFlMzYyMWNjNmUxZGEyMmNhOGUwYTg4ZGMxNzY2YzJhNWJkNTY4YmRiNWQ1NjMyMzZkOTQxNDIwODBmNGVmMTUiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6ImNvbXBsZXRlIn19",
+      "preimage": [
+        {
+          "revisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea",
+          "ownerDate": "2026-03-15",
+          "completeness": "complete",
+          "coveredOwnerDates": [
+            "2026-03-15"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "1"
+        },
+        {
+          "revisionId": "110d7c5c9a162055b36dc8ed3254e860d08eec9d46c0355010774b7271a6fd89",
+          "ownerDate": "2026-03-15",
+          "completeness": "partial",
+          "coveredOwnerDates": [
+            "2026-03-14",
+            "2026-03-15"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "9007199254740991"
+        }
+      ],
+      "revision": {
+        "revisionId": "ae3621cc6e1da22ca8e0a88dc1766c2a5bd568bdb5d563236d94142080f4ef15",
+        "ownerDate": "2026-03-15",
+        "completeness": "complete",
+        "coveredOwnerDates": null,
+        "byteCount": 183,
+        "ingestSequence": null
+      },
+      "supersession": {
+        "relativePath": "ingest-partition:2026-03-15",
+        "supersededRevisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea",
+        "supersedingRevisionId": "ae3621cc6e1da22ca8e0a88dc1766c2a5bd568bdb5d563236d94142080f4ef15"
+      },
+      "native_stdout_base64": "ewogICJvdXRjb21lIjogImFjY2VwdGVkIiwKICAicGFydGl0aW9uIjogewogICAgImF1dGhvcml0YXRpdmUiOiB7CiAgICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICAgInR5cGUiOiAiY29tcGxldGUiCiAgICAgIH0sCiAgICAgICJyZXZpc2lvbl9pZCI6ICJhZTM2MjFjYzZlMWRhMjJjYThlMGE4OGRjMTc2NmMyYTViZDU2OGJkYjVkNTYzMjM2ZDk0MTQyMDgwZjRlZjE1IgogICAgfSwKICAgICJjb21wbGV0ZV9yZXZpc2lvbl9wcmVzZW50IjogdHJ1ZSwKICAgICJvd25lcl9kYXRlIjogIjIwMjYtMDMtMTUiLAogICAgInBhcnRpYWxfcmV2aXNpb25fcHJlc2VudCI6IHRydWUKICB9LAogICJzY2hlbWEiOiAiaGVhbHRobWQuYWdlbnRfaW5nZXN0X3Jlc3BvbnNlIiwKICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICJzdG9yZWQiOiB7CiAgICAiYnl0ZV9jb3VudCI6IDE4MywKICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICJ0eXBlIjogImNvbXBsZXRlIgogICAgfSwKICAgICJyZXZpc2lvbl9pZCI6ICJhZTM2MjFjYzZlMWRhMjJjYThlMGE4OGRjMTc2NmMyYTViZDU2OGJkYjVkNTYzMjM2ZDk0MTQyMDgwZjRlZjE1IgogIH0KfQo="
+    },
+    {
+      "name": "newer-partial-cannot-displace-complete",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTUiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODMsInNoYTI1NiI6ImRiYjgzNGRjNTc4Y2RjZDQ5YjZmODM4ZmE0NTE5MGNhZDEzMjViYTY3MmY4ZDQ4NmMyOTk1OTVhYzk5OTFhZjgiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6InBhcnRpYWwiLCJmaW5hbGl6ZWQiOnRydWUsImNvdmVyZWRfb3duZXJfZGF0ZXMiOlsiMjAyNi0wMy0xNSIsIjIwMjYtMDMtMTQiXX19",
+      "preimage": [
+        {
+          "revisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea",
+          "ownerDate": "2026-03-15",
+          "completeness": "complete",
+          "coveredOwnerDates": [
+            "2026-03-15"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "1"
+        },
+        {
+          "revisionId": "110d7c5c9a162055b36dc8ed3254e860d08eec9d46c0355010774b7271a6fd89",
+          "ownerDate": "2026-03-15",
+          "completeness": "partial",
+          "coveredOwnerDates": [
+            "2026-03-14",
+            "2026-03-15"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "9007199254740991"
+        },
+        {
+          "revisionId": "ae3621cc6e1da22ca8e0a88dc1766c2a5bd568bdb5d563236d94142080f4ef15",
+          "ownerDate": "2026-03-15",
+          "completeness": "complete",
+          "coveredOwnerDates": null,
+          "byteCount": 183,
+          "ingestSequence": "9007199254740995"
+        }
+      ],
+      "revision": {
+        "revisionId": "dbb834dc578cdcd49b6f838fa45190cad1325ba672f8d486c299595ac9991af8",
+        "ownerDate": "2026-03-15",
+        "completeness": "partial",
+        "coveredOwnerDates": [
+          "2026-03-15",
+          "2026-03-14"
+        ],
+        "byteCount": 183,
+        "ingestSequence": null
+      },
+      "supersession": null,
+      "native_stdout_base64": "ewogICJvdXRjb21lIjogImFjY2VwdGVkIiwKICAicGFydGl0aW9uIjogewogICAgImF1dGhvcml0YXRpdmUiOiB7CiAgICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICAgInR5cGUiOiAiY29tcGxldGUiCiAgICAgIH0sCiAgICAgICJyZXZpc2lvbl9pZCI6ICJhZTM2MjFjYzZlMWRhMjJjYThlMGE4OGRjMTc2NmMyYTViZDU2OGJkYjVkNTYzMjM2ZDk0MTQyMDgwZjRlZjE1IgogICAgfSwKICAgICJjb21wbGV0ZV9yZXZpc2lvbl9wcmVzZW50IjogdHJ1ZSwKICAgICJvd25lcl9kYXRlIjogIjIwMjYtMDMtMTUiLAogICAgInBhcnRpYWxfcmV2aXNpb25fcHJlc2VudCI6IHRydWUKICB9LAogICJzY2hlbWEiOiAiaGVhbHRobWQuYWdlbnRfaW5nZXN0X3Jlc3BvbnNlIiwKICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICJzdG9yZWQiOiB7CiAgICAiYnl0ZV9jb3VudCI6IDE4MywKICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICJjb3ZlcmVkX293bmVyX2RhdGVzIjogWwogICAgICAgICIyMDI2LTAzLTE1IiwKICAgICAgICAiMjAyNi0wMy0xNCIKICAgICAgXSwKICAgICAgImZpbmFsaXplZCI6IHRydWUsCiAgICAgICJ0eXBlIjogInBhcnRpYWwiCiAgICB9LAogICAgInJldmlzaW9uX2lkIjogImRiYjgzNGRjNTc4Y2RjZDQ5YjZmODM4ZmE0NTE5MGNhZDEzMjViYTY3MmY4ZDQ4NmMyOTk1OTVhYzk5OTFhZjgiCiAgfQp9Cg=="
+    },
+    {
+      "name": "second-partition-first-partial",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTYiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODMsInNoYTI1NiI6ImYyYTRkMmZhMDlhZWUxMGQ1ZGRlNTY5ZDliMWExYmE3MmFkMDA2ZjI4YzY0Y2E2MzA1OGRlNDNiMjk2MzYxMzUiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6InBhcnRpYWwiLCJmaW5hbGl6ZWQiOnRydWUsImNvdmVyZWRfb3duZXJfZGF0ZXMiOlsiMjAyNi0wMy0xNiJdfX0=",
+      "preimage": [],
+      "revision": {
+        "revisionId": "f2a4d2fa09aee10d5dde569d9b1a1ba72ad006f28c64ca63058de43b29636135",
+        "ownerDate": "2026-03-16",
+        "completeness": "partial",
+        "coveredOwnerDates": [
+          "2026-03-16"
+        ],
+        "byteCount": 183,
+        "ingestSequence": null
+      },
+      "supersession": null,
+      "native_stdout_base64": "ewogICJvdXRjb21lIjogImFjY2VwdGVkIiwKICAicGFydGl0aW9uIjogewogICAgImF1dGhvcml0YXRpdmUiOiB7CiAgICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICAgImNvdmVyZWRfb3duZXJfZGF0ZXMiOiBbCiAgICAgICAgICAiMjAyNi0wMy0xNiIKICAgICAgICBdLAogICAgICAgICJmaW5hbGl6ZWQiOiB0cnVlLAogICAgICAgICJ0eXBlIjogInBhcnRpYWwiCiAgICAgIH0sCiAgICAgICJyZXZpc2lvbl9pZCI6ICJmMmE0ZDJmYTA5YWVlMTBkNWRkZTU2OWQ5YjFhMWJhNzJhZDAwNmYyOGM2NGNhNjMwNThkZTQzYjI5NjM2MTM1IgogICAgfSwKICAgICJjb21wbGV0ZV9yZXZpc2lvbl9wcmVzZW50IjogZmFsc2UsCiAgICAib3duZXJfZGF0ZSI6ICIyMDI2LTAzLTE2IiwKICAgICJwYXJ0aWFsX3JldmlzaW9uX3ByZXNlbnQiOiB0cnVlCiAgfSwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsCiAgInNjaGVtYV92ZXJzaW9uIjogMSwKICAic3RvcmVkIjogewogICAgImJ5dGVfY291bnQiOiAxODMsCiAgICAiY29tcGxldGVuZXNzIjogewogICAgICAiY292ZXJlZF9vd25lcl9kYXRlcyI6IFsKICAgICAgICAiMjAyNi0wMy0xNiIKICAgICAgXSwKICAgICAgImZpbmFsaXplZCI6IHRydWUsCiAgICAgICJ0eXBlIjogInBhcnRpYWwiCiAgICB9LAogICAgInJldmlzaW9uX2lkIjogImYyYTRkMmZhMDlhZWUxMGQ1ZGRlNTY5ZDliMWExYmE3MmFkMDA2ZjI4YzY0Y2E2MzA1OGRlNDNiMjk2MzYxMzUiCiAgfQp9Cg=="
+    },
+    {
+      "name": "cross-owner-upgrade-keeps-old-row-and-requested-view",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTYiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODMsInNoYTI1NiI6ImRiYjgzNGRjNTc4Y2RjZDQ5YjZmODM4ZmE0NTE5MGNhZDEzMjViYTY3MmY4ZDQ4NmMyOTk1OTVhYzk5OTFhZjgiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6ImNvbXBsZXRlIn19",
+      "preimage": [
+        {
+          "revisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea",
+          "ownerDate": "2026-03-15",
+          "completeness": "complete",
+          "coveredOwnerDates": [
+            "2026-03-15"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "1"
+        },
+        {
+          "revisionId": "110d7c5c9a162055b36dc8ed3254e860d08eec9d46c0355010774b7271a6fd89",
+          "ownerDate": "2026-03-15",
+          "completeness": "partial",
+          "coveredOwnerDates": [
+            "2026-03-14",
+            "2026-03-15"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "9007199254740991"
+        },
+        {
+          "revisionId": "ae3621cc6e1da22ca8e0a88dc1766c2a5bd568bdb5d563236d94142080f4ef15",
+          "ownerDate": "2026-03-15",
+          "completeness": "complete",
+          "coveredOwnerDates": null,
+          "byteCount": 183,
+          "ingestSequence": "9007199254740995"
+        },
+        {
+          "revisionId": "dbb834dc578cdcd49b6f838fa45190cad1325ba672f8d486c299595ac9991af8",
+          "ownerDate": "2026-03-15",
+          "completeness": "partial",
+          "coveredOwnerDates": [
+            "2026-03-15",
+            "2026-03-14"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "9007199254740996"
+        },
+        {
+          "revisionId": "f2a4d2fa09aee10d5dde569d9b1a1ba72ad006f28c64ca63058de43b29636135",
+          "ownerDate": "2026-03-16",
+          "completeness": "partial",
+          "coveredOwnerDates": [
+            "2026-03-16"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "9007199254740997"
+        }
+      ],
+      "revision": {
+        "revisionId": "dbb834dc578cdcd49b6f838fa45190cad1325ba672f8d486c299595ac9991af8",
+        "ownerDate": "2026-03-15",
+        "completeness": "complete",
+        "coveredOwnerDates": [
+          "2026-03-15",
+          "2026-03-14"
+        ],
+        "byteCount": 183,
+        "ingestSequence": "9007199254740996"
+      },
+      "supersession": null,
+      "native_stdout_base64": "ewogICJvdXRjb21lIjogImFjY2VwdGVkIiwKICAicGFydGl0aW9uIjogewogICAgImF1dGhvcml0YXRpdmUiOiB7CiAgICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICAgImNvdmVyZWRfb3duZXJfZGF0ZXMiOiBbCiAgICAgICAgICAiMjAyNi0wMy0xNiIKICAgICAgICBdLAogICAgICAgICJmaW5hbGl6ZWQiOiB0cnVlLAogICAgICAgICJ0eXBlIjogInBhcnRpYWwiCiAgICAgIH0sCiAgICAgICJyZXZpc2lvbl9pZCI6ICJmMmE0ZDJmYTA5YWVlMTBkNWRkZTU2OWQ5YjFhMWJhNzJhZDAwNmYyOGM2NGNhNjMwNThkZTQzYjI5NjM2MTM1IgogICAgfSwKICAgICJjb21wbGV0ZV9yZXZpc2lvbl9wcmVzZW50IjogZmFsc2UsCiAgICAib3duZXJfZGF0ZSI6ICIyMDI2LTAzLTE2IiwKICAgICJwYXJ0aWFsX3JldmlzaW9uX3ByZXNlbnQiOiB0cnVlCiAgfSwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsCiAgInNjaGVtYV92ZXJzaW9uIjogMSwKICAic3RvcmVkIjogewogICAgImJ5dGVfY291bnQiOiAxODMsCiAgICAiY29tcGxldGVuZXNzIjogewogICAgICAidHlwZSI6ICJjb21wbGV0ZSIKICAgIH0sCiAgICAicmV2aXNpb25faWQiOiAiZGJiODM0ZGM1NzhjZGNkNDliNmY4MzhmYTQ1MTkwY2FkMTMyNWJhNjcyZjhkNDg2YzI5OTU5NWFjOTk5MWFmOCIKICB9Cn0K"
+    },
+    {
+      "name": "cross-owner-fallback-selects-retained-partition",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTciLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODMsInNoYTI1NiI6ImRiYjgzNGRjNTc4Y2RjZDQ5YjZmODM4ZmE0NTE5MGNhZDEzMjViYTY3MmY4ZDQ4NmMyOTk1OTVhYzk5OTFhZjgiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6InBhcnRpYWwiLCJmaW5hbGl6ZWQiOnRydWUsImNvdmVyZWRfb3duZXJfZGF0ZXMiOlsiMjAyNi0wMy0xNyJdfX0=",
+      "preimage": [
+        {
+          "revisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea",
+          "ownerDate": "2026-03-15",
+          "completeness": "complete",
+          "coveredOwnerDates": [
+            "2026-03-15"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "1"
+        },
+        {
+          "revisionId": "110d7c5c9a162055b36dc8ed3254e860d08eec9d46c0355010774b7271a6fd89",
+          "ownerDate": "2026-03-15",
+          "completeness": "partial",
+          "coveredOwnerDates": [
+            "2026-03-14",
+            "2026-03-15"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "9007199254740991"
+        },
+        {
+          "revisionId": "ae3621cc6e1da22ca8e0a88dc1766c2a5bd568bdb5d563236d94142080f4ef15",
+          "ownerDate": "2026-03-15",
+          "completeness": "complete",
+          "coveredOwnerDates": null,
+          "byteCount": 183,
+          "ingestSequence": "9007199254740995"
+        },
+        {
+          "revisionId": "dbb834dc578cdcd49b6f838fa45190cad1325ba672f8d486c299595ac9991af8",
+          "ownerDate": "2026-03-15",
+          "completeness": "complete",
+          "coveredOwnerDates": [
+            "2026-03-15",
+            "2026-03-14"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "9007199254740996"
+        }
+      ],
+      "revision": {
+        "revisionId": "dbb834dc578cdcd49b6f838fa45190cad1325ba672f8d486c299595ac9991af8",
+        "ownerDate": "2026-03-15",
+        "completeness": "complete",
+        "coveredOwnerDates": [
+          "2026-03-15",
+          "2026-03-14"
+        ],
+        "byteCount": 183,
+        "ingestSequence": "9007199254740996"
+      },
+      "supersession": null,
+      "native_stdout_base64": "ewogICJvdXRjb21lIjogImFjY2VwdGVkIiwKICAicGFydGl0aW9uIjogewogICAgImF1dGhvcml0YXRpdmUiOiB7CiAgICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICAgInR5cGUiOiAiY29tcGxldGUiCiAgICAgIH0sCiAgICAgICJyZXZpc2lvbl9pZCI6ICJkYmI4MzRkYzU3OGNkY2Q0OWI2ZjgzOGZhNDUxOTBjYWQxMzI1YmE2NzJmOGQ0ODZjMjk5NTk1YWM5OTkxYWY4IgogICAgfSwKICAgICJjb21wbGV0ZV9yZXZpc2lvbl9wcmVzZW50IjogdHJ1ZSwKICAgICJvd25lcl9kYXRlIjogIjIwMjYtMDMtMTUiLAogICAgInBhcnRpYWxfcmV2aXNpb25fcHJlc2VudCI6IHRydWUKICB9LAogICJzY2hlbWEiOiAiaGVhbHRobWQuYWdlbnRfaW5nZXN0X3Jlc3BvbnNlIiwKICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICJzdG9yZWQiOiB7CiAgICAiYnl0ZV9jb3VudCI6IDE4MywKICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICJjb3ZlcmVkX293bmVyX2RhdGVzIjogWwogICAgICAgICIyMDI2LTAzLTE3IgogICAgICBdLAogICAgICAiZmluYWxpemVkIjogdHJ1ZSwKICAgICAgInR5cGUiOiAicGFydGlhbCIKICAgIH0sCiAgICAicmV2aXNpb25faWQiOiAiZGJiODM0ZGM1NzhjZGNkNDliNmY4MzhmYTQ1MTkwY2FkMTMyNWJhNjcyZjhkNDg2YzI5OTU5NWFjOTk5MWFmOCIKICB9Cn0K"
+    },
+    {
+      "name": "second-partition-complete-displaces",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTYiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODMsInNoYTI1NiI6Ijg2YzVkYmNhODViZjU2NGZiMTNmMmE2ZjljYzQ1YjljMzAxNjYyYjhkNWE0MWE0MTdkZDFkMWQxMDBjZWNlODUiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6ImNvbXBsZXRlIn19",
+      "preimage": [
+        {
+          "revisionId": "f2a4d2fa09aee10d5dde569d9b1a1ba72ad006f28c64ca63058de43b29636135",
+          "ownerDate": "2026-03-16",
+          "completeness": "partial",
+          "coveredOwnerDates": [
+            "2026-03-16"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "9007199254740997"
+        }
+      ],
+      "revision": {
+        "revisionId": "86c5dbca85bf564fb13f2a6f9cc45b9c301662b8d5a41a417dd1d1d100cece85",
+        "ownerDate": "2026-03-16",
+        "completeness": "complete",
+        "coveredOwnerDates": null,
+        "byteCount": 183,
+        "ingestSequence": null
+      },
+      "supersession": {
+        "relativePath": "ingest-partition:2026-03-16",
+        "supersededRevisionId": "f2a4d2fa09aee10d5dde569d9b1a1ba72ad006f28c64ca63058de43b29636135",
+        "supersedingRevisionId": "86c5dbca85bf564fb13f2a6f9cc45b9c301662b8d5a41a417dd1d1d100cece85"
+      },
+      "native_stdout_base64": "ewogICJvdXRjb21lIjogImFjY2VwdGVkIiwKICAicGFydGl0aW9uIjogewogICAgImF1dGhvcml0YXRpdmUiOiB7CiAgICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICAgInR5cGUiOiAiY29tcGxldGUiCiAgICAgIH0sCiAgICAgICJyZXZpc2lvbl9pZCI6ICI4NmM1ZGJjYTg1YmY1NjRmYjEzZjJhNmY5Y2M0NWI5YzMwMTY2MmI4ZDVhNDFhNDE3ZGQxZDFkMTAwY2VjZTg1IgogICAgfSwKICAgICJjb21wbGV0ZV9yZXZpc2lvbl9wcmVzZW50IjogdHJ1ZSwKICAgICJvd25lcl9kYXRlIjogIjIwMjYtMDMtMTYiLAogICAgInBhcnRpYWxfcmV2aXNpb25fcHJlc2VudCI6IHRydWUKICB9LAogICJzY2hlbWEiOiAiaGVhbHRobWQuYWdlbnRfaW5nZXN0X3Jlc3BvbnNlIiwKICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICJzdG9yZWQiOiB7CiAgICAiYnl0ZV9jb3VudCI6IDE4MywKICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICJ0eXBlIjogImNvbXBsZXRlIgogICAgfSwKICAgICJyZXZpc2lvbl9pZCI6ICI4NmM1ZGJjYTg1YmY1NjRmYjEzZjJhNmY5Y2M0NWI5YzMwMTY2MmI4ZDVhNDFhNDE3ZGQxZDFkMTAwY2VjZTg1IgogIH0KfQo="
+    },
+    {
+      "name": "cross-owner-fallback-selects-other-revision",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTgiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODMsInNoYTI1NiI6ImYyYTRkMmZhMDlhZWUxMGQ1ZGRlNTY5ZDliMWExYmE3MmFkMDA2ZjI4YzY0Y2E2MzA1OGRlNDNiMjk2MzYxMzUiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6InBhcnRpYWwiLCJmaW5hbGl6ZWQiOnRydWUsImNvdmVyZWRfb3duZXJfZGF0ZXMiOlsiMjAyNi0wMy0xOCIsIjIwMjYtMDMtMTciXX19",
+      "preimage": [
+        {
+          "revisionId": "f2a4d2fa09aee10d5dde569d9b1a1ba72ad006f28c64ca63058de43b29636135",
+          "ownerDate": "2026-03-16",
+          "completeness": "partial",
+          "coveredOwnerDates": [
+            "2026-03-16"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "9007199254740997"
+        },
+        {
+          "revisionId": "86c5dbca85bf564fb13f2a6f9cc45b9c301662b8d5a41a417dd1d1d100cece85",
+          "ownerDate": "2026-03-16",
+          "completeness": "complete",
+          "coveredOwnerDates": null,
+          "byteCount": 183,
+          "ingestSequence": "9007199254741000"
+        }
+      ],
+      "revision": {
+        "revisionId": "f2a4d2fa09aee10d5dde569d9b1a1ba72ad006f28c64ca63058de43b29636135",
+        "ownerDate": "2026-03-16",
+        "completeness": "partial",
+        "coveredOwnerDates": [
+          "2026-03-18",
+          "2026-03-17"
+        ],
+        "byteCount": 183,
+        "ingestSequence": "9007199254740997"
+      },
+      "supersession": null,
+      "native_stdout_base64": "ewogICJvdXRjb21lIjogImFjY2VwdGVkIiwKICAicGFydGl0aW9uIjogewogICAgImF1dGhvcml0YXRpdmUiOiB7CiAgICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICAgInR5cGUiOiAiY29tcGxldGUiCiAgICAgIH0sCiAgICAgICJyZXZpc2lvbl9pZCI6ICI4NmM1ZGJjYTg1YmY1NjRmYjEzZjJhNmY5Y2M0NWI5YzMwMTY2MmI4ZDVhNDFhNDE3ZGQxZDFkMTAwY2VjZTg1IgogICAgfSwKICAgICJjb21wbGV0ZV9yZXZpc2lvbl9wcmVzZW50IjogdHJ1ZSwKICAgICJvd25lcl9kYXRlIjogIjIwMjYtMDMtMTYiLAogICAgInBhcnRpYWxfcmV2aXNpb25fcHJlc2VudCI6IHRydWUKICB9LAogICJzY2hlbWEiOiAiaGVhbHRobWQuYWdlbnRfaW5nZXN0X3Jlc3BvbnNlIiwKICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICJzdG9yZWQiOiB7CiAgICAiYnl0ZV9jb3VudCI6IDE4MywKICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICJjb3ZlcmVkX293bmVyX2RhdGVzIjogWwogICAgICAgICIyMDI2LTAzLTE4IiwKICAgICAgICAiMjAyNi0wMy0xNyIKICAgICAgXSwKICAgICAgImZpbmFsaXplZCI6IHRydWUsCiAgICAgICJ0eXBlIjogInBhcnRpYWwiCiAgICB9LAogICAgInJldmlzaW9uX2lkIjogImYyYTRkMmZhMDlhZWUxMGQ1ZGRlNTY5ZDliMWExYmE3MmFkMDA2ZjI4YzY0Y2E2MzA1OGRlNDNiMjk2MzYxMzUiCiAgfQp9Cg=="
+    },
+    {
+      "name": "requested-partition-created-after-fallback",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTciLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODMsInNoYTI1NiI6IjU3ZmUzM2U4MGJjNTFhOWE3MGIwNWUzMTc1YjQ1MDE4NDUzNDJkZjI1OGNjYWZlOWEzZWNlM2Y2YTI3NGI2ZDQiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6InBhcnRpYWwiLCJmaW5hbGl6ZWQiOnRydWUsImNvdmVyZWRfb3duZXJfZGF0ZXMiOlsiMjAyNi0wMy0xNyJdfX0=",
+      "preimage": [],
+      "revision": {
+        "revisionId": "57fe33e80bc51a9a70b05e3175b4501845342df258ccafe9a3ece3f6a274b6d4",
+        "ownerDate": "2026-03-17",
+        "completeness": "partial",
+        "coveredOwnerDates": [
+          "2026-03-17"
+        ],
+        "byteCount": 183,
+        "ingestSequence": null
+      },
+      "supersession": null,
+      "native_stdout_base64": "ewogICJvdXRjb21lIjogImFjY2VwdGVkIiwKICAicGFydGl0aW9uIjogewogICAgImF1dGhvcml0YXRpdmUiOiB7CiAgICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICAgImNvdmVyZWRfb3duZXJfZGF0ZXMiOiBbCiAgICAgICAgICAiMjAyNi0wMy0xNyIKICAgICAgICBdLAogICAgICAgICJmaW5hbGl6ZWQiOiB0cnVlLAogICAgICAgICJ0eXBlIjogInBhcnRpYWwiCiAgICAgIH0sCiAgICAgICJyZXZpc2lvbl9pZCI6ICI1N2ZlMzNlODBiYzUxYTlhNzBiMDVlMzE3NWI0NTAxODQ1MzQyZGYyNThjY2FmZTlhM2VjZTNmNmEyNzRiNmQ0IgogICAgfSwKICAgICJjb21wbGV0ZV9yZXZpc2lvbl9wcmVzZW50IjogZmFsc2UsCiAgICAib3duZXJfZGF0ZSI6ICIyMDI2LTAzLTE3IiwKICAgICJwYXJ0aWFsX3JldmlzaW9uX3ByZXNlbnQiOiB0cnVlCiAgfSwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsCiAgInNjaGVtYV92ZXJzaW9uIjogMSwKICAic3RvcmVkIjogewogICAgImJ5dGVfY291bnQiOiAxODMsCiAgICAiY29tcGxldGVuZXNzIjogewogICAgICAiY292ZXJlZF9vd25lcl9kYXRlcyI6IFsKICAgICAgICAiMjAyNi0wMy0xNyIKICAgICAgXSwKICAgICAgImZpbmFsaXplZCI6IHRydWUsCiAgICAgICJ0eXBlIjogInBhcnRpYWwiCiAgICB9LAogICAgInJldmlzaW9uX2lkIjogIjU3ZmUzM2U4MGJjNTFhOWE3MGIwNWUzMTc1YjQ1MDE4NDUzNDJkZjI1OGNjYWZlOWEzZWNlM2Y2YTI3NGI2ZDQiCiAgfQp9Cg=="
+    },
+    {
+      "name": "cross-owner-requested-view-precedes-foreign-complete",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTciLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODMsInNoYTI1NiI6ImU5NTk5Zjk2Y2UwMmQ1ZmE1OWFkYmIzMjMyODhlNWJiZWQ2MTYxNmJlZGEwNWU5NTg3ODE1YmVhZjM4ZTFlZWEiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6ImNvbXBsZXRlIn19",
+      "preimage": [
+        {
+          "revisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea",
+          "ownerDate": "2026-03-15",
+          "completeness": "complete",
+          "coveredOwnerDates": [
+            "2026-03-15"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "1"
+        },
+        {
+          "revisionId": "110d7c5c9a162055b36dc8ed3254e860d08eec9d46c0355010774b7271a6fd89",
+          "ownerDate": "2026-03-15",
+          "completeness": "partial",
+          "coveredOwnerDates": [
+            "2026-03-14",
+            "2026-03-15"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "9007199254740991"
+        },
+        {
+          "revisionId": "ae3621cc6e1da22ca8e0a88dc1766c2a5bd568bdb5d563236d94142080f4ef15",
+          "ownerDate": "2026-03-15",
+          "completeness": "complete",
+          "coveredOwnerDates": null,
+          "byteCount": 183,
+          "ingestSequence": "9007199254740995"
+        },
+        {
+          "revisionId": "dbb834dc578cdcd49b6f838fa45190cad1325ba672f8d486c299595ac9991af8",
+          "ownerDate": "2026-03-15",
+          "completeness": "complete",
+          "coveredOwnerDates": [
+            "2026-03-15",
+            "2026-03-14"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "9007199254740996"
+        },
+        {
+          "revisionId": "57fe33e80bc51a9a70b05e3175b4501845342df258ccafe9a3ece3f6a274b6d4",
+          "ownerDate": "2026-03-17",
+          "completeness": "partial",
+          "coveredOwnerDates": [
+            "2026-03-17"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "9007199254741002"
+        }
+      ],
+      "revision": {
+        "revisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea",
+        "ownerDate": "2026-03-15",
+        "completeness": "complete",
+        "coveredOwnerDates": [
+          "2026-03-15"
+        ],
+        "byteCount": 183,
+        "ingestSequence": "1"
+      },
+      "supersession": null,
+      "native_stdout_base64": "ewogICJvdXRjb21lIjogImFjY2VwdGVkIiwKICAicGFydGl0aW9uIjogewogICAgImF1dGhvcml0YXRpdmUiOiB7CiAgICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICAgImNvdmVyZWRfb3duZXJfZGF0ZXMiOiBbCiAgICAgICAgICAiMjAyNi0wMy0xNyIKICAgICAgICBdLAogICAgICAgICJmaW5hbGl6ZWQiOiB0cnVlLAogICAgICAgICJ0eXBlIjogInBhcnRpYWwiCiAgICAgIH0sCiAgICAgICJyZXZpc2lvbl9pZCI6ICI1N2ZlMzNlODBiYzUxYTlhNzBiMDVlMzE3NWI0NTAxODQ1MzQyZGYyNThjY2FmZTlhM2VjZTNmNmEyNzRiNmQ0IgogICAgfSwKICAgICJjb21wbGV0ZV9yZXZpc2lvbl9wcmVzZW50IjogZmFsc2UsCiAgICAib3duZXJfZGF0ZSI6ICIyMDI2LTAzLTE3IiwKICAgICJwYXJ0aWFsX3JldmlzaW9uX3ByZXNlbnQiOiB0cnVlCiAgfSwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsCiAgInNjaGVtYV92ZXJzaW9uIjogMSwKICAic3RvcmVkIjogewogICAgImJ5dGVfY291bnQiOiAxODMsCiAgICAiY29tcGxldGVuZXNzIjogewogICAgICAidHlwZSI6ICJjb21wbGV0ZSIKICAgIH0sCiAgICAicmV2aXNpb25faWQiOiAiZTk1OTlmOTZjZTAyZDVmYTU5YWRiYjMyMzI4OGU1YmJlZDYxNjE2YmVkYTA1ZTk1ODc4MTViZWFmMzhlMWVlYSIKICB9Cn0K"
+    },
+    {
+      "name": "same-digest-exact-repeat",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTciLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODMsInNoYTI1NiI6ImU5NTk5Zjk2Y2UwMmQ1ZmE1OWFkYmIzMjMyODhlNWJiZWQ2MTYxNmJlZGEwNWU5NTg3ODE1YmVhZjM4ZTFlZWEiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6ImNvbXBsZXRlIn19",
+      "preimage": [
+        {
+          "revisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea",
+          "ownerDate": "2026-03-15",
+          "completeness": "complete",
+          "coveredOwnerDates": [
+            "2026-03-15"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "1"
+        },
+        {
+          "revisionId": "110d7c5c9a162055b36dc8ed3254e860d08eec9d46c0355010774b7271a6fd89",
+          "ownerDate": "2026-03-15",
+          "completeness": "partial",
+          "coveredOwnerDates": [
+            "2026-03-14",
+            "2026-03-15"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "9007199254740991"
+        },
+        {
+          "revisionId": "ae3621cc6e1da22ca8e0a88dc1766c2a5bd568bdb5d563236d94142080f4ef15",
+          "ownerDate": "2026-03-15",
+          "completeness": "complete",
+          "coveredOwnerDates": null,
+          "byteCount": 183,
+          "ingestSequence": "9007199254740995"
+        },
+        {
+          "revisionId": "dbb834dc578cdcd49b6f838fa45190cad1325ba672f8d486c299595ac9991af8",
+          "ownerDate": "2026-03-15",
+          "completeness": "complete",
+          "coveredOwnerDates": [
+            "2026-03-15",
+            "2026-03-14"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "9007199254740996"
+        },
+        {
+          "revisionId": "57fe33e80bc51a9a70b05e3175b4501845342df258ccafe9a3ece3f6a274b6d4",
+          "ownerDate": "2026-03-17",
+          "completeness": "partial",
+          "coveredOwnerDates": [
+            "2026-03-17"
+          ],
+          "byteCount": 183,
+          "ingestSequence": "9007199254741002"
+        }
+      ],
+      "revision": {
+        "revisionId": "e9599f96ce02d5fa59adbb323288e5bbed61616beda05e9587815beaf38e1eea",
+        "ownerDate": "2026-03-15",
+        "completeness": "complete",
+        "coveredOwnerDates": [
+          "2026-03-15"
+        ],
+        "byteCount": 183,
+        "ingestSequence": "1"
+      },
+      "supersession": null,
+      "native_stdout_base64": "ewogICJvdXRjb21lIjogImFjY2VwdGVkIiwKICAicGFydGl0aW9uIjogewogICAgImF1dGhvcml0YXRpdmUiOiB7CiAgICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICAgImNvdmVyZWRfb3duZXJfZGF0ZXMiOiBbCiAgICAgICAgICAiMjAyNi0wMy0xNyIKICAgICAgICBdLAogICAgICAgICJmaW5hbGl6ZWQiOiB0cnVlLAogICAgICAgICJ0eXBlIjogInBhcnRpYWwiCiAgICAgIH0sCiAgICAgICJyZXZpc2lvbl9pZCI6ICI1N2ZlMzNlODBiYzUxYTlhNzBiMDVlMzE3NWI0NTAxODQ1MzQyZGYyNThjY2FmZTlhM2VjZTNmNmEyNzRiNmQ0IgogICAgfSwKICAgICJjb21wbGV0ZV9yZXZpc2lvbl9wcmVzZW50IjogZmFsc2UsCiAgICAib3duZXJfZGF0ZSI6ICIyMDI2LTAzLTE3IiwKICAgICJwYXJ0aWFsX3JldmlzaW9uX3ByZXNlbnQiOiB0cnVlCiAgfSwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsCiAgInNjaGVtYV92ZXJzaW9uIjogMSwKICAic3RvcmVkIjogewogICAgImJ5dGVfY291bnQiOiAxODMsCiAgICAiY29tcGxldGVuZXNzIjogewogICAgICAidHlwZSI6ICJjb21wbGV0ZSIKICAgIH0sCiAgICAicmV2aXNpb25faWQiOiAiZTk1OTlmOTZjZTAyZDVmYTU5YWRiYjMyMzI4OGU1YmJlZDYxNjE2YmVkYTA1ZTk1ODc4MTViZWFmMzhlMWVlYSIKICB9Cn0K"
+    },
+    {
+      "name": "preindexed-artifact-gets-first-ingest-row",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTgiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODMsInNoYTI1NiI6IjhjYzI4MzIwYzAwOTFlYWNhYWRiMzZkZjYxNmE0ZTVkYjk5ZTUzNTE4YzYxZWRkMWVhMjhlNzc4NDI5MmRjZjYiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6ImNvbXBsZXRlIn19",
+      "preimage": [],
+      "revision": {
+        "revisionId": "8cc28320c0091eacaadb36df616a4e5db99e53518c61edd1ea28e7784292dcf6",
+        "ownerDate": "2026-03-18",
+        "completeness": "complete",
+        "coveredOwnerDates": null,
+        "byteCount": 183,
+        "ingestSequence": null
+      },
+      "supersession": null,
+      "native_stdout_base64": "ewogICJvdXRjb21lIjogImFjY2VwdGVkIiwKICAicGFydGl0aW9uIjogewogICAgImF1dGhvcml0YXRpdmUiOiB7CiAgICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICAgInR5cGUiOiAiY29tcGxldGUiCiAgICAgIH0sCiAgICAgICJyZXZpc2lvbl9pZCI6ICI4Y2MyODMyMGMwMDkxZWFjYWFkYjM2ZGY2MTZhNGU1ZGI5OWU1MzUxOGM2MWVkZDFlYTI4ZTc3ODQyOTJkY2Y2IgogICAgfSwKICAgICJjb21wbGV0ZV9yZXZpc2lvbl9wcmVzZW50IjogdHJ1ZSwKICAgICJvd25lcl9kYXRlIjogIjIwMjYtMDMtMTgiLAogICAgInBhcnRpYWxfcmV2aXNpb25fcHJlc2VudCI6IGZhbHNlCiAgfSwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsCiAgInNjaGVtYV92ZXJzaW9uIjogMSwKICAic3RvcmVkIjogewogICAgImJ5dGVfY291bnQiOiAxODMsCiAgICAiY29tcGxldGVuZXNzIjogewogICAgICAidHlwZSI6ICJjb21wbGV0ZSIKICAgIH0sCiAgICAicmV2aXNpb25faWQiOiAiOGNjMjgzMjBjMDA5MWVhY2FhZGIzNmRmNjE2YTRlNWRiOTllNTM1MThjNjFlZGQxZWEyOGU3Nzg0MjkyZGNmNiIKICB9Cn0K"
+    },
+    {
+      "name": "newest-partial-after-preindexed-complete",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTgiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODMsInNoYTI1NiI6IjBmZjJjMzM2MDYyYzdkYmFmOWNjZGJhOWYzNWM0NjA0YzJkMGM3MGQ3Njg0NjFmOTg2MjAyZDhlODc5YzA0NmYiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6InBhcnRpYWwiLCJmaW5hbGl6ZWQiOnRydWUsImNvdmVyZWRfb3duZXJfZGF0ZXMiOlsiMjAyNi0wMy0xOCIsIjIwMjYtMDMtMTciXX19",
+      "preimage": [
+        {
+          "revisionId": "8cc28320c0091eacaadb36df616a4e5db99e53518c61edd1ea28e7784292dcf6",
+          "ownerDate": "2026-03-18",
+          "completeness": "complete",
+          "coveredOwnerDates": null,
+          "byteCount": 183,
+          "ingestSequence": "9007199254741005"
+        }
+      ],
+      "revision": {
+        "revisionId": "0ff2c336062c7dbaf9ccdba9f35c4604c2d0c70d768461f986202d8e879c046f",
+        "ownerDate": "2026-03-18",
+        "completeness": "partial",
+        "coveredOwnerDates": [
+          "2026-03-18",
+          "2026-03-17"
+        ],
+        "byteCount": 183,
+        "ingestSequence": null
+      },
+      "supersession": null,
+      "native_stdout_base64": "ewogICJvdXRjb21lIjogImFjY2VwdGVkIiwKICAicGFydGl0aW9uIjogewogICAgImF1dGhvcml0YXRpdmUiOiB7CiAgICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICAgInR5cGUiOiAiY29tcGxldGUiCiAgICAgIH0sCiAgICAgICJyZXZpc2lvbl9pZCI6ICI4Y2MyODMyMGMwMDkxZWFjYWFkYjM2ZGY2MTZhNGU1ZGI5OWU1MzUxOGM2MWVkZDFlYTI4ZTc3ODQyOTJkY2Y2IgogICAgfSwKICAgICJjb21wbGV0ZV9yZXZpc2lvbl9wcmVzZW50IjogdHJ1ZSwKICAgICJvd25lcl9kYXRlIjogIjIwMjYtMDMtMTgiLAogICAgInBhcnRpYWxfcmV2aXNpb25fcHJlc2VudCI6IHRydWUKICB9LAogICJzY2hlbWEiOiAiaGVhbHRobWQuYWdlbnRfaW5nZXN0X3Jlc3BvbnNlIiwKICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICJzdG9yZWQiOiB7CiAgICAiYnl0ZV9jb3VudCI6IDE4MywKICAgICJjb21wbGV0ZW5lc3MiOiB7CiAgICAgICJjb3ZlcmVkX293bmVyX2RhdGVzIjogWwogICAgICAgICIyMDI2LTAzLTE4IiwKICAgICAgICAiMjAyNi0wMy0xNyIKICAgICAgXSwKICAgICAgImZpbmFsaXplZCI6IHRydWUsCiAgICAgICJ0eXBlIjogInBhcnRpYWwiCiAgICB9LAogICAgInJldmlzaW9uX2lkIjogIjBmZjJjMzM2MDYyYzdkYmFmOWNjZGJhOWYzNWM0NjA0YzJkMGM3MGQ3Njg0NjFmOTg2MjAyZDhlODc5YzA0NmYiCiAgfQp9Cg=="
+    }
+  ]
+}
