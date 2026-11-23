@@ -248,10 +248,18 @@ python3 apps/cli/scripts/package-typescript-preview.py \
 ```
 
 Use a `.zip` output for Windows and `.tar.gz` for macOS and Linux. Each archive includes both
-preview launchers, their runtime and an inventory of exact file hashes. After extraction,
-run both commands with `--version` and run `healthmd-js-preview mcp schema --data` without an
-external Node on the search path. Signing, installer upgrades and credential continuity are
-release qualification gates.
+preview launchers, their runtime and an inventory of exact file hashes. Verify the archive on
+any desktop host against the exact Node and npm inputs before extracting or launching it.
+
+```bash
+python3 apps/cli/scripts/install-typescript-preview.py verify "$candidate_archive" \
+  --target "$target" --sha256 "$candidate_sha256" --node-archive "$node_archive" \
+  --preview-archive "$preview_archive" --preview-sha256 "$preview_sha256"
+```
+
+After extraction, run both commands with `--version` and run
+`healthmd-js-preview mcp schema --data` without an external Node on the search path.
+Signing, installer upgrades and credential continuity are release qualification gates.
 
 The GNU/Linux bundles require the matching glibc loader and system libraries, including
 `libatomic.so.1` and `libstdc++.so.6`. Both pinned Linux executables reference symbols through

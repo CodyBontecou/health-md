@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Install and atomically select local macOS or Linux desktop preview archives."""
+"""Verify desktop preview archives or install them at a local macOS or Linux prefix."""
 
 from __future__ import annotations
 
 import argparse
 from contextlib import contextmanager
 import ctypes
+from functools import partial
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -17,11 +18,14 @@ import runpy
 import stat
 import tarfile
 from tempfile import TemporaryDirectory
+from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
+from zlib import error as CompressionError
 
 PACKAGER = runpy.run_path(str(Path(__file__).with_name("package-typescript-preview.py")))
 ROLES = PACKAGER["ROLES"]
 MIB = 1024 * 1024
 DIGEST = re.compile(r"[a-f0-9]{64}")
+WINDOWS_TARGET = "x86_64-pc-windows-msvc"
 LAYOUT = b"healthmd.desktop_preview_install/v1\n"
 
 
@@ -46,12 +50,21 @@ def read_regular(path: Path, size: int) -> bytes:
 def file_limit(name: str) -> int:
     if name == "manifest.json":
         return 2 * MIB
-    return 256 * MIB if name == "runtime/node" else 16 * MIB
+    return 256 * MIB if name in ("runtime/node", "runtime/node.exe") else 16 * MIB
 
 
-def valid_payload(name: str) -> bool:
-    if name in {"runtime/node", "licenses/node.LICENSE", "licenses/healthmd.LICENSE",
-                "preview/package.json", "preview/README.md", *(f"bin/{role}" for role in ROLES)}:
+def executable_paths(target: str) -> dict[str, str]:
+    extension = ".cmd" if target == WINDOWS_TARGET else ""
+    return {role: f"bin/{role}{extension}" for role in ROLES}
+
+
+def runtime_path(target: str) -> str:
+    return "runtime/node.exe" if target == WINDOWS_TARGET else "runtime/node"
+
+
+def valid_payload(name: str, target: str) -> bool:
+    if name in {runtime_path(target), "licenses/node.LICENSE", "licenses/healthmd.LICENSE",
+                "preview/package.json", "preview/README.md", *executable_paths(target).values()}:
         return True
     components = name.split("/")
     return (len(name) <= 250 and len(components) >= 3 and components[:2] == ["preview", "dist"]
@@ -70,19 +83,27 @@ def host_target() -> str:
     raise ValueError("this installer requires macOS or GNU Linux on a supported architecture")
 
 
-def read_manifest(raw: bytes) -> dict:
-    manifest = json.loads(raw)
+def unique_fields(pairs: list[tuple[str, object]]) -> dict:
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("duplicate JSON field")
+    return fields
+
+
+def read_manifest(raw: bytes, target: str) -> dict:
+    manifest = json.loads(raw, object_pairs_hook=unique_fields)
     if (not isinstance(manifest, dict) or manifest.get("schema") != "healthmd.desktop_preview/v1"
-            or manifest.get("target") != host_target() or manifest.get("roles") != ROLES
+            or manifest.get("target") != target or manifest.get("roles") != ROLES
             or not isinstance(manifest.get("preview_archive_sha256"), str)
             or not DIGEST.fullmatch(manifest["preview_archive_sha256"])):
-        raise ValueError("preview manifest does not match the host or roles")
-    runtime = PACKAGER["RUNTIMES"][manifest["target"]]
+        raise ValueError("preview manifest does not match the target or roles")
+    runtime = PACKAGER["RUNTIMES"][target]
     if manifest.get("runtime") != {"version": PACKAGER["NODE_VERSION"], "archive_sha256": runtime[2]}:
         raise ValueError("preview manifest does not match the pinned runtime")
     files = manifest.get("files")
-    required = {"runtime/node", "preview/package.json", "licenses/node.LICENSE", "licenses/healthmd.LICENSE",
-                *(f"bin/{role}" for role in ROLES), *(f"preview/{entry}" for entry in ROLES.values())}
+    executables = {runtime_path(target), *executable_paths(target).values()}
+    required = {*executables, "preview/package.json", "licenses/node.LICENSE", "licenses/healthmd.LICENSE",
+                *(f"preview/{entry}" for entry in ROLES.values())}
     if (not isinstance(files, dict) or not required.issubset(files) or len(files) > 1030
             or not isinstance(manifest.get("version"), str)
             or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", manifest["version"])):
@@ -91,9 +112,9 @@ def read_manifest(raw: bytes) -> dict:
     spellings = {}
     total = 0
     for name, item in files.items():
-        executable = name.startswith("bin/") or name == "runtime/node"
-        if (not valid_payload(name) or name.lower() in seen or not isinstance(item, dict)
-                or set(item) != {"mode", "bytes", "sha256"} or item["mode"] != (0o755 if executable else 0o644)
+        if (not valid_payload(name, target) or name.lower() in seen or not isinstance(item, dict)
+                or set(item) != {"mode", "bytes", "sha256"}
+                or type(item["mode"]) is not int or item["mode"] != (0o755 if name in executables else 0o644)
                 or type(item["bytes"]) is not int or not 0 <= item["bytes"] <= file_limit(name)
                 or not isinstance(item["sha256"], str) or not DIGEST.fullmatch(item["sha256"])):
             raise ValueError("invalid preview manifest member")
@@ -110,50 +131,84 @@ def read_manifest(raw: bytes) -> dict:
     return manifest
 
 
-def verify_member(name: str, data: bytes, entry: dict, version: str) -> None:
+def verify_member(name: str, data: bytes, entry: dict, version: str, target: str) -> None:
     if len(data) != entry["bytes"] or sha256(data).hexdigest() != entry["sha256"]:
         raise ValueError(f"preview member did not match the manifest: {name}")
-    for role, source in ROLES.items():
-        if name == f"bin/{role}" and data != PACKAGER["launcher"](source, False):
+    for role, executable in executable_paths(target).items():
+        if name == executable and data != PACKAGER["launcher"](ROLES[role], target == WINDOWS_TARGET):
             raise ValueError("unexpected preview launcher bytes")
-    if name == "runtime/node":
-        PACKAGER["check_image"](data, PACKAGER["RUNTIMES"][host_target()][0])
+    if name == runtime_path(target):
+        PACKAGER["check_image"](data, PACKAGER["RUNTIMES"][target][0])
     if name == "preview/package.json":
-        metadata = json.loads(data)
+        metadata = json.loads(data, object_pairs_hook=unique_fields)
         if (not isinstance(metadata, dict) or metadata.get("name") != "@healthmd/typescript-preview"
                 or metadata.get("version") != version or metadata.get("private") is not True
                 or metadata.get("type") != "module" or metadata.get("bin") != ROLES):
             raise ValueError("preview package does not match the selected manifest")
 
 
-def checked_archive(path: Path, identity: str) -> tuple[bytes, dict[str, tuple[int, bytes]]]:
-    data = read_regular(path, 128 * MIB)
-    if sha256(data).hexdigest() != identity:
-        raise ValueError("preview archive does not match the requested SHA-256")
+def archive_members(data: bytes, windows: bool):
+    if windows:
+        with ZipFile(BytesIO(data)) as archive:
+            for item in archive.infolist():
+                mode = item.external_attr >> 16
+                regular = (item.filename == item.orig_filename and not item.is_dir() and stat.S_ISREG(mode)
+                           and item.compress_type == ZIP_DEFLATED and not item.flag_bits & 1)
+                yield item.filename, regular, item.file_size, stat.S_IMODE(mode), partial(archive.open, item)
+    else:
+        with tarfile.open(fileobj=BytesIO(data), mode="r:gz") as archive:
+            for item in archive:
+                regular = item.type in (tarfile.REGTYPE, tarfile.AREGTYPE)
+                yield item.name, regular, item.size, item.mode, partial(archive.extractfile, item)
+
+
+def checked_archive(data: bytes, target: str) -> tuple[bytes, dict, dict[str, tuple[int, bytes]]]:
     contents = {}
     total = 0
-    with tarfile.open(fileobj=BytesIO(data), mode="r:gz") as archive:
-        for item in archive:
-            name = item.name
-            if (not item.isfile() or name in contents or len(contents) >= 1031
-                    or (name != "manifest.json" and not valid_payload(name))
-                    or not 0 <= item.size <= file_limit(name)):
-                raise ValueError("unexpected preview archive entry")
-            total += item.size
-            if total > 322 * MIB:
-                raise ValueError("preview archive exceeds its payload bound")
-            with archive.extractfile(item) as stream:
-                contents[name] = (item.mode, stream.read())
-    raw = contents.pop("manifest.json", (0, b"null"))[1]
-    manifest = read_manifest(raw)
+    for name, regular, size, mode, open_member in archive_members(data, target == WINDOWS_TARGET):
+        if (not regular or name in contents or len(contents) >= 1031
+                or (name != "manifest.json" and not valid_payload(name, target)) or not 0 <= size <= file_limit(name)):
+            raise ValueError("unexpected preview archive entry")
+        total += size
+        if total > 322 * MIB:
+            raise ValueError("preview archive exceeds its payload bound")
+        with open_member() as stream:
+            contents[name] = (mode, stream.read(size + 1))
+        if len(contents[name][1]) != size:
+            raise ValueError("preview member size differs from archive header")
+    manifest_mode, raw = contents.pop("manifest.json", (0, b""))
+    if manifest_mode != 0o644:
+        raise ValueError("missing or invalid archive manifest")
+    manifest = read_manifest(raw, target)
     if contents.keys() != manifest["files"].keys():
         raise ValueError("archive and manifest inventories differ")
     for name, (mode, data) in contents.items():
         record = manifest["files"][name]
         if mode != record["mode"]:
             raise ValueError("archive mode does not match the manifest")
-        verify_member(name, data, record, manifest["version"])
-    return raw, contents
+        verify_member(name, data, record, manifest["version"], target)
+    return raw, manifest, contents
+
+
+def verify_archive(args: argparse.Namespace) -> dict:
+    data = PACKAGER["bounded_input"](args.archive, 128 * MIB, args.sha256)
+    raw, manifest, files = checked_archive(data, args.target)
+    runtime, extension, digest = PACKAGER["RUNTIMES"][args.target]
+    upstream = PACKAGER["bounded_input"](args.node_archive, 128 * MIB, digest)
+    image, license_bytes = PACKAGER["unpack_runtime"](upstream, runtime, extension)
+    if files[runtime_path(args.target)][1] != image or files["licenses/node.LICENSE"][1] != license_bytes:
+        raise ValueError("bundled runtime or license differs from the pinned Node archive")
+    preview = PACKAGER["bounded_input"](args.preview_archive, 8 * MIB, args.preview_sha256)
+    version, package_files = PACKAGER["unpack_preview"](preview)
+    bundled = {name.removeprefix("preview/"): contents for name, (_, contents) in files.items()
+               if name.startswith("preview/")}
+    if (manifest["preview_archive_sha256"] != args.preview_sha256 or manifest["version"] != version
+            or bundled != package_files):
+        raise ValueError("bundled preview differs from the pinned npm archive")
+    if files["licenses/healthmd.LICENSE"][1] != (Path(__file__).resolve().parents[1] / "LICENSE").read_bytes():
+        raise ValueError("bundled Health.md license differs from the source checkout")
+    return {"archive_sha256": args.sha256, "manifest_sha256": sha256(raw).hexdigest(),
+            "target": args.target, "preview_version": version, "members": len(files)}
 
 
 def write_file(path: Path, data: bytes, mode: int) -> None:
@@ -210,7 +265,8 @@ def verify_slot(path: Path, identity: str) -> dict:
     attestation = (identity + "\n" + sha256(raw).hexdigest() + "\n").encode()
     if read_regular(path / ".archive", 130) != attestation:
         raise ValueError("installed preview slot identity does not match")
-    manifest = read_manifest(raw)
+    target = host_target()
+    manifest = read_manifest(raw, target)
     directories = {parent.as_posix() for name in manifest["files"] for parent in Path(name).parents}
     seen = set()
     for directory, dirs, files in os.walk(path, followlinks=False):
@@ -228,7 +284,7 @@ def verify_slot(path: Path, identity: str) -> dict:
             record = manifest["files"].get(relative)
             if record is None or stat.S_IMODE(item.lstat().st_mode) != record["mode"] & ~0o222:
                 raise ValueError("installed preview inventory or permissions differ")
-            verify_member(relative, read_regular(item, file_limit(relative)), record, manifest["version"])
+            verify_member(relative, read_regular(item, file_limit(relative)), record, manifest["version"], target)
             seen.add(relative)
     if seen != manifest["files"].keys():
         raise ValueError("installed preview is missing a payload member")
@@ -278,7 +334,11 @@ def activate(prefix: Path, identity: str) -> str:
 
 
 def install(prefix: Path, archive: Path, identity: str) -> str:
-    raw, files = checked_archive(archive, identity)
+    target = host_target()
+    archive_data = read_regular(archive, 128 * MIB)
+    if sha256(archive_data).hexdigest() != identity:
+        raise ValueError("preview archive does not match the requested SHA-256")
+    raw, manifest, files = checked_archive(archive_data, target)
     if not os.path.lexists(prefix):
         with TemporaryDirectory(dir=prefix.parent, prefix=".preview-install-") as directory:
             root = Path(directory) / "root"
@@ -293,7 +353,7 @@ def install(prefix: Path, archive: Path, identity: str) -> str:
             for parent in (root / "versions", root / "bin", root):
                 sync_directory(parent)
             publish(root, prefix)
-        return read_manifest(raw)["version"]
+        return manifest["version"]
     active_slot(prefix)
     path = prefix / "versions" / identity
     if not os.path.lexists(path):
@@ -307,17 +367,33 @@ def install(prefix: Path, archive: Path, identity: str) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--prefix", type=Path, required=True)
+    parser.add_argument("--prefix", type=Path)
     commands = parser.add_subparsers(dest="action", required=True)
     provision = commands.add_parser("install")
     provision.add_argument("archive", type=Path)
     provision.add_argument("--sha256", required=True)
     select = commands.add_parser("activate")
     select.add_argument("--sha256", required=True)
+    verify = commands.add_parser("verify")
+    verify.add_argument("archive", type=Path)
+    verify.add_argument("--sha256", required=True)
+    verify.add_argument("--target", choices=PACKAGER["RUNTIMES"], required=True)
+    verify.add_argument("--node-archive", type=Path, required=True)
+    verify.add_argument("--preview-archive", type=Path, required=True)
+    verify.add_argument("--preview-sha256", required=True)
     args = parser.parse_args()
+    if args.action == "verify" and args.prefix is not None:
+        parser.error("verify does not use an installation prefix")
+    if args.action != "verify" and args.prefix is None:
+        parser.error("install and activate require --prefix")
     try:
         if not DIGEST.fullmatch(args.sha256):
             raise ValueError("expected an exact lowercase archive SHA-256")
+        if args.action == "verify":
+            if not DIGEST.fullmatch(args.preview_sha256):
+                raise ValueError("expected an exact lowercase preview SHA-256")
+            print(json.dumps(verify_archive(args), sort_keys=True))
+            return
         host_target()
         prefix = args.prefix.absolute()
         if prefix.parent.resolve() != prefix.parent or prefix.name in (".", "..", ""):
@@ -326,8 +402,8 @@ def main() -> None:
         with lock_installation(prefix):
             version = install(prefix, args.archive, args.sha256) if args.action == "install" else activate(prefix, args.sha256)
         print(json.dumps({"archive_sha256": args.sha256, "preview_version": version}, sort_keys=True))
-    except (OSError, ValueError, tarfile.TarError) as error:
-        parser.exit(1, f"desktop preview installation failed: {error}\n")
+    except (OSError, ValueError, EOFError, tarfile.TarError, BadZipFile, CompressionError) as error:
+        parser.exit(1, f"desktop preview {args.action} failed: {error}\n")
 
 
 if __name__ == "__main__":

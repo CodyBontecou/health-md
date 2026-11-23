@@ -3,13 +3,18 @@
 
 from hashlib import sha256
 import importlib.util
+from argparse import Namespace
+from io import BytesIO
 import json
 import os
 from pathlib import Path
+import stat
 import struct
+import tarfile
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 SCRIPT = Path(__file__).with_name("install-typescript-preview.py")
 spec = importlib.util.spec_from_file_location("preview_install", SCRIPT)
@@ -107,6 +112,77 @@ class PreviewInstallTests(unittest.TestCase):
             module.publish(source, destination)
         self.assertEqual(destination.stat().st_ino, before.st_ino)
         self.assertTrue(source.is_dir())
+
+
+class PreviewVerifyTests(unittest.TestCase):
+    target = "x86_64-pc-windows-msvc"
+
+    def setUp(self):
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        node = bytearray(128)
+        node[:2] = b"MZ"
+        struct.pack_into("<I", node, 60, 64)
+        node[64:70] = b"PE\0\0\x64\x86"
+        node[88:90] = b"\x0b\x02"
+        upstream, preview, output = root / "runtime.zip", root / "preview.tgz", root / "output.zip"
+        with ZipFile(upstream, "w") as archive:
+            base = "node-v26.13.0-win-x64"
+            archive.writestr(f"{base}/node.exe", node)
+            archive.writestr(f"{base}/LICENSE", b"pinned Node license")
+        upstream_digest = sha256(upstream.read_bytes()).hexdigest()
+        runtime = patch.dict(module.PACKAGER["RUNTIMES"], {self.target: ("win-x64", "zip", upstream_digest)})
+        self.addCleanup(runtime.stop)
+        runtime.start()
+        package = json.dumps({"name": "@healthmd/typescript-preview", "type": "module",
+                              "private": True, "bin": module.ROLES, "version": "0.0.1"}).encode()
+        with tarfile.open(preview, "w:gz") as archive:
+            for name, data in [("package.json", package), *((entry, b"#!/usr/bin/env node\n")
+                                                            for entry in module.ROLES.values())]:
+                member = tarfile.TarInfo(f"package/{name}")
+                member.size = len(data)
+                archive.addfile(member, BytesIO(data))
+        preview_digest = sha256(preview.read_bytes()).hexdigest()
+        module.PACKAGER["package"](self.target, upstream, preview, preview_digest, output)
+        self.args = Namespace(target=self.target, archive=output, sha256=sha256(output.read_bytes()).hexdigest(),
+                              node_archive=upstream, preview_archive=preview, preview_sha256=preview_digest)
+
+    def test_verifies_pinned_windows_archive_without_a_windows_installation(self):
+        report = module.verify_archive(self.args)
+        self.assertEqual(report["archive_sha256"], self.args.sha256)
+        self.assertEqual(report["target"], self.target)
+        self.assertEqual(report["members"], 8)
+
+    def test_refuses_a_self_consistent_bundle_with_changed_runtime_bytes(self):
+        with ZipFile(self.args.archive) as archive:
+            files = {item.filename: (stat.S_IMODE(item.external_attr >> 16), archive.read(item))
+                     for item in archive.infolist()}
+        manifest = json.loads(files["manifest.json"][1])
+        executable = "runtime/node.exe"
+        mode, original = files[executable]
+        changed = original[:-1] + b"X"
+        manifest["files"][executable]["sha256"] = sha256(changed).hexdigest()
+        files[executable] = (mode, changed)
+        files["manifest.json"] = (0o644, json.dumps(manifest).encode())
+        self.args.archive = self.args.archive.with_name("modified.zip")
+        module.PACKAGER["write_distribution"](self.args.archive, files, True)
+        self.args.sha256 = sha256(self.args.archive.read_bytes()).hexdigest()
+        with self.assertRaisesRegex(ValueError, "differs from the pinned Node archive"):
+            module.verify_archive(self.args)
+
+    def test_refuses_zip_paths_and_link_entries_before_reading_them(self):
+        for name, mode in (("preview/dist/../escape.js", stat.S_IFREG | 0o644),
+                           ("preview/dist/link.js", stat.S_IFLNK | 0o777)):
+            with self.subTest(name=name):
+                archive_data = BytesIO(self.args.archive.read_bytes())
+                with ZipFile(archive_data, "a") as archive:
+                    item = ZipInfo(name)
+                    item.create_system = 3
+                    item.external_attr = mode << 16
+                    archive.writestr(item, b"unexpected", ZIP_DEFLATED)
+                with self.assertRaisesRegex(ValueError, "unexpected preview archive entry"):
+                    module.checked_archive(archive_data.getvalue(), self.target)
 
 
 if __name__ == "__main__":
