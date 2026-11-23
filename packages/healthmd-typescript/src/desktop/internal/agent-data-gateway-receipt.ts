@@ -1,74 +1,70 @@
+import { exactScalars } from '../../encoding/numbers.js';
 import {
-  completeAgentDataUploadReceipt, completePreviouslyIndexedAgentDataReceipt, freshFinalizedPartialReceipt,
-  rejectRecoveredPartitionAgentDataIntegrity, verifyCompleteAgentDataUpload, verifyFreshFinalizedPartialUpload,
-} from '../../operations/agent-data-ingest-replay.js';
+  decodeAgentDataIngestManifest, isIngestCoverage, isIngestDigest, isIngestOwnerDate,
+  type IngestCompleteness,
+} from '../../operations/agent-data-ingest-manifest.js';
+
+interface NativeGatewayPartition {
+  readonly owner_date: string;
+  readonly authoritative: {
+    readonly revision_id: string;
+    readonly completeness: IngestCompleteness;
+  };
+  readonly complete_revision_present: boolean;
+  readonly partial_revision_present: boolean;
+}
 
 interface NativeGatewayFacts {
   readonly role: 'complete' | 'finalized_partial' | 'integrity_refusal';
   readonly manifest: Uint8Array;
   readonly artifactByteCount: string;
   readonly artifactSha256: string | null;
-  readonly partition: {
-    readonly owner_date: string;
-    readonly authoritative: {
-      readonly revision_id: string;
-      readonly completeness: { readonly type: 'complete' } |
-        { readonly type: 'partial'; readonly finalized: boolean; readonly covered_owner_dates: readonly string[] };
-    };
-    readonly complete_revision_present: boolean;
-    readonly partial_revision_present: boolean;
-  };
+  readonly partition: NativeGatewayPartition;
 }
 
-/** Project a private gateway receipt using the native upload measurement and recovered partition. */
+function copyPartition(value: NativeGatewayPartition): NativeGatewayPartition {
+  const { owner_date, authoritative, complete_revision_present, partial_revision_present } = value;
+  if (!isIngestOwnerDate(owner_date) || !isIngestDigest(authoritative.revision_id) ||
+      typeof complete_revision_present !== 'boolean' || typeof partial_revision_present !== 'boolean') {
+    throw Error('invalid native partition');
+  }
+  const completeness = authoritative.completeness;
+  if (completeness.type === 'complete' && complete_revision_present) {
+    return { owner_date, authoritative: { revision_id: authoritative.revision_id, completeness: { type: 'complete' } },
+      complete_revision_present, partial_revision_present };
+  }
+  if (completeness.type !== 'partial' || completeness.finalized !== true ||
+      complete_revision_present || !partial_revision_present ||
+      !Array.isArray(completeness.covered_owner_dates) || !isIngestCoverage(completeness.covered_owner_dates)) {
+    throw Error('invalid native completeness');
+  }
+  return { owner_date, authoritative: { revision_id: authoritative.revision_id,
+    completeness: { type: 'partial', finalized: true, covered_owner_dates: [...completeness.covered_owner_dates] } },
+    complete_revision_present, partial_revision_present };
+}
+
+/** Independently project the upload and the native authoritative partition for comparison. */
 export async function projectAgentDataGatewayReceipt(facts: NativeGatewayFacts) {
-  const ports = {
-    async readManifest() { return facts.manifest; },
-    async readArtifactByteCount() { return facts.artifactByteCount; },
-    async hashArtifact() {
-      if (facts.artifactSha256 === null) throw Error('missing measured artifact digest');
-      return facts.artifactSha256;
-    },
-    async yieldToHost() {},
-  };
-  const partition = facts.partition;
-  const snapshot = {
-    ownerDate: partition.owner_date,
-    revisionId: partition.authoritative.revision_id,
-    byteCountDecimal: facts.artifactByteCount,
-    completeRevisionPresent: partition.complete_revision_present,
-    partialRevisionPresent: partition.partial_revision_present,
-  };
-  const completeness = partition.authoritative.completeness;
-  if (facts.role === 'integrity_refusal') {
-    const authority = {
-      ownerDate: snapshot.ownerDate,
-      revisionId: snapshot.revisionId,
-    };
-    if (completeness.type === 'complete' && snapshot.completeRevisionPresent === true) {
-      const recovered = Object.freeze({ ...authority, completeRevisionPresent: true,
-        partialRevisionPresent: snapshot.partialRevisionPresent });
-      return rejectRecoveredPartitionAgentDataIntegrity({ ...ports, async readExistingPartition() { return recovered; } });
+  const parsed = await decodeAgentDataIngestManifest(facts.manifest, 'gateway', async () => {});
+  if (parsed.status !== 'valid') throw Error('invalid observed manifest');
+  const manifest = parsed.manifest;
+  const actualCount = exactScalars.parseU64(facts.artifactByteCount);
+  if (actualCount === undefined) throw Error('invalid observed length');
+  const response = { schema: 'healthmd.agent_ingest_response', schema_version: 1 };
+  const partition = copyPartition(facts.partition);
+  const matchesLength = actualCount === BigInt(manifest.byteCount);
+  if (matchesLength && !isIngestDigest(facts.artifactSha256)) throw Error('invalid measured digest');
+  if (!matchesLength || facts.artifactSha256 !== manifest.sha256) {
+    if (facts.role !== 'integrity_refusal' || partition.owner_date !== manifest.ownerDate) {
+      throw Error('invalid integrity observation');
     }
-    if (completeness.type === 'partial' && completeness.finalized === true &&
-        snapshot.completeRevisionPresent === false && snapshot.partialRevisionPresent === true) {
-      const recovered = Object.freeze({ ...authority, completeRevisionPresent: false, partialRevisionPresent: true,
-        completeness: Object.freeze({ type: 'partial', finalized: true,
-          coveredOwnerDates: Object.freeze([...completeness.covered_owner_dates]) }) } as const);
-      return rejectRecoveredPartitionAgentDataIntegrity({ ...ports, async readExistingPartition() { return recovered; } });
-    }
-    throw Error('invalid recovered partition');
+    return { ...response, outcome: 'rejected', partition,
+      rejection: { code: matchesLength ? 'checksum_invalid' : 'truncated' } };
   }
-  if (facts.role === 'complete') {
-    if (completeness.type !== 'complete') throw Error('invalid committed completeness');
-    const manifest = await verifyCompleteAgentDataUpload(ports);
-    return snapshot.partialRevisionPresent
-      ? completePreviouslyIndexedAgentDataReceipt(manifest, snapshot)
-      : completeAgentDataUploadReceipt(manifest, snapshot);
-  }
-  if (completeness.type !== 'partial' || !completeness.finalized || completeness.covered_owner_dates.length !== 1) {
-    throw Error('invalid committed coverage');
-  }
-  const manifest = await verifyFreshFinalizedPartialUpload(ports);
-  return freshFinalizedPartialReceipt(manifest, snapshot, completeness.covered_owner_dates[0]!);
+
+  const role = manifest.completeness.type === 'complete' ? 'complete' : 'finalized_partial';
+  if (facts.role !== role) throw Error('invalid committed observation');
+  return { ...response, outcome: 'accepted',
+    stored: { byte_count: manifest.byteCount, completeness: manifest.completeness, revision_id: manifest.sha256 },
+    partition };
 }

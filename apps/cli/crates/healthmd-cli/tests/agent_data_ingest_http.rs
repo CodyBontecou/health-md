@@ -1389,3 +1389,216 @@ fn expect_ingest_observations(path: &Path, roles: &[&str]) {
         thread::sleep(Duration::from_millis(20));
     }
 }
+
+#[test]
+#[ignore = "requires the private installed ingest CLI and the frozen producer inputs"]
+fn installed_ingest_compares_apple_and_android_artifact_families() {
+    let _gateway_serialization = gateway_suite_lock();
+    let provider_api: Value = serde_json::from_str(include_str!(
+        "../../../../apple/docs/reference/generated/automation/api-export-v2-provider-sidecar.json"
+    ))
+    .unwrap();
+    let provider = serde_json::to_vec(&provider_api["external_records"][0]).unwrap();
+    let android_snapshot = include_bytes!(
+        "../../../../android/app/src/test/resources/raw-export/v1/minimal-snapshot.json"
+    );
+    let snapshot: Value = serde_json::from_slice(android_snapshot).unwrap();
+    let snapshot_lines = [
+        json!({"kind":"header","header":snapshot["header"]}),
+        json!({"kind":"manifest","manifest":snapshot["manifest"]}),
+    ];
+    let snapshot_ndjson = snapshot_lines.iter().fold(Vec::new(), |mut bytes, entry| {
+        serde_json::to_writer(&mut bytes, entry).unwrap();
+        bytes.push(b'\n');
+        bytes
+    });
+    let ndjson_manifest = manifest_for(
+        &snapshot_ndjson,
+        &complete(),
+        &[
+            ("platform", json!("android")),
+            ("artifact_kind", json!("raw_snapshot")),
+            ("artifact_schema", json!("healthmd.raw-snapshot")),
+            ("artifact_schema_version", json!(1)),
+            ("physical_format", json!("ndjson")),
+            ("media_type", json!("application/x-ndjson")),
+        ],
+    );
+    let android_changes = br#"{"header":{"schema":"healthmd.raw-changes","version":1,"archiveId":"arch-1","chainId":"chain-1","sequence":7},"manifest":{"schema":"healthmd.raw-changes.manifest","version":1,"status":"COMPLETE","archiveId":"arch-1","chainId":"chain-1","sequence":7,"eventCount":1},"events":[{"observedAt":"2026-03-16T08:00:00Z","record":{"wireType":"steps","start_date":"2026-03-16T07:00:00Z","value":500}}]}"#;
+    let android_partial = br#"{"schema":"healthmd.health_data","schema_version":4,"date":"2026-03-15","type":"health-data","activity":{"steps":812}}"#;
+    let uploads = [
+        producer_upload(
+            &provider,
+            "apple",
+            "external_provider_daily",
+            "healthmd.external_provider_daily",
+            1,
+            &complete(),
+        ),
+        producer_upload(
+            android_snapshot,
+            "android",
+            "raw_snapshot",
+            "healthmd.raw-snapshot",
+            1,
+            &complete(),
+        ),
+        (ndjson_manifest, snapshot_ndjson.as_slice()),
+        producer_upload(
+            android_changes,
+            "android",
+            "raw_changes",
+            "healthmd.raw-changes",
+            1,
+            &complete(),
+        ),
+        producer_upload(
+            android_partial,
+            "android",
+            "health_data_daily",
+            "healthmd.health_data",
+            4,
+            &json!({"type":"partial","finalized":true,"covered_owner_dates":["2026-03-16","2026-03-15"]}),
+        ),
+    ];
+    let pins = [
+        (
+            "8b74f7c5a32b99a9a04b3b5bd8057d6fb1bbbb29d05089632b7b7e2b94888209",
+            "8dfcf2cf3e40413dba2ba62e38d08367774ffca6b07ce2e09c84c5bd92e72189",
+        ),
+        (
+            "3ddad88c04148024f40325fb2d2ba2764437b5a5fb6ce1f034022a139519f75a",
+            "ee7425f1257dc1e9825ac7bbeb21f1384927d065856428ceddbb056f027b2f1d",
+        ),
+        (
+            "70df6d346ee5eb139b439a5014176651c154df38dc2549b69d6ec8a30f77f151",
+            "1ae7529d9ef8ecb08302afdcf4cd6540dd554e16b676bde3d0cc9194eb663567",
+        ),
+        (
+            "8269b68fbd64f8f8e27604a83b55245425d5befdd5a6ce4e534d2dbdecfeb4a4",
+            "a79e594260274ef3f850d568ab0be8bd19debb192abb8ddccda2bf0bd4e94e3d",
+        ),
+        (
+            "124efb45c6356a767117d869efcc959cbb86fa9f99b14562a2ba64b949e25df1",
+            "918cb3c88b34409b15c2da3adc5edd9ae943aee3fb03b2fb5a8f7d8c4434d637",
+        ),
+    ];
+    for (index, (manifest, bytes)) in uploads.iter().enumerate() {
+        let (manifest_pin, artifact_pin) = pins[index];
+        assert_eq!(digest_of(&manifest[..manifest.len() - 1]), manifest_pin);
+        assert_eq!(digest_of(bytes), artifact_pin);
+        let role = if index == uploads.len() - 1 {
+            "finalized_partial"
+        } else {
+            "complete"
+        };
+        println!(
+            "qualification-upload {role} {} {}",
+            digest_of(&manifest[..manifest.len() - 1]),
+            digest_of(bytes)
+        );
+    }
+
+    let stock = Path::new(env!("CARGO_BIN_EXE_healthmd"));
+    let reference = run_producer_uploads(stock, &uploads, false);
+    if let Some(candidate) = std::env::var_os("HEALTHMD_AGENT_INGEST_SHADOW_CLI") {
+        let shadow = run_producer_uploads(Path::new(&candidate), &uploads, true);
+        assert!(
+            shadow == reference,
+            "the gateway must return the exact incumbent HTTP bytes"
+        );
+        println!(
+            "qualification-producers external provider, JSON and NDJSON raw snapshots, raw changes, and retained Android partial"
+        );
+    }
+}
+
+fn producer_upload<'a>(
+    bytes: &'a [u8],
+    platform: &str,
+    kind: &str,
+    schema: &str,
+    version: u32,
+    completeness: &Value,
+) -> (Vec<u8>, &'a [u8]) {
+    (
+        manifest_for(
+            bytes,
+            completeness,
+            &[
+                ("platform", json!(platform)),
+                ("artifact_kind", json!(kind)),
+                ("artifact_schema", json!(schema)),
+                ("artifact_schema_version", json!(version)),
+            ],
+        ),
+        bytes,
+    )
+}
+
+fn run_producer_uploads(
+    binary: &Path,
+    uploads: &[(Vec<u8>, &[u8])],
+    compare: bool,
+) -> Vec<Vec<u8>> {
+    let layout = qualification_layout(compare);
+    let diagnostics = layout.root.path().join("ingest-producers.stderr");
+    let server = GatewayServer::spawn_with(&layout, [48_347, 48_349], &[], binary, |_| {
+        Stdio::from(std::fs::File::create(&diagnostics).unwrap())
+    });
+    let receipts: Vec<_> = uploads
+        .iter()
+        .map(|(manifest, bytes)| {
+            let response = post_ingest(server.port, manifest, bytes);
+            assert_eq!(response.status, 200);
+            let receipt = response.json();
+            assert_eq!(receipt["outcome"], "accepted");
+            assert_eq!(receipt["stored"]["revision_id"], digest_of(bytes));
+            response.body
+        })
+        .collect();
+    let retained: Value = serde_json::from_slice(receipts.last().unwrap()).unwrap();
+    assert_eq!(
+        retained["partition"]["authoritative"]["revision_id"],
+        digest_of(uploads[uploads.len() - 2].1)
+    );
+    assert_eq!(retained["partition"]["complete_revision_present"], true);
+    assert_eq!(retained["partition"]["partial_revision_present"], true);
+    assert_eq!(
+        retained["stored"]["completeness"]["covered_owner_dates"],
+        json!(["2026-03-16", "2026-03-15"])
+    );
+    let store = rusqlite::Connection::open_with_flags(
+        layout.database(),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .unwrap();
+    for (_, original) in uploads {
+        let stored: Vec<u8> = store
+            .query_row(
+                "SELECT payload FROM artifacts WHERE artifact_id = ?1",
+                [digest_of(original)],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(
+            stored == *original,
+            "gateway must retain the exact original bytes"
+        );
+    }
+    if compare {
+        expect_ingest_observations(
+            &diagnostics,
+            &[
+                "complete",
+                "complete",
+                "complete",
+                "complete",
+                "finalized_partial",
+            ],
+        );
+    } else {
+        assert!(std::fs::read(&diagnostics).unwrap().is_empty());
+    }
+    receipts
+}

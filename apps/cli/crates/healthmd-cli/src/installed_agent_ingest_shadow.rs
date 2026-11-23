@@ -88,25 +88,18 @@ fn admit(observation: &IngestGatewayObservation<'_>) -> Option<Comparison> {
         .partition
         .pointer("/authoritative/completeness/type")?
         .as_str()?;
+    let known_authority = INGEST_ADMISSIONS.iter().any(|(role, _, digest)| {
+        *digest == authority
+            && matches!(
+                (*role, completeness),
+                ("complete", "complete") | ("finalized_partial", "partial")
+            )
+    });
     let (role, label) = match observation.receipt.get("outcome")?.as_str()? {
-        "accepted"
-            if authority == observation.declared_artifact_sha256
-                && matches!(
-                    (requested_role, completeness),
-                    ("complete", "complete") | ("finalized_partial", "partial")
-                ) =>
-        {
-            (requested_role, requested_role)
-        }
+        "accepted" if known_authority => (requested_role, requested_role),
         "rejected"
             if requested_role == "complete"
-                && INGEST_ADMISSIONS.iter().any(|(role, _, digest)| {
-                    *digest == authority
-                        && matches!(
-                            (*role, completeness),
-                            ("complete", "complete") | ("finalized_partial", "partial")
-                        )
-                })
+                && known_authority
                 && INGEST_INTEGRITY_ADMISSIONS.contains(&(
                     observation.artifact_byte_count,
                     observation.measured_artifact_sha256,
