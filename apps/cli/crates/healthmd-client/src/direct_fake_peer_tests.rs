@@ -1187,6 +1187,182 @@ async fn disabled_wake_window_performs_no_network_preflight() {
     result.unwrap();
 }
 
+fn private_wake_test_runner() -> PrivateAndroidRunner {
+    #[cfg(unix)]
+    if let Some(bundle) = env::var_os("HEALTHMD_WAKE_TEST_BUNDLE") {
+        let pin = env::var("HEALTHMD_WAKE_TEST_BUNDLE_PIN").unwrap();
+        return PrivateAndroidRunner::from_installed_bundle(bundle.as_ref(), &pin).unwrap();
+    }
+    let node = std::path::PathBuf::from(env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+    let package =
+        std::path::PathBuf::from(env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
+    let pins = measure_test_pins(&node, &package).unwrap();
+    PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap()
+}
+
+#[tokio::test]
+#[ignore = "requires an explicitly pinned Node installation and synthetic localhost peers"]
+async fn synthetic_private_wake_matches_native_paired_readiness() {
+    let runner = private_wake_test_runner();
+    for platform in [PeerPlatform::Ios, PeerPlatform::Android] {
+        let temporary = TempDir::new().unwrap();
+        let client = test_client(&temporary);
+        let trust = if platform == PeerPlatform::Android {
+            pair_fake_android(&client).await
+        } else {
+            pair_fake_ios(&client).await
+        };
+        let mut traces = Vec::new();
+        for use_runner in [false, true] {
+            let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let cancellation = CancellationToken::new();
+            let mut progress = Vec::new();
+            let wait =
+                SYNTHETIC_RESUME_LISTENER.scope(std::cell::RefCell::new(Some(listener)), async {
+                    let device = Some(trust.installation_id.0);
+                    let window = WakeWindow::from_seconds(5);
+                    if use_runner {
+                        client
+                            .wait_for_active_source_with_private_runner(
+                                &runner,
+                                device,
+                                port,
+                                window,
+                                true,
+                                &cancellation,
+                                |event| progress.push(event),
+                            )
+                            .await
+                    } else {
+                        client
+                            .wait_for_active_source(
+                                device,
+                                port,
+                                window,
+                                true,
+                                &cancellation,
+                                |event| progress.push(event),
+                            )
+                            .await
+                    }
+                });
+            let peer = async {
+                for active in [false, true] {
+                    if platform == PeerPlatform::Android {
+                        respond_with_android_status(port, &trust, active).await;
+                    } else {
+                        respond_with_ios_status(port, &trust, active).await;
+                    }
+                }
+            };
+            let (result, ()) =
+                tokio::time::timeout(Duration::from_secs(40), async { tokio::join!(wait, peer) })
+                    .await
+                    .unwrap();
+            result.unwrap();
+            traces.push(progress);
+        }
+        assert_eq!(traces[0], traces[1]);
+        assert_eq!(traces[0].len(), 1);
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires an explicitly pinned Node installation and synthetic localhost peers"]
+async fn synthetic_private_wake_preserves_timeout_and_local_cancel() {
+    let runner = private_wake_test_runner();
+    let temporary = TempDir::new().unwrap();
+    let client = test_client(&temporary);
+    let device = Some(pair_fake_ios(&client).await.installation_id.0);
+    for cancel in [false, true] {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let cancellation = CancellationToken::new();
+        let mut progress = 0;
+        let wait = client.wait_for_active_source_with_private_runner(
+            &runner,
+            device,
+            port,
+            WakeWindow::from_seconds(1),
+            false,
+            &cancellation,
+            |_| {
+                progress += 1;
+                if cancel {
+                    cancellation.cancel();
+                }
+            },
+        );
+        let error = SYNTHETIC_RESUME_LISTENER
+            .scope(std::cell::RefCell::new(Some(listener)), wait)
+            .await
+            .unwrap_err();
+        assert!(progress > 0);
+        if cancel {
+            assert!(matches!(error, ClientError::WaitCancelled));
+        } else {
+            assert!(matches!(error, ClientError::TimedOut));
+        }
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires an explicitly pinned Node executable and synthetic localhost peers"]
+async fn synthetic_private_wake_refuses_unapproved_child_requests() {
+    let temporary = TempDir::new().unwrap();
+    let client = test_client(&temporary);
+    let device = Some(pair_fake_ios(&client).await.installation_id.0);
+    let node = std::path::PathBuf::from(env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+    let package = temporary.path().join("preview");
+    let entry = package.join("dist/desktop/internal/private-direct-v2-runner.mjs");
+    fs::create_dir_all(entry.parent().unwrap()).unwrap();
+    fs::write(package.join("package.json"), "{}").unwrap();
+
+    for frame in [
+        json!({"outcome":"ready"}),
+        json!({"method":"requestWake"}),
+        json!({"method":"readiness","timeoutMillis":2001}),
+    ] {
+        let script = format!(
+            r#"
+import {{ createHash }} from 'node:crypto';
+import {{ createInterface }} from 'node:readline';
+const reader = createInterface({{ input: process.stdin }});
+const lines = reader[Symbol.asyncIterator]();
+const send = value => process.stdout.write(JSON.stringify(value) + '\n');
+await lines.next();
+createHash('sha256').digest();
+send({{version:1, loadedLibraries:process.report.getReport().sharedObjects}});
+await lines.next();
+send({{method:'clock'}});
+await lines.next();
+send({frame});
+reader.close();
+"#
+        );
+        fs::write(&entry, script).unwrap();
+        let pins = measure_test_pins(&node, &package).unwrap();
+        let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
+        let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let cancellation = CancellationToken::new();
+        let wait = client.wait_for_active_source_with_private_runner(
+            &runner,
+            device,
+            port,
+            WakeWindow::from_seconds(1),
+            false,
+            &cancellation,
+            |_| panic!("an unapproved wake request cannot emit progress"),
+        );
+        let result = SYNTHETIC_RESUME_LISTENER
+            .scope(std::cell::RefCell::new(Some(listener)), wait)
+            .await;
+        assert!(matches!(result, Err(ClientError::UnexpectedMessage)));
+    }
+}
+
 #[test]
 fn explicit_cancellation_is_durable_before_the_wake_listener_opens() {
     let temporary = TempDir::new().unwrap();

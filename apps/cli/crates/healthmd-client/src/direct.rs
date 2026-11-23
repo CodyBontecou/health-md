@@ -684,13 +684,8 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     .request_enrolled_wake(deadline, cancellation)
                     .await?;
             }
-            let waiting_message = match listener.platform {
-                Some(PeerPlatform::Android) => "Waiting for Android; open Health.md.",
-                _ if wake_notification_requested => {
-                    "Waiting for iPhone; open Health.md or tap its wake notification if it arrives."
-                }
-                _ => "Waiting for iPhone; open Health.md.",
-            };
+            let waiting_message =
+                wake_progress_message(listener.platform, wake_notification_requested);
             let elapsed = started.elapsed();
             if waiting_reported {
                 while elapsed >= next_progress {
@@ -728,6 +723,46 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             }
             backoff = backoff.saturating_mul(2).min(WAKE_MAXIMUM_BACKOFF);
         }
+    }
+
+    /// Run the private TypeScript wait policy through an explicitly pinned desktop installation.
+    /// CLI and MCP use the native wait path during coexistence.
+    ///
+    /// # Errors
+    ///
+    /// Returns the native selection, authentication, deadline or cancellation error, or an error
+    /// if the explicitly selected runner fails launch verification or violates its local protocol.
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    #[allow(clippy::too_many_arguments)]
+    pub async fn wait_for_active_source_with_private_runner<F>(
+        &self,
+        runner: &PrivateAndroidRunner,
+        device_id: Option<Uuid>,
+        port: u16,
+        wake_window: WakeWindow,
+        wake_request: bool,
+        cancellation: &CancellationToken,
+        on_progress: F,
+    ) -> Result<(), ClientError>
+    where
+        F: FnMut(WakeProgress),
+    {
+        if !wake_window.enabled() {
+            return Ok(());
+        }
+        if wake_window.timeout_seconds() > MAXIMUM_WAKE_TIMEOUT_SECONDS {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        let listener = self.open_paired_wake_listener(device_id, port).await?;
+        runner
+            .drive_wake(
+                listener,
+                wake_window,
+                wake_request,
+                cancellation,
+                on_progress,
+            )
+            .await
     }
 
     async fn open_paired_wake_listener(
@@ -2501,6 +2536,16 @@ const fn source_status_is_active(status: &SourceStatus) -> bool {
     match status {
         SourceStatus::Ios(status) => status.app_active,
         SourceStatus::Android(status) => status.app_active,
+    }
+}
+
+const fn wake_progress_message(platform: Option<PeerPlatform>, attempted: bool) -> &'static str {
+    match platform {
+        Some(PeerPlatform::Android) => "Waiting for Android; open Health.md.",
+        _ if attempted => {
+            "Waiting for iPhone; open Health.md or tap its wake notification if it arrives."
+        }
+        _ => "Waiting for iPhone; open Health.md.",
     }
 }
 

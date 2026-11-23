@@ -28,17 +28,17 @@ export interface DirectWakeListener<Failure> {
   readiness(attemptTimeoutMillis: number, windowDeadlineMillis: number): Promise<Readiness<Failure>>;
   /** Native checks enrollment and attempts the health-free nudge. Transport failure stays best-effort. */
   requestEnrolledWake(windowDeadlineMillis: number): Promise<'attempted' | 'skipped' | WaitEnded>;
-  close(): void;
+  close(): void | Promise<void>;
 }
 
 export interface DirectWakePorts<Failure> {
   /** Resolve the selected source and bind one native listener before starting the window. */
   open(): Promise<DirectWakeListener<Failure>>;
-  monotonicMillis(): number;
-  cancelled(): boolean;
+  monotonicMillis(): number | Promise<number>;
+  cancelled(): boolean | Promise<boolean>;
   /** Wait on the same native clock and cancellation signal used for readiness. */
   waitUntil(deadlineMillis: number): Promise<'elapsed' | 'cancelled'>;
-  progress(event: DirectWakeProgress): void;
+  progress(event: DirectWakeProgress): void | Promise<void>;
 }
 
 /** Private shared retry policy. The native ports retain credentials, networking and cancellation ownership. */
@@ -54,7 +54,7 @@ export async function waitForActiveDirectSource<Failure>(
 
   const listener = await ports.open();
   try {
-    const started = ports.monotonicMillis();
+    const started = await ports.monotonicMillis();
     const deadline = started + timeoutSeconds * 1_000;
     let backoff = initialBackoffMillis;
     let wakeAttempted = !requestWake || listener.platform === 'android';
@@ -63,8 +63,8 @@ export async function waitForActiveDirectSource<Failure>(
     let nextProgress = progressIntervalMillis;
 
     for (;;) {
-      if (ports.cancelled()) return { kind: 'cancelled' };
-      const attemptStarted = ports.monotonicMillis();
+      if (await ports.cancelled()) return { kind: 'cancelled' };
+      const attemptStarted = await ports.monotonicMillis();
       const remaining = deadline - attemptStarted;
       if (remaining <= 0) return { kind: 'timed_out' };
       const attemptTimeout = Math.min(remaining, backoff);
@@ -93,7 +93,7 @@ export async function waitForActiveDirectSource<Failure>(
         : wakeNotificationRequested
           ? 'Waiting for iPhone; open Health.md or tap its wake notification if it arrives.'
           : 'Waiting for iPhone; open Health.md.';
-      const elapsed = ports.monotonicMillis() - started;
+      const elapsed = await ports.monotonicMillis() - started;
       const report = () => ports.progress({
         elapsedSeconds: Math.floor(elapsed / 1_000),
         timeoutSeconds,
@@ -101,16 +101,16 @@ export async function waitForActiveDirectSource<Failure>(
       });
       if (!waitingReported) {
         waitingReported = true;
-        report();
+        await report();
         while (elapsed >= nextProgress) nextProgress += progressIntervalMillis;
       } else {
         while (elapsed >= nextProgress) {
-          report();
+          await report();
           nextProgress += progressIntervalMillis;
         }
       }
 
-      const now = ports.monotonicMillis();
+      const now = await ports.monotonicMillis();
       if (now >= deadline) return { kind: 'timed_out' };
       const waitDeadline = Math.min(attemptStarted + attemptTimeout, deadline);
       if (waitDeadline > now && await ports.waitUntil(waitDeadline) === 'cancelled') {
@@ -119,6 +119,6 @@ export async function waitForActiveDirectSource<Failure>(
       backoff = Math.min(backoff * 2, maximumBackoffMillis);
     }
   } finally {
-    listener.close();
+    await listener.close();
   }
 }

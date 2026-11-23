@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { waitForActiveDirectSource } from '../../operations/direct-wake-window.js';
 import { receiveDirectV2TransferConnection } from '../../protocol/direct-v2-transfer-connection.js';
 
 const maximumBytes = 2 * 1024 * 1024;
@@ -46,6 +47,55 @@ function writeFrame(value) {
   });
 }
 
+async function runWake(wake, receive) {
+  if (!wake || !['ios', 'android', 'unknown'].includes(wake.platform) ||
+      typeof wake.requestWake !== 'boolean' || !Number.isSafeInteger(wake.timeoutSeconds) ||
+      wake.timeoutSeconds < 1 || wake.timeoutSeconds > 3600 || Object.keys(wake).length !== 3) {
+    throw new Error('invalid native wake request');
+  }
+  const call = async (method, fields = {}) => {
+    await writeFrame({ method, ...fields });
+    return (await receive()).value;
+  };
+  const result = await waitForActiveDirectSource(wake.timeoutSeconds, wake.requestWake, {
+    async open() {
+      return {
+        platform: wake.platform,
+        async readiness(timeoutMillis) {
+          const kind = await call('readiness', { timeoutMillis });
+          if (!['ready', 'unreachable', 'inactive', 'attempt_timed_out'].includes(kind)) {
+            throw new Error('invalid native readiness');
+          }
+          return { kind };
+        },
+        async requestEnrolledWake() {
+          const value = await call('requestWake');
+          if (value !== 'attempted' && value !== 'skipped') throw new Error('invalid wake result');
+          return value;
+        },
+        close() {},
+      };
+    },
+    async monotonicMillis() {
+      const value = await call('clock');
+      if (!Number.isSafeInteger(value) || value < 0) throw new Error('invalid native clock');
+      return value;
+    },
+    async cancelled() {
+      const value = await call('cancelled');
+      if (typeof value !== 'boolean') throw new Error('invalid native cancellation status');
+      return value;
+    },
+    async waitUntil(millis) {
+      const value = await call('waitUntil', { millis });
+      if (value !== 'elapsed') throw new Error('invalid native wait result');
+      return value;
+    },
+    async progress(event) { await call('progress', event); },
+  });
+  await writeFrame({ outcome: result.kind });
+}
+
 async function run() {
   if (process.argv.length !== 2 || process.permission === undefined) {
     throw new Error('native permission boundary required');
@@ -76,6 +126,10 @@ async function run() {
     const initial = await receive();
     if (Object.keys(initial).length !== 2 || initial.version !== 1) {
       throw new Error('unsupported native runner request');
+    }
+    if (Object.hasOwn(initial, 'wake')) {
+      await runWake(initial.wake, receive);
+      return;
     }
     const outcome = await receiveDirectV2TransferConnection(decodeBytes(initial.request), {
       yieldToHost: async () => {},

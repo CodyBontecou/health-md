@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 use tokio::{
     io::{AsyncBufRead, AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, BufReader},
-    process::{Child, ChildStdin, Command},
+    process::{Child, ChildStdin, ChildStdout, Command},
     time::{Instant, timeout_at},
 };
 
@@ -30,6 +30,7 @@ use crate::{
 mod bundle;
 #[cfg(unix)]
 use bundle::BundleCustody;
+mod wake_window;
 
 const ENTRY: &str = "desktop/internal/private-direct-v2-runner.mjs";
 const MAX_ENCODED: usize = 4 * MAXIMUM_PACKET_BYTES.div_ceil(3);
@@ -214,6 +215,35 @@ impl PrivateAndroidRunner {
             .map_err(|_| ClientError::UnexpectedMessage)
     }
 
+    async fn start(&self, deadline: Instant) -> Result<RunnerIo, ClientError> {
+        self.verify_installation().await?;
+        if Instant::now() >= deadline {
+            return Err(ClientError::TimedOut);
+        }
+        let mut child = self.spawn()?;
+        #[cfg(test)]
+        if let Some(events) = &self.events {
+            events
+                .launches
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+        let mut input = child.stdin.take().ok_or(ClientError::UnexpectedMessage)?;
+        let mut output = BufReader::new(child.stdout.take().ok_or(ClientError::UnexpectedMessage)?);
+        write_frame(&mut input, json!({"probe": 1})).await?;
+        let hello: RunnerStartup = read_frame(&mut output).await?;
+        if hello.version != 1
+            || loaded_runtime_libraries(&self.node, hello.loaded_libraries)?
+                != self.pins.runtime_libraries.keys().cloned().collect()
+        {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        Ok(RunnerIo {
+            child,
+            input,
+            output,
+        })
+    }
+
     pub(crate) async fn drive(
         &self,
         receiver: AndroidTransferReceiver<'_>,
@@ -237,30 +267,10 @@ impl PrivateAndroidRunner {
             return Err(ClientError::TimedOut);
         }
         let request_bytes = canonical_json(request).map_err(|_| ClientError::MalformedPacket)?;
-        self.verify_installation().await?;
-        if Instant::now() >= deadline {
-            return Err(ClientError::TimedOut);
-        }
-        let mut child = self.spawn()?;
-        #[cfg(test)]
-        if let Some(events) = &self.events {
-            events
-                .launches
-                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        }
-        let mut input = child.stdin.take().ok_or(ClientError::UnexpectedMessage)?;
-        let mut output = BufReader::new(child.stdout.take().ok_or(ClientError::UnexpectedMessage)?);
-        write_frame(&mut input, json!({"probe": 1})).await?;
-        let hello: RunnerStartup = read_frame(&mut output).await?;
-        if hello.version != 1
-            || loaded_runtime_libraries(&self.node, hello.loaded_libraries)?
-                != self.pins.runtime_libraries.keys().cloned().collect()
-        {
-            return Err(ClientError::UnexpectedMessage);
-        }
+        let mut runner = self.start(deadline).await?;
 
         write_frame(
-            &mut input,
+            &mut runner.input,
             json!({"version":1,"request":STANDARD.encode(request_bytes)}),
         )
         .await?;
@@ -276,32 +286,50 @@ impl PrivateAndroidRunner {
             events: self.events.as_ref(),
         };
         loop {
-            let frame: RunnerFrame = read_frame(&mut output).await?;
+            let frame: RunnerFrame = read_frame(&mut runner.output).await?;
             match frame {
                 RunnerFrame::Call(call) => {
                     let reply = transfer.call(call, channel, deadline).await?;
-                    write_frame(&mut input, reply).await?;
+                    write_frame(&mut runner.input, reply).await?;
                 }
                 RunnerFrame::Finished(finished) => {
                     let result = transfer.finish(finished.outcome)?;
-                    drop(input);
-                    if output
-                        .read(&mut [0])
-                        .await
-                        .map_err(|_| ClientError::UnexpectedMessage)?
-                        != 0
-                        || !child
-                            .wait()
-                            .await
-                            .map_err(|_| ClientError::UnexpectedMessage)?
-                            .success()
-                    {
-                        return Err(ClientError::UnexpectedMessage);
-                    }
+                    runner.finish().await?;
                     return result;
                 }
             }
         }
+    }
+}
+
+struct RunnerIo {
+    child: Child,
+    input: ChildStdin,
+    output: BufReader<ChildStdout>,
+}
+
+impl RunnerIo {
+    async fn finish(self) -> Result<(), ClientError> {
+        let Self {
+            mut child,
+            input,
+            mut output,
+        } = self;
+        drop(input);
+        if output
+            .read(&mut [0])
+            .await
+            .map_err(|_| ClientError::UnexpectedMessage)?
+            != 0
+            || !child
+                .wait()
+                .await
+                .map_err(|_| ClientError::UnexpectedMessage)?
+                .success()
+        {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        Ok(())
     }
 }
 
