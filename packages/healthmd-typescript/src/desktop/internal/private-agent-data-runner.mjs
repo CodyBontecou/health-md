@@ -3,6 +3,18 @@ import { openAgentDataSessionConformance } from '../agent-data-catalog-conforman
 import { decodePrivateBase64 as decode, readPrivateJsonFrames } from './private-json-frames.mjs';
 
 const limit = 4 * Math.ceil((64 * 1024 * 1024) / 3) + 4096;
+
+function projectIngestPreparation(result) {
+  if (result.kind !== 'upload') return result;
+  return {
+    kind: result.kind,
+    manifestSha256: result.manifest.sha256,
+    manifestByteCount: result.manifest.byteCount,
+    artifactSha256: createHash('sha256').update(result.artifact).digest('hex'),
+    artifactByteCount: result.artifact.byteLength,
+  };
+}
+
 async function run() {
   if (process.argv.length !== 2 || process.permission === undefined) throw Error('native permission boundary required');
   const lines = readPrivateJsonFrames(process.stdin, limit);
@@ -234,6 +246,30 @@ async function run() {
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;
     }
+    if (initial.version === 1 && initial.role === 'ingest_http_head_compare' && Object.keys(initial).length === 2) {
+      const { classifyAgentDataIngestListener, prepareAgentDataIngestHttpRequest } =
+        await import('../../operations/agent-data-ingest-head.js');
+      const frame = await receive();
+      const policy = frame.policy;
+      const strings = values => Array.isArray(values) && values.every(value => typeof value === 'string');
+      if (!policy || Object.keys(policy).length !== 4 || typeof policy.databaseAbsolute !== 'boolean' ||
+          typeof policy.bindHost !== 'string' || !strings(policy.allowedHosts) || !strings(policy.allowedOrigins) ||
+          Object.keys(frame).length !== 2 || (frame.request !== null && typeof frame.request !== 'string')) {
+        throw Error('invalid native ingest HTTP head observation');
+      }
+      if (frame.request === null) {
+        await send({ listener: classifyAgentDataIngestListener(policy) });
+      } else {
+        const result = await prepareAgentDataIngestHttpRequest(
+          decode(frame.request, 1_048_576), policy, bytes => Buffer.from(bytes).toString('utf8'), async () => {},
+        );
+        await send(result.kind === 'listener_refusal' ? { listener: result.listener }
+          : { listener: 'loopback_configuration', result: projectIngestPreparation(result) });
+      }
+      const close = await receive();
+      if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
+      return;
+    }
     if (initial.version === 1 && initial.role === 'ingest_transport_compare' && Object.keys(initial).length === 2) {
       const { prepareAgentDataIngestRequest } = await import('../../operations/agent-data-ingest-transport.js');
       const frame = await receive();
@@ -253,14 +289,7 @@ async function run() {
           return bytes.byteLength < length ? undefined : bytes.subarray(0, length);
         },
       }, async () => {});
-      const projection = result.kind === 'upload' ? {
-        kind: result.kind,
-        manifestSha256: result.manifest.sha256,
-        manifestByteCount: result.manifest.byteCount,
-        artifactSha256: createHash('sha256').update(result.artifact).digest('hex'),
-        artifactByteCount: result.artifact.byteLength,
-      } : result;
-      await send({ ...projection, readLength });
+      await send({ ...projectIngestPreparation(result), readLength });
       const close = await receive();
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;

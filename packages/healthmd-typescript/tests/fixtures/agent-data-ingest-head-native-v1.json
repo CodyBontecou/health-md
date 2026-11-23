@@ -1,0 +1,1479 @@
+{
+  "schema": "healthmd.native_agent_data_ingest_head/v1",
+  "binary_sha256": "82eeb8ff005efaeb02450e59cb484e601a3b2ac8a550edc1b0d73314306b5c63",
+  "startup": [
+    {
+      "name": "path-before-remote",
+      "policy": {
+        "databaseAbsolute": false,
+        "bindHost": "192.0.2.1",
+        "allowedHosts": [
+          "remote.invalid"
+        ],
+        "allowedOrigins": []
+      },
+      "stderr": "healthmd: the Agent Data database path must be absolute\n"
+    },
+    {
+      "name": "remote-bind-before-allowlist",
+      "policy": {
+        "databaseAbsolute": true,
+        "bindHost": "192.0.2.1",
+        "allowedHosts": [
+          "remote.invalid"
+        ],
+        "allowedOrigins": []
+      },
+      "stderr": "healthmd: the ingestion gateway must bind to loopback; terminate TLS in a co-resident reverse proxy\n"
+    },
+    {
+      "name": "wildcard-bind",
+      "policy": {
+        "databaseAbsolute": true,
+        "bindHost": "0.0.0.0",
+        "allowedHosts": [],
+        "allowedOrigins": []
+      },
+      "stderr": "healthmd: the ingestion gateway must bind to loopback; terminate TLS in a co-resident reverse proxy\n"
+    },
+    {
+      "name": "v6-wildcard-bind",
+      "policy": {
+        "databaseAbsolute": true,
+        "bindHost": "::",
+        "allowedHosts": [],
+        "allowedOrigins": []
+      },
+      "stderr": "healthmd: the ingestion gateway must bind to loopback; terminate TLS in a co-resident reverse proxy\n"
+    },
+    {
+      "name": "mapped-v4-is-remote",
+      "policy": {
+        "databaseAbsolute": true,
+        "bindHost": "::ffff:127.0.0.1",
+        "allowedHosts": [],
+        "allowedOrigins": []
+      },
+      "stderr": "healthmd: the ingestion gateway must bind to loopback; terminate TLS in a co-resident reverse proxy\n"
+    },
+    {
+      "name": "foreign-host",
+      "policy": {
+        "databaseAbsolute": true,
+        "bindHost": "127.0.0.1",
+        "allowedHosts": [
+          "remote.invalid"
+        ],
+        "allowedOrigins": []
+      },
+      "stderr": "healthmd: the unauthenticated ingestion gateway accepts only loopback Host and Origin values\n"
+    },
+    {
+      "name": "foreign-origin",
+      "policy": {
+        "databaseAbsolute": true,
+        "bindHost": "127.0.0.1",
+        "allowedHosts": [],
+        "allowedOrigins": [
+          "https://remote.invalid"
+        ]
+      },
+      "stderr": "healthmd: the unauthenticated ingestion gateway accepts only loopback Host and Origin values\n"
+    },
+    {
+      "name": "ipv6-origin-grammar",
+      "policy": {
+        "databaseAbsolute": true,
+        "bindHost": "127.0.0.1",
+        "allowedHosts": [],
+        "allowedOrigins": [
+          "http://[::1]"
+        ]
+      },
+      "stderr": "healthmd: the unauthenticated ingestion gateway accepts only loopback Host and Origin values\n"
+    },
+    {
+      "name": "ipv6-default-unbracketed-bind-entry",
+      "policy": {
+        "databaseAbsolute": true,
+        "bindHost": "::1",
+        "allowedHosts": [],
+        "allowedOrigins": []
+      },
+      "stderr": "healthmd: the unauthenticated ingestion gateway accepts only loopback Host and Origin values\n"
+    },
+    {
+      "name": "origin-scheme-case",
+      "policy": {
+        "databaseAbsolute": true,
+        "bindHost": "127.0.0.1",
+        "allowedHosts": [],
+        "allowedOrigins": [
+          "HTTPS://localhost"
+        ]
+      },
+      "stderr": "healthmd: the unauthenticated ingestion gateway accepts only loopback Host and Origin values\n"
+    },
+    {
+      "name": "origin-port-is-not-host",
+      "policy": {
+        "databaseAbsolute": true,
+        "bindHost": "127.0.0.1",
+        "allowedHosts": [],
+        "allowedOrigins": [
+          "https://localhost.invalid:12"
+        ]
+      },
+      "stderr": "healthmd: the unauthenticated ingestion gateway accepts only loopback Host and Origin values\n"
+    },
+    {
+      "name": "host-with-leading-zero-ip",
+      "policy": {
+        "databaseAbsolute": true,
+        "bindHost": "127.0.0.1",
+        "allowedHosts": [
+          "127.00.0.1"
+        ],
+        "allowedOrigins": []
+      },
+      "stderr": "healthmd: the unauthenticated ingestion gateway accepts only loopback Host and Origin values\n"
+    },
+    {
+      "name": "host-malformed-ip",
+      "policy": {
+        "databaseAbsolute": true,
+        "bindHost": "127.0.0.1",
+        "allowedHosts": [
+          "127.0.0.256"
+        ],
+        "allowedOrigins": []
+      },
+      "stderr": "healthmd: the unauthenticated ingestion gateway accepts only loopback Host and Origin values\n"
+    },
+    {
+      "name": "unterminated-bracket-host",
+      "policy": {
+        "databaseAbsolute": true,
+        "bindHost": "127.0.0.1",
+        "allowedHosts": [
+          "[::1"
+        ],
+        "allowedOrigins": []
+      },
+      "stderr": "healthmd: the unauthenticated ingestion gateway accepts only loopback Host and Origin values\n"
+    },
+    {
+      "name": "origin-leading-whitespace",
+      "policy": {
+        "databaseAbsolute": true,
+        "bindHost": "127.0.0.1",
+        "allowedHosts": [],
+        "allowedOrigins": [
+          " localhost"
+        ]
+      },
+      "stderr": "healthmd: the unauthenticated ingestion gateway accepts only loopback Host and Origin values\n"
+    },
+    {
+      "name": "origin-trailing-newline",
+      "policy": {
+        "databaseAbsolute": true,
+        "bindHost": "127.0.0.1",
+        "allowedHosts": [],
+        "allowedOrigins": [
+          "127.0.0.1\n"
+        ]
+      },
+      "stderr": "healthmd: the unauthenticated ingestion gateway accepts only loopback Host and Origin values\n"
+    }
+  ],
+  "requests": [
+    {
+      "name": "no-request",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [],
+      "native_wire_base64": ""
+    },
+    {
+      "name": "partial-request-line-malformed",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVA==",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDAwIEJhZCBSZXF1ZXN0DQpDb250ZW50LUxlbmd0aDogMTExDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6ImJhZF9yZXF1ZXN0IiwibWVzc2FnZSI6InRoZSBpbmdlc3Rpb24gcmVxdWVzdCBjb3VsZCBub3QgYmUgcGFyc2VkOyB2MSBhY2NlcHRzIEhUVFAvMS4xIHJlcXVlc3RzIG9ubHkifQ=="
+    },
+    {
+      "name": "complete-request-line-without-headers",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4x",
+          1
+        ]
+      ],
+      "native_wire_base64": ""
+    },
+    {
+      "name": "partial-header-malformed",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdA==",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDAwIEJhZCBSZXF1ZXN0DQpDb250ZW50LUxlbmd0aDogMTExDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6ImJhZF9yZXF1ZXN0IiwibWVzc2FnZSI6InRoZSBpbmdlc3Rpb24gcmVxdWVzdCBjb3VsZCBub3QgYmUgcGFyc2VkOyB2MSBhY2NlcHRzIEhUVFAvMS4xIHJlcXVlc3RzIG9ubHkifQ=="
+    },
+    {
+      "name": "partial-header-with-value-disconnect",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0",
+          1
+        ]
+      ],
+      "native_wire_base64": ""
+    },
+    {
+      "name": "http-version",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4wDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDAwIEJhZCBSZXF1ZXN0DQpDb250ZW50LUxlbmd0aDogMTExDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6ImJhZF9yZXF1ZXN0IiwibWVzc2FnZSI6InRoZSBpbmdlc3Rpb24gcmVxdWVzdCBjb3VsZCBub3QgYmUgcGFyc2VkOyB2MSBhY2NlcHRzIEhUVFAvMS4xIHJlcXVlc3RzIG9ubHkifQ=="
+    },
+    {
+      "name": "extra-request-token",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xIHgNCg==",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDAwIEJhZCBSZXF1ZXN0DQpDb250ZW50LUxlbmd0aDogMTExDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6ImJhZF9yZXF1ZXN0IiwibWVzc2FnZSI6InRoZSBpbmdlc3Rpb24gcmVxdWVzdCBjb3VsZCBub3QgYmUgcGFyc2VkOyB2MSBhY2NlcHRzIEhUVFAvMS4xIHJlcXVlc3RzIG9ubHkifQ=="
+    },
+    {
+      "name": "vertical-tab-kept-in-method",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVAsgL3YxL2luZ2VzdCBIVFRQLzEuMQ0K",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDA1IE1ldGhvZCBOb3QgQWxsb3dlZA0KQ29udGVudC1MZW5ndGg6IDkwDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6Im1ldGhvZF9ub3RfYWxsb3dlZCIsIm1lc3NhZ2UiOiJ0aGUgaW5nZXN0aW9uIGdhdGV3YXkgYWNjZXB0cyBvbmx5IFBPU1QgcmVxdWVzdHMifQ=="
+    },
+    {
+      "name": "ascii-tab-and-form-feed",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVAkvdjEvaW5nZXN0DEhUVFAvMS4xCg==",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "Cg==",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "leading-bom-kept-in-method",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "77u/",
+          1
+        ],
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDA1IE1ldGhvZCBOb3QgQWxsb3dlZA0KQ29udGVudC1MZW5ndGg6IDkwDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6Im1ldGhvZF9ub3RfYWxsb3dlZCIsIm1lc3NhZ2UiOiJ0aGUgaW5nZXN0aW9uIGdhdGV3YXkgYWNjZXB0cyBvbmx5IFBPU1QgcmVxdWVzdHMifQ=="
+    },
+    {
+      "name": "lossy-utf8-unknown-header",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "WC3/OiB2YWx1ZQ0K",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "lossy-utf8-host-denied",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWz/aG9zdA0KDQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDAzIEZvcmJpZGRlbg0KQ29udGVudC1MZW5ndGg6IDANCkNvbm5lY3Rpb246IGNsb3NlDQoNCg=="
+    },
+    {
+      "name": "empty-header-name-malformed",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "OnZhbHVlDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDAwIEJhZCBSZXF1ZXN0DQpDb250ZW50LUxlbmd0aDogMTExDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6ImJhZF9yZXF1ZXN0IiwibWVzc2FnZSI6InRoZSBpbmdlc3Rpb24gcmVxdWVzdCBjb3VsZCBub3QgYmUgcGFyc2VkOyB2MSBhY2NlcHRzIEhUVFAvMS4xIHJlcXVlc3RzIG9ubHkifQ=="
+    },
+    {
+      "name": "space-only-header-name-is-ignored",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "IDp2YWx1ZQ0K",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "request-line-at-bound",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "IA==",
+          8167
+        ],
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "request-line-above-bound",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "IA==",
+          8168
+        ],
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": ""
+    },
+    {
+      "name": "header-line-at-bound",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "WDo=",
+          1
+        ],
+        [
+          "YQ==",
+          8189
+        ],
+        [
+          "DQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "header-line-above-bound",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "WDo=",
+          1
+        ],
+        [
+          "YQ==",
+          8190
+        ],
+        [
+          "DQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": ""
+    },
+    {
+      "name": "hundred-headers",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "WDogYQ0K",
+          97
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "hundred-and-one-headers",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "WDogYQ0K",
+          98
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDAwIEJhZCBSZXF1ZXN0DQpDb250ZW50LUxlbmd0aDogMTExDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6ImJhZF9yZXF1ZXN0IiwibWVzc2FnZSI6InRoZSBpbmdlc3Rpb24gcmVxdWVzdCBjb3VsZCBub3QgYmUgcGFyc2VkOyB2MSBhY2NlcHRzIEhUVFAvMS4xIHJlcXVlc3RzIG9ubHkifQ=="
+    },
+    {
+      "name": "multiple-cr-at-line-end",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQ0K",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "no-host-before-route",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "R0VUIC93cm9uZyBIVFRQLzEuMQ0KDQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDAzIEZvcmJpZGRlbg0KQ29udGVudC1MZW5ndGg6IDANCkNvbm5lY3Rpb246IGNsb3NlDQoNCg=="
+    },
+    {
+      "name": "foreign-host-before-route",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "R0VUIC93cm9uZyBIVFRQLzEuMQ0KSG9zdDogcmVtb3RlLmludmFsaWQNCg0K",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDAzIEZvcmJpZGRlbg0KQ29udGVudC1MZW5ndGg6IDANCkNvbm5lY3Rpb246IGNsb3NlDQoNCg=="
+    },
+    {
+      "name": "first-host-denies",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogcmVtb3RlLmludmFsaWQNCg==",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDAzIEZvcmJpZGRlbg0KQ29udGVudC1MZW5ndGg6IDANCkNvbm5lY3Rpb246IGNsb3NlDQoNCg=="
+    },
+    {
+      "name": "first-host-allows",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "SG9zdDogcmVtb3RlLmludmFsaWQNCg==",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "host-unicode-whitespace",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SE9TVDrCoExvQ2FMaE9zVDo4N+KAgw0K",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "bracketed-host-suffix-native-shape",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogWzo6MV10cmFpbGVyDQo=",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "host-nonnumeric-port",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0OmFiYw0K",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDAzIEZvcmJpZGRlbg0KQ29udGVudC1MZW5ndGg6IDANCkNvbm5lY3Rpb246IGNsb3NlDQoNCg=="
+    },
+    {
+      "name": "host-overflow-port-with-unpinned-default",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0OjY1NTM2DQo=",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "origin-denied-by-default",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "T3JpZ2luOiBodHRwOi8vbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDAzIEZvcmJpZGRlbg0KQ29udGVudC1MZW5ndGg6IDANCkNvbm5lY3Rpb246IGNsb3NlDQoNCg=="
+    },
+    {
+      "name": "empty-origin-denied",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "T3JpZ2luOg0K",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDAzIEZvcmJpZGRlbg0KQ29udGVudC1MZW5ndGg6IDANCkNvbm5lY3Rpb246IGNsb3NlDQoNCg=="
+    },
+    {
+      "name": "head-body-cut-and-trailing-bytes",
+      "policy": {
+        "allowedHosts": [],
+        "allowedOrigins": [],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "Y29udGVudC1sZW5ndGg6IDU4MA0KY29udGVudC10eXBlOiBhcHBsaWNhdGlvbi94LWhlYWx0aG1kLWFnZW50LWRhdGEtaW5nZXN0DQo=",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ],
+        [
+          "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTUiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODYsInNoYTI1NiI6IjU3NjlhODY4MDRmNWMzYjZhZGUxZjNmNjYwMjUzMzNhMGYxNWJkMDNmOGU0YjMwOTU2MjVjM2MzYjIwMThiZDUiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6ImNvbXBsZXRlIn19Cnsic2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJzY2hlbWFfdmVyc2lvbiI6OCwiZGF0ZSI6IjIwMjYtMDMtMTUiLCJ0eXBlIjoiaGVhbHRoLWRhdGEiLCJyYXdfY2FwdHVyZV9zdGF0dXMiOiJjb21wbGV0ZSIsInVuaXRfc3lzdGVtIjoibWV0cmljIiwidW5pdHMiOnt9LCJhY3Rpdml0eSI6eyJzdGVwcyI6MTIzNDV9fWZvcmVpZ24tdHJhaWxlcg==",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogNDY3DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6ImFjY2VwdGVkIiwicGFydGl0aW9uIjp7ImF1dGhvcml0YXRpdmUiOnsiY29tcGxldGVuZXNzIjp7InR5cGUiOiJjb21wbGV0ZSJ9LCJyZXZpc2lvbl9pZCI6IjU3NjlhODY4MDRmNWMzYjZhZGUxZjNmNjYwMjUzMzNhMGYxNWJkMDNmOGU0YjMwOTU2MjVjM2MzYjIwMThiZDUifSwiY29tcGxldGVfcmV2aXNpb25fcHJlc2VudCI6dHJ1ZSwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTUiLCJwYXJ0aWFsX3JldmlzaW9uX3ByZXNlbnQiOmZhbHNlfSwic2NoZW1hIjoiaGVhbHRobWQuYWdlbnRfaW5nZXN0X3Jlc3BvbnNlIiwic2NoZW1hX3ZlcnNpb24iOjEsInN0b3JlZCI6eyJieXRlX2NvdW50IjoxODYsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifSwicmV2aXNpb25faWQiOiI1NzY5YTg2ODA0ZjVjM2I2YWRlMWYzZjY2MDI1MzMzYTBmMTViZDAzZjhlNGIzMDk1NjI1YzNjM2IyMDE4YmQ1In19",
+      "dispatch": {
+        "manifestSha256": "5769a86804f5c3b6ade1f3f66025333a0f15bd03f8e4b3095625c3c3b2018bd5",
+        "manifestByteCount": 186,
+        "artifactSha256": "5769a86804f5c3b6ade1f3f66025333a0f15bd03f8e4b3095625c3c3b2018bd5",
+        "artifactByteCount": 186
+      }
+    },
+    {
+      "name": "configured-port-origin-allowed",
+      "policy": {
+        "allowedHosts": [
+          "LOCALHOST:8791"
+        ],
+        "allowedOrigins": [
+          "http://localhost:8791"
+        ],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0Ojg3OTENCg==",
+          1
+        ],
+        [
+          "T3JpZ2luOiBodHRwOi8vbG9jYWxob3N0Ojg3OTENCg==",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "configured-port-other",
+      "policy": {
+        "allowedHosts": [
+          "LOCALHOST:8791"
+        ],
+        "allowedOrigins": [
+          "http://localhost:8791"
+        ],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0Ojg3OTINCg==",
+          1
+        ],
+        [
+          "T3JpZ2luOiBodHRwOi8vbG9jYWxob3N0Ojg3OTENCg==",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDAzIEZvcmJpZGRlbg0KQ29udGVudC1MZW5ndGg6IDANCkNvbm5lY3Rpb246IGNsb3NlDQoNCg=="
+    },
+    {
+      "name": "configured-port-zeros",
+      "policy": {
+        "allowedHosts": [
+          "LOCALHOST:8791"
+        ],
+        "allowedOrigins": [
+          "http://localhost:8791"
+        ],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0OjA4NzkxDQo=",
+          1
+        ],
+        [
+          "T3JpZ2luOiBodHRwOi8vbG9jYWxob3N0Ojg3OTENCg==",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "configured-port-no-origin",
+      "policy": {
+        "allowedHosts": [
+          "LOCALHOST:8791"
+        ],
+        "allowedOrigins": [
+          "http://localhost:8791"
+        ],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0Ojg3OTENCg==",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "configured-origin-case-sensitive",
+      "policy": {
+        "allowedHosts": [
+          "LOCALHOST:8791"
+        ],
+        "allowedOrigins": [
+          "http://localhost:8791"
+        ],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0Ojg3OTENCg==",
+          1
+        ],
+        [
+          "T3JpZ2luOiBodHRwOi8vTE9DQUxIT1NUOjg3OTENCg==",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDAzIEZvcmJpZGRlbg0KQ29udGVudC1MZW5ndGg6IDANCkNvbm5lY3Rpb246IGNsb3NlDQoNCg=="
+    },
+    {
+      "name": "configured-origin-first-value",
+      "policy": {
+        "allowedHosts": [
+          "LOCALHOST:8791"
+        ],
+        "allowedOrigins": [
+          "http://localhost:8791"
+        ],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0Ojg3OTENCg==",
+          1
+        ],
+        [
+          "T3JpZ2luOiBodHRwOi8vbG9jYWxob3N0Ojg3OTENCg==",
+          1
+        ],
+        [
+          "T3JpZ2luOiBodHRwOi8vcmVtb3RlLmludmFsaWQNCg==",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "configured-host-replaces-defaults",
+      "policy": {
+        "allowedHosts": [
+          "LOCALHOST:8791"
+        ],
+        "allowedOrigins": [
+          "http://localhost:8791"
+        ],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogMTI3LjAuMC4xOjg3OTENCg==",
+          1
+        ],
+        [
+          "T3JpZ2luOiBodHRwOi8vbG9jYWxob3N0Ojg3OTENCg==",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDAzIEZvcmJpZGRlbg0KQ29udGVudC1MZW5ndGg6IDANCkNvbm5lY3Rpb246IGNsb3NlDQoNCg=="
+    },
+    {
+      "name": "configured-other-loopback-ip",
+      "policy": {
+        "allowedHosts": [
+          "localhost",
+          "127.0.0.2"
+        ],
+        "allowedOrigins": [
+          "localhost/path",
+          "https://localhost:9/a"
+        ],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogMTI3LjAuMC4yDQpPcmlnaW46IGxvY2FsaG9zdC9wYXRoDQo=",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "arbitrary-loopback-ip-not-a-default",
+      "policy": {
+        "allowedHosts": [
+          "localhost",
+          "127.0.0.2"
+        ],
+        "allowedOrigins": [
+          "localhost/path",
+          "https://localhost:9/a"
+        ],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogMTI3LjAuMC4zDQo=",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDAzIEZvcmJpZGRlbg0KQ29udGVudC1MZW5ndGg6IDANCkNvbm5lY3Rpb246IGNsb3NlDQoNCg=="
+    },
+    {
+      "name": "literal-origin-with-path",
+      "policy": {
+        "allowedHosts": [
+          "localhost",
+          "127.0.0.2"
+        ],
+        "allowedOrigins": [
+          "localhost/path",
+          "https://localhost:9/a"
+        ],
+        "bindHost": "127.0.0.1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogbG9jYWxob3N0DQo=",
+          1
+        ],
+        [
+          "T3JpZ2luOiBodHRwczovL2xvY2FsaG9zdDo5L2ENCg==",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "bracket-ipv6-policy-and-plus-port",
+      "policy": {
+        "allowedHosts": [
+          "[::0.0.0.1]:+08791"
+        ],
+        "allowedOrigins": [],
+        "bindHost": "::1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogWzo6MC4wLjAuMV06KzA4NzkxDQo=",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "ipv6-host-comparison-is-textual",
+      "policy": {
+        "allowedHosts": [
+          "[::0.0.0.1]:+08791"
+        ],
+        "allowedOrigins": [],
+        "bindHost": "::1",
+        "databaseAbsolute": true
+      },
+      "request": [
+        [
+          "UE9TVCAvdjEvaW5nZXN0IEhUVFAvMS4xDQo=",
+          1
+        ],
+        [
+          "SG9zdDogWzo6MV06ODc5MQ0K",
+          1
+        ],
+        [
+          "Q29udGVudC1MZW5ndGg6IDANCkNvbnRlbnQtVHlwZTogYXBwbGljYXRpb24veC1oZWFsdGhtZC1hZ2VudC1kYXRhLWluZ2VzdA0K",
+          1
+        ],
+        [
+          "DQo=",
+          1
+        ]
+      ],
+      "native_wire_base64": "SFRUUC8xLjEgNDAzIEZvcmJpZGRlbg0KQ29udGVudC1MZW5ndGg6IDANCkNvbm5lY3Rpb246IGNsb3NlDQoNCg=="
+    }
+  ]
+}
