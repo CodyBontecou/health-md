@@ -1,0 +1,952 @@
+{
+  "schema": "healthmd.native_cli_group_discovery/v1",
+  "binary_sha256": "efcc61c62c66ab9431e7e382ba76a7518b7aa42976124322ae7c9cb66f11d525",
+  "help": {
+    "data": "Import recognized export artifacts into a Health.md-owned local store\n\nUsage: healthmd data [OPTIONS] [COMMAND]\n\nCommands:\n  import        Ingest recognized export artifacts into a Health.md-owned `SQLite` Agent Data database\n  ingest        Validate and store one manifest-described artifact upload (ingestion protocol v1)\n  ingest-serve  Serve the self-hosted ingestion gateway for protocol v1 uploads on loopback\n  help          Print this message or the help of the given subcommand(s)\n\nOptions:\n      --transport <TRANSPORT>  Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --device <DEVICE>        Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --port <PORT>            TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --json                   Always emit stable machine-readable JSON for structured command output\n      --human                  Always emit readable terminal text, including when output is piped\n  -h, --help                   Print help\n\nDISCOVERY:\n  Run `healthmd data` without a subcommand to list local Agent Data store commands.\n  No file is read or written in discovery mode.\n",
+    "mcp": "Serve Health.md's fixed Model Context Protocol surface\n\nUsage: healthmd mcp [OPTIONS] [COMMAND]\n\nCommands:\n  serve            Serve the complete local JSON-RPC surface over stdio\n  serve-read-only  Serve only readiness and typed-query tools over local stdio, without pairing or exports\n  serve-data       Serve authorized records from a read-only local Agent Data store backing\n  schema           Inspect supported MCP tool inputs and examples without contacting iPhone\n  help             Print this message or the help of the given subcommand(s)\n\nOptions:\n      --transport <TRANSPORT>  Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --device <DEVICE>        Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --port <PORT>            TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --json                   Always emit stable machine-readable JSON for structured command output\n      --human                  Always emit readable terminal text, including when output is piped\n  -h, --help                   Print help\n\nDISCOVERY:\n  Run `healthmd mcp` without a subcommand to list available MCP commands. Add --json\n  for the machine contract. No listener is started in discovery mode.\n",
+    "setup": "Configure a supported local AI host and pair the iPhone when needed\n\nUsage: healthmd setup [OPTIONS] [COMMAND]\n\nCommands:\n  codex  Configure Codex to use this executable, then pair an iPhone if none is trusted\n  help   Print this message or the help of the given subcommand(s)\n\nOptions:\n      --transport <TRANSPORT>  Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --device <DEVICE>        Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --port <PORT>            TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --json                   Always emit stable machine-readable JSON for structured command output\n      --human                  Always emit readable terminal text, including when output is piped\n  -h, --help                   Print help\n\nDISCOVERY:\n  Run `healthmd setup` without a subcommand to list supported host integrations\n  without changing any configuration.\n"
+  },
+  "guidance": {
+    "data": {
+      "available_commands": [
+        {
+          "command": "healthmd data import --database <ABSOLUTE_SQLITE_FILE> --directory <ABSOLUTE_EXPORTS_DIRECTORY>",
+          "description": "Ingest every recognized export artifact in a directory into the SQLite store."
+        },
+        {
+          "command": "healthmd data ingest --database <ABSOLUTE_SQLITE_FILE> --manifest <ABSOLUTE_MANIFEST_JSON> --artifact <ABSOLUTE_ARTIFACT_FILE>",
+          "description": "Validate and store one manifest-described artifact upload under ingestion protocol v1."
+        },
+        {
+          "command": "healthmd data ingest-serve --database <ABSOLUTE_SQLITE_FILE>",
+          "description": "Serve the self-hosted loopback ingestion gateway for protocol v1 uploads."
+        }
+      ],
+      "command": "healthmd data",
+      "description": "Manage the local Health.md Agent Data store.",
+      "message": "Choose one of the available commands below; no operation was started.",
+      "next_actions": [
+        {
+          "command": "healthmd data --help",
+          "description": "Read the complete command help."
+        }
+      ],
+      "request_sent": false,
+      "schema": "healthmd.cli_guidance",
+      "schema_version": 1,
+      "status": "guidance"
+    },
+    "mcp": {
+      "available_commands": [
+        {
+          "command": "healthmd mcp serve",
+          "description": "Serve the complete local MCP surface over stdio."
+        },
+        {
+          "command": "healthmd mcp serve-read-only",
+          "description": "Serve only readiness and query tools over stdio."
+        },
+        {
+          "command": "healthmd mcp serve-data (--directory <ABSOLUTE_DIRECTORY> | --database <ABSOLUTE_SQLITE_FILE> | --object-store-url <URL> --bucket <NAME>) --grant <ABSOLUTE_GRANT_JSON>",
+          "description": "Serve the separate data-only surface from a local exports directory, an imported SQLite database, or a read-only object store prefix."
+        },
+        {
+          "command": "healthmd mcp schema",
+          "description": "Print the fixed operation catalog without contacting a device."
+        },
+        {
+          "command": "healthmd mcp schema --data",
+          "description": "Print the fixed Agent Data operation catalog without opening a store."
+        }
+      ],
+      "command": "healthmd mcp",
+      "description": "Serve or inspect Health.md's fixed Model Context Protocol surface.",
+      "message": "Choose one of the available commands below; no operation was started.",
+      "next_actions": [
+        {
+          "command": "healthmd mcp --help",
+          "description": "Read the complete command help."
+        }
+      ],
+      "request_sent": false,
+      "schema": "healthmd.cli_guidance",
+      "schema_version": 1,
+      "status": "guidance"
+    },
+    "setup": {
+      "available_commands": [
+        {
+          "command": "healthmd setup codex",
+          "description": "Configure Codex to launch this executable and pair an iPhone when needed."
+        }
+      ],
+      "command": "healthmd setup",
+      "description": "Configure a supported local AI host.",
+      "message": "Choose one of the available commands below; no operation was started.",
+      "next_actions": [
+        {
+          "command": "healthmd setup --help",
+          "description": "Read the complete command help."
+        }
+      ],
+      "request_sent": false,
+      "schema": "healthmd.cli_guidance",
+      "schema_version": 1,
+      "status": "guidance"
+    }
+  },
+  "cases": [
+    {
+      "name": "data-default",
+      "argv": [
+        "data"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1147,
+      "stdout_sha256": "8b721981f4bc20419467101c1522f5291b70b8787e86eb653766b38eb256efd0",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-json",
+      "argv": [
+        "--json",
+        "data"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1147,
+      "stdout_sha256": "8b721981f4bc20419467101c1522f5291b70b8787e86eb653766b38eb256efd0",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-human-narrow",
+      "argv": [
+        "data",
+        "--human"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": "42",
+      "exit": 0,
+      "stdout_bytes": 860,
+      "stdout_sha256": "125fbbaaf67723cb64de16a85f59926097d1739e012ac0f8cd376812334dd0d6",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-terminal-color",
+      "argv": [
+        "data"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "54",
+      "exit": 0,
+      "stdout_bytes": 958,
+      "stdout_sha256": "2eba28009a1a45e583d083878d4c0e2d44e34292658a00f02cc16be88eb77669",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-terminal-plain",
+      "argv": [
+        "data"
+      ],
+      "terminal": true,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 826,
+      "stdout_sha256": "a27954cc6e51351dce40f41dd1bf370b715f8c1e76399d5e7ed6812901c18a0f",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-terminal-json",
+      "argv": [
+        "data",
+        "--json"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1147,
+      "stdout_sha256": "8b721981f4bc20419467101c1522f5291b70b8787e86eb653766b38eb256efd0",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-delimiter",
+      "argv": [
+        "data",
+        "--"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1147,
+      "stdout_sha256": "8b721981f4bc20419467101c1522f5291b70b8787e86eb653766b38eb256efd0",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-transport",
+      "argv": [
+        "--transport=nearby",
+        "data",
+        "--port",
+        "0"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1147,
+      "stdout_sha256": "8b721981f4bc20419467101c1522f5291b70b8787e86eb653766b38eb256efd0",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-documented-device",
+      "argv": [
+        "data",
+        "--device",
+        "11111111-1111-4111-8111-111111111111"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1147,
+      "stdout_sha256": "8b721981f4bc20419467101c1522f5291b70b8787e86eb653766b38eb256efd0",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-help",
+      "argv": [
+        "data",
+        "--help"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1311,
+      "stdout_sha256": "1c131c63439961f1d5e54c73e615f68ce794823b65ca2f5ac4281f9434ed635a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-short-help",
+      "argv": [
+        "--json",
+        "data",
+        "-h"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1311,
+      "stdout_sha256": "1c131c63439961f1d5e54c73e615f68ce794823b65ca2f5ac4281f9434ed635a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-branch-help",
+      "argv": [
+        "data",
+        "help"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1311,
+      "stdout_sha256": "1c131c63439961f1d5e54c73e615f68ce794823b65ca2f5ac4281f9434ed635a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-root-help",
+      "argv": [
+        "help",
+        "data"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1311,
+      "stdout_sha256": "1c131c63439961f1d5e54c73e615f68ce794823b65ca2f5ac4281f9434ed635a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-unknown-branch",
+      "argv": [
+        "data",
+        "unrecognized-synthetic"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 2509,
+      "stdout_sha256": "87e2855b665ed7bfdab56c514710a401daa1ab3dc9f0ab445badd76ddf02e228",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-unknown-help",
+      "argv": [
+        "data",
+        "help",
+        "unrecognized-synthetic"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 2509,
+      "stdout_sha256": "87e2855b665ed7bfdab56c514710a401daa1ab3dc9f0ab445badd76ddf02e228",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-unknown-argument",
+      "argv": [
+        "data",
+        "--unrecognized"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "52",
+      "exit": 2,
+      "stdout_bytes": 469,
+      "stdout_sha256": "64b1b5eefc20e9c4b284a02b1d14e30b06d5060151e3d74516a97f50bb6fa2c5",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-missing-value",
+      "argv": [
+        "data",
+        "--device"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 2509,
+      "stdout_sha256": "841d38ae66d7a71bd318be9e23f5962395772d092bba0df4dd71d2e4af0109d4",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-invalid-port",
+      "argv": [
+        "--port=99999",
+        "data"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 2512,
+      "stdout_sha256": "68adc82cfd34861a632a86ede0f7940b0d2500c1155faa457bbfeca21a617904",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-conflict",
+      "argv": [
+        "data",
+        "--json",
+        "--human"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 2514,
+      "stdout_sha256": "98eb975d3a72eb773e0740237199f33c148f2ecf59716f5d721bd5c7a533aca3",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "data-split-output-modes",
+      "argv": [
+        "--json",
+        "data",
+        "--human"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1147,
+      "stdout_sha256": "8b721981f4bc20419467101c1522f5291b70b8787e86eb653766b38eb256efd0",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-default",
+      "argv": [
+        "mcp"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1384,
+      "stdout_sha256": "f55092e1c3fc03003e4d4e00910d1a47afec69ec1af5e2daf4e6836d9841a0f2",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-json",
+      "argv": [
+        "--json",
+        "mcp"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1384,
+      "stdout_sha256": "f55092e1c3fc03003e4d4e00910d1a47afec69ec1af5e2daf4e6836d9841a0f2",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-human-narrow",
+      "argv": [
+        "mcp",
+        "--human"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": "42",
+      "exit": 0,
+      "stdout_bytes": 995,
+      "stdout_sha256": "5aa8bb4888801e4a8fcdf330a538bde8e403d4a7d729cad1f560c04fd9b8f2bc",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-terminal-color",
+      "argv": [
+        "mcp"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "54",
+      "exit": 0,
+      "stdout_bytes": 1109,
+      "stdout_sha256": "950283a6824d9cd91f972891122cf37c4fba8f7815539bf18a8d0bd58569444a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-terminal-plain",
+      "argv": [
+        "mcp"
+      ],
+      "terminal": true,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 965,
+      "stdout_sha256": "afd88147caf34242f87425ee6e64c312733715037912ed983bbf8d9a634a28bb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-terminal-json",
+      "argv": [
+        "mcp",
+        "--json"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1384,
+      "stdout_sha256": "f55092e1c3fc03003e4d4e00910d1a47afec69ec1af5e2daf4e6836d9841a0f2",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-delimiter",
+      "argv": [
+        "mcp",
+        "--"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1384,
+      "stdout_sha256": "f55092e1c3fc03003e4d4e00910d1a47afec69ec1af5e2daf4e6836d9841a0f2",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-transport",
+      "argv": [
+        "--transport=nearby",
+        "mcp",
+        "--port",
+        "0"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1384,
+      "stdout_sha256": "f55092e1c3fc03003e4d4e00910d1a47afec69ec1af5e2daf4e6836d9841a0f2",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-documented-device",
+      "argv": [
+        "mcp",
+        "--device",
+        "11111111-1111-4111-8111-111111111111"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1384,
+      "stdout_sha256": "f55092e1c3fc03003e4d4e00910d1a47afec69ec1af5e2daf4e6836d9841a0f2",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-help",
+      "argv": [
+        "mcp",
+        "--help"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1391,
+      "stdout_sha256": "4cdf6301d7a5d543cef3e6271241909db7de74384db2aef69914df4c99012be9",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-short-help",
+      "argv": [
+        "--json",
+        "mcp",
+        "-h"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1391,
+      "stdout_sha256": "4cdf6301d7a5d543cef3e6271241909db7de74384db2aef69914df4c99012be9",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-branch-help",
+      "argv": [
+        "mcp",
+        "help"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1391,
+      "stdout_sha256": "4cdf6301d7a5d543cef3e6271241909db7de74384db2aef69914df4c99012be9",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-root-help",
+      "argv": [
+        "help",
+        "mcp"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1391,
+      "stdout_sha256": "4cdf6301d7a5d543cef3e6271241909db7de74384db2aef69914df4c99012be9",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-unknown-branch",
+      "argv": [
+        "mcp",
+        "unrecognized-synthetic"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 2976,
+      "stdout_sha256": "ef53ec565ceb1f70e775da328d01fd46356a58fd00c131dc708385a43d0059be",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-unknown-help",
+      "argv": [
+        "mcp",
+        "help",
+        "unrecognized-synthetic"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 2976,
+      "stdout_sha256": "ef53ec565ceb1f70e775da328d01fd46356a58fd00c131dc708385a43d0059be",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-unknown-argument",
+      "argv": [
+        "mcp",
+        "--unrecognized"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "52",
+      "exit": 2,
+      "stdout_bytes": 466,
+      "stdout_sha256": "1ce285446e1b5f50142c761be31d98a3564467315820f69eeb563f7a8703eceb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-missing-value",
+      "argv": [
+        "mcp",
+        "--device"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 2976,
+      "stdout_sha256": "4652a486253e32ea663a317ce80c9627417909a370a86910bcbd166e69058b2d",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-invalid-port",
+      "argv": [
+        "--port=99999",
+        "mcp"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 2979,
+      "stdout_sha256": "97a2f24276876aa8abe3afd69283bbd0def60cd8f339583bd2a339ab2cff0b5a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-conflict",
+      "argv": [
+        "mcp",
+        "--json",
+        "--human"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 2981,
+      "stdout_sha256": "a0e3020336cc4b09306c9a697f7ff49770ca2d962c3ad84a128ea8a415ab577e",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "mcp-split-output-modes",
+      "argv": [
+        "--json",
+        "mcp",
+        "--human"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1384,
+      "stdout_sha256": "f55092e1c3fc03003e4d4e00910d1a47afec69ec1af5e2daf4e6836d9841a0f2",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-default",
+      "argv": [
+        "setup"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 601,
+      "stdout_sha256": "3d0a05c1bef3e05d690b351f8c33509cf497609682e7be645cea26887b89da96",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-json",
+      "argv": [
+        "--json",
+        "setup"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 601,
+      "stdout_sha256": "3d0a05c1bef3e05d690b351f8c33509cf497609682e7be645cea26887b89da96",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-human-narrow",
+      "argv": [
+        "setup",
+        "--human"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": "42",
+      "exit": 0,
+      "stdout_bytes": 388,
+      "stdout_sha256": "99a8b26f907f1459075a28d4f09b8497d4c95213aefd399daff567e615d23b4b",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-terminal-color",
+      "argv": [
+        "setup"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "54",
+      "exit": 0,
+      "stdout_bytes": 476,
+      "stdout_sha256": "70f27b0945f39ab66fc3a39329f6db824f4cbf33a0c7512408fc73d019fe909a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-terminal-plain",
+      "argv": [
+        "setup"
+      ],
+      "terminal": true,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 380,
+      "stdout_sha256": "d36992330de3c3a6f233d04740d4e35e3edec5585cded2da7854957d38a451df",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-terminal-json",
+      "argv": [
+        "setup",
+        "--json"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 601,
+      "stdout_sha256": "3d0a05c1bef3e05d690b351f8c33509cf497609682e7be645cea26887b89da96",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-delimiter",
+      "argv": [
+        "setup",
+        "--"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 601,
+      "stdout_sha256": "3d0a05c1bef3e05d690b351f8c33509cf497609682e7be645cea26887b89da96",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-transport",
+      "argv": [
+        "--transport=nearby",
+        "setup",
+        "--port",
+        "0"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 601,
+      "stdout_sha256": "3d0a05c1bef3e05d690b351f8c33509cf497609682e7be645cea26887b89da96",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-documented-device",
+      "argv": [
+        "setup",
+        "--device",
+        "11111111-1111-4111-8111-111111111111"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 601,
+      "stdout_sha256": "3d0a05c1bef3e05d690b351f8c33509cf497609682e7be645cea26887b89da96",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-help",
+      "argv": [
+        "setup",
+        "--help"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1084,
+      "stdout_sha256": "31da60e936d0af3719d9dd7c1807db69f3a46a7573f38450f3722947c4e75528",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-short-help",
+      "argv": [
+        "--json",
+        "setup",
+        "-h"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1084,
+      "stdout_sha256": "31da60e936d0af3719d9dd7c1807db69f3a46a7573f38450f3722947c4e75528",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-branch-help",
+      "argv": [
+        "setup",
+        "help"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1084,
+      "stdout_sha256": "31da60e936d0af3719d9dd7c1807db69f3a46a7573f38450f3722947c4e75528",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-root-help",
+      "argv": [
+        "help",
+        "setup"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1084,
+      "stdout_sha256": "31da60e936d0af3719d9dd7c1807db69f3a46a7573f38450f3722947c4e75528",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-unknown-branch",
+      "argv": [
+        "setup",
+        "unrecognized-synthetic"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1410,
+      "stdout_sha256": "f802c87df27da6892657041181633e0a665ecce43a5cdf9c4a9c737cbe86f41a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-unknown-help",
+      "argv": [
+        "setup",
+        "help",
+        "unrecognized-synthetic"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1410,
+      "stdout_sha256": "f802c87df27da6892657041181633e0a665ecce43a5cdf9c4a9c737cbe86f41a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-unknown-argument",
+      "argv": [
+        "setup",
+        "--unrecognized"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "52",
+      "exit": 2,
+      "stdout_bytes": 472,
+      "stdout_sha256": "c9668d731718d1b20e007eb356b50853e20e478e1d34660bc7c9cc3b8b97c345",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-missing-value",
+      "argv": [
+        "setup",
+        "--device"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1410,
+      "stdout_sha256": "94a7a0460cd1d315af9cb945114cb04911cf3a8b2b5d39defd3c1b492d3d76ec",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-invalid-port",
+      "argv": [
+        "--port=99999",
+        "setup"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1413,
+      "stdout_sha256": "1f7168ed366058b714cd414b1c136832aa885e287cee6fc7a80689092968f236",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-conflict",
+      "argv": [
+        "setup",
+        "--json",
+        "--human"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1415,
+      "stdout_sha256": "a71cd061d2d3f8fdd096cafb92789a72c8827280621be7cd1cd4a2638b3645bf",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "setup-split-output-modes",
+      "argv": [
+        "--json",
+        "setup",
+        "--human"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 601,
+      "stdout_sha256": "3d0a05c1bef3e05d690b351f8c33509cf497609682e7be645cea26887b89da96",
+      "stderr_bytes": 0
+    }
+  ]
+}

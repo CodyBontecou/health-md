@@ -150,3 +150,52 @@ export function writeCliError(
   lines.push("  " + document.command + " --json");
   output.stdout.write(finish(true));
 }
+
+type Action = { readonly command: string; readonly description: string };
+type Guidance = {
+  readonly command: string;
+  readonly description?: string;
+  readonly message: string;
+  readonly available_commands?: readonly Action[];
+  readonly required?: readonly { readonly argument: string; readonly description: string }[];
+  readonly before_continuing?: readonly string[];
+  readonly examples?: readonly ({ readonly argv: readonly string[] } | { readonly argv_template: readonly string[] })[];
+  readonly next_actions: readonly Action[];
+};
+
+export function renderGuidance(document: Guidance, presentation: DesktopOutput["presentation"]): string {
+  const { lines, wrap, heading, section, finish } = terminalPresentation(presentation);
+  heading(document.command);
+  wrap(document.description);
+  wrap(document.message);
+  function actions(label: string, items: readonly Action[]) {
+    section(label);
+    for (const item of items) {
+      wrap(item.command, 2);
+      wrap(item.description, 4);
+    }
+  }
+  if (document.required) {
+    section("Required");
+    for (const item of document.required) {
+      wrap(item.argument, 2);
+      wrap(item.description, 4);
+    }
+  }
+  if (document.available_commands) actions("Available commands", document.available_commands);
+  if (document.before_continuing) {
+    section("Before continuing");
+    for (const item of document.before_continuing) wrap("- " + item, 2);
+  }
+  if (document.examples) {
+    section("Examples");
+    for (const item of document.examples) {
+      const argv = "argv" in item ? item.argv : item.argv_template;
+      lines.push("    $ " + argv.map(shellQuote).join(" "));
+    }
+  }
+  actions("Next steps", document.next_actions);
+  section("Machine-readable output");
+  lines.push("  " + document.command + " --json");
+  return finish(false, {});
+}

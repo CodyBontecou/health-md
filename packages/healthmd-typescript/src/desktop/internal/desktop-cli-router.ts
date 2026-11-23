@@ -1,3 +1,4 @@
+import { runDesktopGroupDiscovery } from "./group-discovery.js";
 import { encodeUtf8 } from "../../encoding/utf8.js";
 import { runDesktopDirectCommand } from "./direct-command-host.js";
 import type { NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../../operations/direct-devices.types.js";
@@ -224,6 +225,8 @@ export async function runDesktopCliCore(
   // Only four qualified plain-text help forms, before any native capability access.
   const help = offlineHelpText(arguments_);
   const isTerminal = "isTTY" in output.stdout && output.stdout.isTTY === true;
+  const discovery = runDesktopGroupDiscovery(arguments_, output, isTerminal);
+  if (discovery !== undefined) return discovery;
   if (!isTerminal && arguments_.length === 5 && arguments_[0] === "--json" &&
       arguments_[1] === "cancel" && arguments_[2] === terminalV1CancelJobId &&
       arguments_[3] === "--wake-timeout" && arguments_[4] === "0") {
