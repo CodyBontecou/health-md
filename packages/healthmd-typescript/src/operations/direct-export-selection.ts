@@ -12,7 +12,7 @@ export interface ExportSelectionInput {
   readonly sourceIds?: readonly string[];
 }
 
-interface CanonicalSelection {
+export interface CanonicalSelection {
   readonly metricIDs: readonly string[];
   readonly categories: readonly string[];
   readonly sourceIDs: readonly string[];

@@ -1,0 +1,1462 @@
+{
+  "cases": [
+    {
+      "expected": {
+        "canonical_utf8": "{\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"exact\":{\"end\":\"2026-08-01\",\"start\":\"2026-08-01\"}},\"destination\":{\"rootPath\":\"/synthetic/fixture É\"},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"protocolVersion\":1,\"responseMode\":\"write_files\",\"settingsPolicy\":\"requested_dates_only\"}",
+        "fingerprint": {
+          "sha256": "2d1e344248f1c02c4e8fde81cea6ba632d6c60f94e9118325d9c389d421d106a",
+          "version": 1
+        },
+        "invocation": {
+          "request": {
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "exact": {
+                "end": "2026-08-01",
+                "start": "2026-08-01"
+              }
+            },
+            "destination": {
+              "rootPath": "/synthetic/fixture É"
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "protocolVersion": 1,
+            "responseMode": "write_files",
+            "settingsPolicy": "requested_dates_only"
+          },
+          "timeoutSeconds": 300
+        }
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-default"
+    },
+    {
+      "expected": {
+        "canonical_utf8": "{\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"exact\":{\"end\":\"2026-08-01\",\"start\":\"2026-07-26\"}},\"destination\":{\"rootPath\":\"/synthetic/fixture É\"},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"protocolVersion\":1,\"responseMode\":\"write_files\",\"settingsPolicy\":\"requested_dates_only\"}",
+        "fingerprint": {
+          "sha256": "f33f4bd67201bb741a177023f0da70785d42c5becd5aa4e077915cf1764cd902",
+          "version": 1
+        },
+        "invocation": {
+          "request": {
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "exact": {
+                "end": "2026-08-01",
+                "start": "2026-07-26"
+              }
+            },
+            "destination": {
+              "rootPath": "/synthetic/fixture É"
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "protocolVersion": 1,
+            "responseMode": "write_files",
+            "settingsPolicy": "requested_dates_only"
+          },
+          "timeoutSeconds": 5
+        }
+      },
+      "input": {
+        "dates": {
+          "last": 7
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "selection": {},
+        "timeoutSeconds": 5,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-timeout-lower"
+    },
+    {
+      "expected": {
+        "canonical_utf8": "{\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"exact\":{\"end\":\"2026-08-01\",\"start\":\"2026-08-01\"}},\"destination\":{\"rootPath\":\"/synthetic/fixture É\"},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"protocolVersion\":1,\"responseMode\":\"write_files\",\"settingsPolicy\":\"requested_dates_only\"}",
+        "fingerprint": {
+          "sha256": "2d1e344248f1c02c4e8fde81cea6ba632d6c60f94e9118325d9c389d421d106a",
+          "version": 1
+        },
+        "invocation": {
+          "request": {
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "exact": {
+                "end": "2026-08-01",
+                "start": "2026-08-01"
+              }
+            },
+            "destination": {
+              "rootPath": "/synthetic/fixture É"
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "protocolVersion": 1,
+            "responseMode": "write_files",
+            "settingsPolicy": "requested_dates_only"
+          },
+          "timeoutSeconds": 900
+        }
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "selection": {},
+        "timeoutSeconds": 900,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-timeout-upper"
+    },
+    {
+      "expected": {
+        "canonical_utf8": "{\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"allAvailable\":{}},\"destination\":{\"rootPath\":\"/synthetic/fixture É\"},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"protocolVersion\":1,\"responseMode\":\"write_files\",\"settingsPolicy\":\"current_iphone_settings\"}",
+        "fingerprint": {
+          "sha256": "54aabcdcce24e374db2f7f91d6b079cfd7d730b8ec75fd4a9c3c0b55523e2161",
+          "version": 1
+        },
+        "invocation": {
+          "request": {
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "allAvailable": {}
+            },
+            "destination": {
+              "rootPath": "/synthetic/fixture É"
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "protocolVersion": 1,
+            "responseMode": "write_files",
+            "settingsPolicy": "current_iphone_settings"
+          },
+          "timeoutSeconds": 300
+        }
+      },
+      "input": {
+        "dates": {
+          "all": true
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": true
+      },
+      "mode": "generated",
+      "name": "generated-saved"
+    },
+    {
+      "expected": {
+        "canonical_utf8": "{\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"exact\":{\"end\":\"2026-08-01\",\"start\":\"2026-08-01\"}},\"destination\":{\"rootPath\":\"/synthetic/fixture É\"},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"protocolVersion\":1,\"responseMode\":\"write_files\",\"settingsPolicy\":\"current_iphone_settings\"}",
+        "fingerprint": {
+          "sha256": "81775defe490cddd635fe077ee72969474b5be46be963691b8a1d9e78b885aec",
+          "version": 1
+        },
+        "invocation": {
+          "request": {
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "exact": {
+                "end": "2026-08-01",
+                "start": "2026-08-01"
+              }
+            },
+            "destination": {
+              "rootPath": "/synthetic/fixture É"
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "protocolVersion": 1,
+            "responseMode": "write_files",
+            "settingsPolicy": "current_iphone_settings"
+          },
+          "timeoutSeconds": 300
+        }
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "selection": {
+          "detail": "lossless"
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": true
+      },
+      "mode": "generated",
+      "name": "generated-saved-with-detail-only"
+    },
+    {
+      "expected": {
+        "canonical_utf8": "{\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"exact\":{\"end\":\"2026-08-01\",\"start\":\"2026-08-01\"}},\"destination\":{\"rootPath\":\"/synthetic/fixture É\"},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"profileReference\":{\"profileID\":\"synthetic-profile\"},\"protocolVersion\":1,\"responseMode\":\"write_files\",\"settingsPolicy\":\"profile\"}",
+        "fingerprint": {
+          "sha256": "3c59e099c160feacd34c47cab5137018e9c1ef256c803d8401507fe5986287a9",
+          "version": 1
+        },
+        "invocation": {
+          "request": {
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "exact": {
+                "end": "2026-08-01",
+                "start": "2026-08-01"
+              }
+            },
+            "destination": {
+              "rootPath": "/synthetic/fixture É"
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "profileReference": {
+              "profileID": "synthetic-profile"
+            },
+            "protocolVersion": 1,
+            "responseMode": "write_files",
+            "settingsPolicy": "profile"
+          },
+          "timeoutSeconds": 300
+        }
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "profile": {
+          "profileID": "synthetic-profile"
+        },
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-profile"
+    },
+    {
+      "expected": {
+        "canonical_utf8": "{\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"exact\":{\"end\":\"2026-08-01\",\"start\":\"2026-08-01\"}},\"destination\":{\"rootPath\":\"/synthetic/fixture É\"},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"profileReference\":{\"name\":\"Synthetic / Unicode É\",\"profileID\":\"11111111-2222-4333-8444-555555555555\"},\"protocolVersion\":1,\"responseMode\":\"write_files\",\"settingsPolicy\":\"profile\"}",
+        "fingerprint": {
+          "sha256": "a715ec1b2f979525fb94ef9099fec5e6aca21511f803c06c908140e8bbd5c464",
+          "version": 1
+        },
+        "invocation": {
+          "request": {
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "exact": {
+                "end": "2026-08-01",
+                "start": "2026-08-01"
+              }
+            },
+            "destination": {
+              "rootPath": "/synthetic/fixture É"
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "profileReference": {
+              "name": "Synthetic / Unicode É",
+              "profileID": "11111111-2222-4333-8444-555555555555"
+            },
+            "protocolVersion": 1,
+            "responseMode": "write_files",
+            "settingsPolicy": "profile"
+          },
+          "timeoutSeconds": 300
+        }
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "profile": {
+          "name": "Synthetic / Unicode É",
+          "profileID": "11111111-2222-4333-8444-555555555555"
+        },
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-named-profile"
+    },
+    {
+      "expected": {
+        "canonical_utf8": "{\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"exact\":{\"end\":\"2026-08-01\",\"start\":\"2026-08-01\"}},\"destination\":{\"rootPath\":\"/synthetic/fixture É\"},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"profileReference\":{\"profileID\":\" bound-template-id \"},\"protocolVersion\":1,\"responseMode\":\"write_files\",\"settingsPolicy\":\"profile\"}",
+        "fingerprint": {
+          "sha256": "0c9a55220272d1748c723053e0930992a4949ec4266a11a7932c8ae541e45f44",
+          "version": 1
+        },
+        "invocation": {
+          "request": {
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "exact": {
+                "end": "2026-08-01",
+                "start": "2026-08-01"
+              }
+            },
+            "destination": {
+              "rootPath": "/synthetic/fixture É"
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "profileReference": {
+              "profileID": " bound-template-id "
+            },
+            "protocolVersion": 1,
+            "responseMode": "write_files",
+            "settingsPolicy": "profile"
+          },
+          "timeoutSeconds": 300
+        }
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "profile": {
+          "profileID": " bound-template-id "
+        },
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-profile-preserves-normalized-id"
+    },
+    {
+      "expected": {
+        "canonical_utf8": "{\"canonicalSelection\":{\"allMetrics\":false,\"categories\":[\"A\",\"Z\"],\"detailLevel\":\"lossless\",\"fieldPointers\":[],\"metricIDs\":[\"steps\",\"\",\"𐀀\"],\"objectPaths\":[],\"sourceIDs\":[\"apple_health\"]},\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"exact\":{\"end\":\"2026-08-01\",\"start\":\"2026-08-01\"}},\"destination\":{\"rootPath\":\"/synthetic/fixture É\"},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"protocolVersion\":1,\"responseMode\":\"write_files\",\"settingsPolicy\":\"requested_dates_only\"}",
+        "fingerprint": {
+          "sha256": "b6febf077efc6f24b680f16ca593c4fbddb7f13ff456076da3f82cc4e9ac3f2b",
+          "version": 1
+        },
+        "invocation": {
+          "request": {
+            "canonicalSelection": {
+              "allMetrics": false,
+              "categories": [
+                "A",
+                "Z"
+              ],
+              "detailLevel": "lossless",
+              "fieldPointers": [],
+              "metricIDs": [
+                "steps",
+                "",
+                "𐀀"
+              ],
+              "objectPaths": [],
+              "sourceIDs": [
+                "apple_health"
+              ]
+            },
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "exact": {
+                "end": "2026-08-01",
+                "start": "2026-08-01"
+              }
+            },
+            "destination": {
+              "rootPath": "/synthetic/fixture É"
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "protocolVersion": 1,
+            "responseMode": "write_files",
+            "settingsPolicy": "requested_dates_only"
+          },
+          "timeoutSeconds": 300
+        }
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "selection": {
+          "categories": [
+            "Z",
+            "A"
+          ],
+          "detail": "lossless",
+          "metricIds": [
+            "𐀀",
+            "",
+            "steps",
+            "steps"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-selection"
+    },
+    {
+      "expected": {
+        "canonical_utf8": "{\"canonicalSelection\":{\"allMetrics\":false,\"categories\":[],\"detailLevel\":\"summary\",\"fieldPointers\":[],\"metricIDs\":[],\"objectPaths\":[],\"sourceIDs\":[\"apple_health\"]},\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"exact\":{\"end\":\"2026-08-01\",\"start\":\"2026-08-01\"}},\"destination\":{\"rootPath\":\"/synthetic/fixture É\"},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"protocolVersion\":1,\"responseMode\":\"write_files\",\"settingsPolicy\":\"requested_dates_only\"}",
+        "fingerprint": {
+          "sha256": "02ea4670ef00da10a34dbbe06201e20e05789d8e0b323a9954a89b7d4ab05b22",
+          "version": 1
+        },
+        "invocation": {
+          "request": {
+            "canonicalSelection": {
+              "allMetrics": false,
+              "categories": [],
+              "detailLevel": "summary",
+              "fieldPointers": [],
+              "metricIDs": [],
+              "objectPaths": [],
+              "sourceIDs": [
+                "apple_health"
+              ]
+            },
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "exact": {
+                "end": "2026-08-01",
+                "start": "2026-08-01"
+              }
+            },
+            "destination": {
+              "rootPath": "/synthetic/fixture É"
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "protocolVersion": 1,
+            "responseMode": "write_files",
+            "settingsPolicy": "requested_dates_only"
+          },
+          "timeoutSeconds": 300
+        }
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "selection": {
+          "sourceIds": [
+            "apple_health",
+            "apple_health"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-source-only"
+    },
+    {
+      "expected": {
+        "canonical_utf8": "{\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"exact\":{\"end\":\"2026-08-01\",\"start\":\"2026-08-01\"}},\"destination\":{\"rootPath\":\"/synthetic/fixture É\"},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"protocolVersion\":1,\"responseMode\":\"write_files\",\"settingsPolicy\":\"requested_dates_only\"}",
+        "fingerprint": {
+          "sha256": "2d1e344248f1c02c4e8fde81cea6ba632d6c60f94e9118325d9c389d421d106a",
+          "version": 1
+        },
+        "invocation": {
+          "request": {
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "exact": {
+                "end": "2026-08-01",
+                "start": "2026-08-01"
+              }
+            },
+            "destination": {
+              "rootPath": "/synthetic/fixture É"
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "protocolVersion": 1,
+            "responseMode": "write_files",
+            "settingsPolicy": "requested_dates_only"
+          },
+          "timeoutSeconds": 300
+        }
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "selection": {
+          "detail": "lossless"
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-no-selection-with-detail"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "profile reference requires a profile ID"
+      },
+      "input": {
+        "dates": {
+          "last": 0
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "profile": {
+          "profileID": ""
+        },
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-profile-over-dates"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "request-scoped selection cannot use --use-device-settings"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "selection": {
+          "sourceIds": [
+            "apple_health"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": true
+      },
+      "mode": "generated",
+      "name": "generated-saved-prohibited-scope"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "generated-file selection currently supports only --source apple_health"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "selection": {
+          "sourceIds": [
+            "health_connect"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-unsupported-source"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "--object and --field are available only with extract"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "selection": {
+          "objectPaths": [
+            "sleep"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-object-refused"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "destination must be an existing absolute directory"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": false,
+          "rootPath": "relative"
+        },
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-bad-app-path"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "destination must be an existing absolute directory"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": false,
+          "rootPath": ""
+        },
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-empty-path"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "export timeout must be between 5 and 900 seconds"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": false,
+          "rootPath": ""
+        },
+        "selection": {},
+        "timeoutSeconds": 901,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-timeout-precedence"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "--last must be greater than zero"
+      },
+      "input": {
+        "dates": {
+          "last": 0
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "selection": {
+          "objectPaths": [
+            "sleep"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-date-precedence"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "profile policy cannot combine with device settings; the profile owns settings"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "profile": {
+          "profileID": ""
+        },
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": true
+      },
+      "mode": "generated",
+      "name": "generated-profile-conflict"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "profile policy cannot combine with metric/category selectors; the profile owns scope"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "profile": {
+          "profileID": ""
+        },
+        "selection": {
+          "allMetrics": true
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-profile-metric-conflict"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "profile reference requires a profile ID"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "profile": {
+          "profileID": "   "
+        },
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-blank-profile"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "--all-metrics cannot be combined with --metric or --category"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "nativeDestination": {
+          "absolute": true,
+          "rootPath": "/synthetic/fixture É"
+        },
+        "selection": {
+          "allMetrics": true,
+          "metricIds": [
+            "steps"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "generated",
+      "name": "generated-conflicting-metrics"
+    },
+    {
+      "expected": {
+        "canonical_utf8": "{\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"exact\":{\"end\":\"2026-08-01\",\"start\":\"2026-08-01\"}},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"protocolVersion\":1,\"rawProfile\":\"canonical_source_records_v1\",\"responseMode\":\"raw_json\",\"settingsPolicy\":\"requested_dates_only\"}",
+        "fingerprint": {
+          "sha256": "f3eb2e42525686854395ed86d34b7a9ceeaaaa7a3ee83a8d84178796ba09f9d3",
+          "version": 1
+        },
+        "invocation": {
+          "request": {
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "exact": {
+                "end": "2026-08-01",
+                "start": "2026-08-01"
+              }
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "protocolVersion": 1,
+            "rawProfile": "canonical_source_records_v1",
+            "responseMode": "raw_json",
+            "settingsPolicy": "requested_dates_only"
+          },
+          "timeoutSeconds": 300
+        }
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "profileSupplied": false,
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "raw",
+      "name": "raw-native-default"
+    },
+    {
+      "expected": {
+        "canonical_utf8": "{\"canonicalSelection\":{\"allMetrics\":true,\"categories\":[],\"detailLevel\":\"lossless\",\"fieldPointers\":[],\"metricIDs\":[],\"objectPaths\":[\"/healthkit_record_archive\"],\"sourceIDs\":[\"apple_health\"]},\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"allAvailable\":{}},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"protocolVersion\":1,\"rawProfile\":\"health_data_projection\",\"responseMode\":\"raw_json\",\"settingsPolicy\":\"requested_dates_only\"}",
+        "fingerprint": {
+          "sha256": "78fab601692f296e6a9a1e360a340e56a28975aa67484478e646a69d84f9c53b",
+          "version": 1
+        },
+        "invocation": {
+          "request": {
+            "canonicalSelection": {
+              "allMetrics": true,
+              "categories": [],
+              "detailLevel": "lossless",
+              "fieldPointers": [],
+              "metricIDs": [],
+              "objectPaths": [
+                "/healthkit_record_archive"
+              ],
+              "sourceIDs": [
+                "apple_health"
+              ]
+            },
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "allAvailable": {}
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "protocolVersion": 1,
+            "rawProfile": "health_data_projection",
+            "responseMode": "raw_json",
+            "settingsPolicy": "requested_dates_only"
+          },
+          "timeoutSeconds": 300
+        }
+      },
+      "input": {
+        "dates": {
+          "all": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": true,
+        "profileSupplied": false,
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "raw",
+      "name": "raw-full-corpus"
+    },
+    {
+      "expected": {
+        "canonical_utf8": "{\"canonicalSelection\":{\"allMetrics\":true,\"categories\":[],\"detailLevel\":\"lossless\",\"fieldPointers\":[],\"metricIDs\":[],\"objectPaths\":[\"/healthkit_record_archive\"],\"sourceIDs\":[\"apple_health\"]},\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"exact\":{\"end\":\"2026-08-01\",\"start\":\"2026-08-01\"}},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"protocolVersion\":1,\"rawProfile\":\"health_data_projection\",\"responseMode\":\"raw_json\",\"settingsPolicy\":\"requested_dates_only\"}",
+        "fingerprint": {
+          "sha256": "ed6114b3ccd79bf060d4fcdb9f32ae556c37b3e2181acf6315033ecc29809382",
+          "version": 1
+        },
+        "invocation": {
+          "request": {
+            "canonicalSelection": {
+              "allMetrics": true,
+              "categories": [],
+              "detailLevel": "lossless",
+              "fieldPointers": [],
+              "metricIDs": [],
+              "objectPaths": [
+                "/healthkit_record_archive"
+              ],
+              "sourceIDs": [
+                "apple_health"
+              ]
+            },
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "exact": {
+                "end": "2026-08-01",
+                "start": "2026-08-01"
+              }
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "protocolVersion": 1,
+            "rawProfile": "health_data_projection",
+            "responseMode": "raw_json",
+            "settingsPolicy": "requested_dates_only"
+          },
+          "timeoutSeconds": 300
+        }
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": true,
+        "profileSupplied": false,
+        "selection": {
+          "detail": "summary"
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "raw",
+      "name": "raw-full-corpus-detail-only-ignored"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "--destination cannot be used with --raw"
+      },
+      "input": {
+        "dates": {
+          "last": 0
+        },
+        "destinationSupplied": true,
+        "fullCorpus": false,
+        "profileSupplied": true,
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "raw",
+      "name": "raw-destination-precedence"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "iOS --raw cannot combine with saved settings, profiles, or selectors; use --full-corpus for the complete supported public metric scope"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "profileSupplied": false,
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": true
+      },
+      "mode": "raw",
+      "name": "raw-saved-refused"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "iOS --raw cannot combine with saved settings, profiles, or selectors; use --full-corpus for the complete supported public metric scope"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "profileSupplied": true,
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "raw",
+      "name": "raw-profile-refused"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "iOS --raw cannot combine with saved settings, profiles, or selectors; use --full-corpus for the complete supported public metric scope"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "profileSupplied": false,
+        "selection": {
+          "categories": [
+            "Sleep"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "raw",
+      "name": "raw-category-refused"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "iOS --raw cannot combine with saved settings, profiles, or selectors; use --full-corpus for the complete supported public metric scope"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "profileSupplied": false,
+        "selection": {
+          "fieldPointers": [
+            "/sleep"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "raw",
+      "name": "raw-field-refused"
+    },
+    {
+      "expected": {
+        "canonical_utf8": "{\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"exact\":{\"end\":\"2026-08-01\",\"start\":\"2026-08-01\"}},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"protocolVersion\":1,\"rawProfile\":\"canonical_source_records_v1\",\"responseMode\":\"raw_json\",\"settingsPolicy\":\"requested_dates_only\"}",
+        "fingerprint": {
+          "sha256": "f3eb2e42525686854395ed86d34b7a9ceeaaaa7a3ee83a8d84178796ba09f9d3",
+          "version": 1
+        },
+        "invocation": {
+          "request": {
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "exact": {
+                "end": "2026-08-01",
+                "start": "2026-08-01"
+              }
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "protocolVersion": 1,
+            "rawProfile": "canonical_source_records_v1",
+            "responseMode": "raw_json",
+            "settingsPolicy": "requested_dates_only"
+          },
+          "timeoutSeconds": 300
+        }
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "profileSupplied": false,
+        "selection": {
+          "detail": "lossless"
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "raw",
+      "name": "raw-detail-only-ignored"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "--from must not be after --to"
+      },
+      "input": {
+        "dates": {
+          "from": "2026-08-02",
+          "to": "2026-08-01"
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "profileSupplied": false,
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "mode": "raw",
+      "name": "raw-date-validated"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "export timeout must be between 5 and 900 seconds"
+      },
+      "input": {
+        "dates": {
+          "last": 0
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "profileSupplied": false,
+        "selection": {},
+        "timeoutSeconds": 4,
+        "useDeviceSettings": false
+      },
+      "mode": "raw",
+      "name": "raw-invalid-timeout-first"
+    },
+    {
+      "expected": {
+        "canonical_utf8": "{\"canonicalSelection\":{\"allMetrics\":false,\"categories\":[],\"detailLevel\":\"summary\",\"fieldPointers\":[],\"metricIDs\":[\"sleep_total\",\"steps\"],\"objectPaths\":[],\"sourceIDs\":[\"apple_health\"]},\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"exact\":{\"end\":\"2026-08-01\",\"start\":\"2026-08-01\"}},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"protocolVersion\":1,\"rawProfile\":\"health_data_projection\",\"responseMode\":\"raw_json\",\"settingsPolicy\":\"requested_dates_only\"}",
+        "fingerprint": {
+          "sha256": "ce249c782ebdeb4d3ebef51a2a42b0348e86dd278e04d83fbefb07c6816bf9dd",
+          "version": 1
+        },
+        "invocation": {
+          "projectionPointers": [],
+          "request": {
+            "canonicalSelection": {
+              "allMetrics": false,
+              "categories": [],
+              "detailLevel": "summary",
+              "fieldPointers": [],
+              "metricIDs": [
+                "sleep_total",
+                "steps"
+              ],
+              "objectPaths": [],
+              "sourceIDs": [
+                "apple_health"
+              ]
+            },
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "exact": {
+                "end": "2026-08-01",
+                "start": "2026-08-01"
+              }
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "protocolVersion": 1,
+            "rawProfile": "health_data_projection",
+            "responseMode": "raw_json",
+            "settingsPolicy": "requested_dates_only"
+          },
+          "timeoutSeconds": 300
+        }
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "selection": {
+          "metricIds": [
+            "steps",
+            "sleep_total",
+            "steps"
+          ]
+        },
+        "timeoutSeconds": 300
+      },
+      "mode": "extract",
+      "name": "extract-metrics"
+    },
+    {
+      "expected": {
+        "canonical_utf8": "{\"canonicalSelection\":{\"allMetrics\":false,\"categories\":[\"Sleep\"],\"detailLevel\":\"summary\",\"fieldPointers\":[],\"metricIDs\":[],\"objectPaths\":[\"/sleep\",\"/sleep/~01\"],\"sourceIDs\":[\"apple_health\"]},\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"exact\":{\"end\":\"2026-08-01\",\"start\":\"2026-08-01\"}},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"protocolVersion\":1,\"rawProfile\":\"health_data_projection\",\"responseMode\":\"raw_json\",\"settingsPolicy\":\"requested_dates_only\"}",
+        "fingerprint": {
+          "sha256": "bf31e29b85824c64265ce674fb1e1c211ccf5f034245c91b5a8e15df45c9230e",
+          "version": 1
+        },
+        "invocation": {
+          "projectionPointers": [
+            "/sleep",
+            "/sleep/~01"
+          ],
+          "request": {
+            "canonicalSelection": {
+              "allMetrics": false,
+              "categories": [
+                "Sleep"
+              ],
+              "detailLevel": "summary",
+              "fieldPointers": [],
+              "metricIDs": [],
+              "objectPaths": [
+                "/sleep",
+                "/sleep/~01"
+              ],
+              "sourceIDs": [
+                "apple_health"
+              ]
+            },
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "exact": {
+                "end": "2026-08-01",
+                "start": "2026-08-01"
+              }
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "protocolVersion": 1,
+            "rawProfile": "health_data_projection",
+            "responseMode": "raw_json",
+            "settingsPolicy": "requested_dates_only"
+          },
+          "timeoutSeconds": 300
+        }
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "selection": {
+          "objectPaths": [
+            "Sleep",
+            "/sleep/~01"
+          ]
+        },
+        "timeoutSeconds": 300
+      },
+      "mode": "extract",
+      "name": "extract-category-alias"
+    },
+    {
+      "expected": {
+        "canonical_utf8": "{\"canonicalSelection\":{\"allMetrics\":false,\"categories\":[],\"detailLevel\":\"lossless\",\"fieldPointers\":[\"/sleep\"],\"metricIDs\":[\"steps\"],\"objectPaths\":[\"/healthkit_record_archive/external_records\"],\"sourceIDs\":[\"apple_health\"]},\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"exact\":{\"end\":\"2026-08-01\",\"start\":\"2026-08-01\"}},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"protocolVersion\":1,\"rawProfile\":\"health_data_projection\",\"responseMode\":\"raw_json\",\"settingsPolicy\":\"requested_dates_only\"}",
+        "fingerprint": {
+          "sha256": "646a77880964f358d53d6402091214e179bf57d8fcba7a5c16246514e96c46d0",
+          "version": 1
+        },
+        "invocation": {
+          "projectionPointers": [
+            "/healthkit_record_archive/external_records",
+            "/sleep"
+          ],
+          "request": {
+            "canonicalSelection": {
+              "allMetrics": false,
+              "categories": [],
+              "detailLevel": "lossless",
+              "fieldPointers": [
+                "/sleep"
+              ],
+              "metricIDs": [
+                "steps"
+              ],
+              "objectPaths": [
+                "/healthkit_record_archive/external_records"
+              ],
+              "sourceIDs": [
+                "apple_health"
+              ]
+            },
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "exact": {
+                "end": "2026-08-01",
+                "start": "2026-08-01"
+              }
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "protocolVersion": 1,
+            "rawProfile": "health_data_projection",
+            "responseMode": "raw_json",
+            "settingsPolicy": "requested_dates_only"
+          },
+          "timeoutSeconds": 300
+        }
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "selection": {
+          "fieldPointers": [
+            "/sleep"
+          ],
+          "metricIds": [
+            "steps"
+          ],
+          "objectPaths": [
+            "external_records"
+          ]
+        },
+        "timeoutSeconds": 300
+      },
+      "mode": "extract",
+      "name": "extract-archive-coverage"
+    },
+    {
+      "expected": {
+        "canonical_utf8": "{\"canonicalSelection\":{\"allMetrics\":true,\"categories\":[],\"detailLevel\":\"summary\",\"fieldPointers\":[],\"metricIDs\":[],\"objectPaths\":[],\"sourceIDs\":[\"apple_health\"]},\"createdAt\":\"2026-08-02T19:06:11Z\",\"dateSelection\":{\"allAvailable\":{}},\"jobID\":\"ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF\",\"protocolVersion\":1,\"rawProfile\":\"health_data_projection\",\"responseMode\":\"raw_json\",\"settingsPolicy\":\"requested_dates_only\"}",
+        "fingerprint": {
+          "sha256": "da3938917baab52691fefe81bbc862eb6a5e33b2e08d90d8c6a1a0b048310657",
+          "version": 1
+        },
+        "invocation": {
+          "projectionPointers": [],
+          "request": {
+            "canonicalSelection": {
+              "allMetrics": true,
+              "categories": [],
+              "detailLevel": "summary",
+              "fieldPointers": [],
+              "metricIDs": [],
+              "objectPaths": [],
+              "sourceIDs": [
+                "apple_health"
+              ]
+            },
+            "createdAt": "2026-08-02T19:06:11Z",
+            "dateSelection": {
+              "allAvailable": {}
+            },
+            "jobID": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+            "protocolVersion": 1,
+            "rawProfile": "health_data_projection",
+            "responseMode": "raw_json",
+            "settingsPolicy": "requested_dates_only"
+          },
+          "timeoutSeconds": 300
+        }
+      },
+      "input": {
+        "dates": {
+          "all": true
+        },
+        "selection": {
+          "allMetrics": true
+        },
+        "timeoutSeconds": 300
+      },
+      "mode": "extract",
+      "name": "extract-all-metrics"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "extract timeout must be between 5 and 900 seconds"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "selection": {},
+        "timeoutSeconds": 0
+      },
+      "mode": "extract",
+      "name": "extract-invalid-timeout-before-scope"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "extract requires --metric, --category, a category object, or --all-metrics"
+      },
+      "input": {
+        "dates": {
+          "last": 0
+        },
+        "selection": {
+          "objectPaths": [
+            "archive"
+          ]
+        },
+        "timeoutSeconds": 300
+      },
+      "mode": "extract",
+      "name": "extract-scope-before-dates"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "--last must be greater than zero"
+      },
+      "input": {
+        "dates": {
+          "last": 0
+        },
+        "selection": {
+          "objectPaths": [
+            "sleep"
+          ]
+        },
+        "timeoutSeconds": 300
+      },
+      "mode": "extract",
+      "name": "extract-date-validated"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "--all-metrics cannot be combined with --metric or --category"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "selection": {
+          "allMetrics": true,
+          "objectPaths": [
+            "Sleep"
+          ]
+        },
+        "timeoutSeconds": 300
+      },
+      "mode": "extract",
+      "name": "extract-alias-conflict"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "canonical JSON Pointer contains an invalid ~ escape"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "selection": {
+          "fieldPointers": [
+            "/sleep/~2"
+          ],
+          "metricIds": [
+            "steps"
+          ]
+        },
+        "timeoutSeconds": 300
+      },
+      "mode": "extract",
+      "name": "extract-invalid-pointer"
+    }
+  ],
+  "context": {
+    "createdAt": "2026-08-02T19:06:11Z",
+    "jobId": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+    "localToday": "2026-08-02"
+  },
+  "schema": "healthmd.direct_v1_export_invocation_native/v1"
+}
