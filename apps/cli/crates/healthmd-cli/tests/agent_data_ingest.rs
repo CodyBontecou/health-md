@@ -545,3 +545,133 @@ fn cli_level_failures_exit_nonzero_without_receipts() {
         "the Agent Data database must be stored outside the upload files"
     );
 }
+
+#[cfg(unix)]
+#[test]
+#[ignore = "requires the separately sealed private local ingest CLI"]
+fn installed_local_ingest_compares_native_receipts_and_file_admission() {
+    let stock = std::path::Path::new(env!("CARGO_BIN_EXE_healthmd"));
+    let native = run_local_qualification(stock, false);
+    if let Some(candidate) = std::env::var_os("HEALTHMD_AGENT_INGEST_SHADOW_CLI") {
+        let observed = run_local_qualification(std::path::Path::new(&candidate), true);
+        assert!(
+            observed == native,
+            "ordinary stdout must remain byte-identical"
+        );
+        println!(
+            "qualification-local complete replay, missing file, truncated, checksum, and unfinalized manifest; symlink stays native"
+        );
+    }
+}
+
+#[cfg(unix)]
+fn run_local_qualification(binary: &std::path::Path, compare: bool) -> Vec<Vec<u8>> {
+    use std::os::unix::fs::{PermissionsExt as _, symlink};
+
+    let layout = if compare {
+        let root = std::env::var_os("HEALTHMD_AGENT_INGEST_QUALIFICATION_ROOT").unwrap();
+        let root = tempfile::tempdir_in(root).unwrap();
+        std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+        std::fs::create_dir(root.path().join("uploads")).unwrap();
+        Layout { root }
+    } else {
+        Layout::new()
+    };
+    let complete = include_str!("../../../tests/typescript-host/agent-data/ingest-replay/day.json");
+    let original =
+        include_bytes!("../../../tests/typescript-host/agent-data/ingest-replay/manifest.json");
+    let manifest: Value = serde_json::from_slice(original).unwrap();
+    let manifest = serde_json::to_string(&manifest).unwrap();
+    let manifest_path = layout.upload("complete.json", &manifest);
+    let unfinalized = layout.upload(
+        "unfinalized.json",
+        r#"{"extra":true,"completeness":{"type":"partial","finalized":false}}"#,
+    );
+    let file = layout.upload("day.json", complete);
+    let missing = layout.uploads().join("missing.json");
+    let short = layout.upload("short.json", &complete[..complete.len() - 1]);
+    let mut corrupt = complete.as_bytes().to_vec();
+    corrupt[0] ^= 1;
+    let wrong = layout.uploads().join("wrong.json");
+    std::fs::write(&wrong, corrupt).unwrap();
+    let alias = layout.uploads().join("alias.json");
+    symlink(&file, &alias).unwrap();
+
+    let mut bodies = Vec::new();
+    for (manifest, artifact, expected_rejection, matched) in [
+        (&manifest_path, &file, None, Some("complete")),
+        (&manifest_path, &file, None, Some("complete")),
+        (
+            &manifest_path,
+            &missing,
+            Some("transient"),
+            Some("transient"),
+        ),
+        (&manifest_path, &short, Some("truncated"), Some("truncated")),
+        (
+            &manifest_path,
+            &wrong,
+            Some("checksum_invalid"),
+            Some("checksum_invalid"),
+        ),
+        (
+            &unfinalized,
+            &file,
+            Some("manifest_incomplete"),
+            Some("manifest_incomplete"),
+        ),
+        (&manifest_path, &alias, None, None),
+    ] {
+        let output = Command::new(binary)
+            .args(["--json", "data", "ingest", "--database"])
+            .arg(layout.database())
+            .arg("--manifest")
+            .arg(manifest)
+            .arg("--artifact")
+            .arg(artifact)
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "local protocol outcomes exit zero");
+        let receipt: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(
+            receipt.pointer("/rejection/code").and_then(Value::as_str),
+            expected_rejection
+        );
+        if expected_rejection == Some("manifest_incomplete") {
+            assert!(receipt.get("partition").is_none());
+        } else {
+            assert_eq!(
+                receipt["partition"]["authoritative"]["revision_id"],
+                "5769a86804f5c3b6ade1f3f66025333a0f15bd03f8e4b3095625c3c3b2018bd5"
+            );
+        }
+        let expected_diagnostic = if let Some(label) = matched.filter(|_| compare) {
+            format!("healthmd Agent Data ingest shadow: {label} match\n")
+        } else {
+            String::new()
+        };
+        assert_eq!(output.stderr, expected_diagnostic.as_bytes());
+        bodies.push(output.stdout);
+    }
+    assert!(bodies[0] == bodies[1] && bodies[0] == bodies[6]);
+    assert!(!missing.exists());
+    let connection = rusqlite::Connection::open_with_flags(
+        layout.database(),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .unwrap();
+    let payload: Vec<u8> = connection
+        .query_row("SELECT payload FROM artifacts", [], |row| row.get(0))
+        .unwrap();
+    assert!(payload == complete.as_bytes());
+    let counts: (u32, u32) = connection
+        .query_row(
+            "SELECT (SELECT count(*) FROM artifacts), (SELECT count(*) FROM ingested_partitions)",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(counts, (1, 1));
+    bodies
+}

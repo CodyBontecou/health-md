@@ -10,7 +10,7 @@ mod ingest_http;
 pub use data_backend::{DataServeOptions, DataStoreOpenError, DirectoryArtifactStore};
 pub use data_object::ObjectStoreArtifactStore;
 pub use data_sqlite::SqliteArtifactStore;
-pub use ingest::IngestGatewayObservation;
+pub use ingest::IngestObservation;
 pub use ingest_http::{
     IngestServeError, IngestServeOptions, serve_ingest_gateway, serve_ingest_gateway_observed,
 };
@@ -463,9 +463,31 @@ pub async fn ingest_data(
     manifest: std::path::PathBuf,
     artifact: std::path::PathBuf,
 ) -> Result<Value, DataStoreOpenError> {
-    tokio::task::spawn_blocking(move || ingest::ingest_upload(&database, &manifest, &artifact))
-        .await
-        .map_err(|_| DataStoreOpenError::new("the Agent Data ingest could not be completed"))?
+    ingest_data_inner(database, manifest, artifact, None).await
+}
+
+/// Observe the ordinary local ingest receipt with native file custody.
+#[doc(hidden)]
+pub async fn ingest_data_observed(
+    database: std::path::PathBuf,
+    manifest: std::path::PathBuf,
+    artifact: std::path::PathBuf,
+    observe: impl for<'a> Fn(IngestObservation<'a>) + Send + Sync + 'static,
+) -> Result<Value, DataStoreOpenError> {
+    ingest_data_inner(database, manifest, artifact, Some(Box::new(observe))).await
+}
+
+async fn ingest_data_inner(
+    database: std::path::PathBuf,
+    manifest: std::path::PathBuf,
+    artifact: std::path::PathBuf,
+    observe: Option<Box<ingest::IngestObserver>>,
+) -> Result<Value, DataStoreOpenError> {
+    tokio::task::spawn_blocking(move || {
+        ingest::ingest_upload_observed(&database, &manifest, &artifact, observe.as_deref())
+    })
+    .await
+    .map_err(|_| DataStoreOpenError::new("the Agent Data ingest could not be completed"))?
 }
 
 async fn serve_stdio(options: ServeOptions, surface: StdioSurface) -> Result<(), ServeError> {

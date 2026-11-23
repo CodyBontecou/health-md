@@ -15,9 +15,10 @@ interface NativeGatewayPartition {
 }
 
 interface NativeGatewayFacts {
-  readonly role: 'complete' | 'finalized_partial' | 'integrity_refusal' | 'manifest_refusal';
+  readonly role: 'complete' | 'finalized_partial' | 'integrity_refusal' | 'manifest_refusal' | 'artifact_unavailable';
+  readonly surface: 'local' | 'gateway';
   readonly manifest: Uint8Array;
-  readonly artifactByteCount: string;
+  readonly artifactByteCount: string | null;
   readonly artifactSha256: string | null;
   readonly partition: NativeGatewayPartition | null;
 }
@@ -45,27 +46,36 @@ function copyPartition(value: NativeGatewayPartition): NativeGatewayPartition {
 
 /** Independently project the upload and the native authoritative partition for comparison. */
 export async function projectAgentDataGatewayReceipt(facts: NativeGatewayFacts) {
-  const parsed = await decodeAgentDataIngestManifest(facts.manifest, 'gateway', async () => {});
+  const parsed = await decodeAgentDataIngestManifest(facts.manifest, facts.surface, async () => {});
   const response = { schema: 'healthmd.agent_ingest_response', schema_version: 1 };
   if (facts.role === 'manifest_refusal') {
     if (parsed.status !== 'rejected' || facts.partition !== null ||
-        facts.artifactSha256 !== null || facts.artifactByteCount !== '0') {
+        facts.artifactSha256 !== null || facts.artifactByteCount !== null) {
       throw Error('invalid manifest refusal');
     }
     return { ...response, outcome: 'rejected', rejection: { code: parsed.code } };
   }
   if (parsed.status !== 'valid') throw Error('invalid observed manifest');
   const manifest = parsed.manifest;
+  const partition = facts.partition === null ? null : copyPartition(facts.partition);
+  const recovered = partition === null ? {} : { partition };
+  if (facts.role === 'artifact_unavailable') {
+    if (facts.surface !== 'local' || facts.artifactByteCount !== null || facts.artifactSha256 !== null ||
+        (partition !== null && partition.owner_date !== manifest.ownerDate)) {
+      throw Error('invalid local artifact failure');
+    }
+    return { ...response, outcome: 'rejected', ...recovered, rejection: { code: 'transient' } };
+  }
+  if (facts.artifactByteCount === null) throw Error('missing measured length');
   const actualCount = exactScalars.parseU64(facts.artifactByteCount);
   if (actualCount === undefined) throw Error('invalid observed length');
-  const partition = facts.partition === null ? null : copyPartition(facts.partition);
   const matchesLength = actualCount === BigInt(manifest.byteCount);
   if (matchesLength && !isIngestDigest(facts.artifactSha256)) throw Error('invalid measured digest');
   if (!matchesLength || facts.artifactSha256 !== manifest.sha256) {
     if (facts.role !== 'integrity_refusal' || (partition !== null && partition.owner_date !== manifest.ownerDate)) {
       throw Error('invalid integrity observation');
     }
-    return { ...response, outcome: 'rejected', ...(partition === null ? {} : { partition }),
+    return { ...response, outcome: 'rejected', ...recovered,
       rejection: { code: matchesLength ? 'checksum_invalid' : 'truncated' } };
   }
 

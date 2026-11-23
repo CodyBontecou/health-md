@@ -44,7 +44,7 @@ use std::{
 use super::DataStoreOpenError;
 use super::data_sqlite;
 use super::ingest::{
-    INGEST_MANIFEST_LINE_BOUND_BYTES, IngestGatewayObservation, IngestGatewayObserver, Rejection,
+    INGEST_MANIFEST_LINE_BOUND_BYTES, IngestObservation, IngestObserver, Rejection,
     ingest_gateway_upload, rejected_receipt,
 };
 
@@ -144,14 +144,14 @@ pub async fn serve_ingest_gateway(options: IngestServeOptions) -> Result<(), Ing
 #[doc(hidden)]
 pub async fn serve_ingest_gateway_observed(
     options: IngestServeOptions,
-    observe: impl for<'a> Fn(IngestGatewayObservation<'a>) + Send + Sync + 'static,
+    observe: impl for<'a> Fn(IngestObservation<'a>) + Send + Sync + 'static,
 ) -> Result<(), IngestServeError> {
     serve_ingest_gateway_inner(options, Some(Arc::new(observe))).await
 }
 
 async fn serve_ingest_gateway_inner(
     options: IngestServeOptions,
-    observe: Option<Arc<IngestGatewayObserver>>,
+    observe: Option<Arc<IngestObserver>>,
 ) -> Result<(), IngestServeError> {
     validate_policy(&options)?;
     open_and_migrate_store(&options.database)?;
@@ -193,7 +193,7 @@ struct GatewayState {
     database: PathBuf,
     allowed_hosts: Vec<String>,
     allowed_origins: Vec<String>,
-    observe: Option<Arc<IngestGatewayObserver>>,
+    observe: Option<Arc<IngestObserver>>,
 }
 
 /// Open (or create) and migrate the store once at startup.

@@ -1450,12 +1450,26 @@ async fn data_import(options: DataImportArgs) -> Result<Value, CommandError> {
 }
 
 async fn data_ingest(options: DataIngestArgs) -> Result<Value, CommandError> {
-    mcp::ingest_data(options.database, options.manifest, options.artifact)
-        .await
-        .map_err(|error| CommandError {
-            code: "data_ingest_failed",
-            message: error.to_string(),
-        })
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        healthmd_installed_agent_ingest_shadow
+    ))]
+    let result =
+        installed_agent_ingest_shadow::ingest(options.database, options.manifest, options.artifact)
+            .await;
+    #[allow(unexpected_cfgs)]
+    #[cfg(not(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        healthmd_installed_agent_ingest_shadow
+    )))]
+    let result = mcp::ingest_data(options.database, options.manifest, options.artifact).await;
+    result.map_err(|error| CommandError {
+        code: "data_ingest_failed",
+        message: error.to_string(),
+    })
 }
 
 fn validate_platform_options(cli: &Cli) -> Result<(), CommandError> {

@@ -1,9 +1,14 @@
 //! Build-only ingest receipt comparison. The ordinary gateway owns every commit.
 
-use std::{io::ErrorKind, os::unix::fs::MetadataExt as _, path::Path, time::Duration};
+use std::{
+    io::ErrorKind,
+    os::unix::fs::MetadataExt as _,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use healthmd_cli::mcp::{self, IngestGatewayObservation, IngestServeError, IngestServeOptions};
+use healthmd_cli::mcp::{self, IngestObservation, IngestServeError, IngestServeOptions};
 use healthmd_client::direct::{PrivateAgentDataProcess, PrivateAgentDataRunner};
 use healthmd_protocol::transfer::sha256_hex;
 use serde_json::{Value, json};
@@ -48,6 +53,51 @@ pub(super) async fn serve(options: IngestServeOptions) -> Result<(), IngestServe
     result
 }
 
+pub(super) async fn ingest(
+    database: PathBuf,
+    manifest: PathBuf,
+    artifact: PathBuf,
+) -> Result<Value, mcp::DataStoreOpenError> {
+    if !qualification_store(&database) || !qualification_upload(&database, &manifest, &artifact) {
+        return mcp::ingest_data(database, manifest, artifact).await;
+    }
+    let (offer, mut receive) = mpsc::channel(1);
+    let result = mcp::ingest_data_observed(database, manifest, artifact, move |observation| {
+        if let Some(job) = admit(&observation) {
+            let _ = offer.try_send(job);
+        }
+    })
+    .await;
+    if let Ok(job) = receive.try_recv() {
+        match PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
+        {
+            Ok(runner) => compare_one(&runner, job).await,
+            Err(_) => eprintln!("healthmd Agent Data ingest shadow: unavailable"),
+        }
+    }
+    result
+}
+
+fn qualification_upload(database: &Path, manifest: &Path, artifact: &Path) -> bool {
+    let Some(parent) = database.parent() else {
+        return false;
+    };
+    let uploads = parent.join("uploads");
+    if !uploads
+        .canonicalize()
+        .is_ok_and(|resolved| resolved == uploads)
+    {
+        return false;
+    }
+    [manifest, artifact].into_iter().all(|path| {
+        path.parent() == Some(uploads.as_path())
+            && match path.symlink_metadata() {
+                Ok(metadata) => metadata.is_file() && metadata.nlink() == 1,
+                Err(error) => error.kind() == ErrorKind::NotFound,
+            }
+    })
+}
+
 fn qualification_store(database: &Path) -> bool {
     let root = Path::new(QUALIFICATION_STORE_ROOT);
     let Some(parent) = database.parent() else {
@@ -71,7 +121,7 @@ fn qualification_store(database: &Path) -> bool {
         }
 }
 
-fn admit(observation: &IngestGatewayObservation<'_>) -> Option<Comparison> {
+fn admit(observation: &IngestObservation<'_>) -> Option<Comparison> {
     let manifest_digest = sha256_hex(observation.manifest);
     let (role, label) = match observation.declared_artifact_sha256 {
         None if INGEST_MANIFEST_REFUSALS.contains(&manifest_digest.as_str()) => {
@@ -95,12 +145,25 @@ fn admit(observation: &IngestGatewayObservation<'_>) -> Option<Comparison> {
             match observation.receipt.get("outcome")?.as_str()? {
                 "accepted" if known_authority => (requested_role, requested_role),
                 "rejected"
+                    if observation.surface == "local"
+                        && observation.artifact_byte_count.is_none()
+                        && observation.measured_artifact_sha256.is_none()
+                        && (observation.partition.is_none() || known_authority)
+                        && observation
+                            .receipt
+                            .pointer("/rejection/code")
+                            .and_then(Value::as_str)
+                            == Some("transient") =>
+                {
+                    ("artifact_unavailable", "transient")
+                }
+                "rejected"
                     if requested_role == "complete"
                         && (observation.partition.is_none() || known_authority)
-                        && INGEST_INTEGRITY_ADMISSIONS.contains(&(
-                            observation.artifact_byte_count,
-                            observation.measured_artifact_sha256,
-                        )) =>
+                        && observation.artifact_byte_count.is_some_and(|count| {
+                            INGEST_INTEGRITY_ADMISSIONS
+                                .contains(&(count, observation.measured_artifact_sha256))
+                        }) =>
                 {
                     let label = if observation.measured_artifact_sha256.is_some() {
                         "checksum_invalid"
@@ -116,8 +179,8 @@ fn admit(observation: &IngestGatewayObservation<'_>) -> Option<Comparison> {
     };
     Some(Comparison {
         role: label,
-        facts: json!({"role":role,"manifest":STANDARD.encode(observation.manifest),
-            "artifactByteCount":observation.artifact_byte_count.to_string(),
+        facts: json!({"role":role,"surface":observation.surface,"manifest":STANDARD.encode(observation.manifest),
+            "artifactByteCount":observation.artifact_byte_count.map(|count| count.to_string()),
             "artifactSha256":observation.measured_artifact_sha256,"partition":observation.partition}),
         incumbent: observation.receipt.clone(),
     })
@@ -147,13 +210,17 @@ async fn compare_committed(
         let Some(job) = receive.recv().await else {
             break;
         };
-        let label = job.role;
-        let result = match runner.start(Instant::now() + STARTUP_TIMEOUT).await {
-            Ok(child) => compare(child, job).await,
-            Err(_) => "unavailable",
-        };
-        eprintln!("healthmd Agent Data ingest shadow: {label} {result}");
+        compare_one(&runner, job).await;
     }
+}
+
+async fn compare_one(runner: &PrivateAgentDataRunner, job: Comparison) {
+    let label = job.role;
+    let result = match runner.start(Instant::now() + STARTUP_TIMEOUT).await {
+        Ok(child) => compare(child, job).await,
+        Err(_) => "unavailable",
+    };
+    eprintln!("healthmd Agent Data ingest shadow: {label} {result}");
 }
 
 async fn compare(mut child: PrivateAgentDataProcess, job: Comparison) -> &'static str {

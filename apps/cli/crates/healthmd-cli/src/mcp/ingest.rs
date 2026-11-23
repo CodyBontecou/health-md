@@ -410,10 +410,11 @@ pub(super) fn validated_manifest(
 ///
 /// Returns a [`DataStoreOpenError`] with a health-free reason when the
 /// argument paths or the database are unusable.
-pub(super) fn ingest_upload(
+pub(super) fn ingest_upload_observed(
     database: &Path,
     manifest_path: &Path,
     artifact_path: &Path,
+    observe: Option<&IngestObserver>,
 ) -> Result<Value, DataStoreOpenError> {
     let database = validated_ingest_database_path(database, manifest_path, artifact_path)?;
     if !manifest_path.is_absolute() {
@@ -429,41 +430,75 @@ pub(super) fn ingest_upload(
     let mut connection = data_sqlite::open_read_write(&database)?;
     data_sqlite::migrate(&mut connection)?;
 
-    let Some(manifest) = read_manifest(manifest_path) else {
-        // An unreadable, oversized, or schema-invalid manifest is unidentifiable:
-        // reject without a partition view, exactly like the contract fixture.
+    let Some(manifest_bytes) = read_manifest_bytes(manifest_path) else {
         return Ok(rejected_receipt(Rejection::ManifestIncomplete, None));
     };
+    let manifest = serde_json::from_slice::<Value>(&manifest_bytes)
+        .ok()
+        .and_then(|value| validated_manifest(value, IngestSurface::LocalCli).ok());
+    let Some(manifest) = manifest else {
+        return Ok(manifest_refusal(
+            &manifest_bytes,
+            IngestSurface::LocalCli,
+            Rejection::ManifestIncomplete,
+            observe,
+        ));
+    };
 
+    let emit = |count, digest, receipt: Value| {
+        if let Some(observe) = observe {
+            observe(IngestObservation {
+                surface: "local",
+                manifest: &manifest_bytes,
+                declared_artifact_sha256: Some(&manifest.sha256),
+                measured_artifact_sha256: digest,
+                artifact_byte_count: count,
+                partition: receipt.get("partition"),
+                receipt: &receipt,
+            });
+        }
+        receipt
+    };
+    let partition = || partition_view(&connection, &manifest.owner_date);
     let bytes = match read_artifact_bytes(artifact_path, manifest.byte_count) {
         ArtifactRead::Bytes(bytes) => bytes,
         ArtifactRead::Transient => {
-            // Local mapping decision: the artifact file could not be read as
-            // bytes at dispatch time. See docs/agent-data.md; the HTTPS
-            // transport mapping is deliberately left to the gateway cycle.
-            return Ok(rejected_receipt(
-                Rejection::Transient,
-                partition_view(&connection, &manifest.owner_date)?,
+            return Ok(emit(
+                None,
+                None,
+                rejected_receipt(Rejection::Transient, partition()?),
             ));
         }
-        ArtifactRead::Truncated => {
-            return Ok(rejected_receipt(
-                Rejection::Truncated,
-                partition_view(&connection, &manifest.owner_date)?,
+        ArtifactRead::Truncated(count) => {
+            return Ok(emit(
+                Some(count),
+                None,
+                rejected_receipt(Rejection::Truncated, partition()?),
             ));
         }
     };
-    if sha256_hex(&bytes) != manifest.sha256 {
-        return Ok(rejected_receipt(
-            Rejection::ChecksumInvalid,
-            partition_view(&connection, &manifest.owner_date)?,
+    let digest = sha256_hex(&bytes);
+    let count = Some(bytes.len() as u64);
+    if digest != manifest.sha256 {
+        return Ok(emit(
+            count,
+            Some(&digest),
+            rejected_receipt(Rejection::ChecksumInvalid, partition()?),
         ));
     }
 
     promote(&mut connection, &manifest, &bytes, artifact_path)?;
     let partition = partition_view_of_revision(&connection, &manifest)?
         .ok_or_else(|| DataStoreOpenError::new("the Agent Data ingest could not be completed"))?;
-    Ok(json!({
+    Ok(emit(
+        count,
+        Some(&digest),
+        accepted_receipt(&manifest, partition),
+    ))
+}
+
+fn accepted_receipt(manifest: &IngestManifest, partition: Value) -> Value {
+    json!({
         "schema": INGEST_RESPONSE_SCHEMA,
         "schema_version": INGEST_SCHEMA_VERSION,
         "outcome": "accepted",
@@ -473,21 +508,22 @@ pub(super) fn ingest_upload(
             "completeness": manifest.completeness.to_json()
         },
         "partition": partition
-    }))
+    })
 }
 
 /// Verified upload facts and the recovered partition view for the private ingest comparator.
 #[doc(hidden)]
-pub struct IngestGatewayObservation<'a> {
+pub struct IngestObservation<'a> {
+    pub surface: &'static str,
     pub manifest: &'a [u8],
     pub declared_artifact_sha256: Option<&'a str>,
     pub measured_artifact_sha256: Option<&'a str>,
-    pub artifact_byte_count: u64,
+    pub artifact_byte_count: Option<u64>,
     pub partition: Option<&'a Value>,
     pub receipt: &'a Value,
 }
 
-pub(super) type IngestGatewayObserver = dyn for<'a> Fn(IngestGatewayObservation<'a>) + Send + Sync;
+pub(super) type IngestObserver = dyn for<'a> Fn(IngestObservation<'a>) + Send + Sync;
 
 /// Dispatch one framed gateway upload against the same `SQLite` store.
 ///
@@ -502,18 +538,25 @@ pub(super) fn ingest_gateway_upload(
     database: &Path,
     manifest_line: &[u8],
     artifact_bytes: &[u8],
-    observe: Option<&IngestGatewayObserver>,
+    observe: Option<&IngestObserver>,
 ) -> Value {
     let Ok(manifest_value) = serde_json::from_slice::<Value>(manifest_line) else {
         // An unparseable manifest line is unidentifiable (case 4).
-        return gateway_manifest_refusal(manifest_line, Rejection::ManifestIncomplete, observe);
+        return manifest_refusal(
+            manifest_line,
+            IngestSurface::Gateway,
+            Rejection::ManifestIncomplete,
+            observe,
+        );
     };
     let manifest = match validated_manifest(manifest_value, IngestSurface::Gateway) {
         Ok(manifest) => manifest,
         // Case 5 (unfinalized partial) classifies as `transient` before the
         // strict grammar runs; every other rejected shape (case 4) carries no
         // partition view because the manifest never validated.
-        Err(rejection) => return gateway_manifest_refusal(manifest_line, rejection, observe),
+        Err(rejection) => {
+            return manifest_refusal(manifest_line, IngestSurface::Gateway, rejection, observe);
+        }
     };
     let Some(mut connection) = open_gateway_connection(database) else {
         return rejected_receipt(Rejection::Transient, None);
@@ -531,11 +574,12 @@ pub(super) fn ingest_gateway_upload(
         if let Some(observe) = observe
             && receipt.pointer("/rejection/code").and_then(Value::as_str) == Some(rejection.code())
         {
-            observe(IngestGatewayObservation {
+            observe(IngestObservation {
+                surface: "gateway",
                 manifest: manifest_line,
                 declared_artifact_sha256: Some(&manifest.sha256),
                 measured_artifact_sha256: measured_digest.as_deref(),
-                artifact_byte_count: actual_count,
+                artifact_byte_count: Some(actual_count),
                 partition: receipt.get("partition"),
                 receipt: &receipt,
             });
@@ -550,24 +594,15 @@ pub(super) fn ingest_gateway_upload(
     drop(spool);
     match promoted {
         Ok(Some(partition)) => {
-            let receipt = json!({
-                "schema": INGEST_RESPONSE_SCHEMA,
-                "schema_version": INGEST_SCHEMA_VERSION,
-                "outcome": "accepted",
-                "stored": {
-                    "revision_id": manifest.sha256,
-                    "byte_count": manifest.byte_count,
-                    "completeness": manifest.completeness.to_json()
-                },
-                "partition": partition
-            });
+            let receipt = accepted_receipt(&manifest, partition);
             if let Some(observe) = observe {
-                observe(IngestGatewayObservation {
+                observe(IngestObservation {
+                    surface: "gateway",
                     manifest: manifest_line,
                     declared_artifact_sha256: Some(&manifest.sha256),
                     measured_artifact_sha256: measured_digest.as_deref(),
-                    artifact_byte_count: actual_count,
-                    partition: Some(&partition),
+                    artifact_byte_count: Some(actual_count),
+                    partition: receipt.get("partition"),
                     receipt: &receipt,
                 });
             }
@@ -579,18 +614,23 @@ pub(super) fn ingest_gateway_upload(
     }
 }
 
-fn gateway_manifest_refusal(
+fn manifest_refusal(
     manifest: &[u8],
+    surface: IngestSurface,
     rejection: Rejection,
-    observe: Option<&IngestGatewayObserver>,
+    observe: Option<&IngestObserver>,
 ) -> Value {
     let receipt = rejected_receipt(rejection, None);
     if let Some(observe) = observe {
-        observe(IngestGatewayObservation {
+        observe(IngestObservation {
+            surface: match surface {
+                IngestSurface::LocalCli => "local",
+                IngestSurface::Gateway => "gateway",
+            },
             manifest,
             declared_artifact_sha256: None,
             measured_artifact_sha256: None,
-            artifact_byte_count: 0,
+            artifact_byte_count: None,
             partition: None,
             receipt: &receipt,
         });
@@ -646,24 +686,18 @@ fn spool_verified_artifact(manifest: &IngestManifest, bytes: &[u8]) -> Option<Ar
 
 enum ArtifactRead {
     Bytes(Vec<u8>),
-    Truncated,
+    Truncated(u64),
     Transient,
 }
 
 /// Read the manifest document, treating every unreadable or invalid form as an
 /// unidentifiable (structurally incomplete) manifest.
-fn read_manifest(path: &Path) -> Option<IngestManifest> {
-    let Ok(metadata) = std::fs::metadata(path) else {
-        return None;
-    };
+fn read_manifest_bytes(path: &Path) -> Option<Vec<u8>> {
+    let metadata = std::fs::metadata(path).ok()?;
     if !metadata.is_file() || metadata.len() > MAXIMUM_MANIFEST_BYTES {
         return None;
     }
-    let bytes = std::fs::read(path).ok()?;
-    let value = serde_json::from_slice::<Value>(&bytes).ok()?;
-    // The local command threads the LocalCli classification policy: the
-    // unfinalized-partial shape stays the cycle-2 manifest_incomplete class.
-    validated_manifest(value, IngestSurface::LocalCli).ok()
+    std::fs::read(path).ok()
 }
 
 /// Read the exact artifact bytes, mapping genuine local I/O failures to
@@ -677,11 +711,11 @@ fn read_artifact_bytes(path: &Path, declared_byte_count: u64) -> ArtifactRead {
         return ArtifactRead::Transient;
     }
     if metadata.len() != declared_byte_count {
-        return ArtifactRead::Truncated;
+        return ArtifactRead::Truncated(metadata.len());
     }
     match std::fs::read(path) {
         Ok(bytes) if bytes.len() as u64 == declared_byte_count => ArtifactRead::Bytes(bytes),
-        Ok(_) => ArtifactRead::Truncated,
+        Ok(bytes) => ArtifactRead::Truncated(bytes.len() as u64),
         Err(_) => ArtifactRead::Transient,
     }
 }
@@ -1050,6 +1084,14 @@ mod tests {
         let mut keys: Vec<String> = value.as_object().expect("object").keys().cloned().collect();
         keys.sort();
         keys
+    }
+
+    fn ingest_upload(
+        database: &Path,
+        manifest: &Path,
+        artifact: &Path,
+    ) -> Result<Value, DataStoreOpenError> {
+        ingest_upload_observed(database, manifest, artifact, None)
     }
 
     fn unobserved_gateway_upload(database: &Path, manifest: &[u8], artifact: &[u8]) -> Value {

@@ -98,7 +98,10 @@ async function run() {
     if (initial.version === 1 && initial.role === 'committed_ingest' && Object.keys(initial).length === 2) {
       const { projectAgentDataGatewayReceipt } = await import('./agent-data-gateway-receipt.js');
       const frame = await receive();
-      if (Object.keys(frame).length !== 5 || !['complete', 'finalized_partial', 'integrity_refusal', 'manifest_refusal'].includes(frame.role)) throw Error('invalid native ingest observation');
+      if (Object.keys(frame).length !== 6 || !['local', 'gateway'].includes(frame.surface) ||
+          !['complete', 'finalized_partial', 'integrity_refusal', 'manifest_refusal', 'artifact_unavailable'].includes(frame.role)) {
+        throw Error('invalid native ingest observation');
+      }
       const receipt = await projectAgentDataGatewayReceipt({ ...frame, manifest: decode(frame.manifest, 1_048_576) });
       await send({ receipt });
       const close = await receive();
