@@ -415,6 +415,7 @@ pub(super) fn ingest_upload_observed(
     manifest_path: &Path,
     artifact_path: &Path,
     observe: Option<&IngestObserver>,
+    promotion: Option<&dyn IngestPromotionObserver>,
 ) -> Result<Value, DataStoreOpenError> {
     let database = validated_ingest_database_path(database, manifest_path, artifact_path)?;
     if !manifest_path.is_absolute() {
@@ -487,7 +488,14 @@ pub(super) fn ingest_upload_observed(
         ));
     }
 
-    promote(&mut connection, &manifest, &bytes, artifact_path)?;
+    let witness = promote(
+        &mut connection,
+        &manifest,
+        &bytes,
+        artifact_path,
+        promotion.is_some_and(|observer| observer.admits_manifest(&manifest_bytes)),
+    )?;
+    emit_promotion(promotion, &manifest_bytes, witness.as_ref());
     let partition = partition_view_of_revision(&connection, &manifest)?
         .ok_or_else(|| DataStoreOpenError::new("the Agent Data ingest could not be completed"))?;
     Ok(emit(
@@ -525,6 +533,28 @@ pub struct IngestObservation<'a> {
 
 pub(super) type IngestObserver = dyn for<'a> Fn(IngestObservation<'a>) + Send + Sync;
 
+/// Optional private comparison of committed revision metadata.
+#[doc(hidden)]
+pub trait IngestPromotionObserver: Send + Sync {
+    fn admits_manifest(&self, manifest: &[u8]) -> bool;
+    fn committed(&self, manifest: &[u8], preimage: &Value, outcome: &Value);
+}
+
+struct PromotionWitness {
+    preimage: Value,
+    outcome: Value,
+}
+
+fn emit_promotion(
+    observer: Option<&dyn IngestPromotionObserver>,
+    manifest: &[u8],
+    witness: Option<&PromotionWitness>,
+) {
+    if let (Some(observer), Some(witness)) = (observer, witness) {
+        observer.committed(manifest, &witness.preimage, &witness.outcome);
+    }
+}
+
 /// Dispatch one framed gateway upload against the same `SQLite` store.
 ///
 /// The gateway fronts the store `healthmd data ingest` uses: per request it
@@ -539,6 +569,7 @@ pub(super) fn ingest_gateway_upload(
     manifest_line: &[u8],
     artifact_bytes: &[u8],
     observe: Option<&IngestObserver>,
+    promotion: Option<&dyn IngestPromotionObserver>,
 ) -> Value {
     let Ok(manifest_value) = serde_json::from_slice::<Value>(manifest_line) else {
         // An unparseable manifest line is unidentifiable (case 4).
@@ -589,8 +620,17 @@ pub(super) fn ingest_gateway_upload(
     let Some(spool) = spool_verified_artifact(&manifest, artifact_bytes) else {
         return rejected_receipt(Rejection::Transient, None);
     };
-    let promoted = promote(&mut connection, &manifest, artifact_bytes, &spool.path)
-        .and_then(|()| partition_view_of_revision(&connection, &manifest));
+    let promoted = promote(
+        &mut connection,
+        &manifest,
+        artifact_bytes,
+        &spool.path,
+        promotion.is_some_and(|observer| observer.admits_manifest(manifest_line)),
+    )
+    .and_then(|witness| {
+        emit_promotion(promotion, manifest_line, witness.as_ref());
+        partition_view_of_revision(&connection, &manifest)
+    });
     drop(spool);
     match promoted {
         Ok(Some(partition)) => {
@@ -775,11 +815,15 @@ fn promote(
     manifest: &IngestManifest,
     bytes: &[u8],
     artifact_path: &Path,
-) -> Result<(), DataStoreOpenError> {
+    capture: bool,
+) -> Result<Option<PromotionWitness>, DataStoreOpenError> {
     let transaction = connection
         .transaction()
         .map_err(|_| DataStoreOpenError::new("the Agent Data ingest could not be completed"))?;
     let failure = || DataStoreOpenError::new("the Agent Data ingest could not be completed");
+    let preimage = capture
+        .then(|| promotion_preimage(&transaction, manifest))
+        .flatten();
     let existed: i64 = transaction
         .query_row(
             "SELECT EXISTS(SELECT 1 FROM artifacts WHERE artifact_id = ?1)",
@@ -820,29 +864,100 @@ fn promote(
             ],
         )
         .map_err(|_| failure())?;
+    let mut supersession = None;
     if let (Some((previous_id, _)), Some((current_id, _))) = (
         previous_authoritative,
         authoritative_revision(&transaction, &manifest.owner_date)?,
     ) {
         if previous_id != current_id {
-            transaction
+            let path = format!("ingest-partition:{}", manifest.owner_date);
+            let written = transaction
                 .execute(
                     "INSERT OR IGNORE INTO supersessions \
                      (relative_path, superseded_artifact_id, superseding_artifact_id, observed_at) \
                      VALUES (?1, ?2, ?3, ?4)",
-                    params![
-                        format!("ingest-partition:{}", manifest.owner_date),
-                        previous_id,
-                        current_id,
-                        Utc::now().to_rfc3339()
-                    ],
+                    params![path, previous_id, current_id, Utc::now().to_rfc3339()],
                 )
                 .map_err(|_| failure())?;
+            if preimage.is_some() && written == 1 {
+                supersession = Some(
+                    json!({"relativePath":path,"supersededRevisionId":previous_id,
+                    "supersedingRevisionId":current_id}),
+                );
+            }
         }
     }
-    transaction
-        .commit()
-        .map_err(|_| DataStoreOpenError::new("the Agent Data ingest could not be completed"))
+    let witness =
+        preimage.and_then(|rows| promotion_witness(&transaction, manifest, rows, supersession));
+    transaction.commit().map_err(|_| failure())?;
+    Ok(witness)
+}
+
+fn promotion_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Value> {
+    let coverage = row.get_ref(3)?.as_str_or_null().map_err(|error| {
+        rusqlite::Error::FromSqlConversionFailure(3, rusqlite::types::Type::Text, Box::new(error))
+    })?;
+    if coverage.is_some_and(|text| text.len() > 6_400) {
+        return Err(rusqlite::Error::InvalidQuery);
+    }
+    let coverage = coverage
+        .map(serde_json::from_str::<Value>)
+        .transpose()
+        .map_err(|error| {
+            rusqlite::Error::FromSqlConversionFailure(
+                3,
+                rusqlite::types::Type::Text,
+                Box::new(error),
+            )
+        })?;
+    Ok(json!({
+        "revisionId":row.get::<_, String>(0)?,"ownerDate":row.get::<_, String>(1)?,
+        "completeness":row.get::<_, String>(2)?,"coveredOwnerDates":coverage,
+        "byteCount":row.get::<_, i64>(4)?,"ingestSequence":row.get::<_, i64>(5)?.to_string(),
+    }))
+}
+
+fn promotion_preimage(connection: &Connection, manifest: &IngestManifest) -> Option<Vec<Value>> {
+    let mut query = connection.prepare(
+        "SELECT revision_id, owner_date, completeness, covered_owner_dates, byte_count, ingest_sequence \
+         FROM ingested_partitions WHERE owner_date = ?1 OR owner_date = \
+         (SELECT owner_date FROM ingested_partitions WHERE revision_id = ?2) \
+         ORDER BY ingest_sequence LIMIT 1025",
+    ).ok()?;
+    let rows: Vec<_> = query
+        .query_map(params![manifest.owner_date, manifest.sha256], promotion_row)
+        .ok()?
+        .collect::<Result<_, _>>()
+        .ok()?;
+    (rows.len() <= 1024).then_some(rows)
+}
+
+fn promotion_witness(
+    connection: &Connection,
+    manifest: &IngestManifest,
+    rows: Vec<Value>,
+    supersession: Option<Value>,
+) -> Option<PromotionWitness> {
+    let mut revision = connection.query_row(
+        "SELECT revision_id, owner_date, completeness, covered_owner_dates, byte_count, ingest_sequence \
+         FROM ingested_partitions WHERE revision_id = ?1",
+        params![manifest.sha256], promotion_row,
+    ).ok()?;
+    if !rows
+        .iter()
+        .any(|row| row.get("revisionId").and_then(Value::as_str) == Some(&manifest.sha256))
+    {
+        revision
+            .as_object_mut()?
+            .insert("ingestSequence".into(), Value::Null);
+    }
+    let partition = partition_view_of_revision(connection, manifest).ok()??;
+    Some(PromotionWitness {
+        preimage: Value::Array(rows),
+        outcome: json!({
+            "revision":revision,"supersession":supersession,"receipt":accepted_receipt(manifest, partition)
+        }),
+    })
 }
 
 /// Build the store entry for one upload.
@@ -1091,11 +1206,11 @@ mod tests {
         manifest: &Path,
         artifact: &Path,
     ) -> Result<Value, DataStoreOpenError> {
-        ingest_upload_observed(database, manifest, artifact, None)
+        ingest_upload_observed(database, manifest, artifact, None, None)
     }
 
     fn unobserved_gateway_upload(database: &Path, manifest: &[u8], artifact: &[u8]) -> Value {
-        ingest_gateway_upload(database, manifest, artifact, None)
+        ingest_gateway_upload(database, manifest, artifact, None, None)
     }
 
     #[test]

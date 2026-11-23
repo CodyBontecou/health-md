@@ -10,8 +10,9 @@ use std::{
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use healthmd_cli::mcp::{
-    self, IngestHeadObservation, IngestHeadRefusal, IngestObservation, IngestServeError,
-    IngestServeOptions, IngestTransportObservation, IngestTransportOutcome, TransportObserver,
+    self, HeadObserver, IngestHeadObservation, IngestHeadRefusal, IngestObservation,
+    IngestPromotionObserver, IngestServeError, IngestServeOptions, IngestTransportObservation,
+    IngestTransportOutcome, TransportObserver,
 };
 use healthmd_client::direct::{PrivateAgentDataProcess, PrivateAgentDataRunner};
 use healthmd_protocol::transfer::sha256_hex;
@@ -32,6 +33,10 @@ const TRANSPORT_PINS: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_INGES
 const HEAD_PINS: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_HEAD_PINS");
 const STARTUP_PINS: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_STARTUP_PINS");
 const STARTUP_ROOT: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_STARTUP_ROOT");
+const PROMOTION_MANIFEST_PINS: Option<&str> =
+    option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_PROMOTION_MANIFEST_PINS");
+const PROMOTION_PREIMAGE_PINS: Option<&str> =
+    option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_PROMOTION_PREIMAGE_PINS");
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(20);
 const FRAME_TIMEOUT: Duration = Duration::from_secs(3);
 
@@ -40,6 +45,54 @@ struct Comparison {
     frame_role: &'static str,
     facts: Value,
     incumbent: Value,
+}
+
+struct PromotionObserver {
+    manifests: &'static str,
+    preimages: &'static str,
+    offer: mpsc::Sender<Comparison>,
+}
+
+impl PromotionObserver {
+    fn channel() -> Option<(Arc<dyn IngestPromotionObserver>, mpsc::Receiver<Comparison>)> {
+        let manifests = PROMOTION_MANIFEST_PINS?;
+        let preimages = PROMOTION_PREIMAGE_PINS?;
+        let (offer, receive) = mpsc::channel(TRANSPORT_QUEUE_LIMIT);
+        Some((
+            Arc::new(Self {
+                manifests,
+                preimages,
+                offer,
+            }),
+            receive,
+        ))
+    }
+}
+
+impl IngestPromotionObserver for PromotionObserver {
+    fn admits_manifest(&self, manifest: &[u8]) -> bool {
+        let digest = sha256_hex(manifest);
+        self.manifests.split(',').any(|pin| pin == digest)
+    }
+
+    fn committed(&self, manifest: &[u8], preimage: &Value, outcome: &Value) {
+        let Ok(slot) = self.offer.try_reserve() else {
+            return;
+        };
+        let Ok(preimage_bytes) = serde_json::to_vec(&json!([sha256_hex(manifest), preimage]))
+        else {
+            return;
+        };
+        let digest = sha256_hex(&preimage_bytes);
+        if self.preimages.split(',').any(|pin| pin == digest) {
+            slot.send(Comparison {
+                role: "promotion",
+                frame_role: "ingest_promotion_compare",
+                facts: json!({"manifest":STANDARD.encode(manifest),"preimage":preimage}),
+                incumbent: outcome.clone(),
+            });
+        }
+    }
 }
 
 pub(super) async fn serve(options: IngestServeOptions) -> Result<(), IngestServeError> {
@@ -87,39 +140,42 @@ pub(super) async fn serve(options: IngestServeOptions) -> Result<(), IngestServe
     } else {
         (None, None)
     };
-    let result = if let Some(pins) = HEAD_PINS {
+    let (head_worker, head) = if let Some(pins) = HEAD_PINS {
         let policy = listener_policy(&options);
         let (offer, receive) = mpsc::channel(TRANSPORT_QUEUE_LIMIT);
         let head_worker = tokio::spawn(compare_observations(
-            runner,
+            runner.clone(),
             receive,
             HEAD_OBSERVATION_LIMIT,
         ));
-        let result = mcp::serve_ingest_gateway_with_head_observer(
-            options,
-            receipts,
-            transport,
-            move |observation| {
-                if let Ok(slot) = offer.try_reserve()
-                    && let Some(job) = admit_head(pins, &policy, observation)
-                {
-                    slot.send(job);
-                }
-            },
-        )
-        .await;
-        let _ = head_worker.await;
-        result
-    } else if let Some(transport) = transport {
-        mcp::serve_ingest_gateway_with_transport_observer(options, receipts, move |observation| {
-            transport(observation)
-        })
-        .await
+        let head: Arc<HeadObserver> = Arc::new(move |observation| {
+            if let Ok(slot) = offer.try_reserve()
+                && let Some(job) = admit_head(pins, &policy, observation)
+            {
+                slot.send(job);
+            }
+        });
+        (Some(head_worker), Some(head))
     } else {
-        mcp::serve_ingest_gateway_observed(options, receipts).await
+        (None, None)
     };
-    if let Some(transport_worker) = transport_worker {
-        let _ = transport_worker.await;
+    let (promotion_worker, promotion) =
+        if let Some((observer, receive)) = PromotionObserver::channel() {
+            (
+                Some(tokio::spawn(compare_observations(runner, receive, 32))),
+                Some(observer),
+            )
+        } else {
+            (None, None)
+        };
+    let result =
+        mcp::serve_ingest_gateway_with_comparisons(options, receipts, transport, head, promotion)
+            .await;
+    for worker in [head_worker, transport_worker, promotion_worker]
+        .into_iter()
+        .flatten()
+    {
+        let _ = worker.await;
     }
     let _ = worker.await;
     result
@@ -134,16 +190,33 @@ pub(super) async fn ingest(
         return mcp::ingest_data(database, manifest, artifact).await;
     }
     let (offer, mut receive) = mpsc::channel(1);
-    let result = mcp::ingest_data_observed(database, manifest, artifact, move |observation| {
+    let receipts = move |observation: IngestObservation<'_>| {
         if let Some(job) = admit(&observation) {
             let _ = offer.try_send(job);
         }
-    })
-    .await;
-    if let Ok(job) = receive.try_recv() {
+    };
+    let (result, promotion_job) =
+        if let Some((observer, mut promotion_receive)) = PromotionObserver::channel() {
+            let result = mcp::ingest_data_with_promotion_observer(
+                database, manifest, artifact, receipts, observer,
+            )
+            .await;
+            (result, promotion_receive.try_recv().ok())
+        } else {
+            (
+                mcp::ingest_data_observed(database, manifest, artifact, receipts).await,
+                None,
+            )
+        };
+    let receipt_job = receive.try_recv().ok();
+    if receipt_job.is_some() || promotion_job.is_some() {
         match PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
         {
-            Ok(runner) => compare_one(&runner, job).await,
+            Ok(runner) => {
+                for job in [receipt_job, promotion_job].into_iter().flatten() {
+                    compare_one(&runner, job).await;
+                }
+            }
             Err(_) => eprintln!("healthmd Agent Data ingest shadow: unavailable"),
         }
     }

@@ -10,13 +10,13 @@ mod ingest_http;
 pub use data_backend::{DataServeOptions, DataStoreOpenError, DirectoryArtifactStore};
 pub use data_object::ObjectStoreArtifactStore;
 pub use data_sqlite::SqliteArtifactStore;
-pub use ingest::IngestObservation;
+pub use ingest::{IngestObservation, IngestPromotionObserver};
 pub use ingest_http::{
-    IngestHeadObservation, IngestHeadRefusal, IngestServeError, IngestServeOptions,
+    HeadObserver, IngestHeadObservation, IngestHeadRefusal, IngestServeError, IngestServeOptions,
     IngestTransportObservation, IngestTransportOutcome, TransportObserver,
     serve_ingest_gateway, serve_ingest_gateway_observed,
     serve_ingest_gateway_with_head_observer, serve_ingest_gateway_with_transport_observer,
-    validate_ingest_gateway_policy,
+    serve_ingest_gateway_with_comparisons, validate_ingest_gateway_policy,
 };
 
 #[cfg(feature = "streamable-http")]
@@ -515,7 +515,7 @@ pub async fn ingest_data(
     manifest: std::path::PathBuf,
     artifact: std::path::PathBuf,
 ) -> Result<Value, DataStoreOpenError> {
-    ingest_data_inner(database, manifest, artifact, None).await
+    ingest_data_inner(database, manifest, artifact, None, None).await
 }
 
 /// Observe the ordinary local ingest receipt with native file custody.
@@ -526,7 +526,19 @@ pub async fn ingest_data_observed(
     artifact: std::path::PathBuf,
     observe: impl for<'a> Fn(IngestObservation<'a>) + Send + Sync + 'static,
 ) -> Result<Value, DataStoreOpenError> {
-    ingest_data_inner(database, manifest, artifact, Some(Box::new(observe))).await
+    ingest_data_inner(database, manifest, artifact, Some(Box::new(observe)), None).await
+}
+
+/// Observe committed local revisions from the promotion transaction snapshot.
+#[doc(hidden)]
+pub async fn ingest_data_with_promotion_observer(
+    database: std::path::PathBuf,
+    manifest: std::path::PathBuf,
+    artifact: std::path::PathBuf,
+    observe: impl for<'a> Fn(IngestObservation<'a>) + Send + Sync + 'static,
+    promotion: std::sync::Arc<dyn IngestPromotionObserver>,
+) -> Result<Value, DataStoreOpenError> {
+    ingest_data_inner(database, manifest, artifact, Some(Box::new(observe)), Some(promotion)).await
 }
 
 async fn ingest_data_inner(
@@ -534,9 +546,10 @@ async fn ingest_data_inner(
     manifest: std::path::PathBuf,
     artifact: std::path::PathBuf,
     observe: Option<Box<ingest::IngestObserver>>,
+    promotion: Option<std::sync::Arc<dyn IngestPromotionObserver>>,
 ) -> Result<Value, DataStoreOpenError> {
     tokio::task::spawn_blocking(move || {
-        ingest::ingest_upload_observed(&database, &manifest, &artifact, observe.as_deref())
+        ingest::ingest_upload_observed(&database, &manifest, &artifact, observe.as_deref(), promotion.as_deref())
     })
     .await
     .map_err(|_| DataStoreOpenError::new("the Agent Data ingest could not be completed"))?

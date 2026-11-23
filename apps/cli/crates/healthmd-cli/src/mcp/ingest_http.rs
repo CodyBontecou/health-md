@@ -44,8 +44,8 @@ use std::{
 use super::DataStoreOpenError;
 use super::data_sqlite;
 use super::ingest::{
-    INGEST_MANIFEST_LINE_BOUND_BYTES, IngestObservation, IngestObserver, Rejection,
-    ingest_gateway_upload, rejected_receipt,
+    INGEST_MANIFEST_LINE_BOUND_BYTES, IngestObservation, IngestObserver, IngestPromotionObserver,
+    Rejection, ingest_gateway_upload, rejected_receipt,
 };
 
 /// Body bound: the 64 MiB artifact bound plus 64 KiB of manifest framing.
@@ -140,7 +140,7 @@ impl std::error::Error for IngestServeError {
 /// unusable; never for per-request outcomes, which are receipts or transport
 /// errors on the connection itself.
 pub async fn serve_ingest_gateway(options: IngestServeOptions) -> Result<(), IngestServeError> {
-    serve_ingest_gateway_inner(options, None, None, None).await
+    serve_ingest_gateway_inner(options, None, None, None, None).await
 }
 
 /// Use the normal gateway with an additional read-only committed-receipt observer.
@@ -149,7 +149,7 @@ pub async fn serve_ingest_gateway_observed(
     options: IngestServeOptions,
     observe: impl for<'a> Fn(IngestObservation<'a>) + Send + Sync + 'static,
 ) -> Result<(), IngestServeError> {
-    serve_ingest_gateway_inner(options, Some(Arc::new(observe)), None, None).await
+    serve_ingest_gateway_inner(options, Some(Arc::new(observe)), None, None, None).await
 }
 
 /// Observe the native transport disposition after admission and response dispatch.
@@ -163,6 +163,7 @@ pub async fn serve_ingest_gateway_with_transport_observer(
         options,
         Some(Arc::new(observe)),
         Some(Arc::new(transport)),
+        None,
         None,
     )
     .await
@@ -181,8 +182,21 @@ pub async fn serve_ingest_gateway_with_head_observer(
         Some(Arc::new(observe)),
         transport,
         Some(Arc::new(head)),
+        None,
     )
     .await
+}
+
+/// Serve the incumbent gateway with independently optional private comparisons.
+#[doc(hidden)]
+pub async fn serve_ingest_gateway_with_comparisons(
+    options: IngestServeOptions,
+    observe: impl for<'a> Fn(IngestObservation<'a>) + Send + Sync + 'static,
+    transport: Option<Arc<TransportObserver>>,
+    head: Option<Arc<HeadObserver>>,
+    promotion: Option<Arc<dyn IngestPromotionObserver>>,
+) -> Result<(), IngestServeError> {
+    serve_ingest_gateway_inner(options, Some(Arc::new(observe)), transport, head, promotion).await
 }
 
 /// Borrowed request facts from the incumbent HTTP listener.
@@ -232,13 +246,15 @@ pub enum IngestHeadRefusal {
     Forbidden,
 }
 
-type HeadObserver = dyn for<'a> Fn(IngestHeadObservation<'a>) + Send + Sync;
+#[doc(hidden)]
+pub type HeadObserver = dyn for<'a> Fn(IngestHeadObservation<'a>) + Send + Sync;
 
 async fn serve_ingest_gateway_inner(
     options: IngestServeOptions,
     observe: Option<Arc<IngestObserver>>,
     transport: Option<Arc<TransportObserver>>,
     head: Option<Arc<HeadObserver>>,
+    promotion: Option<Arc<dyn IngestPromotionObserver>>,
 ) -> Result<(), IngestServeError> {
     validate_ingest_gateway_policy(&options)?;
     open_and_migrate_store(&options.database)?;
@@ -250,6 +266,7 @@ async fn serve_ingest_gateway_inner(
         observe,
         transport,
         head,
+        promotion,
     });
     let server = move || -> Result<(), IngestServeError> {
         for stream in listener.incoming() {
@@ -285,6 +302,7 @@ struct GatewayState {
     observe: Option<Arc<IngestObserver>>,
     transport: Option<Arc<TransportObserver>>,
     head: Option<Arc<HeadObserver>>,
+    promotion: Option<Arc<dyn IngestPromotionObserver>>,
 }
 
 /// Open (or create) and migrate the store once at startup.
@@ -712,6 +730,7 @@ fn dispatch_framed_upload(state: &GatewayState, body: &[u8]) -> (Value, Option<u
         manifest_line,
         artifact_bytes,
         state.observe.as_deref(),
+        state.promotion.as_deref(),
     );
     (receipt, Some(newline))
 }
