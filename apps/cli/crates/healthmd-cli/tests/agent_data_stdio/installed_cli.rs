@@ -5,11 +5,13 @@ use std::{path::Path, time::UNIX_EPOCH};
 #[path = "../fixtures/agent_data_shadow_cli.rs"]
 mod shadow_cli;
 use shadow_cli::{Cli, sequence};
+#[path = "../fixtures/frozen_agent_data_database.rs"]
+mod frozen_database_fixture;
+use frozen_database_fixture::{DATABASE_REVISION, freeze_empty_database};
 
 const STDIO_DEADLINE: Duration = Duration::from_secs(45);
 const FIXTURE_GRANT: &str = "a99fd36f1072dd74ca7fbf5e6ff7b81b871b420a1240ea13e621218db81bd85b";
 const DIRECTORY_REVISION: &str = "8ce17b8072b6b62e5d2e8e691d32a0e7f005c64769d81041a90d04bf846dfd1d";
-const DATABASE_REVISION: &str = "89baa5f3b5c8aee1d2dde34df27a41f59cb7ed7ee90c461a3448196e865165e5";
 const OBJECT_REVISION: &str = "9339749aa35d907743a4315b0f4ba8076b4c68199d5a2a148b9b6858dfd092b7";
 
 /// Keep the original fixture bytes and make native directory revisions reproducible.
@@ -28,28 +30,9 @@ fn frozen_corpus() -> Corpus {
     corpus
 }
 
-async fn frozen_database(corpus: &Corpus, grant: &Path) -> StoreEndpoint {
-    let empty = corpus.root.path().join("empty");
-    std::fs::create_dir(&empty).unwrap();
+fn frozen_database(corpus: &Corpus, grant: &Path) -> StoreEndpoint {
     let database = corpus.root.path().join("databases/frozen.sqlite");
-    healthmd_cli::mcp::import_data(database.clone(), empty)
-        .await
-        .unwrap();
-    // Pin the randomly allocated identity only while the synthetic database is empty.
-    let store_id = "00112233445546778899aabbccddeeff";
-    let revision = healthmd_protocol::transfer::sha256_hex(
-        format!("healthmd.agent-data.sqlite.revision.v1\n{store_id}").as_bytes(),
-    );
-    let connection = rusqlite::Connection::open(&database).unwrap();
-    for (key, value) in [("store_id", store_id), ("content_revision", &revision)] {
-        assert_eq!(
-            connection
-                .execute("UPDATE store_meta SET value = ?1 WHERE key = ?2", [value, key])
-                .unwrap(),
-            1
-        );
-    }
-    drop(connection);
+    freeze_empty_database(&database, &corpus.root.path().join("empty"));
     StoreEndpoint::database(database, &corpus.exports(), grant.to_path_buf())
 }
 
@@ -71,7 +54,7 @@ async fn qualify() {
         corpus.root.path().join("indexes/qualify.json"),
     );
     let object = corpus.object_store_endpoint(&grant_path);
-    let database = frozen_database(&corpus, &grant_path).await;
+    let database = frozen_database(&corpus, &grant_path);
     let digest = healthmd_protocol::transfer::sha256_hex(&snapshot_ndjson_bytes());
     for (endpoint, pinned_revision) in
         [
@@ -190,7 +173,7 @@ fn stalled_preview_is_reaped_while_native_stdio_stays_live() {
                 StoreEndpoint::directory(
                     corpus.exports(), grant.clone(), corpus.root.path().join("indexes/stalled.json"),
                 ),
-                frozen_database(&corpus, &grant).await,
+                frozen_database(&corpus, &grant),
             ];
             for endpoint in endpoints {
                 let mut stock = open(Path::new(env!("CARGO_BIN_EXE_healthmd")), &endpoint).await;

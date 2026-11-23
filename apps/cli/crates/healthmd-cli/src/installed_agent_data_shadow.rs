@@ -1,4 +1,4 @@
-//! Build-only read-only Agent Data comparison using the configured native stdio store.
+//! Build-only read-only Agent Data comparison using the configured native store.
 
 use std::{collections::HashMap, path::Path, sync::Arc, time::Duration};
 
@@ -19,6 +19,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::{
     sync::mpsc,
+    task::JoinHandle,
     time::{Instant, timeout, timeout_at},
 };
 
@@ -124,6 +125,31 @@ impl ArtifactStore for ObservedStore {
 }
 
 pub(super) async fn serve(options: DataServeOptions) -> Result<(), DataStoreOpenError> {
+    let (store, worker) = configure(options).await?;
+    mcp::serve_configured_data_store(store).await;
+    drain(worker).await;
+    Ok(())
+}
+
+#[cfg(feature = "streamable-http")]
+pub(super) async fn serve_http(
+    options: DataServeOptions,
+    http_options: mcp::HttpServerOptions,
+) -> Result<(), mcp::DataHttpServeError> {
+    http_options
+        .validate_unauthenticated()
+        .map_err(mcp::DataHttpServeError::Http)?;
+    let (store, worker) = configure(options)
+        .await
+        .map_err(mcp::DataHttpServeError::Store)?;
+    let result = mcp::serve_configured_data_http(store, http_options).await;
+    drain(worker).await;
+    result
+}
+
+async fn configure(
+    options: DataServeOptions,
+) -> Result<(Arc<dyn ArtifactStore>, Option<JoinHandle<()>>), DataStoreOpenError> {
     let database_options = matches!(&options, DataServeOptions::Database { .. })
         .then(|| options.clone());
     let store = match options {
@@ -139,33 +165,35 @@ pub(super) async fn serve(options: DataServeOptions) -> Result<(), DataStoreOpen
     };
 
     let Some((snapshot, revision)) = admitted(&store, database_options).await else {
-        mcp::serve_configured_data_store(store.into_native()).await;
-        return Ok(());
+        return Ok((store.into_native(), None));
     };
     let Ok(runner) =
         PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
     else {
         eprintln!("healthmd Agent Data shadow: unavailable");
-        mcp::serve_configured_data_store(store.into_native()).await;
-        return Ok(());
+        return Ok((store.into_native(), None));
     };
 
     let (send, receive) = mpsc::channel(OBSERVATION_BUDGET);
     let kind = store.kind();
     let cursor = store.cursor();
-    let mut worker = tokio::spawn(compare_queries(runner, kind, snapshot, cursor, receive));
-    mcp::serve_configured_data_store(Arc::new(ObservedStore {
+    let worker = tokio::spawn(compare_queries(runner, kind, snapshot, cursor, receive));
+    let observed = ObservedStore {
         native: store,
         revision,
         observations: send,
-    }))
-    .await;
-    if timeout(DRAIN_TIMEOUT, &mut worker).await.is_err() {
+    };
+    Ok((Arc::new(observed), Some(worker)))
+}
+
+async fn drain(worker: Option<JoinHandle<()>>) {
+    if let Some(mut worker) = worker
+        && timeout(DRAIN_TIMEOUT, &mut worker).await.is_err()
+    {
         worker.abort();
         let _ = worker.await;
         eprintln!("healthmd Agent Data shadow: drain_timeout");
     }
-    Ok(())
 }
 
 async fn admitted(

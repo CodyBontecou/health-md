@@ -1187,6 +1187,23 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
                 allowed_hosts: options.allowed_hosts.clone(),
                 allowed_origins: options.allowed_origins.clone(),
             };
+            #[allow(unexpected_cfgs)]
+            #[cfg(all(
+                target_os = "macos",
+                target_arch = "aarch64",
+                healthmd_installed_agent_data_shadow
+            ))]
+            let result = if matches!(&backing, mcp::DataServeOptions::Database { .. }) {
+                installed_agent_data_shadow::serve_http(backing, http_options).await
+            } else {
+                mcp::serve_data_http(backing, http_options).await
+            };
+            #[allow(unexpected_cfgs)]
+            #[cfg(not(all(
+                target_os = "macos",
+                target_arch = "aarch64",
+                healthmd_installed_agent_data_shadow
+            )))]
             let result = mcp::serve_data_http(backing, http_options).await;
             if let Err(error) = result {
                 eprintln!("healthmd: {error}");

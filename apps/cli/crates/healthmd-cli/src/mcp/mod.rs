@@ -423,6 +423,25 @@ pub async fn serve_data_http(
         .validate_unauthenticated()
         .map_err(DataHttpServeError::Http)?;
     let backend = open_data_backend(options).map_err(DataHttpServeError::Store)?;
+    serve_data_http_backend(backend, http_options).await
+}
+
+/// Use the native HTTP dispatcher with an already opened read-only store.
+#[cfg(feature = "streamable-http")]
+#[doc(hidden)]
+pub async fn serve_configured_data_http(
+    store: Arc<dyn healthmd_operations::ArtifactStore>,
+    http_options: HttpServerOptions,
+) -> Result<(), DataHttpServeError> {
+    let backend = healthmd_operations::ArtifactStoreBackend::new(store);
+    serve_data_http_backend(backend, http_options).await
+}
+
+#[cfg(feature = "streamable-http")]
+async fn serve_data_http_backend(
+    backend: healthmd_operations::ArtifactStoreBackend,
+    http_options: HttpServerOptions,
+) -> Result<(), DataHttpServeError> {
     let application = Arc::new(healthmd_mcp::HealthMdApplication::new(
         Arc::new(backend),
         healthmd_mcp::SurfaceProfile::DataReadOnly,

@@ -33,6 +33,10 @@ use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
+#[cfg(target_os = "macos")]
+#[path = "agent_data_http/installed_sqlite.rs"]
+mod installed_sqlite;
+
 const PROTOCOL_VERSION: &str = "2025-11-25";
 const RESPONSE_TIMEOUT: Duration = Duration::from_secs(30);
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(30);
@@ -573,47 +577,46 @@ impl HttpMcpServer {
     /// only after its listener answers, and a candidate held by a sibling run falls through to
     /// the alternate. The index lands outside the corpus so both candidates may be attempted.
     fn spawn(corpus: &Corpus, grant: &std::path::Path, ports: [u16; 2]) -> Self {
-        let mut attempts = Vec::new();
-        for (attempt, port) in ports.iter().enumerate() {
-            if std::net::TcpListener::bind(("127.0.0.1", *port)).is_err() {
-                continue;
-            }
+        Self::spawn_command(ports, |port| {
             let index = corpus
                 .root
                 .path()
                 .join("indexes")
-                .join(format!("http-index-{port}-{attempt}.json"));
-            let mut child = Command::new(env!("CARGO_BIN_EXE_healthmd"))
-                .args([
-                    "mcp",
-                    "serve-data",
-                    "--serve-transport",
-                    "streamable-http",
-                    "--bind",
-                    &format!("127.0.0.1:{port}"),
-                    "--directory",
-                ])
+                .join(format!("http-index-{port}.json"));
+            let mut command =
+                serve_command(std::path::Path::new(env!("CARGO_BIN_EXE_healthmd")), port);
+            command
+                .arg("--directory")
                 .arg(corpus.root.path().join("exports"))
                 .arg("--grant")
                 .arg(grant)
                 .arg("--index")
                 .arg(&index)
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
+                .stderr(Stdio::null());
+            command
+        })
+    }
+
+    fn spawn_command(ports: [u16; 2], command: impl Fn(u16) -> Command) -> Self {
+        let mut attempts = Vec::new();
+        for port in ports {
+            if std::net::TcpListener::bind(("127.0.0.1", port)).is_err() {
+                continue;
+            }
+            let mut child = command(port)
                 .spawn()
                 .expect("healthmd mcp serve-data should launch");
-            if wait_for_listener(&mut child, *port) {
+            if wait_for_listener(&mut child, port) {
                 return Self {
                     child,
-                    port: *port,
+                    port,
                     session: None,
                     next_id: 0,
                 };
             }
             let _ = child.kill();
             let _ = child.wait();
-            attempts.push(*port);
+            attempts.push(port);
         }
         panic!("no loopback candidate port answered; attempted {attempts:?} of {ports:?}");
     }
@@ -731,6 +734,22 @@ impl HttpMcpServer {
         self.next_id += 1;
         self.next_id
     }
+}
+
+fn serve_command(binary: &std::path::Path, port: u16) -> Command {
+    let mut command = Command::new(binary);
+    command
+        .args([
+            "mcp",
+            "serve-data",
+            "--serve-transport",
+            "streamable-http",
+            "--bind",
+        ])
+        .arg(format!("127.0.0.1:{port}"))
+        .stdin(Stdio::null())
+        .stdout(Stdio::null());
+    command
 }
 
 impl Drop for HttpMcpServer {
