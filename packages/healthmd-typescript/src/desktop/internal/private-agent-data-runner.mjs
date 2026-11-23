@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { createInterface } from 'node:readline';
 import { openAgentDataSessionConformance } from '../agent-data-catalog-conformance.js';
+import { readPrivateJsonFrames } from './private-json-frames.mjs';
 
 const limit = 4 * Math.ceil((64 * 1024 * 1024) / 3) + 4096;
 function decode(value, maximum = limit) {
@@ -12,12 +12,11 @@ function decode(value, maximum = limit) {
 
 async function run() {
   if (process.argv.length !== 2 || process.permission === undefined) throw Error('native permission boundary required');
-  const reader = createInterface({ input: process.stdin, crlfDelay: Infinity });
-  const lines = reader[Symbol.asyncIterator]();
+  const lines = readPrivateJsonFrames(process.stdin, limit);
   const receive = async () => {
     const next = await lines.next();
-    if (next.done || next.value.length > limit) throw Error('invalid private input');
-    const value = JSON.parse(next.value);
+    if (next.done) throw Error('invalid private input');
+    const value = next.value;
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('invalid private frame');
     return value;
   };
@@ -256,8 +255,11 @@ async function run() {
       await send({ reply: result === undefined ? null : Buffer.from(result).toString('base64') });
     }
   } finally {
-    reader.close();
-    await session?.close();
+    try {
+      await lines.return();
+    } finally {
+      await session?.close();
+    }
   }
 }
 

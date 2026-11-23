@@ -6,11 +6,9 @@ const operation = readFileSync(new URL('../dist/domain/registry.js', import.meta
 writeFileSync(new URL('../dist/registry-host.js', import.meta.url),
   'globalThis.HealthMdRegistryHost = (() => {\n"use strict";\n' + data + operation + '\nreturn Object.freeze({execute: executeRegistryRequest});\n})();\n');
 
-copyFileSync(
-  new URL('../src/desktop/internal/private-direct-v2-runner.mjs', import.meta.url),
-  new URL('../dist/desktop/internal/private-direct-v2-runner.mjs', import.meta.url),
-);
-copyFileSync(
-  new URL('../src/desktop/internal/private-agent-data-runner.mjs', import.meta.url),
-  new URL('../dist/desktop/internal/private-agent-data-runner.mjs', import.meta.url),
-);
+for (const file of ['private-direct-v2-runner.mjs', 'private-agent-data-runner.mjs', 'private-json-frames.mjs']) {
+  copyFileSync(
+    new URL(`../src/desktop/internal/${file}`, import.meta.url),
+    new URL(`../dist/desktop/internal/${file}`, import.meta.url),
+  );
+}

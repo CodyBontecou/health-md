@@ -3,33 +3,11 @@ import { waitForActiveDirectSource } from '../../operations/direct-wake-window.j
 import { renderDirectPairingReceipt } from '../../operations/direct-pairing-receipt.js';
 import { planDirectRecovery } from '../../operations/direct-recovery.js';
 import { receiveDirectV2TransferConnection } from '../../protocol/direct-v2-transfer-connection.js';
+import { readPrivateJsonFrames } from './private-json-frames.mjs';
 
 const maximumBytes = 2 * 1024 * 1024;
 const maximumLineBytes = 4 * Math.ceil(maximumBytes / 3) + 256;
 const failure = 'Private Direct v2 desktop runner unavailable.\n';
-
-async function* readFrames(input) {
-  const frame = Buffer.alloc(maximumLineBytes);
-  const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
-  let length = 0;
-  for await (const chunk of input) {
-    let start = 0;
-    while (start < chunk.length) {
-      const newline = chunk.indexOf(10, start);
-      const end = newline < 0 ? chunk.length : newline;
-      const nextLength = length + end - start;
-      if (nextLength > maximumLineBytes) throw new Error('oversized native frame');
-      chunk.copy(frame, length, start, end);
-      length = nextLength;
-      if (newline < 0) break;
-      const value = JSON.parse(utf8.decode(frame.subarray(0, length)));
-      length = 0;
-      start = end + 1;
-      yield value;
-    }
-  }
-  if (length !== 0) throw new Error('incomplete native frame');
-}
 
 function decodeBytes(value) {
   if (typeof value !== 'string' || value.length > 4 * Math.ceil(maximumBytes / 3)) {
@@ -102,7 +80,7 @@ async function run() {
   if (process.argv.length !== 2 || process.permission === undefined) {
     throw new Error('native permission boundary required');
   }
-  const frames = readFrames(process.stdin);
+  const frames = readPrivateJsonFrames(process.stdin, maximumLineBytes);
   const receive = async () => {
     const next = await frames.next();
     if (next.done || !next.value || typeof next.value !== 'object' || Array.isArray(next.value)) {
