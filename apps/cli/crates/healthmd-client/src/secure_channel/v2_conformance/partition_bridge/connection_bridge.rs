@@ -3,7 +3,7 @@ use crate::{
     ClientError,
     direct::{
         PrivateAndroidRunner, PrivateAndroidRunnerPins, TestRunnerEvents,
-        admit_android_export_request, fake_peer_tests::PairedAndroidPeer, measure_installation,
+        admit_android_export_request, fake_peer_tests::PairedAndroidPeer, measure_test_pins,
         negotiate_android_export_peer, record_android_rejection,
     },
     file_receiver::GeneratedDestination,
@@ -145,7 +145,7 @@ fn runner_installation(node: &Path) -> PrivateAndroidRunner {
     );
     static PINS: OnceLock<PrivateAndroidRunnerPins> = OnceLock::new();
     let pins =
-        PINS.get_or_init(|| measure_installation(&node.canonicalize().unwrap(), &package).unwrap());
+        PINS.get_or_init(|| measure_test_pins(&node.canonicalize().unwrap(), &package).unwrap());
     PrivateAndroidRunner::from_installation(node, &package, pins.clone()).unwrap()
 }
 
@@ -344,7 +344,7 @@ async fn drive_connection(
         require_partial: journey == Journey::CancelSplit,
     });
     // Includes a fresh digest of the large standalone Node 24 executable.
-    let export_timeout = Duration::from_secs(12);
+    let export_timeout = Duration::from_secs(22);
     let result = paired
         .export(
             layout,
@@ -771,12 +771,12 @@ async fn synthetic_v2_native_host_refuses_unapproved_child_output() {
         let entry = package.join("dist/desktop/internal/private-direct-v2-runner.mjs");
         fs::create_dir_all(entry.parent().unwrap()).unwrap();
         let javascript = format!(
-            "for await (const chunk of process.stdin) {{ if (chunk.includes(10)) {{ process.stdout.write({}); break; }} }}",
+            "import {{ createHash }} from 'node:crypto'; import {{ createInterface }} from 'node:readline'; createHash('sha256').digest(); const reader = createInterface({{ input: process.stdin }}); const lines = reader[Symbol.asyncIterator](); await lines.next(); console.log(JSON.stringify({{ version: 1, loadedLibraries: process.report.getReport().sharedObjects }})); await lines.next(); process.stdout.write({}); reader.close();",
             serde_json::to_string(&format!("{output}\n")).unwrap()
         );
         fs::write(entry, javascript).unwrap();
         fs::write(package.join("package.json"), "{}").unwrap();
-        let pins = measure_installation(&node.canonicalize().unwrap(), &package).unwrap();
+        let pins = measure_test_pins(&node.canonicalize().unwrap(), &package).unwrap();
         let mut runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
         let launches = Arc::new(AtomicUsize::new(0));
         runner.events = Some(TestRunnerEvents {
@@ -810,7 +810,7 @@ async fn synthetic_v2_native_host_refuses_unapproved_child_output() {
             fixture.request,
             None,
             false,
-            Duration::from_secs(12),
+            Duration::from_secs(22),
             runner,
         );
         let (result, ()) = tokio::join!(export, peer);

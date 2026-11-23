@@ -19,6 +19,7 @@ const request = {
   product: { product_id: 'generated_files_v1', settings_policy: 'saved_device_settings' },
   source_installation_id: id,
 };
+const probe = { probe: 1 };
 const initial = { version: 1, request: Buffer.from(JSON.stringify(request)).toString('base64') };
 const line = frame => JSON.stringify(frame) + '\n';
 
@@ -34,12 +35,16 @@ function run(input, { permission = true, args = [] } = {}) {
 
 test('private desktop runner sends the exact request and handles native EOF', () => {
   const result = run([
-    initial, { ok: true }, { ok: true, requested: false }, { ok: true, eof: true },
+    probe, initial, { ok: true }, { ok: true, requested: false }, { ok: true, eof: true },
   ].map(line).join(''));
   assert.equal(result.status, 0);
   assert.equal(result.stderr, '');
   const expected = { payload: request, protocol_version: 2, type: 'export_request' };
   const calls = result.stdout.trimEnd().split('\n').map(frame => JSON.parse(frame));
+  const startup = calls.shift();
+  assert.equal(startup.version, 1);
+  assert.ok(startup.loadedLibraries.length > 0);
+  assert.ok(startup.loadedLibraries.every(path => typeof path === 'string'));
   assert.deepEqual(calls, [
     { method: 'send', bytes: Buffer.from(JSON.stringify(expected)).toString('base64') },
     { method: 'cancellationRequested', bytes: '' },
@@ -66,9 +71,9 @@ test('private desktop runner refuses invalid startup framing without opening a n
 });
 
 test('private desktop runner fails closed on a malformed cancellation reply', () => {
-  const result = run([initial, { ok: true }, { ok: true, requested: 'internal details' }].map(line).join(''));
+  const result = run([probe, initial, { ok: true }, { ok: true, requested: 'internal details' }].map(line).join(''));
   assert.equal(result.status, 2);
   assert.equal(result.stderr, failure);
-  assert.deepEqual(result.stdout.trimEnd().split('\n').map(frame => JSON.parse(frame).method),
+  assert.deepEqual(result.stdout.trimEnd().split('\n').slice(1).map(frame => JSON.parse(frame).method),
     ['send', 'cancellationRequested']);
 });

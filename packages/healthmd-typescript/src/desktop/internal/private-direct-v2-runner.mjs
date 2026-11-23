@@ -67,6 +67,12 @@ async function run() {
   };
 
   try {
+    const probe = await receive();
+    if (Object.keys(probe).length !== 1 || probe.probe !== 1) {
+      throw new Error('unsupported native startup probe');
+    }
+    createHash('sha256').digest();
+    await writeFrame({ version: 1, loadedLibraries: process.report.getReport().sharedObjects });
     const initial = await receive();
     if (Object.keys(initial).length !== 2 || initial.version !== 1) {
       throw new Error('unsupported native runner request');

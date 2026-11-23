@@ -1,4 +1,5 @@
 use std::{
+    collections::{BTreeMap, BTreeSet},
     fs::{self, File},
     io::{self, Read as _},
     path::{Path, PathBuf},
@@ -11,7 +12,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 use tokio::{
-    io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, BufReader},
+    io::{AsyncBufRead, AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, BufReader},
     process::{Child, ChildStdin, Command},
     time::{Instant, timeout_at},
 };
@@ -33,11 +34,17 @@ const MAX_RUNTIME_BYTES: u64 = 256 * 1024 * 1024;
 const MAX_PACKAGE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_PACKAGE_ENTRIES: usize = 4096;
 
+const MAX_RUNTIME_LIBRARIES: usize = 256;
+const MAX_RUNTIME_LIBRARY_BYTES: u64 = 512 * 1024 * 1024;
+const MAX_REPORTED_LIBRARIES: usize = 2048;
+
 /// Installer-supplied SHA-256 pins for an explicitly authorized private runner.
 #[derive(Clone)]
 pub struct PrivateAndroidRunnerPins {
     /// Digest of the selected Node executable file.
     pub runtime_sha256: String,
+    /// Paths and digests for every non-system shared library loaded at startup.
+    pub runtime_libraries: BTreeMap<PathBuf, String>,
     /// Domain-prefixed digest of package.json and every regular file under dist.
     ///
     /// After `healthmd-private-android-runner-package-v1\0`, add each file in
@@ -77,7 +84,7 @@ impl PrivateAndroidRunner {
     pub fn from_installation(
         node: &Path,
         package: &Path,
-        pins: PrivateAndroidRunnerPins,
+        mut pins: PrivateAndroidRunnerPins,
     ) -> Result<Self, ClientError> {
         if !node.is_absolute()
             || !package.is_absolute()
@@ -100,6 +107,26 @@ impl PrivateAndroidRunner {
         {
             return Err(ClientError::UnexpectedMessage);
         }
+        if pins.runtime_libraries.len() > MAX_RUNTIME_LIBRARIES {
+            return Err(ClientError::FrameTooLarge);
+        }
+        let mut runtime_libraries = BTreeMap::new();
+        for (path, digest) in std::mem::take(&mut pins.runtime_libraries) {
+            if !path.is_absolute()
+                || is_system_library(&path)
+                || !healthmd_protocol::transfer::is_sha256(&digest)
+            {
+                return Err(ClientError::UnexpectedMessage);
+            }
+            let path = resolve(&path)?;
+            if path == node
+                || is_system_library(&path)
+                || runtime_libraries.insert(path, digest).is_some()
+            {
+                return Err(ClientError::UnexpectedMessage);
+            }
+        }
+        pins.runtime_libraries = runtime_libraries;
         Ok(Self {
             node,
             package,
@@ -123,6 +150,14 @@ impl PrivateAndroidRunner {
                 || measured.package_sha256 != pins.package_sha256
             {
                 return Err(ClientError::UnexpectedMessage);
+            }
+            let mut remaining = MAX_RUNTIME_LIBRARY_BYTES;
+            for (path, expected) in &pins.runtime_libraries {
+                let (length, actual) = bounded_digest(path, remaining)?;
+                if format!("{actual:x}") != *expected {
+                    return Err(ClientError::UnexpectedMessage);
+                }
+                remaining -= length;
             }
             Ok(())
         })
@@ -181,6 +216,15 @@ impl PrivateAndroidRunner {
         }
         let mut input = child.stdin.take().ok_or(ClientError::UnexpectedMessage)?;
         let mut output = BufReader::new(child.stdout.take().ok_or(ClientError::UnexpectedMessage)?);
+        write_frame(&mut input, json!({"probe": 1})).await?;
+        let hello: RunnerStartup = read_frame(&mut output).await?;
+        if hello.version != 1
+            || loaded_runtime_libraries(&self.node, hello.loaded_libraries)?
+                != self.pins.runtime_libraries.keys().cloned().collect()
+        {
+            return Err(ClientError::UnexpectedMessage);
+        }
+
         write_frame(
             &mut input,
             json!({"version":1,"request":STANDARD.encode(request_bytes)}),
@@ -198,17 +242,7 @@ impl PrivateAndroidRunner {
             events: self.events.as_ref(),
         };
         loop {
-            let mut line = Vec::new();
-            (&mut output)
-                .take(MAX_LINE_WITH_NEWLINE)
-                .read_until(b'\n', &mut line)
-                .await
-                .map_err(|_| ClientError::UnexpectedMessage)?;
-            if line.last() != Some(&b'\n') {
-                return Err(ClientError::UnexpectedMessage);
-            }
-            let frame: RunnerFrame =
-                serde_json::from_slice(&line).map_err(|_| ClientError::MalformedPacket)?;
+            let frame: RunnerFrame = read_frame(&mut output).await?;
             match frame {
                 RunnerFrame::Call(call) => {
                     let reply = transfer.call(call, channel, deadline).await?;
@@ -293,6 +327,7 @@ pub(crate) fn measure_installation(
     }
     Ok(PrivateAndroidRunnerPins {
         runtime_sha256: format!("{runtime:x}"),
+        runtime_libraries: BTreeMap::new(),
         package_sha256: format!("{:x}", aggregate.finalize()),
     })
 }
@@ -316,6 +351,85 @@ fn bounded_digest(
         return Err(ClientError::UnexpectedMessage);
     }
     Ok((actual, hasher.finalize()))
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct RunnerStartup {
+    version: u32,
+    loaded_libraries: Vec<PathBuf>,
+}
+
+fn is_system_library(path: &Path) -> bool {
+    cfg!(target_os = "macos")
+        && (path.starts_with("/usr/lib") || path.starts_with("/System/Library"))
+        && path
+            .components()
+            .all(|component| !matches!(component, std::path::Component::ParentDir))
+}
+
+pub(crate) fn loaded_runtime_libraries(
+    node: &Path,
+    libraries: Vec<PathBuf>,
+) -> Result<BTreeSet<PathBuf>, ClientError> {
+    if libraries.is_empty() || libraries.len() > MAX_REPORTED_LIBRARIES {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    let mut paths = BTreeSet::new();
+    for path in libraries {
+        if !path.is_absolute() {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        if !is_system_library(&path) {
+            let resolved = dunce::canonicalize(path).map_err(|_| ClientError::UnexpectedMessage)?;
+            if resolved != node && !is_system_library(&resolved) {
+                paths.insert(resolved);
+            }
+        }
+    }
+    Ok(paths)
+}
+
+#[cfg(test)]
+pub(crate) fn measure_test_pins(
+    node: &Path,
+    package: &Path,
+) -> Result<PrivateAndroidRunnerPins, ClientError> {
+    let node = dunce::canonicalize(node).map_err(|_| ClientError::UnexpectedMessage)?;
+    let raw_paths = std::process::Command::new(&node)
+        .env_clear()
+        .args(["--permission", "-e", "require('node:crypto').createHash('sha256').digest(); console.log(JSON.stringify(process.report.getReport().sharedObjects));"])
+        .output()
+        .map_err(|_| ClientError::UnexpectedMessage)?;
+    if !raw_paths.status.success() {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    let mut pins = measure_installation(&node, package)?;
+    let mut remaining = MAX_RUNTIME_LIBRARY_BYTES;
+    for path in loaded_runtime_libraries(
+        &node,
+        serde_json::from_slice(&raw_paths.stdout).map_err(|_| ClientError::UnexpectedMessage)?,
+    )? {
+        let (length, digest) = bounded_digest(&path, remaining)?;
+        remaining -= length;
+        pins.runtime_libraries.insert(path, format!("{digest:x}"));
+    }
+    Ok(pins)
+}
+
+async fn read_frame<T: serde::de::DeserializeOwned>(
+    output: &mut (impl AsyncBufRead + Unpin),
+) -> Result<T, ClientError> {
+    let mut line = Vec::new();
+    output
+        .take(MAX_LINE_WITH_NEWLINE)
+        .read_until(b'\n', &mut line)
+        .await
+        .map_err(|_| ClientError::UnexpectedMessage)?;
+    if line.last() != Some(&b'\n') {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    serde_json::from_slice(&line).map_err(|_| ClientError::MalformedPacket)
 }
 
 #[derive(Deserialize)]

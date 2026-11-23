@@ -47,7 +47,7 @@ mod android_runner;
 #[cfg(any(test, feature = "private-android-typescript"))]
 pub use android_runner::{PrivateAndroidRunner, PrivateAndroidRunnerPins};
 #[cfg(test)]
-pub(crate) use android_runner::{TestRunnerEvents, measure_installation};
+pub(crate) use android_runner::{TestRunnerEvents, measure_test_pins};
 
 const MAXIMUM_AUTHENTICATION_ATTEMPTS: usize = 8;
 const MAXIMUM_REQUEST_CLOCK_SKEW: chrono::Duration = chrono::Duration::minutes(5);

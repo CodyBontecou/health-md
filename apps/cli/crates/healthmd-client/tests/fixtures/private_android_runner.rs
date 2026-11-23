@@ -23,13 +23,32 @@ async fn feature_library_checks_installed_runner_pins_before_dispatch() {
     let package = path("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE");
     let pins = PrivateAndroidRunnerPins {
         runtime_sha256: std::env::var("HEALTHMD_PRIVATE_RUNNER_RUNTIME_SHA256").unwrap(),
+        runtime_libraries: serde_json::from_str(
+            &std::env::var("HEALTHMD_PRIVATE_RUNNER_RUNTIME_LIBRARIES").unwrap(),
+        )
+        .unwrap(),
         package_sha256: std::env::var("HEALTHMD_PRIVATE_RUNNER_PACKAGE_SHA256").unwrap(),
     };
-    for tamper in [None, Some("runtime"), Some("package")] {
+    for tamper in [
+        None,
+        Some("runtime"),
+        Some("package"),
+        Some("library"),
+        Some("omission"),
+    ] {
         let mut pins = pins.clone();
         match tamper {
             Some("runtime") => pins.runtime_sha256 = "0".repeat(64),
             Some("package") => pins.package_sha256 = "0".repeat(64),
+            Some("library") => match pins.runtime_libraries.values_mut().next() {
+                Some(digest) => *digest = "0".repeat(64),
+                None => continue,
+            },
+            Some("omission") => {
+                if pins.runtime_libraries.pop_first().is_none() {
+                    continue;
+                }
+            }
             _ => {}
         }
         let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
@@ -81,7 +100,7 @@ async fn feature_library_checks_installed_runner_pins_before_dispatch() {
             None,
             Some(source.0),
             port,
-            Duration::from_secs(15),
+            Duration::from_secs(25),
         );
         let peer = async {
             let mut channel = reconnect(port, source, owner, &reconnect_secret).await;
@@ -108,7 +127,7 @@ async fn feature_library_checks_installed_runner_pins_before_dispatch() {
                 .await
                 .unwrap();
         };
-        let (result, ()) = timeout(Duration::from_secs(20), async {
+        let (result, ()) = timeout(Duration::from_secs(30), async {
             tokio::join!(export, peer)
         })
         .await
