@@ -21,8 +21,9 @@ interface Artifact {
   schemas: { schema: string; version: bigint | null }[]; levels: string[]; capability: unknown;
 }
 interface Snapshot { revision: string; artifacts: Artifact[]; }
-function signed(value: unknown): bigint {
-  const parsed = exactScalars.parseI64(scalar(value));
+function indexInteger(value: unknown, backing: NativeAgentDataBacking): bigint {
+  const decimal = scalar(value);
+  const parsed = backing === 'database' ? exactScalars.parseI64(decimal) : exactScalars.parseU64(decimal);
   if (parsed === undefined) throw Error('shape');
   return parsed;
 }
@@ -37,10 +38,11 @@ async function load(port: NativeAgentDataArtifactsPort, phase: 'open' | 'query',
     const revision = scalar(f.indexRevision);
     const artifacts = nativeArray(f.artifacts).map(raw => {
       const a = nativeObject(raw, ['artifactId', 'byteCountRaw', 'mediaType', 'physicalFormatRaw', 'captureStatus', 'recordCountRaw', 'schemasRaw', 'detailLevelsRaw', 'capability']);
-      const count = signed(a.byteCountRaw), records = signed(a.recordCountRaw), physical = scalar(a.physicalFormatRaw);
+      const count = indexInteger(a.byteCountRaw, backing), records = indexInteger(a.recordCountRaw, backing);
+      const physical = scalar(a.physicalFormatRaw);
       const schemas = nativeArray(a.schemasRaw).map(raw => {
         const s = nativeObject(raw, ['schema', 'schemaVersionRaw']), version = nullableScalar(s.schemaVersionRaw);
-        const v = version === null ? null : signed(version);
+        const v = version === null ? null : indexInteger(version, backing);
         return { schema: scalar(s.schema), version: v !== null && v < 0n ? null : v };
       });
       const levels = new Set<string>(nativeArray(a.detailLevelsRaw).map(scalar).filter(level => level === 'common' || level === 'lossless'));

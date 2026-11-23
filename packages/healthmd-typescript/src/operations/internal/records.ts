@@ -57,7 +57,8 @@ async function load(port: NativeAgentDataRecordsPort, phase: 'open' | 'query', b
     const records = nativeArray(f.records).map(value => {
       const r = nativeObject(value, fields);
       const version = nullableScalar(r.sourceSchemaVersion);
-      const parsedVersion = version === null ? null : exactScalars.parseI64(version);
+      const parsedVersion = version === null ? null :
+        (backing === 'database' ? exactScalars.parseI64(version) : exactScalars.parseU64(version));
       if (parsedVersion === undefined) throw Error('shape');
       const lineCapability = boundedLines ? r.lineCapability : null;
       if (lineCapability !== null && typeof lineCapability !== 'object') throw Error('shape');

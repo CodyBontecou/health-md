@@ -36,27 +36,35 @@ export async function stillBound(path, expected, isDirectory) {
     (isDirectory ? state.isDirectory() : state.isFile());
 }
 
-/** Read at most the admitted byte count from the bound file identity. */
-export async function readBoundFile(path, expected) {
+/** Borrow a descriptor only while its path and file identity stay bound. */
+export async function withBoundFile(path, expected, read) {
   if (!await stillBound(path, expected, false)) throw Error();
   const file = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
   try {
     const before = await file.stat({ bigint: true });
     if (!before.isFile() || !sameFile(before, expected) || !await stillBound(path, before, false)) throw Error();
     if (before.size !== expected.size) return 'truncated';
-    const bytes = Buffer.allocUnsafe(Number(before.size));
+    const result = await read(file, before.size);
+    const after = await file.stat({ bigint: true });
+    if (after.size !== before.size) return 'truncated';
+    if (before.mtimeNs !== after.mtimeNs || before.ctimeNs !== after.ctimeNs ||
+        !await stillBound(path, before, false)) throw Error();
+    return result;
+  } finally {
+    await file.close();
+  }
+}
+
+/** Read at most the admitted byte count from the bound file identity. */
+export async function readBoundFile(path, expected) {
+  return await withBoundFile(path, expected, async (file, size) => {
+    const bytes = Buffer.allocUnsafe(Number(size));
     let offset = 0;
     while (offset < bytes.length) {
       const { bytesRead } = await file.read(bytes, offset, bytes.length - offset, offset);
       if (bytesRead === 0) return 'truncated';
       offset += bytesRead;
     }
-    const after = await file.stat({ bigint: true });
-    if (after.size !== before.size) return 'truncated';
-    if (before.mtimeNs !== after.mtimeNs || before.ctimeNs !== after.ctimeNs ||
-        !await stillBound(path, before, false)) throw Error();
     return bytes;
-  } finally {
-    await file.close();
-  }
+  });
 }
