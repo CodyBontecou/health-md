@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify desktop preview archives or install them at a local macOS or Linux prefix."""
+"""Verify desktop preview archives or install them at a private desktop prefix."""
 
 from __future__ import annotations
 
@@ -408,10 +408,12 @@ def main() -> None:
     verify.add_argument("--node-archive", type=Path, required=True)
     verify.add_argument("--preview-archive", type=Path, required=True)
     verify.add_argument("--preview-sha256", required=True)
-    verify.add_argument("--windows-launcher", type=Path)
-    verify.add_argument("--windows-launcher-sha256")
-    verify.add_argument("--windows-dispatcher", type=Path)
-    verify.add_argument("--windows-dispatcher-sha256")
+    for archive_command in (provision, verify):
+        archive_command.add_argument("--windows-launcher", type=Path)
+        archive_command.add_argument("--windows-launcher-sha256")
+        archive_command.add_argument("--windows-dispatcher", type=Path)
+    for action in (provision, select, verify):
+        action.add_argument("--windows-dispatcher-sha256")
     args = parser.parse_args()
     if args.action == "verify" and args.prefix is not None:
         parser.error("verify does not use an installation prefix")
@@ -425,13 +427,20 @@ def main() -> None:
                 raise ValueError("expected an exact lowercase preview SHA-256")
             print(json.dumps(verify_archive(args), sort_keys=True))
             return
-        host_target()
         prefix = args.prefix.absolute()
         if prefix.parent.resolve() != prefix.parent or prefix.name in (".", "..", ""):
             raise ValueError("installation prefix must have a canonical parent")
-        owned_directory(prefix.parent)
-        with lock_installation(prefix):
-            version = install(prefix, args.archive, args.sha256) if args.action == "install" else activate(prefix, args.sha256)
+        if platform.system() == "Windows":
+            from windows_preview_install import run_windows
+            args.prefix = prefix
+            version = run_windows(args)
+        else:
+            if any(value is not None for name, value in vars(args).items() if name.startswith("windows_")):
+                raise ValueError("Windows executable inputs require a Windows installation host")
+            host_target()
+            owned_directory(prefix.parent)
+            with lock_installation(prefix):
+                version = install(prefix, args.archive, args.sha256) if args.action == "install" else activate(prefix, args.sha256)
         print(json.dumps({"archive_sha256": args.sha256, "preview_version": version}, sort_keys=True))
     except (OSError, ValueError, EOFError, tarfile.TarError, BadZipFile, CompressionError) as error:
         parser.exit(1, f"desktop preview {args.action} failed: {error}\n")

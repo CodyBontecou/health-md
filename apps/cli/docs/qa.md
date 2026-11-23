@@ -320,6 +320,22 @@ python3 apps/cli/scripts/install-typescript-preview.py --prefix "$preview_prefix
 `activate` verifies the retained installation before moving the shared pointer. Both archive
 versions remain available for subsequent rehearsals.
 
+On Windows x64, use an unused prefix with an existing private parent on a local NTFS drive.
+Use two verified native Windows archives carrying the same installed dispatcher. Install
+each with its own archive and extracted-launcher pins and the shared dispatcher pin.
+
+```powershell
+python apps/cli/scripts/install-typescript-preview.py --prefix "$previewPrefix" `
+  install "$candidateArchive" --sha256 "$candidateSha256" `
+  --windows-launcher "$launcher" --windows-launcher-sha256 "$launcherSha256" `
+  --windows-dispatcher "$dispatcher" --windows-dispatcher-sha256 "$dispatcherSha256"
+python apps/cli/scripts/install-typescript-preview.py --prefix "$previewPrefix" `
+  activate --sha256 "$previousArchiveSha256" --windows-dispatcher-sha256 "$dispatcherSha256"
+```
+
+The two installed `.exe` paths stay fixed as the installer selects a verified retained slot.
+Record Windows execution, concurrent activation, and interruption results before signing.
+
 ## Automated gate
 
 The shared smoke harness requires Python 3.11+ and builds only this CLI workspace. Its default

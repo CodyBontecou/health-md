@@ -15,6 +15,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+from windows_preview_install import InstalledPreview, PACKAGER as WINDOWS_PACKAGER, ROLE_PATHS, safe_entry
 
 SCRIPT = Path(__file__).with_name("install-typescript-preview.py")
 spec = importlib.util.spec_from_file_location("preview_install", SCRIPT)
@@ -135,6 +136,9 @@ class PreviewVerifyTests(unittest.TestCase):
         runtime = patch.dict(module.PACKAGER["RUNTIMES"], {self.target: ("win-x64", "zip", upstream_digest)})
         self.addCleanup(runtime.stop)
         runtime.start()
+        windows_runtime = patch.dict(WINDOWS_PACKAGER["RUNTIMES"], {self.target: ("win-x64", "zip", upstream_digest)})
+        self.addCleanup(windows_runtime.stop)
+        windows_runtime.start()
         package = json.dumps({"name": "@healthmd/typescript-preview", "type": "module",
                               "private": True, "bin": module.ROLES, "version": "0.0.1"}).encode()
         with tarfile.open(preview, "w:gz") as archive:
@@ -235,6 +239,74 @@ class PreviewVerifyTests(unittest.TestCase):
                     archive.writestr(item, b"unexpected", ZIP_DEFLATED)
                 with self.assertRaisesRegex(ValueError, "unexpected preview archive entry"):
                     module.checked_archive(archive_data.getvalue(), self.target)
+
+    def test_windows_slot_switch_and_rollback_keep_both_dispatchers_stable(self):
+        with ZipFile(self.args.node_archive) as runtime:
+            image = runtime.read("node-v26.13.0-win-x64/node.exe")
+        dispatcher = image + b"installed dispatcher fixture"
+        files = LocalWindowsLayout()
+        prefix = self.args.archive.parent / "private installation"
+        installed = InstalledPreview(prefix, files, sha256(dispatcher).hexdigest())
+        variants = {}
+        for name in ("older", "candidate"):
+            launcher = image + name.encode()
+            output = self.args.archive.parent / f"{name}.zip"
+            module.PACKAGER["package"](self.target, self.args.node_archive, self.args.preview_archive,
+                                        self.args.preview_sha256, output, launcher, dispatcher)
+            variants[name] = (output, sha256(output.read_bytes()).hexdigest(), launcher)
+        older, candidate = variants["older"], variants["candidate"]
+        installed.install(*older, dispatcher)
+        links = {path: (prefix / path).stat().st_ino for path in ROLE_PATHS.values()}
+        with patch.object(files, "move", side_effect=OSError("synthetic selector interruption")):
+            with self.assertRaisesRegex(OSError, "synthetic selector interruption"):
+                installed.activate(older[1])
+        self.assertEqual((prefix / "current").read_text().strip(), older[1])
+        installed.install(*candidate, dispatcher)
+        self.assertEqual((prefix / "current").read_text().strip(), candidate[1])
+        installed.activate(older[1])
+        self.assertEqual((prefix / "current").read_text().strip(), older[1])
+        self.assertEqual(links, {path: (prefix / path).stat().st_ino for path in ROLE_PATHS.values()})
+        self.assertEqual({path.name for path in (prefix / "versions").iterdir()}, {older[1], candidate[1]})
+        self.assertEqual(set((prefix / "bin").iterdir()), {prefix / path for path in ROLE_PATHS.values()})
+        for path in ROLE_PATHS.values():
+            self.assertEqual((prefix / path).read_bytes(), dispatcher)
+        corrupted = prefix / "versions" / candidate[1] / "licenses/node.LICENSE"
+        corrupted.write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "did not match"):
+            installed.activate(candidate[1])
+        self.assertEqual((prefix / "current").read_text().strip(), older[1])
+
+    @unittest.skipIf(os.name == "nt", "simple POSIX symlinks exercise the portable filesystem shape guard")
+    def test_windows_slot_guard_refuses_links_even_when_target_is_regular(self):
+        root = self.args.archive.parent
+        link = root / "alias"
+        link.symlink_to(self.args.archive)
+        with self.assertRaisesRegex(ValueError, "unexpected preview filesystem entry"):
+            safe_entry(link, False)
+        link.unlink()
+        os.link(self.args.archive, link)
+        with self.assertRaisesRegex(ValueError, "unexpected preview filesystem entry"):
+            safe_entry(link, False)
+
+
+class LocalWindowsLayout:
+    """Run the layout state machine on the current host without simulating Win32."""
+
+    @staticmethod
+    def directory(path):
+        safe_entry(path, True)
+
+    @staticmethod
+    def read(path, bound):
+        if safe_entry(path, False).st_size > bound:
+            raise ValueError("fixture member exceeds its size bound")
+        return path.read_bytes()
+
+    @staticmethod
+    def move(source, destination, replace=False):
+        if not replace and os.path.lexists(destination):
+            raise FileExistsError(destination)
+        os.replace(source, destination)
 
 
 if __name__ == "__main__":
