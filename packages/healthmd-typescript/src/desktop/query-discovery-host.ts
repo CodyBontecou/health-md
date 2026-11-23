@@ -1,8 +1,9 @@
 import { firstSentence, terminalPresentation, writeCliError } from "./internal/structured-presentation.js";
 import { writeDesktopJson, type DesktopOutput } from "./json.js";
 import { queryDiscovery } from "./query-discovery.js";
-import { offlineQueryInvocationError } from "./query-invocation-error.js";
+import { prepareQueryInvocation } from "./query-invocation-error.js";
 import { parseOfflineQuery } from "./query-parse-error.js";
+import { runBoundDirectQuery } from "./internal/direct-query-dispatch.js";
 
 function shellQuote(value: string): string {
   return /^[\w.\/<>:|\-]*$/u.test(value) ? value : "'" + value.replaceAll("'", "'\\''") + "'";
@@ -39,11 +40,13 @@ function renderDiscovery(document: ReturnType<typeof queryDiscovery>, presentati
   return finish();
 }
 
-/** Render local query guidance or refusal before obtaining native capabilities. */
-export async function runOfflineQuery(
+/** Render local guidance or dispatch through an explicitly bound native query capability. */
+export async function runDesktopQuery(
   arguments_: readonly string[], output: DesktopOutput, isTerminal: boolean,
+  binding: () => PropertyDescriptor | undefined,
 ): Promise<0 | 1 | 2 | undefined> {
-  const parsed = parseOfflineQuery(arguments_);
+  const argv = [...arguments_];
+  const parsed = parseOfflineQuery(argv);
   if (parsed === undefined) return;
   const human = !parsed.json && (parsed.human || isTerminal);
   if (parsed.kind === "error") {
@@ -52,11 +55,19 @@ export async function runOfflineQuery(
     return 2;
   }
   if (parsed.kind === "invocation") {
-    const failure = await offlineQueryInvocationError(parsed);
-    if (failure === undefined) return;
-    if (human) writeCliError(failure, output);
-    else writeDesktopJson(failure, output);
-    return 1;
+    const prepared = await prepareQueryInvocation(parsed);
+    if (prepared.failure !== undefined) {
+      if (human) writeCliError(prepared.failure, output);
+      else writeDesktopJson(prepared.failure, output);
+      return 1;
+    }
+    if (!human) {
+      const capability = binding();
+      if (capability !== undefined && (!Object.hasOwn(capability, "value") || capability.value !== undefined)) {
+        return runBoundDirectQuery(capability, argv, prepared.invocation, prepared.wakeSeconds, output);
+      }
+    }
+    return;
   }
   const document = queryDiscovery(parsed.operation);
   if (human) {

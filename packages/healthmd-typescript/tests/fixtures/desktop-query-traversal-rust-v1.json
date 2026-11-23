@@ -1,0 +1,230 @@
+{
+  "source": "Rust HealthOperations with synthetic page backend",
+  "cases": [
+    {
+      "id": "one-page-preserves-cursor",
+      "operation": "healthmd_sleep_sessions",
+      "arguments": {
+        "dates": {
+          "type": "all_available"
+        }
+      },
+      "pages": [
+        {
+          "items": [
+            {
+              "synthetic": true
+            }
+          ],
+          "next_cursor": "opaque/✅/cursor",
+          "packet": {
+            "facts": [
+              {
+                "synthetic": "first"
+              }
+            ]
+          }
+        }
+      ],
+      "request_sha256": "f98c84ca23f73534db178e25ccae72cf05f8aa91c448126e4bceca025bd99fc9",
+      "calls": 1,
+      "stdout_sha256": "c0e72a6c78b423fd3e04b1864fa2b880b453bba95a27a9690c86400df3e8e1f1"
+    },
+    {
+      "id": "two-pages-item-and-fact-count",
+      "operation": "healthmd_sleep_sessions",
+      "arguments": {
+        "dates": {
+          "type": "all_available"
+        },
+        "all_pages": true
+      },
+      "pages": [
+        {
+          "items": [
+            {
+              "synthetic": true
+            }
+          ],
+          "next_cursor": "opaque/✅/cursor",
+          "packet": {
+            "facts": [
+              {
+                "synthetic": "first"
+              }
+            ]
+          }
+        },
+        {
+          "items": [
+            {},
+            {}
+          ],
+          "packet": {
+            "facts": [
+              {},
+              {}
+            ]
+          }
+        }
+      ],
+      "request_sha256": "68ba2bb4fb0a5b7e6798b50af0417c84d5e13e89b39f50d1e35453fcf21bfa18",
+      "calls": 2,
+      "stdout_sha256": "f064e133688cb4b0fe0bfbc8c228d52b2928f2f48bb1a22848f80a91ddc63c48"
+    },
+    {
+      "id": "seeded-cycle",
+      "operation": "healthmd_sleep_sessions",
+      "arguments": {
+        "dates": {
+          "type": "all_available"
+        },
+        "all_pages": true,
+        "page": {
+          "max_items": 1,
+          "max_bytes": 42,
+          "cursor": "opaque/✅/cursor"
+        }
+      },
+      "pages": [
+        {
+          "items": [],
+          "next_cursor": "opaque/✅/cursor"
+        }
+      ],
+      "request_sha256": "628ecc111e96425e69c900431c76a4d3f2623d4b1f5d6cbada20d84db89e9e2b",
+      "calls": 1,
+      "message": "The Health.md source returned an invalid pagination cursor cycle."
+    },
+    {
+      "id": "later-cycle",
+      "operation": "healthmd_sleep_sessions",
+      "arguments": {
+        "dates": {
+          "type": "all_available"
+        },
+        "all_pages": true
+      },
+      "pages": [
+        {
+          "items": [
+            {
+              "synthetic": true
+            }
+          ],
+          "next_cursor": "opaque/✅/cursor",
+          "packet": {
+            "facts": [
+              {
+                "synthetic": "first"
+              }
+            ]
+          }
+        },
+        {
+          "items": [],
+          "next_cursor": "opaque/✅/cursor"
+        }
+      ],
+      "request_sha256": "68ba2bb4fb0a5b7e6798b50af0417c84d5e13e89b39f50d1e35453fcf21bfa18",
+      "calls": 2,
+      "message": "The Health.md source returned an invalid pagination cursor cycle."
+    },
+    {
+      "id": "first-page-byte-budget",
+      "operation": "healthmd_sleep_sessions",
+      "arguments": {
+        "dates": {
+          "type": "all_available"
+        },
+        "all_pages": true
+      },
+      "pages": [
+        {
+          "padding_bytes": 2080768
+        }
+      ],
+      "request_sha256": "f98c84ca23f73534db178e25ccae72cf05f8aa91c448126e4bceca025bd99fc9",
+      "calls": 1,
+      "message": "The response exceeded the bounded MCP aggregate limit."
+    },
+    {
+      "id": "single-page-byte-budget",
+      "operation": "healthmd_sleep_sessions",
+      "arguments": {
+        "dates": {
+          "type": "all_available"
+        }
+      },
+      "pages": [
+        {
+          "padding_bytes": 2080768
+        }
+      ],
+      "request_sha256": "f98c84ca23f73534db178e25ccae72cf05f8aa91c448126e4bceca025bd99fc9",
+      "calls": 1,
+      "message": "The response exceeded the bounded MCP aggregate limit."
+    },
+    {
+      "id": "later-page-byte-budget",
+      "operation": "healthmd_sleep_sessions",
+      "arguments": {
+        "dates": {
+          "type": "all_available"
+        },
+        "all_pages": true
+      },
+      "pages": [
+        {
+          "items": [
+            {}
+          ],
+          "next_cursor": "next",
+          "padding_bytes": 2080648
+        },
+        {
+          "items": [
+            {}
+          ],
+          "padding_bytes": 256
+        }
+      ],
+      "request_sha256": "73976a2c49e41f473c8c37f3d39bb031018cf2100f56641530b3a5232f3e95ec",
+      "calls": 2,
+      "stdout_sha256": "893fd224d3243a55dcf987f9a504028c218e29d8e096f06027ab511c20745326"
+    },
+    {
+      "id": "exact-byte-budget",
+      "operation": "healthmd_sleep_sessions",
+      "arguments": {
+        "dates": {
+          "type": "all_available"
+        },
+        "all_pages": true
+      },
+      "pages": [
+        {
+          "padding_bytes": 2080744
+        }
+      ],
+      "request_sha256": "f98c84ca23f73534db178e25ccae72cf05f8aa91c448126e4bceca025bd99fc9",
+      "calls": 1,
+      "stdout_sha256": "6888531fb0a47776bc4f4c2bf1297cbd7ec453634ae5e1ebf63d335016e45601"
+    },
+    {
+      "id": "page-limit",
+      "operation": "healthmd_sleep_sessions",
+      "arguments": {
+        "dates": {
+          "type": "all_available"
+        },
+        "all_pages": true
+      },
+      "pages": [],
+      "mode": "page_limit",
+      "request_sha256": "bbeb5dcd2dba06de37e048c334d2fe5867340a5ea282d463610957df09ee5005",
+      "calls": 4096,
+      "stdout_sha256": "f49c7e9a31ea56c0130a5ade4190eaf7bbb5ed72437b907fe8d581017f90a75d"
+    }
+  ]
+}

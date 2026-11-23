@@ -2,10 +2,11 @@ import { encodeUtf8 } from "../../encoding/utf8.js";
 import { listDirectDevices, listUnorderedDirectDevices, DirectDevicesFailure } from "../../operations/direct-devices.js";
 import type { NativePairedSourcesFailure, NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../../operations/direct-devices.types.js";
 import { writeDesktopJson, type DesktopOutput } from "../json.js";
-import { runOfflineQuery } from "../query-discovery-host.js";
+import { runDesktopQuery } from "../query-discovery-host.js";
 import { offlineHelpText } from "../offline-help.js";
 import { runOfflineSchemaCli } from "../schema-host.js";
 import { dataFields } from "./native-query.js";
+import type { NativeDesktopQueryCapability } from "./direct-query-dispatch.js";
 import {
   generatedAndroidV2StatusJobId, readHostedGeneratedAndroidV2Status, type NativeHostedGeneratedAndroidV2Status,
   rawAndroidV2StatusJobId, readHostedRawAndroidV2Status, type NativeHostedRawAndroidV2Status,
@@ -55,6 +56,7 @@ type BoundAgentDataExecutor = (capability: unknown, output: DesktopOutput) => Pr
 
 /** Capabilities are supplied by a qualified native host, never argv/env or a fixture loader. */
 export interface DesktopCapabilities {
+  readonly directQuery?: NativeDesktopQueryCapability;
   readonly localAgentDataStdio?: NativeAgentDataStdioCapability;
   readonly localAgentDataIngestReplay?: NativeAgentDataIngestReplayCapability;
   readonly localDuplicateDirectoryImport?: NativeHostedDuplicateDirectoryImport;
@@ -371,8 +373,9 @@ export async function runDesktopCliCore(
     output.stdout.write(help);
     return 0;
   }
-  const offlineQuery = await runOfflineQuery(arguments_, output, isTerminal);
-  if (offlineQuery !== undefined) return offlineQuery;
+  const query = await runDesktopQuery(arguments_, output, isTerminal,
+    () => Object.getOwnPropertyDescriptor(capabilities, "directQuery"));
+  if (query !== undefined) return query;
   if (!isTerminal && arguments_.length === comparisonArgv.length &&
       comparisonArgv.every((argument, index) => arguments_[index] === argument)) {
     const code = await runBoundPeriodComparison(capabilities, output, encodeUtf8(comparisonArgv[8])!);
