@@ -488,14 +488,14 @@ pub(super) fn ingest_upload_observed(
         ));
     }
 
-    let witness = promote(
+    promote_verified_upload(
         &mut connection,
         &manifest,
+        &manifest_bytes,
         &bytes,
         artifact_path,
-        promotion.is_some_and(|observer| observer.admits_manifest(&manifest_bytes)),
+        promotion,
     )?;
-    emit_promotion(promotion, &manifest_bytes, witness.as_ref());
     let partition = partition_view_of_revision(&connection, &manifest)?
         .ok_or_else(|| DataStoreOpenError::new("the Agent Data ingest could not be completed"))?;
     Ok(emit(
@@ -538,6 +538,17 @@ pub(super) type IngestObserver = dyn for<'a> Fn(IngestObservation<'a>) + Send + 
 pub trait IngestPromotionObserver: Send + Sync {
     fn admits_manifest(&self, manifest: &[u8]) -> bool;
     fn committed(&self, manifest: &[u8], preimage: &Value, outcome: &Value);
+    fn admits_raw_index(&self, _manifest: &[u8], _source_format: &str) -> bool {
+        false
+    }
+    fn raw_index_committed(
+        &self,
+        _manifest: &[u8],
+        _bytes: &[u8],
+        _source_format: &str,
+        _outcome: &Value,
+    ) {
+    }
 }
 
 struct PromotionWitness {
@@ -545,14 +556,47 @@ struct PromotionWitness {
     outcome: Value,
 }
 
-fn emit_promotion(
+fn promote_verified_upload(
+    connection: &mut Connection,
+    manifest: &IngestManifest,
+    manifest_bytes: &[u8],
+    bytes: &[u8],
+    artifact_path: &Path,
     observer: Option<&dyn IngestPromotionObserver>,
-    manifest: &[u8],
-    witness: Option<&PromotionWitness>,
-) {
-    if let (Some(observer), Some(witness)) = (observer, witness) {
-        observer.committed(manifest, &witness.preimage, &witness.outcome);
+) -> Result<(), DataStoreOpenError> {
+    let mut source_format = "unsupported";
+    let (revisions, raw_index) = observer.map_or((false, false), |observer| {
+        let revisions = observer.admits_manifest(manifest_bytes);
+        let mut raw_index = false;
+        if manifest.artifact_kind.requires_complete() && bytes.len() <= 4 * 1_048_576 {
+            source_format = match data_backend::physical_format_from_extension(
+                artifact_path.extension().and_then(|value| value.to_str()),
+            ) {
+                Some(PhysicalFormat::Json) => "json",
+                Some(PhysicalFormat::Ndjson) => "ndjson",
+                None => "unsupported",
+            };
+            raw_index = observer.admits_raw_index(manifest_bytes, source_format);
+        }
+        (revisions, raw_index)
+    });
+    let (revision, index) = promote(
+        connection,
+        manifest,
+        bytes,
+        artifact_path,
+        revisions,
+        raw_index,
+    )?;
+    if let Some(observer) = observer {
+        if let Some(witness) = revision {
+            observer.committed(manifest_bytes, &witness.preimage, &witness.outcome);
+        }
+        if let Some(witness) = index {
+            observer.raw_index_committed(manifest_bytes, bytes, source_format, &witness);
+        }
     }
+    Ok(())
 }
 
 /// Dispatch one framed gateway upload against the same `SQLite` store.
@@ -620,17 +664,15 @@ pub(super) fn ingest_gateway_upload(
     let Some(spool) = spool_verified_artifact(&manifest, artifact_bytes) else {
         return rejected_receipt(Rejection::Transient, None);
     };
-    let promoted = promote(
+    let promoted = promote_verified_upload(
         &mut connection,
         &manifest,
+        manifest_line,
         artifact_bytes,
         &spool.path,
-        promotion.is_some_and(|observer| observer.admits_manifest(manifest_line)),
+        promotion,
     )
-    .and_then(|witness| {
-        emit_promotion(promotion, manifest_line, witness.as_ref());
-        partition_view_of_revision(&connection, &manifest)
-    });
+    .and_then(|()| partition_view_of_revision(&connection, &manifest));
     drop(spool);
     match promoted {
         Ok(Some(partition)) => {
@@ -816,7 +858,8 @@ fn promote(
     bytes: &[u8],
     artifact_path: &Path,
     capture: bool,
-) -> Result<Option<PromotionWitness>, DataStoreOpenError> {
+    capture_index: bool,
+) -> Result<(Option<PromotionWitness>, Option<Value>), DataStoreOpenError> {
     let transaction = connection
         .transaction()
         .map_err(|_| DataStoreOpenError::new("the Agent Data ingest could not be completed"))?;
@@ -889,8 +932,11 @@ fn promote(
     }
     let witness =
         preimage.and_then(|rows| promotion_witness(&transaction, manifest, rows, supersession));
+    let index = (capture_index && existed == 0)
+        .then(|| data_sqlite::committed_raw_index_view(&transaction, &manifest.sha256))
+        .flatten();
     transaction.commit().map_err(|_| failure())?;
-    Ok(witness)
+    Ok((witness, index))
 }
 
 fn promotion_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Value> {

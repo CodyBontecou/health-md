@@ -562,6 +562,71 @@ pub(super) fn insert_parsed_artifact(
     Ok(())
 }
 
+/// Read just the newly written artifact's stored metadata from the open ingest transaction.
+pub(super) fn committed_raw_index_view(connection: &Connection, artifact_id: &str) -> Option<Value> {
+    let mut artifact = connection.query_row(
+        "SELECT byte_count, media_type, physical_format, capture_status, record_count \
+         FROM artifacts WHERE artifact_id = ?1",
+        [artifact_id],
+        |row| {
+            let count = row.get::<_, i64>(4)?;
+            if !(0..=1024).contains(&count) {
+                return Err(rusqlite::Error::InvalidQuery);
+            }
+            Ok(json!({
+                "artifact_id":artifact_id,"relative_path":format!("ingest/{artifact_id}"),
+                "byte_count_decimal":row.get::<_, i64>(0)?.to_string(),
+                "media_type":row.get::<_, String>(1)?,"physical_format":row.get::<_, String>(2)?,
+                "capture_status":row.get::<_, String>(3)?,"record_count_decimal":count.to_string()
+            }))
+        },
+    ).ok()?;
+    let mut schemas = connection.prepare(
+        "SELECT schema, schema_version FROM artifact_schemas WHERE artifact_id = ?1 ORDER BY position",
+    ).ok()?;
+    let schemas: Vec<_> = schemas.query_map([artifact_id], |row| Ok(json!({
+        "schema":row.get::<_, String>(0)?,
+        "schema_version_decimal":row.get::<_, Option<i64>>(1)?.map(|version| version.to_string())
+    }))).ok()?.collect::<Result<_, _>>().ok()?;
+    let mut details = connection.prepare(
+        "SELECT detail_level FROM artifact_detail_levels WHERE artifact_id = ?1 ORDER BY detail_level",
+    ).ok()?;
+    let details: Vec<_> = details.query_map([artifact_id], |row| row.get::<_, String>(0))
+        .ok()?.collect::<Result<_, _>>().ok()?;
+    let mut records = connection.prepare(
+        "SELECT record_id, locator_type, locator_value, metric_ids, source_id, source_schema, \
+         source_schema_version, detail_level, owner_date, start_time, end_time, capture_status \
+         FROM records WHERE artifact_id = ?1 ORDER BY record_id LIMIT 1025",
+    ).ok()?;
+    let records: Vec<_> = records.query_map([artifact_id], |row| {
+        let locator_value: String = row.get(2)?;
+        let locator = match row.get::<_, String>(1)?.as_str() {
+            "json_pointer" => json!({"type":"json_pointer","pointer":locator_value}),
+            "ndjson_line" => json!({"type":"ndjson_line","line":locator_value.parse::<u64>()
+                .map_err(|_| rusqlite::Error::InvalidQuery)?}),
+            _ => return Err(rusqlite::Error::InvalidQuery),
+        };
+        let metric_ids: Vec<String> = serde_json::from_str(&row.get::<_, String>(3)?)
+            .map_err(|_| rusqlite::Error::InvalidQuery)?;
+        Ok(json!({
+            "record_id":row.get::<_, String>(0)?,"artifact_id":artifact_id,
+            "locator":locator,"metric_ids":metric_ids,
+            "source_id":row.get::<_, String>(4)?,"source_schema":row.get::<_, String>(5)?,
+            "source_schema_version_decimal":row.get::<_, Option<i64>>(6)?.map(|version| version.to_string()),
+            "detail_level":row.get::<_, String>(7)?,"owner_date":row.get::<_, Option<String>>(8)?,
+            "start_time":row.get::<_, Option<String>>(9)?,"end_time":row.get::<_, Option<String>>(10)?,
+            "capture_status":row.get::<_, String>(11)?
+        }))
+    }).ok()?.collect::<Result<_, _>>().ok()?;
+    if records.len() > 1024 {
+        return None;
+    }
+    let fields = artifact.as_object_mut()?;
+    fields.insert("schemas".into(), json!(schemas));
+    fields.insert("detail_levels".into(), json!(details));
+    Some(json!({"status":"indexed","artifact":artifact,"records":records}))
+}
+
 /// Record that `relative_path` now resolves to `artifact_id`, appending supersession
 /// bookkeeping when a different artifact previously occupied that path. Never deletes.
 #[allow(clippy::needless_pass_by_ref_mut)]

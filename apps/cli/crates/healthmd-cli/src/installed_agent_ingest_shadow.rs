@@ -37,6 +37,7 @@ const PROMOTION_MANIFEST_PINS: Option<&str> =
     option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_PROMOTION_MANIFEST_PINS");
 const PROMOTION_PREIMAGE_PINS: Option<&str> =
     option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_PROMOTION_PREIMAGE_PINS");
+const RAW_INDEX_PINS: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_RAW_INDEX_PINS");
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(20);
 const FRAME_TIMEOUT: Duration = Duration::from_secs(3);
 
@@ -48,20 +49,22 @@ struct Comparison {
 }
 
 struct PromotionObserver {
-    manifests: &'static str,
-    preimages: &'static str,
+    revision_pins: Option<(&'static str, &'static str)>,
+    raw_index_pins: Option<&'static str>,
     offer: mpsc::Sender<Comparison>,
 }
 
 impl PromotionObserver {
     fn channel() -> Option<(Arc<dyn IngestPromotionObserver>, mpsc::Receiver<Comparison>)> {
-        let manifests = PROMOTION_MANIFEST_PINS?;
-        let preimages = PROMOTION_PREIMAGE_PINS?;
+        let revision_pins = PROMOTION_MANIFEST_PINS.zip(PROMOTION_PREIMAGE_PINS);
+        if revision_pins.is_none() && RAW_INDEX_PINS.is_none() {
+            return None;
+        }
         let (offer, receive) = mpsc::channel(TRANSPORT_QUEUE_LIMIT);
         Some((
             Arc::new(Self {
-                manifests,
-                preimages,
+                revision_pins,
+                raw_index_pins: RAW_INDEX_PINS,
                 offer,
             }),
             receive,
@@ -71,11 +74,16 @@ impl PromotionObserver {
 
 impl IngestPromotionObserver for PromotionObserver {
     fn admits_manifest(&self, manifest: &[u8]) -> bool {
-        let digest = sha256_hex(manifest);
-        self.manifests.split(',').any(|pin| pin == digest)
+        self.revision_pins.is_some_and(|(manifests, _)| {
+            let digest = sha256_hex(manifest);
+            manifests.split(',').any(|pin| pin == digest)
+        })
     }
 
     fn committed(&self, manifest: &[u8], preimage: &Value, outcome: &Value) {
+        let Some((_, preimages)) = self.revision_pins else {
+            return;
+        };
         let Ok(slot) = self.offer.try_reserve() else {
             return;
         };
@@ -84,11 +92,36 @@ impl IngestPromotionObserver for PromotionObserver {
             return;
         };
         let digest = sha256_hex(&preimage_bytes);
-        if self.preimages.split(',').any(|pin| pin == digest) {
+        if preimages.split(',').any(|pin| pin == digest) {
             slot.send(Comparison {
                 role: "promotion",
                 frame_role: "ingest_promotion_compare",
                 facts: json!({"manifest":STANDARD.encode(manifest),"preimage":preimage}),
+                incumbent: outcome.clone(),
+            });
+        }
+    }
+
+    fn admits_raw_index(&self, manifest: &[u8], source_format: &str) -> bool {
+        self.raw_index_pins.is_some_and(|pins| {
+            let key = format!("{}:{source_format}", sha256_hex(manifest));
+            pins.split(',').any(|pin| pin == key)
+        })
+    }
+
+    fn raw_index_committed(
+        &self,
+        manifest: &[u8],
+        bytes: &[u8],
+        source_format: &str,
+        outcome: &Value,
+    ) {
+        if let Ok(slot) = self.offer.try_reserve() {
+            slot.send(Comparison {
+                role: "raw_index",
+                frame_role: "raw_ingest_index_compare",
+                facts: json!({"manifest":STANDARD.encode(manifest),"artifact":STANDARD.encode(bytes),
+                    "sourceFormat":source_format}),
                 incumbent: outcome.clone(),
             });
         }
@@ -195,25 +228,26 @@ pub(super) async fn ingest(
             let _ = offer.try_send(job);
         }
     };
-    let (result, promotion_job) =
+    let (result, promotion_jobs) =
         if let Some((observer, mut promotion_receive)) = PromotionObserver::channel() {
             let result = mcp::ingest_data_with_promotion_observer(
                 database, manifest, artifact, receipts, observer,
             )
             .await;
-            (result, promotion_receive.try_recv().ok())
+            let jobs = std::iter::from_fn(|| promotion_receive.try_recv().ok()).collect::<Vec<_>>();
+            (result, jobs)
         } else {
             (
                 mcp::ingest_data_observed(database, manifest, artifact, receipts).await,
-                None,
+                Vec::new(),
             )
         };
     let receipt_job = receive.try_recv().ok();
-    if receipt_job.is_some() || promotion_job.is_some() {
+    if receipt_job.is_some() || !promotion_jobs.is_empty() {
         match PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
         {
             Ok(runner) => {
-                for job in [receipt_job, promotion_job].into_iter().flatten() {
+                for job in receipt_job.into_iter().chain(promotion_jobs) {
                     compare_one(&runner, job).await;
                 }
             }

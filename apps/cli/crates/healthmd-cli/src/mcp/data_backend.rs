@@ -778,7 +778,7 @@ pub(super) fn parse_artifact_bytes(
     )
 }
 
-fn physical_format_from_extension(extension: Option<&str>) -> Option<PhysicalFormat> {
+pub(super) fn physical_format_from_extension(extension: Option<&str>) -> Option<PhysicalFormat> {
     match extension.map(str::to_ascii_lowercase).as_deref() {
         Some("json") => Some(PhysicalFormat::Json),
         Some("jsonl" | "ndjson") => Some(PhysicalFormat::Ndjson),

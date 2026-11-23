@@ -254,8 +254,13 @@ async function run() {
           !['json', 'ndjson', 'unsupported'].includes(frame.sourceFormat)) throw Error('invalid raw ingest observation');
       const parsed = await decodeAgentDataIngestManifest(decode(frame.manifest, 1_048_576), 'local', async () => {});
       if (parsed.status !== 'valid') throw Error('invalid raw ingest manifest');
-      await send(await deriveRawAgentDataIngestIndex(parsed.manifest, decode(frame.artifact, 67_108_864),
-        frame.sourceFormat, async bytes => createHash('sha256').update(bytes).digest('hex'), async () => {}));
+      const result = await deriveRawAgentDataIngestIndex(parsed.manifest, decode(frame.artifact, 4 * 1_048_576),
+        frame.sourceFormat, async bytes => createHash('sha256').update(bytes).digest('hex'), async () => {});
+      if (result.status === 'indexed') {
+        result.records.sort((left, right) => left.record_id < right.record_id ? -1 :
+          left.record_id > right.record_id ? 1 : 0);
+      }
+      await send(result);
       const close = await receive();
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;
