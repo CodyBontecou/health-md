@@ -34,6 +34,9 @@ use crate::{
 #[path = "direct_fake_peer_wake_tests.rs"]
 mod private_wake;
 
+#[path = "direct_legacy_raw_recovery_tests.rs"]
+mod private_legacy_raw;
+
 #[derive(Clone, Default)]
 struct MemoryCredentials(Arc<Mutex<MemoryCredentialState>>);
 

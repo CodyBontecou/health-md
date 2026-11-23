@@ -49,6 +49,11 @@ pub use android_runner::{PairingReceiptAddress, PrivateAndroidRunner, PrivateAnd
 #[cfg(test)]
 pub(crate) use android_runner::{TestRunnerEvents, measure_test_pins};
 
+#[cfg(test)]
+tokio::task_local! {
+    static SYNTHETIC_RECOVERY_PLAN: (std::sync::Arc<tokio::sync::Notify>, std::sync::Arc<tokio::sync::Notify>);
+}
+
 const MAXIMUM_AUTHENTICATION_ATTEMPTS: usize = 8;
 const MAXIMUM_REQUEST_CLOCK_SKEW: chrono::Duration = chrono::Duration::minutes(5);
 const WAKE_INITIAL_BACKOFF: Duration = Duration::from_millis(250);
