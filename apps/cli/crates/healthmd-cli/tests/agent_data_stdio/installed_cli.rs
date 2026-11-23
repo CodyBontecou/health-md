@@ -9,6 +9,7 @@ use shadow_cli::{Cli, sequence};
 const STDIO_DEADLINE: Duration = Duration::from_secs(45);
 const FIXTURE_GRANT: &str = "a99fd36f1072dd74ca7fbf5e6ff7b81b871b420a1240ea13e621218db81bd85b";
 const DIRECTORY_REVISION: &str = "8ce17b8072b6b62e5d2e8e691d32a0e7f005c64769d81041a90d04bf846dfd1d";
+const DATABASE_REVISION: &str = "89baa5f3b5c8aee1d2dde34df27a41f59cb7ed7ee90c461a3448196e865165e5";
 const OBJECT_REVISION: &str = "9339749aa35d907743a4315b0f4ba8076b4c68199d5a2a148b9b6858dfd092b7";
 
 /// Keep the original fixture bytes and make native directory revisions reproducible.
@@ -25,6 +26,31 @@ fn frozen_corpus() -> Corpus {
             .unwrap();
     }
     corpus
+}
+
+async fn frozen_database(corpus: &Corpus, grant: &Path) -> StoreEndpoint {
+    let empty = corpus.root.path().join("empty");
+    std::fs::create_dir(&empty).unwrap();
+    let database = corpus.root.path().join("databases/frozen.sqlite");
+    healthmd_cli::mcp::import_data(database.clone(), empty)
+        .await
+        .unwrap();
+    // Pin the randomly allocated identity only while the synthetic database is empty.
+    let store_id = "00112233445546778899aabbccddeeff";
+    let revision = healthmd_protocol::transfer::sha256_hex(
+        format!("healthmd.agent-data.sqlite.revision.v1\n{store_id}").as_bytes(),
+    );
+    let connection = rusqlite::Connection::open(&database).unwrap();
+    for (key, value) in [("store_id", store_id), ("content_revision", &revision)] {
+        assert_eq!(
+            connection
+                .execute("UPDATE store_meta SET value = ?1 WHERE key = ?2", [value, key])
+                .unwrap(),
+            1
+        );
+    }
+    drop(connection);
+    StoreEndpoint::database(database, &corpus.exports(), grant.to_path_buf())
 }
 
 async fn qualify() {
@@ -45,9 +71,14 @@ async fn qualify() {
         corpus.root.path().join("indexes/qualify.json"),
     );
     let object = corpus.object_store_endpoint(&grant_path);
+    let database = frozen_database(&corpus, &grant_path).await;
     let digest = healthmd_protocol::transfer::sha256_hex(&snapshot_ndjson_bytes());
     for (endpoint, pinned_revision) in
-        [(&directory, DIRECTORY_REVISION), (&object, OBJECT_REVISION)]
+        [
+            (&directory, DIRECTORY_REVISION),
+            (&database, DATABASE_REVISION),
+            (&object, OBJECT_REVISION),
+        ]
     {
         let mut incumbent = open(stock, endpoint).await;
         let (revision, expected) = sequence(&mut incumbent, &digest).await;
@@ -104,6 +135,24 @@ async fn qualify() {
         );
         assert_eq!(refused.close().await, "");
         println!("qualification-unadmitted-index directory no comparison");
+
+        let StoreBacking::Database { database: path } = &database.backing else {
+            unreachable!()
+        };
+        let mut day = bare_daily();
+        day["activity"]["steps"] = json!(54321);
+        write_json(&corpus.exports().join("bare.json"), &day);
+        healthmd_cli::mcp::import_data(path.clone(), corpus.exports())
+            .await
+            .unwrap();
+        let mut incumbent = open(stock, &database).await;
+        let expected = sequence(&mut incumbent, &digest).await;
+        assert_ne!(expected.0, DATABASE_REVISION);
+        assert_eq!(incumbent.close().await, "");
+        let mut refused = open(candidate, &database).await;
+        assert!(sequence(&mut refused, &digest).await == expected);
+        assert_eq!(refused.close().await, "");
+        println!("qualification-unadmitted-index database unchanged native responses");
     }
 }
 
@@ -136,26 +185,33 @@ fn stalled_preview_is_reaped_while_native_stdio_stays_live() {
     tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async {
         tokio::time::timeout(STDIO_DEADLINE, async {
             let corpus = frozen_corpus();
-            let endpoint = StoreEndpoint::directory(
-                corpus.exports(), corpus.grant_bulk(), corpus.root.path().join("indexes/stalled.json"),
-            );
-            let mut stock = open(Path::new(env!("CARGO_BIN_EXE_healthmd")), &endpoint).await;
-            let catalog = stock.tool("catalog", json!({})).await.1;
-            let artifacts = stock.tool("artifacts", json!({})).await.1;
-            assert_eq!(stock.close().await, "");
+            let grant = corpus.grant_bulk();
+            let endpoints = [
+                StoreEndpoint::directory(
+                    corpus.exports(), grant.clone(), corpus.root.path().join("indexes/stalled.json"),
+                ),
+                frozen_database(&corpus, &grant).await,
+            ];
+            for endpoint in endpoints {
+                let mut stock = open(Path::new(env!("CARGO_BIN_EXE_healthmd")), &endpoint).await;
+                let catalog = stock.tool("catalog", json!({})).await.1;
+                let artifacts = stock.tool("artifacts", json!({})).await.1;
+                assert_eq!(stock.close().await, "");
 
-            let mut shadow = open(Path::new(&candidate), &endpoint).await;
-            assert!(shadow.tool("catalog", json!({})).await.1 == catalog);
-            assert_eq!(shadow.request("ping", json!({})).await, json!({}));
-            let expected = "healthmd Agent Data shadow: directory catalog timeout reaped\n";
-            while shadow.diagnostics().is_empty() {
-                tokio::time::sleep(Duration::from_millis(25)).await;
+                let mut shadow = open(Path::new(&candidate), &endpoint).await;
+                assert!(shadow.tool("catalog", json!({})).await.1 == catalog);
+                assert_eq!(shadow.request("ping", json!({})).await, json!({}));
+                let kind = endpoint.expected_source_kind();
+                let expected = format!("healthmd Agent Data shadow: {kind} catalog timeout reaped\n");
+                while shadow.diagnostics().is_empty() {
+                    tokio::time::sleep(Duration::from_millis(25)).await;
+                }
+                assert_eq!(shadow.diagnostics(), expected);
+                assert_eq!(shadow.request("ping", json!({})).await, json!({}));
+                assert!(shadow.tool("artifacts", json!({})).await.1 == artifacts);
+                assert_eq!(shadow.close().await, expected);
+                println!("qualification-timeout {kind} sealed stalled preview reaped before further native replies and EOF");
             }
-            assert_eq!(shadow.diagnostics(), expected);
-            assert_eq!(shadow.request("ping", json!({})).await, json!({}));
-            assert!(shadow.tool("artifacts", json!({})).await.1 == artifacts);
-            assert_eq!(shadow.close().await, expected);
-            println!("qualification-timeout sealed stalled preview reaped before further native replies and EOF");
         }).await.unwrap();
     });
 }

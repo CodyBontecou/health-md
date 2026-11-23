@@ -5,6 +5,7 @@ use std::{collections::HashMap, path::Path, sync::Arc, time::Duration};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use healthmd_cli::mcp::{
     self, DataServeOptions, DataStoreOpenError, DirectoryArtifactStore, ObjectStoreArtifactStore,
+    SqliteArtifactStore,
     data_snapshot::{
         NativeAgentDataCapability, NativeAgentDataCursor, NativeAgentDataLineCapability,
         NativeAgentDataSnapshot,
@@ -32,6 +33,7 @@ const DRAIN_TIMEOUT: Duration = Duration::from_secs(25);
 
 enum NativeStore {
     Directory(DirectoryArtifactStore),
+    Database(SqliteArtifactStore),
     Object(ObjectStoreArtifactStore),
 }
 
@@ -39,6 +41,7 @@ impl NativeStore {
     fn kind(&self) -> &'static str {
         match self {
             Self::Directory(_) => "directory",
+            Self::Database(_) => "database",
             Self::Object(_) => "object_store",
         }
     }
@@ -46,6 +49,7 @@ impl NativeStore {
     fn cursor(&self) -> NativeAgentDataCursor {
         match self {
             Self::Directory(store) => store.native_cursor(),
+            Self::Database(store) => store.native_cursor(),
             Self::Object(store) => store.native_cursor(),
         }
     }
@@ -53,6 +57,7 @@ impl NativeStore {
     async fn snapshot(&self) -> Result<NativeAgentDataSnapshot, BackendError> {
         match self {
             Self::Directory(store) => store.native_snapshot().await,
+            Self::Database(store) => store.native_snapshot().await,
             Self::Object(store) => store.native_snapshot().await,
         }
     }
@@ -60,12 +65,14 @@ impl NativeStore {
     fn native(&self) -> &dyn ArtifactStore {
         match self {
             Self::Directory(store) => store,
+            Self::Database(store) => store,
             Self::Object(store) => store,
         }
     }
     fn into_native(self) -> Arc<dyn ArtifactStore> {
         match self {
             Self::Directory(store) => Arc::new(store),
+            Self::Database(store) => Arc::new(store),
             Self::Object(store) => Arc::new(store),
         }
     }
@@ -117,6 +124,8 @@ impl ArtifactStore for ObservedStore {
 }
 
 pub(super) async fn serve(options: DataServeOptions) -> Result<(), DataStoreOpenError> {
+    let database_options = matches!(&options, DataServeOptions::Database { .. })
+        .then(|| options.clone());
     let store = match options {
         options @ DataServeOptions::Directory { .. } => {
             NativeStore::Directory(DirectoryArtifactStore::open(options)?)
@@ -124,10 +133,12 @@ pub(super) async fn serve(options: DataServeOptions) -> Result<(), DataStoreOpen
         options @ DataServeOptions::ObjectStore { .. } => {
             NativeStore::Object(ObjectStoreArtifactStore::open(options)?)
         }
-        options @ DataServeOptions::Database { .. } => return mcp::serve_data(options).await,
+        options @ DataServeOptions::Database { .. } => {
+            NativeStore::Database(SqliteArtifactStore::open(options)?)
+        }
     };
 
-    let Some((snapshot, revision)) = admitted(&store).await else {
+    let Some((snapshot, revision)) = admitted(&store, database_options).await else {
         mcp::serve_configured_data_store(store.into_native()).await;
         return Ok(());
     };
@@ -157,11 +168,26 @@ pub(super) async fn serve(options: DataServeOptions) -> Result<(), DataStoreOpen
     Ok(())
 }
 
-async fn admitted(store: &NativeStore) -> Option<(NativeAgentDataSnapshot, String)> {
+async fn admitted(
+    store: &NativeStore,
+    database_options: Option<DataServeOptions>,
+) -> Option<(NativeAgentDataSnapshot, String)> {
     let snapshot = store.snapshot().await.ok()?;
     let (revision, grant) = snapshot.qualification_identity().ok()?;
     if !ADMISSIONS.contains(&(store.kind(), revision, grant.as_str())) {
         return None;
+    }
+    if let Some(options) = database_options {
+        // Shadow byte verification must have its own SQLite connection and mutex.
+        let isolated = tokio::task::spawn_blocking(move || SqliteArtifactStore::open(options))
+            .await
+            .ok()?
+            .ok()?;
+        let comparison = isolated.native_snapshot().await.ok()?;
+        if comparison.qualification_identity().ok()? != (revision, grant) {
+            return None;
+        }
+        return Some((comparison, revision.to_owned()));
     }
     let revision = revision.to_owned();
     Some((snapshot, revision))
@@ -456,6 +482,7 @@ fn failure(error: &BackendError) -> Value {
     let reason = match error.code.as_str() {
         "healthmd_agent_source_changed" => "source_changed",
         "healthmd_agent_cursor_invalid" => "cursor_invalid",
+        "healthmd_agent_store_corrupt" => "store_corrupt",
         _ => "index_invalid",
     };
     json!({"status":"failure","reason":reason})
