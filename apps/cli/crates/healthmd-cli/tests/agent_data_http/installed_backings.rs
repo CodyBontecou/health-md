@@ -1,13 +1,76 @@
 use super::*;
-use std::{path::Path, time::Instant};
+use std::{
+    path::Path,
+    time::{Instant, UNIX_EPOCH},
+};
 
 #[path = "../fixtures/frozen_agent_data_database.rs"]
 mod frozen_database_fixture;
 use frozen_database_fixture::{DATABASE_REVISION, freeze_empty_database, import_database};
 
+#[path = "../fixtures/agent_data_s3_double.rs"]
+mod object_fixture;
+use object_fixture::{
+    OBJECT_BUCKET, OBJECT_STORE_DOUBLE_PORTS, OBJECT_TEST_ACCESS_KEY_ID,
+    OBJECT_TEST_SECRET_ACCESS_KEY, S3Double,
+};
+
+enum Backing {
+    Directory { exports: PathBuf, index: PathBuf },
+    Database(PathBuf),
+    Object { double: S3Double, index: PathBuf },
+}
+
+impl Backing {
+    fn kind_and_revision(&self) -> (&'static str, &'static str) {
+        match self {
+            Self::Directory { .. } => (
+                "directory",
+                "8ce17b8072b6b62e5d2e8e691d32a0e7f005c64769d81041a90d04bf846dfd1d",
+            ),
+            Self::Database(_) => ("database", DATABASE_REVISION),
+            Self::Object { .. } => (
+                "object_store",
+                "9339749aa35d907743a4315b0f4ba8076b4c68199d5a2a148b9b6858dfd092b7",
+            ),
+        }
+    }
+
+    fn add_to(&self, command: &mut Command) {
+        match self {
+            Self::Directory { exports, index } => {
+                command
+                    .arg("--directory")
+                    .arg(exports)
+                    .arg("--index")
+                    .arg(index);
+            }
+            Self::Database(database) => {
+                command.arg("--database").arg(database);
+            }
+            Self::Object { double, index } => {
+                command
+                    .arg("--object-store-url")
+                    .arg(format!("http://127.0.0.1:{}", double.port))
+                    .args(["--bucket", OBJECT_BUCKET, "--prefix", "exports/"])
+                    .arg("--index")
+                    .arg(index)
+                    .env(
+                        "HEALTHMD_OBJECT_STORE_ACCESS_KEY_ID",
+                        OBJECT_TEST_ACCESS_KEY_ID,
+                    )
+                    .env(
+                        "HEALTHMD_OBJECT_STORE_SECRET_ACCESS_KEY",
+                        OBJECT_TEST_SECRET_ACCESS_KEY,
+                    );
+            }
+        }
+    }
+}
+
 fn spawn(
     binary: &Path,
-    database: &Path,
+    backing: &Backing,
     grant: &Path,
     diagnostics: &Path,
     ports: [u16; 2],
@@ -16,11 +79,10 @@ fn spawn(
         let mut command = serve_command(binary, port);
         command
             .env_clear()
-            .arg("--database")
-            .arg(database)
             .arg("--grant")
             .arg(grant)
             .stderr(std::fs::File::create(diagnostics).unwrap());
+        backing.add_to(&mut command);
         command
     })
 }
@@ -55,11 +117,13 @@ fn call(server: &mut HttpMcpServer, name: &str, arguments: Value) -> (Vec<u8>, V
     (raw.body, serde_json::from_str(text).unwrap())
 }
 
-fn sequence(server: &mut HttpMcpServer, digest: &str) -> Vec<Vec<u8>> {
+fn sequence(server: &mut HttpMcpServer, backing: &Backing, digest: &str) -> Vec<Vec<u8>> {
     let initialize = server.initialize();
     assert_eq!(initialize["result"]["protocolVersion"], PROTOCOL_VERSION);
     let catalog = call(server, "catalog", json!({}));
-    assert_eq!(catalog.1["receipt"]["index_revision"], DATABASE_REVISION);
+    let (kind, revision) = backing.kind_and_revision();
+    assert_eq!(catalog.1["receipt"]["source_kind"], kind);
+    assert_eq!(catalog.1["receipt"]["index_revision"], revision);
     let artifacts = call(server, "artifacts", json!({}));
     let records = call(
         server,
@@ -96,24 +160,72 @@ fn sequence(server: &mut HttpMcpServer, digest: &str) -> Vec<Vec<u8>> {
 
 #[test]
 #[ignore = "requires a separately sealed macOS private CLI build"]
-fn installed_sqlite_http_preserves_native_transport() {
+fn installed_http_backings_preserve_native_transport() {
     let corpus = Corpus::build();
     let root = corpus.root.path();
     let database = root.join("synthetic.sqlite");
     freeze_empty_database(&database, &root.join("empty"));
-    import_database(&database, &root.join("exports"));
+    let exports = root.join("exports");
+    import_database(&database, &exports);
+    // Re-create the stdio qualification corpus without changing the existing HTTP corpus.
+    std::fs::write(exports.join("notes.txt"), b"not health data").unwrap();
+    std::fs::write(exports.join("broken.json"),
+        br#"{"schema":"healthmd.health_data","schema_version":8,"date":"2026-13-45","type":"health-data"}"#,
+    ).unwrap();
+    let modified = UNIX_EPOCH + Duration::from_secs(1_767_322_245);
+    let times = std::fs::FileTimes::new().set_modified(modified);
+    let mut objects = std::collections::BTreeMap::new();
+    for entry in std::fs::read_dir(&exports).unwrap() {
+        let entry = entry.unwrap();
+        std::fs::File::options()
+            .write(true)
+            .open(entry.path())
+            .unwrap()
+            .set_times(times)
+            .unwrap();
+        objects.insert(
+            format!("exports/{}", entry.file_name().to_str().unwrap()),
+            std::fs::read(entry.path()).unwrap(),
+        );
+    }
     let grant = corpus.grant_bulk();
+    let grant_json: Value = serde_json::from_slice(&std::fs::read(&grant).unwrap()).unwrap();
+    objects.insert(
+        "exports/misplaced-grant.json".to_owned(),
+        serde_json::to_vec(&grant_json).unwrap(),
+    );
+    let backings = [
+        Backing::Database(database),
+        Backing::Directory {
+            exports,
+            index: root.join("indexes/qualify-directory.json"),
+        },
+        Backing::Object {
+            double: S3Double::spawn(objects, &OBJECT_STORE_DOUBLE_PORTS),
+            index: root.join("indexes/qualify-object.json"),
+        },
+    ];
+    for backing in &backings {
+        qualify_backing(&corpus, backing, &grant);
+        if let Backing::Object { double, .. } = backing {
+            double.assert_read_only_traffic("configured HTTP qualification");
+            assert!(
+                double
+                    .requests()
+                    .iter()
+                    .any(|(_, target)| target.contains("list-type=2"))
+            );
+        }
+    }
+}
+
+fn qualify_backing(corpus: &Corpus, backing: &Backing, grant: &Path) {
+    let root = corpus.root.path();
     let digest = healthmd_protocol::transfer::sha256_hex(&snapshot_ndjson_bytes());
     let stock_binary = Path::new(env!("CARGO_BIN_EXE_healthmd"));
     let native_log = root.join("native.stderr");
-    let mut stock = spawn(
-        stock_binary,
-        &database,
-        &grant,
-        &native_log,
-        [48_271, 48_273],
-    );
-    let expected = sequence(&mut stock, &digest);
+    let mut stock = spawn(stock_binary, backing, grant, &native_log, [48_271, 48_273]);
+    let expected = sequence(&mut stock, backing, &digest);
     shutdown(&mut stock);
     assert!(std::fs::read(&native_log).unwrap().is_empty());
     let Some(candidate) = std::env::var_os("HEALTHMD_AGENT_DATA_SHADOW_CLI") else {
@@ -122,7 +234,7 @@ fn installed_sqlite_http_preserves_native_transport() {
     let binary = Path::new(&candidate);
     let unavailable = std::env::var_os("HEALTHMD_AGENT_DATA_SHADOW_EXPECT_UNAVAILABLE").is_some();
     let diagnostics = root.join("shadow.stderr");
-    let mut observed = spawn(binary, &database, &grant, &diagnostics, [48_281, 48_283]);
+    let mut observed = spawn(binary, backing, grant, &diagnostics, [48_281, 48_283]);
     let frame = json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
         "params":{"name":"healthmd_data_catalog","arguments":{}}});
     let denied_host = observed.post_with_host("untrusted.example", &frame);
@@ -136,9 +248,10 @@ fn installed_sqlite_http_preserves_native_transport() {
         assert_eq!(denial.status, 403);
         assert!(denial.body.is_empty());
     }
-    assert!(sequence(&mut observed, &digest) == expected);
+    assert!(sequence(&mut observed, backing, &digest) == expected);
     shutdown(&mut observed);
     let events = std::fs::read_to_string(&diagnostics).unwrap();
+    let (kind, _) = backing.kind_and_revision();
     if unavailable {
         assert_eq!(events, "healthmd Agent Data shadow: unavailable\n");
     } else {
@@ -151,12 +264,12 @@ fn installed_sqlite_http_preserves_native_transport() {
             "artifact_read",
             "artifact_read",
         ]
-        .map(|operation| format!("healthmd Agent Data shadow: database {operation} match"));
+        .map(|operation| format!("healthmd Agent Data shadow: {kind} {operation} match"));
         assert_eq!(events.lines().collect::<Vec<_>>(), expected);
     }
 
     let scoped = corpus.grant_steps_only();
-    let mut restricted = spawn(binary, &database, &scoped, &diagnostics, [48_291, 48_293]);
+    let mut restricted = spawn(binary, backing, &scoped, &diagnostics, [48_291, 48_293]);
     restricted.initialize();
     let (_, listing) = call(&mut restricted, "artifacts", json!({}));
     assert_eq!(listing["items"], json!([]));
@@ -203,7 +316,7 @@ fn installed_sqlite_http_preserves_native_transport() {
             && candidate_refusal.stderr == stock_refusal.stderr
     );
     println!(
-        "qualification-http exact native replies, Host/Origin and scoped refusals, unsafe bind refused before backing open"
+        "qualification-http {kind} exact native replies, Host/Origin and scoped refusals, unsafe bind refused before backing open"
     );
 }
 
@@ -219,7 +332,7 @@ fn stalled_sqlite_http_reaps_preview_while_native_stays_live() {
     let diagnostics = root.join("stall.stderr");
     let mut server = spawn(
         Path::new(&candidate),
-        &database,
+        &Backing::Database(database),
         &corpus.grant_bulk(),
         &diagnostics,
         [48_301, 48_303],

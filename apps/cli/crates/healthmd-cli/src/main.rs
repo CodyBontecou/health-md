@@ -1193,11 +1193,7 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
                 target_arch = "aarch64",
                 healthmd_installed_agent_data_shadow
             ))]
-            let result = if matches!(&backing, mcp::DataServeOptions::Database { .. }) {
-                installed_agent_data_shadow::serve_http(backing, http_options).await
-            } else {
-                mcp::serve_data_http(backing, http_options).await
-            };
+            let result = installed_agent_data_shadow::serve_http(backing, http_options).await;
             #[allow(unexpected_cfgs)]
             #[cfg(not(all(
                 target_os = "macos",

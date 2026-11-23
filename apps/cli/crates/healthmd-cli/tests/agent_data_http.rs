@@ -34,8 +34,8 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 #[cfg(target_os = "macos")]
-#[path = "agent_data_http/installed_sqlite.rs"]
-mod installed_sqlite;
+#[path = "agent_data_http/installed_backings.rs"]
+mod installed_backings;
 
 const PROTOCOL_VERSION: &str = "2025-11-25";
 const RESPONSE_TIMEOUT: Duration = Duration::from_secs(30);
