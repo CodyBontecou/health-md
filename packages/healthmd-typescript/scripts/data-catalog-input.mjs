@@ -22,7 +22,7 @@ const additionalOwnerPins = {
   "apps/cli/rust-toolchain.toml": "980c9752cb40dca3265ce4e3e31de1c369b469c9837be059b806ea93fe76799d",
   "apps/cli/crates/healthmd-operations/Cargo.toml": "174e82e56036f8b36497121e413117fd931d3b236265ca39506802e41a8bdf04",
   "apps/cli/crates/healthmd-mcp/Cargo.toml": "5affa065eafbd19d846b0aa27b713bbd0320fa0d552e7beb9827f6dcac5a9c66",
-  "apps/cli/crates/healthmd-client/Cargo.toml": "79cf4b483f915e306a967a578550568cacc184813f45ba2957bac2e55ff489a6",
+  "apps/cli/crates/healthmd-client/Cargo.toml": "ea9aec7e4d995b0a1424f99e5af72ff272806588166e397ee9b2ac285a5443b5",
   "apps/cli/crates/healthmd-cli/Cargo.toml": "201d0f70fa97365caf680c0bacaaeebc0a2c56ac41c1e13803f3011798920e1c",
   "packages/healthmd-core-rust/crates/healthmd-core/Cargo.toml": "63536d8d221925c2428fd5febe40ed05f52fb640c4872fafba57625a269e2481",
   "packages/healthmd-core-rust/crates/healthmd-protocol/Cargo.toml": "14c8e442a1ef89c68b8c8c9694db9ec16ac93cc4d288c57a9a0d647fc700177f"

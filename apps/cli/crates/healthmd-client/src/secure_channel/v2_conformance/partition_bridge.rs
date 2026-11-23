@@ -4,7 +4,7 @@ use super::*;
 use crate::job::JobState;
 use serde_json::{Value, json};
 
-pub(crate) mod connection_bridge;
+mod connection_bridge;
 
 #[derive(Deserialize)]
 struct PortCall {

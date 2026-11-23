@@ -42,6 +42,13 @@ use android_transfer::{
     AndroidTransferAction, AndroidTransferReceiver, poll_android_transfer_payload,
 };
 
+#[cfg(any(test, feature = "private-android-typescript"))]
+mod android_runner;
+#[cfg(any(test, feature = "private-android-typescript"))]
+pub use android_runner::PrivateAndroidRunner;
+#[cfg(test)]
+pub(crate) use android_runner::TestRunnerEvents;
+
 const MAXIMUM_AUTHENTICATION_ATTEMPTS: usize = 8;
 const MAXIMUM_REQUEST_CLOCK_SKEW: chrono::Duration = chrono::Duration::minutes(5);
 const WAKE_INITIAL_BACKOFF: Duration = Duration::from_millis(250);
@@ -229,6 +236,8 @@ pub struct DirectClient<C = OsCredentialStore> {
     pub layout: StorageLayout,
     display_name: String,
     trust_store: TrustStore<C>,
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    android_runner: Option<PrivateAndroidRunner>,
 }
 
 impl DirectClient<OsCredentialStore> {
@@ -255,7 +264,17 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             layout,
             display_name: local_display_name(),
             trust_store: TrustStore::new(credentials),
+            #[cfg(any(test, feature = "private-android-typescript"))]
+            android_runner: None,
         })
+    }
+
+    /// Select an explicitly provisioned private runner for admitted Android v2 transfers.
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    #[must_use]
+    pub fn with_private_android_runner(mut self, runner: PrivateAndroidRunner) -> Self {
+        self.android_runner = Some(runner);
+        self
     }
 
     /// List locally trusted mobile sources without making a network connection.
@@ -1021,24 +1040,24 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             self.remember_platform(selected, PeerPlatform::Android)
                 .await?;
             admit_android_export_request(&mut connection.channel, selected, &request).await?;
-            #[cfg(test)]
-            {
-                use crate::secure_channel::v2_conformance::partition_bridge::connection_bridge::{
-                    SYNTHETIC_ANDROID_TRANSFER, drive_candidate,
-                };
-
-                if let Ok(driver) = SYNTHETIC_ANDROID_TRANSFER.try_with(Clone::clone) {
-                    return drive_candidate(
-                        &driver,
-                        &self.layout,
-                        &jobs,
+            #[cfg(any(test, feature = "private-android-typescript"))]
+            if let Some(runner) = &self.android_runner {
+                let receiver = AndroidTransferReceiver::new(
+                    self.layout.clone(),
+                    &jobs,
+                    &request,
+                    self.identity.installation_id.0,
+                    operation_deadline,
+                    extensions.scoped_daily_note_version,
+                )?;
+                return runner
+                    .drive(
+                        receiver,
                         &request,
                         &mut connection.channel,
                         operation_deadline,
-                        extensions.scoped_daily_note_version,
                     )
                     .await;
-                }
             }
             connection
                 .channel

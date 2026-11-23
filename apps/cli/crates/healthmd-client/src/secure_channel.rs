@@ -192,7 +192,7 @@ impl SecureChannel {
     }
 }
 
-fn encode_v2_plaintext(message: &v2::Envelope) -> Result<Vec<u8>, ClientError> {
+pub(crate) fn encode_v2_plaintext(message: &v2::Envelope) -> Result<Vec<u8>, ClientError> {
     message
         .validate_version()
         .map_err(|_| ClientError::MalformedPacket)?;
@@ -241,4 +241,4 @@ mod tests {
 }
 
 #[cfg(test)]
-pub(crate) mod v2_conformance;
+mod v2_conformance;

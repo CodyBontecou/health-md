@@ -102,6 +102,7 @@ fn memory_client(
         layout,
         display_name: "Hermetic test CLI".into(),
         trust_store: TrustStore::new(credentials),
+        android_runner: None,
     }
 }
 
@@ -448,6 +449,7 @@ impl PairedAndroidPeer {
         (self.trust.installation_id.0, self.owner_id)
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(crate) async fn export(
         &self,
         layout: &StorageLayout,
@@ -456,8 +458,10 @@ impl PairedAndroidPeer {
         destination: Option<std::path::PathBuf>,
         resume: bool,
         timeout: Duration,
+        runner: PrivateAndroidRunner,
     ) -> Result<AndroidExportResult, ClientError> {
-        let client = memory_client(layout.clone(), self.credentials.clone());
+        let client = memory_client(layout.clone(), self.credentials.clone())
+            .with_private_android_runner(runner);
         let (source, owner) = self.binding();
         assert_eq!(client.identity.installation_id.0, owner);
         let port = listener.local_addr().unwrap().port();
