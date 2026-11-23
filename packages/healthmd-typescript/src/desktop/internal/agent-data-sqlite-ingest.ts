@@ -14,7 +14,8 @@ export interface AgentDataSqliteUpload {
   readonly surface: 'local' | 'gateway';
   readonly sourceFormat: 'json' | 'ndjson' | 'unsupported';
   readManifest(): Promise<Uint8Array | undefined>;
-  readArtifact(declaredBytes: number): Promise<Uint8Array | undefined>;
+  /** Report a known length mismatch without reading or allocating the file. */
+  readArtifact(declaredBytes: number): Promise<Uint8Array | 'truncated' | undefined>;
 }
 
 function parseCoverage(text: string | null): unknown {
@@ -101,10 +102,10 @@ function promote(
   });
 }
 
-async function readOwned(read: () => Promise<Uint8Array | undefined>): Promise<Uint8Array | undefined> {
+async function readOwned(read: () => Promise<Uint8Array | 'truncated' | undefined>) {
   try {
     const bytes = await read();
-    return bytes === undefined ? undefined : new Uint8Array(bytes);
+    return bytes instanceof Uint8Array ? new Uint8Array(bytes) : bytes;
   } catch { return undefined; }
 }
 
@@ -116,16 +117,17 @@ export async function ingestAgentDataSqlite(
   const { surface, sourceFormat } = upload;
   if (surface === 'local') migrateAgentDataSqlite(db, identity);
   const manifestBytes = await readOwned(() => upload.readManifest());
-  if (manifestBytes === undefined) return rejected('manifest_incomplete');
+  if (!(manifestBytes instanceof Uint8Array)) return rejected('manifest_incomplete');
   const decoded = await decodeAgentDataIngestManifest(manifestBytes, surface, yieldToHost);
   if (decoded.status === 'rejected') return rejected(decoded.code);
   const { manifest } = decoded;
   try {
     if (surface === 'gateway') migrateAgentDataSqlite(db, identity);
     const artifact = await readOwned(() => upload.readArtifact(manifest.byteCount));
-    const failure = artifact === undefined ? 'transient' : artifact.length !== manifest.byteCount ? 'truncated' :
+    const failure = artifact === 'truncated' ? 'truncated' : artifact === undefined ? 'transient' :
+      artifact.length !== manifest.byteCount ? 'truncated' :
       identity.sha256(artifact) !== manifest.sha256 ? 'checksum_invalid' : undefined;
-    if (failure !== undefined || artifact === undefined) {
+    if (failure !== undefined || !(artifact instanceof Uint8Array)) {
       return rejected(failure ?? 'transient', partition(db, manifest.ownerDate));
     }
     const indexed = await indexUpload(manifest, artifact, surface === 'gateway' ? manifest.physicalFormat : sourceFormat,
