@@ -7,6 +7,14 @@ mod guidance;
 #[cfg(all(
     target_os = "macos",
     target_arch = "aarch64",
+    feature = "private-direct-export-invocation-shadow",
+    healthmd_installed_direct_export_invocation_shadow
+))]
+mod installed_direct_export_invocation_shadow;
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    target_arch = "aarch64",
     any(
         all(feature = "private-direct-v1-status-shadow", healthmd_installed_direct_v1_status_shadow),
         all(feature = "private-direct-v2-status-shadow", healthmd_installed_direct_v2_status_shadow)
@@ -2054,16 +2062,25 @@ async fn direct_export(
 }
 
 #[allow(clippy::too_many_lines)]
+#[allow(unexpected_cfgs)]
 async fn direct_android_export(
     options: ExportArgs,
     source_id: Uuid,
     port: u16,
     client: DirectClient,
 ) -> Result<CommandSuccess, CommandError> {
-    let date_selection = resolve_v2_date_selection(&options.dates)?;
+    let local_today = Local::now().date_naive();
+    let date_selection = resolve_v2_date_selection(&options.dates, local_today)?;
     let created_at = whole_second_now();
     let expires_at = created_at + ChronoDuration::seconds(healthmd_protocol::JOB_LIFETIME_SECONDS);
     let timeout = Duration::from_secs(options.timeout);
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        feature = "private-direct-export-invocation-shadow",
+        healthmd_installed_direct_export_invocation_shadow
+    ))]
+    let comparison = installed_direct_export_invocation_shadow::admit(&options, source_id);
 
     if options.raw_mode.raw {
         if options.destination.is_some() {
@@ -2125,6 +2142,15 @@ async fn direct_android_export(
             },
             destination: None,
         };
+        #[cfg(all(
+            target_os = "macos",
+            target_arch = "aarch64",
+            feature = "private-direct-export-invocation-shadow",
+            healthmd_installed_direct_export_invocation_shadow
+        ))]
+        if let Some(comparison) = comparison {
+            comparison.observe(&request, local_today).await;
+        }
         wait_for_wake_window(&client, Some(source_id), port, options.wake).await?;
         let result = client
             .export_android(request, None, Some(source_id), port, timeout)
@@ -2209,6 +2235,15 @@ async fn direct_android_export(
             display_name,
         }),
     };
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        feature = "private-direct-export-invocation-shadow",
+        healthmd_installed_direct_export_invocation_shadow
+    ))]
+    if let Some(comparison) = comparison {
+        comparison.observe(&request, local_today).await;
+    }
     wait_for_wake_window(&client, Some(source_id), port, options.wake).await?;
     let result = client
         .export_android(
@@ -2660,8 +2695,14 @@ fn resolve_date_selection(options: &DateArgs) -> Result<DateSelection, CommandEr
         .map_err(operation_input_error)
 }
 
-fn resolve_v2_date_selection(options: &DateArgs) -> Result<v2::DateSelection, CommandError> {
-    match resolve_date_selection(options)? {
+fn resolve_v2_date_selection(
+    options: &DateArgs,
+    local_today: chrono::NaiveDate,
+) -> Result<v2::DateSelection, CommandError> {
+    match operation_date_options(options)
+        .resolve(local_today)
+        .map_err(operation_input_error)?
+    {
         DateSelection::Exact(exact) => Ok(v2::DateSelection::Exact {
             start_date: exact.start,
             end_date: exact.end,
@@ -3270,7 +3311,7 @@ mod tests {
             ..empty_dates()
         };
         assert_eq!(
-            resolve_v2_date_selection(&exact).unwrap(),
+            resolve_v2_date_selection(&exact, Local::now().date_naive()).unwrap(),
             v2::DateSelection::Exact {
                 start_date: "2026-07-01".into(),
                 end_date: "2026-07-24".into(),
