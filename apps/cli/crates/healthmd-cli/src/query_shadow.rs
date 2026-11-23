@@ -32,11 +32,20 @@ pub enum QueryComparison {
     Unavailable,
 }
 
+/// Presentation selected by the native CLI. The renderer remains the incumbent formatter.
+pub struct HumanQueryPresentation<'a> {
+    pub terminal: bool,
+    pub color: bool,
+    pub columns: Option<&'a str>,
+    pub render: &'a (dyn Fn(&Value) -> String + Sync),
+}
+
 #[derive(Default)]
 struct Capture {
     pages: Vec<Value>,
     bytes: usize,
     closed: bool,
+    human: bool,
 }
 
 impl Capture {
@@ -44,6 +53,9 @@ impl Capture {
         if self.closed {
             return;
         }
+        let disclosure = self
+            .human
+            .then(|| healthmd_client::history::disclosure_message(response));
         let Ok(response) = serde_json::to_vec(response) else {
             self.close();
             return;
@@ -51,20 +63,25 @@ impl Capture {
         let next = self
             .bytes
             .saturating_add(request.len())
-            .saturating_add(response.len());
+            .saturating_add(response.len())
+            .saturating_add(disclosure.as_ref().map_or(0, String::len));
         if next > CAPTURE_BYTES || self.pages.len() == CAPTURE_PAGES {
             self.close();
             return;
         }
         self.bytes = next;
-        self.pages.push(json!({
+        let mut page = json!({
             "query": STANDARD.encode(request),
             "response": STANDARD.encode(response),
             "detail": match detail {
                 QueryDetailLevel::Summary => "summary",
                 QueryDetailLevel::Lossless => "lossless",
             }
-        }));
+        });
+        if let Some(disclosure) = disclosure {
+            page["historyDisclosure"] = Value::String(disclosure);
+        }
+        self.pages.push(page);
     }
 
     fn close(&mut self) {
@@ -124,7 +141,7 @@ pub async fn execute_with_query_comparison(
     let Ok(invocation) = query_invocation(operation, arguments) else {
         return (Err(QueryError::InvalidArguments), QueryComparison::Skipped);
     };
-    compare_invocation(native, runner, argv, invocation, cancellation).await
+    compare_invocation(native, runner, argv, invocation, cancellation, None).await
 }
 
 /// Use the same Direct owner and normalized request as the native CLI query entry point.
@@ -137,6 +154,28 @@ pub async fn execute_direct_query_with_comparison(
     arguments: &Value,
     cancellation: CancellationToken,
 ) -> (Result<Value, QueryError>, QueryComparison) {
+    execute_direct_query_with_presentation(
+        options,
+        runner,
+        argv,
+        operation,
+        arguments,
+        cancellation,
+        None,
+    )
+    .await
+}
+
+/// Compare native JSON by default, or use the caller's native human presentation.
+pub async fn execute_direct_query_with_presentation(
+    options: &ServeOptions,
+    runner: &PrivateAgentDataRunner,
+    argv: &[String],
+    operation: &str,
+    arguments: &Value,
+    cancellation: CancellationToken,
+    presentation: Option<HumanQueryPresentation<'_>>,
+) -> (Result<Value, QueryError>, QueryComparison) {
     let Ok(invocation) = query_invocation(operation, arguments) else {
         return (Err(QueryError::InvalidArguments), QueryComparison::Skipped);
     };
@@ -144,7 +183,15 @@ pub async fn execute_direct_query_with_comparison(
         Ok(native) => native,
         Err(error) => return (Err(error), QueryComparison::Skipped),
     };
-    compare_invocation(native, runner, argv, invocation, cancellation).await
+    compare_invocation(
+        native,
+        runner,
+        argv,
+        invocation,
+        cancellation,
+        presentation.as_ref(),
+    )
+    .await
 }
 
 async fn compare_invocation(
@@ -153,10 +200,14 @@ async fn compare_invocation(
     argv: &[String],
     invocation: QueryInvocation,
     cancellation: CancellationToken,
+    presentation: Option<&HumanQueryPresentation<'_>>,
 ) -> (Result<Value, QueryError>, QueryComparison) {
     let observed = Arc::new(ObservedBackend {
         native,
-        capture: Mutex::default(),
+        capture: Mutex::new(Capture {
+            human: presentation.is_some(),
+            ..Capture::default()
+        }),
     });
     let outcome =
         execute_query_invocation(observed.clone(), invocation, cancellation.clone()).await;
@@ -172,7 +223,7 @@ async fn compare_invocation(
     if cancellation.is_cancelled() {
         return (outcome, QueryComparison::Skipped);
     }
-    let comparison = compare(runner, argv, pages, expected, &cancellation).await;
+    let comparison = compare(runner, argv, pages, expected, &cancellation, presentation).await;
     (outcome, comparison)
 }
 
@@ -182,11 +233,17 @@ async fn compare(
     pages: Vec<Value>,
     expected: &Value,
     cancellation: &CancellationToken,
+    presentation: Option<&HumanQueryPresentation<'_>>,
 ) -> QueryComparison {
-    let Ok(mut expected) = serde_json::to_vec_pretty(expected) else {
-        return QueryComparison::Unavailable;
+    let expected = if let Some(presentation) = presentation {
+        (presentation.render)(expected).into_bytes()
+    } else {
+        let Ok(mut rendered) = serde_json::to_vec_pretty(expected) else {
+            return QueryComparison::Unavailable;
+        };
+        rendered.push(b'\n');
+        rendered
     };
-    expected.push(b'\n');
     let receipt = json!({
         "exit": 0, "stdoutBytes": expected.len(), "stdoutSha256": format!("{:x}", Sha256::digest(&expected)),
         "stderrBytes": 0, "consumed": pages.len(),
@@ -201,7 +258,7 @@ async fn compare(
     let observed = tokio::select! {
         biased;
         () = cancellation.cancelled() => None,
-        result = timeout_at(deadline, replay(&mut child, argv, pages)) => result.ok().and_then(Result::ok),
+        result = timeout_at(deadline, replay(&mut child, argv, pages, presentation)) => result.ok().and_then(Result::ok),
     };
     let Some(observed) = observed else {
         if child.terminate().await.is_err() {
@@ -231,9 +288,18 @@ async fn replay(
     child: &mut PrivateAgentDataProcess,
     argv: &[String],
     pages: Vec<Value>,
+    presentation: Option<&HumanQueryPresentation<'_>>,
 ) -> Result<Value, healthmd_client::ClientError> {
-    child
-        .send(json!({ "version":1, "role":"direct_query_replay", "argv":argv, "pages":pages }))
-        .await?;
+    let mut frame =
+        json!({ "version":1, "role":"direct_query_replay", "argv":argv, "pages":pages });
+    if let Some(presentation) = presentation {
+        frame["version"] = json!(2);
+        frame["presentation"] = json!({
+            "terminal": presentation.terminal,
+            "color": presentation.color,
+            "columns": presentation.columns,
+        });
+    }
+    child.send(frame).await?;
     child.receive().await
 }

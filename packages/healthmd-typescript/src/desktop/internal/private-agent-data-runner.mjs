@@ -95,30 +95,48 @@ async function run() {
     if (Object.keys(probe).length !== 1 || probe.probe !== 1) throw Error('invalid native probe');
     await send({ version: 1, loadedLibraries: process.report.getReport().sharedObjects });
     const initial = await receive();
-    if (initial.version === 1 && initial.role === 'direct_query_replay') {
-      if (Object.keys(initial).length !== 4 || !Array.isArray(initial.argv) ||
+    if (initial.role === 'direct_query_replay') {
+      const human = initial.version === 2;
+      const expectedKeys = human ? 5 : 4;
+      if ((!human && initial.version !== 1) || Object.keys(initial).length !== expectedKeys ||
+          (!human && Object.hasOwn(initial, 'presentation')) || !Array.isArray(initial.argv) ||
           !initial.argv.every(word => typeof word === 'string') || !Array.isArray(initial.pages) ||
           initial.pages.length === 0 || initial.pages.length > 64) throw Error('invalid native query replay');
+      const presentation = initial.presentation;
+      if (human && (!presentation || Object.keys(presentation).length !== 3 ||
+          typeof presentation.terminal !== 'boolean' || typeof presentation.color !== 'boolean' ||
+          (presentation.columns !== null && typeof presentation.columns !== 'string'))) {
+        throw Error('invalid native query presentation');
+      }
       const { runClosedDesktopCli } = await import('../closed-host.js');
       const argv = Object.freeze(initial.argv);
       const digest = createHash('sha256');
       let consumed = 0, stdoutBytes = 0, stderrBytes = 0;
       const exit = await runClosedDesktopCli(argv, {
-        stdout: { write(chunk) { stdoutBytes += Buffer.byteLength(chunk); digest.update(chunk); } },
+        stdout: {
+          isTTY: human && presentation.terminal,
+          write(chunk) { stdoutBytes += Buffer.byteLength(chunk); digest.update(chunk); },
+        },
         stderr: { write(chunk) { stderrBytes += Buffer.byteLength(chunk); } },
+        ...(human ? { presentation: {
+          color: presentation.color,
+          ...(presentation.columns === null ? {} : { columns: presentation.columns }),
+        } } : {}),
       }, {
         directQuery: Object.freeze({
           schema: 'healthmd.native_desktop_query', schemaVersion: 1, argv,
           async queryValidatedPage(query, detail) {
             const recorded = initial.pages[consumed];
-            if (!recorded || Object.keys(recorded).length !== 3 || detail !== recorded.detail ||
+            if (!recorded || Object.keys(recorded).length !== (human ? 4 : 3) || detail !== recorded.detail ||
+                (human && typeof recorded.historyDisclosure !== 'string') ||
                 !Buffer.from(query).equals(decode(recorded.query, 2_097_152))) {
               throw Error('unmatched native query replay');
             }
             const response = decode(recorded.response, 2_097_152);
             consumed++;
             return { schema: 'healthmd.native_validated_query_page', schemaVersion: 1,
-              queryJsonUtf8: query, responseJsonUtf8: response };
+              queryJsonUtf8: query, responseJsonUtf8: response,
+              ...(human ? { historyDisclosure: recorded.historyDisclosure } : {}) };
           },
         }),
       });
