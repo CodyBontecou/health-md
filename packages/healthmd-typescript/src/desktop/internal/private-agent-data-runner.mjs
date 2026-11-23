@@ -280,6 +280,18 @@ async function run() {
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;
     }
+    if (initial.version === 1 && initial.role === 'import_bookkeeping_compare' && Object.keys(initial).length === 2) {
+      const { planAgentDataImport } = await import('../../operations/agent-data-import-bookkeeping.js');
+      const frame = await receive();
+      if (Object.keys(frame).length !== 2 || !Object.hasOwn(frame, 'candidates') || !Object.hasOwn(frame, 'preimage')) {
+        throw Error('invalid native directory import observation');
+      }
+      await send(await planAgentDataImport(frame.candidates, frame.preimage,
+        async bytes => createHash('sha256').update(bytes).digest('hex')));
+      const close = await receive();
+      if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
+      return;
+    }
     if (initial.version === 1 && initial.role === 'ingest_promotion_compare' && Object.keys(initial).length === 2) {
       const { decodeAgentDataIngestManifest } = await import('../../operations/agent-data-ingest-manifest.js');
       const { planAgentDataIngestPromotion } = await import('../../operations/agent-data-ingest-promotion.js');

@@ -1,0 +1,1199 @@
+{
+  "schema": 1,
+  "native_sha256": "d72390a41a9271f27d09b0d7b9ee47a2e35e3063e3326a450a7a239c6f5f7217",
+  "source_oracle_sha256": "e2cbb300f6ed5c087fc40aa271ffe2c7c33c2133a96c667a03c24c7b0ff54d5b",
+  "seeds": [
+    {
+      "storeId": "00112233445566778899aabbccddeeff",
+      "expected": "3a0cc2825badc0d3e772f94f33eaf379e28cff5388e50120ff494d4aaf85c83e"
+    },
+    {
+      "storeId": "import-seed-é",
+      "expected": "e4d56539038e769035286b0222fd74efb028069c795bc00e920680a1518fbe21"
+    }
+  ],
+  "cases": [
+    {
+      "name": "empty",
+      "preimage": {
+        "indexRevision": "3a0cc2825badc0d3e772f94f33eaf379e28cff5388e50120ff494d4aaf85c83e",
+        "artifactCount": "0",
+        "recordCount": "0",
+        "existingArtifactIds": [],
+        "sources": [],
+        "supersessions": []
+      },
+      "candidates": [],
+      "expected": {
+        "mutations": [],
+        "receiptBase64": "ewogICJhcnRpZmFjdF9jb3VudCI6IDAsCiAgImRhdGFiYXNlX3NjaGVtYV92ZXJzaW9uIjogMiwKICAiZHVwbGljYXRlX2FydGlmYWN0X2NvdW50IjogMCwKICAiaWdub3JlZF9maWxlX2NvdW50IjogMCwKICAiaW1wb3J0ZWRfYXJ0aWZhY3RfY291bnQiOiAwLAogICJpbmRleF9yZXZpc2lvbiI6ICIzYTBjYzI4MjViYWRjMGQzZTc3MmY5NGYzM2VhZjM3OWUyOGNmZjUzODhlNTAxMjBmZjQ5NGQ0YWFmODVjODNlIiwKICAiaW52YWxpZF9maWxlX2NvdW50IjogMCwKICAibm9uX2Rlc3RydWN0aXZlIjogdHJ1ZSwKICAicmVjb3JkX2NvdW50IjogMCwKICAic2Nhbm5lZF9maWxlX2NvdW50IjogMCwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2RhdGFfaW1wb3J0IiwKICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICJzdGF0dXMiOiAic3VjY2VzcyIsCiAgInN1cGVyc2Vzc2lvbl9vYnNlcnZhdGlvbl9jb3VudCI6IDAKfQo="
+      }
+    },
+    {
+      "name": "invalid-and-ignored",
+      "preimage": {
+        "indexRevision": "3a0cc2825badc0d3e772f94f33eaf379e28cff5388e50120ff494d4aaf85c83e",
+        "artifactCount": "0",
+        "recordCount": "0",
+        "existingArtifactIds": [],
+        "sources": [],
+        "supersessions": []
+      },
+      "candidates": [
+        {
+          "relativePath": "bad.json",
+          "status": "invalid"
+        },
+        {
+          "relativePath": "foreign.json",
+          "status": "ignored"
+        }
+      ],
+      "expected": {
+        "mutations": [],
+        "receiptBase64": "ewogICJhcnRpZmFjdF9jb3VudCI6IDAsCiAgImRhdGFiYXNlX3NjaGVtYV92ZXJzaW9uIjogMiwKICAiZHVwbGljYXRlX2FydGlmYWN0X2NvdW50IjogMCwKICAiaWdub3JlZF9maWxlX2NvdW50IjogMSwKICAiaW1wb3J0ZWRfYXJ0aWZhY3RfY291bnQiOiAwLAogICJpbmRleF9yZXZpc2lvbiI6ICIzYTBjYzI4MjViYWRjMGQzZTc3MmY5NGYzM2VhZjM3OWUyOGNmZjUzODhlNTAxMjBmZjQ5NGQ0YWFmODVjODNlIiwKICAiaW52YWxpZF9maWxlX2NvdW50IjogMSwKICAibm9uX2Rlc3RydWN0aXZlIjogdHJ1ZSwKICAicmVjb3JkX2NvdW50IjogMCwKICAic2Nhbm5lZF9maWxlX2NvdW50IjogMiwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2RhdGFfaW1wb3J0IiwKICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICJzdGF0dXMiOiAic3VjY2VzcyIsCiAgInN1cGVyc2Vzc2lvbl9vYnNlcnZhdGlvbl9jb3VudCI6IDAKfQo="
+      }
+    },
+    {
+      "name": "first-source",
+      "preimage": {
+        "indexRevision": "3a0cc2825badc0d3e772f94f33eaf379e28cff5388e50120ff494d4aaf85c83e",
+        "artifactCount": "0",
+        "recordCount": "0",
+        "existingArtifactIds": [],
+        "sources": [],
+        "supersessions": []
+      },
+      "candidates": [
+        {
+          "relativePath": "history/day.json",
+          "status": "indexed",
+          "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+          "recordCount": "8"
+        }
+      ],
+      "expected": {
+        "mutations": [
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "association": "insert",
+            "insertedRecordCount": "8",
+            "indexRevisionAfter": "0ba34ec00e2b180ba9e8b5a335445d65abf1178decd3f6f919c002dd7e59a61f",
+            "supersessionObservations": 0,
+            "appendedSupersessions": []
+          }
+        ],
+        "receiptBase64": "ewogICJhcnRpZmFjdF9jb3VudCI6IDEsCiAgImRhdGFiYXNlX3NjaGVtYV92ZXJzaW9uIjogMiwKICAiZHVwbGljYXRlX2FydGlmYWN0X2NvdW50IjogMCwKICAiaWdub3JlZF9maWxlX2NvdW50IjogMCwKICAiaW1wb3J0ZWRfYXJ0aWZhY3RfY291bnQiOiAxLAogICJpbmRleF9yZXZpc2lvbiI6ICIwYmEzNGVjMDBlMmIxODBiYTllOGI1YTMzNTQ0NWQ2NWFiZjExNzhkZWNkM2Y2ZjkxOWMwMDJkZDdlNTlhNjFmIiwKICAiaW52YWxpZF9maWxlX2NvdW50IjogMCwKICAibm9uX2Rlc3RydWN0aXZlIjogdHJ1ZSwKICAicmVjb3JkX2NvdW50IjogOCwKICAic2Nhbm5lZF9maWxlX2NvdW50IjogMSwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2RhdGFfaW1wb3J0IiwKICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICJzdGF0dXMiOiAic3VjY2VzcyIsCiAgInN1cGVyc2Vzc2lvbl9vYnNlcnZhdGlvbl9jb3VudCI6IDAKfQo="
+      }
+    },
+    {
+      "name": "same-path-repeat",
+      "preimage": {
+        "indexRevision": "0ba34ec00e2b180ba9e8b5a335445d65abf1178decd3f6f919c002dd7e59a61f",
+        "artifactCount": "1",
+        "recordCount": "8",
+        "existingArtifactIds": [
+          "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+        ],
+        "sources": [
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          }
+        ],
+        "supersessions": []
+      },
+      "candidates": [
+        {
+          "relativePath": "history/day.json",
+          "status": "indexed",
+          "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+          "recordCount": "8"
+        }
+      ],
+      "expected": {
+        "mutations": [
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "association": "touch",
+            "insertedRecordCount": null,
+            "indexRevisionAfter": "0ba34ec00e2b180ba9e8b5a335445d65abf1178decd3f6f919c002dd7e59a61f",
+            "supersessionObservations": 0,
+            "appendedSupersessions": []
+          }
+        ],
+        "receiptBase64": "ewogICJhcnRpZmFjdF9jb3VudCI6IDEsCiAgImRhdGFiYXNlX3NjaGVtYV92ZXJzaW9uIjogMiwKICAiZHVwbGljYXRlX2FydGlmYWN0X2NvdW50IjogMSwKICAiaWdub3JlZF9maWxlX2NvdW50IjogMCwKICAiaW1wb3J0ZWRfYXJ0aWZhY3RfY291bnQiOiAwLAogICJpbmRleF9yZXZpc2lvbiI6ICIwYmEzNGVjMDBlMmIxODBiYTllOGI1YTMzNTQ0NWQ2NWFiZjExNzhkZWNkM2Y2ZjkxOWMwMDJkZDdlNTlhNjFmIiwKICAiaW52YWxpZF9maWxlX2NvdW50IjogMCwKICAibm9uX2Rlc3RydWN0aXZlIjogdHJ1ZSwKICAicmVjb3JkX2NvdW50IjogOCwKICAic2Nhbm5lZF9maWxlX2NvdW50IjogMSwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2RhdGFfaW1wb3J0IiwKICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICJzdGF0dXMiOiAic3VjY2VzcyIsCiAgInN1cGVyc2Vzc2lvbl9vYnNlcnZhdGlvbl9jb3VudCI6IDAKfQo="
+      }
+    },
+    {
+      "name": "alias-add",
+      "preimage": {
+        "indexRevision": "0ba34ec00e2b180ba9e8b5a335445d65abf1178decd3f6f919c002dd7e59a61f",
+        "artifactCount": "1",
+        "recordCount": "8",
+        "existingArtifactIds": [
+          "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+        ],
+        "sources": [
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          }
+        ],
+        "supersessions": []
+      },
+      "candidates": [
+        {
+          "relativePath": "alias.json",
+          "status": "indexed",
+          "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+          "recordCount": "8"
+        }
+      ],
+      "expected": {
+        "mutations": [
+          {
+            "relativePath": "alias.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "association": "insert",
+            "insertedRecordCount": null,
+            "indexRevisionAfter": "0ba34ec00e2b180ba9e8b5a335445d65abf1178decd3f6f919c002dd7e59a61f",
+            "supersessionObservations": 0,
+            "appendedSupersessions": []
+          }
+        ],
+        "receiptBase64": "ewogICJhcnRpZmFjdF9jb3VudCI6IDEsCiAgImRhdGFiYXNlX3NjaGVtYV92ZXJzaW9uIjogMiwKICAiZHVwbGljYXRlX2FydGlmYWN0X2NvdW50IjogMSwKICAiaWdub3JlZF9maWxlX2NvdW50IjogMCwKICAiaW1wb3J0ZWRfYXJ0aWZhY3RfY291bnQiOiAwLAogICJpbmRleF9yZXZpc2lvbiI6ICIwYmEzNGVjMDBlMmIxODBiYTllOGI1YTMzNTQ0NWQ2NWFiZjExNzhkZWNkM2Y2ZjkxOWMwMDJkZDdlNTlhNjFmIiwKICAiaW52YWxpZF9maWxlX2NvdW50IjogMCwKICAibm9uX2Rlc3RydWN0aXZlIjogdHJ1ZSwKICAicmVjb3JkX2NvdW50IjogOCwKICAic2Nhbm5lZF9maWxlX2NvdW50IjogMSwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2RhdGFfaW1wb3J0IiwKICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICJzdGF0dXMiOiAic3VjY2VzcyIsCiAgInN1cGVyc2Vzc2lvbl9vYnNlcnZhdGlvbl9jb3VudCI6IDAKfQo="
+      }
+    },
+    {
+      "name": "first-replacement",
+      "preimage": {
+        "indexRevision": "0ba34ec00e2b180ba9e8b5a335445d65abf1178decd3f6f919c002dd7e59a61f",
+        "artifactCount": "1",
+        "recordCount": "8",
+        "existingArtifactIds": [
+          "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+        ],
+        "sources": [
+          {
+            "relativePath": "alias.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          }
+        ],
+        "supersessions": []
+      },
+      "candidates": [
+        {
+          "relativePath": "history/day.json",
+          "status": "indexed",
+          "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+          "recordCount": "1"
+        }
+      ],
+      "expected": {
+        "mutations": [
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+            "association": "insert",
+            "insertedRecordCount": "1",
+            "indexRevisionAfter": "019b5be6a48ffa9ca1e7584798eba991c418aedaa807293da63d8b6d67578aff",
+            "supersessionObservations": 1,
+            "appendedSupersessions": [
+              "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+            ]
+          }
+        ],
+        "receiptBase64": "ewogICJhcnRpZmFjdF9jb3VudCI6IDIsCiAgImRhdGFiYXNlX3NjaGVtYV92ZXJzaW9uIjogMiwKICAiZHVwbGljYXRlX2FydGlmYWN0X2NvdW50IjogMCwKICAiaWdub3JlZF9maWxlX2NvdW50IjogMCwKICAiaW1wb3J0ZWRfYXJ0aWZhY3RfY291bnQiOiAxLAogICJpbmRleF9yZXZpc2lvbiI6ICIwMTliNWJlNmE0OGZmYTljYTFlNzU4NDc5OGViYTk5MWM0MThhZWRhYTgwNzI5M2RhNjNkOGI2ZDY3NTc4YWZmIiwKICAiaW52YWxpZF9maWxlX2NvdW50IjogMCwKICAibm9uX2Rlc3RydWN0aXZlIjogdHJ1ZSwKICAicmVjb3JkX2NvdW50IjogOSwKICAic2Nhbm5lZF9maWxlX2NvdW50IjogMSwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2RhdGFfaW1wb3J0IiwKICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICJzdGF0dXMiOiAic3VjY2VzcyIsCiAgInN1cGVyc2Vzc2lvbl9vYnNlcnZhdGlvbl9jb3VudCI6IDEKfQo="
+      }
+    },
+    {
+      "name": "repeat-counts-existing-edge",
+      "preimage": {
+        "indexRevision": "019b5be6a48ffa9ca1e7584798eba991c418aedaa807293da63d8b6d67578aff",
+        "artifactCount": "2",
+        "recordCount": "9",
+        "existingArtifactIds": [
+          "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+          "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+        ],
+        "sources": [
+          {
+            "relativePath": "alias.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          }
+        ],
+        "supersessions": [
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "supersedingArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "relativePath": "history/day.json",
+          "status": "indexed",
+          "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+          "recordCount": "1"
+        }
+      ],
+      "expected": {
+        "mutations": [
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+            "association": "touch",
+            "insertedRecordCount": null,
+            "indexRevisionAfter": "019b5be6a48ffa9ca1e7584798eba991c418aedaa807293da63d8b6d67578aff",
+            "supersessionObservations": 1,
+            "appendedSupersessions": []
+          }
+        ],
+        "receiptBase64": "ewogICJhcnRpZmFjdF9jb3VudCI6IDIsCiAgImRhdGFiYXNlX3NjaGVtYV92ZXJzaW9uIjogMiwKICAiZHVwbGljYXRlX2FydGlmYWN0X2NvdW50IjogMSwKICAiaWdub3JlZF9maWxlX2NvdW50IjogMCwKICAiaW1wb3J0ZWRfYXJ0aWZhY3RfY291bnQiOiAwLAogICJpbmRleF9yZXZpc2lvbiI6ICIwMTliNWJlNmE0OGZmYTljYTFlNzU4NDc5OGViYTk5MWM0MThhZWRhYTgwNzI5M2RhNjNkOGI2ZDY3NTc4YWZmIiwKICAiaW52YWxpZF9maWxlX2NvdW50IjogMCwKICAibm9uX2Rlc3RydWN0aXZlIjogdHJ1ZSwKICAicmVjb3JkX2NvdW50IjogOSwKICAic2Nhbm5lZF9maWxlX2NvdW50IjogMSwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2RhdGFfaW1wb3J0IiwKICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICJzdGF0dXMiOiAic3VjY2VzcyIsCiAgInN1cGVyc2Vzc2lvbl9vYnNlcnZhdGlvbl9jb3VudCI6IDEKfQo="
+      }
+    },
+    {
+      "name": "third-generation",
+      "preimage": {
+        "indexRevision": "019b5be6a48ffa9ca1e7584798eba991c418aedaa807293da63d8b6d67578aff",
+        "artifactCount": "2",
+        "recordCount": "9",
+        "existingArtifactIds": [
+          "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+          "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+        ],
+        "sources": [
+          {
+            "relativePath": "alias.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          }
+        ],
+        "supersessions": [
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "supersedingArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "relativePath": "history/day.json",
+          "status": "indexed",
+          "artifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910",
+          "recordCount": "26"
+        }
+      ],
+      "expected": {
+        "mutations": [
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910",
+            "association": "insert",
+            "insertedRecordCount": "26",
+            "indexRevisionAfter": "e99e6eae9eb3e33aa3b3cca86ec05b660bd560186b959d423dbc66707ddbaee2",
+            "supersessionObservations": 2,
+            "appendedSupersessions": [
+              "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+              "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+            ]
+          }
+        ],
+        "receiptBase64": "ewogICJhcnRpZmFjdF9jb3VudCI6IDMsCiAgImRhdGFiYXNlX3NjaGVtYV92ZXJzaW9uIjogMiwKICAiZHVwbGljYXRlX2FydGlmYWN0X2NvdW50IjogMCwKICAiaWdub3JlZF9maWxlX2NvdW50IjogMCwKICAiaW1wb3J0ZWRfYXJ0aWZhY3RfY291bnQiOiAxLAogICJpbmRleF9yZXZpc2lvbiI6ICJlOTllNmVhZTllYjNlMzNhYTNiM2NjYTg2ZWMwNWI2NjBiZDU2MDE4NmI5NTlkNDIzZGJjNjY3MDdkZGJhZWUyIiwKICAiaW52YWxpZF9maWxlX2NvdW50IjogMCwKICAibm9uX2Rlc3RydWN0aXZlIjogdHJ1ZSwKICAicmVjb3JkX2NvdW50IjogMzUsCiAgInNjYW5uZWRfZmlsZV9jb3VudCI6IDEsCiAgInNjaGVtYSI6ICJoZWFsdGhtZC5hZ2VudF9kYXRhX2ltcG9ydCIsCiAgInNjaGVtYV92ZXJzaW9uIjogMSwKICAic3RhdHVzIjogInN1Y2Nlc3MiLAogICJzdXBlcnNlc3Npb25fb2JzZXJ2YXRpb25fY291bnQiOiAyCn0K"
+      }
+    },
+    {
+      "name": "revert-to-first",
+      "preimage": {
+        "indexRevision": "e99e6eae9eb3e33aa3b3cca86ec05b660bd560186b959d423dbc66707ddbaee2",
+        "artifactCount": "3",
+        "recordCount": "35",
+        "existingArtifactIds": [
+          "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+          "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+          "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+        ],
+        "sources": [
+          {
+            "relativePath": "alias.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+          }
+        ],
+        "supersessions": [
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "supersedingArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "supersedingArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+            "supersedingArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "relativePath": "history/day.json",
+          "status": "indexed",
+          "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+          "recordCount": "8"
+        }
+      ],
+      "expected": {
+        "mutations": [
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "association": "touch",
+            "insertedRecordCount": null,
+            "indexRevisionAfter": "e99e6eae9eb3e33aa3b3cca86ec05b660bd560186b959d423dbc66707ddbaee2",
+            "supersessionObservations": 2,
+            "appendedSupersessions": [
+              "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+              "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+            ]
+          }
+        ],
+        "receiptBase64": "ewogICJhcnRpZmFjdF9jb3VudCI6IDMsCiAgImRhdGFiYXNlX3NjaGVtYV92ZXJzaW9uIjogMiwKICAiZHVwbGljYXRlX2FydGlmYWN0X2NvdW50IjogMSwKICAiaWdub3JlZF9maWxlX2NvdW50IjogMCwKICAiaW1wb3J0ZWRfYXJ0aWZhY3RfY291bnQiOiAwLAogICJpbmRleF9yZXZpc2lvbiI6ICJlOTllNmVhZTllYjNlMzNhYTNiM2NjYTg2ZWMwNWI2NjBiZDU2MDE4NmI5NTlkNDIzZGJjNjY3MDdkZGJhZWUyIiwKICAiaW52YWxpZF9maWxlX2NvdW50IjogMCwKICAibm9uX2Rlc3RydWN0aXZlIjogdHJ1ZSwKICAicmVjb3JkX2NvdW50IjogMzUsCiAgInNjYW5uZWRfZmlsZV9jb3VudCI6IDEsCiAgInNjaGVtYSI6ICJoZWFsdGhtZC5hZ2VudF9kYXRhX2ltcG9ydCIsCiAgInNjaGVtYV92ZXJzaW9uIjogMSwKICAic3RhdHVzIjogInN1Y2Nlc3MiLAogICJzdXBlcnNlc3Npb25fb2JzZXJ2YXRpb25fY291bnQiOiAyCn0K"
+      }
+    },
+    {
+      "name": "second-history-flip",
+      "preimage": {
+        "indexRevision": "e99e6eae9eb3e33aa3b3cca86ec05b660bd560186b959d423dbc66707ddbaee2",
+        "artifactCount": "3",
+        "recordCount": "35",
+        "existingArtifactIds": [
+          "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+          "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+          "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+        ],
+        "sources": [
+          {
+            "relativePath": "alias.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+          }
+        ],
+        "supersessions": [
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "supersedingArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "supersedingArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+            "supersedingArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+            "supersedingArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910",
+            "supersedingArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "relativePath": "history/day.json",
+          "status": "indexed",
+          "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+          "recordCount": "1"
+        }
+      ],
+      "expected": {
+        "mutations": [
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+            "association": "touch",
+            "insertedRecordCount": null,
+            "indexRevisionAfter": "e99e6eae9eb3e33aa3b3cca86ec05b660bd560186b959d423dbc66707ddbaee2",
+            "supersessionObservations": 2,
+            "appendedSupersessions": [
+              "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+            ]
+          }
+        ],
+        "receiptBase64": "ewogICJhcnRpZmFjdF9jb3VudCI6IDMsCiAgImRhdGFiYXNlX3NjaGVtYV92ZXJzaW9uIjogMiwKICAiZHVwbGljYXRlX2FydGlmYWN0X2NvdW50IjogMSwKICAiaWdub3JlZF9maWxlX2NvdW50IjogMCwKICAiaW1wb3J0ZWRfYXJ0aWZhY3RfY291bnQiOiAwLAogICJpbmRleF9yZXZpc2lvbiI6ICJlOTllNmVhZTllYjNlMzNhYTNiM2NjYTg2ZWMwNWI2NjBiZDU2MDE4NmI5NTlkNDIzZGJjNjY3MDdkZGJhZWUyIiwKICAiaW52YWxpZF9maWxlX2NvdW50IjogMCwKICAibm9uX2Rlc3RydWN0aXZlIjogdHJ1ZSwKICAicmVjb3JkX2NvdW50IjogMzUsCiAgInNjYW5uZWRfZmlsZV9jb3VudCI6IDEsCiAgInNjaGVtYSI6ICJoZWFsdGhtZC5hZ2VudF9kYXRhX2ltcG9ydCIsCiAgInNjaGVtYV92ZXJzaW9uIjogMSwKICAic3RhdHVzIjogInN1Y2Nlc3MiLAogICJzdXBlcnNlc3Npb25fb2JzZXJ2YXRpb25fY291bnQiOiAyCn0K"
+      }
+    },
+    {
+      "name": "cross-root-same-relative-path",
+      "preimage": {
+        "indexRevision": "e99e6eae9eb3e33aa3b3cca86ec05b660bd560186b959d423dbc66707ddbaee2",
+        "artifactCount": "3",
+        "recordCount": "35",
+        "existingArtifactIds": [
+          "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+          "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+          "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+        ],
+        "sources": [
+          {
+            "relativePath": "alias.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+          }
+        ],
+        "supersessions": [
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "supersedingArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "supersedingArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+            "supersedingArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+            "supersedingArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910",
+            "supersedingArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910",
+            "supersedingArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "relativePath": "history/day.json",
+          "status": "indexed",
+          "artifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910",
+          "recordCount": "26"
+        }
+      ],
+      "expected": {
+        "mutations": [
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910",
+            "association": "touch",
+            "insertedRecordCount": null,
+            "indexRevisionAfter": "e99e6eae9eb3e33aa3b3cca86ec05b660bd560186b959d423dbc66707ddbaee2",
+            "supersessionObservations": 2,
+            "appendedSupersessions": []
+          }
+        ],
+        "receiptBase64": "ewogICJhcnRpZmFjdF9jb3VudCI6IDMsCiAgImRhdGFiYXNlX3NjaGVtYV92ZXJzaW9uIjogMiwKICAiZHVwbGljYXRlX2FydGlmYWN0X2NvdW50IjogMSwKICAiaWdub3JlZF9maWxlX2NvdW50IjogMCwKICAiaW1wb3J0ZWRfYXJ0aWZhY3RfY291bnQiOiAwLAogICJpbmRleF9yZXZpc2lvbiI6ICJlOTllNmVhZTllYjNlMzNhYTNiM2NjYTg2ZWMwNWI2NjBiZDU2MDE4NmI5NTlkNDIzZGJjNjY3MDdkZGJhZWUyIiwKICAiaW52YWxpZF9maWxlX2NvdW50IjogMCwKICAibm9uX2Rlc3RydWN0aXZlIjogdHJ1ZSwKICAicmVjb3JkX2NvdW50IjogMzUsCiAgInNjYW5uZWRfZmlsZV9jb3VudCI6IDEsCiAgInNjaGVtYSI6ICJoZWFsdGhtZC5hZ2VudF9kYXRhX2ltcG9ydCIsCiAgInNjaGVtYV92ZXJzaW9uIjogMSwKICAic3RhdHVzIjogInN1Y2Nlc3MiLAogICJzdXBlcnNlc3Npb25fb2JzZXJ2YXRpb25fY291bnQiOiAyCn0K"
+      }
+    },
+    {
+      "name": "multi-path-with-unordered-unicode-and-shared-bytes",
+      "preimage": {
+        "indexRevision": "e99e6eae9eb3e33aa3b3cca86ec05b660bd560186b959d423dbc66707ddbaee2",
+        "artifactCount": "3",
+        "recordCount": "35",
+        "existingArtifactIds": [
+          "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+          "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+          "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+        ],
+        "sources": [
+          {
+            "relativePath": "alias.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+          }
+        ],
+        "supersessions": [
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "supersedingArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "supersedingArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+            "supersedingArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+            "supersedingArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910",
+            "supersedingArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910",
+            "supersedingArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "relativePath": "𐀀.json",
+          "status": "invalid"
+        },
+        {
+          "relativePath": "𐀁.json",
+          "status": "indexed",
+          "artifactId": "32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f",
+          "recordCount": "5"
+        },
+        {
+          "relativePath": ".jsonl",
+          "status": "indexed",
+          "artifactId": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+          "recordCount": "6"
+        },
+        {
+          "relativePath": "a.json",
+          "status": "indexed",
+          "artifactId": "c6b4c37e275a1b4f0b135ce455f86c7797375327f365beab691eac93e2f596e4",
+          "recordCount": "1"
+        },
+        {
+          "relativePath": "other/alias.json",
+          "status": "indexed",
+          "artifactId": "c6b4c37e275a1b4f0b135ce455f86c7797375327f365beab691eac93e2f596e4",
+          "recordCount": "1"
+        },
+        {
+          "relativePath": "z.ndjson",
+          "status": "invalid"
+        },
+        {
+          "relativePath": "z.json",
+          "status": "indexed",
+          "artifactId": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "recordCount": "0"
+        },
+        {
+          "relativePath": "f.json",
+          "status": "invalid"
+        }
+      ],
+      "expected": {
+        "mutations": [
+          {
+            "relativePath": "a.json",
+            "artifactId": "c6b4c37e275a1b4f0b135ce455f86c7797375327f365beab691eac93e2f596e4",
+            "association": "insert",
+            "insertedRecordCount": "1",
+            "indexRevisionAfter": "cc8507fbe1c9dedafdb976a7155cc68ddc89beba0ce4871bf5bc4c107518968e",
+            "supersessionObservations": 0,
+            "appendedSupersessions": []
+          },
+          {
+            "relativePath": "other/alias.json",
+            "artifactId": "c6b4c37e275a1b4f0b135ce455f86c7797375327f365beab691eac93e2f596e4",
+            "association": "insert",
+            "insertedRecordCount": null,
+            "indexRevisionAfter": "cc8507fbe1c9dedafdb976a7155cc68ddc89beba0ce4871bf5bc4c107518968e",
+            "supersessionObservations": 0,
+            "appendedSupersessions": []
+          },
+          {
+            "relativePath": "z.json",
+            "artifactId": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "association": "insert",
+            "insertedRecordCount": "0",
+            "indexRevisionAfter": "a0676017c4f510c83858367c857c47d99083da77147f7ecc4f809c15c4519c1f",
+            "supersessionObservations": 0,
+            "appendedSupersessions": []
+          },
+          {
+            "relativePath": ".jsonl",
+            "artifactId": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "association": "insert",
+            "insertedRecordCount": "6",
+            "indexRevisionAfter": "ca11b790297ea49869778c98489e920eae1085f3bd04aa8341fc4931de86c644",
+            "supersessionObservations": 0,
+            "appendedSupersessions": []
+          },
+          {
+            "relativePath": "𐀁.json",
+            "artifactId": "32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f",
+            "association": "insert",
+            "insertedRecordCount": "5",
+            "indexRevisionAfter": "200bca6a0a5dda8e59a2f76dcac5b40b073b86f1e930f62a901f9de8fb40e4a7",
+            "supersessionObservations": 0,
+            "appendedSupersessions": []
+          }
+        ],
+        "receiptBase64": "ewogICJhcnRpZmFjdF9jb3VudCI6IDcsCiAgImRhdGFiYXNlX3NjaGVtYV92ZXJzaW9uIjogMiwKICAiZHVwbGljYXRlX2FydGlmYWN0X2NvdW50IjogMSwKICAiaWdub3JlZF9maWxlX2NvdW50IjogMCwKICAiaW1wb3J0ZWRfYXJ0aWZhY3RfY291bnQiOiA0LAogICJpbmRleF9yZXZpc2lvbiI6ICIyMDBiY2E2YTBhNWRkYThlNTlhMmY3NmRjYWM1YjQwYjA3M2I4NmYxZTkzMGY2MmE5MDFmOWRlOGZiNDBlNGE3IiwKICAiaW52YWxpZF9maWxlX2NvdW50IjogMywKICAibm9uX2Rlc3RydWN0aXZlIjogdHJ1ZSwKICAicmVjb3JkX2NvdW50IjogNDcsCiAgInNjYW5uZWRfZmlsZV9jb3VudCI6IDgsCiAgInNjaGVtYSI6ICJoZWFsdGhtZC5hZ2VudF9kYXRhX2ltcG9ydCIsCiAgInNjaGVtYV92ZXJzaW9uIjogMSwKICAic3RhdHVzIjogInN1Y2Nlc3MiLAogICJzdXBlcnNlc3Npb25fb2JzZXJ2YXRpb25fY291bnQiOiAwCn0K"
+      }
+    },
+    {
+      "name": "two-touches-and-new-raw-alias",
+      "preimage": {
+        "indexRevision": "200bca6a0a5dda8e59a2f76dcac5b40b073b86f1e930f62a901f9de8fb40e4a7",
+        "artifactCount": "7",
+        "recordCount": "47",
+        "existingArtifactIds": [
+          "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+          "32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f",
+          "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+          "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+          "c6b4c37e275a1b4f0b135ce455f86c7797375327f365beab691eac93e2f596e4",
+          "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+        ],
+        "sources": [
+          {
+            "relativePath": "a.json",
+            "artifactId": "c6b4c37e275a1b4f0b135ce455f86c7797375327f365beab691eac93e2f596e4"
+          },
+          {
+            "relativePath": "alias.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+          },
+          {
+            "relativePath": "other/alias.json",
+            "artifactId": "c6b4c37e275a1b4f0b135ce455f86c7797375327f365beab691eac93e2f596e4"
+          },
+          {
+            "relativePath": "z.json",
+            "artifactId": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          {
+            "relativePath": ".jsonl",
+            "artifactId": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994"
+          },
+          {
+            "relativePath": "𐀁.json",
+            "artifactId": "32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f"
+          }
+        ],
+        "supersessions": [
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "supersedingArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "supersedingArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+            "supersedingArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+            "supersedingArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910",
+            "supersedingArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910",
+            "supersedingArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "relativePath": "raw-copy.JSONL",
+          "status": "indexed",
+          "artifactId": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+          "recordCount": "6"
+        },
+        {
+          "relativePath": "z.json",
+          "status": "indexed",
+          "artifactId": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "recordCount": "0"
+        },
+        {
+          "relativePath": "history/day.json",
+          "status": "indexed",
+          "artifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910",
+          "recordCount": "26"
+        }
+      ],
+      "expected": {
+        "mutations": [
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910",
+            "association": "touch",
+            "insertedRecordCount": null,
+            "indexRevisionAfter": "200bca6a0a5dda8e59a2f76dcac5b40b073b86f1e930f62a901f9de8fb40e4a7",
+            "supersessionObservations": 2,
+            "appendedSupersessions": []
+          },
+          {
+            "relativePath": "raw-copy.JSONL",
+            "artifactId": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "association": "insert",
+            "insertedRecordCount": null,
+            "indexRevisionAfter": "200bca6a0a5dda8e59a2f76dcac5b40b073b86f1e930f62a901f9de8fb40e4a7",
+            "supersessionObservations": 0,
+            "appendedSupersessions": []
+          },
+          {
+            "relativePath": "z.json",
+            "artifactId": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "association": "touch",
+            "insertedRecordCount": null,
+            "indexRevisionAfter": "200bca6a0a5dda8e59a2f76dcac5b40b073b86f1e930f62a901f9de8fb40e4a7",
+            "supersessionObservations": 0,
+            "appendedSupersessions": []
+          }
+        ],
+        "receiptBase64": "ewogICJhcnRpZmFjdF9jb3VudCI6IDcsCiAgImRhdGFiYXNlX3NjaGVtYV92ZXJzaW9uIjogMiwKICAiZHVwbGljYXRlX2FydGlmYWN0X2NvdW50IjogMywKICAiaWdub3JlZF9maWxlX2NvdW50IjogMCwKICAiaW1wb3J0ZWRfYXJ0aWZhY3RfY291bnQiOiAwLAogICJpbmRleF9yZXZpc2lvbiI6ICIyMDBiY2E2YTBhNWRkYThlNTlhMmY3NmRjYWM1YjQwYjA3M2I4NmYxZTkzMGY2MmE5MDFmOWRlOGZiNDBlNGE3IiwKICAiaW52YWxpZF9maWxlX2NvdW50IjogMCwKICAibm9uX2Rlc3RydWN0aXZlIjogdHJ1ZSwKICAicmVjb3JkX2NvdW50IjogNDcsCiAgInNjYW5uZWRfZmlsZV9jb3VudCI6IDMsCiAgInNjaGVtYSI6ICJoZWFsdGhtZC5hZ2VudF9kYXRhX2ltcG9ydCIsCiAgInNjaGVtYV92ZXJzaW9uIjogMSwKICAic3RhdHVzIjogInN1Y2Nlc3MiLAogICJzdXBlcnNlc3Npb25fb2JzZXJ2YXRpb25fY291bnQiOiAyCn0K"
+      }
+    },
+    {
+      "name": "unknown-ndjson-header-and-new-empty-raw-snapshot",
+      "preimage": {
+        "indexRevision": "200bca6a0a5dda8e59a2f76dcac5b40b073b86f1e930f62a901f9de8fb40e4a7",
+        "artifactCount": "7",
+        "recordCount": "47",
+        "existingArtifactIds": [
+          "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+          "32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f",
+          "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+          "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+          "c6b4c37e275a1b4f0b135ce455f86c7797375327f365beab691eac93e2f596e4",
+          "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+        ],
+        "sources": [
+          {
+            "relativePath": "a.json",
+            "artifactId": "c6b4c37e275a1b4f0b135ce455f86c7797375327f365beab691eac93e2f596e4"
+          },
+          {
+            "relativePath": "alias.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          },
+          {
+            "relativePath": "history/day.json",
+            "artifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+          },
+          {
+            "relativePath": "other/alias.json",
+            "artifactId": "c6b4c37e275a1b4f0b135ce455f86c7797375327f365beab691eac93e2f596e4"
+          },
+          {
+            "relativePath": "raw-copy.JSONL",
+            "artifactId": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994"
+          },
+          {
+            "relativePath": "z.json",
+            "artifactId": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          {
+            "relativePath": ".jsonl",
+            "artifactId": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994"
+          },
+          {
+            "relativePath": "𐀁.json",
+            "artifactId": "32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f"
+          }
+        ],
+        "supersessions": [
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "supersedingArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "supersedingArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+            "supersedingArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+            "supersedingArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910",
+            "supersedingArtifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "history/day.json",
+            "supersededArtifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910",
+            "supersedingArtifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "relativePath": "no-parser.ndjson",
+          "status": "invalid"
+        },
+        {
+          "relativePath": "snapshot.json",
+          "status": "indexed",
+          "artifactId": "58183a599d22711b557a9a416e4b2f20a3cf675babb42409a993d9bcd6d2a5be",
+          "recordCount": "0"
+        }
+      ],
+      "expected": {
+        "mutations": [
+          {
+            "relativePath": "snapshot.json",
+            "artifactId": "58183a599d22711b557a9a416e4b2f20a3cf675babb42409a993d9bcd6d2a5be",
+            "association": "insert",
+            "insertedRecordCount": "0",
+            "indexRevisionAfter": "cf49e9ac6f2d442aee31a93bd99dc78951e8b0367e5844f900a6336944554eda",
+            "supersessionObservations": 0,
+            "appendedSupersessions": []
+          }
+        ],
+        "receiptBase64": "ewogICJhcnRpZmFjdF9jb3VudCI6IDgsCiAgImRhdGFiYXNlX3NjaGVtYV92ZXJzaW9uIjogMiwKICAiZHVwbGljYXRlX2FydGlmYWN0X2NvdW50IjogMCwKICAiaWdub3JlZF9maWxlX2NvdW50IjogMCwKICAiaW1wb3J0ZWRfYXJ0aWZhY3RfY291bnQiOiAxLAogICJpbmRleF9yZXZpc2lvbiI6ICJjZjQ5ZTlhYzZmMmQ0NDJhZWUzMWE5M2JkOTlkYzc4OTUxZThiMDM2N2U1ODQ0ZjkwMGE2MzM2OTQ0NTU0ZWRhIiwKICAiaW52YWxpZF9maWxlX2NvdW50IjogMSwKICAibm9uX2Rlc3RydWN0aXZlIjogdHJ1ZSwKICAicmVjb3JkX2NvdW50IjogNDcsCiAgInNjYW5uZWRfZmlsZV9jb3VudCI6IDIsCiAgInNjaGVtYSI6ICJoZWFsdGhtZC5hZ2VudF9kYXRhX2ltcG9ydCIsCiAgInNjaGVtYV92ZXJzaW9uIjogMSwKICAic3RhdHVzIjogInN1Y2Nlc3MiLAogICJzdXBlcnNlc3Npb25fb2JzZXJ2YXRpb25fY291bnQiOiAwCn0K"
+      }
+    },
+    {
+      "name": "first-association-for-ingested-digest",
+      "preimage": {
+        "indexRevision": "dc0df7f6db64187cf26cd5b1cddcd05fa141c31efb2a1f96658420a8846a8d4f",
+        "artifactCount": "1",
+        "recordCount": "8",
+        "existingArtifactIds": [
+          "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+        ],
+        "sources": [],
+        "supersessions": []
+      },
+      "candidates": [
+        {
+          "relativePath": "from-upload.json",
+          "status": "indexed",
+          "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+          "recordCount": "8"
+        }
+      ],
+      "expected": {
+        "mutations": [
+          {
+            "relativePath": "from-upload.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "association": "insert",
+            "insertedRecordCount": null,
+            "indexRevisionAfter": "dc0df7f6db64187cf26cd5b1cddcd05fa141c31efb2a1f96658420a8846a8d4f",
+            "supersessionObservations": 0,
+            "appendedSupersessions": []
+          }
+        ],
+        "receiptBase64": "ewogICJhcnRpZmFjdF9jb3VudCI6IDEsCiAgImRhdGFiYXNlX3NjaGVtYV92ZXJzaW9uIjogMiwKICAiZHVwbGljYXRlX2FydGlmYWN0X2NvdW50IjogMSwKICAiaWdub3JlZF9maWxlX2NvdW50IjogMCwKICAiaW1wb3J0ZWRfYXJ0aWZhY3RfY291bnQiOiAwLAogICJpbmRleF9yZXZpc2lvbiI6ICJkYzBkZjdmNmRiNjQxODdjZjI2Y2Q1YjFjZGRjZDA1ZmExNDFjMzFlZmIyYTFmOTY2NTg0MjBhODg0NmE4ZDRmIiwKICAiaW52YWxpZF9maWxlX2NvdW50IjogMCwKICAibm9uX2Rlc3RydWN0aXZlIjogdHJ1ZSwKICAicmVjb3JkX2NvdW50IjogOCwKICAic2Nhbm5lZF9maWxlX2NvdW50IjogMSwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2RhdGFfaW1wb3J0IiwKICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICJzdGF0dXMiOiAic3VjY2VzcyIsCiAgInN1cGVyc2Vzc2lvbl9vYnNlcnZhdGlvbl9jb3VudCI6IDAKfQo="
+      }
+    },
+    {
+      "name": "new-and-duplicate-aliases-in-one-import",
+      "preimage": {
+        "indexRevision": "dc0df7f6db64187cf26cd5b1cddcd05fa141c31efb2a1f96658420a8846a8d4f",
+        "artifactCount": "1",
+        "recordCount": "8",
+        "existingArtifactIds": [
+          "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+        ],
+        "sources": [
+          {
+            "relativePath": "from-upload.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          }
+        ],
+        "supersessions": []
+      },
+      "candidates": [
+        {
+          "relativePath": "z.json",
+          "status": "indexed",
+          "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+          "recordCount": "1"
+        },
+        {
+          "relativePath": "from-upload.json",
+          "status": "indexed",
+          "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+          "recordCount": "8"
+        },
+        {
+          "relativePath": "a.json",
+          "status": "indexed",
+          "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+          "recordCount": "1"
+        },
+        {
+          "relativePath": "b.json",
+          "status": "indexed",
+          "artifactId": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "recordCount": "0"
+        }
+      ],
+      "expected": {
+        "mutations": [
+          {
+            "relativePath": "a.json",
+            "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+            "association": "insert",
+            "insertedRecordCount": "1",
+            "indexRevisionAfter": "bf2e166c082b77cc66340121770a3c93cb44a562363fbd6a84c8b6423bb51e89",
+            "supersessionObservations": 0,
+            "appendedSupersessions": []
+          },
+          {
+            "relativePath": "b.json",
+            "artifactId": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "association": "insert",
+            "insertedRecordCount": "0",
+            "indexRevisionAfter": "42e10d381b4726695c23ca8ec25890d24fae501e39a2fff1a7dad7b38b8eaed0",
+            "supersessionObservations": 0,
+            "appendedSupersessions": []
+          },
+          {
+            "relativePath": "from-upload.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+            "association": "touch",
+            "insertedRecordCount": null,
+            "indexRevisionAfter": "42e10d381b4726695c23ca8ec25890d24fae501e39a2fff1a7dad7b38b8eaed0",
+            "supersessionObservations": 0,
+            "appendedSupersessions": []
+          },
+          {
+            "relativePath": "z.json",
+            "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9",
+            "association": "insert",
+            "insertedRecordCount": null,
+            "indexRevisionAfter": "42e10d381b4726695c23ca8ec25890d24fae501e39a2fff1a7dad7b38b8eaed0",
+            "supersessionObservations": 0,
+            "appendedSupersessions": []
+          }
+        ],
+        "receiptBase64": "ewogICJhcnRpZmFjdF9jb3VudCI6IDMsCiAgImRhdGFiYXNlX3NjaGVtYV92ZXJzaW9uIjogMiwKICAiZHVwbGljYXRlX2FydGlmYWN0X2NvdW50IjogMiwKICAiaWdub3JlZF9maWxlX2NvdW50IjogMCwKICAiaW1wb3J0ZWRfYXJ0aWZhY3RfY291bnQiOiAyLAogICJpbmRleF9yZXZpc2lvbiI6ICI0MmUxMGQzODFiNDcyNjY5NWMyM2NhOGVjMjU4OTBkMjRmYWU1MDFlMzlhMmZmZjFhN2RhZDdiMzhiOGVhZWQwIiwKICAiaW52YWxpZF9maWxlX2NvdW50IjogMCwKICAibm9uX2Rlc3RydWN0aXZlIjogdHJ1ZSwKICAicmVjb3JkX2NvdW50IjogOSwKICAic2Nhbm5lZF9maWxlX2NvdW50IjogNCwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2RhdGFfaW1wb3J0IiwKICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICJzdGF0dXMiOiAic3VjY2VzcyIsCiAgInN1cGVyc2Vzc2lvbl9vYnNlcnZhdGlvbl9jb3VudCI6IDAKfQo="
+      }
+    },
+    {
+      "name": "unchanged-native-index-on-no-content",
+      "preimage": {
+        "indexRevision": "42e10d381b4726695c23ca8ec25890d24fae501e39a2fff1a7dad7b38b8eaed0",
+        "artifactCount": "3",
+        "recordCount": "9",
+        "existingArtifactIds": [
+          "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+          "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+        ],
+        "sources": [
+          {
+            "relativePath": "a.json",
+            "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          },
+          {
+            "relativePath": "b.json",
+            "artifactId": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          {
+            "relativePath": "from-upload.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "z.json",
+            "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          }
+        ],
+        "supersessions": []
+      },
+      "candidates": [
+        {
+          "relativePath": "invalid.json",
+          "status": "invalid"
+        }
+      ],
+      "expected": {
+        "mutations": [],
+        "receiptBase64": "ewogICJhcnRpZmFjdF9jb3VudCI6IDMsCiAgImRhdGFiYXNlX3NjaGVtYV92ZXJzaW9uIjogMiwKICAiZHVwbGljYXRlX2FydGlmYWN0X2NvdW50IjogMCwKICAiaWdub3JlZF9maWxlX2NvdW50IjogMCwKICAiaW1wb3J0ZWRfYXJ0aWZhY3RfY291bnQiOiAwLAogICJpbmRleF9yZXZpc2lvbiI6ICI0MmUxMGQzODFiNDcyNjY5NWMyM2NhOGVjMjU4OTBkMjRmYWU1MDFlMzlhMmZmZjFhN2RhZDdiMzhiOGVhZWQwIiwKICAiaW52YWxpZF9maWxlX2NvdW50IjogMSwKICAibm9uX2Rlc3RydWN0aXZlIjogdHJ1ZSwKICAicmVjb3JkX2NvdW50IjogOSwKICAic2Nhbm5lZF9maWxlX2NvdW50IjogMSwKICAic2NoZW1hIjogImhlYWx0aG1kLmFnZW50X2RhdGFfaW1wb3J0IiwKICAic2NoZW1hX3ZlcnNpb24iOiAxLAogICJzdGF0dXMiOiAic3VjY2VzcyIsCiAgInN1cGVyc2Vzc2lvbl9vYnNlcnZhdGlvbl9jb3VudCI6IDAKfQo="
+      }
+    },
+    {
+      "name": "advance-retained-revision-as-exact-text",
+      "preimage": {
+        "indexRevision": "retained custom revision",
+        "artifactCount": "3",
+        "recordCount": "9",
+        "existingArtifactIds": [
+          "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2",
+          "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+        ],
+        "sources": [
+          {
+            "relativePath": "a.json",
+            "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          },
+          {
+            "relativePath": "b.json",
+            "artifactId": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          {
+            "relativePath": "from-upload.json",
+            "artifactId": "12f1cf47349dd04d2bb2bde88d1aaffd67bc9820141ae3a8171ca419bc26a1c2"
+          },
+          {
+            "relativePath": "z.json",
+            "artifactId": "72c78d3a62eda7da38ad04c2c553c61b902dad58ed3b6db45554f640c4835be9"
+          }
+        ],
+        "supersessions": []
+      },
+      "candidates": [
+        {
+          "relativePath": "after-cold-open.json",
+          "status": "indexed",
+          "artifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910",
+          "recordCount": "26"
+        }
+      ],
+      "expected": {
+        "mutations": [
+          {
+            "relativePath": "after-cold-open.json",
+            "artifactId": "cf8af856452e309a13bc3e29feb3463efed00bf44e83ab08666fa08d91f8c910",
+            "association": "insert",
+            "insertedRecordCount": "26",
+            "indexRevisionAfter": "ac746dbcca5246e03d3803bde829fd3b21b6b826270af2ed121569d8a5f10bf2",
+            "supersessionObservations": 0,
+            "appendedSupersessions": []
+          }
+        ],
+        "receiptBase64": "ewogICJhcnRpZmFjdF9jb3VudCI6IDQsCiAgImRhdGFiYXNlX3NjaGVtYV92ZXJzaW9uIjogMiwKICAiZHVwbGljYXRlX2FydGlmYWN0X2NvdW50IjogMCwKICAiaWdub3JlZF9maWxlX2NvdW50IjogMCwKICAiaW1wb3J0ZWRfYXJ0aWZhY3RfY291bnQiOiAxLAogICJpbmRleF9yZXZpc2lvbiI6ICJhYzc0NmRiY2NhNTI0NmUwM2QzODAzYmRlODI5ZmQzYjIxYjZiODI2MjcwYWYyZWQxMjE1NjlkOGE1ZjEwYmYyIiwKICAiaW52YWxpZF9maWxlX2NvdW50IjogMCwKICAibm9uX2Rlc3RydWN0aXZlIjogdHJ1ZSwKICAicmVjb3JkX2NvdW50IjogMzUsCiAgInNjYW5uZWRfZmlsZV9jb3VudCI6IDEsCiAgInNjaGVtYSI6ICJoZWFsdGhtZC5hZ2VudF9kYXRhX2ltcG9ydCIsCiAgInNjaGVtYV92ZXJzaW9uIjogMSwKICAic3RhdHVzIjogInN1Y2Nlc3MiLAogICJzdXBlcnNlc3Npb25fb2JzZXJ2YXRpb25fY291bnQiOiAwCn0K"
+      }
+    }
+  ]
+}
