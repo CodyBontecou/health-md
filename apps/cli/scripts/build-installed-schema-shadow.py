@@ -28,23 +28,25 @@ INITIALIZE_ASSET = ASSET.with_name("agent-data-initialize-shadow.cjs")
 MCP_CATALOG_ASSET = ASSET.with_name("agent-data-catalog-shadow.cjs")
 MCP_RECORDS_ASSET = ASSET.with_name("agent-data-records-shadow.cjs")
 MCP_ARTIFACTS_ASSET = ASSET.with_name("agent-data-artifacts-shadow.cjs")
+MCP_READ_CHUNKS_ASSET = ASSET.with_name("agent-data-read-chunks-shadow.cjs")
 # Seal only after isolated generation and exact native-oracle comparison.
 QUERY_ASSET_SEAL = (198561, "354782377e5fe4900b87923da286950976d5ff19ca7939410a868bf299786d52")
-INITIALIZE_ASSET_SEAL = (206270, "f17401463ffa54c3d6007b3db6c4c146d78991208503508461f4ca63f7bbaf6b")
-MCP_CATALOG_ASSET_SEAL = (206428, "0c2611607d971b26298fcfded3709e7ff962f1db2e43b37c352e7e1fcb178e56")
-MCP_RECORDS_ASSET_SEAL = (206428, "2ff6948c275a0ff3d73e8e0c475ff734070dde779812e61ced4cb72ec30d67e8")
-MCP_ARTIFACTS_ASSET_SEAL = (206432, "3784299fdf450bc6508e26509fa6e28b55679477f3ae0c9e8b5821cbcda1b664")
+INITIALIZE_ASSET_SEAL = (209223, "27a82210e79ae4644809f56f06d4eb5300fcefd6fde79210193f68776bfa4488")
+MCP_CATALOG_ASSET_SEAL = (209381, "7a45f53c774abcfe5139ffec52ecbaf7d0687899c0137a8cfc290fc31527e4bb")
+MCP_RECORDS_ASSET_SEAL = (209381, "c0218ca4f092428416eea5ae56242ca4ce5cbbdf755c250e086a41eda560d1e1")
+MCP_ARTIFACTS_ASSET_SEAL = (209385, "47ce2aa706d7befdd2fbeabf96eab7ac5a2407400a09ad2abf742077b877db93")
+MCP_READ_CHUNKS_ASSET_SEAL = (209486, "21155eef56d8a4a11e831a0ee89299180d4edbf16b91c8d925a2b272df7492fb")
 SCOPES = (CLI / "Cargo.toml", CLI / "Cargo.lock", CLI / "rust-toolchain.toml",
           CLI / "crates", Path("packages/healthmd-core-rust"), Path("packages/contracts"))
 TOOLCHAIN = "1.88.0"
 PINNED = {
     ASSET: "652b30004727cffdad5824c35405e397e869c3c72c7c1b5cb19a3a36f256bcfd",
-    CRATE / "src/mcp/mod.rs": "b724c22032010a77c4b98506662c172c308aa9ac3c2d1a1d7c6b3852bcd62fbc",
-    CRATE / "src/main.rs": "e0f402f5af5cc57e77afec8d58698941c5cf1a96f1460c9f13c7d0ba165be32a",
+    CRATE / "src/mcp/mod.rs": "2eef54848075a03b879591c456dd4dd00d890c92ba7ec176ad99f70082b5aaea",
+    CRATE / "src/main.rs": "a9d0be754bf69e1336c4cc085cf8b690943d963f2821f7c7d2f27ece3688ab0c",
     CRATE / "src/offline_schema_shadow.rs": "e4380872609c346f8061340fe0aba849c7a3e8aa750825ebe4a7f6e44283ee2a",
-    CRATE / "src/installed_offline_schema_shadow.rs": "76ddfe8d75fd8d5cad6d1004d46f1cac8b8c1b05827e1ef3a2f4e06ee99ba485",
-    NATIVE / "provider.cc": "24af6387d53cb05865534480bd8a2b3785656e485c1537f720dbc59ecc558c6e",
-    NATIVE / "bridge.rs": "0f77b3042bd81242fbdb602a15e39897da48be2cbb1e06a835654491af9e7cbf",
+    CRATE / "src/installed_offline_schema_shadow.rs": "4ba49546d88d2157edfae99072e95d07b1d46fa2e8c1a52eb175bbdb37edd556",
+    NATIVE / "provider.cc": "f2d1fee9999fdab4b8f62395b1fc5990a256967f538fe1bc8020192862926381",
+    NATIVE / "bridge.rs": "3dc3f848e8b6c8e5db0b702275f882dc4b0e758d12ec390ef047c31b4ca3e130",
 }
 
 
@@ -203,6 +205,7 @@ def main():
     operation.add_argument("--mcp-catalog", action="store_true", help="Select only the SQLite Agent Data stdio catalog observer.")
     operation.add_argument("--mcp-records", action="store_true", help="Select only the SQLite Agent Data stdio terminal records observer.")
     operation.add_argument("--mcp-artifacts", action="store_true", help="Select only the SQLite Agent Data stdio terminal artifacts observer.")
+    operation.add_argument("--mcp-read-chunks", action="store_true", help="Select the frozen SQLite record and artifact read-chunk observer.")
     args = options.parse_args()
     require(platform.system() == "Darwin" and platform.machine() == "arm64",
             "This explicit local schema shadow build requires macOS arm64.")
@@ -256,6 +259,15 @@ def main():
         provider_flags = ["-DHEALTHMD_C1_MCP_ARTIFACTS_SHADOW=1"]
         bridge_flags = ["--cfg", "healthmd_c1_mcp_artifacts_shadow_bridge"]
         alias_prefix = "healthmd-mcp-artifacts-shadow-local-"
+    if args.mcp_read_chunks:
+        require(MCP_READ_CHUNKS_ASSET_SEAL is not None, "The fixed MCP read-chunks bootstrap has not been sealed.")
+        closure_length, pins[MCP_READ_CHUNKS_ASSET] = MCP_READ_CHUNKS_ASSET_SEAL
+        closure_path = MCP_READ_CHUNKS_ASSET
+        cfg = "healthmd_installed_mcp_read_chunks_shadow"
+        symbol = b"healthmd_c1_observe_installed_mcp_read_chunks"
+        provider_flags = ["-DHEALTHMD_C1_MCP_READ_CHUNKS_SHADOW=1"]
+        bridge_flags = ["--cfg", "healthmd_c1_mcp_read_chunks_shadow_bridge"]
+        alias_prefix = "healthmd-mcp-read-chunks-shadow-local-"
     inputs = {name: checked_file(ROOT / name, sha) for name, sha in pins.items()}
     closure = inputs[closure_path]
     require(len(closure) == closure_length, "The selected fixed desktop bootstrap length changed.")

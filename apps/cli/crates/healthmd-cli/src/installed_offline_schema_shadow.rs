@@ -4,7 +4,8 @@
     healthmd_installed_mcp_initialize_shadow,
     healthmd_installed_mcp_catalog_shadow,
     healthmd_installed_mcp_records_shadow,
-    healthmd_installed_mcp_artifacts_shadow
+    healthmd_installed_mcp_artifacts_shadow,
+    healthmd_installed_mcp_read_chunks_shadow
 )))]
 pub(super) fn observe(value: &serde_json::Value) {
     let Ok(mut bytes) = serde_json::to_vec_pretty(value) else {
@@ -74,4 +75,16 @@ pub(super) fn observe_artifacts(frame: &[u8], page: &[u8], native_reply: &str) {
     expected[..reply.len()].copy_from_slice(reply);
     expected[reply.len()] = b'\n';
     healthmd_darwin_provider::observe_artifacts(frame, page, &expected);
+}
+
+#[cfg(healthmd_installed_mcp_read_chunks_shadow)]
+pub(super) fn observe_read_chunks(frame: &[u8], page: &[u8], native_reply: &str) {
+    let length = native_reply.len();
+    if !matches!((frame.len(), page.len(), length), (241, 590, 739) | (245, 811, 960)) {
+        return;
+    }
+    let mut expected = [0; 961];
+    expected[..length].copy_from_slice(native_reply.as_bytes());
+    expected[length] = b'\n';
+    healthmd_darwin_provider::observe_read_chunks(frame, page, &expected[..length + 1]);
 }

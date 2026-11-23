@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { observeAgentDataArtifacts, observeAgentDataRecords } from '../dist/desktop/agent-data-catalog-conformance.js';
+import { observeAgentDataArtifacts, observeAgentDataReadChunk, observeAgentDataRecords } from '../dist/desktop/agent-data-catalog-conformance.js';
 import { runDesktopCli } from '../dist/desktop/host.js';
 import { runClosedDesktopCli } from '../dist/desktop/closed-host.js';
 
@@ -37,6 +37,28 @@ test('native terminal artifact and records observers reproduce their exact confi
     }
     await assert.rejects(observe(Buffer.from(request.replace(`"id":${id}`, '"id":9')), Buffer.from(page)),
       { message: 'agent_data_conformance_scope_not_qualified' });
+  }
+});
+
+test('native chunk observer reproduces both frozen read replies and rejects incomplete or malformed chunks', async () => {
+  const { actual } = JSON.parse(readFileSync(new URL('configured-stdio-five-tool-rust-v1.json', fixtures)));
+  for (const id of [7, 8]) {
+    const request = actual.requests_ndjson_utf8.split('\n').find(line => line && JSON.parse(line).id === id);
+    const wire = actual.stdout_utf8.split('\n').find(line => line && JSON.parse(line).id === id);
+    const page = JSON.parse(wire).result.content[0].text;
+    const frame = Buffer.from(request);
+    assert.deepEqual(Buffer.from(await observeAgentDataReadChunk(frame, Buffer.from(page))), Buffer.from(wire));
+    for (const altered of [
+      page.replace('"complete":true', '"complete":null'),
+      page.replace('"offset":0', '"offset":1'),
+      page.replace(/"data":"[A-Za-z0-9+/]/, '"data":"_'),
+      page.replace(/("(?:record|artifact)_id":")[0-9a-f]/, '$1x'),
+    ]) {
+      assert.notEqual(page, altered);
+      assert.equal(Buffer.byteLength(altered), Buffer.byteLength(page));
+      await assert.rejects(observeAgentDataReadChunk(frame, Buffer.from(altered)),
+        { message: 'agent_data_conformance_scope_not_qualified' });
+    }
   }
 });
 

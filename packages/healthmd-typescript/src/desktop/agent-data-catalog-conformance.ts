@@ -17,6 +17,7 @@ import { collectQueryPages, executeQueryPages } from '../operations/internal/que
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import { encodeUtf8, decodeUtf8 } from '../encoding/utf8.js';
+import { decodeBase64UrlNoPad } from '../encoding/base64-url-decode.js';
 import type { JsonValue } from '../encoding/types.js';
 import { openAgentDataCatalog, AgentDataCatalogFailure } from '../operations/agent-data-catalog.js';
 import type { NativeAgentDataBacking, NativeAgentDataCatalogPort, AgentDataCatalogPage, AgentDataCatalogPageResult } from '../operations/agent-data-catalog.types.js';
@@ -161,6 +162,10 @@ export async function observeAgentDataCatalog(frame: Uint8Array, nativePage: Uin
 
 const observedRecordsFrame = '{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"healthmd_data_records","arguments":{"metrics":{"type":"all_available"},"detail_level":"common"}}}';
 const observedArtifactsFrame = '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"healthmd_data_artifacts","arguments":{}}}';
+const observedRecordId = '63d6b1d389f69b49af427ffe48b3a593419048dce08358706afd0a98505e5e6a';
+const observedArtifactId = '308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9';
+const observedRecordReadFrame = `{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"healthmd_data_record_read","arguments":{"record_id":"${observedRecordId}","page":{"max_items":1,"max_bytes":262144,"cursor":null}}}}`;
+const observedArtifactReadFrame = `{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"healthmd_data_artifact_read","arguments":{"artifact_id":"${observedArtifactId}","page":{"max_items":1,"max_bytes":262144,"cursor":null}}}}`;
 
 function isObservedDigest(value: string | undefined): boolean {
   return value?.length === 64 && /^[0-9a-f]+$/.test(value);
@@ -232,7 +237,7 @@ function validObservedArtifact(item: JsonValue): boolean {
 async function observeTerminalNativePage(
   frame: Uint8Array, nativePage: Uint8Array,
   scope: {
-    operation: 'records' | 'artifacts'; request: string; pageBytes: number; wireBytes: number;
+    operation: 'records' | 'artifacts' | 'record_read' | 'artifact_read'; request: string; pageBytes: number; wireBytes: number;
     count: number; validItem: (item: JsonValue) => boolean;
   },
 ): Promise<Uint8Array> {
@@ -285,6 +290,41 @@ export function observeAgentDataArtifacts(frame: Uint8Array, nativePage: Uint8Ar
   });
 }
 
+function validObservedChunk(
+  item: JsonValue, kind: 'record' | 'artifact', expectedId: string, byteCount: number,
+): boolean {
+  const idKey = kind === 'record' ? 'record_id' : 'artifact_id';
+  if (!hasExactKeys(item, [idKey, 'byte_count', 'complete', 'data', 'encoding',
+    'media_type', 'offset', 'sha256', 'total_byte_count', 'type'])) return false;
+  const data = string(field(item, 'data'));
+  const offset = field(item, 'offset');
+  const complete = field(item, 'complete');
+  const max = BigInt(byteCount);
+  if (string(field(item, idKey)) !== expectedId || string(field(item, 'type')) !== kind + '_chunk'
+    || string(field(item, 'encoding')) !== 'base64' || string(field(item, 'media_type')) !== 'application/json'
+    || !isObservedDigest(string(field(item, 'sha256')))
+    || complete?.kind !== 'boolean' || !complete.value || offset?.kind !== 'number' || offset.lexeme !== '0'
+    || integer(field(item, 'byte_count'), max) !== byteCount || integer(field(item, 'total_byte_count'), max) !== byteCount
+    || data === undefined || data.length !== Math.ceil(byteCount * 4 / 3) || !/^[A-Za-z0-9+/]+$/.test(data)) {
+    return false;
+  }
+  const decoded = decodeBase64UrlNoPad(data.replaceAll('+', '-').replaceAll('/', '_'));
+  return decoded?.length === byteCount;
+}
+
+/** Renders the frozen, complete chunk pages after admission by the native SQLite owner. */
+export function observeAgentDataReadChunk(frame: Uint8Array, nativePage: Uint8Array): Promise<Uint8Array> {
+  if (frame.byteLength === observedRecordReadFrame.length) {
+    return observeTerminalNativePage(frame, nativePage, {
+      operation: 'record_read', request: observedRecordReadFrame, pageBytes: 590, wireBytes: 739,
+      count: 1, validItem: item => validObservedChunk(item, 'record', observedRecordId, 5),
+    });
+  }
+  return observeTerminalNativePage(frame, nativePage, {
+    operation: 'artifact_read', request: observedArtifactReadFrame, pageBytes: 811, wireBytes: 960,
+    count: 1, validItem: item => validObservedChunk(item, 'artifact', observedArtifactId, 163),
+  });
+}
 /** Uses the real shared grant/catalog operation; never accepts prefiltered results. */
 export async function openAgentDataCatalogConformance(
   port: NativeAgentDataCatalogPort, productVersion: string,

@@ -311,4 +311,25 @@ function observeAgentDataArtifactsHex(frameHex, pageHex) {
   );
 }
 `);
+  writeFileSync(join(desktop, 'agent-data-read-chunks-shadow.cjs'), '"use strict";\nconst modules=Object.create(null);\n' + desktopClosure('desktop/agent-data-catalog-conformance.js') + `
+function observeAgentDataReadChunkHex(frameHex, pageHex) {
+  if (process.versions.node !== "24.3.0" || !process.permission ||
+      process.permission.has("child") || process.permission.has("fs.write")) throw Error();
+  function decode(hex, length) {
+    if (hex.length !== length * 2 || !/^[0-9a-f]+$/.test(hex)) throw Error();
+    const result = new Uint8Array(length);
+    for (let index = 0; index < length; index++) {
+      result[index] = Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16);
+    }
+    return result;
+  }
+  const [frameLength, pageLength] = frameHex.length === 482 ? [241, 590] : [245, 811];
+  modules["desktop/agent-data-catalog-conformance.js"].observeAgentDataReadChunk(
+    decode(frameHex, frameLength), decode(pageHex, pageLength)
+  ).then(
+    reply => { process.stdout.write(reply); process.stdout.write("\\n"); },
+    () => { process.exitCode = 1; }
+  );
+}
+`);
 } finally { rmSync(scratch, { recursive: true, force: true }); }

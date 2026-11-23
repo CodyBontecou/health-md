@@ -35,7 +35,9 @@ using Clock = std::chrono::steady_clock;
 using namespace std::chrono_literals;
 constexpr char expectedCdHash[] = "08c588c2e7cb2031b47f2608aa5a16bdbfd76be4";
 constexpr char installedNode[] = "/libexec/healthmd-node";
-#if defined(HEALTHMD_C1_MCP_ARTIFACTS_SHADOW)
+#if defined(HEALTHMD_C1_MCP_READ_CHUNKS_SHADOW)
+constexpr size_t expectedBytes = 961;
+#elif defined(HEALTHMD_C1_MCP_ARTIFACTS_SHADOW)
 constexpr size_t expectedBytes = 2283;
 constexpr size_t artifactsFrameBytes = 105;
 constexpr size_t artifactsPageBytes = 1971;
@@ -313,7 +315,7 @@ bool nonblocking(int fd) {
 }
 
 bool exchange(Child& child, Pipe& input, Pipe& output, Pipe& error, Audit& audit,
-              Clock::time_point deadline, std::string_view program, std::string& candidate) {
+              Clock::time_point deadline, std::string_view program, std::string& candidate, size_t expectedLength) {
   if (::fcntl(input.fd[1],F_SETNOSIGPIPE,1)!=0 || !nonblocking(input.fd[1]) ||
       !nonblocking(output.fd[0]) || !nonblocking(error.fd[0])) return false;
   char byte;
@@ -323,7 +325,7 @@ bool exchange(Child& child, Pipe& input, Pipe& output, Pipe& error, Audit& audit
     if (read==0) output.close(0);
     if (read<0) return errno==EAGAIN || errno==EINTR;
     candidate.append(buffer,static_cast<size_t>(read));
-    return candidate.size()<=expectedBytes;
+    return candidate.size()<=expectedLength;
   };
   auto readError=[&]() -> bool {
     ssize_t read=::read(error.fd[0],&byte,1);
@@ -347,7 +349,7 @@ bool exchange(Child& child, Pipe& input, Pipe& output, Pipe& error, Audit& audit
       if (got==child.pid) {
         child.pid=-1;
         audit.reaped=1;
-        return WIFEXITED(status) && WEXITSTATUS(status)==0 && candidate.size()==expectedBytes;
+        return WIFEXITED(status) && WEXITSTATUS(status)==0 && candidate.size()==expectedLength;
       }
       if (got<0 && errno!=EINTR) return false;
     }
@@ -366,7 +368,7 @@ int isolate_cwd(posix_spawn_file_actions_t* actions) {
 #pragma clang diagnostic pop
 }
 
-int run(const unsigned char* expected, std::string_view program, Audit& audit) {
+int run(const unsigned char* expected, std::string_view program, Audit& audit, size_t expectedLength = expectedBytes) {
 #if defined(HEALTHMD_C1_PROOF_DELAY_LOOKUP) || defined(HEALTHMD_C1_PROOF_STALL_VALIDATION)
   const auto deadline=Clock::now()+600ms;
 #else
@@ -410,15 +412,15 @@ int run(const unsigned char* expected, std::string_view program, Audit& audit) {
   audit.resumed=1;
   audit.outcome="stream";
   std::string candidate;
-  if (!exchange(child,input,output,error,audit,deadline,program,candidate)) return 1;
-  if (std::memcmp(candidate.data(),expected,expectedBytes)!=0) {
+  if (!exchange(child,input,output,error,audit,deadline,program,candidate,expectedLength)) return 1;
+  if (std::memcmp(candidate.data(),expected,expectedLength)!=0) {
     audit.outcome="mismatch";
     return 1;
   }
   audit.outcome="match";
   return 0;
 }
-#if defined(HEALTHMD_C1_MCP_CATALOG_SHADOW) || defined(HEALTHMD_C1_MCP_RECORDS_SHADOW) || defined(HEALTHMD_C1_MCP_INITIALIZE_SHADOW) || defined(HEALTHMD_C1_MCP_ARTIFACTS_SHADOW)
+#if defined(HEALTHMD_C1_MCP_CATALOG_SHADOW) || defined(HEALTHMD_C1_MCP_RECORDS_SHADOW) || defined(HEALTHMD_C1_MCP_INITIALIZE_SHADOW) || defined(HEALTHMD_C1_MCP_ARTIFACTS_SHADOW) || defined(HEALTHMD_C1_MCP_READ_CHUNKS_SHADOW)
 // A fixed-width ASCII hex literal carries data without injecting program text or arguments.
 void appendHex(std::string& program, const unsigned char* bytes, size_t length) {
   constexpr char hex[] = "0123456789abcdef";
@@ -430,7 +432,28 @@ void appendHex(std::string& program, const unsigned char* bytes, size_t length) 
 #endif
 } // namespace
 
-#if defined(HEALTHMD_C1_MCP_ARTIFACTS_SHADOW)
+#if defined(HEALTHMD_C1_MCP_READ_CHUNKS_SHADOW)
+extern "C" void healthmd_c1_observe_installed_mcp_read_chunks(
+    const unsigned char* frame, size_t frameLength,
+    const unsigned char* page, size_t pageLength,
+    const unsigned char* expected, size_t length) noexcept {
+  const bool record = frameLength == 241 && pageLength == 590 && length == 740;
+  const bool artifact = frameLength == 245 && pageLength == 811 && length == 961;
+  if (frame == nullptr || page == nullptr || expected == nullptr || !(record || artifact)) return;
+  Audit audit;
+  try {
+    std::string program(reinterpret_cast<const char*>(installedClosure), sizeof(installedClosure));
+    program.append("\nobserveAgentDataReadChunkHex(\"");
+    appendHex(program,frame,frameLength);
+    program.append("\",\"");
+    appendHex(program,page,pageLength);
+    program.append("\");\n");
+    (void)run(expected,program,audit,length);
+  } catch (...) {
+    audit.outcome="unavailable";
+  }
+}
+#elif defined(HEALTHMD_C1_MCP_ARTIFACTS_SHADOW)
 extern "C" void healthmd_c1_observe_installed_mcp_artifacts(
     const unsigned char* frame, size_t frameLength,
     const unsigned char* page, size_t pageLength,

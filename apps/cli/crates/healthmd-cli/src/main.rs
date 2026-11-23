@@ -89,7 +89,8 @@ mod installed_agent_ingest_shadow;
         healthmd_installed_mcp_initialize_shadow,
         healthmd_installed_mcp_catalog_shadow,
         healthmd_installed_mcp_records_shadow,
-        healthmd_installed_mcp_artifacts_shadow
+        healthmd_installed_mcp_artifacts_shadow,
+        healthmd_installed_mcp_read_chunks_shadow
     )
 ))]
 mod installed_offline_schema_shadow;
@@ -102,7 +103,8 @@ mod installed_offline_schema_shadow;
         healthmd_installed_mcp_initialize_shadow,
         healthmd_installed_mcp_catalog_shadow,
         healthmd_installed_mcp_records_shadow,
-        healthmd_installed_mcp_artifacts_shadow
+        healthmd_installed_mcp_artifacts_shadow,
+        healthmd_installed_mcp_read_chunks_shadow
     )
 ))]
 compile_error!("Choose a separate private Agent Data shadow build.");
@@ -177,6 +179,22 @@ compile_error!("Choose a separate private MCP records shadow build.");
     )
 ))]
 compile_error!("Choose a separate private MCP artifacts shadow build.");
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    target_arch = "aarch64",
+    healthmd_installed_mcp_read_chunks_shadow,
+    any(
+        healthmd_dev_schema_shadow,
+        healthmd_installed_schema_shadow,
+        healthmd_installed_query_catalog_shadow,
+        healthmd_installed_mcp_initialize_shadow,
+        healthmd_installed_mcp_catalog_shadow,
+        healthmd_installed_mcp_records_shadow,
+        healthmd_installed_mcp_artifacts_shadow
+    )
+))]
+compile_error!("Choose a separate private MCP read-chunks shadow build.");
 mod output;
 
 use std::{
@@ -1245,6 +1263,23 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
             mcp::serve_data(backing).await
         };
         #[allow(unexpected_cfgs)]
+        #[cfg(all(
+            target_os = "macos",
+            target_arch = "aarch64",
+            healthmd_installed_mcp_read_chunks_shadow
+        ))]
+        let result = if options.transport == DataServeTransport::Stdio
+            && matches!(&backing, mcp::DataServeOptions::Database { .. })
+        {
+            mcp::serve_data_with_read_chunks_observer(
+                backing,
+                installed_offline_schema_shadow::observe_read_chunks,
+            )
+            .await
+        } else {
+            mcp::serve_data(backing).await
+        };
+        #[allow(unexpected_cfgs)]
         #[cfg(not(all(
             target_os = "macos",
             target_arch = "aarch64",
@@ -1253,6 +1288,7 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
                 healthmd_installed_mcp_catalog_shadow,
                 healthmd_installed_mcp_records_shadow,
                 healthmd_installed_mcp_artifacts_shadow,
+                healthmd_installed_mcp_read_chunks_shadow,
                 healthmd_installed_agent_data_shadow
             )
         )))]

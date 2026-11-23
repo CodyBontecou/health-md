@@ -367,6 +367,17 @@ pub async fn serve_data_with_artifacts_observer(
     serve_data_with_page_observer(options, &ARTIFACTS_FRAME, observer).await
 }
 
+/// Internal composition for the isolated build-only complete read-chunk shadow.
+/// # Errors
+/// Returns the ordinary data-stdio open error when the backing store is invalid.
+#[doc(hidden)]
+pub async fn serve_data_with_read_chunks_observer(
+    options: DataServeOptions,
+    observer: fn(&[u8], &[u8], &str),
+) -> Result<(), DataStoreOpenError> {
+    serve_data_with_page_observer(options, &RECORD_READ_FRAME, observer).await
+}
+
 async fn serve_data_with_page_observer(
     options: DataServeOptions,
     target: &'static FrozenPage,
@@ -533,7 +544,7 @@ fn take_initialize_observer(
 }
 
 // Exact first physical lines of the frozen synthetic SQLite session.
-const FROZEN_STDIO_PREFIX: [&[u8]; 7] = [
+const FROZEN_STDIO_PREFIX: [&[u8]; 9] = [
     OBSERVED_INITIALIZE,
     br#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
     br#"{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}"#,
@@ -541,6 +552,8 @@ const FROZEN_STDIO_PREFIX: [&[u8]; 7] = [
     br#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"healthmd_data_catalog","arguments":{}}}"#,
     br#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"healthmd_data_artifacts","arguments":{}}}"#,
     br#"{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"healthmd_data_records","arguments":{"metrics":{"type":"all_available"},"detail_level":"common"}}}"#,
+    br#"{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"healthmd_data_record_read","arguments":{"record_id":"63d6b1d389f69b49af427ffe48b3a593419048dce08358706afd0a98505e5e6a","page":{"max_items":1,"max_bytes":262144,"cursor":null}}}}"#,
+    br#"{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"healthmd_data_artifact_read","arguments":{"artifact_id":"308de84a61c3a13498ce16d03db7706bdf062215cc46701c2e94385c16c5bdc9","page":{"max_items":1,"max_bytes":262144,"cursor":null}}}}"#,
 ];
 
 struct FrozenPage {
@@ -549,6 +562,7 @@ struct FrozenPage {
     wire_sha256: &'static str,
     page_bytes: usize,
     page_sha256: &'static str,
+    followup: Option<&'static FrozenPage>,
 }
 
 static CATALOG_FRAME: FrozenPage = FrozenPage {
@@ -557,6 +571,7 @@ static CATALOG_FRAME: FrozenPage = FrozenPage {
     wire_sha256: "320329724dc5177251bc435b02b7ed2e59e8a56a12ca33096f982e51d4a687ec",
     page_bytes: 2523,
     page_sha256: "a8c7f29fcad22b6bba380a01bff06a65488a1d5cad1820946bab89ff97cd06c9",
+    followup: None,
 };
 
 static RECORDS_FRAME: FrozenPage = FrozenPage {
@@ -565,6 +580,7 @@ static RECORDS_FRAME: FrozenPage = FrozenPage {
     wire_sha256: "c916e2f733fd5a3b5460975345f1a07db7e74d6652dab698a39e7edef2bb73c1",
     page_bytes: 1917,
     page_sha256: "882049e9a0e72bf5ccc226a977d5e1dbf68bac7280270fbda800ce1e59966aad",
+    followup: None,
 };
 
 static ARTIFACTS_FRAME: FrozenPage = FrozenPage {
@@ -573,6 +589,25 @@ static ARTIFACTS_FRAME: FrozenPage = FrozenPage {
     wire_sha256: "0e6ed58c2ff316db45a97ef56e634f2b11b916caa87d1805dfd5d4d6efaaf1b5",
     page_bytes: 1971,
     page_sha256: "07f5ea6222b86e8dd930368382a579d43cdc989974e0d907f5d91bbcb1fec97a",
+    followup: None,
+};
+
+static ARTIFACT_READ_FRAME: FrozenPage = FrozenPage {
+    prefix_lines: 9,
+    wire_bytes: 960,
+    wire_sha256: "434535a32c4b38b7b0c0815f4a93ec61397c19e5bc719db3240edce3523adc21",
+    page_bytes: 811,
+    page_sha256: "7c34cc85685188c23ac20379e12416a0a31168ac70400ebabb7e8219aa12090d",
+    followup: None,
+};
+
+static RECORD_READ_FRAME: FrozenPage = FrozenPage {
+    prefix_lines: 8,
+    wire_bytes: 739,
+    wire_sha256: "966c4125c8326913ada3f1374c8d5417506fd5dafc201f761cef03ed2b413095",
+    page_bytes: 590,
+    page_sha256: "968c6ec5526f70afbbb12934642393da0706f3b09eac76342022a2cc8eb4ecfa",
+    followup: Some(&ARTIFACT_READ_FRAME),
 };
 
 struct DataPageAdmission {
@@ -591,7 +626,12 @@ fn advance_data_page(
     }
     state.next += 1;
     if state.next == state.target.prefix_lines {
-        return Some((state.target, state.observer));
+        let selected = (state.target, state.observer);
+        if let Some(followup) = state.target.followup {
+            state.target = followup;
+            *admission = Some(state);
+        }
+        return Some(selected);
     }
     *admission = Some(state);
     None
@@ -678,7 +718,7 @@ async fn serve_dispatcher(
     let mut tasks = JoinSet::<StdioCompletion>::new();
     let mut in_flight: HashMap<String, CancellationToken> = HashMap::new();
     let mut input_open = true;
-    let mut observation = None;
+    let mut observations = Vec::new();
     while input_open || !tasks.is_empty() {
         tokio::select! {
             line = line_receiver.recv(), if input_open => {
@@ -760,7 +800,7 @@ async fn serve_dispatcher(
                         if let Some(observe) = observe.filter(|_| flushed) {
                             // The native reply is already flushed. The bounded provider is
                             // independent of the MCP dispatcher and cannot publish a wire reply.
-                            observation = Some(tokio::task::spawn_blocking(move || {
+                            observations.push(tokio::task::spawn_blocking(move || {
                                 observe(&raw_line, &response);
                             }));
                         }
@@ -794,7 +834,7 @@ async fn serve_dispatcher(
                     if let Some(response) = response {
                         let flushed = write_line(&mut output, &response).await;
                         if let Some((target, observe, raw_line)) = observed_page.filter(|(target, _, _)| flushed && response.len() == target.wire_bytes) {
-                            observation = Some(tokio::task::spawn_blocking(move || {
+                            observations.push(tokio::task::spawn_blocking(move || {
                                 if let Some(page) = frozen_data_page(target, &response) {
                                     observe(&raw_line, page.as_bytes(), &response);
                                 }
@@ -805,9 +845,8 @@ async fn serve_dispatcher(
             }
         }
     }
-    // The opt-in observer owns a bounded child. At EOF, let it finish cleanup
-    // before dropping the runtime. Live requests never wait for observation.
-    if let Some(observation) = observation {
+    // Let the bounded fixture observers finish cleanup at EOF. Live requests never wait.
+    for observation in observations {
         let _ = observation.await;
     }
 }
@@ -1055,8 +1094,42 @@ mod tests {
     }
 
     #[test]
+    fn read_chunk_shadow_admits_two_exact_frames_and_stops_after_mismatch() {
+        for complete_last_frame in [true, false] {
+            let mut admission = Some(DataPageAdmission {
+                target: &RECORD_READ_FRAME,
+                observer: data_page_observer,
+                next: 0,
+            });
+            let selected: Vec<_> = FROZEN_STDIO_PREFIX
+                .iter()
+                .enumerate()
+                .filter_map(|(index, bytes)| {
+                    advance_data_page(
+                        &mut admission,
+                        &StdioLine {
+                            bytes: bytes.to_vec(),
+                            complete: index != 8 || complete_last_frame,
+                        },
+                    )
+                    .map(|(target, _)| target.prefix_lines)
+                })
+                .collect();
+            let expected = if complete_last_frame { &[8, 9][..] } else { &[8][..] };
+            assert_eq!(selected, expected);
+            assert!(admission.is_none());
+        }
+    }
+
+    #[test]
     fn data_page_shadows_reject_other_wires_before_extracting_the_page() {
-        for target in [&CATALOG_FRAME, &ARTIFACTS_FRAME, &RECORDS_FRAME] {
+        for target in [
+            &CATALOG_FRAME,
+            &ARTIFACTS_FRAME,
+            &RECORDS_FRAME,
+            &RECORD_READ_FRAME,
+            &ARTIFACT_READ_FRAME,
+        ] {
             assert!(frozen_data_page(target, &" ".repeat(target.wire_bytes)).is_none());
             assert!(frozen_data_page(target, "").is_none());
         }
