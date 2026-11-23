@@ -31,6 +31,9 @@ use crate::{
     v2_receiver::raw_snapshot_fixture,
 };
 
+#[path = "direct_fake_peer_wake_tests.rs"]
+mod private_wake;
+
 #[derive(Clone, Default)]
 struct MemoryCredentials(Arc<Mutex<MemoryCredentialState>>);
 
@@ -1320,10 +1323,15 @@ async fn synthetic_private_wake_refuses_unapproved_child_requests() {
     fs::write(package.join("package.json"), "{}").unwrap();
 
     for frame in [
-        json!({"outcome":"ready"}),
-        json!({"method":"requestWake"}),
-        json!({"method":"readiness","timeoutMillis":2001}),
+        Some(json!({"outcome":"ready"})),
+        Some(json!({"method":"requestWake"})),
+        Some(json!({"method":"readiness","timeoutMillis":2001})),
+        None,
     ] {
+        let action = frame.map_or_else(
+            || "process.exit(17);".to_owned(),
+            |frame| format!("send({frame});"),
+        );
         let script = format!(
             r#"
 import {{ createHash }} from 'node:crypto';
@@ -1337,7 +1345,7 @@ send({{version:1, loadedLibraries:process.report.getReport().sharedObjects}});
 await lines.next();
 send({{method:'clock'}});
 await lines.next();
-send({frame});
+{action}
 reader.close();
 "#
         );
@@ -1345,12 +1353,12 @@ reader.close();
         let pins = measure_test_pins(&node, &package).unwrap();
         let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
         let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
-        let port = listener.local_addr().unwrap().port();
+        let address = listener.local_addr().unwrap();
         let cancellation = CancellationToken::new();
         let wait = client.wait_for_active_source_with_private_runner(
             &runner,
             device,
-            port,
+            address.port(),
             WakeWindow::from_seconds(1),
             false,
             &cancellation,
@@ -1360,6 +1368,7 @@ reader.close();
             .scope(std::cell::RefCell::new(Some(listener)), wait)
             .await;
         assert!(matches!(result, Err(ClientError::UnexpectedMessage)));
+        TcpListener::bind(address).await.unwrap();
     }
 }
 

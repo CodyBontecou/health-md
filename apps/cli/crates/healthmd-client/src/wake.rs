@@ -30,11 +30,20 @@ const WAKE_REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 /// Production RFC-0005 P2 doorbell. It carries no health data or request contents.
 pub const DEFAULT_WAKE_WORKER_URL: &str = "https://healthmd-wake.costream.workers.dev";
 
+#[cfg(test)]
+tokio::task_local! {
+    pub(crate) static SYNTHETIC_WORKER_URL: String;
+}
+
 /// The production worker URL, optionally overridden for an explicitly configured environment.
 /// Setting `HEALTHMD_WAKE_WORKER_URL` to an empty value disables the remote nudge; callers still
 /// retain the bounded P1 wait. Normal user opt-out uses `--no-wake`/`HEALTHMD_NO_WAKE`.
 #[must_use]
 pub fn worker_base_url() -> Option<String> {
+    #[cfg(test)]
+    if let Ok(url) = SYNTHETIC_WORKER_URL.try_with(|url| base_url_from(Some(url))) {
+        return url;
+    }
     base_url_or_default(std::env::var("HEALTHMD_WAKE_WORKER_URL").ok().as_deref())
 }
 
@@ -128,8 +137,54 @@ pub(crate) fn decode_wake_key(encoded: &str) -> Option<Vec<u8>> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+    use tokio::{
+        io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, BufReader},
+        net::{TcpListener, TcpStream},
+    };
+
+    pub(crate) async fn read_synthetic_wake_request(
+        listener: &TcpListener,
+        wake_id: &str,
+        key: &[u8],
+    ) -> TcpStream {
+        let (stream, _) = listener.accept().await.unwrap();
+        let mut stream = BufReader::new(stream);
+        let mut line = String::new();
+        stream.read_line(&mut line).await.unwrap();
+        assert_eq!(line, "POST /wake/request HTTP/1.1\r\n");
+        let mut length = None;
+        loop {
+            line.clear();
+            assert_ne!(stream.read_line(&mut line).await.unwrap(), 0);
+            if line == "\r\n" {
+                break;
+            }
+            if let Some(value) = line.strip_prefix("content-length: ") {
+                length = Some(value.trim().parse::<usize>().unwrap());
+            }
+        }
+        let length = length.unwrap();
+        assert!(length <= 1024);
+        let mut body = vec![0; length];
+        stream.read_exact(&mut body).await.unwrap();
+
+        let payload: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(payload.as_object().unwrap().len(), 5);
+        assert_eq!(payload["wakeId"], wake_id);
+        assert_eq!(payload["peerLabel"], "Hermetic test CLI");
+        let nonce = payload["nonce"].as_str().unwrap();
+        let timestamp = payload["timestamp"].as_str().unwrap();
+        assert_eq!(nonce.len(), 64);
+        assert!(nonce.bytes().all(|byte| byte.is_ascii_hexdigit()));
+        assert!(chrono::DateTime::parse_from_rfc3339(timestamp).is_ok());
+        assert_eq!(
+            payload["hmac"],
+            request_hmac_hex(key, nonce, timestamp).unwrap()
+        );
+        stream.into_inner()
+    }
 
     #[test]
     fn hmac_is_domain_separated_and_deterministic() {
@@ -194,56 +249,21 @@ mod tests {
 
     #[tokio::test]
     async fn wake_request_carries_the_domain_separated_hmac_and_degrades_on_rejection() {
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-
         let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
             .await
             .unwrap();
         let port = listener.local_addr().unwrap().port();
         let key = [3_u8; 32];
         let server = async {
-            let (mut stream, _) = listener.accept().await.unwrap();
-            let mut buffer = Vec::new();
-            let mut chunk = [0_u8; 4096];
-            loop {
-                let read = stream.read(&mut chunk).await.unwrap();
-                buffer.extend_from_slice(&chunk[..read]);
-                let text = String::from_utf8_lossy(&buffer);
-                if let Some(headers_end) = text.find("\r\n\r\n") {
-                    let length = text
-                        .lines()
-                        .find_map(|line| line.strip_prefix("content-length: "))
-                        .and_then(|value| value.trim().parse::<usize>().ok())
-                        .unwrap();
-                    if buffer.len() >= headers_end + 4 + length {
-                        break;
-                    }
-                }
-            }
-            let request = String::from_utf8_lossy(&buffer).to_string();
-            let body = request.split("\r\n\r\n").nth(1).unwrap().to_owned();
+            let mut stream = read_synthetic_wake_request(&listener, "wake-opaque", &key).await;
             let response = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 19\r\n\r\n{\"status\":\"queued\"}";
             stream.write_all(response.as_bytes()).await.unwrap();
-            body
         };
 
         let base_url = format!("http://127.0.0.1:{port}");
         let request = request_wake(&base_url, "wake-opaque", &key, "Hermetic test CLI");
-        let (result, body) = tokio::join!(request, server);
+        let (result, ()) = tokio::join!(request, server);
         result.expect("queued wake request succeeds");
-
-        let payload: serde_json::Value = serde_json::from_str(&body).unwrap();
-        assert_eq!(payload["wakeId"], "wake-opaque");
-        assert_eq!(payload["peerLabel"], "Hermetic test CLI");
-        let nonce = payload["nonce"].as_str().unwrap();
-        let timestamp = payload["timestamp"].as_str().unwrap();
-        assert_eq!(nonce.len(), 64);
-        assert_eq!(
-            payload["hmac"].as_str().unwrap(),
-            request_hmac_hex(&key, nonce, timestamp).unwrap()
-        );
-        assert!(!body.contains("date"));
-        assert!(!body.contains("metric"));
 
         // An unreachable worker is a silent transport error, never a data-path failure.
         let closed = request_wake(

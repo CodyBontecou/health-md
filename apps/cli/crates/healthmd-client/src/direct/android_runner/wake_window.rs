@@ -60,6 +60,44 @@ enum Outcome {
     TimedOut,
 }
 
+enum Completion {
+    Ready(RunnerIo),
+    TimedOut(RunnerIo),
+}
+
+impl Completion {
+    async fn finish(self) -> Result<(), ClientError> {
+        let finish = async {
+            match self {
+                Self::Ready(mut io) => {
+                    write_frame(&mut io.input, json!({"value":"ready"})).await?;
+                    if !matches!(
+                        read_frame(&mut io.output).await?,
+                        Frame::Finished(Finished {
+                            outcome: Outcome::Ready
+                        })
+                    ) {
+                        return Err(ClientError::UnexpectedMessage);
+                    }
+                    io.finish().await
+                }
+                Self::TimedOut(io) => {
+                    io.finish().await?;
+                    Err(ClientError::TimedOut)
+                }
+            }
+        };
+        timeout_at(Instant::now() + CHILD_EXIT_LIMIT, finish)
+            .await
+            .map_err(|_| ClientError::TimedOut)?
+    }
+}
+
+enum WakeReply {
+    Ready,
+    Value(Value),
+}
+
 impl PrivateAndroidRunner {
     pub(in crate::direct) async fn drive_wake<C: CredentialStore>(
         &self,
@@ -107,17 +145,19 @@ impl PrivateAndroidRunner {
                 can_request_wake: request_wake && platform != "android",
                 notification_attempted: false,
                 retry: false,
-                ready: false,
             };
             timeout_at(deadline + CHILD_EXIT_LIMIT, bridge.run(io))
                 .await
                 .map_err(|_| ClientError::TimedOut)?
         };
-        tokio::select! {
+        let completion = tokio::select! {
             biased;
             () = cancellation.cancelled() => Err(ClientError::WaitCancelled),
             result = run => result,
-        }
+        }?;
+        // Readiness is already a native fact. Drop the listener before asking the
+        // child to acknowledge it and do not let late cancellation overturn it.
+        completion.finish().await
     }
 }
 
@@ -131,35 +171,28 @@ struct WakeBridge<'a, C, Progress> {
     can_request_wake: bool,
     notification_attempted: bool,
     retry: bool,
-    ready: bool,
 }
 
 impl<C: CredentialStore, Progress: FnMut(WakeProgress)> WakeBridge<'_, C, Progress> {
-    async fn run(mut self, mut io: RunnerIo) -> Result<(), ClientError> {
+    async fn run(mut self, mut io: RunnerIo) -> Result<Completion, ClientError> {
         write_frame(&mut io.input, json!({"value":0})).await?;
         loop {
             match read_frame(&mut io.output).await? {
-                Frame::Call(call) if !self.ready => {
-                    let value = self.call(call).await?;
-                    write_frame(&mut io.input, json!({"value":value})).await?;
-                }
-                Frame::Finished(Finished {
-                    outcome: Outcome::Ready,
-                }) if self.ready => {
-                    return io.finish().await;
-                }
+                Frame::Call(call) => match self.call(call).await? {
+                    WakeReply::Ready => return Ok(Completion::Ready(io)),
+                    WakeReply::Value(value) => {
+                        write_frame(&mut io.input, json!({"value":value})).await?
+                    }
+                },
                 Frame::Finished(Finished {
                     outcome: Outcome::TimedOut,
-                }) if !self.ready && Instant::now() >= self.deadline => {
-                    io.finish().await?;
-                    return Err(ClientError::TimedOut);
-                }
+                }) if Instant::now() >= self.deadline => return Ok(Completion::TimedOut(io)),
                 _ => return Err(ClientError::UnexpectedMessage),
             }
         }
     }
 
-    async fn call(&mut self, call: Call) -> Result<Value, ClientError> {
+    async fn call(&mut self, call: Call) -> Result<WakeReply, ClientError> {
         let value = match call {
             Call::Clock => json!(self.started.elapsed().as_millis()),
             Call::Cancelled => json!(self.cancellation.is_cancelled()),
@@ -175,10 +208,9 @@ impl<C: CredentialStore, Progress: FnMut(WakeProgress)> WakeBridge<'_, C, Progre
                         self.cancellation,
                     )
                     .await?;
-                self.ready = matches!(readiness, WakeReadiness::Active);
-                self.retry = !self.ready;
+                self.retry = true;
                 json!(match readiness {
-                    WakeReadiness::Active => "ready",
+                    WakeReadiness::Active => return Ok(WakeReply::Ready),
                     WakeReadiness::Inactive => "inactive",
                     WakeReadiness::Unreachable => "unreachable",
                     WakeReadiness::AttemptTimedOut => "attempt_timed_out",
@@ -227,6 +259,6 @@ impl<C: CredentialStore, Progress: FnMut(WakeProgress)> WakeBridge<'_, C, Progre
             }
             _ => return Err(ClientError::UnexpectedMessage),
         };
-        Ok(value)
+        Ok(WakeReply::Value(value))
     }
 }
