@@ -10,3 +10,7 @@ copyFileSync(
   new URL('../src/desktop/internal/private-direct-v2-runner.mjs', import.meta.url),
   new URL('../dist/desktop/internal/private-direct-v2-runner.mjs', import.meta.url),
 );
+copyFileSync(
+  new URL('../src/desktop/internal/private-agent-data-runner.mjs', import.meta.url),
+  new URL('../dist/desktop/internal/private-agent-data-runner.mjs', import.meta.url),
+);

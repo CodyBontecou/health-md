@@ -15,7 +15,7 @@ const additionalOwnerPins = {
   "apps/cli/crates/healthmd-cli/src/offline_schema_shadow.rs": "e4380872609c346f8061340fe0aba849c7a3e8aa750825ebe4a7f6e44283ee2a",
   "apps/cli/crates/healthmd-cli/src/installed_offline_schema_shadow.rs": "d29e760906db302390d806ad04cf561688b1f35cad9bac3fb43f97aaed588fb5",
   "apps/cli/crates/healthmd-cli/src/lib.rs": "f21f1c6bdc13af6030ade9382a8c3952d13b2e144cb91de65b03be1c303067d5",
-  "apps/cli/crates/healthmd-cli/src/mcp/mod.rs": "a9ade568a24de10a4eee58844220d62e57d65466d99491fb75623d8bc602afe5",
+  "apps/cli/crates/healthmd-cli/src/mcp/mod.rs": "99f4fb98d7b67c7c69b1d674d85fb7501510e5880ad66c630a373015aea506d0",
   "apps/cli/crates/healthmd-cli/src/guidance.rs": "43f1cb58c1b0aef62e9075232d8cf59eb31ad988e63c1ef5f06a333a219509f9",
   "apps/cli/Cargo.toml": "a88aefd81fb8543a51a25cbfb5fb3e027522f2629f73bb70a3b876b3f7dd4b15",
   "apps/cli/Cargo.lock": "104bfcb3bc5dabfe303aaef81b6d94c8e5289e938bb7fd5ba2371ef10007dda8",

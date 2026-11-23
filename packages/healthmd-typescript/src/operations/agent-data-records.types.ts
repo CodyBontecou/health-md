@@ -33,7 +33,7 @@ export interface NativeAgentDataRecordsSnapshot {
 }
 export type NativeAgentDataVerifiedArtifact =
   | { readonly status: 'success'; readonly bytes: Uint8Array }
-  | { readonly status: 'failure'; readonly reason: 'index_invalid' | 'store_corrupt' };
+  | { readonly status: 'failure'; readonly reason: 'index_invalid' | 'store_corrupt' | 'source_changed' };
 export interface AgentDataRecordsContext {
   /** Query contains only metrics/sources/dates/times/detail_level; no page/cursor. */
   records(page: AgentDataCatalogPage, query: JsonValue): Promise<AgentDataCatalogPageResult>;

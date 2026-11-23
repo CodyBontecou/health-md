@@ -1270,6 +1270,11 @@ pub struct ObjectStoreArtifactStore {
 
 impl ObjectStoreArtifactStore {
     #[doc(hidden)]
+    pub const fn native_cursor(&self) -> super::data_snapshot::NativeAgentDataCursor {
+        super::data_snapshot::NativeAgentDataCursor::new(self.cursor_key)
+    }
+
+    #[doc(hidden)]
     pub async fn native_snapshot(
         &self,
     ) -> Result<super::data_snapshot::NativeAgentDataSnapshot, BackendError> {

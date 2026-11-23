@@ -143,6 +143,7 @@ async function payload(port: Pick<NativeAgentDataRecordsPort, 'readVerifiedArtif
       const f = nativeObject(raw, ['status', 'reason']);
       if (f.reason === 'store_corrupt') return fail('healthmd_agent_store_corrupt', 'The Agent Data store failed its stored-byte integrity verification.');
       if (f.reason === 'index_invalid') return fail('healthmd_agent_index_invalid');
+      if (f.reason === 'source_changed') return fail('healthmd_agent_source_changed');
       throw Error('shape');
     }
     const f = nativeObject(raw, ['status', 'bytes']);

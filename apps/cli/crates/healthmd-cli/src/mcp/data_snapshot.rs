@@ -3,7 +3,9 @@
 use std::{collections::HashSet, sync::Arc};
 
 use healthmd_operations::{BackendError, data::AgentDataGrant};
+use hmac::{Hmac, Mac as _};
 use serde_json::{Value, json};
+use sha2::Sha256;
 
 use super::data_backend::{
     ArtifactByteSource, ArtifactEntry, ArtifactIndex, RecordEntry, RecordLocator,
@@ -12,6 +14,35 @@ use super::data_backend::{
 // The current JS payload port reads one whole verified artifact in memory. Match the native
 // JSON artifact bound and refuse larger bytes until the private port supports streaming.
 const MAXIMUM_PROJECTED_PAYLOAD_BYTES: u64 = 64 * 1024 * 1024;
+const MAXIMUM_CURSOR_PAYLOAD_BYTES: usize = 8192;
+
+/// Native cursor authentication for an installed session. The key never crosses the port.
+pub struct NativeAgentDataCursor([u8; 32]);
+
+impl NativeAgentDataCursor {
+    pub(super) const fn new(key: [u8; 32]) -> Self {
+        Self(key)
+    }
+
+    /// Authenticate bounded cursor bytes with the configured store's key.
+    pub fn sign(&self, payload: &[u8]) -> Result<[u8; 32], BackendError> {
+        Ok(self.mac(payload)?.finalize().into_bytes().into())
+    }
+
+    /// Check a cursor signature without exposing its key.
+    pub fn verify(&self, payload: &[u8], signature: &[u8]) -> Result<bool, BackendError> {
+        Ok(self.mac(payload)?.verify_slice(signature).is_ok())
+    }
+
+    fn mac(&self, payload: &[u8]) -> Result<Hmac<Sha256>, BackendError> {
+        if payload.len() > MAXIMUM_CURSOR_PAYLOAD_BYTES {
+            return Err(index_error());
+        }
+        let mut mac = Hmac::<Sha256>::new_from_slice(&self.0).map_err(|_| index_error())?;
+        mac.update(payload);
+        Ok(mac)
+    }
+}
 
 /// An opaque native capability for one artifact in one projected snapshot.
 pub struct NativeAgentDataCapability {

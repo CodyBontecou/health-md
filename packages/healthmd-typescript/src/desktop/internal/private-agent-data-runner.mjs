@@ -1,0 +1,99 @@
+import { createHash } from 'node:crypto';
+import { createInterface } from 'node:readline';
+import { openAgentDataSessionConformance } from '../agent-data-catalog-conformance.js';
+
+const limit = 4 * Math.ceil((64 * 1024 * 1024) / 3) + 4096;
+function decode(value, maximum = limit) {
+  if (typeof value !== 'string' || value.length > limit) throw Error('invalid private frame');
+  const bytes = Buffer.from(value, 'base64');
+  if (bytes.length > maximum || bytes.toString('base64') !== value) throw Error('invalid private bytes');
+  return bytes;
+}
+
+async function run() {
+  if (process.argv.length !== 2 || process.permission === undefined) throw Error('native permission boundary required');
+  const reader = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  const lines = reader[Symbol.asyncIterator]();
+  const receive = async () => {
+    const next = await lines.next();
+    if (next.done || next.value.length > limit) throw Error('invalid private input');
+    const value = JSON.parse(next.value);
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('invalid private frame');
+    return value;
+  };
+  const send = value => new Promise((resolve, reject) => {
+    process.stdout.write(JSON.stringify(value) + '\n', error => error ? reject(error) : resolve());
+  });
+  const call = async (method, fields = {}) => {
+    await send({ method, ...fields });
+    const reply = await receive();
+    if (Object.keys(reply).length !== 1 || !Object.hasOwn(reply, 'value')) throw Error('invalid private reply');
+    return reply.value;
+  };
+
+  const tokens = new WeakMap();
+  const load = async method => {
+    const snapshot = await call(method);
+    if (snapshot.status === 'success' && Array.isArray(snapshot.artifacts)) {
+      return { ...snapshot, artifacts: snapshot.artifacts.map(artifact => {
+        if (typeof artifact.capability !== 'string') throw Error('invalid native capability');
+        const capability = Object.freeze(Object.create(null));
+        tokens.set(capability, artifact.capability);
+        return { ...artifact, capability };
+      }) };
+    }
+    return snapshot;
+  };
+  const port = {
+    loadGrant: () => call('grant'), loadSnapshot: () => load('catalog'),
+    loadArtifactsSnapshot: () => load('artifacts'), loadRecordsSnapshot: () => load('records'),
+    async readVerifiedArtifact(capability) {
+      const token = tokens.get(capability);
+      if (token === undefined) return { status: 'failure', reason: 'index_invalid' };
+      const result = await call('read', { token });
+      return result.status === 'success' ? { status: 'success', bytes: decode(result.bytes, 64 * 1024 * 1024) } : result;
+    },
+  };
+  const sha = {
+    async create() { return createHash('sha256'); },
+    async update(hash, bytes) { hash.update(bytes); },
+    async finish(hash) { return hash.digest('hex'); },
+    async discard() {},
+  };
+  const mac = {
+    async create() { return Object.freeze({}); },
+    async sign(_handle, bytes) { return decode(await call('sign', { bytes: Buffer.from(bytes).toString('base64') }), 32); },
+    async verify(_handle, bytes, signature) {
+      return call('verify', { bytes: Buffer.from(bytes).toString('base64'), signature: Buffer.from(signature).toString('base64') });
+    },
+    async close() {},
+  };
+
+  let session;
+  try {
+    const initial = await receive();
+    if (Object.keys(initial).length !== 3 || initial.version !== 1 ||
+      !['directory', 'object_store'].includes(initial.backing) || typeof initial.productVersion !== 'string') {
+      throw Error('invalid native session');
+    }
+    session = await openAgentDataSessionConformance(port, sha, mac, initial.productVersion, 'incumbent', initial.backing);
+    await send({ ready: 1 });
+    for (;;) {
+      const frame = await receive();
+      if (Object.keys(frame).length !== 1) throw Error('invalid private command');
+      if (frame.close === true) return;
+      const result = await session.handle(decode(frame.request, 1048576));
+      await send({ reply: result === undefined ? null : Buffer.from(result).toString('base64') });
+    }
+  } finally {
+    reader.close();
+    await session?.close();
+  }
+}
+
+try {
+  await run();
+} catch {
+  process.stderr.write('Private Agent Data runner unavailable.\n');
+  process.exitCode = 2;
+}
