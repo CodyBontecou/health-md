@@ -478,6 +478,10 @@
     }
   ],
   "inline_comparators": {
+    "com/healthmd/domain/exportengine/ExportProfileOverlapDetector$overlappingProfileNames$$inlined$sortedBy$1.class": {
+      "class": "com/healthmd/domain/exportengine/ExportProfileOverlapDetector",
+      "method": "overlappingProfileNames"
+    },
     "com/healthmd/data/export/JsonExporter$nativePayload$lambda$330$lambda$329$lambda$328$$inlined$sortedBy$1.class": {
       "class": "com/healthmd/data/export/JsonExporter",
       "method": "nativePayload"
