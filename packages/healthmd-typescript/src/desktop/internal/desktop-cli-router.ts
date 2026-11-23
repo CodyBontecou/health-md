@@ -9,7 +9,7 @@ import { runDesktopDirectCommand } from "./direct-command-host.js";
 import type { NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../../operations/direct-devices.types.js";
 import type { DesktopOutput } from "../json.js";
 import { runDesktopQuery } from "../query-discovery-host.js";
-import { offlineHelpText } from "../offline-help.js";
+import { offlineHelpText, writeOfflineLeafHelp } from "../offline-help.js";
 import { runOfflineSchemaCli } from "../schema-host.js";
 import { dataFields } from "./native-query.js";
 import type { NativeDesktopQueryCapability } from "./direct-query-dispatch.js";
@@ -232,6 +232,10 @@ export async function runDesktopCliCore(
   // Only four qualified plain-text help forms, before any native capability access.
   const help = offlineHelpText(arguments_);
   const isTerminal = "isTTY" in output.stdout && output.stdout.isTTY === true;
+  if (!isTerminal) {
+    const leaf = writeOfflineLeafHelp(arguments_, output);
+    if (leaf !== undefined) return leaf;
+  }
   const discovery = runDesktopGroupDiscovery(arguments_, output, isTerminal);
   if (discovery !== undefined) return discovery;
   const extraction = runExportExtractPreflight(arguments_, output, isTerminal);
