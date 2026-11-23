@@ -12,10 +12,10 @@ function scope(row) {
     ownerDate: row.owner_date, startTime: row.start_time, endTime: row.end_time };
 }
 
-export async function openAgentDataDirectoryRead(root, source, grantJson, cache) {
+export async function openAgentDataDirectoryRead(root, source, grantJson, openCache) {
   const loadGrant = async () => ({ status: 'success', grantJson });
   const grant = await openAgentDataGrant({ loadGrant });
-  const index = await openAgentDataDirectoryIndex(root, source, cache);
+  const index = await openAgentDataDirectoryIndex(root, source, await openCache());
   const byteSource = openAgentDataDirectoryBytes(root, source);
   const bulk = allowsFullArtifacts(grant);
   const artifacts = new WeakMap();

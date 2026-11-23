@@ -4,7 +4,7 @@ import { chmod, lstat, mkdir, open, realpath, rename, unlink } from 'node:fs/pro
 import { basename, dirname, isAbsolute, join } from 'node:path';
 import { isWithinDirectory } from './agent-data-directory-bytes.mjs';
 import { buildAgentDataDirectoryIndex, scanAgentDataDirectory, serializeAgentDataDirectoryIndex } from './agent-data-directory-index.mjs';
-import { stillBound } from './agent-data-filesystem.mjs';
+import { sameFile, stillBound } from './agent-data-filesystem.mjs';
 
 async function existingParent(path) {
   try { return await realpath(path); } catch (error) {
@@ -13,19 +13,24 @@ async function existingParent(path) {
   }
 }
 
-async function validTarget(path) {
-  const state = await lstat(path).catch(error => {
+async function validTarget(path, grant) {
+  const state = await lstat(path, { bigint: true }).catch(error => {
     if (error.code === 'ENOENT') return undefined;
     throw error;
   });
   if (state && !state.isFile()) throw Error('the Agent Data index path must not be a symlink');
+  if (grant && (path === grant.path || (state && sameFile(state, grant.stat)))) {
+    throw Error('the Agent Data index must be stored outside the grant file');
+  }
 }
 
-export async function openAgentDataDirectoryCache(root, indexPath) {
+export async function openAgentDataDirectoryCache(root, indexPath, grant) {
   if (!isAbsolute(indexPath)) throw Error('the Agent Data index path must be absolute');
+  const permission = process.permission;
+  if (permission && !permission.has('fs.read', indexPath)) throw Error('the Agent Data index directory is inaccessible');
+  await validTarget(indexPath, grant);
   const requestedParent = dirname(indexPath);
   if (requestedParent === indexPath) throw Error('the Agent Data index path has no parent directory');
-  await validTarget(indexPath);
   const outside = path => {
     if (isWithinDirectory(root, path)) throw Error('the Agent Data index must be stored outside the export directory');
   };
@@ -33,13 +38,16 @@ export async function openAgentDataDirectoryCache(root, indexPath) {
   try { parent = await existingParent(requestedParent); }
   catch { throw Error('the Agent Data index directory is inaccessible'); }
   outside(parent);
+  if (permission && (!permission.has('fs.read', parent) || !permission.has('fs.write', parent))) {
+    throw Error('the Agent Data index directory is inaccessible');
+  }
   try { await mkdir(parent, { recursive: true, mode: 0o700 }); }
   catch { throw Error('the private Agent Data directory could not be created'); }
   const directory = Buffer.from(parent);
   const identity = await lstat(parent, { bigint: true });
   if (!await stillBound(directory, identity, true)) throw Error('the Agent Data index directory is inaccessible');
   const path = join(parent, basename(indexPath));
-  await validTarget(path);
+  await validTarget(path, grant);
 
   async function publish(index) {
     if (!await stillBound(directory, identity, true)) throw Error('the Agent Data index directory is inaccessible');
@@ -66,7 +74,7 @@ export async function openAgentDataDirectoryCache(root, indexPath) {
       if (!await stillBound(directory, identity, true) || !await stillBound(Buffer.from(temporary), state, false)) {
         throw Error('the Agent Data index could not be committed');
       }
-      await validTarget(path);
+      await validTarget(path, grant);
       await rename(temporary, path).catch(() => { throw Error('the Agent Data index could not be committed'); });
     } finally {
       // A failed rename must leave the previous index and any foreign entry intact.

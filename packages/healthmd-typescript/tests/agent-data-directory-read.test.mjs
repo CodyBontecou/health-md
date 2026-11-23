@@ -143,8 +143,8 @@ test('directory capabilities bind grant, artifact generation and session lifetim
     metrics: { type: 'explicit', metric_ids: ['healthmd.raw-snapshot#wire:steps'] }, sources: all, dates: all, times: all,
     detail_levels: ['common', 'lossless'], bulk_download: true });
   const cache = { async publish() {} };
-  const session = await openAgentDataDirectoryRead(root, source, grant, cache);
-  const foreign = await openAgentDataDirectoryRead(root, source, grant, cache);
+  const session = await openAgentDataDirectoryRead(root, source, grant, async () => cache);
+  const foreign = await openAgentDataDirectoryRead(root, source, grant, async () => cache);
   const snapshot = await session.loadRecordsSnapshot();
   const row = snapshot.records.find(record => record.locatorType === 'ndjson_line');
   const allowed = snapshot.artifacts.find(entry => entry.artifactId === row.artifactId).capability;
