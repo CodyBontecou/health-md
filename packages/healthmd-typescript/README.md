@@ -63,9 +63,12 @@ then compares stdout, stderr and exit status for the direct catalog, all 21 name
 tools and the unknown-tool error, plus nine immutable Agent Data transcript cases
 (the catalog, five tools, unknown tool and both cross-profile denials). Run
 `healthmd-js-preview --json mcp schema [--data] [tool]` from the installed package.
-This separate executable provides offline discovery; pairing, MCP serving, Agent
-Data grant evaluation, record access, human output and stateful commands remain
-with the incumbent.
+`healthmd-js-preview --version` reports the installed preview package version.
+`healthmd-mcp-js-preview --help` shows the compatibility launcher's option grammar.
+The preview launcher normalizes the same device, port, and timeout arguments as
+`healthmd-mcp` and forwards them to the preview CLI's MCP entry point. Standalone
+MCP serving, pairing, Agent Data grants, record access, and stateful commands still
+use the incumbent native executable during qualification.
 
 The portable operation `executeRegistryRequest` accepts one bounded JSON string
 with `profile_id`, `registry_version` and `registry_sha256`. It returns exact compact

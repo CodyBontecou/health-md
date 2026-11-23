@@ -35,7 +35,7 @@ const queryFlags = new Map<string, ValueCheck | undefined>([
 export const rootCommands = new Set(["status", "export", "extract", "query", "resume", "cancel", "data", "direct", "mcp", "setup"]);
 type ScopeResult =
   | { kind: "error"; error: ParserError }
-  | { kind: "help"; remainder?: readonly string[] }
+  | { kind: "help"; remainder?: readonly string[]; flag?: "--help" | "--version" }
   | { kind: "options"; options: ReadonlyMap<string, string | true>; operation: string | undefined; error: ParserError | undefined;
       repeated: ReadonlyMap<string, readonly string[]>; subcommand?: string; subcommandOffset?: number };
 
@@ -49,7 +49,7 @@ export function unsignedIntegerError(value: string, maximum: string): ParserErro
 
 const nestedFlags = new Map(globalFlags);
 export function parseScope(
-  arguments_: readonly string[], scope: "root" | "query" | "branch" | "leaf",
+  arguments_: readonly string[], scope: "root" | "query" | "branch" | "leaf" | "launcher",
   subcommands: readonly string[] = [],
   overrides: {
     readonly flags?: ReadonlyMap<string, ValueCheck | undefined>;
@@ -59,6 +59,7 @@ export function parseScope(
   } = {},
 ): ScopeResult {
   const flagChecks = scope === "root" ? rootFlags : scope === "query" ? queryFlags :
+    scope === "launcher" ? overrides.flags ?? new Map() :
     overrides.flags === undefined ? nestedFlags : new Map([...nestedFlags, ...overrides.flags]);
   const options = new Map<string, string | true>();
   const repeated = new Map<string, string[]>();
@@ -104,7 +105,7 @@ export function parseScope(
     }
     if (!trailing && token.startsWith("-") && token !== "-") {
       const equals = token.indexOf("=");
-      const supplied = token.startsWith("-h") ? "--help" : scope === "root" && token.startsWith("-V")
+      const supplied = token.startsWith("-h") ? "--help" : (scope === "root" || scope === "launcher") && token.startsWith("-V")
         ? "--version" : equals < 0 ? token : token.slice(0, equals);
       const flag = overrides.aliases?.get(supplied) ?? supplied;
       if (!flagChecks.has(flag)) return failure("unknown_argument");
@@ -112,7 +113,7 @@ export function parseScope(
       if (check === undefined && equals >= 0 && token.startsWith("--")) return failure("too_many_values");
       const previousError = flushPending();
       if (previousError !== undefined) return failure(previousError);
-      if (flag === "--help" || flag === "--version") return { kind: "help" };
+      if (flag === "--help" || flag === "--version") return { kind: "help", flag };
       if (check === undefined) {
         if (options.has(flag)) return failure("argument_conflict");
         options.set(flag, true);
@@ -133,7 +134,7 @@ export function parseScope(
           ? "unknown_argument" : "invalid_subcommand");
       }
       if (scope === "branch") return failure(trailing ? "unknown_argument" : "invalid_subcommand");
-      if (scope === "leaf" && overrides.positional === undefined) return failure("unknown_argument");
+      if (scope === "launcher" || (scope === "leaf" && overrides.positional === undefined)) return failure("unknown_argument");
       if (operation !== undefined) return failure("unknown_argument");
       const error = flushPending();
       if (error !== undefined) return failure(error);

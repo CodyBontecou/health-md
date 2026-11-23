@@ -1,0 +1,324 @@
+{
+  "schema": "healthmd.native_mcp_compat_launcher/v1",
+  "source": "d0dfd91680c5c4317e27241e5c325a61b305626f",
+  "binary_sha256": "97b1f45f2c92bbeb6ba8060e9cc0a43a0cd663296d129fc9d04834687925bfe3",
+  "help": [
+    {
+      "argv": [
+        "--help"
+      ],
+      "stdout": "Compatibility launcher for `healthmd mcp serve`\n\nUsage: healthmd-mcp [OPTIONS]\n\nOptions:\n      --device-id <DEVICE_ID>\n          A paired iPhone device UUID. Required only when multiple devices are paired\n      --port <PORT>\n          Direct iPhone listener port [default: 17647]\n      --timeout-seconds <TIMEOUT_SECONDS>\n          Default timeout for readiness and query operations [default: 1200]\n  -h, --help\n          Print help\n  -V, --version\n          Print version\n",
+      "sha256": "ae98a1df4d6151443a5f84036ce5558a347f06395a99b69a5ad56b99945240dd"
+    },
+    {
+      "argv": [
+        "-h"
+      ],
+      "stdout": "Compatibility launcher for `healthmd mcp serve`\n\nUsage: healthmd-mcp [OPTIONS]\n\nOptions:\n      --device-id <DEVICE_ID>\n          A paired iPhone device UUID. Required only when multiple devices are paired\n      --port <PORT>\n          Direct iPhone listener port [default: 17647]\n      --timeout-seconds <TIMEOUT_SECONDS>\n          Default timeout for readiness and query operations [default: 1200]\n  -h, --help\n          Print help\n  -V, --version\n          Print version\n",
+      "sha256": "ae98a1df4d6151443a5f84036ce5558a347f06395a99b69a5ad56b99945240dd"
+    },
+    {
+      "argv": [
+        "--port",
+        "0",
+        "--help"
+      ],
+      "stdout": "Compatibility launcher for `healthmd mcp serve`\n\nUsage: healthmd-mcp [OPTIONS]\n\nOptions:\n      --device-id <DEVICE_ID>\n          A paired iPhone device UUID. Required only when multiple devices are paired\n      --port <PORT>\n          Direct iPhone listener port [default: 17647]\n      --timeout-seconds <TIMEOUT_SECONDS>\n          Default timeout for readiness and query operations [default: 1200]\n  -h, --help\n          Print help\n  -V, --version\n          Print version\n",
+      "sha256": "ae98a1df4d6151443a5f84036ce5558a347f06395a99b69a5ad56b99945240dd"
+    },
+    {
+      "argv": [
+        "--version"
+      ],
+      "stdout": "healthmd-mcp 0.1.0-alpha.7\n",
+      "sha256": "86bf0eb080f095473ae2a344b1c7c01ea8f306e4bb5a7fc7d94826ad3e31078e"
+    },
+    {
+      "argv": [
+        "-V"
+      ],
+      "stdout": "healthmd-mcp 0.1.0-alpha.7\n",
+      "sha256": "86bf0eb080f095473ae2a344b1c7c01ea8f306e4bb5a7fc7d94826ad3e31078e"
+    },
+    {
+      "argv": [
+        "--port",
+        "0",
+        "--version"
+      ],
+      "stdout": "healthmd-mcp 0.1.0-alpha.7\n",
+      "sha256": "86bf0eb080f095473ae2a344b1c7c01ea8f306e4bb5a7fc7d94826ad3e31078e"
+    }
+  ],
+  "forwarded": [
+    {
+      "argv": [],
+      "delegated": [
+        "--port",
+        "17647",
+        "mcp",
+        "serve",
+        "--timeout-seconds",
+        "1200"
+      ]
+    },
+    {
+      "argv": [
+        "--"
+      ],
+      "delegated": [
+        "--port",
+        "17647",
+        "mcp",
+        "serve",
+        "--timeout-seconds",
+        "1200"
+      ]
+    },
+    {
+      "argv": [
+        "--port",
+        "0"
+      ],
+      "delegated": [
+        "--port",
+        "0",
+        "mcp",
+        "serve",
+        "--timeout-seconds",
+        "1200"
+      ]
+    },
+    {
+      "argv": [
+        "--port",
+        "65535"
+      ],
+      "delegated": [
+        "--port",
+        "65535",
+        "mcp",
+        "serve",
+        "--timeout-seconds",
+        "1200"
+      ]
+    },
+    {
+      "argv": [
+        "--port",
+        "+0080",
+        "--timeout-seconds=+0007"
+      ],
+      "delegated": [
+        "--port",
+        "80",
+        "mcp",
+        "serve",
+        "--timeout-seconds",
+        "7"
+      ]
+    },
+    {
+      "argv": [
+        "--timeout-seconds",
+        "18446744073709551615"
+      ],
+      "delegated": [
+        "--port",
+        "17647",
+        "mcp",
+        "serve",
+        "--timeout-seconds",
+        "18446744073709551615"
+      ]
+    },
+    {
+      "argv": [
+        "--timeout-seconds",
+        "0",
+        "--port=07"
+      ],
+      "delegated": [
+        "--port",
+        "7",
+        "mcp",
+        "serve",
+        "--timeout-seconds",
+        "0"
+      ]
+    },
+    {
+      "argv": [
+        "--device-id",
+        "01234567-89AB-4CDE-8012-3456789ABCEE"
+      ],
+      "delegated": [
+        "--device",
+        "01234567-89ab-4cde-8012-3456789abcee",
+        "--port",
+        "17647",
+        "mcp",
+        "serve",
+        "--timeout-seconds",
+        "1200"
+      ]
+    },
+    {
+      "argv": [
+        "--device-id",
+        "0123456789AB4CDE80123456789ABCEE"
+      ],
+      "delegated": [
+        "--device",
+        "01234567-89ab-4cde-8012-3456789abcee",
+        "--port",
+        "17647",
+        "mcp",
+        "serve",
+        "--timeout-seconds",
+        "1200"
+      ]
+    },
+    {
+      "argv": [
+        "--device-id",
+        "{01234567-89AB-4CDE-8012-3456789ABCEE}"
+      ],
+      "delegated": [
+        "--device",
+        "01234567-89ab-4cde-8012-3456789abcee",
+        "--port",
+        "17647",
+        "mcp",
+        "serve",
+        "--timeout-seconds",
+        "1200"
+      ]
+    },
+    {
+      "argv": [
+        "--device-id",
+        "urn:uuid:01234567-89ab-4cde-8012-3456789abcee"
+      ],
+      "delegated": [
+        "--device",
+        "01234567-89ab-4cde-8012-3456789abcee",
+        "--port",
+        "17647",
+        "mcp",
+        "serve",
+        "--timeout-seconds",
+        "1200"
+      ]
+    },
+    {
+      "argv": [
+        "--port",
+        "91",
+        "--device-id=01234567-89AB-4CDE-8012-3456789ABCEE",
+        "--timeout-seconds",
+        "42"
+      ],
+      "delegated": [
+        "--device",
+        "01234567-89ab-4cde-8012-3456789abcee",
+        "--port",
+        "91",
+        "mcp",
+        "serve",
+        "--timeout-seconds",
+        "42"
+      ]
+    }
+  ],
+  "refused": [
+    {
+      "argv": [
+        "--port",
+        "65536"
+      ],
+      "exit": 2,
+      "stderr_sha256": "000a1b7c528079f5b557fc44462d3166dbabf15ddca36f8de10174526788761f"
+    },
+    {
+      "argv": [
+        "--port"
+      ],
+      "exit": 2,
+      "stderr_sha256": "440b80c22c86706b5870f0ca1bd2b1cb9ca0f7f246f5936e65d7bc9ad58d76bb"
+    },
+    {
+      "argv": [
+        "--port",
+        "-1"
+      ],
+      "exit": 2,
+      "stderr_sha256": "e1a31fa358f8c123b628c9f8580171e7e5a02da007960347b0376143aad20531"
+    },
+    {
+      "argv": [
+        "--timeout-seconds",
+        "18446744073709551616"
+      ],
+      "exit": 2,
+      "stderr_sha256": "ab1ef9dca97dcb957528ea39773dc9ecd448046172e2788d3770b4194864245c"
+    },
+    {
+      "argv": [
+        "--port",
+        "1",
+        "--port",
+        "1"
+      ],
+      "exit": 2,
+      "stderr_sha256": "0d0e21b150d3b0b6ba8f4dda8db8d4877d35f4da9abc4885b94576f88c72221d"
+    },
+    {
+      "argv": [
+        "--transport",
+        "nearby"
+      ],
+      "exit": 2,
+      "stderr_sha256": "ccb70f83809c5adaa03bce897834561be894918753d51ec6e7373f6df3e0627c"
+    },
+    {
+      "argv": [
+        "--device",
+        "unused"
+      ],
+      "exit": 2,
+      "stderr_sha256": "64d593ee122b96268a5eefd68c932d3f600313d6ef7d60e6d0d3e6610eb6a0d8"
+    },
+    {
+      "argv": [
+        "--device-id",
+        "bad"
+      ],
+      "exit": 2,
+      "stderr_sha256": "ab2131915c113abb25b7811b0121a166f6038da409d645337970ff3e3135c6aa"
+    },
+    {
+      "argv": [
+        "mcp",
+        "serve"
+      ],
+      "exit": 2,
+      "stderr_sha256": "e474e1ad5375ab229c0efd2182222c11becd0975fbfac68dda12129f273ffcaf"
+    },
+    {
+      "argv": [
+        "--",
+        "--help"
+      ],
+      "exit": 2,
+      "stderr_sha256": "873a7a71920a462e1837a39f267d5710455131fee4ffe7ae44b48a23317ef9ae"
+    },
+    {
+      "argv": [
+        "--help=true"
+      ],
+      "exit": 2,
+      "stderr_sha256": "997c657832bb01fefe9255160c2394176f5dd92668e72ecd0d9a9cd7c44413d4"
+    }
+  ]
+}

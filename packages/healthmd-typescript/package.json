@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "engines": { "node": "^24.3.0 || ^26.0.0" },
-  "bin": { "healthmd-js-preview": "dist/desktop/main.js" },
+  "bin": {
+    "healthmd-js-preview": "dist/desktop/main.js",
+    "healthmd-mcp-js-preview": "dist/desktop/mcp-launcher-main.js"
+  },
   "files": ["dist"],
   "exports": {
     "./domain/registry": { "types": "./dist/domain/registry.d.ts", "default": "./dist/domain/registry.js" },
