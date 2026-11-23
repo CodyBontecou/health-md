@@ -1,0 +1,918 @@
+{
+  "schema": "healthmd.native_cli_job_commands/v1",
+  "binary_sha256": "efcc61c62c66ab9431e7e382ba76a7518b7aa42976124322ae7c9cb66f11d525",
+  "help": {
+    "status": "Inspect direct mobile readiness or a durable direct job\n\nUsage: healthmd status [OPTIONS]\n\nOptions:\n      --job <JOB>              Read one durable local job by UUID instead of contacting the mobile source\n      --transport <TRANSPORT>  Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --device <DEVICE>        Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --port <PORT>            TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --json                   Always emit stable machine-readable JSON for structured command output\n      --human                  Always emit readable terminal text, including when output is piped\n  -h, --help                   Print help\n\nEXAMPLES:\n  healthmd status\n  healthmd status --job <JOB_UUID>\n\nWithout --job, Health.md checks the paired foreground mobile source. With --job, it\nreads durable local state and does not contact the device.\n",
+    "resume": "Resume an interrupted durable direct job\n\nUsage: healthmd resume [OPTIONS] [JOB_ID]\n\nArguments:\n  [JOB_ID]  Durable job UUID from an export receipt or `healthmd status --job`\n\nOptions:\n      --output <OUTPUT>              Atomic output path for a resumed raw/extract artifact\n      --transport <TRANSPORT>        Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --device <DEVICE>              Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --format <FORMAT>              Output encoding when the immutable job type permits it [possible values: json, jsonl]\n      --allow-partial                Accept a validated partial result without a failure exit status\n      --port <PORT>                  TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --json                         Always emit stable machine-readable JSON for structured command output\n      --timeout <TIMEOUT>            Maximum seconds to wait for resumed work (5 through 900) [default: 300]\n      --human                        Always emit readable terminal text, including when output is piped\n      --wake-timeout <WAKE_TIMEOUT>  Seconds to wait for an unavailable paired phone to become active; 0 disables waiting [default: 120]\n      --no-wake                      Skip the best-effort push-notification nudge for this command (RFC-0005 P2)\n  -h, --help                         Print help\n\nEXAMPLES:\n  healthmd resume <JOB_UUID>\n  healthmd resume <JOB_UUID> --output resumed.json\n  healthmd status --job <JOB_UUID>\n\nResume never changes the saved peer, dates, selection, destination, or artifact format.\n",
+    "cancel": "Request cancellation of a durable direct job\n\nUsage: healthmd cancel [OPTIONS] [JOB_ID]\n\nArguments:\n  [JOB_ID]  Durable job UUID from an export receipt or status response\n\nOptions:\n      --transport <TRANSPORT>        Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --wake-timeout <WAKE_TIMEOUT>  Seconds to wait for an unavailable paired phone to become active; 0 disables waiting [default: 120]\n      --device <DEVICE>              Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --no-wake                      Skip the best-effort push-notification nudge for this command (RFC-0005 P2)\n      --port <PORT>                  TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --json                         Always emit stable machine-readable JSON for structured command output\n      --human                        Always emit readable terminal text, including when output is piped\n  -h, --help                         Print help\n\nEXAMPLE:\n  healthmd cancel <JOB_UUID>\n\nCancellation becomes terminal only after acknowledgement from the authenticated mobile source.\nUse `healthmd status --job <JOB_UUID>` to inspect pending acknowledgement.\n"
+  },
+  "guidance": {
+    "resume": {
+      "command": "healthmd resume",
+      "examples": [
+        {
+          "argv_template": [
+            "healthmd",
+            "resume",
+            "<JOB_UUID>"
+          ]
+        },
+        {
+          "argv_template": [
+            "healthmd",
+            "resume",
+            "<JOB_UUID>",
+            "--output",
+            "resumed.json"
+          ]
+        }
+      ],
+      "message": "The command is incomplete. Supply the required identifier below; no device was contacted.",
+      "next_actions": [
+        {
+          "command": "healthmd resume --help",
+          "description": "Read every accepted option and recovery constraint."
+        }
+      ],
+      "request_sent": false,
+      "required": [
+        {
+          "argument": "JOB_ID",
+          "description": "The UUID from an interrupted durable export receipt or `healthmd status --job JOB_ID`."
+        }
+      ],
+      "schema": "healthmd.cli_guidance",
+      "schema_version": 1,
+      "status": "guidance"
+    },
+    "cancel": {
+      "command": "healthmd cancel",
+      "examples": [
+        {
+          "argv_template": [
+            "healthmd",
+            "cancel",
+            "<JOB_UUID>"
+          ]
+        }
+      ],
+      "message": "The command is incomplete. Supply the required identifier below; no device was contacted.",
+      "next_actions": [
+        {
+          "command": "healthmd cancel --help",
+          "description": "Read every accepted option and recovery constraint."
+        }
+      ],
+      "request_sent": false,
+      "required": [
+        {
+          "argument": "JOB_ID",
+          "description": "The UUID of the exact durable job to cancel. Cancellation is explicit and cannot be undone after the mobile source acknowledges it."
+        }
+      ],
+      "schema": "healthmd.cli_guidance",
+      "schema_version": 1,
+      "status": "guidance"
+    }
+  },
+  "cases": [
+    {
+      "name": "status-help",
+      "argv": [
+        "status",
+        "--help"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1081,
+      "stdout_sha256": "d720e2a79a0f2b0ff1066307cbdf632a25f24817b8dd18aaf055ce190c17a613",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "status-short-help",
+      "argv": [
+        "--json",
+        "status",
+        "-h"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1081,
+      "stdout_sha256": "d720e2a79a0f2b0ff1066307cbdf632a25f24817b8dd18aaf055ce190c17a613",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "status-alias",
+      "argv": [
+        "help",
+        "status"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1081,
+      "stdout_sha256": "d720e2a79a0f2b0ff1066307cbdf632a25f24817b8dd18aaf055ce190c17a613",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "status-unknown-option",
+      "argv": [
+        "status",
+        "--unrecognized"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "46",
+      "exit": 2,
+      "stdout_bytes": 529,
+      "stdout_sha256": "48f62f47e71d196091aa603819140b9d5d622a7b44aab999d0b2a96329b128d9",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "status-missing-port-value",
+      "argv": [
+        "status",
+        "--port"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 602,
+      "stdout_sha256": "4d6188f8ee2aa5645b65c01292e63da13168ab759e9306e8e2b4cafa989c0e9c",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "status-invalid-global",
+      "argv": [
+        "--port=65536",
+        "status"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 605,
+      "stdout_sha256": "2e51454e0138f2116f887c5cae9b1f5b73edfa3367ed4de1d5fbb7a502fdbef3",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "status-output-conflict",
+      "argv": [
+        "status",
+        "--json",
+        "--human"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 607,
+      "stdout_sha256": "c1b66b307c5c3b81c7c5352f7c8121985e0a9bdcb21b60a2666e7e370d947c1e",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-help",
+      "argv": [
+        "resume",
+        "--help"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1777,
+      "stdout_sha256": "f9e234f626709f770c5c42c5203f5450f26860d48747f56b987422db6c1afc5f",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-short-help",
+      "argv": [
+        "--json",
+        "resume",
+        "-h"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1777,
+      "stdout_sha256": "f9e234f626709f770c5c42c5203f5450f26860d48747f56b987422db6c1afc5f",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-alias",
+      "argv": [
+        "help",
+        "resume"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1777,
+      "stdout_sha256": "f9e234f626709f770c5c42c5203f5450f26860d48747f56b987422db6c1afc5f",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-unknown-option",
+      "argv": [
+        "resume",
+        "--unrecognized"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "46",
+      "exit": 2,
+      "stdout_bytes": 642,
+      "stdout_sha256": "512e290c01110e29914821e182c6234a78e53a4126070c842744e8cc855621c0",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-missing-port-value",
+      "argv": [
+        "resume",
+        "--port"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1669,
+      "stdout_sha256": "9b99918b0355c7aa11c9e751133ccb3b3e08bfbd627f079991851c0056f874b5",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-invalid-global",
+      "argv": [
+        "--port=65536",
+        "resume"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1672,
+      "stdout_sha256": "57ef24ada0d6caf8ec98c32ff4b6685fa234c7212519492b7fbaf56d568b4f53",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-output-conflict",
+      "argv": [
+        "resume",
+        "--json",
+        "--human"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1674,
+      "stdout_sha256": "2a68dbe570ebb2b0d53b0ac32656281fa6981b981068292f612963c33707425a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-default",
+      "argv": [
+        "resume"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 850,
+      "stdout_sha256": "bd5aa937ebb6d117ea3c962485ed0c04c61be810ecc0212bfa354d903d11bf02",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-human",
+      "argv": [
+        "--human",
+        "resume"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": "41",
+      "exit": 0,
+      "stdout_bytes": 486,
+      "stdout_sha256": "cceaad1e901aeea5d72bd2649dd5766ce15be5a0b11ac17308bbe03c1526dcd1",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-terminal",
+      "argv": [
+        "resume"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 588,
+      "stdout_sha256": "9c523e6b40bc49a6251d14fa0901c5ece2917e9e2ec310910f0040e81b31d9eb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-forced-json",
+      "argv": [
+        "resume",
+        "--json"
+      ],
+      "terminal": true,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 850,
+      "stdout_sha256": "bd5aa937ebb6d117ea3c962485ed0c04c61be810ecc0212bfa354d903d11bf02",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-nearby-incomplete",
+      "argv": [
+        "resume",
+        "--transport=nearby",
+        "--wake-timeout",
+        "3601"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 850,
+      "stdout_sha256": "bd5aa937ebb6d117ea3c962485ed0c04c61be810ecc0212bfa354d903d11bf02",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-invalid-uuid",
+      "argv": [
+        "resume",
+        "synthetic-invalid-uuid"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1672,
+      "stdout_sha256": "57ef24ada0d6caf8ec98c32ff4b6685fa234c7212519492b7fbaf56d568b4f53",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-extra-position",
+      "argv": [
+        "resume",
+        "11111111-1111-4111-8111-111111111111",
+        "synthetic-invalid-uuid"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1674,
+      "stdout_sha256": "4f4cd1906032fdf49bb077beb8c299b6865b196e5a45011104bb64d739088dfb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-wake-invalid-value",
+      "argv": [
+        "resume",
+        "--wake-timeout",
+        "-1"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1674,
+      "stdout_sha256": "4f4cd1906032fdf49bb077beb8c299b6865b196e5a45011104bb64d739088dfb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-wake-overflow",
+      "argv": [
+        "resume",
+        "--wake-timeout",
+        "18446744073709551616"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1672,
+      "stdout_sha256": "57ef24ada0d6caf8ec98c32ff4b6685fa234c7212519492b7fbaf56d568b4f53",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-wake-too-large",
+      "argv": [
+        "resume",
+        "11111111-1111-4111-8111-111111111111",
+        "--wake-timeout",
+        "3601"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 1360,
+      "stdout_sha256": "04143f4d55f3ddfc7173a4cc46a5100400beb8f2f8d69d900c7e939d42b4d6e5",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-no-wake-still-validates",
+      "argv": [
+        "resume",
+        "11111111-1111-4111-8111-111111111111",
+        "--no-wake",
+        "--wake-timeout=3601"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 371,
+      "stdout_sha256": "3c5fd738d0dccbca61345063995954a160cdb05c8bc9c829d9b0e0e3aebb39ca",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-nearby-complete",
+      "argv": [
+        "--transport",
+        "nearby",
+        "resume",
+        "11111111-1111-4111-8111-111111111111",
+        "--wake-timeout=3601"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 605,
+      "stdout_sha256": "ddc107053660d5cec18f2de079fa43badc7de97451f181125f847cd503bb34a6",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-help",
+      "argv": [
+        "cancel",
+        "--help"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1344,
+      "stdout_sha256": "0848c88de910699a167ffb2d28329933c8a6a7c2c115ea4434481665038f0708",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-short-help",
+      "argv": [
+        "--json",
+        "cancel",
+        "-h"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1344,
+      "stdout_sha256": "0848c88de910699a167ffb2d28329933c8a6a7c2c115ea4434481665038f0708",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-alias",
+      "argv": [
+        "help",
+        "cancel"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1344,
+      "stdout_sha256": "0848c88de910699a167ffb2d28329933c8a6a7c2c115ea4434481665038f0708",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-unknown-option",
+      "argv": [
+        "cancel",
+        "--unrecognized"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "46",
+      "exit": 2,
+      "stdout_bytes": 552,
+      "stdout_sha256": "2ae88747fe0caa7ce1b726b0fa1fe8771a6703349b192d8abe00eac6d3d1e496",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-missing-port-value",
+      "argv": [
+        "cancel",
+        "--port"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1445,
+      "stdout_sha256": "98c310e7082dc2ab6fd10d62283b33ca4ba1a7f5bb3c943e295526ba89b96668",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-invalid-global",
+      "argv": [
+        "--port=65536",
+        "cancel"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1448,
+      "stdout_sha256": "1934ca2ca89441c66820823574c7e74f5f1047ef697803ebb8ee5aa8bff5692b",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-output-conflict",
+      "argv": [
+        "cancel",
+        "--json",
+        "--human"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1450,
+      "stdout_sha256": "ae5046d93089b58792a15e5e80dbc4892ecedf581bfda5fc6133679dfaff016b",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-default",
+      "argv": [
+        "cancel"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 746,
+      "stdout_sha256": "70000e6aa7e85288a9fd8d82ac679c1d138fc1e689754098eeac2e9cb7794470",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-human",
+      "argv": [
+        "--human",
+        "cancel"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": "41",
+      "exit": 0,
+      "stdout_bytes": 480,
+      "stdout_sha256": "c3e4068d7fa7c991d3e8ed3d62f49b20c768691c78aa93c1a4f53ed133dcf3f7",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-terminal",
+      "argv": [
+        "cancel"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 573,
+      "stdout_sha256": "ac90eea1f2aa916b4a3e6564daa6271ee53fe9fb574726f5f176228e450cee61",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-forced-json",
+      "argv": [
+        "cancel",
+        "--json"
+      ],
+      "terminal": true,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 746,
+      "stdout_sha256": "70000e6aa7e85288a9fd8d82ac679c1d138fc1e689754098eeac2e9cb7794470",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-nearby-incomplete",
+      "argv": [
+        "cancel",
+        "--transport=nearby",
+        "--wake-timeout",
+        "3601"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 746,
+      "stdout_sha256": "70000e6aa7e85288a9fd8d82ac679c1d138fc1e689754098eeac2e9cb7794470",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-invalid-uuid",
+      "argv": [
+        "cancel",
+        "synthetic-invalid-uuid"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1448,
+      "stdout_sha256": "1934ca2ca89441c66820823574c7e74f5f1047ef697803ebb8ee5aa8bff5692b",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-extra-position",
+      "argv": [
+        "cancel",
+        "11111111-1111-4111-8111-111111111111",
+        "synthetic-invalid-uuid"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1450,
+      "stdout_sha256": "86285f852467d085fd3c37d823911892b6d78730ed274d06b43bef66779003b7",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-wake-invalid-value",
+      "argv": [
+        "cancel",
+        "--wake-timeout",
+        "-1"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1450,
+      "stdout_sha256": "86285f852467d085fd3c37d823911892b6d78730ed274d06b43bef66779003b7",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-wake-overflow",
+      "argv": [
+        "cancel",
+        "--wake-timeout",
+        "18446744073709551616"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1448,
+      "stdout_sha256": "1934ca2ca89441c66820823574c7e74f5f1047ef697803ebb8ee5aa8bff5692b",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-wake-too-large",
+      "argv": [
+        "cancel",
+        "11111111-1111-4111-8111-111111111111",
+        "--wake-timeout",
+        "3601"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 1238,
+      "stdout_sha256": "3d3ac4d32428e0cffaec261f1bf530d0a4f4999089c15d05f834a011de4558d8",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-no-wake-still-validates",
+      "argv": [
+        "cancel",
+        "11111111-1111-4111-8111-111111111111",
+        "--no-wake",
+        "--wake-timeout=3601"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 371,
+      "stdout_sha256": "a2ea6d7c6571b2a2ef3cd7c9eb928438ca787373113e639f9e17b0ed7e8dab15",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "cancel-nearby-complete",
+      "argv": [
+        "--transport",
+        "nearby",
+        "cancel",
+        "11111111-1111-4111-8111-111111111111",
+        "--wake-timeout=3601"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 605,
+      "stdout_sha256": "5f5ee4cc2ccb0dbf4ffa752fa062c622976cd5c76fd716c2c1f54ff91c0b0595",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-empty-output",
+      "argv": [
+        "resume",
+        "--output",
+        ""
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1669,
+      "stdout_sha256": "9b99918b0355c7aa11c9e751133ccb3b3e08bfbd627f079991851c0056f874b5",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "status-no-wake-flag",
+      "argv": [
+        "--json",
+        "status",
+        "--job",
+        "11111111-1111-4111-8111-111111111111",
+        "--no-wake"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 607,
+      "stdout_sha256": "cf96c7dd0685e46126fa787df06465f85a4a5fab7d5d73e25f3f8829cf105d93",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-bad-format",
+      "argv": [
+        "resume",
+        "--format",
+        "ndjson"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1669,
+      "stdout_sha256": "9b99918b0355c7aa11c9e751133ccb3b3e08bfbd627f079991851c0056f874b5",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-valid-format-incomplete",
+      "argv": [
+        "resume",
+        "--format=jsonl",
+        "--timeout=4",
+        "--allow-partial"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 850,
+      "stdout_sha256": "bd5aa937ebb6d117ea3c962485ed0c04c61be810ecc0212bfa354d903d11bf02",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-invalid-timeout",
+      "argv": [
+        "resume",
+        "11111111-1111-4111-8111-111111111111",
+        "--timeout=4"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 1361,
+      "stdout_sha256": "e51441a721ad6d78a56f5630f29b95ae3d237d514beef5ca866593c1736bd975",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-timeout-before-wake",
+      "argv": [
+        "resume",
+        "11111111-1111-4111-8111-111111111111",
+        "--timeout=901",
+        "--wake-timeout=3601"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 1361,
+      "stdout_sha256": "e51441a721ad6d78a56f5630f29b95ae3d237d514beef5ca866593c1736bd975",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "resume-invalid-terminal",
+      "argv": [
+        "resume",
+        "11111111-1111-4111-8111-111111111111",
+        "--timeout=901"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "58",
+      "exit": 1,
+      "stdout_bytes": 372,
+      "stdout_sha256": "1e3169ee8c1bd2fc5d1c78729f7a4960803d50915c5a84c117663bc96ce51d0a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "status-invalid-uuid",
+      "argv": [
+        "status",
+        "--job=synthetic-invalid-uuid"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 605,
+      "stdout_sha256": "2e51454e0138f2116f887c5cae9b1f5b73edfa3367ed4de1d5fbb7a502fdbef3",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "status-missing-job",
+      "argv": [
+        "status",
+        "--job"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 602,
+      "stdout_sha256": "4d6188f8ee2aa5645b65c01292e63da13168ab759e9306e8e2b4cafa989c0e9c",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "status-extra-position",
+      "argv": [
+        "status",
+        "11111111-1111-4111-8111-111111111111"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 607,
+      "stdout_sha256": "cf96c7dd0685e46126fa787df06465f85a4a5fab7d5d73e25f3f8829cf105d93",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "status-nearby-live",
+      "argv": [
+        "status",
+        "--transport",
+        "nearby"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 605,
+      "stdout_sha256": "16d18df9d988bed5e14fe6b0b16490c28217c1f6271d1da30c884c95cfa3bdc1",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "status-nearby-local",
+      "argv": [
+        "--transport=nearby",
+        "status",
+        "--job",
+        "11111111-1111-4111-8111-111111111111"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 605,
+      "stdout_sha256": "16d18df9d988bed5e14fe6b0b16490c28217c1f6271d1da30c884c95cfa3bdc1",
+      "stderr_bytes": 0
+    }
+  ]
+}

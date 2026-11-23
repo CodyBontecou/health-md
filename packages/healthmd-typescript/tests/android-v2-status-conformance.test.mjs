@@ -334,7 +334,7 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
     for (const [argv, authority, tty] of [
       [rawArgv, {}], [rawArgv, Object.create(caps)], [rawArgv, caps, true],
       [generatedArgv, caps], [['status', '--job', rawId], caps], [['--json', 'status'], caps],
-      [[...rawArgv, '--no-wake'], caps], [['--json', 'cancel', rawId], caps],
+      [['--json', 'cancel', rawId], caps],
     ]) assert.deepEqual(await execute(argv, authority, tty), { exit: 2, stdout: [], stderr: [offlineUsage] });
     for (const authority of [
       { get rawV2JobStatus() { getters++; return binding; } },
@@ -399,10 +399,25 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
     for (const [argv, authority, tty] of [
       [generatedArgv, {}], [generatedArgv, Object.create(caps)], [generatedArgv, caps, true],
       [['status', '--job', generatedView.jobId], caps], [['--json', 'status'], caps],
-      [[...generatedArgv, '--no-wake'], caps],
       [[...generatedArgv.slice(0, 3), fixtures[0].view.jobId], caps],
     ]) assert.deepEqual(await execute(argv, authority, tty), refused);
     assert.equal(calls, 0);
+  });
+
+  test(`${run.name} refuses unsupported status flags before any capability lookup`, async () => {
+    const caps = new Proxy({}, {
+      getOwnPropertyDescriptor() { assert.fail('job preflight looked up native authority'); },
+    });
+    for (const argv of [rawArgv, generatedArgv]) {
+      const result = await execute([...argv, '--no-wake'], caps);
+      assert.equal(result.exit, 2);
+      assert.deepEqual(result.stderr, []);
+      const failure = JSON.parse(result.stdout.join(''));
+      assert.equal(failure.command, 'healthmd status');
+      assert.equal(failure.error, 'invalid_request');
+      assert.equal(failure.error_kind, 'unknown_argument');
+      assert.equal(failure.request_sent, false);
+    }
   });
 
   test(`${run.name} refuses malformed generated capability markers before any read`, async () => {

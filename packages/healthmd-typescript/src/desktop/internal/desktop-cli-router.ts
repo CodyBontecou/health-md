@@ -1,3 +1,4 @@
+import { runJobCommandPreflight } from "./job-command-preflight.js";
 import { runDesktopGroupDiscovery } from "./group-discovery.js";
 import { encodeUtf8 } from "../../encoding/utf8.js";
 import { runDesktopDirectCommand } from "./direct-command-host.js";
@@ -227,6 +228,8 @@ export async function runDesktopCliCore(
   const isTerminal = "isTTY" in output.stdout && output.stdout.isTTY === true;
   const discovery = runDesktopGroupDiscovery(arguments_, output, isTerminal);
   if (discovery !== undefined) return discovery;
+  const preflight = runJobCommandPreflight(arguments_, output, isTerminal);
+  if (preflight !== undefined) return preflight;
   if (!isTerminal && arguments_.length === 5 && arguments_[0] === "--json" &&
       arguments_[1] === "cancel" && arguments_[2] === terminalV1CancelJobId &&
       arguments_[3] === "--wake-timeout" && arguments_[4] === "0") {
