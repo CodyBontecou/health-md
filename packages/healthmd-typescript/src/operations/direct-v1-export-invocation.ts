@@ -2,18 +2,9 @@ import { resolveDirectDateSelection, type DirectDateOptions, type DirectV1DateSe
 import {
   normalizeExtractSelection, normalizeGeneratedFileSelection, type CanonicalSelection, type ExportSelectionInput,
 } from "./direct-export-selection.js";
-
-interface NativeRequestContext {
-  readonly jobId: string;
-  readonly createdAt: string;
-  readonly localToday: string;
-}
-
-interface ExportOptions {
-  readonly dates: DirectDateOptions;
-  readonly selection: ExportSelectionInput;
-  readonly timeoutSeconds: number;
-}
+import {
+  DirectExportInvocationError, validateDirectExportTimeout, type DirectExportOptions, type NativeExportContext,
+} from "./direct-export-input.js";
 
 interface ProfileReference {
   readonly profileID: string;
@@ -49,17 +40,7 @@ interface ExportInvocation<Request> {
   readonly timeoutSeconds: number;
 }
 
-export class DirectExportInvocationError extends Error {
-  readonly code = "healthmd_invalid_arguments";
-}
-
-function validateTimeout(timeout: number, command: "export" | "extract"): void {
-  if (!Number.isInteger(timeout) || timeout < 5 || timeout > 900) {
-    throw new DirectExportInvocationError(command + " timeout must be between 5 and 900 seconds");
-  }
-}
-
-function baseRequest(dates: DirectDateOptions, context: NativeRequestContext): RequestBase {
+function baseRequest(dates: DirectDateOptions, context: NativeExportContext): RequestBase {
   return {
     protocolVersion: 1, jobID: context.jobId.toUpperCase(), createdAt: context.createdAt,
     dateSelection: resolveDirectDateSelection(dates, context.localToday),
@@ -73,14 +54,14 @@ function requestsSelection(selection: ExportSelectionInput): boolean {
 
 /** Compose the v1 request after native destination admission. This function never opens a path. */
 export function buildDirectV1GeneratedInvocation(
-  input: ExportOptions & {
+  input: DirectExportOptions & {
     readonly useDeviceSettings: boolean;
     readonly profile?: ProfileReference;
     readonly nativeDestination: { readonly rootPath: string; readonly absolute: boolean };
   },
-  context: NativeRequestContext,
+  context: NativeExportContext,
 ): ExportInvocation<GeneratedFileRequest> {
-  validateTimeout(input.timeoutSeconds, "export");
+  validateDirectExportTimeout(input.timeoutSeconds, "export");
   if (!input.nativeDestination.absolute || input.nativeDestination.rootPath === "") {
     throw new DirectExportInvocationError("destination must be an existing absolute directory");
   }
@@ -115,15 +96,15 @@ export function buildDirectV1GeneratedInvocation(
 
 /** Compose the iOS raw export request after the incumbent selected iOS as the source. */
 export function buildDirectV1RawInvocation(
-  input: ExportOptions & {
+  input: DirectExportOptions & {
     readonly fullCorpus: boolean;
     readonly destinationSupplied: boolean;
     readonly useDeviceSettings: boolean;
     readonly profileSupplied: boolean;
   },
-  context: NativeRequestContext,
+  context: NativeExportContext,
 ): ExportInvocation<RawRequest> {
-  validateTimeout(input.timeoutSeconds, "export");
+  validateDirectExportTimeout(input.timeoutSeconds, "export");
   if (input.destinationSupplied) throw new DirectExportInvocationError("--destination cannot be used with --raw");
   if (input.useDeviceSettings || input.profileSupplied || requestsSelection(input.selection) ||
       input.selection.objectPaths?.length || input.selection.fieldPointers?.length) {
@@ -146,9 +127,9 @@ export function buildDirectV1RawInvocation(
 
 /** Compose the request and local JSON Pointers for an admitted iOS canonical extraction. */
 export function buildDirectV1ExtractInvocation(
-  input: ExportOptions, context: NativeRequestContext,
+  input: DirectExportOptions, context: NativeExportContext,
 ): ExportInvocation<RawRequest> & { readonly projectionPointers: readonly string[] } {
-  validateTimeout(input.timeoutSeconds, "extract");
+  validateDirectExportTimeout(input.timeoutSeconds, "extract");
   const { selection, projectionPointers } = normalizeExtractSelection(input.selection);
   return {
     request: {

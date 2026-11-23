@@ -1,0 +1,1311 @@
+{
+  "cases": [
+    {
+      "expected": {
+        "envelope_utf8": "{\"payload\":{\"created_at\":\"2026-12-28T19:06:11Z\",\"date_selection\":{\"end_date\":\"2026-12-28\",\"start_date\":\"2026-12-28\",\"type\":\"exact\"},\"expires_at\":\"2027-01-04T19:06:11Z\",\"job_id\":\"abcdefab-cdef-4abc-8def-abcdefabcdef\",\"product\":{\"format\":\"ndjson\",\"include_exercise_routes\":false,\"product_id\":\"android_provider_native_snapshot_v1\",\"provider_id\":\"health_connect\",\"scope\":{\"type\":\"all_authorized_supported_data\"}},\"source_installation_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"protocol_version\":2,\"type\":\"export_request\"}",
+        "fingerprint": "4a5f8ddf9e5acfec2433ee61707ca7be36c85c936672693de77167aeb53bcfd6",
+        "request": {
+          "created_at": "2026-12-28T19:06:11Z",
+          "date_selection": {
+            "end_date": "2026-12-28",
+            "start_date": "2026-12-28",
+            "type": "exact"
+          },
+          "expires_at": "2027-01-04T19:06:11Z",
+          "job_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "product": {
+            "format": "ndjson",
+            "include_exercise_routes": false,
+            "product_id": "android_provider_native_snapshot_v1",
+            "provider_id": "health_connect",
+            "scope": {
+              "type": "all_authorized_supported_data"
+            }
+          },
+          "source_installation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        },
+        "timeoutSeconds": 300
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-default"
+    },
+    {
+      "expected": {
+        "envelope_utf8": "{\"payload\":{\"created_at\":\"2026-12-28T19:06:11Z\",\"date_selection\":{\"end_date\":\"2026-12-28\",\"start_date\":\"2026-12-28\",\"type\":\"exact\"},\"expires_at\":\"2027-01-04T19:06:11Z\",\"job_id\":\"abcdefab-cdef-4abc-8def-abcdefabcdef\",\"product\":{\"format\":\"json\",\"include_exercise_routes\":false,\"product_id\":\"android_provider_native_snapshot_v1\",\"provider_id\":\"health_connect\",\"scope\":{\"type\":\"all_authorized_supported_data\"}},\"source_installation_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"protocol_version\":2,\"type\":\"export_request\"}",
+        "fingerprint": "fdba2ad5540420aa0575c5b63a8c40a56baa16510aae421a0cf27319fe470186",
+        "request": {
+          "created_at": "2026-12-28T19:06:11Z",
+          "date_selection": {
+            "end_date": "2026-12-28",
+            "start_date": "2026-12-28",
+            "type": "exact"
+          },
+          "expires_at": "2027-01-04T19:06:11Z",
+          "job_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "product": {
+            "format": "json",
+            "include_exercise_routes": false,
+            "product_id": "android_provider_native_snapshot_v1",
+            "provider_id": "health_connect",
+            "scope": {
+              "type": "all_authorized_supported_data"
+            }
+          },
+          "source_installation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        },
+        "timeoutSeconds": 300
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "rawFormat": "json",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-json-default"
+    },
+    {
+      "expected": {
+        "envelope_utf8": "{\"payload\":{\"created_at\":\"2026-12-28T19:06:11Z\",\"date_selection\":{\"end_date\":\"2026-12-28\",\"start_date\":\"2026-12-19\",\"type\":\"exact\"},\"expires_at\":\"2027-01-04T19:06:11Z\",\"job_id\":\"abcdefab-cdef-4abc-8def-abcdefabcdef\",\"product\":{\"format\":\"ndjson\",\"include_exercise_routes\":false,\"product_id\":\"android_provider_native_snapshot_v1\",\"provider_id\":\"health_connect\",\"scope\":{\"type\":\"all_authorized_supported_data\"}},\"source_installation_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"protocol_version\":2,\"type\":\"export_request\"}",
+        "fingerprint": "821c2e71a81973fb00a06689339b27fc9d05841ef651378b904e1e937c8d4d32",
+        "request": {
+          "created_at": "2026-12-28T19:06:11Z",
+          "date_selection": {
+            "end_date": "2026-12-28",
+            "start_date": "2026-12-19",
+            "type": "exact"
+          },
+          "expires_at": "2027-01-04T19:06:11Z",
+          "job_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "product": {
+            "format": "ndjson",
+            "include_exercise_routes": false,
+            "product_id": "android_provider_native_snapshot_v1",
+            "provider_id": "health_connect",
+            "scope": {
+              "type": "all_authorized_supported_data"
+            }
+          },
+          "source_installation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        },
+        "timeoutSeconds": 5
+      },
+      "input": {
+        "dates": {
+          "last": 10
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "selection": {},
+        "timeoutSeconds": 5,
+        "useDeviceSettings": false
+      },
+      "name": "raw-last"
+    },
+    {
+      "expected": {
+        "envelope_utf8": "{\"payload\":{\"created_at\":\"2026-12-28T19:06:11Z\",\"date_selection\":{\"type\":\"all_available\"},\"expires_at\":\"2027-01-04T19:06:11Z\",\"job_id\":\"abcdefab-cdef-4abc-8def-abcdefabcdef\",\"product\":{\"format\":\"ndjson\",\"include_exercise_routes\":false,\"product_id\":\"android_provider_native_snapshot_v1\",\"provider_id\":\"health_connect\",\"scope\":{\"type\":\"all_authorized_supported_data\"}},\"source_installation_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"protocol_version\":2,\"type\":\"export_request\"}",
+        "fingerprint": "8604d0623ec4d098924ef30621269f2627a8a04312ad8bd64170e3dff60d93c0",
+        "request": {
+          "created_at": "2026-12-28T19:06:11Z",
+          "date_selection": {
+            "type": "all_available"
+          },
+          "expires_at": "2027-01-04T19:06:11Z",
+          "job_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "product": {
+            "format": "ndjson",
+            "include_exercise_routes": false,
+            "product_id": "android_provider_native_snapshot_v1",
+            "provider_id": "health_connect",
+            "scope": {
+              "type": "all_authorized_supported_data"
+            }
+          },
+          "source_installation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        },
+        "timeoutSeconds": 900
+      },
+      "input": {
+        "dates": {
+          "all": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "selection": {
+          "allMetrics": true
+        },
+        "timeoutSeconds": 900,
+        "useDeviceSettings": false
+      },
+      "name": "raw-all"
+    },
+    {
+      "expected": {
+        "envelope_utf8": "{\"payload\":{\"created_at\":\"2026-12-28T19:06:11Z\",\"date_selection\":{\"type\":\"all_available\"},\"expires_at\":\"2027-01-04T19:06:11Z\",\"job_id\":\"abcdefab-cdef-4abc-8def-abcdefabcdef\",\"product\":{\"format\":\"ndjson\",\"include_exercise_routes\":true,\"product_id\":\"android_provider_native_snapshot_v1\",\"provider_id\":\"health_connect\",\"scope\":{\"type\":\"all_authorized_supported_data\"}},\"source_installation_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"protocol_version\":2,\"type\":\"export_request\"}",
+        "fingerprint": "86c10f519cab3643ea3557d2090aeaf6d1f626e679287dfb8b3415db2f3cc69c",
+        "request": {
+          "created_at": "2026-12-28T19:06:11Z",
+          "date_selection": {
+            "type": "all_available"
+          },
+          "expires_at": "2027-01-04T19:06:11Z",
+          "job_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "product": {
+            "format": "ndjson",
+            "include_exercise_routes": true,
+            "product_id": "android_provider_native_snapshot_v1",
+            "provider_id": "health_connect",
+            "scope": {
+              "type": "all_authorized_supported_data"
+            }
+          },
+          "source_installation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        },
+        "timeoutSeconds": 300
+      },
+      "input": {
+        "dates": {
+          "all": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": true,
+        "mode": "raw",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-corpus"
+    },
+    {
+      "expected": {
+        "envelope_utf8": "{\"payload\":{\"created_at\":\"2026-12-28T19:06:11Z\",\"date_selection\":{\"end_date\":\"2026-12-28\",\"start_date\":\"2026-12-28\",\"type\":\"exact\"},\"expires_at\":\"2027-01-04T19:06:11Z\",\"job_id\":\"abcdefab-cdef-4abc-8def-abcdefabcdef\",\"product\":{\"format\":\"json\",\"include_exercise_routes\":false,\"product_id\":\"android_provider_native_snapshot_v1\",\"provider_id\":\"health_connect\",\"scope\":{\"selected_metric_ids\":[\"é\",\"steps\",\"z\",\"é\",\"\",\"𐀀\"],\"type\":\"selected_record_types\"}},\"source_installation_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"protocol_version\":2,\"type\":\"export_request\"}",
+        "fingerprint": "a02017b696928ac022ea8a49be430072fe2199b342ffdbde70662352b7c5ccdf",
+        "request": {
+          "created_at": "2026-12-28T19:06:11Z",
+          "date_selection": {
+            "end_date": "2026-12-28",
+            "start_date": "2026-12-28",
+            "type": "exact"
+          },
+          "expires_at": "2027-01-04T19:06:11Z",
+          "job_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "product": {
+            "format": "json",
+            "include_exercise_routes": false,
+            "product_id": "android_provider_native_snapshot_v1",
+            "provider_id": "health_connect",
+            "scope": {
+              "selected_metric_ids": [
+                "é",
+                "steps",
+                "z",
+                "é",
+                "",
+                "𐀀"
+              ],
+              "type": "selected_record_types"
+            }
+          },
+          "source_installation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        },
+        "timeoutSeconds": 300
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "rawFormat": "json",
+        "selection": {
+          "metricIds": [
+            "z",
+            "steps",
+            "z",
+            "𐀀",
+            "",
+            "é",
+            "é"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-mixed-metrics"
+    },
+    {
+      "expected": {
+        "envelope_utf8": "{\"payload\":{\"created_at\":\"2026-12-28T19:06:11Z\",\"date_selection\":{\"end_date\":\"2026-12-28\",\"start_date\":\"2026-12-28\",\"type\":\"exact\"},\"expires_at\":\"2027-01-04T19:06:11Z\",\"job_id\":\"abcdefab-cdef-4abc-8def-abcdefabcdef\",\"product\":{\"format\":\"ndjson\",\"include_exercise_routes\":false,\"product_id\":\"android_provider_native_snapshot_v1\",\"provider_id\":\"health_connect\",\"scope\":{\"type\":\"all_authorized_supported_data\"}},\"source_installation_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"protocol_version\":2,\"type\":\"export_request\"}",
+        "fingerprint": "4a5f8ddf9e5acfec2433ee61707ca7be36c85c936672693de77167aeb53bcfd6",
+        "request": {
+          "created_at": "2026-12-28T19:06:11Z",
+          "date_selection": {
+            "end_date": "2026-12-28",
+            "start_date": "2026-12-28",
+            "type": "exact"
+          },
+          "expires_at": "2027-01-04T19:06:11Z",
+          "job_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "product": {
+            "format": "ndjson",
+            "include_exercise_routes": false,
+            "product_id": "android_provider_native_snapshot_v1",
+            "provider_id": "health_connect",
+            "scope": {
+              "type": "all_authorized_supported_data"
+            }
+          },
+          "source_installation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        },
+        "timeoutSeconds": 300
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "provider": " HEALTH_CONNECT  ",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-native-provider-trim"
+    },
+    {
+      "expected": {
+        "envelope_utf8": "{\"payload\":{\"created_at\":\"2026-12-28T19:06:11Z\",\"date_selection\":{\"end_date\":\"2026-12-28\",\"start_date\":\"2026-12-28\",\"type\":\"exact\"},\"expires_at\":\"2027-01-04T19:06:11Z\",\"job_id\":\"abcdefab-cdef-4abc-8def-abcdefabcdef\",\"product\":{\"format\":\"ndjson\",\"include_exercise_routes\":false,\"product_id\":\"android_provider_native_snapshot_v1\",\"provider_id\":\"i̇.οσaͅ\",\"scope\":{\"type\":\"all_authorized_supported_data\"}},\"source_installation_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"protocol_version\":2,\"type\":\"export_request\"}",
+        "fingerprint": "387c694e7be16aac79b1cd1616c1625f6fac2386c03d2ad75ceb785d41e69ad3",
+        "request": {
+          "created_at": "2026-12-28T19:06:11Z",
+          "date_selection": {
+            "end_date": "2026-12-28",
+            "start_date": "2026-12-28",
+            "type": "exact"
+          },
+          "expires_at": "2027-01-04T19:06:11Z",
+          "job_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "product": {
+            "format": "ndjson",
+            "include_exercise_routes": false,
+            "product_id": "android_provider_native_snapshot_v1",
+            "provider_id": "i̇.οσaͅ",
+            "scope": {
+              "type": "all_authorized_supported_data"
+            }
+          },
+          "source_installation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        },
+        "timeoutSeconds": 300
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "provider": "İ.ΟΣaͅ",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-provider-rust-lowercase"
+    },
+    {
+      "expected": {
+        "envelope_utf8": "{\"payload\":{\"created_at\":\"2026-12-28T19:06:11Z\",\"date_selection\":{\"end_date\":\"2026-12-28\",\"start_date\":\"2026-12-28\",\"type\":\"exact\"},\"expires_at\":\"2027-01-04T19:06:11Z\",\"job_id\":\"abcdefab-cdef-4abc-8def-abcdefabcdef\",\"product\":{\"format\":\"ndjson\",\"include_exercise_routes\":false,\"product_id\":\"android_provider_native_snapshot_v1\",\"provider_id\":\"﻿health_connect\",\"scope\":{\"type\":\"all_authorized_supported_data\"}},\"source_installation_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"protocol_version\":2,\"type\":\"export_request\"}",
+        "fingerprint": "eb8f59d84e42a4bf276033031c66a60551fd807c01a6730926a1d40d70f130c7",
+        "request": {
+          "created_at": "2026-12-28T19:06:11Z",
+          "date_selection": {
+            "end_date": "2026-12-28",
+            "start_date": "2026-12-28",
+            "type": "exact"
+          },
+          "expires_at": "2027-01-04T19:06:11Z",
+          "job_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "product": {
+            "format": "ndjson",
+            "include_exercise_routes": false,
+            "product_id": "android_provider_native_snapshot_v1",
+            "provider_id": "﻿health_connect",
+            "scope": {
+              "type": "all_authorized_supported_data"
+            }
+          },
+          "source_installation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        },
+        "timeoutSeconds": 300
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "provider": "﻿HEALTH_CONNECT",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-provider-bom-retained"
+    },
+    {
+      "expected": {
+        "envelope_utf8": "{\"payload\":{\"created_at\":\"2026-12-28T19:06:11Z\",\"date_selection\":{\"end_date\":\"2026-12-28\",\"start_date\":\"2026-12-28\",\"type\":\"exact\"},\"expires_at\":\"2027-01-04T19:06:11Z\",\"job_id\":\"abcdefab-cdef-4abc-8def-abcdefabcdef\",\"product\":{\"format\":\"ndjson\",\"include_exercise_routes\":false,\"product_id\":\"android_provider_native_snapshot_v1\",\"provider_id\":\"health_connect\",\"scope\":{\"type\":\"all_authorized_supported_data\"}},\"source_installation_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"protocol_version\":2,\"type\":\"export_request\"}",
+        "fingerprint": "4a5f8ddf9e5acfec2433ee61707ca7be36c85c936672693de77167aeb53bcfd6",
+        "request": {
+          "created_at": "2026-12-28T19:06:11Z",
+          "date_selection": {
+            "end_date": "2026-12-28",
+            "start_date": "2026-12-28",
+            "type": "exact"
+          },
+          "expires_at": "2027-01-04T19:06:11Z",
+          "job_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "product": {
+            "format": "ndjson",
+            "include_exercise_routes": false,
+            "product_id": "android_provider_native_snapshot_v1",
+            "provider_id": "health_connect",
+            "scope": {
+              "type": "all_authorized_supported_data"
+            }
+          },
+          "source_installation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        },
+        "timeoutSeconds": 300
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "selection": {
+          "detail": "lossless"
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-detail-ignored"
+    },
+    {
+      "expected": {
+        "envelope_utf8": "{\"payload\":{\"created_at\":\"2026-12-28T19:06:11Z\",\"date_selection\":{\"end_date\":\"2026-12-28\",\"start_date\":\"2026-12-28\",\"type\":\"exact\"},\"expires_at\":\"2027-01-04T19:06:11Z\",\"job_id\":\"abcdefab-cdef-4abc-8def-abcdefabcdef\",\"product\":{\"format\":\"ndjson\",\"include_exercise_routes\":false,\"product_id\":\"android_provider_native_snapshot_v1\",\"provider_id\":\"health_connect\",\"scope\":{\"selected_metric_ids\":[\"\",\"steps\"],\"type\":\"selected_record_types\"}},\"source_installation_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"protocol_version\":2,\"type\":\"export_request\"}",
+        "fingerprint": "71dd31cc0864aa28aa9f26dd71b8b21e0dd91eed097d8f1ae8e1a54f7b6bce6e",
+        "request": {
+          "created_at": "2026-12-28T19:06:11Z",
+          "date_selection": {
+            "end_date": "2026-12-28",
+            "start_date": "2026-12-28",
+            "type": "exact"
+          },
+          "expires_at": "2027-01-04T19:06:11Z",
+          "job_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "product": {
+            "format": "ndjson",
+            "include_exercise_routes": false,
+            "product_id": "android_provider_native_snapshot_v1",
+            "provider_id": "health_connect",
+            "scope": {
+              "selected_metric_ids": [
+                "",
+                "steps"
+              ],
+              "type": "selected_record_types"
+            }
+          },
+          "source_installation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        },
+        "timeoutSeconds": 300
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "selection": {
+          "metricIds": [
+            "",
+            "steps"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-empty-metric-kept"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "--destination cannot be used with --raw"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": true,
+        "fullCorpus": false,
+        "mode": "raw",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-destination"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "--last must be greater than zero"
+      },
+      "input": {
+        "dates": {
+          "last": 0
+        },
+        "destinationSupplied": true,
+        "fullCorpus": false,
+        "mode": "raw",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-invalid-dates-before-options"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "export timeout must be between 5 and 900 seconds"
+      },
+      "input": {
+        "dates": {
+          "last": 0
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "selection": {},
+        "timeoutSeconds": 901,
+        "useDeviceSettings": false
+      },
+      "name": "raw-timeout-before-dates"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "Android --raw supports --metric/--all-metrics and --provider, but not generated-file settings or canonical selectors"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": true
+      },
+      "name": "raw-settings"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "Android --raw supports --metric/--all-metrics and --provider, but not generated-file settings or canonical selectors"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "profileId": "",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-profile-empty-supplied"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "Android --raw supports --metric/--all-metrics and --provider, but not generated-file settings or canonical selectors"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "selection": {
+          "categories": [
+            "Sleep"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-category"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "Android --raw supports --metric/--all-metrics and --provider, but not generated-file settings or canonical selectors"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "selection": {
+          "sourceIds": [
+            "health_connect"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-source"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "Android --raw supports --metric/--all-metrics and --provider, but not generated-file settings or canonical selectors"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "selection": {
+          "fieldPointers": [
+            "/sleep"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-field"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "Android --raw supports --metric/--all-metrics and --provider, but not generated-file settings or canonical selectors"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "selection": {
+          "objectPaths": [
+            "sleep"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-object"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "--all-metrics cannot be combined with --metric"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": true,
+        "mode": "raw",
+        "selection": {
+          "allMetrics": true,
+          "metricIds": [
+            "steps"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-conflicting-metrics-before-corpus"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "--full-corpus already selects every supported authorized record type; remove --metric/--all-metrics"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": true,
+        "mode": "raw",
+        "selection": {
+          "metricIds": [
+            "steps"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-corpus-with-metric"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "--full-corpus already selects every supported authorized record type; remove --metric/--all-metrics"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": true,
+        "mode": "raw",
+        "selection": {
+          "allMetrics": true
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-corpus-with-all-metrics"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "Android direct raw export requires one explicit provider such as health_connect"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "provider": " All_Connected ",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-provider-all-connected"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "Android direct raw export requires one explicit provider such as health_connect"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "destinationSupplied": false,
+        "fullCorpus": false,
+        "mode": "raw",
+        "provider": "  ",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "raw-provider-empty"
+    },
+    {
+      "boundDestinationRoot": "/synthetic/fixture É",
+      "expected": {
+        "envelope_utf8": "{\"payload\":{\"created_at\":\"2026-12-28T19:06:11Z\",\"date_selection\":{\"end_date\":\"2026-12-28\",\"start_date\":\"2026-12-28\",\"type\":\"exact\"},\"destination\":{\"binding_sha256\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"display_name\":\"fixture É\"},\"expires_at\":\"2027-01-04T19:06:11Z\",\"job_id\":\"abcdefab-cdef-4abc-8def-abcdefabcdef\",\"product\":{\"product_id\":\"generated_files_v1\",\"settings_policy\":\"saved_device_settings\"},\"source_installation_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"protocol_version\":2,\"type\":\"export_request\"}",
+        "fingerprint": "42d510611944031e7618e7babf81be7ad03e55b8f98295f89817ba9e128f36e1",
+        "request": {
+          "created_at": "2026-12-28T19:06:11Z",
+          "date_selection": {
+            "end_date": "2026-12-28",
+            "start_date": "2026-12-28",
+            "type": "exact"
+          },
+          "destination": {
+            "binding_sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "display_name": "fixture É"
+          },
+          "expires_at": "2027-01-04T19:06:11Z",
+          "job_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "product": {
+            "product_id": "generated_files_v1",
+            "settings_policy": "saved_device_settings"
+          },
+          "source_installation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        },
+        "timeoutSeconds": 300
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "mode": "generated",
+        "nativeDestination": {
+          "bindingSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "displayName": "fixture É"
+        },
+        "outputSupplied": false,
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "generated-default"
+    },
+    {
+      "boundDestinationRoot": "/synthetic/fixture É",
+      "expected": {
+        "envelope_utf8": "{\"payload\":{\"created_at\":\"2026-12-28T19:06:11Z\",\"date_selection\":{\"type\":\"all_available\"},\"destination\":{\"binding_sha256\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"display_name\":\"fixture É\"},\"expires_at\":\"2027-01-04T19:06:11Z\",\"job_id\":\"abcdefab-cdef-4abc-8def-abcdefabcdef\",\"product\":{\"product_id\":\"generated_files_v1\",\"settings_policy\":\"saved_device_settings\"},\"source_installation_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"protocol_version\":2,\"type\":\"export_request\"}",
+        "fingerprint": "26461984a0d4b29a33549bf79be4a4641d2794615b5b4e52ec74ee13a34f2956",
+        "request": {
+          "created_at": "2026-12-28T19:06:11Z",
+          "date_selection": {
+            "type": "all_available"
+          },
+          "destination": {
+            "binding_sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "display_name": "fixture É"
+          },
+          "expires_at": "2027-01-04T19:06:11Z",
+          "job_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "product": {
+            "product_id": "generated_files_v1",
+            "settings_policy": "saved_device_settings"
+          },
+          "source_installation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        },
+        "timeoutSeconds": 300
+      },
+      "input": {
+        "dates": {
+          "all": true
+        },
+        "mode": "generated",
+        "nativeDestination": {
+          "bindingSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "displayName": "fixture É"
+        },
+        "outputSupplied": false,
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": true
+      },
+      "name": "generated-saved"
+    },
+    {
+      "boundDestinationRoot": "/synthetic/fixture É",
+      "expected": {
+        "envelope_utf8": "{\"payload\":{\"created_at\":\"2026-12-28T19:06:11Z\",\"date_selection\":{\"end_date\":\"2026-12-28\",\"start_date\":\"2026-12-28\",\"type\":\"exact\"},\"destination\":{\"binding_sha256\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"display_name\":\"fixture É\"},\"expires_at\":\"2027-01-04T19:06:11Z\",\"job_id\":\"abcdefab-cdef-4abc-8def-abcdefabcdef\",\"product\":{\"product_id\":\"generated_files_v1\",\"profile_reference\":{\"profile_id\":\"synthetic-profile\"},\"settings_policy\":\"profile\"},\"source_installation_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"protocol_version\":2,\"type\":\"export_request\"}",
+        "fingerprint": "069c1457932818f6ef00cbb13fb4135bbf44812f4ba239c3d363d6a302e7e110",
+        "request": {
+          "created_at": "2026-12-28T19:06:11Z",
+          "date_selection": {
+            "end_date": "2026-12-28",
+            "start_date": "2026-12-28",
+            "type": "exact"
+          },
+          "destination": {
+            "binding_sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "display_name": "fixture É"
+          },
+          "expires_at": "2027-01-04T19:06:11Z",
+          "job_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "product": {
+            "product_id": "generated_files_v1",
+            "profile_reference": {
+              "profile_id": "synthetic-profile"
+            },
+            "settings_policy": "profile"
+          },
+          "source_installation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        },
+        "timeoutSeconds": 300
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "mode": "generated",
+        "nativeDestination": {
+          "bindingSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "displayName": "fixture É"
+        },
+        "outputSupplied": false,
+        "profileId": "  synthetic-profile  ",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "generated-profile"
+    },
+    {
+      "boundDestinationRoot": "/synthetic/fixture É",
+      "expected": {
+        "envelope_utf8": "{\"payload\":{\"created_at\":\"2026-12-28T19:06:11Z\",\"date_selection\":{\"end_date\":\"2026-12-28\",\"start_date\":\"2026-12-28\",\"type\":\"exact\"},\"destination\":{\"binding_sha256\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"display_name\":\"fixture É\"},\"expires_at\":\"2027-01-04T19:06:11Z\",\"job_id\":\"abcdefab-cdef-4abc-8def-abcdefabcdef\",\"product\":{\"product_id\":\"generated_files_v1\",\"profile_reference\":{\"profile_id\":\"Synthetic É\"},\"settings_policy\":\"profile\"},\"source_installation_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"protocol_version\":2,\"type\":\"export_request\"}",
+        "fingerprint": "9599642aadcb8c02376edaf2c8faabc5e1716ad0ee2736fdae55b7503665558f",
+        "request": {
+          "created_at": "2026-12-28T19:06:11Z",
+          "date_selection": {
+            "end_date": "2026-12-28",
+            "start_date": "2026-12-28",
+            "type": "exact"
+          },
+          "destination": {
+            "binding_sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "display_name": "fixture É"
+          },
+          "expires_at": "2027-01-04T19:06:11Z",
+          "job_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "product": {
+            "product_id": "generated_files_v1",
+            "profile_reference": {
+              "profile_id": "Synthetic É"
+            },
+            "settings_policy": "profile"
+          },
+          "source_installation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        },
+        "timeoutSeconds": 300
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "mode": "generated",
+        "nativeDestination": {
+          "bindingSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "displayName": "fixture É"
+        },
+        "outputSupplied": false,
+        "profileId": "Synthetic É ",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "generated-profile-unicode"
+    },
+    {
+      "boundDestinationRoot": "/synthetic/fixture É",
+      "expected": {
+        "envelope_utf8": "{\"payload\":{\"created_at\":\"2026-12-28T19:06:11Z\",\"date_selection\":{\"end_date\":\"2026-12-28\",\"start_date\":\"2026-12-28\",\"type\":\"exact\"},\"destination\":{\"binding_sha256\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"display_name\":\"fixture É\"},\"expires_at\":\"2027-01-04T19:06:11Z\",\"job_id\":\"abcdefab-cdef-4abc-8def-abcdefabcdef\",\"product\":{\"product_id\":\"generated_files_v1\",\"profile_reference\":{\"profile_id\":\"﻿Synthetic\"},\"settings_policy\":\"profile\"},\"source_installation_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"protocol_version\":2,\"type\":\"export_request\"}",
+        "fingerprint": "3be0853d88d361608c508264956e147ab6d2c18afbd261293df85a8b2b8b85c2",
+        "request": {
+          "created_at": "2026-12-28T19:06:11Z",
+          "date_selection": {
+            "end_date": "2026-12-28",
+            "start_date": "2026-12-28",
+            "type": "exact"
+          },
+          "destination": {
+            "binding_sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "display_name": "fixture É"
+          },
+          "expires_at": "2027-01-04T19:06:11Z",
+          "job_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "product": {
+            "product_id": "generated_files_v1",
+            "profile_reference": {
+              "profile_id": "﻿Synthetic"
+            },
+            "settings_policy": "profile"
+          },
+          "source_installation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        },
+        "timeoutSeconds": 300
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "mode": "generated",
+        "nativeDestination": {
+          "bindingSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "displayName": "fixture É"
+        },
+        "outputSupplied": false,
+        "profileId": "﻿Synthetic",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "generated-profile-bom-retained"
+    },
+    {
+      "boundDestinationRoot": "/",
+      "expected": {
+        "envelope_utf8": "{\"payload\":{\"created_at\":\"2026-12-28T19:06:11Z\",\"date_selection\":{\"end_date\":\"2026-12-28\",\"start_date\":\"2026-12-28\",\"type\":\"exact\"},\"destination\":{\"binding_sha256\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"display_name\":\"Health Exports\"},\"expires_at\":\"2027-01-04T19:06:11Z\",\"job_id\":\"abcdefab-cdef-4abc-8def-abcdefabcdef\",\"product\":{\"product_id\":\"generated_files_v1\",\"settings_policy\":\"saved_device_settings\"},\"source_installation_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"protocol_version\":2,\"type\":\"export_request\"}",
+        "fingerprint": "128d0d8f902ea4aff4e9b1239c44a6fea30d883e6dbddd2b14d4d396e3494989",
+        "request": {
+          "created_at": "2026-12-28T19:06:11Z",
+          "date_selection": {
+            "end_date": "2026-12-28",
+            "start_date": "2026-12-28",
+            "type": "exact"
+          },
+          "destination": {
+            "binding_sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "display_name": "Health Exports"
+          },
+          "expires_at": "2027-01-04T19:06:11Z",
+          "job_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "product": {
+            "product_id": "generated_files_v1",
+            "settings_policy": "saved_device_settings"
+          },
+          "source_installation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        },
+        "timeoutSeconds": 300
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "mode": "generated",
+        "nativeDestination": {
+          "bindingSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+        },
+        "outputSupplied": false,
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "generated-root-fallback"
+    },
+    {
+      "boundDestinationRoot": "/synthetic/fixture É",
+      "expected": {
+        "envelope_utf8": "{\"payload\":{\"created_at\":\"2026-12-28T19:06:11Z\",\"date_selection\":{\"end_date\":\"2026-12-28\",\"start_date\":\"2026-12-28\",\"type\":\"exact\"},\"destination\":{\"binding_sha256\":\"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1\",\"display_name\":\"fixture É\"},\"expires_at\":\"2027-01-04T19:06:11Z\",\"job_id\":\"abcdefab-cdef-4abc-8def-abcdefabcdef\",\"product\":{\"product_id\":\"generated_files_v1\",\"settings_policy\":\"saved_device_settings\"},\"source_installation_id\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"protocol_version\":2,\"type\":\"export_request\"}",
+        "fingerprint": "42d510611944031e7618e7babf81be7ad03e55b8f98295f89817ba9e128f36e1",
+        "request": {
+          "created_at": "2026-12-28T19:06:11Z",
+          "date_selection": {
+            "end_date": "2026-12-28",
+            "start_date": "2026-12-28",
+            "type": "exact"
+          },
+          "destination": {
+            "binding_sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+            "display_name": "fixture É"
+          },
+          "expires_at": "2027-01-04T19:06:11Z",
+          "job_id": "abcdefab-cdef-4abc-8def-abcdefabcdef",
+          "product": {
+            "product_id": "generated_files_v1",
+            "settings_policy": "saved_device_settings"
+          },
+          "source_installation_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        },
+        "timeoutSeconds": 300
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "mode": "generated",
+        "nativeDestination": {
+          "bindingSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "displayName": "fixture É"
+        },
+        "outputSupplied": false,
+        "selection": {
+          "detail": "lossless"
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "generated-detail-ignored"
+    },
+    {
+      "boundDestinationRoot": "/synthetic/fixture É",
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "export timeout must be between 5 and 900 seconds"
+      },
+      "input": {
+        "dates": {
+          "last": 0
+        },
+        "mode": "generated",
+        "nativeDestination": {
+          "bindingSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "displayName": "fixture É"
+        },
+        "outputSupplied": true,
+        "selection": {},
+        "timeoutSeconds": 4,
+        "useDeviceSettings": false
+      },
+      "name": "generated-timeout-precedence"
+    },
+    {
+      "boundDestinationRoot": "/synthetic/fixture É",
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "--last must be greater than zero"
+      },
+      "input": {
+        "dates": {
+          "last": 0
+        },
+        "mode": "generated",
+        "nativeDestination": {
+          "bindingSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "displayName": "fixture É"
+        },
+        "outputSupplied": true,
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "generated-date-before-output"
+    },
+    {
+      "boundDestinationRoot": "/synthetic/fixture É",
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "--output requires --raw"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "mode": "generated",
+        "nativeDestination": {
+          "bindingSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "displayName": "fixture É"
+        },
+        "outputSupplied": true,
+        "selection": {
+          "metricIds": [
+            "steps"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "generated-output-before-selectors"
+    },
+    {
+      "boundDestinationRoot": "/synthetic/fixture É",
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "Android generated-file direct export uses saved device selections or a profile; remove CLI selectors"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "mode": "generated",
+        "nativeDestination": {
+          "bindingSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "displayName": "fixture É"
+        },
+        "outputSupplied": false,
+        "selection": {
+          "allMetrics": true
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "generated-all-metrics"
+    },
+    {
+      "boundDestinationRoot": "/synthetic/fixture É",
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "Android generated-file direct export uses saved device selections or a profile; remove CLI selectors"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "mode": "generated",
+        "nativeDestination": {
+          "bindingSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "displayName": "fixture É"
+        },
+        "outputSupplied": false,
+        "selection": {
+          "sourceIds": [
+            "health_connect"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "generated-source"
+    },
+    {
+      "boundDestinationRoot": "/synthetic/fixture É",
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "Android generated-file direct export uses saved device selections or a profile; remove CLI selectors"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "mode": "generated",
+        "nativeDestination": {
+          "bindingSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "displayName": "fixture É"
+        },
+        "outputSupplied": false,
+        "selection": {
+          "fieldPointers": [
+            "/sleep"
+          ]
+        },
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "generated-canonical-pointer"
+    },
+    {
+      "boundDestinationRoot": "/synthetic/fixture É",
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "--profile requires a non-empty profile ID"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "mode": "generated",
+        "nativeDestination": {
+          "bindingSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "displayName": "fixture É"
+        },
+        "outputSupplied": false,
+        "profileId": " ",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "generated-profile-empty"
+    },
+    {
+      "boundDestinationRoot": "/synthetic/fixture É",
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "--profile requires a non-empty profile ID"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "mode": "generated",
+        "nativeDestination": {
+          "bindingSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "displayName": "fixture É"
+        },
+        "outputSupplied": false,
+        "profileId": "",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": true
+      },
+      "name": "generated-profile-empty-before-conflict"
+    },
+    {
+      "boundDestinationRoot": "/synthetic/fixture É",
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "--profile cannot combine with --use-device-settings; the profile owns the settings scope"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "mode": "generated",
+        "nativeDestination": {
+          "bindingSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "displayName": "fixture É"
+        },
+        "outputSupplied": false,
+        "profileId": "fixture",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": true
+      },
+      "name": "generated-profile-saved-conflict"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "direct generated-file export requires --destination"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "mode": "generated",
+        "nativeDestination": null,
+        "outputSupplied": false,
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "generated-missing-destination"
+    },
+    {
+      "expected": {
+        "code": "healthmd_invalid_arguments",
+        "error": "--profile requires a non-empty profile ID"
+      },
+      "input": {
+        "dates": {
+          "yesterday": true
+        },
+        "mode": "generated",
+        "nativeDestination": null,
+        "outputSupplied": false,
+        "profileId": " ",
+        "selection": {},
+        "timeoutSeconds": 300,
+        "useDeviceSettings": false
+      },
+      "name": "generated-profile-before-missing"
+    }
+  ],
+  "context": {
+    "createdAt": "2026-12-28T19:06:11Z",
+    "jobId": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF",
+    "localToday": "2026-12-29",
+    "sourceInstallationId": "CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCCCC"
+  },
+  "schema": "healthmd.direct_v2_export_invocation_native/v1"
+}
