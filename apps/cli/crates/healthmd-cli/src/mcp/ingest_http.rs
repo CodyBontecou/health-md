@@ -54,6 +54,9 @@ const MAXIMUM_REQUEST_BYTES: u64 = 67_108_864 + 65_536;
 const MAXIMUM_HEADER_LINE_BYTES: usize = 8_192;
 /// Bound for the header block of one request.
 const MAXIMUM_HEADER_COUNT: usize = 100;
+/// Maximum raw head prefix needed to witness native overflow decisions.
+const MAXIMUM_HEAD_WITNESS_BYTES: usize =
+    (MAXIMUM_HEADER_COUNT + 2) * (MAXIMUM_HEADER_LINE_BYTES + 1);
 /// The single frozen request path of the ingestion surface.
 const INGEST_REQUEST_PATH: &str = "/v1/ingest";
 /// Required media type of the framed ingestion request body.
@@ -137,7 +140,7 @@ impl std::error::Error for IngestServeError {
 /// unusable; never for per-request outcomes, which are receipts or transport
 /// errors on the connection itself.
 pub async fn serve_ingest_gateway(options: IngestServeOptions) -> Result<(), IngestServeError> {
-    serve_ingest_gateway_inner(options, None, None).await
+    serve_ingest_gateway_inner(options, None, None, None).await
 }
 
 /// Use the normal gateway with an additional read-only committed-receipt observer.
@@ -146,7 +149,7 @@ pub async fn serve_ingest_gateway_observed(
     options: IngestServeOptions,
     observe: impl for<'a> Fn(IngestObservation<'a>) + Send + Sync + 'static,
 ) -> Result<(), IngestServeError> {
-    serve_ingest_gateway_inner(options, Some(Arc::new(observe)), None).await
+    serve_ingest_gateway_inner(options, Some(Arc::new(observe)), None, None).await
 }
 
 /// Observe the native transport disposition after admission and response dispatch.
@@ -156,7 +159,30 @@ pub async fn serve_ingest_gateway_with_transport_observer(
     observe: impl for<'a> Fn(IngestObservation<'a>) + Send + Sync + 'static,
     transport: impl for<'a> Fn(IngestTransportObservation<'a>) + Send + Sync + 'static,
 ) -> Result<(), IngestServeError> {
-    serve_ingest_gateway_inner(options, Some(Arc::new(observe)), Some(Arc::new(transport))).await
+    serve_ingest_gateway_inner(
+        options,
+        Some(Arc::new(observe)),
+        Some(Arc::new(transport)),
+        None,
+    )
+    .await
+}
+
+/// Observe raw HTTP preparation without changing the native socket or store decision.
+#[doc(hidden)]
+pub async fn serve_ingest_gateway_with_head_observer(
+    options: IngestServeOptions,
+    observe: impl for<'a> Fn(IngestObservation<'a>) + Send + Sync + 'static,
+    transport: Option<Arc<TransportObserver>>,
+    head: impl for<'a> Fn(IngestHeadObservation<'a>) + Send + Sync + 'static,
+) -> Result<(), IngestServeError> {
+    serve_ingest_gateway_inner(
+        options,
+        Some(Arc::new(observe)),
+        transport,
+        Some(Arc::new(head)),
+    )
+    .await
 }
 
 /// Borrowed request facts from the incumbent HTTP listener.
@@ -171,6 +197,7 @@ pub struct IngestTransportObservation<'a> {
 
 /// The native result of routing and reading the admitted request.
 #[doc(hidden)]
+#[derive(Clone, Copy)]
 pub enum IngestTransportOutcome<'a> {
     TransportError {
         status: u16,
@@ -186,12 +213,32 @@ pub enum IngestTransportOutcome<'a> {
     },
 }
 
-type TransportObserver = dyn for<'a> Fn(IngestTransportObservation<'a>) + Send + Sync;
+#[doc(hidden)]
+pub type TransportObserver = dyn for<'a> Fn(IngestTransportObservation<'a>) + Send + Sync;
+
+/// Borrowed raw request prefix and the native disposition, including pre-route decisions.
+#[doc(hidden)]
+pub struct IngestHeadObservation<'a> {
+    pub head: &'a [u8],
+    pub body: Option<&'a [u8]>,
+    pub outcome: Result<IngestTransportOutcome<'a>, IngestHeadRefusal>,
+}
+
+/// Why the native owner finished before routing.
+#[doc(hidden)]
+pub enum IngestHeadRefusal {
+    Closed,
+    Malformed,
+    Forbidden,
+}
+
+type HeadObserver = dyn for<'a> Fn(IngestHeadObservation<'a>) + Send + Sync;
 
 async fn serve_ingest_gateway_inner(
     options: IngestServeOptions,
     observe: Option<Arc<IngestObserver>>,
     transport: Option<Arc<TransportObserver>>,
+    head: Option<Arc<HeadObserver>>,
 ) -> Result<(), IngestServeError> {
     validate_policy(&options)?;
     open_and_migrate_store(&options.database)?;
@@ -202,6 +249,7 @@ async fn serve_ingest_gateway_inner(
         allowed_origins: options.allowed_origins.clone(),
         observe,
         transport,
+        head,
     });
     let server = move || -> Result<(), IngestServeError> {
         for stream in listener.incoming() {
@@ -236,6 +284,7 @@ struct GatewayState {
     allowed_origins: Vec<String>,
     observe: Option<Arc<IngestObserver>>,
     transport: Option<Arc<TransportObserver>>,
+    head: Option<Arc<HeadObserver>>,
 }
 
 /// Open (or create) and migrate the store once at startup.
@@ -385,10 +434,14 @@ fn request_host_and_origin_allowed(
 ///
 /// Returns `Ok(None)` on a clean end-of-stream before any bytes, and an error
 /// when the line exceeds the bound or the stream fails mid-line.
-fn read_line_bounded(reader: &mut impl BufRead, maximum: usize) -> std::io::Result<Option<String>> {
+fn read_line_bounded(
+    reader: &mut impl BufRead,
+    maximum: usize,
+    head: &mut Option<Vec<u8>>,
+) -> std::io::Result<Option<String>> {
     let mut line = Vec::new();
     loop {
-        let available = reader.fill_buf()?;
+        let available = reader.fill_buf().inspect_err(|_| *head = None)?;
         if available.is_empty() {
             return if line.is_empty() {
                 Ok(None)
@@ -398,6 +451,16 @@ fn read_line_bounded(reader: &mut impl BufRead, maximum: usize) -> std::io::Resu
         }
         let newline = available.iter().position(|byte| *byte == b'\n');
         let consumed = newline.map_or(available.len(), |index| index + 1);
+        if let Some(bytes) = head {
+            // Capture only the bytes the incumbent inspected, including the byte
+            // proving overflow. Unread body bytes never enter this snapshot.
+            let prefix = consumed.min(maximum + 1 - line.len());
+            if bytes.len() + prefix <= MAXIMUM_HEAD_WITNESS_BYTES {
+                bytes.extend_from_slice(&available[..prefix]);
+            } else {
+                *head = None;
+            }
+        }
         if line
             .len()
             .saturating_add(newline.unwrap_or(available.len()))
@@ -437,11 +500,26 @@ fn handle_connection(stream: TcpStream, state: &GatewayState) {
         return;
     }
     let mut reader = BufReader::new(stream);
-    let request = match read_request_head(&mut reader) {
+    let mut head_bytes = state.head.as_ref().map(|_| Vec::new());
+    let head = read_request_head(&mut reader, &mut head_bytes);
+    let observe_head = |body, outcome| {
+        if let (Some(observer), Some(head)) = (&state.head, &head_bytes) {
+            observer(IngestHeadObservation {
+                head,
+                body,
+                outcome,
+            });
+        }
+    };
+    let request = match head {
         HeadRead::Head(request) => request,
-        HeadRead::Closed => return,
+        HeadRead::Closed => {
+            observe_head(None, Err(IngestHeadRefusal::Closed));
+            return;
+        }
         HeadRead::Malformed => {
             respond_transport_error(&mut reader, 400, "bad_request", MALFORMED_REQUEST);
+            observe_head(None, Err(IngestHeadRefusal::Malformed));
             return;
         }
     };
@@ -451,9 +529,11 @@ fn handle_connection(stream: TcpStream, state: &GatewayState) {
     // logic runs and before the store is touched.
     if !request_host_and_origin_allowed(&request, &state.allowed_hosts, &state.allowed_origins) {
         respond(&mut reader, 403, "Forbidden", None, &[]);
+        observe_head(None, Err(IngestHeadRefusal::Forbidden));
         return;
     }
     let observe = |body, outcome| {
+        observe_head(body, Ok(outcome));
         if let Some(transport) = &state.transport {
             transport(IngestTransportObservation {
                 method: &request.method,
@@ -504,9 +584,9 @@ fn handle_connection(stream: TcpStream, state: &GatewayState) {
 }
 
 /// Parse the request line plus header block of one request.
-fn read_request_head(reader: &mut BufReader<TcpStream>) -> HeadRead {
+fn read_request_head(reader: &mut BufReader<TcpStream>, head: &mut Option<Vec<u8>>) -> HeadRead {
     // Request line.
-    let Some(request_line) = read_line_bounded(reader, MAXIMUM_HEADER_LINE_BYTES)
+    let Some(request_line) = read_line_bounded(reader, MAXIMUM_HEADER_LINE_BYTES, head)
         .ok()
         .flatten()
     else {
@@ -528,7 +608,7 @@ fn read_request_head(reader: &mut BufReader<TcpStream>) -> HeadRead {
     // Header block.
     let mut headers = Vec::new();
     loop {
-        let Some(line) = read_line_bounded(reader, MAXIMUM_HEADER_LINE_BYTES)
+        let Some(line) = read_line_bounded(reader, MAXIMUM_HEADER_LINE_BYTES, head)
             .ok()
             .flatten()
         else {

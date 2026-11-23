@@ -10,8 +10,8 @@ use std::{
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use healthmd_cli::mcp::{
-    self, IngestObservation, IngestServeError, IngestServeOptions, IngestTransportObservation,
-    IngestTransportOutcome,
+    self, IngestHeadObservation, IngestHeadRefusal, IngestObservation, IngestServeError,
+    IngestServeOptions, IngestTransportObservation, IngestTransportOutcome, TransportObserver,
 };
 use healthmd_client::direct::{PrivateAgentDataProcess, PrivateAgentDataRunner};
 use healthmd_protocol::transfer::sha256_hex;
@@ -25,9 +25,11 @@ include!(env!("HEALTHMD_INSTALLED_AGENT_INGEST_SHADOW_CONFIG"));
 
 const OBSERVATION_LIMIT: usize = 8;
 const TRANSPORT_OBSERVATION_LIMIT: usize = 32;
+const HEAD_OBSERVATION_LIMIT: usize = 48;
 const TRANSPORT_QUEUE_LIMIT: usize = 4;
 const MAXIMUM_WITNESS_BODY_BYTES: usize = 2 * 1_048_576;
 const TRANSPORT_PINS: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_TRANSPORT_PINS");
+const HEAD_PINS: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_HEAD_PINS");
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(20);
 const FRAME_TIMEOUT: Duration = Duration::from_secs(3);
 
@@ -62,30 +64,63 @@ pub(super) async fn serve(options: IngestServeOptions) -> Result<(), IngestServe
             slot.send(job);
         }
     };
-    let result = if let Some(pins) = TRANSPORT_PINS {
+    let (transport_worker, transport) = if let Some(pins) = TRANSPORT_PINS {
         let (offer, receive) = mpsc::channel(TRANSPORT_QUEUE_LIMIT);
         let transport_worker = tokio::spawn(compare_observations(
-            runner,
+            runner.clone(),
             receive,
             TRANSPORT_OBSERVATION_LIMIT,
         ));
-        let result = mcp::serve_ingest_gateway_with_transport_observer(
+        let transport: Arc<TransportObserver> = Arc::new(move |observation| {
+            if let Ok(slot) = offer.try_reserve()
+                && let Some(job) = admit_transport(pins, observation)
+            {
+                slot.send(job);
+            }
+        });
+        (Some(transport_worker), Some(transport))
+    } else {
+        (None, None)
+    };
+    let result = if let Some(pins) = HEAD_PINS {
+        let policy = json!({
+            "databaseAbsolute": options.database.is_absolute(),
+            "bindHost": options.bind.ip().to_string(),
+            "allowedHosts": options.allowed_hosts,
+            "allowedOrigins": options.allowed_origins,
+        });
+        let (offer, receive) = mpsc::channel(TRANSPORT_QUEUE_LIMIT);
+        let head_worker = tokio::spawn(compare_observations(
+            runner,
+            receive,
+            HEAD_OBSERVATION_LIMIT,
+        ));
+        let result = mcp::serve_ingest_gateway_with_head_observer(
             options,
             receipts,
+            transport,
             move |observation| {
                 if let Ok(slot) = offer.try_reserve()
-                    && let Some(job) = admit_transport(pins, observation)
+                    && let Some(job) = admit_head(pins, &policy, observation)
                 {
                     slot.send(job);
                 }
             },
         )
         .await;
-        let _ = transport_worker.await;
+        let _ = head_worker.await;
         result
+    } else if let Some(transport) = transport {
+        mcp::serve_ingest_gateway_with_transport_observer(options, receipts, move |observation| {
+            transport(observation)
+        })
+        .await
     } else {
         mcp::serve_ingest_gateway_observed(options, receipts).await
     };
+    if let Some(transport_worker) = transport_worker {
+        let _ = transport_worker.await;
+    }
     let _ = worker.await;
     result
 }
@@ -240,7 +275,56 @@ fn admit_transport(pins: &str, observation: IngestTransportObservation<'_>) -> O
     if !pins.split(',').any(|pin| pin == digest) {
         return None;
     }
-    let incumbent = match outcome {
+    let incumbent = transport_projection(body, outcome)?;
+    Some(Comparison {
+        role: "transport",
+        frame_role: "ingest_transport_compare",
+        facts: json!({"method":method,"path":path,"headers":headers,"body":STANDARD.encode(body.unwrap_or_default())}),
+        incumbent,
+    })
+}
+
+fn admit_head(
+    pins: &str,
+    policy: &Value,
+    observation: IngestHeadObservation<'_>,
+) -> Option<Comparison> {
+    let IngestHeadObservation {
+        head,
+        body,
+        outcome,
+    } = observation;
+    let following = body.unwrap_or_default();
+    // A readiness connection with no request cannot admit a comparison.
+    if head.is_empty() || head.len() + following.len() > 1_048_576 {
+        return None;
+    }
+    let admission = json!([policy, sha256_hex(head), body.map(sha256_hex)]);
+    let digest = sha256_hex(&serde_json::to_vec(&admission).ok()?);
+    if !pins.split(',').any(|pin| pin == digest) {
+        return None;
+    }
+    let result = match outcome {
+        Err(IngestHeadRefusal::Closed) => json!({"kind":"closed"}),
+        Err(IngestHeadRefusal::Malformed) => json!({"kind":"malformed"}),
+        Err(IngestHeadRefusal::Forbidden) => json!({"kind":"forbidden"}),
+        Ok(transport) => {
+            let mut projection = transport_projection(body, transport)?;
+            projection.as_object_mut()?.remove("readLength");
+            projection
+        }
+    };
+    let snapshot = [head, following].concat();
+    Some(Comparison {
+        role: "head",
+        frame_role: "ingest_http_head_compare",
+        facts: json!({"policy":policy,"request":STANDARD.encode(snapshot)}),
+        incumbent: json!({"listener":"loopback_configuration","result":result}),
+    })
+}
+
+fn transport_projection(body: Option<&[u8]>, outcome: IngestTransportOutcome<'_>) -> Option<Value> {
+    Some(match outcome {
         IngestTransportOutcome::TransportError {
             status,
             code,
@@ -255,12 +339,6 @@ fn admit_transport(pins: &str, observation: IngestTransportObservation<'_>) -> O
             manifest_end,
             receipt,
         } => transport_receipt(body?, manifest_end, receipt)?,
-    };
-    Some(Comparison {
-        role: "transport",
-        frame_role: "ingest_transport_compare",
-        facts: json!({"method":method,"path":path,"headers":headers,"body":STANDARD.encode(body.unwrap_or_default())}),
-        incumbent,
     })
 }
 
