@@ -8,8 +8,8 @@ use chrono::{DateTime, Duration, Timelike as _, Utc};
 use fs2::FileExt as _;
 use healthmd_protocol::{
     JOB_LIFETIME_SECONDS,
-    encoding::SwiftUuid,
-    models::{ExportFailure, ExportRequest, PeerBinding, RequestFingerprint},
+    encoding::{SwiftUuid, canonical_json},
+    models::{ExportFailure, ExportRequest, PeerBinding, RequestFingerprint, ResponseMode},
     time,
     transfer::is_sha256,
 };
@@ -218,6 +218,11 @@ pub struct JobStore {
     layout: StorageLayout,
 }
 
+pub(crate) enum ExportAdmission {
+    Completed,
+    Execute(JobExecutionGuard, Box<JobRecord>),
+}
+
 impl JobStore {
     /// Open the job store and create its private directory hierarchy.
     ///
@@ -235,11 +240,14 @@ impl JobStore {
     ///
     /// Returns an error for an invalid record or inaccessible storage.
     pub fn save(&self, record: &JobRecord) -> Result<(), ClientError> {
+        self.write_record(record, true)
+    }
+
+    fn write_record(&self, record: &JobRecord, replace: bool) -> Result<(), ClientError> {
         record.validate()?;
         let directory = self.job_directory(record.request.job_id.0);
         let path = directory.join("record.json");
-        let bytes = healthmd_protocol::encoding::canonical_json(record)
-            .map_err(|_| ClientError::InvalidJob)?;
+        let bytes = canonical_json(record).map_err(|_| ClientError::InvalidJob)?;
         let byte_count = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
         if byte_count > MAXIMUM_JOB_RECORD_BYTES {
             return Err(ClientError::InvalidJob);
@@ -249,10 +257,13 @@ impl JobStore {
         } else {
             reserve_new_job(&self.layout.root, byte_count)?
         };
-        create_private_directory(&directory)?;
         let lock = self.lock(record.request.job_id.0, true)?;
         lock.lock_exclusive().map_err(storage_error)?;
-        let result = atomic_private_replace(&path, &bytes);
+        let result = if replace || !path.exists() {
+            atomic_private_replace(&path, &bytes)
+        } else {
+            Ok(())
+        };
         let _ = fs2::FileExt::unlock(&lock);
         result
     }
@@ -313,6 +324,53 @@ impl JobStore {
     /// Returns `JobBusy` when another process is already executing this job, or a storage error.
     pub fn acquire_execution(&self, job_id: Uuid) -> Result<JobExecutionGuard, ClientError> {
         let _ = self.load(job_id)?;
+        self.lock_execution(job_id)
+    }
+
+    /// Open an exact durable export for cached replay or leased execution.
+    pub(crate) fn open_for_export(
+        &self,
+        request: &ExportRequest,
+        create_if_missing: bool,
+    ) -> Result<ExportAdmission, ClientError> {
+        let verify = |record: &JobRecord| {
+            // The existing v1 wire and record codec serializes request dates to whole seconds.
+            let same_request = record.request == *request
+                || canonical_json(&record.request).map_err(|_| ClientError::InvalidJob)?
+                    == canonical_json(request).map_err(|_| ClientError::InvalidJob)?;
+            if !same_request {
+                let message = if request.response_mode == ResponseMode::WriteFiles {
+                    "durable file export request changed"
+                } else {
+                    "durable export request changed"
+                };
+                return Err(ClientError::InvalidTransfer(message.into()));
+            }
+            Ok(())
+        };
+        let job_id = request.job_id.0;
+        match self.load(job_id) {
+            Ok(record) => {
+                verify(&record)?;
+                if record.state == JobState::Completed {
+                    return Ok(ExportAdmission::Completed);
+                }
+            }
+            Err(ClientError::JobNotFound) if create_if_missing => {
+                self.write_record(&JobRecord::new(request.clone()), false)?;
+            }
+            Err(error) => return Err(error),
+        }
+        let execution = self.lock_execution(job_id)?;
+        let record = self.load(job_id)?;
+        verify(&record)?;
+        if record.state == JobState::Completed {
+            return Ok(ExportAdmission::Completed);
+        }
+        Ok(ExportAdmission::Execute(execution, Box::new(record)))
+    }
+
+    fn lock_execution(&self, job_id: Uuid) -> Result<JobExecutionGuard, ClientError> {
         let lock = fs::OpenOptions::new()
             .read(true)
             .write(true)
@@ -538,6 +596,91 @@ mod tests {
         assert!(store.cancellation_requested(id));
         store.clear_cancellation_request(id);
         assert!(!store.cancellation_requested(id));
+    }
+
+    #[test]
+    fn legacy_export_admission_preserves_the_first_record_and_completed_replay() {
+        for files in [false, true] {
+            let temporary = TempDir::new().unwrap();
+            let store = JobStore::new(StorageLayout {
+                root: temporary.path().join("state"),
+            })
+            .unwrap();
+            let mut original = request(Utc::now().with_nanosecond(123_456_789).unwrap());
+            if files {
+                original.response_mode = ResponseMode::WriteFiles;
+                original.raw_profile = None;
+                original.destination = Some(healthmd_protocol::models::ExportDestination {
+                    root_path: temporary
+                        .path()
+                        .join("destination-a")
+                        .to_str()
+                        .unwrap()
+                        .into(),
+                });
+            }
+            let job_id = original.job_id.0;
+            let ExportAdmission::Execute(_execution, mut retained) =
+                store.open_for_export(&original, true).unwrap()
+            else {
+                panic!("fresh legacy export must acquire the execution lease");
+            };
+            retained.state = JobState::Paused;
+            retained.committed_partitions = 1;
+            retained.committed_bytes = 621;
+            store.save(&retained).unwrap();
+            let path = store.job_directory(job_id).join("record.json");
+            let committed = fs::read(&path).unwrap();
+            let mut competing = original.clone();
+            if let Some(destination) = competing.destination.as_mut() {
+                destination.root_path = temporary
+                    .path()
+                    .join("destination-b")
+                    .to_str()
+                    .unwrap()
+                    .into();
+            } else {
+                competing.created_at += Duration::seconds(1);
+            }
+            store
+                .write_record(&JobRecord::new(competing.clone()), false)
+                .unwrap();
+            assert_eq!(fs::read(&path).unwrap(), committed);
+            assert!(matches!(
+                store.open_for_export(&competing, false),
+                Err(ClientError::InvalidTransfer(_))
+            ));
+            assert!(
+                matches!(store.open_for_export(&original, false), Err(ClientError::JobBusy(id)) if id == job_id)
+            );
+
+            retained.state = JobState::Completed;
+            store.save(&retained).unwrap();
+            assert!(matches!(
+                store.open_for_export(&original, false),
+                Ok(ExportAdmission::Completed)
+            ));
+            assert_eq!(store.load(job_id).unwrap().state, JobState::Completed);
+        }
+    }
+
+    #[test]
+    fn legacy_resume_rejects_a_record_removed_after_its_initial_read() {
+        let temporary = TempDir::new().unwrap();
+        let store = JobStore::new(StorageLayout {
+            root: temporary.path().join("state"),
+        })
+        .unwrap();
+        let record = JobRecord::new(request(Utc::now()));
+        let job_id = record.request.job_id.0;
+        store.save(&record).unwrap();
+        let initial = store.load(job_id).unwrap();
+        store.cleanup(job_id);
+        assert!(matches!(
+            store.open_for_export(&initial.request, false),
+            Err(ClientError::JobNotFound)
+        ));
+        assert!(!store.job_directory(job_id).exists());
     }
 
     #[test]

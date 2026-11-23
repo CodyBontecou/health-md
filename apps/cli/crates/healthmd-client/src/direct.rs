@@ -25,7 +25,7 @@ use crate::{
     credentials::OsCredentialStore,
     file_receiver::{FileExportReceipt, FileReceiver, GeneratedDestination},
     handshake::{AuthenticatedConnection, NewPairingPolicy, authenticate_with_policy},
-    job::{JobRecord, JobState, JobStore},
+    job::{ExportAdmission, JobRecord, JobState, JobStore},
     limits::{MAXIMUM_DATES_PER_JOB, MAXIMUM_JOB_BYTES, MAXIMUM_PARTITIONS_PER_JOB},
     packet::PacketConnection,
     raw_receiver::{JsonlExtractionArtifact, RawReceiveArtifact, RawReceiver},
@@ -1333,13 +1333,25 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
     ///
     /// Returns an error for invalid requests/jobs, peer selection or authentication failure,
     /// protocol violations, interrupted transfer, cancellation, or durable storage failure.
-    #[allow(clippy::too_many_lines)]
     pub async fn export_raw(
         &self,
         request: ExportRequest,
         device_id: Option<Uuid>,
         port: u16,
         timeout: Duration,
+    ) -> Result<RawExportResult, ClientError> {
+        self.export_raw_for(request, device_id, port, timeout, true)
+            .await
+    }
+
+    #[allow(clippy::too_many_lines)]
+    async fn export_raw_for(
+        &self,
+        request: ExportRequest,
+        device_id: Option<Uuid>,
+        port: u16,
+        timeout: Duration,
+        create_if_missing: bool,
     ) -> Result<RawExportResult, ClientError> {
         if request.response_mode != ResponseMode::RawJson || request.raw_profile.is_none() {
             return Err(ClientError::InvalidTransfer(
@@ -1350,27 +1362,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         let selected = self.selected_device_id(device_id).await?;
         let jobs = JobStore::new(self.layout.clone())?;
         let _ = jobs.remove_expired(Utc::now())?;
-        match jobs.load(request.job_id.0) {
-            Ok(existing) => {
-                if existing.request != request {
-                    return Err(ClientError::InvalidTransfer(
-                        "durable export request changed".into(),
-                    ));
-                }
-                if existing.state == JobState::Completed {
-                    let receiver = RawReceiver::new(self.layout.clone(), jobs);
-                    return Ok(RawExportResult {
-                        artifact: receiver.artifact(request.job_id.0)?,
-                        port,
-                    });
-                }
+        let (_execution, mut record) = match jobs.open_for_export(&request, create_if_missing)? {
+            ExportAdmission::Completed => {
+                let receiver = RawReceiver::new(self.layout.clone(), jobs);
+                return Ok(RawExportResult {
+                    artifact: receiver.artifact(request.job_id.0)?,
+                    port,
+                });
             }
-            Err(ClientError::JobNotFound) => jobs.save(&JobRecord::new(request.clone()))?,
-            Err(error) => return Err(error),
-        }
-        let _execution = jobs.acquire_execution(request.job_id.0)?;
-
-        let mut record = jobs.load(request.job_id.0)?;
+            ExportAdmission::Execute(execution, record) => (execution, *record),
+        };
         ensure_job_execution_window(&record, timeout)?;
         if matches!(
             record.state,
@@ -1475,13 +1476,25 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
     ///
     /// Returns an error for invalid destination/request, peer or protocol failure, interrupted
     /// transfer, destination conflict, or durable storage failure.
-    #[allow(clippy::too_many_lines)]
     pub async fn export_files(
         &self,
         request: ExportRequest,
         device_id: Option<Uuid>,
         port: u16,
         timeout: Duration,
+    ) -> Result<FileExportResult, ClientError> {
+        self.export_files_for(request, device_id, port, timeout, true)
+            .await
+    }
+
+    #[allow(clippy::too_many_lines)]
+    async fn export_files_for(
+        &self,
+        request: ExportRequest,
+        device_id: Option<Uuid>,
+        port: u16,
+        timeout: Duration,
+        create_if_missing: bool,
     ) -> Result<FileExportResult, ClientError> {
         if request.response_mode != ResponseMode::WriteFiles || request.raw_profile.is_some() {
             return Err(ClientError::InvalidTransfer(
@@ -1497,26 +1510,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         let selected = self.selected_device_id(device_id).await?;
         let jobs = JobStore::new(self.layout.clone())?;
         let _ = jobs.remove_expired(Utc::now())?;
-        match jobs.load(request.job_id.0) {
-            Ok(existing) => {
-                if existing.request != request {
-                    return Err(ClientError::InvalidTransfer(
-                        "durable file export request changed".into(),
-                    ));
-                }
-                if existing.state == JobState::Completed {
-                    return Ok(FileExportResult {
-                        receipt: FileReceiver::new(self.layout.clone(), jobs)
-                            .receipt(request.job_id.0)?,
-                        port,
-                    });
-                }
+        let (_execution, mut record) = match jobs.open_for_export(&request, create_if_missing)? {
+            ExportAdmission::Completed => {
+                return Ok(FileExportResult {
+                    receipt: FileReceiver::new(self.layout.clone(), jobs)
+                        .receipt(request.job_id.0)?,
+                    port,
+                });
             }
-            Err(ClientError::JobNotFound) => jobs.save(&JobRecord::new(request.clone()))?,
-            Err(error) => return Err(error),
-        }
-        let _execution = jobs.acquire_execution(request.job_id.0)?;
-        let mut record = jobs.load(request.job_id.0)?;
+            ExportAdmission::Execute(execution, record) => (execution, *record),
+        };
         ensure_job_execution_window(&record, timeout)?;
         if matches!(
             record.state,
@@ -1646,7 +1649,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 return Err(ClientError::DeviceNotPaired(requested));
             }
         }
-        self.export_raw(record.request, pinned.or(device_id), port, timeout)
+        self.export_raw_for(record.request, pinned.or(device_id), port, timeout, false)
             .await
     }
 
@@ -2027,7 +2030,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 return Err(ClientError::DeviceNotPaired(requested));
             }
         }
-        self.export_files(record.request, pinned.or(device_id), port, timeout)
+        self.export_files_for(record.request, pinned.or(device_id), port, timeout, false)
             .await
     }
 
