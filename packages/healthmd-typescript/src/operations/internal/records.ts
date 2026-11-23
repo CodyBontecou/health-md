@@ -30,7 +30,7 @@ interface IndexedRecord {
 }
 interface Artifact { count: bigint; capability: unknown; }
 interface RecordsSnapshot { revision: string; records: IndexedRecord[]; artifacts: Map<string, Artifact>; }
-function line(value: string): bigint {
+export function ndjsonLineNumber(value: string): bigint {
   let at = value[0] === '+' ? 1 : 0, n = 0n;
   if (at === value.length) return 0n;
   for (; at < value.length; at++) {
@@ -80,7 +80,7 @@ async function load(port: NativeAgentDataRecordsPort, phase: 'open' | 'query', b
     const scopes = await snapshot({ status: 'success', schema: 'healthmd.native_agent_data_catalog_snapshot', schemaVersion: 1, backing, indexRevision: revision,
       records: records.map(r => ({ metricIdsJson: r.metricIdsJson, sourceId: r.sourceId, detailLevel: r.detailLevel, ownerDate: r.ownerDate, startTime: r.startTime, endTime: r.endTime })) }, backing);
     const indexed = records.map((r, i): IndexedRecord => ({ scope: scopes.records[i]!, recordId: r.recordId, artifactId: r.artifactId,
-      locator: r.pointer ? r.locator : line(r.locator).toString(), pointer: r.pointer, schema: r.schema, schemaVersion: r.schemaVersion, capture: r.capture,
+      locator: r.pointer ? r.locator : ndjsonLineNumber(r.locator).toString(), pointer: r.pointer, schema: r.schema, schemaVersion: r.schemaVersion, capture: r.capture,
       lineCapability: r.lineCapability }));
     indexed.sort(compareRecords);
     return { revision, records: indexed, artifacts };
@@ -164,7 +164,7 @@ async function verifiedBytes(read: () => Promise<unknown>, maximum?: number): Pr
     return new Uint8Array(f.bytes);
   } catch (error) { if (error instanceof AgentDataCatalogFailure) throw error; return fail('healthmd_agent_index_invalid'); }
 }
-function ndjsonLine(bytes: Uint8Array, target: bigint): Uint8Array {
+export function ndjsonLine(bytes: Uint8Array, target: bigint): Uint8Array {
   let start = 0, lineNumber = 0n, selected: Uint8Array | undefined;
   const inspect = (end: number): void => {
     ++lineNumber;
