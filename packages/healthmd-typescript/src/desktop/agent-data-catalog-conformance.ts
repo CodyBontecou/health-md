@@ -503,8 +503,9 @@ async function openAgentDataRouter(
 export async function openScheduledAgentDataSessionConformance(
   port: NativeAgentDataRecordsSessionPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort,
   productVersion: string, publish: (reply: Uint8Array) => Promise<void>, beforeQuery: () => Promise<void>,
+  backing: NativeAgentDataBacking = 'database',
 ): Promise<{ accept(frame: Uint8Array): Promise<void>; close(): Promise<void> }> {
-  const { session, close } = await openAgentDataRouter(port, sha256, mac, productVersion, 'incumbent');
+  const { session, close } = await openAgentDataRouter(port, sha256, mac, productVersion, 'incumbent', backing);
   const waiters = new AgentDataQueryWaiters();
   let writes = Promise.resolve();
   function emit(reply: Uint8Array): Promise<void> {

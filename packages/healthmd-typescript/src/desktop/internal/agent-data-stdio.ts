@@ -1,5 +1,6 @@
 import { encodeUtf8 } from "../../encoding/utf8.js";
 import { AgentDataCatalogFailure } from "../../operations/agent-data-catalog.js";
+import type { NativeAgentDataBacking } from "../../operations/agent-data-catalog.types.js";
 import type { NativeCursorMacPort } from "../../operations/agent-data-cursor.types.js";
 import type { NativeValueSha256Port } from "../../operations/agent-data-record-read.types.js";
 import type { NativeAgentDataRecordsSessionPort } from "../../operations/agent-data-records-session.types.js";
@@ -7,7 +8,7 @@ import { openScheduledAgentDataSessionConformance } from "../agent-data-catalog-
 import type { DesktopOutput } from "../json.js";
 import { pumpIncumbentAgentDataFrames, trimIncumbentStdioText } from "./mcp-frames.js";
 
-/** One already-open, read-only SQLite owner. Paths and selection stay native. */
+/** One already-open, read-only store owner. Paths and selection stay native. */
 export interface NativeAgentDataStdioSession {
   readonly records: NativeAgentDataRecordsSessionPort;
   readonly sha256: NativeValueSha256Port;
@@ -22,8 +23,14 @@ export interface NativeAgentDataStdioSession {
   readonly close: () => Promise<void>;
 }
 
+const backingByRole = {
+  private_local_agent_data_sqlite_stdio: "database",
+  private_local_agent_data_directory_stdio: "directory",
+  private_local_agent_data_object_store_stdio: "object_store",
+} as const satisfies Record<string, NativeAgentDataBacking>;
+
 export interface NativeAgentDataStdioCapability {
-  readonly role: "private_local_agent_data_sqlite_stdio";
+  readonly role: keyof typeof backingByRole;
   /** The native owner verifies actual argv and consumes the native lease once. */
   readonly take: () => Promise<NativeAgentDataStdioSession>;
 }
@@ -35,8 +42,10 @@ export async function serveBoundAgentDataStdio(
     if (typeof value !== "object" || value === null || !Object.isFrozen(value)) throw Error();
     const fields = Object.getOwnPropertyDescriptors(value);
     const take: unknown = fields.take?.value;
-    if (Reflect.ownKeys(fields).length !== 2 || fields.role?.value !== "private_local_agent_data_sqlite_stdio" ||
+    const role: unknown = fields.role?.value;
+    if (Reflect.ownKeys(fields).length !== 2 || typeof role !== "string" || !Object.hasOwn(backingByRole, role) ||
         typeof take !== "function") throw Error();
+    const backing = backingByRole[role as keyof typeof backingByRole];
     const owned: NativeAgentDataStdioSession = await Reflect.apply(take, value, []);
     try {
       const session = await openScheduledAgentDataSessionConformance(
@@ -48,6 +57,7 @@ export async function serveBoundAgentDataStdio(
           return owned.write(line);
         },
         async () => {},
+        backing,
       );
       try {
         await pumpIncumbentAgentDataFrames(owned.input, async frame => {
