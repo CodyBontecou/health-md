@@ -246,19 +246,31 @@ async function run() {
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;
     }
-    if (initial.version === 1 && ['raw_ingest_index_compare', 'daily_ingest_index_compare'].includes(initial.role) &&
+    if (initial.version === 1 && ['raw_ingest_index_compare', 'daily_ingest_index_compare',
+      'source_index_compare'].includes(initial.role) &&
         Object.keys(initial).length === 2) {
-      const { decodeAgentDataIngestManifest } = await import('../../operations/agent-data-ingest-manifest.js');
-      const derive = initial.role === 'raw_ingest_index_compare'
-        ? (await import('../../operations/agent-data-raw-ingest-index.js')).deriveRawAgentDataIngestIndex
-        : (await import('../../operations/agent-data-daily-ingest-index.js')).deriveDailyAgentDataIngestIndex;
       const frame = await receive();
-      if (Object.keys(frame).length !== 3 || typeof frame.manifest !== 'string' || typeof frame.artifact !== 'string' ||
-          !['json', 'ndjson', 'unsupported'].includes(frame.sourceFormat)) throw Error('invalid ingest index observation');
-      const parsed = await decodeAgentDataIngestManifest(decode(frame.manifest, 1_048_576), 'local', async () => {});
-      if (parsed.status !== 'valid') throw Error('invalid ingest index manifest');
-      const result = await derive(parsed.manifest, decode(frame.artifact, 4 * 1_048_576),
-        frame.sourceFormat, async bytes => createHash('sha256').update(bytes).digest('hex'), async () => {});
+      const hash = async bytes => createHash('sha256').update(bytes).digest('hex');
+      const yieldToHost = async () => {};
+      let result;
+      if (initial.role === 'source_index_compare') {
+        if (Object.keys(frame).length !== 3 || typeof frame.artifact !== 'string' ||
+            typeof frame.relativePath !== 'string' || Buffer.byteLength(frame.relativePath) > 4096 ||
+            !['json', 'ndjson'].includes(frame.sourceFormat)) throw Error('invalid source index observation');
+        const { deriveAgentDataSourceIndex } = await import('../../operations/agent-data-source-index.js');
+        result = await deriveAgentDataSourceIndex(frame.relativePath, frame.sourceFormat,
+          decode(frame.artifact, 4 * 1_048_576), hash, yieldToHost);
+      } else {
+        if (Object.keys(frame).length !== 3 || typeof frame.manifest !== 'string' || typeof frame.artifact !== 'string' ||
+            !['json', 'ndjson', 'unsupported'].includes(frame.sourceFormat)) throw Error('invalid ingest index observation');
+        const { decodeAgentDataIngestManifest } = await import('../../operations/agent-data-ingest-manifest.js');
+        const derive = initial.role === 'raw_ingest_index_compare'
+          ? (await import('../../operations/agent-data-raw-ingest-index.js')).deriveRawAgentDataIngestIndex
+          : (await import('../../operations/agent-data-daily-ingest-index.js')).deriveDailyAgentDataIngestIndex;
+        const parsed = await decodeAgentDataIngestManifest(decode(frame.manifest, 1_048_576), 'local', yieldToHost);
+        if (parsed.status !== 'valid') throw Error('invalid ingest index manifest');
+        result = await derive(parsed.manifest, decode(frame.artifact, 4 * 1_048_576), frame.sourceFormat, hash, yieldToHost);
+      }
       if (result.status === 'indexed') {
         result.records.sort((left, right) => left.record_id < right.record_id ? -1 :
           left.record_id > right.record_id ? 1 : 0);

@@ -2,7 +2,8 @@ import { losslessJson } from '../encoding/json.js';
 import type { JsonValue } from '../encoding/types.js';
 import type { AgentDataIngestManifest } from './agent-data-ingest-manifest.js';
 import {
-  field, get, indexRecordIdentity, instant, isDaily, recordTimes, sqliteSchemaVersion, uint, type IndexLocator,
+  field, get, indexRecordIdentity, instant, isDaily, recordTimes, sqliteSchemaVersion, uint,
+  type AgentDataIndexSource, type IndexLocator,
 } from './internal/agent-data-index-values.js';
 
 const snapshot = 'healthmd.raw-snapshot';
@@ -21,7 +22,7 @@ interface ParsedRaw {
   readonly schema: RawSchema;
   readonly records: readonly RawRecord[];
 }
-type RawParse = ParsedRaw | 'outside_scope' | undefined;
+type RawParse = ParsedRaw | 'outside_scope' | 'ignored' | undefined;
 
 function record(locator: IndexLocator, value: JsonValue, wireType: string, event?: JsonValue): RawRecord {
   const { startTime, endTime } = recordTimes(value);
@@ -33,7 +34,7 @@ function completeManifest(value: JsonValue | undefined, schema: RawSchema): bool
     uint(value, 'version') === 1n && field(value, 'status') === 'COMPLETE';
 }
 
-function parseJson(value: JsonValue): RawParse {
+export function parseRawJson(value: JsonValue): RawParse {
   if (field(value, 'schema') === 'healthmd.api_export' || isDaily(value)) return 'outside_scope';
   const header = get(value, 'header');
   const manifest = get(value, 'manifest');
@@ -66,7 +67,7 @@ function parseJson(value: JsonValue): RawParse {
   return { schema, records };
 }
 
-async function parseNdjson(bytes: Uint8Array, yieldToHost: () => Promise<void>): Promise<RawParse> {
+export async function parseRawNdjson(bytes: Uint8Array, yieldToHost: () => Promise<void>): Promise<RawParse> {
   let start = 0, number = 1;
   let snapshotId: string | undefined;
   let finalized = false;
@@ -83,8 +84,10 @@ async function parseNdjson(bytes: Uint8Array, yieldToHost: () => Promise<void>):
     const kind = field(value, 'kind');
     if (kind === 'header' && number === 1) {
       const header = get(value, 'header');
+      if (header === undefined) return;
+      if (field(header, 'schema') !== snapshot) return 'ignored';
       snapshotId = field(header, 'snapshotId');
-      if (field(header, 'schema') !== snapshot || uint(header, 'version') !== 1n || snapshotId === undefined) return;
+      if (uint(header, 'version') !== 1n || snapshotId === undefined) return;
     } else if (snapshotId === undefined) {
       return;
     } else if (kind === 'record') {
@@ -123,30 +126,45 @@ export async function deriveRawAgentDataIngestIndex(
   let parsed: RawParse;
   if (sourceFormat === 'json' && physicalFormat === 'json') {
     const decoded = await losslessJson.parse(owned, { maximumBytes: maximumArtifactBytes, yieldToHost });
-    if (decoded.ok) parsed = parseJson(decoded.value);
+    if (decoded.ok) parsed = parseRawJson(decoded.value);
   } else if (sourceFormat === 'ndjson' && physicalFormat === 'ndjson') {
-    parsed = await parseNdjson(owned, yieldToHost);
+    parsed = await parseRawNdjson(owned, yieldToHost);
   }
   if (parsed === 'outside_scope') return { status: 'outside_scope' } as const;
+  const source = { sha256, relativePath: `ingest/${sha256}`, byteCount, physicalFormat, mediaType };
+  if (parsed === undefined || parsed === 'ignored') {
+    return { status: 'indexed' as const, artifact: {
+      ...rawArtifactColumns(source, schema, schemaVersion), capture_status: captureStatus,
+      detail_levels: [], record_count_decimal: '0',
+    }, records: [] };
+  }
+  return projectRawIndex({ ...source, mediaType: physicalFormat === 'json' ? 'application/json' : 'application/x-ndjson' },
+    parsed, hash);
+}
+
+function rawArtifactColumns(artifact: AgentDataIndexSource, schema: string, version: bigint | undefined) {
+  const { sha256, relativePath, byteCount, physicalFormat, mediaType } = artifact;
+  return { artifact_id: sha256, relative_path: relativePath, byte_count_decimal: String(byteCount),
+    physical_format: physicalFormat, media_type: mediaType,
+    schemas: [{ schema, schema_version_decimal: sqliteSchemaVersion(version) }] };
+}
+
+export async function projectRawIndex(
+  artifact: AgentDataIndexSource, parsed: ParsedRaw, hash: (bytes: Uint8Array) => Promise<string>,
+) {
+  const { sha256 } = artifact;
   const records = [];
-  if (parsed !== undefined) {
-    for (const row of parsed.records) {
-      const metrics = [`${parsed.schema}#wire:${row.wireType}`];
-      const recordId = await indexRecordIdentity(sha256, row.locator, metrics, hash);
-      records.push({ record_id: recordId, artifact_id: sha256, locator: row.locator,
-        metric_ids: metrics, source_id: parsed.schema, source_schema: parsed.schema,
-        source_schema_version_decimal: '1', detail_level: 'lossless',
-        owner_date: row.startTime?.split('T', 1)[0] ?? null, start_time: row.startTime ?? null,
-        end_time: row.endTime ?? null, capture_status: 'complete' });
-    }
+  for (const row of parsed.records) {
+    const metrics = [`${parsed.schema}#wire:${row.wireType}`];
+    const recordId = await indexRecordIdentity(sha256, row.locator, metrics, hash);
+    records.push({ record_id: recordId, artifact_id: sha256, locator: row.locator,
+      metric_ids: metrics, source_id: parsed.schema, source_schema: parsed.schema,
+      source_schema_version_decimal: '1', detail_level: 'lossless',
+      owner_date: row.startTime?.split('T', 1)[0] ?? null, start_time: row.startTime ?? null,
+      end_time: row.endTime ?? null, capture_status: 'complete' });
   }
   return { status: 'indexed' as const, artifact: {
-    artifact_id: sha256, relative_path: `ingest/${sha256}`,
-    byte_count_decimal: String(byteCount), physical_format: physicalFormat,
-    media_type: parsed === undefined ? mediaType :
-      physicalFormat === 'json' ? 'application/json' : 'application/x-ndjson',
-    schemas: [{ schema: parsed?.schema ?? schema, schema_version_decimal: sqliteSchemaVersion(parsed === undefined ? schemaVersion : 1n) }],
-    capture_status: parsed === undefined ? captureStatus : 'complete',
-    detail_levels: parsed === undefined ? [] : ['lossless'], record_count_decimal: String(records.length),
+    ...rawArtifactColumns(artifact, parsed.schema, 1n),
+    capture_status: 'complete', detail_levels: ['lossless'], record_count_decimal: String(records.length),
   }, records };
 }

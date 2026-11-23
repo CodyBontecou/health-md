@@ -4,7 +4,7 @@ import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
 import type { AgentDataIngestManifest } from './agent-data-ingest-manifest.js';
 import {
-  field, get, indexRecordIdentity, isDaily, recordTimes, sqliteSchemaVersion, text, uint,
+  field, get, indexRecordIdentity, isDaily, recordTimes, sqliteSchemaVersion, text, uint, type AgentDataIndexSource,
 } from './internal/agent-data-index-values.js';
 
 const daily = 'healthmd.health_data';
@@ -145,23 +145,25 @@ function providerRows(value: JsonValue, pointer: string, index: ParsedIndex): bo
   return true;
 }
 
-function parseDailyIndex(value: JsonValue): ParsedIndex | 'outside_scope' | undefined {
+export function parseDailyIndex(value: JsonValue): ParsedIndex | 'outside_scope' | 'invalid' | undefined {
   const index: ParsedIndex = { schemas: [], detail: new Set(), records: [], status: '' };
   if (field(value, 'schema') === api) {
     const rows = array(get(value, 'records'));
-    if (rows === undefined) return;
+    if (rows === undefined) return 'invalid';
     index.schemas.push({ name: api, version: uint(value, 'schema_version') });
     index.status = array(get(value, 'failed_date_details'))?.length === 0 ? 'complete' : 'partial';
     index.detail.add('common');
     if (!rows.every((row, number) => dailyRows(row, `/records/${number}`, index)) ||
         !(array(get(value, 'external_records')) ?? []).every((row, number) =>
-          providerRows(row, `/external_records/${number}`, index))) return;
+          providerRows(row, `/external_records/${number}`, index))) return 'invalid';
     return index;
   }
-  if (isDaily(value)) return dailyRows(value, '', index) ? index : undefined;
+  if (isDaily(value)) return dailyRows(value, '', index) ? index : 'invalid';
   const header = field(get(value, 'header'), 'schema');
   if (header === 'healthmd.raw-snapshot' || header === 'healthmd.raw-changes') return 'outside_scope';
-  if (value.kind === 'array' && value.items.every((row, number) => dailyRows(row, `/${number}`, index))) return index;
+  if (value.kind === 'array' && value.items.every(isDaily)) {
+    return value.items.every((row, number) => dailyRows(row, `/${number}`, index)) ? index : 'invalid';
+  }
 }
 
 /** Derive a SQLite index plan for a verified daily or API JSON artifact. */
@@ -178,15 +180,25 @@ export async function deriveDailyAgentDataIngestIndex(
   const owned = new Uint8Array(bytes);
   if (await hash(owned) !== sha256) throw Error('unverified daily artifact bytes');
   if (sourceFormat === 'ndjson' && physicalFormat === 'ndjson') return { status: 'outside_scope' } as const;
-  let index: ParsedIndex | 'outside_scope' | undefined;
+  let index: ReturnType<typeof parseDailyIndex>;
   if (sourceFormat === 'json' && physicalFormat === 'json') {
     const decoded = await losslessJson.parse(owned, { maximumBytes: maximumArtifactBytes, yieldToHost });
     if (decoded.ok) index = parseDailyIndex(decoded.value);
   }
   if (index === 'outside_scope') return { status: 'outside_scope' } as const;
+  const parsed = index === undefined || index === 'invalid' ? undefined : index;
+  return projectDailyIndex({
+    sha256, relativePath: `ingest/${sha256}`, byteCount, physicalFormat,
+    mediaType: parsed === undefined ? mediaType : 'application/json',
+  }, parsed ?? { schemas: [{ name: schema, version: schemaVersion }], detail: new Set(), records: [], status: captureStatus }, hash);
+}
 
+export async function projectDailyIndex(
+  artifact: AgentDataIndexSource, index: ParsedIndex, hash: (bytes: Uint8Array) => Promise<string>,
+) {
+  const { sha256, relativePath, byteCount, physicalFormat, mediaType } = artifact;
   const rows = [];
-  for (const item of index?.records ?? []) {
+  for (const item of index.records) {
     const locator = { type: 'json_pointer' as const, pointer: item.pointer };
     const recordId = await indexRecordIdentity(sha256, locator, item.metrics, hash);
     const source = item.source;
@@ -195,12 +207,11 @@ export async function deriveDailyAgentDataIngestIndex(
       detail_level: source.detail, owner_date: source.ownerDate, start_time: item.startTime ?? null,
       end_time: item.endTime ?? null, capture_status: source.status });
   }
-  const schemas = index?.schemas ?? [{ name: schema, version: schemaVersion }];
   return { status: 'indexed' as const, artifact: {
-    artifact_id: sha256, relative_path: `ingest/${sha256}`, byte_count_decimal: String(byteCount),
-    physical_format: physicalFormat, media_type: index === undefined ? mediaType : 'application/json',
-    schemas: schemas.map(item => ({ schema: item.name, schema_version_decimal: sqliteSchemaVersion(item.version) })),
-    capture_status: index?.status ?? captureStatus, detail_levels: [...(index?.detail ?? [])].sort(),
+    artifact_id: sha256, relative_path: relativePath, byte_count_decimal: String(byteCount),
+    physical_format: physicalFormat, media_type: mediaType,
+    schemas: index.schemas.map(item => ({ schema: item.name, schema_version_decimal: sqliteSchemaVersion(item.version) })),
+    capture_status: index.status, detail_levels: [...index.detail].sort(),
     record_count_decimal: String(rows.length),
   }, records: rows };
 }

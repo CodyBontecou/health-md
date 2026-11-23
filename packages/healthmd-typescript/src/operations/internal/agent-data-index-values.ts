@@ -62,6 +62,14 @@ export function recordTimes(value: JsonValue) {
 export type IndexLocator = { readonly type: 'json_pointer'; readonly pointer: string } |
   { readonly type: 'ndjson_line'; readonly line: number };
 
+export interface AgentDataIndexSource {
+  readonly sha256: string;
+  readonly relativePath: string;
+  readonly byteCount: number;
+  readonly physicalFormat: 'json' | 'ndjson';
+  readonly mediaType: string;
+}
+
 export async function indexRecordIdentity(
   artifactId: string, locator: IndexLocator, metrics: readonly string[],
   hash: (bytes: Uint8Array) => Promise<string>,
