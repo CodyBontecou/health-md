@@ -1,3 +1,5 @@
+import { renderDirectPairingReceipt } from '../operations/direct-pairing-receipt.js';
+
 /** Private projection of the fixed, native-authorized synthetic CLI pairing success. */
 export class PrivateSyntheticPairingReceiptScope extends Error {
   constructor() {
@@ -29,18 +31,13 @@ export function projectSuccessfulSyntheticPairingReceipt(marker: unknown): strin
     try {
       const port = readPairedPort(marker);
       if (port !== undefined) {
-        // Insertion order mirrors the verified Rust CLI's sorted JSON fields.
-        return JSON.stringify({
-          device: {
-            installation_id: '01234567-89ab-4cde-8012-3456789ac301',
-            name: 'Synthetic iPhone refreshed',
-            platform: 'ios',
-          },
-          listener: { addresses: [], port, service_type: null, transport: 'manual-ip' },
-          schema: 'healthmd.direct_pairing_result',
-          schema_version: 1,
-          status: 'success',
-        }, null, 2) + '\n';
+        return renderDirectPairingReceipt({
+          installationId: '01234567-89ab-4cde-8012-3456789ac301',
+          displayName: 'Synthetic iPhone refreshed',
+          platform: 'ios',
+          port,
+          addresses: [],
+        });
       }
     } catch {
       // Inspection failures have the same fixed unavailable result.

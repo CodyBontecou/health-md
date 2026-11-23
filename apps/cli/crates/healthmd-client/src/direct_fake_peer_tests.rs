@@ -305,21 +305,37 @@ fn android_source_hello(trust: &FakeMobileTrust) -> v2::SourceHello {
 }
 
 async fn pair_fake_ios(client: &DirectClient<MemoryCredentials>) -> FakeMobileTrust {
+    pair_fake_ios_with_receipt(client, 3).await.1
+}
+
+async fn pair_fake_ios_with_receipt(
+    client: &DirectClient<MemoryCredentials>,
+    selector: i32,
+) -> (PairingResult, FakeMobileTrust) {
+    let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+    let port = listener.local_addr().unwrap().port();
     let (port_sender, port_receiver) = oneshot::channel();
-    let pair = client.pair(
-        "123456",
-        "12345678901234567890",
-        0,
-        Duration::from_secs(5),
-        move |port| port_sender.send(port).unwrap(),
+    let pair = SYNTHETIC_RESUME_LISTENER.scope(
+        std::cell::RefCell::new(Some(listener)),
+        client.pair(
+            "123456",
+            "12345678901234567890",
+            port,
+            Duration::from_secs(5),
+            move |port| port_sender.send(port).unwrap(),
+        ),
     );
     let peer = async {
         let port = port_receiver.await.unwrap();
         let (mut channel, trust) = connect_fake_mobile(
             port,
-            3,
+            selector,
             "Hermetic iPhone",
-            Some("12345678901234567890"),
+            Some(if selector == 1 {
+                "123456"
+            } else {
+                "12345678901234567890"
+            }),
             None,
         )
         .await;
@@ -333,13 +349,15 @@ async fn pair_fake_ios(client: &DirectClient<MemoryCredentials>) -> FakeMobileTr
             .await
             .unwrap();
         let hello = receive_cli_hello(&mut channel).await;
-        assert_eq!(hello.export_history_observation_versions, None);
+        assert_eq!(
+            hello.export_history_observation_versions,
+            (selector == 1).then_some(vec![1])
+        );
 
         trust
     };
     let (paired, trust) = tokio::join!(pair, peer);
-    paired.unwrap();
-    trust
+    (paired.unwrap(), trust)
 }
 
 async fn respond_with_ios_status(port: u16, trust: &FakeMobileTrust, app_active: bool) {
@@ -382,6 +400,13 @@ async fn respond_with_ios_status(port: u16, trust: &FakeMobileTrust, app_active:
 }
 
 async fn pair_fake_android(client: &DirectClient<MemoryCredentials>) -> FakeMobileTrust {
+    pair_fake_android_with_receipt(client, 2).await.1
+}
+
+async fn pair_fake_android_with_receipt(
+    client: &DirectClient<MemoryCredentials>,
+    selector: i32,
+) -> (PairingResult, FakeMobileTrust) {
     let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
     let port = listener.local_addr().unwrap().port();
     let (port_sender, port_receiver) = oneshot::channel();
@@ -399,7 +424,7 @@ async fn pair_fake_android(client: &DirectClient<MemoryCredentials>) -> FakeMobi
         let port = port_receiver.await.unwrap();
         let (mut channel, trust) = connect_fake_mobile(
             port,
-            2,
+            selector,
             "Hermetic Android",
             Some("12345678901234567890"),
             None,
@@ -425,8 +450,7 @@ async fn pair_fake_android(client: &DirectClient<MemoryCredentials>) -> FakeMobi
         trust
     };
     let (paired, trust) = tokio::join!(pair, peer);
-    paired.unwrap();
-    trust
+    (paired.unwrap(), trust)
 }
 
 #[derive(Clone)]
@@ -1190,7 +1214,7 @@ async fn disabled_wake_window_performs_no_network_preflight() {
     result.unwrap();
 }
 
-fn private_wake_test_runner() -> PrivateAndroidRunner {
+fn private_direct_test_runner() -> PrivateAndroidRunner {
     #[cfg(unix)]
     if let Some(bundle) = env::var_os("HEALTHMD_WAKE_TEST_BUNDLE") {
         let pin = env::var("HEALTHMD_WAKE_TEST_BUNDLE_PIN").unwrap();
@@ -1205,8 +1229,60 @@ fn private_wake_test_runner() -> PrivateAndroidRunner {
 
 #[tokio::test]
 #[ignore = "requires an explicitly pinned Node installation and synthetic localhost peers"]
+async fn synthetic_private_pairing_projects_fresh_native_receipts() {
+    let runner = private_direct_test_runner();
+    for (platform, selector) in [
+        (SourceKind::Ios, 1),
+        (SourceKind::Ios, 3),
+        (SourceKind::Android, 2),
+        (SourceKind::Android, 3),
+    ] {
+        let temporary = TempDir::new().unwrap();
+        let client = test_client(&temporary);
+        assert!(client.paired_devices().await.unwrap().is_empty());
+        let (result, trust) = match platform {
+            SourceKind::Ios => pair_fake_ios_with_receipt(&client, selector).await,
+            SourceKind::Android => pair_fake_android_with_receipt(&client, selector).await,
+        };
+        assert_eq!(result.source, platform);
+        assert_eq!(result.device.installation_id, trust.installation_id);
+        let addresses = [
+            PairingReceiptAddress {
+                address: "192.0.2.14",
+                interface: "Synthetic é \"LAN\"",
+                tailscale: false,
+            },
+            PairingReceiptAddress {
+                address: "192.0.2.18",
+                interface: "Synthetic tunnel",
+                tailscale: true,
+            },
+        ];
+        let rendered = runner
+            .project_pairing_receipt(&result, &addresses)
+            .await
+            .unwrap();
+        let rendered: serde_json::Value = serde_json::from_str(&rendered).unwrap();
+        assert_eq!(rendered["device"]["name"], trust.display_name);
+        assert_eq!(rendered["device"]["platform"], platform.wire_name());
+        assert_eq!(rendered["listener"]["port"], result.port);
+        assert_eq!(rendered["listener"]["addresses"], json!(addresses));
+        let persisted = client.paired_devices().await.unwrap();
+        assert_eq!(persisted.len(), 1);
+        assert_eq!(persisted[0].installation_id, result.device.installation_id);
+        assert_eq!(persisted[0].display_name, result.device.display_name);
+        assert_eq!(persisted[0].platform, result.device.platform);
+        assert!(
+            persisted[0].reconnect_secret == trust.reconnect_secret,
+            "native reconnect secret changed"
+        );
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires an explicitly pinned Node installation and synthetic localhost peers"]
 async fn synthetic_private_wake_matches_native_paired_readiness() {
-    let runner = private_wake_test_runner();
+    let runner = private_direct_test_runner();
     for platform in [PeerPlatform::Ios, PeerPlatform::Android] {
         let temporary = TempDir::new().unwrap();
         let client = test_client(&temporary);
@@ -1274,7 +1350,7 @@ async fn synthetic_private_wake_matches_native_paired_readiness() {
 #[tokio::test]
 #[ignore = "requires an explicitly pinned Node installation and synthetic localhost peers"]
 async fn synthetic_private_wake_preserves_timeout_and_local_cancel() {
-    let runner = private_wake_test_runner();
+    let runner = private_direct_test_runner();
     let temporary = TempDir::new().unwrap();
     let client = test_client(&temporary);
     let device = Some(pair_fake_ios(&client).await.installation_id.0);

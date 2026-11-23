@@ -30,7 +30,9 @@ use crate::{
 mod bundle;
 #[cfg(unix)]
 use bundle::BundleCustody;
+mod pairing_receipt;
 mod wake_window;
+pub use pairing_receipt::PairingReceiptAddress;
 
 const ENTRY: &str = "desktop/internal/private-direct-v2-runner.mjs";
 const MAX_ENCODED: usize = 4 * MAXIMUM_PACKET_BYTES.div_ceil(3);

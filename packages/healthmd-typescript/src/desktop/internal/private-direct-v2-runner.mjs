@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { waitForActiveDirectSource } from '../../operations/direct-wake-window.js';
+import { renderDirectPairingReceipt } from '../../operations/direct-pairing-receipt.js';
 import { receiveDirectV2TransferConnection } from '../../protocol/direct-v2-transfer-connection.js';
 
 const maximumBytes = 2 * 1024 * 1024;
@@ -129,6 +130,10 @@ async function run() {
     }
     if (Object.hasOwn(initial, 'wake')) {
       await runWake(initial.wake, receive);
+      return;
+    }
+    if (Object.hasOwn(initial, 'pairing')) {
+      await writeFrame({ receipt: renderDirectPairingReceipt(initial.pairing) });
       return;
     }
     const outcome = await receiveDirectV2TransferConnection(decodeBytes(initial.request), {

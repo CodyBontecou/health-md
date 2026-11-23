@@ -7,7 +7,7 @@ const WAKE_ID: &str = "synthetic-paired-wake";
 #[tokio::test]
 #[ignore = "requires an explicitly pinned Node installation and synthetic localhost peers"]
 async fn synthetic_private_wake_delivers_one_native_notification_or_waits() {
-    let runner = private_wake_test_runner();
+    let runner = private_direct_test_runner();
     let temporary = TempDir::new().unwrap();
     let client = test_client(&temporary);
     let trust = pair_fake_ios(&client).await;
