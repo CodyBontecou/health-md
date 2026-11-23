@@ -1,0 +1,861 @@
+[
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "choose exactly one date range: --yesterday, --last, --from/--to, or --all"
+    },
+    "input": {},
+    "name": "none",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "v1": {
+        "allAvailable": {}
+      },
+      "v2": {
+        "type": "all_available"
+      }
+    },
+    "input": {
+      "all": true
+    },
+    "name": "all",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "2026-03-14",
+          "start": "2026-03-08"
+        }
+      },
+      "v2": {
+        "end_date": "2026-03-14",
+        "start_date": "2026-03-08",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "last": 7
+    },
+    "name": "last-seven",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--last must be greater than zero"
+    },
+    "input": {
+      "last": 0
+    },
+    "name": "last-zero",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--last is outside the supported calendar"
+    },
+    "input": {
+      "last": 4294967295
+    },
+    "name": "last-u32-max",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--last is outside the supported calendar"
+    },
+    "input": {
+      "last": 200000000
+    },
+    "name": "last-chrono-internal-underflow",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "2026-03-14",
+          "start": "2026-03-14"
+        }
+      },
+      "v2": {
+        "end_date": "2026-03-14",
+        "start_date": "2026-03-14",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "last": 1
+    },
+    "name": "last-one",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "2026-03-14",
+          "start": "2026-03-14"
+        }
+      },
+      "v2": {
+        "end_date": "2026-03-14",
+        "start_date": "2026-03-14",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "yesterday": true
+    },
+    "name": "yesterday",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "2024-02-29",
+          "start": "2024-02-29"
+        }
+      },
+      "v2": {
+        "end_date": "2024-02-29",
+        "start_date": "2024-02-29",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "yesterday": true
+    },
+    "name": "leap-yesterday",
+    "today": "2024-03-01"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "2100-02-28",
+          "start": "2100-02-28"
+        }
+      },
+      "v2": {
+        "end_date": "2100-02-28",
+        "start_date": "2100-02-28",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "yesterday": true
+    },
+    "name": "non-leap-century",
+    "today": "2100-03-01"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "2000-02-29",
+          "start": "2000-02-29"
+        }
+      },
+      "v2": {
+        "end_date": "2000-02-29",
+        "start_date": "2000-02-29",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "yesterday": true
+    },
+    "name": "leap-century",
+    "today": "2000-03-01"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "2025-12-31",
+          "start": "2025-12-29"
+        }
+      },
+      "v2": {
+        "end_date": "2025-12-31",
+        "start_date": "2025-12-29",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "last": 3
+    },
+    "name": "cross-year",
+    "today": "2026-01-01"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "2026-02-28",
+          "start": "2026-01-28"
+        }
+      },
+      "v2": {
+        "end_date": "2026-02-28",
+        "start_date": "2026-01-28",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "last": 32
+    },
+    "name": "month-rollover",
+    "today": "2026-03-01"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "1969-12-31",
+          "start": "1969-12-30"
+        }
+      },
+      "v2": {
+        "end_date": "1969-12-31",
+        "start_date": "1969-12-30",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "last": 2
+    },
+    "name": "epoch-crossing",
+    "today": "1970-01-01"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "-0001-12-31",
+          "start": "-0001-12-31"
+        }
+      },
+      "v2": {
+        "end_date": "-0001-12-31",
+        "start_date": "-0001-12-31",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "yesterday": true
+    },
+    "name": "year-zero-rollover",
+    "today": "0000-01-01"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "0000-02-29",
+          "start": "0000-02-28"
+        }
+      },
+      "v2": {
+        "end_date": "0000-02-29",
+        "start_date": "0000-02-28",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "last": 2
+    },
+    "name": "year-zero-leap-day",
+    "today": "0000-03-01"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "+262142-12-30",
+          "start": "+262142-12-30"
+        }
+      },
+      "v2": {
+        "end_date": "+262142-12-30",
+        "start_date": "+262142-12-30",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "yesterday": true
+    },
+    "name": "maximum-today",
+    "today": "+262142-12-31"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "date range is outside the supported calendar"
+    },
+    "input": {
+      "yesterday": true
+    },
+    "name": "minimum-yesterday",
+    "today": "-262143-01-01"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--last is outside the supported calendar"
+    },
+    "input": {
+      "last": 1
+    },
+    "name": "minimum-last",
+    "today": "-262143-01-01"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "-262143-01-01",
+          "start": "-262143-01-01"
+        }
+      },
+      "v2": {
+        "end_date": "-262143-01-01",
+        "start_date": "-262143-01-01",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "last": 1
+    },
+    "name": "minimum-exact",
+    "today": "-262143-01-02"
+  },
+  {
+    "expected": {
+      "v1": {
+        "allAvailable": {}
+      },
+      "v2": {
+        "type": "all_available"
+      }
+    },
+    "input": {
+      "all": true
+    },
+    "name": "all-minimum",
+    "today": "-262143-01-01"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--from and --to must be provided together"
+    },
+    "input": {
+      "all": true,
+      "from": "synthetic"
+    },
+    "name": "pair-required-before-conflict",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--from and --to must be provided together"
+    },
+    "input": {
+      "to": "synthetic"
+    },
+    "name": "missing-from",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "choose exactly one date range: --yesterday, --last, --from/--to, or --all"
+    },
+    "input": {
+      "all": true,
+      "yesterday": true
+    },
+    "name": "mutually-exclusive",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "choose exactly one date range: --yesterday, --last, --from/--to, or --all"
+    },
+    "input": {
+      "all": true,
+      "from": "2026-01-01",
+      "last": 7,
+      "to": "2026-01-02"
+    },
+    "name": "three-categories",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "2026-03-20",
+          "start": "2026-02-23"
+        }
+      },
+      "v2": {
+        "end_date": "2026-03-20",
+        "start_date": "2026-02-23",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "from": "2026-02-23",
+      "to": "2026-03-20"
+    },
+    "name": "explicit",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "2026-02-23",
+          "start": "2026-02-23"
+        }
+      },
+      "v2": {
+        "end_date": "2026-02-23",
+        "start_date": "2026-02-23",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "from": "2026-02-23",
+      "to": "2026-02-23"
+    },
+    "name": "same-day",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--from must be YYYY-MM-DD"
+    },
+    "input": {
+      "from": "synthetic",
+      "to": "synthetic"
+    },
+    "name": "invalid-start",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--to must be YYYY-MM-DD"
+    },
+    "input": {
+      "from": "2026-01-01",
+      "to": "synthetic"
+    },
+    "name": "invalid-end",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--from must not be after --to"
+    },
+    "input": {
+      "from": "2026-03-20",
+      "to": "2026-02-23"
+    },
+    "name": "reversed",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--from must be YYYY-MM-DD"
+    },
+    "input": {
+      "from": "2026-02-29",
+      "to": "2026-03-01"
+    },
+    "name": "invalid-leap",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--from must be YYYY-MM-DD"
+    },
+    "input": {
+      "from": "1900-02-29",
+      "to": "1900-03-01"
+    },
+    "name": "invalid-century",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "2000-03-01",
+          "start": "2000-02-29"
+        }
+      },
+      "v2": {
+        "end_date": "2000-03-01",
+        "start_date": "2000-02-29",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "from": "2000-02-29",
+      "to": "2000-03-01"
+    },
+    "name": "valid-leap",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--from must be YYYY-MM-DD"
+    },
+    "input": {
+      "from": "2026-02-00",
+      "to": "2026-03-01"
+    },
+    "name": "invalid-zero-day",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--from must be YYYY-MM-DD"
+    },
+    "input": {
+      "from": "2026-04-31",
+      "to": "2026-05-01"
+    },
+    "name": "invalid-april",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--from must be YYYY-MM-DD"
+    },
+    "input": {
+      "from": "2026-13-01",
+      "to": "2026-13-02"
+    },
+    "name": "invalid-month",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "0007-01-05",
+          "start": "0007-01-02"
+        }
+      },
+      "v2": {
+        "end_date": "0007-01-05",
+        "start_date": "0007-01-02",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "from": "7-1-2",
+      "to": "7-1-5"
+    },
+    "name": "unpadded",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "2026-02-03",
+          "start": "2026-02-02"
+        }
+      },
+      "v2": {
+        "end_date": "2026-02-03",
+        "start_date": "2026-02-02",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "from": " 2026- 2- 2",
+      "to": "2026-02-03"
+    },
+    "name": "leading-spaces",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--from must be YYYY-MM-DD"
+    },
+    "input": {
+      "from": "2026 -2-2",
+      "to": "2026-02-03"
+    },
+    "name": "space-before-dash",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--from must be YYYY-MM-DD"
+    },
+    "input": {
+      "from": "2026-2-2 ",
+      "to": "2026-02-03"
+    },
+    "name": "space-after-day",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--from must be YYYY-MM-DD"
+    },
+    "input": {
+      "from": "﻿2026-2-2",
+      "to": "2026-02-03"
+    },
+    "name": "leading-bom",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "0000-01-01",
+          "start": "-0001-07-01"
+        }
+      },
+      "v2": {
+        "end_date": "0000-01-01",
+        "start_date": "-0001-07-01",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "from": "-1-7-1",
+      "to": "0-1-1"
+    },
+    "name": "negative-year",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "0000-01-01",
+          "start": "0000-01-01"
+        }
+      },
+      "v2": {
+        "end_date": "0000-01-01",
+        "start_date": "0000-01-01",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "from": "-0000-1-1",
+      "to": "+0-1-1"
+    },
+    "name": "negative-zero",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--from must be YYYY-MM-DD"
+    },
+    "input": {
+      "from": "10000-1-1",
+      "to": "+10000-1-02"
+    },
+    "name": "unsigned-large-year",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "+10000-01-02",
+          "start": "+10000-01-01"
+        }
+      },
+      "v2": {
+        "end_date": "+10000-01-02",
+        "start_date": "+10000-01-01",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "from": "+10000-1-1",
+      "to": "+10000-1-02"
+    },
+    "name": "signed-large-year",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "2026-01-02",
+          "start": "2026-01-01"
+        }
+      },
+      "v2": {
+        "end_date": "2026-01-02",
+        "start_date": "2026-01-01",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "from": "+00000000000000000000000000000000000002026-1-1",
+      "to": "2026-1-02"
+    },
+    "name": "wide-with-leading-zeroes",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--from must be YYYY-MM-DD"
+    },
+    "input": {
+      "from": "+9223372036854775808-1-1",
+      "to": "2026-01-01"
+    },
+    "name": "year-overflow",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "+262142-12-31",
+          "start": "+262142-12-31"
+        }
+      },
+      "v2": {
+        "end_date": "+262142-12-31",
+        "start_date": "+262142-12-31",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "from": "+262142-12-31",
+      "to": "+262142-12-31"
+    },
+    "name": "maximum-limit",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "-262143-01-01",
+          "start": "-262143-01-01"
+        }
+      },
+      "v2": {
+        "end_date": "-262143-01-01",
+        "start_date": "-262143-01-01",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "from": "-262143-1-1",
+      "to": "-262143-1-1"
+    },
+    "name": "minimum-limit",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--from must be YYYY-MM-DD"
+    },
+    "input": {
+      "from": "+262143-01-01",
+      "to": "+262143-01-01"
+    },
+    "name": "over-maximum",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--from must be YYYY-MM-DD"
+    },
+    "input": {
+      "from": "-262144-12-31",
+      "to": "-262143-1-1"
+    },
+    "name": "under-minimum",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "v1": {
+        "exact": {
+          "end": "0400-02-29",
+          "start": "-0400-02-29"
+        }
+      },
+      "v2": {
+        "end_date": "0400-02-29",
+        "start_date": "-0400-02-29",
+        "type": "exact"
+      }
+    },
+    "input": {
+      "from": "-0400-02-29",
+      "to": "+0400-02-29"
+    },
+    "name": "cross-era",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--from must be YYYY-MM-DD"
+    },
+    "input": {
+      "from": "２０２６-２-２",
+      "to": "2026-2-3"
+    },
+    "name": "unicode-date-digits",
+    "today": "2026-03-15"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--from must be YYYY-MM-DD"
+    },
+    "input": {
+      "from": "2026-2-2T00:00:00Z",
+      "to": "2026-2-3"
+    },
+    "name": "full-timestamp",
+    "today": "2026-03-15"
+  }
+]
