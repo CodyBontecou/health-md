@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { runDesktopCli } from "../dist/desktop/host.js";
+import { runClosedDesktopCli } from "../dist/desktop/closed-host.js";
+
+const bytes = readFileSync(new URL("./fixtures/desktop-direct-v1-job-status-native-v1.json", import.meta.url));
+const digest = value => createHash("sha256").update(value).digest("hex");
+assert.equal(digest(bytes), "c0eacdc4ec286cc61e7841f550216633b301a552fb6629f8aba96bc408889dbd");
+const { cases } = JSON.parse(bytes);
+const refusal = { exit: 1, stdout: "", stderr: "healthmd: private native job status unavailable\n" };
+
+async function execute(run, argv, capabilities, columns = "52") {
+  let stdout = "", stderr = "";
+  const exit = await run(argv, {
+    stdout: { write(value) { stdout += value; } },
+    stderr: { write(value) { stderr += value; } },
+    presentation: { columns, color: false },
+  }, capabilities);
+  return { exit, stdout, stderr };
+}
+
+for (const run of [runDesktopCli, runClosedDesktopCli]) {
+  for (const row of cases) {
+    test(run.name + " projects native legacy job " + row.name, async () => {
+      for (const { argv, columns, stdoutBytes, stdoutSha } of row.outputs) {
+        let reads = 0;
+        const directV1JobStatus = Object.freeze({
+          schema: "healthmd.native_direct_v1_job_status", schemaVersion: 1,
+          jobId: row.nativeView.jobId, argv: Object.freeze([...argv]),
+          async readBoundJobStatus(...values) {
+            assert.deepEqual(values, []);
+            assert.equal(++reads, 1);
+            return row.nativeView;
+          },
+        });
+        const result = await execute(run, argv, { directV1JobStatus }, columns);
+        assert.equal(result.exit, 0);
+        assert.equal(reads, 1);
+        assert.equal(result.stderr, "");
+        assert.equal(Buffer.byteLength(result.stdout), stdoutBytes);
+        assert.equal(digest(result.stdout), stdoutSha);
+      }
+    });
+  }
+
+  test(run.name + " rejects crossed or accessor status capabilities before read", async () => {
+    const { nativeView, outputs: [{ argv }] } = cases[0];
+    const trusted = {
+      schema: "healthmd.native_direct_v1_job_status", schemaVersion: 1,
+      jobId: nativeView.jobId, argv: Object.freeze([...argv]),
+      readBoundJobStatus() { assert.fail("crossed binding ran"); },
+    };
+    const accessor = Object.freeze(Object.defineProperty({ ...trusted }, "jobId", {
+      get() { assert.fail("accessor was invoked"); },
+    }));
+    for (const directV1JobStatus of [
+      trusted,
+      accessor,
+      Object.freeze({ ...trusted, jobId: cases[1].nativeView.jobId }),
+      Object.freeze({ ...trusted, argv: Object.freeze([...argv, "--port=0"]) }),
+      Object.freeze({ ...trusted, extra: true }),
+    ]) {
+      assert.deepEqual(await execute(run, argv, { directV1JobStatus }), refusal);
+    }
+  });
+
+  test(run.name + " refuses a crossed or invalid native job view after one read", async () => {
+    const { nativeView, outputs: [{ argv }] } = cases[0];
+    for (const view of [
+      { ...nativeView, jobId: cases[1].nativeView.jobId },
+      { ...nativeView, state: "__proto__" },
+      { ...nativeView, committedBytes: "68719476737" },
+      { ...nativeView, totalDays: "0", processedDays: "1" },
+      { ...nativeView, expiresAt: nativeView.createdAt },
+      { ...nativeView, failureReason: "private input" },
+    ]) {
+      let calls = 0;
+      const directV1JobStatus = Object.freeze({
+        schema: "healthmd.native_direct_v1_job_status", schemaVersion: 1,
+        jobId: nativeView.jobId, argv: Object.freeze([...argv]),
+        readBoundJobStatus() { assert.equal(++calls, 1); return view; },
+      });
+      assert.deepEqual(await execute(run, argv, { directV1JobStatus }), refusal);
+      assert.equal(calls, 1);
+    }
+  });
+}

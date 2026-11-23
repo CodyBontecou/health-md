@@ -1,3 +1,4 @@
+import { runBoundDirectV1JobStatus, type NativeDirectV1JobStatus } from "./direct-v1-job-status.js";
 import { runJobCommandPreflight } from "./job-command-preflight.js";
 import { runDesktopGroupDiscovery } from "./group-discovery.js";
 import { encodeUtf8 } from "../../encoding/utf8.js";
@@ -59,6 +60,7 @@ type BoundAgentDataExecutor = (capability: unknown, output: DesktopOutput) => Pr
 /** Capabilities are supplied by a qualified native host, never argv/env or a fixture loader. */
 export interface DesktopCapabilities {
   readonly directQuery?: NativeDesktopQueryCapability;
+  readonly directV1JobStatus?: NativeDirectV1JobStatus;
   readonly localAgentDataStdio?: NativeAgentDataStdioCapability;
   readonly localAgentDataIngestReplay?: NativeAgentDataIngestReplayCapability;
   readonly localDuplicateDirectoryImport?: NativeHostedDuplicateDirectoryImport;
@@ -229,7 +231,7 @@ export async function runDesktopCliCore(
   const discovery = runDesktopGroupDiscovery(arguments_, output, isTerminal);
   if (discovery !== undefined) return discovery;
   const preflight = runJobCommandPreflight(arguments_, output, isTerminal);
-  if (preflight !== undefined) return preflight;
+  if (typeof preflight === "number") return preflight;
   if (!isTerminal && arguments_.length === 5 && arguments_[0] === "--json" &&
       arguments_[1] === "cancel" && arguments_[2] === terminalV1CancelJobId &&
       arguments_[3] === "--wake-timeout" && arguments_[4] === "0") {
@@ -310,6 +312,12 @@ export async function runDesktopCliCore(
       }
       output.stdout.write(result.stdout);
       return result.exitCode;
+    }
+  }
+  if (preflight !== undefined) {
+    const binding = Object.getOwnPropertyDescriptor(capabilities, "directV1JobStatus");
+    if (binding !== undefined && (!Object.hasOwn(binding, "value") || binding.value !== undefined)) {
+      return runBoundDirectV1JobStatus(binding, arguments_, preflight.jobId, output, preflight.human);
     }
   }
   if (!isTerminal && arguments_.length === 3 && arguments_[0] === "--json" &&

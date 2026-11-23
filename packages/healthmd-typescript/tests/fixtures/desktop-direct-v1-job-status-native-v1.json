@@ -1,0 +1,867 @@
+{
+  "schema": "healthmd.native_direct_v1_job_status_oracle/v1",
+  "binary_sha256": "efcc61c62c66ab9431e7e382ba76a7518b7aa42976124322ae7c9cb66f11d525",
+  "cases": [
+    {
+      "name": "queued",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000001",
+        "state": "queued",
+        "sessionId": null,
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "0",
+        "totalDays": null,
+        "committedPartitions": "0",
+        "committedBytes": "0",
+        "destinationPath": null,
+        "failureReason": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0A000000000040008000000000000001"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "06600ac756d2b6074a79ab11f11e9aa9f9da1ff57db8878435b48179b7ce2cc0",
+          "stdoutBytes": 347
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0A000000000040008000000000000001"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "e773c4637acad8b3bccfdfe3b64c2efb3f3eaa81e79fdf5dc1eab1fc74373990",
+          "stdoutBytes": 307
+        }
+      ]
+    },
+    {
+      "name": "connecting",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000002",
+        "state": "connecting",
+        "sessionId": null,
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "0",
+        "totalDays": null,
+        "committedPartitions": "0",
+        "committedBytes": "0",
+        "destinationPath": null,
+        "failureReason": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000002"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "de17402737ad13817ff7c89842ed28d2ffbe4dce9729d44666ccf12a34da04f7",
+          "stdoutBytes": 368
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000002"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "7f2248048efdebb65a7cfa452d9d923013f6cab3f99139385597d1e72fde9253",
+          "stdoutBytes": 328
+        }
+      ]
+    },
+    {
+      "name": "sent",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000003",
+        "state": "sent",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failureReason": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0A000000000040008000000000000003"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "3653bef5a835a45370464ca46ace1298267053ffba19ca1cfa7fac2d93e6a235",
+          "stdoutBytes": 453
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0A000000000040008000000000000003"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "f6b8cde5e4a7ff7412715f792370d7ab42d643ba922919a0ae6f8399dc6f44d7",
+          "stdoutBytes": 401
+        }
+      ]
+    },
+    {
+      "name": "accepted",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000004",
+        "state": "accepted",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failureReason": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000004"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "780bdf1e43d092af99f31c7097e6fadd35ff8f9dfd66e2106fa4a646fe67b3b1",
+          "stdoutBytes": 467
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000004"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "10019f0b692b975dc315b158d070041863b7b5b2cd81bf9e5d9d98748356bf2b",
+          "stdoutBytes": 415
+        }
+      ]
+    },
+    {
+      "name": "preparing",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000005",
+        "state": "preparing",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failureReason": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0A000000000040008000000000000005"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "fc723eb75c6c67017b197196e14f3f1f9aeb49b06b2fef021114ec2d3f2e3362",
+          "stdoutBytes": 472
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0A000000000040008000000000000005"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "23745175106fcb148c944ee432cc2b3658f50c30c796cce16bee757de5303700",
+          "stdoutBytes": 420
+        }
+      ]
+    },
+    {
+      "name": "transferring",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000006",
+        "state": "transferring",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failureReason": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000006"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "417cbe927ffff8a58c87d468c3004a08807873fb3ed8c46813951607df6aff2f",
+          "stdoutBytes": 464
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000006"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "4ed8faf1619463ce85cf68ffb5e5af23dba63f33ad8ada745acd767c207d094c",
+          "stdoutBytes": 412
+        }
+      ]
+    },
+    {
+      "name": "paused",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000007",
+        "state": "paused",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failureReason": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0A000000000040008000000000000007"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "a94748707f0645cbe44817586dd32ea4c49c1d1783b6d8c3c0f918be2f83c33f",
+          "stdoutBytes": 463
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0A000000000040008000000000000007"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "b42d48bc9837dad4428c409b425306e361b4a691fb1fc16b994178a463d1ecc9",
+          "stdoutBytes": 411
+        }
+      ]
+    },
+    {
+      "name": "awaiting_peer_acknowledgement",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000008",
+        "state": "awaiting_peer_acknowledgement",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failureReason": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000008"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "aef44a5673548537016e87ec3386bfafb03a83b70f1d4f62cf1c9e66135cfbbe",
+          "stdoutBytes": 492
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000008"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "d8a7bcdeaff72aaf0d97843740a64e3cb420894c411ea6a9131f7bf846f3118f",
+          "stdoutBytes": 440
+        }
+      ]
+    },
+    {
+      "name": "cancellation_pending",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000009",
+        "state": "cancellation_pending",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failureReason": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0A000000000040008000000000000009"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "66df571497a026a9b54b4d8870d42aeab65ffc057dee92af90de310901ec688e",
+          "stdoutBytes": 489
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0A000000000040008000000000000009"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "ccbe8c484e07dba39959572c1d47cd8c7d80818e695b32679d152b51399a2f57",
+          "stdoutBytes": 435
+        }
+      ]
+    },
+    {
+      "name": "completed",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000010",
+        "state": "completed",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failureReason": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000010"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "b2c3f72fed7b35227d1d8e4501e9263a287b2d14f4740dd7c6cb98da3e05def4",
+          "stdoutBytes": 508
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000010"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "b21e486a4e6fc6aebde29251edc33c29c39703f87aa38d5d1a90b82753bdd074",
+          "stdoutBytes": 447
+        }
+      ]
+    },
+    {
+      "name": "failed",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000011",
+        "state": "failed",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failureReason": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0A000000000040008000000000000011"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "5c6261ad6d9474c564fe7a07de8778c779d952269ad644a1efe5f1ec88a3bc25",
+          "stdoutBytes": 442
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0A000000000040008000000000000011"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "8a5f87ac06cdb487eb6b84d86bdfccb0218353119e4200873ebae5de7b3c3009",
+          "stdoutBytes": 388
+        }
+      ]
+    },
+    {
+      "name": "cancelled",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000012",
+        "state": "cancelled",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failureReason": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000012"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "07ba3c2834e453f2146777a2b269e6f8d644665b83d75f472990623ee897de01",
+          "stdoutBytes": 452
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000012"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "f03dc1990fb2cdb063be09a1f5b17bd061c25d04fa09eae1ceac232b3d30259b",
+          "stdoutBytes": 398
+        }
+      ]
+    },
+    {
+      "name": "unsupported_peer",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000013",
+        "state": "failed",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failureReason": "unsupported_peer"
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0A000000000040008000000000000013"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "7a30e3436637030449cb0d12ab2ccfe6cbc71faf56320fd915ee6ebefcc2f747",
+          "stdoutBytes": 539
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0A000000000040008000000000000013"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "eb3d87ba5d42f95752cd084a9d30feeb6238a936f5e1fa7050a884a2f00190e1",
+          "stdoutBytes": 460
+        }
+      ]
+    },
+    {
+      "name": "invalid_request",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000014",
+        "state": "failed",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failureReason": "invalid_request"
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000014"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "e2779f32698ab27c6f677b5800938b22005f12c93561a53a45ecc3758616718d",
+          "stdoutBytes": 538
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000014"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "44116e8750c8b0695ea5794826787970963abf53a792a36e6c1a40ffc21abddb",
+          "stdoutBytes": 459
+        }
+      ]
+    },
+    {
+      "name": "healthkit_unavailable",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000015",
+        "state": "failed",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failureReason": "healthkit_unavailable"
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0A000000000040008000000000000015"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "17d1733b794e05086903e3a0cc0333ffada153a3bde5656cf7e5f7aaab0d9217",
+          "stdoutBytes": 544
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0A000000000040008000000000000015"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "20593ed2960259f6b70008f0f7f861a38cd5c4136792e204a530d38dd4acbcc1",
+          "stdoutBytes": 465
+        }
+      ]
+    },
+    {
+      "name": "healthkit_not_authorized",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000016",
+        "state": "failed",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failureReason": "healthkit_not_authorized"
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000016"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "bbe0dac96ed1bca24a83a34d707404c07cd102b6b175c0677b7d0855d1eb9b74",
+          "stdoutBytes": 547
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000016"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "cf34cff0f13207517cab94244561ce5fdf9dd69b7a679ff796b8ba2af4d78948",
+          "stdoutBytes": 468
+        }
+      ]
+    },
+    {
+      "name": "protected_data_unavailable",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000017",
+        "state": "failed",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failureReason": "protected_data_unavailable"
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0A000000000040008000000000000017"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "20a4661807aa841af46a8a3dd193c4099d97e529096b9949d2697a69b5cf29da",
+          "stdoutBytes": 549
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0A000000000040008000000000000017"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "0be04d614bd934fdfed72140acb5bccac7f7a5d55f2dbbca96b1dea64ee4e5d3",
+          "stdoutBytes": 470
+        }
+      ]
+    },
+    {
+      "name": "export_limit_reached",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000018",
+        "state": "failed",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failureReason": "export_limit_reached"
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000018"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "3a79b356d926db49ee808d340712626846281cb0164582eb61402408d7f35471",
+          "stdoutBytes": 543
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000018"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "4f632c4e6b63266d04503ec96a42f52f89b7db915b6c344b421abad1d6c7a778",
+          "stdoutBytes": 464
+        }
+      ]
+    },
+    {
+      "name": "request_in_progress",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000019",
+        "state": "failed",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failureReason": "request_in_progress"
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0A000000000040008000000000000019"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "da60416e19790393d16cb3e38c7bbde1a9d3e477206cb733293bec344b3dab3b",
+          "stdoutBytes": 542
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0A000000000040008000000000000019"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "8f3cb8311ecad883b41b67cc8bfd68b6a88861d47dd165718446e6b22eb61c8c",
+          "stdoutBytes": 463
+        }
+      ]
+    },
+    {
+      "name": "cancelled",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000020",
+        "state": "failed",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failureReason": "cancelled"
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000020"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "87bd5f5557002857cad925f093dee95df9a5a3be4710cd366d51033181666829",
+          "stdoutBytes": 532
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0a000000-0000-4000-8000-000000000020"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "4033d8c9e4e2078dd3d2fbe86363667e1da7a2c36280eb0c02d74531866c147b",
+          "stdoutBytes": 453
+        }
+      ]
+    },
+    {
+      "name": "internal_failure",
+      "nativeView": {
+        "jobId": "0a000000-0000-4000-8000-000000000021",
+        "state": "failed",
+        "sessionId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": "2036-06-01T00:00:00Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00Z",
+        "processedDays": "36600",
+        "totalDays": "36600",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failureReason": "internal_failure"
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0A000000000040008000000000000021"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "6bd7081a8eb6cb45eab6e6d720bc3547abb53fa130c87110225f5bcc08701581",
+          "stdoutBytes": 539
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0A000000000040008000000000000021"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "5e4ae9ac0ab166a218fe0d9319409a2f56e2089c9c4cfa2d33383394ed553c0e",
+          "stdoutBytes": 460
+        }
+      ]
+    }
+  ]
+}

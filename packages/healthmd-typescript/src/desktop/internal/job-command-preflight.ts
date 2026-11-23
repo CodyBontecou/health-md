@@ -29,10 +29,15 @@ const acceptedArguments: Readonly<Record<Command, readonly string[]>> = {
   cancel: ["[JOB_UUID]", "--wake-timeout <SECONDS>"],
 };
 
+export interface NativeStatusRequest {
+  readonly jobId: string;
+  readonly human: boolean;
+}
+
 /** Handle job discovery and preflight errors before any existing native capability route. */
 export function runJobCommandPreflight(
   argv: readonly string[], output: DesktopOutput, isTerminal: boolean,
-): 0 | 1 | 2 | undefined {
+): 0 | 1 | 2 | NativeStatusRequest | undefined {
   const firstCommand = argv.find(token => rootCommands.has(token));
   const selected = commands.find(command => command === firstCommand);
   if (selected === undefined) return;
@@ -97,6 +102,13 @@ export function runJobCommandPreflight(
     };
     writeError(document);
     return 1;
+  }
+  if (selected === "status") {
+    const job = leaf.options.get("--job");
+    if (typeof job !== "string") return;
+    const digits = job.replace(/^(?:urn:uuid:|\{)|\}$|-/gu, "").toLowerCase();
+    const jobId = digits.replace(/^(........)(....)(....)(....)(............)$/u, "$1-$2-$3-$4-$5");
+    return { jobId, human: !json && (root.options.has("--human") || leaf.options.has("--human") || isTerminal) };
   }
   const timeout = Number(leaf.options.get("--timeout") ?? 300);
   const wake = Number(leaf.options.get("--wake-timeout") ?? 0);
