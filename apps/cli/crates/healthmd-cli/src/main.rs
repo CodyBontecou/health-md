@@ -1714,26 +1714,42 @@ async fn direct_pair(options: PairArgs, port: u16) -> Result<Value, CommandError
         )
         .await
         .map_err(map_direct_pair_error)?;
-    Ok(json!({
+    Ok(direct_pairing_result(
+        result.device.installation_id.0,
+        &result.device.display_name,
+        result.source.wire_name(),
+        result.port,
+        &addresses,
+    ))
+}
+
+fn direct_pairing_result(
+    device_id: Uuid,
+    device_name: &str,
+    platform: &str,
+    port: u16,
+    addresses: &[LocalAddress],
+) -> Value {
+    json!({
         "schema": "healthmd.direct_pairing_result",
         "schema_version": 1,
         "status": "success",
         "device": {
-            "installation_id": result.device.installation_id.0.to_string().to_lowercase(),
-            "name": result.device.display_name,
-            "platform": result.source.wire_name()
+            "installation_id": device_id.to_string(),
+            "name": device_name,
+            "platform": platform
         },
         "listener": {
             "transport": "manual-ip",
-            "port": result.port,
+            "port": port,
             "service_type": Value::Null,
-            "addresses": addresses.into_iter().map(|address| json!({
+            "addresses": addresses.iter().map(|address| json!({
                 "address": address.address,
                 "interface": address.interface,
                 "tailscale": address.tailscale
             })).collect::<Vec<_>>()
         }
-    }))
+    })
 }
 
 struct SetupPairing {
@@ -1839,6 +1855,38 @@ async fn setup_codex_pairing(
     })
 }
 
+fn codex_setup_result(
+    receipt: &onboarding::CodexSetupReceipt,
+    pairing: &SetupPairing,
+    skip_pairing: bool,
+) -> Value {
+    json!({
+        "schema": "healthmd.codex_setup",
+        "schema_version": 1,
+        "status": "success",
+        "configuration": {
+            "host": "codex",
+            "path": receipt.config_path,
+            "changed": receipt.changed,
+            "command": receipt.command,
+            "args": receipt.args,
+            "same_executable_identity": true,
+            "export_approval_mode": "prompt"
+        },
+        "pairing": {
+            "status": pairing.status,
+            "device_id": pairing.device_id.map(|value| value.to_string().to_lowercase()),
+            "receipt": pairing.receipt
+        },
+        "restart_codex": receipt.changed,
+        "message": if skip_pairing {
+            "Codex is configured. Run `healthmd setup codex` with Health.md open on iPhone to pair."
+        } else {
+            "Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor."
+        }
+    })
+}
+
 #[allow(unexpected_cfgs)]
 async fn setup_codex(
     options: SetupCodexArgs,
@@ -1870,31 +1918,7 @@ async fn setup_codex(
             }
         })?;
 
-    let result = json!({
-        "schema": "healthmd.codex_setup",
-        "schema_version": 1,
-        "status": "success",
-        "configuration": {
-            "host": "codex",
-            "path": receipt.config_path,
-            "changed": receipt.changed,
-            "command": receipt.command,
-            "args": receipt.args,
-            "same_executable_identity": true,
-            "export_approval_mode": "prompt"
-        },
-        "pairing": {
-            "status": pairing.status,
-            "device_id": pairing.device_id.map(|value| value.to_string().to_lowercase()),
-            "receipt": pairing.receipt
-        },
-        "restart_codex": receipt.changed,
-        "message": if options.skip_pairing {
-            "Codex is configured. Run `healthmd setup codex` with Health.md open on iPhone to pair."
-        } else {
-            "Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor."
-        }
-    });
+    let result = codex_setup_result(&receipt, &pairing, options.skip_pairing);
     #[cfg(all(
         target_os = "macos",
         target_arch = "aarch64",

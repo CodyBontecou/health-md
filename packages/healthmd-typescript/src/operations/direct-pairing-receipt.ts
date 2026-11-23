@@ -13,7 +13,11 @@ export interface DirectPairingReceiptInput {
 // Input comes from an authenticated native pairing result and native listener metadata.
 // Keep member order identical to the Rust JSON writer, including nested addresses.
 export function renderDirectPairingReceipt(input: DirectPairingReceiptInput): string {
-  return JSON.stringify({
+  return JSON.stringify(directPairingReceipt(input), null, 2) + '\n';
+}
+
+export function directPairingReceipt(input: DirectPairingReceiptInput) {
+  return {
     device: {
       installation_id: input.installationId,
       name: input.displayName,
@@ -32,5 +36,5 @@ export function renderDirectPairingReceipt(input: DirectPairingReceiptInput): st
     schema: 'healthmd.direct_pairing_result',
     schema_version: 1,
     status: 'success',
-  }, null, 2) + '\n';
+  };
 }

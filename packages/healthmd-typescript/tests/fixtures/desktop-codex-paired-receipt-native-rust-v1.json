@@ -1,0 +1,694 @@
+[
+  {
+    "binding": {
+      "command": "/fixture install/healthmd stable",
+      "configPath": "/fixture codex/existing-default/config.toml",
+      "deviceId": "01234567-89ab-4cde-8012-3456789ac301",
+      "port": 17647
+    },
+    "case": "existing-default-fresh",
+    "changed": true,
+    "expected": {
+      "receipt": {
+        "configuration": {
+          "args": [
+            "--device",
+            "01234567-89ab-4cde-8012-3456789ac301",
+            "mcp",
+            "serve"
+          ],
+          "changed": true,
+          "command": "/fixture install/healthmd stable",
+          "export_approval_mode": "prompt",
+          "host": "codex",
+          "path": "/fixture codex/existing-default/config.toml",
+          "same_executable_identity": true
+        },
+        "message": "Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor.",
+        "pairing": {
+          "device_id": "01234567-89ab-4cde-8012-3456789ac301",
+          "receipt": null,
+          "status": "already_paired"
+        },
+        "restart_codex": true,
+        "schema": "healthmd.codex_setup",
+        "schema_version": 1,
+        "status": "success"
+      },
+      "settings": {
+        "args": [
+          "--device",
+          "01234567-89ab-4cde-8012-3456789ac301",
+          "mcp",
+          "serve"
+        ],
+        "command": "/fixture install/healthmd stable",
+        "default_tools_approval_mode": "prompt",
+        "enabled": true,
+        "startup_timeout_sec": 10,
+        "tool_timeout_sec": 1200,
+        "tools": {
+          "healthmd_export_files": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_job_cancel": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_job_resume": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_raw": {
+            "approval_mode": "prompt"
+          }
+        }
+      },
+      "stdout": "{\n  \"configuration\": {\n    \"args\": [\n      \"--device\",\n      \"01234567-89ab-4cde-8012-3456789ac301\",\n      \"mcp\",\n      \"serve\"\n    ],\n    \"changed\": true,\n    \"command\": \"/fixture install/healthmd stable\",\n    \"export_approval_mode\": \"prompt\",\n    \"host\": \"codex\",\n    \"path\": \"/fixture codex/existing-default/config.toml\",\n    \"same_executable_identity\": true\n  },\n  \"message\": \"Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor.\",\n  \"pairing\": {\n    \"device_id\": \"01234567-89ab-4cde-8012-3456789ac301\",\n    \"receipt\": null,\n    \"status\": \"already_paired\"\n  },\n  \"restart_codex\": true,\n  \"schema\": \"healthmd.codex_setup\",\n  \"schema_version\": 1,\n  \"status\": \"success\"\n}\n"
+    },
+    "pairing": {
+      "status": "already_paired"
+    }
+  },
+  {
+    "binding": {
+      "command": "/fixture install/healthmd stable",
+      "configPath": "/fixture codex/existing-default/config.toml",
+      "deviceId": "01234567-89ab-4cde-8012-3456789ac301",
+      "port": 17647
+    },
+    "case": "existing-default-repeat",
+    "changed": false,
+    "expected": {
+      "receipt": {
+        "configuration": {
+          "args": [
+            "--device",
+            "01234567-89ab-4cde-8012-3456789ac301",
+            "mcp",
+            "serve"
+          ],
+          "changed": false,
+          "command": "/fixture install/healthmd stable",
+          "export_approval_mode": "prompt",
+          "host": "codex",
+          "path": "/fixture codex/existing-default/config.toml",
+          "same_executable_identity": true
+        },
+        "message": "Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor.",
+        "pairing": {
+          "device_id": "01234567-89ab-4cde-8012-3456789ac301",
+          "receipt": null,
+          "status": "already_paired"
+        },
+        "restart_codex": false,
+        "schema": "healthmd.codex_setup",
+        "schema_version": 1,
+        "status": "success"
+      },
+      "settings": {
+        "args": [
+          "--device",
+          "01234567-89ab-4cde-8012-3456789ac301",
+          "mcp",
+          "serve"
+        ],
+        "command": "/fixture install/healthmd stable",
+        "default_tools_approval_mode": "prompt",
+        "enabled": true,
+        "startup_timeout_sec": 10,
+        "tool_timeout_sec": 1200,
+        "tools": {
+          "healthmd_export_files": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_job_cancel": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_job_resume": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_raw": {
+            "approval_mode": "prompt"
+          }
+        }
+      },
+      "stdout": "{\n  \"configuration\": {\n    \"args\": [\n      \"--device\",\n      \"01234567-89ab-4cde-8012-3456789ac301\",\n      \"mcp\",\n      \"serve\"\n    ],\n    \"changed\": false,\n    \"command\": \"/fixture install/healthmd stable\",\n    \"export_approval_mode\": \"prompt\",\n    \"host\": \"codex\",\n    \"path\": \"/fixture codex/existing-default/config.toml\",\n    \"same_executable_identity\": true\n  },\n  \"message\": \"Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor.\",\n  \"pairing\": {\n    \"device_id\": \"01234567-89ab-4cde-8012-3456789ac301\",\n    \"receipt\": null,\n    \"status\": \"already_paired\"\n  },\n  \"restart_codex\": false,\n  \"schema\": \"healthmd.codex_setup\",\n  \"schema_version\": 1,\n  \"status\": \"success\"\n}\n"
+    },
+    "pairing": {
+      "status": "already_paired"
+    }
+  },
+  {
+    "binding": {
+      "command": "/fixture install/healthmd stable",
+      "configPath": "/fixture codex/existing-port-zero/config.toml",
+      "deviceId": "00000000-0000-4000-8000-00000000000a",
+      "port": 0
+    },
+    "case": "existing-port-zero-fresh",
+    "changed": true,
+    "expected": {
+      "receipt": {
+        "configuration": {
+          "args": [
+            "--device",
+            "00000000-0000-4000-8000-00000000000a",
+            "--port",
+            "0",
+            "mcp",
+            "serve"
+          ],
+          "changed": true,
+          "command": "/fixture install/healthmd stable",
+          "export_approval_mode": "prompt",
+          "host": "codex",
+          "path": "/fixture codex/existing-port-zero/config.toml",
+          "same_executable_identity": true
+        },
+        "message": "Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor.",
+        "pairing": {
+          "device_id": "00000000-0000-4000-8000-00000000000a",
+          "receipt": null,
+          "status": "already_paired"
+        },
+        "restart_codex": true,
+        "schema": "healthmd.codex_setup",
+        "schema_version": 1,
+        "status": "success"
+      },
+      "settings": {
+        "args": [
+          "--device",
+          "00000000-0000-4000-8000-00000000000a",
+          "--port",
+          "0",
+          "mcp",
+          "serve"
+        ],
+        "command": "/fixture install/healthmd stable",
+        "default_tools_approval_mode": "prompt",
+        "enabled": true,
+        "startup_timeout_sec": 10,
+        "tool_timeout_sec": 1200,
+        "tools": {
+          "healthmd_export_files": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_job_cancel": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_job_resume": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_raw": {
+            "approval_mode": "prompt"
+          }
+        }
+      },
+      "stdout": "{\n  \"configuration\": {\n    \"args\": [\n      \"--device\",\n      \"00000000-0000-4000-8000-00000000000a\",\n      \"--port\",\n      \"0\",\n      \"mcp\",\n      \"serve\"\n    ],\n    \"changed\": true,\n    \"command\": \"/fixture install/healthmd stable\",\n    \"export_approval_mode\": \"prompt\",\n    \"host\": \"codex\",\n    \"path\": \"/fixture codex/existing-port-zero/config.toml\",\n    \"same_executable_identity\": true\n  },\n  \"message\": \"Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor.\",\n  \"pairing\": {\n    \"device_id\": \"00000000-0000-4000-8000-00000000000a\",\n    \"receipt\": null,\n    \"status\": \"already_paired\"\n  },\n  \"restart_codex\": true,\n  \"schema\": \"healthmd.codex_setup\",\n  \"schema_version\": 1,\n  \"status\": \"success\"\n}\n"
+    },
+    "pairing": {
+      "status": "already_paired"
+    }
+  },
+  {
+    "binding": {
+      "command": "/fixture install/healthmd stable",
+      "configPath": "/fixture codex/existing-port-zero/config.toml",
+      "deviceId": "00000000-0000-4000-8000-00000000000a",
+      "port": 0
+    },
+    "case": "existing-port-zero-repeat",
+    "changed": false,
+    "expected": {
+      "receipt": {
+        "configuration": {
+          "args": [
+            "--device",
+            "00000000-0000-4000-8000-00000000000a",
+            "--port",
+            "0",
+            "mcp",
+            "serve"
+          ],
+          "changed": false,
+          "command": "/fixture install/healthmd stable",
+          "export_approval_mode": "prompt",
+          "host": "codex",
+          "path": "/fixture codex/existing-port-zero/config.toml",
+          "same_executable_identity": true
+        },
+        "message": "Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor.",
+        "pairing": {
+          "device_id": "00000000-0000-4000-8000-00000000000a",
+          "receipt": null,
+          "status": "already_paired"
+        },
+        "restart_codex": false,
+        "schema": "healthmd.codex_setup",
+        "schema_version": 1,
+        "status": "success"
+      },
+      "settings": {
+        "args": [
+          "--device",
+          "00000000-0000-4000-8000-00000000000a",
+          "--port",
+          "0",
+          "mcp",
+          "serve"
+        ],
+        "command": "/fixture install/healthmd stable",
+        "default_tools_approval_mode": "prompt",
+        "enabled": true,
+        "startup_timeout_sec": 10,
+        "tool_timeout_sec": 1200,
+        "tools": {
+          "healthmd_export_files": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_job_cancel": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_job_resume": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_raw": {
+            "approval_mode": "prompt"
+          }
+        }
+      },
+      "stdout": "{\n  \"configuration\": {\n    \"args\": [\n      \"--device\",\n      \"00000000-0000-4000-8000-00000000000a\",\n      \"--port\",\n      \"0\",\n      \"mcp\",\n      \"serve\"\n    ],\n    \"changed\": false,\n    \"command\": \"/fixture install/healthmd stable\",\n    \"export_approval_mode\": \"prompt\",\n    \"host\": \"codex\",\n    \"path\": \"/fixture codex/existing-port-zero/config.toml\",\n    \"same_executable_identity\": true\n  },\n  \"message\": \"Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor.\",\n  \"pairing\": {\n    \"device_id\": \"00000000-0000-4000-8000-00000000000a\",\n    \"receipt\": null,\n    \"status\": \"already_paired\"\n  },\n  \"restart_codex\": false,\n  \"schema\": \"healthmd.codex_setup\",\n  \"schema_version\": 1,\n  \"status\": \"success\"\n}\n"
+    },
+    "pairing": {
+      "status": "already_paired"
+    }
+  },
+  {
+    "binding": {
+      "command": "/fixture install/healthmd stable",
+      "configPath": "/fixture codex/paired-retained-listener/config.toml",
+      "deviceId": "01234567-89ab-4cde-8012-3456789ac301",
+      "port": 0
+    },
+    "case": "paired-retained-listener-fresh",
+    "changed": true,
+    "expected": {
+      "receipt": {
+        "configuration": {
+          "args": [
+            "--device",
+            "01234567-89ab-4cde-8012-3456789ac301",
+            "--port",
+            "0",
+            "mcp",
+            "serve"
+          ],
+          "changed": true,
+          "command": "/fixture install/healthmd stable",
+          "export_approval_mode": "prompt",
+          "host": "codex",
+          "path": "/fixture codex/paired-retained-listener/config.toml",
+          "same_executable_identity": true
+        },
+        "message": "Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor.",
+        "pairing": {
+          "device_id": "01234567-89ab-4cde-8012-3456789ac301",
+          "receipt": {
+            "device": {
+              "installation_id": "01234567-89ab-4cde-8012-3456789ac301",
+              "name": "Synthetic iPhone refreshed",
+              "platform": "ios"
+            },
+            "listener": {
+              "addresses": [],
+              "port": 53085,
+              "service_type": null,
+              "transport": "manual-ip"
+            },
+            "schema": "healthmd.direct_pairing_result",
+            "schema_version": 1,
+            "status": "success"
+          },
+          "status": "paired"
+        },
+        "restart_codex": true,
+        "schema": "healthmd.codex_setup",
+        "schema_version": 1,
+        "status": "success"
+      },
+      "settings": {
+        "args": [
+          "--device",
+          "01234567-89ab-4cde-8012-3456789ac301",
+          "--port",
+          "0",
+          "mcp",
+          "serve"
+        ],
+        "command": "/fixture install/healthmd stable",
+        "default_tools_approval_mode": "prompt",
+        "enabled": true,
+        "startup_timeout_sec": 10,
+        "tool_timeout_sec": 1200,
+        "tools": {
+          "healthmd_export_files": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_job_cancel": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_job_resume": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_raw": {
+            "approval_mode": "prompt"
+          }
+        }
+      },
+      "stdout": "{\n  \"configuration\": {\n    \"args\": [\n      \"--device\",\n      \"01234567-89ab-4cde-8012-3456789ac301\",\n      \"--port\",\n      \"0\",\n      \"mcp\",\n      \"serve\"\n    ],\n    \"changed\": true,\n    \"command\": \"/fixture install/healthmd stable\",\n    \"export_approval_mode\": \"prompt\",\n    \"host\": \"codex\",\n    \"path\": \"/fixture codex/paired-retained-listener/config.toml\",\n    \"same_executable_identity\": true\n  },\n  \"message\": \"Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor.\",\n  \"pairing\": {\n    \"device_id\": \"01234567-89ab-4cde-8012-3456789ac301\",\n    \"receipt\": {\n      \"device\": {\n        \"installation_id\": \"01234567-89ab-4cde-8012-3456789ac301\",\n        \"name\": \"Synthetic iPhone refreshed\",\n        \"platform\": \"ios\"\n      },\n      \"listener\": {\n        \"addresses\": [],\n        \"port\": 53085,\n        \"service_type\": null,\n        \"transport\": \"manual-ip\"\n      },\n      \"schema\": \"healthmd.direct_pairing_result\",\n      \"schema_version\": 1,\n      \"status\": \"success\"\n    },\n    \"status\": \"paired\"\n  },\n  \"restart_codex\": true,\n  \"schema\": \"healthmd.codex_setup\",\n  \"schema_version\": 1,\n  \"status\": \"success\"\n}\n"
+    },
+    "pairing": {
+      "addresses": [],
+      "displayName": "Synthetic iPhone refreshed",
+      "port": 53085,
+      "status": "paired"
+    }
+  },
+  {
+    "binding": {
+      "command": "/fixture install/healthmd stable",
+      "configPath": "/fixture codex/paired-retained-listener/config.toml",
+      "deviceId": "01234567-89ab-4cde-8012-3456789ac301",
+      "port": 0
+    },
+    "case": "paired-retained-listener-repeat",
+    "changed": false,
+    "expected": {
+      "receipt": {
+        "configuration": {
+          "args": [
+            "--device",
+            "01234567-89ab-4cde-8012-3456789ac301",
+            "--port",
+            "0",
+            "mcp",
+            "serve"
+          ],
+          "changed": false,
+          "command": "/fixture install/healthmd stable",
+          "export_approval_mode": "prompt",
+          "host": "codex",
+          "path": "/fixture codex/paired-retained-listener/config.toml",
+          "same_executable_identity": true
+        },
+        "message": "Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor.",
+        "pairing": {
+          "device_id": "01234567-89ab-4cde-8012-3456789ac301",
+          "receipt": {
+            "device": {
+              "installation_id": "01234567-89ab-4cde-8012-3456789ac301",
+              "name": "Synthetic iPhone refreshed",
+              "platform": "ios"
+            },
+            "listener": {
+              "addresses": [],
+              "port": 53085,
+              "service_type": null,
+              "transport": "manual-ip"
+            },
+            "schema": "healthmd.direct_pairing_result",
+            "schema_version": 1,
+            "status": "success"
+          },
+          "status": "paired"
+        },
+        "restart_codex": false,
+        "schema": "healthmd.codex_setup",
+        "schema_version": 1,
+        "status": "success"
+      },
+      "settings": {
+        "args": [
+          "--device",
+          "01234567-89ab-4cde-8012-3456789ac301",
+          "--port",
+          "0",
+          "mcp",
+          "serve"
+        ],
+        "command": "/fixture install/healthmd stable",
+        "default_tools_approval_mode": "prompt",
+        "enabled": true,
+        "startup_timeout_sec": 10,
+        "tool_timeout_sec": 1200,
+        "tools": {
+          "healthmd_export_files": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_job_cancel": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_job_resume": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_raw": {
+            "approval_mode": "prompt"
+          }
+        }
+      },
+      "stdout": "{\n  \"configuration\": {\n    \"args\": [\n      \"--device\",\n      \"01234567-89ab-4cde-8012-3456789ac301\",\n      \"--port\",\n      \"0\",\n      \"mcp\",\n      \"serve\"\n    ],\n    \"changed\": false,\n    \"command\": \"/fixture install/healthmd stable\",\n    \"export_approval_mode\": \"prompt\",\n    \"host\": \"codex\",\n    \"path\": \"/fixture codex/paired-retained-listener/config.toml\",\n    \"same_executable_identity\": true\n  },\n  \"message\": \"Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor.\",\n  \"pairing\": {\n    \"device_id\": \"01234567-89ab-4cde-8012-3456789ac301\",\n    \"receipt\": {\n      \"device\": {\n        \"installation_id\": \"01234567-89ab-4cde-8012-3456789ac301\",\n        \"name\": \"Synthetic iPhone refreshed\",\n        \"platform\": \"ios\"\n      },\n      \"listener\": {\n        \"addresses\": [],\n        \"port\": 53085,\n        \"service_type\": null,\n        \"transport\": \"manual-ip\"\n      },\n      \"schema\": \"healthmd.direct_pairing_result\",\n      \"schema_version\": 1,\n      \"status\": \"success\"\n    },\n    \"status\": \"paired\"\n  },\n  \"restart_codex\": false,\n  \"schema\": \"healthmd.codex_setup\",\n  \"schema_version\": 1,\n  \"status\": \"success\"\n}\n"
+    },
+    "pairing": {
+      "addresses": [],
+      "displayName": "Synthetic iPhone refreshed",
+      "port": 53085,
+      "status": "paired"
+    }
+  },
+  {
+    "binding": {
+      "command": "/fixture install/healthmd stable",
+      "configPath": "/fixture codex/paired-native-two-addresses/config.toml",
+      "deviceId": "00000000-0000-4000-8000-00000000000a",
+      "port": 19117
+    },
+    "case": "paired-native-two-addresses-fresh",
+    "changed": true,
+    "expected": {
+      "receipt": {
+        "configuration": {
+          "args": [
+            "--device",
+            "00000000-0000-4000-8000-00000000000a",
+            "--port",
+            "19117",
+            "mcp",
+            "serve"
+          ],
+          "changed": true,
+          "command": "/fixture install/healthmd stable",
+          "export_approval_mode": "prompt",
+          "host": "codex",
+          "path": "/fixture codex/paired-native-two-addresses/config.toml",
+          "same_executable_identity": true
+        },
+        "message": "Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor.",
+        "pairing": {
+          "device_id": "00000000-0000-4000-8000-00000000000a",
+          "receipt": {
+            "device": {
+              "installation_id": "00000000-0000-4000-8000-00000000000a",
+              "name": "Synthetic iPhone “pair”",
+              "platform": "ios"
+            },
+            "listener": {
+              "addresses": [
+                {
+                  "address": "192.0.2.23",
+                  "interface": "fixture-en0",
+                  "tailscale": false
+                },
+                {
+                  "address": "198.51.100.14",
+                  "interface": "fixture-utun8",
+                  "tailscale": true
+                }
+              ],
+              "port": 19117,
+              "service_type": null,
+              "transport": "manual-ip"
+            },
+            "schema": "healthmd.direct_pairing_result",
+            "schema_version": 1,
+            "status": "success"
+          },
+          "status": "paired"
+        },
+        "restart_codex": true,
+        "schema": "healthmd.codex_setup",
+        "schema_version": 1,
+        "status": "success"
+      },
+      "settings": {
+        "args": [
+          "--device",
+          "00000000-0000-4000-8000-00000000000a",
+          "--port",
+          "19117",
+          "mcp",
+          "serve"
+        ],
+        "command": "/fixture install/healthmd stable",
+        "default_tools_approval_mode": "prompt",
+        "enabled": true,
+        "startup_timeout_sec": 10,
+        "tool_timeout_sec": 1200,
+        "tools": {
+          "healthmd_export_files": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_job_cancel": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_job_resume": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_raw": {
+            "approval_mode": "prompt"
+          }
+        }
+      },
+      "stdout": "{\n  \"configuration\": {\n    \"args\": [\n      \"--device\",\n      \"00000000-0000-4000-8000-00000000000a\",\n      \"--port\",\n      \"19117\",\n      \"mcp\",\n      \"serve\"\n    ],\n    \"changed\": true,\n    \"command\": \"/fixture install/healthmd stable\",\n    \"export_approval_mode\": \"prompt\",\n    \"host\": \"codex\",\n    \"path\": \"/fixture codex/paired-native-two-addresses/config.toml\",\n    \"same_executable_identity\": true\n  },\n  \"message\": \"Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor.\",\n  \"pairing\": {\n    \"device_id\": \"00000000-0000-4000-8000-00000000000a\",\n    \"receipt\": {\n      \"device\": {\n        \"installation_id\": \"00000000-0000-4000-8000-00000000000a\",\n        \"name\": \"Synthetic iPhone “pair”\",\n        \"platform\": \"ios\"\n      },\n      \"listener\": {\n        \"addresses\": [\n          {\n            \"address\": \"192.0.2.23\",\n            \"interface\": \"fixture-en0\",\n            \"tailscale\": false\n          },\n          {\n            \"address\": \"198.51.100.14\",\n            \"interface\": \"fixture-utun8\",\n            \"tailscale\": true\n          }\n        ],\n        \"port\": 19117,\n        \"service_type\": null,\n        \"transport\": \"manual-ip\"\n      },\n      \"schema\": \"healthmd.direct_pairing_result\",\n      \"schema_version\": 1,\n      \"status\": \"success\"\n    },\n    \"status\": \"paired\"\n  },\n  \"restart_codex\": true,\n  \"schema\": \"healthmd.codex_setup\",\n  \"schema_version\": 1,\n  \"status\": \"success\"\n}\n"
+    },
+    "pairing": {
+      "addresses": [
+        {
+          "address": "192.0.2.23",
+          "interface": "fixture-en0",
+          "tailscale": false
+        },
+        {
+          "address": "198.51.100.14",
+          "interface": "fixture-utun8",
+          "tailscale": true
+        }
+      ],
+      "displayName": "Synthetic iPhone “pair”",
+      "port": 19117,
+      "status": "paired"
+    }
+  },
+  {
+    "binding": {
+      "command": "/fixture install/healthmd stable",
+      "configPath": "/fixture codex/paired-native-two-addresses/config.toml",
+      "deviceId": "00000000-0000-4000-8000-00000000000a",
+      "port": 19117
+    },
+    "case": "paired-native-two-addresses-repeat",
+    "changed": false,
+    "expected": {
+      "receipt": {
+        "configuration": {
+          "args": [
+            "--device",
+            "00000000-0000-4000-8000-00000000000a",
+            "--port",
+            "19117",
+            "mcp",
+            "serve"
+          ],
+          "changed": false,
+          "command": "/fixture install/healthmd stable",
+          "export_approval_mode": "prompt",
+          "host": "codex",
+          "path": "/fixture codex/paired-native-two-addresses/config.toml",
+          "same_executable_identity": true
+        },
+        "message": "Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor.",
+        "pairing": {
+          "device_id": "00000000-0000-4000-8000-00000000000a",
+          "receipt": {
+            "device": {
+              "installation_id": "00000000-0000-4000-8000-00000000000a",
+              "name": "Synthetic iPhone “pair”",
+              "platform": "ios"
+            },
+            "listener": {
+              "addresses": [
+                {
+                  "address": "192.0.2.23",
+                  "interface": "fixture-en0",
+                  "tailscale": false
+                },
+                {
+                  "address": "198.51.100.14",
+                  "interface": "fixture-utun8",
+                  "tailscale": true
+                }
+              ],
+              "port": 19117,
+              "service_type": null,
+              "transport": "manual-ip"
+            },
+            "schema": "healthmd.direct_pairing_result",
+            "schema_version": 1,
+            "status": "success"
+          },
+          "status": "paired"
+        },
+        "restart_codex": false,
+        "schema": "healthmd.codex_setup",
+        "schema_version": 1,
+        "status": "success"
+      },
+      "settings": {
+        "args": [
+          "--device",
+          "00000000-0000-4000-8000-00000000000a",
+          "--port",
+          "19117",
+          "mcp",
+          "serve"
+        ],
+        "command": "/fixture install/healthmd stable",
+        "default_tools_approval_mode": "prompt",
+        "enabled": true,
+        "startup_timeout_sec": 10,
+        "tool_timeout_sec": 1200,
+        "tools": {
+          "healthmd_export_files": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_job_cancel": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_job_resume": {
+            "approval_mode": "prompt"
+          },
+          "healthmd_export_raw": {
+            "approval_mode": "prompt"
+          }
+        }
+      },
+      "stdout": "{\n  \"configuration\": {\n    \"args\": [\n      \"--device\",\n      \"00000000-0000-4000-8000-00000000000a\",\n      \"--port\",\n      \"19117\",\n      \"mcp\",\n      \"serve\"\n    ],\n    \"changed\": false,\n    \"command\": \"/fixture install/healthmd stable\",\n    \"export_approval_mode\": \"prompt\",\n    \"host\": \"codex\",\n    \"path\": \"/fixture codex/paired-native-two-addresses/config.toml\",\n    \"same_executable_identity\": true\n  },\n  \"message\": \"Codex is configured for the paired iPhone. Restart Codex, keep Health.md foreground, and call healthmd_doctor.\",\n  \"pairing\": {\n    \"device_id\": \"00000000-0000-4000-8000-00000000000a\",\n    \"receipt\": {\n      \"device\": {\n        \"installation_id\": \"00000000-0000-4000-8000-00000000000a\",\n        \"name\": \"Synthetic iPhone “pair”\",\n        \"platform\": \"ios\"\n      },\n      \"listener\": {\n        \"addresses\": [\n          {\n            \"address\": \"192.0.2.23\",\n            \"interface\": \"fixture-en0\",\n            \"tailscale\": false\n          },\n          {\n            \"address\": \"198.51.100.14\",\n            \"interface\": \"fixture-utun8\",\n            \"tailscale\": true\n          }\n        ],\n        \"port\": 19117,\n        \"service_type\": null,\n        \"transport\": \"manual-ip\"\n      },\n      \"schema\": \"healthmd.direct_pairing_result\",\n      \"schema_version\": 1,\n      \"status\": \"success\"\n    },\n    \"status\": \"paired\"\n  },\n  \"restart_codex\": false,\n  \"schema\": \"healthmd.codex_setup\",\n  \"schema_version\": 1,\n  \"status\": \"success\"\n}\n"
+    },
+    "pairing": {
+      "addresses": [
+        {
+          "address": "192.0.2.23",
+          "interface": "fixture-en0",
+          "tailscale": false
+        },
+        {
+          "address": "198.51.100.14",
+          "interface": "fixture-utun8",
+          "tailscale": true
+        }
+      ],
+      "displayName": "Synthetic iPhone “pair”",
+      "port": 19117,
+      "status": "paired"
+    }
+  }
+]

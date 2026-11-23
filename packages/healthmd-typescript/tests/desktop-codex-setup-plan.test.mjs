@@ -53,3 +53,42 @@ test("rejects other setup inputs and returns no configuration bytes", () => {
     assert.deepEqual(replay(input), { status: 2, replies: [] });
   }
 });
+
+const pairedFixture = readFileSync(new URL("./fixtures/desktop-codex-paired-receipt-native-rust-v1.json", import.meta.url));
+assert.equal(sha256(pairedFixture), "2c091a4c43833dc366bf3b8a7c52a70d606dc2f23bb35cc5e8dc3fa0033a129d");
+const pairedCases = JSON.parse(pairedFixture);
+const frameForPaired = row => ({ ...frameFor(row), version: 2, pairing: row.pairing });
+
+for (const row of pairedCases) {
+  test(`matches native paired Codex configuration and receipt for ${row.case}`, () => {
+    const { settings, receipt } = planCodexSetup(row.binding, row.changed, row.pairing);
+    assert.deepEqual(settings, row.expected.settings);
+    assert.deepEqual(receipt, row.expected.receipt);
+    assert.equal(serializeDesktopJson(receipt, 2) + "\n", row.expected.stdout);
+    assert.deepEqual(replay(frameForPaired(row)), { status: 0, replies: [{
+      settings: digest(serializeDesktopJson(row.expected.settings)), stdout: digest(row.expected.stdout),
+    }] });
+  });
+}
+
+test("paired setup refuses missing identity, zero listener port, and unadmitted nested fields", () => {
+  const [existing, , , , bound, , addressed] = pairedCases;
+  const existingFrame = frameForPaired(existing);
+  const pairedFrame = frameForPaired(bound);
+  const addressedFrame = frameForPaired(addressed);
+  for (const frame of [
+    { ...existingFrame, binding: { ...existingFrame.binding, deviceId: null } },
+    { ...existingFrame, pairing: { ...existingFrame.pairing, receipt: { synthetic: true } } },
+    { ...pairedFrame, pairing: { ...pairedFrame.pairing, port: 0 } },
+    { ...pairedFrame, pairing: { ...pairedFrame.pairing, platform: "android" } },
+    { ...pairedFrame, pairing: { ...pairedFrame.pairing, reconnectSecret: "fixture" } },
+    { ...addressedFrame, pairing: { ...addressedFrame.pairing,
+      addresses: [{ ...addressedFrame.pairing.addresses[0], tailscale: "yes" }],
+    } },
+    { ...addressedFrame, pairing: { ...addressedFrame.pairing,
+      addresses: [{ ...addressedFrame.pairing.addresses[0], extra: "unused" }],
+    } },
+  ]) {
+    assert.deepEqual(replay(frame), { status: 2, replies: [] });
+  }
+});
