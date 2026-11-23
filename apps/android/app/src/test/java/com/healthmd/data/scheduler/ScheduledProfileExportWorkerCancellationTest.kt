@@ -232,7 +232,7 @@ class ScheduledProfileExportWorkerCancellationTest {
 
         assertThat(worker.doWork()).isEqualTo(ListenableWorker.Result.success())
         coVerify(exactly = 1) { gateway.exportDates(listOf(date), expectedSettings, any(), null) }
-        coVerify(exactly = 0) { api.exportDates(any(), any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { api.exportScheduledDates(any(), any(), any(), any(), any(), any(), any(), any(), any()) }
         coVerify(exactly = 0) { raw.exportRange(any(), any(), any(), any(), any(), any(), any(), any(), any()) }
         assertThat(history.captured.target).isEqualTo(ExportTarget.AGENT_DATA_GATEWAY)
         assertThat(history.captured.dateRangeStart).isEqualTo(date)
@@ -344,14 +344,16 @@ class ScheduledProfileExportWorkerCancellationTest {
         every { snapshotFactory.restoreForRun(profile, settings, 1) } returns settings
         val apiRunner = mockk<APIEndpointExportRunner>(relaxed = true)
         coEvery {
-            apiRunner.exportDates(
+            apiRunner.exportScheduledDates(
                 dates = any(),
                 settings = any(),
                 onProgress = any(),
                 expectedDestinationFingerprint = null,
                 durableOperationId = any(),
-                durableSettingsSnapshotJson = profile.settingsSnapshotJson,
-                requireExistingDurableOperation = any(),
+                snapshotJson = profile.settingsSnapshotJson,
+                isFirstAttempt = false,
+                requireExistingDurableOperation = false,
+                owner = null,
             )
         } coAnswers {
             val dates = firstArg<List<LocalDate>>()
@@ -426,7 +428,7 @@ class ScheduledProfileExportWorkerCancellationTest {
             coVerify(exactly = 1) {
                 harness.rawRunner.exportRange(any(), any(), harness.runSettings, target, expectedDestinationFingerprint = null, allowInteractiveRouteConsent = false)
             }
-            coVerify(exactly = 0) { harness.apiRunner.exportDates(any(), any(), any(), any(), any(), any(), any()) }
+            coVerify(exactly = 0) { harness.apiRunner.exportScheduledDates(any(), any(), any(), any(), any(), any(), any(), any(), any()) }
             coVerify(exactly = 0) { harness.exportRepository.exportHealthData(any(), any()) }
             if (target == ExportTarget.DEVICE_FOLDER) {
                 coVerify(exactly = 1) { harness.settingsRepository.saveExportFolderUri("content://synthetic/profile") }
@@ -509,7 +511,7 @@ class ScheduledProfileExportWorkerCancellationTest {
         assertThat(harness.rawEnd.captured).isEqualTo(pending.ownerDates.single())
         assertThat(harness.history.captured.profileName).isEqualTo("Frozen raw profile")
         coVerify(exactly = 1) { harness.entryStore.recordSuccess(any(), 1_000L, pending.id, 0L) }
-        coVerify(exactly = 0) { harness.apiRunner.exportDates(any(), any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { harness.apiRunner.exportScheduledDates(any(), any(), any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -580,7 +582,7 @@ class ScheduledProfileExportWorkerCancellationTest {
 
         coVerify(exactly = 0) { harness.healthRepository.hasBackgroundReadPermission() }
         coVerify(exactly = 0) { harness.rawRunner.exportRange(any(), any(), any(), any(), any(), any()) }
-        coVerify(exactly = 0) { harness.apiRunner.exportDates(any(), any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { harness.apiRunner.exportScheduledDates(any(), any(), any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -658,9 +660,9 @@ class ScheduledProfileExportWorkerCancellationTest {
                 val api = mockk<APIEndpointExportRunner>(relaxed = true)
                 var apiCalls = 0
                 var acceptedJson: String? = null
-                coEvery { api.exportDates(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+                coEvery { api.exportScheduledDates(any(), any(), any(), any(), any(), any(), any(), any(), any()) } coAnswers {
                     apiCalls++
-                    assertThat(arg<Boolean>(6)).isEqualTo(apiCalls > 1)
+                    assertThat(arg<Boolean>(7)).isEqualTo(apiCalls > 1)
                     val dates = firstArg<List<LocalDate>>()
                     val frozen = secondArg<ExportSettings>()
                     val snapshotJson = arg<String?>(5)
@@ -846,14 +848,16 @@ class ScheduledProfileExportWorkerCancellationTest {
         val exportStarted = CompletableDeferred<Unit>()
         val apiRunner = mockk<APIEndpointExportRunner>(relaxed = true)
         coEvery {
-            apiRunner.exportDates(
+            apiRunner.exportScheduledDates(
                 dates = capture(exportedDates),
                 settings = any(),
                 onProgress = any(),
                 expectedDestinationFingerprint = null,
                 durableOperationId = any(),
-                durableSettingsSnapshotJson = profile.settingsSnapshotJson,
-                requireExistingDurableOperation = any(),
+                snapshotJson = profile.settingsSnapshotJson,
+                isFirstAttempt = false,
+                requireExistingDurableOperation = false,
+                owner = null,
             )
         } coAnswers {
             val dates = exportedDates.captured
@@ -953,6 +957,7 @@ class ScheduledProfileExportWorkerCancellationTest {
         }
         return TestListenableWorkerBuilder<ScheduledProfileExportWorker>(context)
             .setWorkerFactory(factory)
+            .setRunAttemptCount(1)
             .setInputData(
                 androidx.work.workDataOf(
                     ScheduledProfileExportWorker.INPUT_PROFILE_ID to profileId,
