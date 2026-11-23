@@ -10,6 +10,8 @@ const unusable = 'the file is not a usable SQLite database';
 const newer = 'the Agent Data database was created by a newer Health.md version';
 const initializationFailed = 'the Agent Data database could not be initialized';
 
+type SqliteValue = string | bigint | number | null | Uint8Array;
+
 /** The desktop owner supplies an already opened SQLite connection. */
 export interface AgentDataSqliteReader {
   prepare(sql: string): { get(...values: string[]): unknown };
@@ -17,7 +19,12 @@ export interface AgentDataSqliteReader {
 
 export interface AgentDataSqliteConnection extends AgentDataSqliteReader {
   exec(sql: string): void;
-  prepare(sql: string): { get(...values: string[]): unknown; run(...values: string[]): unknown };
+  prepare(sql: string): {
+    get(...values: SqliteValue[]): unknown;
+    all(...values: SqliteValue[]): unknown[];
+    run(...values: SqliteValue[]): unknown;
+    setReadBigInts(enabled: boolean): void;
+  };
 }
 
 export interface AgentDataSqliteIdentity {
@@ -26,12 +33,12 @@ export interface AgentDataSqliteIdentity {
   sha256(bytes: Uint8Array): string;
 }
 
-function column(row: unknown, key: string): unknown {
+export function sqliteColumn(row: unknown, key: string): unknown {
   return row !== null && typeof row === 'object' ? (row as Record<string, unknown>)[key] : undefined;
 }
 
 function marker(db: AgentDataSqliteReader, key: 'application_id' | 'user_version'): number {
-  const value = column(db.prepare(`PRAGMA ${key}`).get(), key);
+  const value = sqliteColumn(db.prepare(`PRAGMA ${key}`).get(), key);
   const integer = typeof value === 'bigint' ? Number(value) : value;
   if (typeof integer !== 'number' || !Number.isInteger(integer) || integer < -0x80000000 || integer > 0x7fffffff) {
     throw Error('invalid SQLite marker');
@@ -57,15 +64,20 @@ export function verifyAgentDataSqliteSchema(db: AgentDataSqliteReader): void {
 function meta(db: AgentDataSqliteReader, key: string, utf8: boolean): string | undefined {
   try {
     const row = db.prepare('SELECT value, CAST(value AS BLOB) AS bytes FROM store_meta WHERE key = ?').get(key);
-    const value = column(row, 'value');
+    const value = sqliteColumn(row, 'value');
     if (typeof value !== 'string') return undefined;
     if (!utf8) return value;
-    const bytes = column(row, 'bytes');
+    const bytes = sqliteColumn(row, 'bytes');
     // The Node binding replaces invalid UTF-8 in TEXT. Rusqlite rejects it.
     return bytes instanceof Uint8Array ? exactScalars.decodeUtf8(bytes) : undefined;
   } catch {
     return undefined;
   }
+}
+
+export function readAgentDataSqliteRevision(db: AgentDataSqliteReader): string | undefined {
+  const utf8 = sqliteColumn(db.prepare('PRAGMA encoding').get(), 'encoding') === 'UTF-8';
+  return meta(db, 'content_revision', utf8);
 }
 
 /** Initialize or add the v2 partition tables without replacing existing metadata or rows. */
@@ -85,7 +97,7 @@ export function migrateAgentDataSqlite(db: AgentDataSqliteConnection, identity: 
   try {
     db.exec(schemaV1);
     db.exec(schemaV2);
-    const utf8 = column(db.prepare('PRAGMA encoding').get(), 'encoding') === 'UTF-8';
+    const utf8 = sqliteColumn(db.prepare('PRAGMA encoding').get(), 'encoding') === 'UTF-8';
     if (meta(db, 'store_id', utf8) === undefined) {
       const storeId = identity.newStoreId();
       if (!/^[0-9a-f]{12}4[0-9a-f]{3}[89ab][0-9a-f]{15}$/u.test(storeId)) throw Error('invalid store ID');

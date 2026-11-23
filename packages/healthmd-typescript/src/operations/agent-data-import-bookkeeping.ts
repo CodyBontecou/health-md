@@ -76,6 +76,30 @@ function receiptJson(fields: Readonly<Record<string, string | number | bigint | 
   return '{\n' + lines.join(',\n') + '\n}\n';
 }
 
+export function renderAgentDataImportReceipt(
+  counters: {
+    scanned: number; imported: number; duplicates: number; ignored: number; invalid: number;
+    supersessions: bigint; artifactCount: bigint; recordCount: bigint; indexRevision: string;
+  },
+) {
+  return receiptJson({
+    schema: 'healthmd.agent_data_import',
+    schema_version: 1,
+    status: 'success',
+    database_schema_version: 2,
+    scanned_file_count: counters.scanned,
+    imported_artifact_count: counters.imported,
+    duplicate_artifact_count: counters.duplicates,
+    ignored_file_count: counters.ignored,
+    invalid_file_count: counters.invalid,
+    supersession_observation_count: counters.supersessions,
+    artifact_count: counters.artifactCount,
+    record_count: counters.recordCount,
+    index_revision: counters.indexRevision,
+    non_destructive: true,
+  });
+}
+
 /**
  * Plan a successful import against one consistent snapshot of the native store.
  * A mutation orders the artifact insert, when present, before the source upsert.
@@ -154,21 +178,9 @@ export async function planAgentDataImport(
     mutations.push({ ...step, indexRevisionAfter: indexRevision });
   }
 
-  const receipt = receiptJson({
-    schema: 'healthmd.agent_data_import',
-    schema_version: 1,
-    status: 'success',
-    database_schema_version: 2,
-    scanned_file_count: candidates.length,
-    imported_artifact_count: imported,
-    duplicate_artifact_count: duplicates,
-    ignored_file_count: ignored,
-    invalid_file_count: invalid,
-    supersession_observation_count: supersessions,
-    artifact_count: artifactCount,
-    record_count: recordCount,
-    index_revision: indexRevision,
-    non_destructive: true,
+  const receipt = renderAgentDataImportReceipt({
+    scanned: candidates.length, imported, duplicates, ignored, invalid,
+    supersessions, artifactCount, recordCount, indexRevision,
   });
   return { mutations, receipt };
 }
