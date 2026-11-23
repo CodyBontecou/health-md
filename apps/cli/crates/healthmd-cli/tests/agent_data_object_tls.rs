@@ -75,6 +75,10 @@ use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 use tempfile::TempDir;
 
+#[path = "fixtures/agent_data_shadow_cli.rs"]
+mod shadow_cli;
+use shadow_cli::{Cli, sequence};
+
 const PROTOCOL_VERSION: &str = "2025-11-25";
 const RESPONSE_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -86,6 +90,8 @@ const TEST_REGION: &str = "auto";
 const BUCKET: &str = "healthmd-test-bucket";
 /// Fixed synthetic `LastModified` for every object so listings are stable across starts.
 const FIXED_LAST_MODIFIED: &str = "2026-01-02T03:04:05.000Z";
+const PRIVATE_TLS_REVISION: &str =
+    "d9e9e9c52dafd3423625f1ce4d0414876ff9d74b7df832befd65d7c8a47759ae";
 /// Loopback port candidates for this suite (other suites own 481xx/482xx/483xx/484xx).
 const PORT_CANDIDATES: [u16; 24] = [
     48_511, 48_513, 48_517, 48_519, 48_523, 48_529, 48_531, 48_537, 48_541, 48_543, 48_547, 48_551,
@@ -537,6 +543,12 @@ struct DoubleState {
     /// synthetic certificate). Never logged as requests.
     handshake_failures: usize,
     page_size: usize,
+    next_listing: Option<ListingBarrier>,
+}
+
+struct ListingBarrier {
+    entered: std::sync::mpsc::Sender<()>,
+    release: Receiver<()>,
 }
 
 struct TlsS3Double {
@@ -581,6 +593,7 @@ impl TlsS3Double {
                 connections: 0,
                 handshake_failures: 0,
                 page_size: 3,
+                next_listing: None,
             }));
             let stopped = Arc::new(AtomicBool::new(false));
             let config = server_config();
@@ -633,6 +646,19 @@ impl TlsS3Double {
 
     fn requests(&self) -> Vec<(String, String)> {
         self.state.lock().expect("double state").request_log.clone()
+    }
+
+    fn hold_next_listing(&self) -> (Receiver<()>, std::sync::mpsc::Sender<()>) {
+        let (entered, observed) = channel();
+        let (resume, release) = channel();
+        let previous = self
+            .state
+            .lock()
+            .unwrap()
+            .next_listing
+            .replace(ListingBarrier { entered, release });
+        assert!(previous.is_none());
+        (observed, resume)
     }
 
     fn connections(&self) -> usize {
@@ -779,7 +805,7 @@ where
         })
         .collect();
 
-    let response = {
+    let (response, barrier) = {
         let mut state = state.lock().expect("double state");
         state.request_log.push((method.clone(), target.clone()));
         if let Some(length) = headers
@@ -793,11 +819,27 @@ where
                     .push("the read-only store must never send a request body".to_owned());
             }
         }
-        if let Err(failure) = verify_sigv4(&method, &target, &headers) {
+        let verified = verify_sigv4(&method, &target, &headers);
+        let barrier = if verified.is_ok() && method == "GET" && target.contains("list-type=2") {
+            state.next_listing.take()
+        } else {
+            None
+        };
+        if let Err(failure) = verified {
             state.failures.push(format!("SigV4: {failure}"));
         }
-        route_request(&method, &target, &headers, &state)
+        (route_request(&method, &target, &headers, &state), barrier)
     };
+    if let Some(barrier) = barrier {
+        let _ = barrier.entered.send(());
+        if barrier
+            .release
+            .recv_timeout(Duration::from_secs(10))
+            .is_err()
+        {
+            return;
+        }
+    }
     let _ = stream.write_all(&response);
     let _ = stream.flush();
 }
@@ -1431,4 +1473,142 @@ fn tls_server_names_canonicalize_ips_and_dns_names() {
         Ok(ServerName::DnsName(_))
     ));
     assert!(ServerName::try_from("not a host".to_owned()).is_err());
+}
+
+#[test]
+#[ignore = "requires the separately provisioned private Agent Data CLI"]
+fn installed_preview_matches_tls_and_respects_active_cancellation() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            tokio::time::timeout(Duration::from_secs(45), qualify_installed_tls())
+                .await
+                .unwrap();
+        });
+}
+
+async fn qualify_installed_tls() {
+    let corpus = Corpus::build();
+    let grant = corpus.grant_bulk();
+    let grant_value: healthmd_operations::data::AgentDataGrant =
+        serde_json::from_slice(&std::fs::read(&grant).unwrap()).unwrap();
+    let grant_digest =
+        healthmd_protocol::transfer::sha256_hex(&serde_json::to_vec(&grant_value).unwrap());
+    assert_eq!(
+        grant_digest,
+        "a99fd36f1072dd74ca7fbf5e6ff7b81b871b420a1240ea13e621218db81bd85b"
+    );
+    let double = TlsS3Double::spawn(corpus.objects());
+    let url = format!("https://127.0.0.1:{}", double.port);
+    let arguments = object_store_arguments(&url, &grant, &fresh_index(&corpus, "private-tls.json"));
+    let environment = vec![
+        (
+            "HEALTHMD_OBJECT_STORE_ACCESS_KEY_ID".to_owned(),
+            TEST_ACCESS_KEY_ID.to_owned(),
+        ),
+        (
+            "HEALTHMD_OBJECT_STORE_SECRET_ACCESS_KEY".to_owned(),
+            TEST_SECRET_ACCESS_KEY.to_owned(),
+        ),
+        (
+            "HEALTHMD_OBJECT_STORE_CA_CERT".to_owned(),
+            fixture("object-store-tls-ca.pem")
+                .to_string_lossy()
+                .into_owned(),
+        ),
+    ];
+    let digest = healthmd_protocol::transfer::sha256_hex(&snapshot_ndjson_bytes());
+    let mut stock = Cli::open(
+        Path::new(env!("CARGO_BIN_EXE_healthmd")),
+        &arguments,
+        &environment,
+        corpus.root.path().join("stock.stderr"),
+    )
+    .await;
+    let baseline_cancel = cancel_live_listing(&mut stock, &double).await;
+    let expected = sequence(&mut stock, &digest).await;
+    assert_eq!(expected.0, PRIVATE_TLS_REVISION);
+    assert_eq!(stock.close().await, "");
+    println!(
+        "qualification-pin object_store {} {grant_digest}",
+        expected.0
+    );
+
+    if let Some(candidate) = std::env::var_os("HEALTHMD_AGENT_DATA_SHADOW_CLI") {
+        let mut shadow = Cli::open(
+            Path::new(&candidate),
+            &arguments,
+            &environment,
+            corpus.root.path().join("shadow.stderr"),
+        )
+        .await;
+        let observed_cancel = cancel_live_listing(&mut shadow, &double).await;
+        assert_eq!(observed_cancel, baseline_cancel);
+        assert!(
+            sequence(&mut shadow, &digest).await == expected,
+            "native TLS replies must stay byte-exact"
+        );
+        let stderr = shadow.close().await;
+        let expected_observation = [
+            "catalog",
+            "artifacts",
+            "records",
+            "record_read",
+            "artifact_read",
+            "artifact_read",
+            "artifact_read",
+        ]
+        .map(|operation| format!("healthmd Agent Data shadow: object_store {operation} match"));
+        assert_eq!(stderr.lines().collect::<Vec<_>>(), expected_observation);
+        println!(
+            "qualification-match TLS seven exact comparisons, active cancellation, live ping and clean EOF"
+        );
+
+        let mut untrusted = Command::new(candidate);
+        untrusted.args(&arguments).env_clear().stdin(Stdio::null());
+        apply_common_environment(&mut untrusted, None);
+        let rejected = untrusted.output().unwrap();
+        let ordinary_rejection = run(&arguments, None);
+        assert!(!rejected.status.success());
+        assert!(rejected.stdout.is_empty());
+        assert_eq!(rejected.status.code(), ordinary_rejection.status.code());
+        assert_eq!(rejected.stderr, ordinary_rejection.stderr);
+        println!("qualification-refusal TLS untrusted certificate retained the exact native error");
+    }
+
+    let requests = double.requests();
+    let bucket = format!("/{BUCKET}");
+    assert!(requests.iter().all(|(method, target)| {
+        matches!(method.as_str(), "GET" | "HEAD")
+            && target
+                .strip_prefix(&bucket)
+                .is_some_and(|rest| rest.starts_with(['/', '?']))
+    }));
+    assert!(requests.iter().any(|(method, _)| method == "HEAD"));
+    double.assert_no_failures("private qualification used authenticated read-only TLS requests");
+}
+
+async fn cancel_live_listing(cli: &mut Cli, double: &TlsS3Double) -> Value {
+    let (entered, release) = double.hold_next_listing();
+    cli.send(json!({"jsonrpc":"2.0","id":99,"method":"tools/call","params":{"name":"healthmd_data_catalog","arguments":{}}})).await;
+    entered
+        .recv_timeout(Duration::from_secs(5))
+        .expect("a signed TLS listing is in flight");
+    cli.send(json!({"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":99,"reason":"synthetic cancellation"}})).await;
+    assert_eq!(cli.request("ping", json!({})).await, json!({}));
+    assert_eq!(cli.diagnostics(), "");
+    release.send(()).unwrap();
+    let cancellation = cli.reply().await;
+    assert_eq!(cancellation["id"], 99);
+    let reply: Value = serde_json::from_str(
+        cancellation
+            .pointer("/result/content/0/text")
+            .and_then(Value::as_str)
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(reply["error"], "healthmd_request_cancelled");
+    cancellation
 }

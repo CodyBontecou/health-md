@@ -199,8 +199,13 @@ async fn compare_queries(
         bridge.exchange(&mut child).await
     })
     .await;
-    if !matches!(initialized, Ok(Ok(ready)) if ready == json!({"ready":1})) {
-        eprintln!("healthmd Agent Data shadow: {kind} initialization unavailable");
+    if !matches!(&initialized, Ok(Ok(ready)) if *ready == json!({"ready":1})) {
+        let outcome = if initialized.is_err() {
+            "timeout"
+        } else {
+            "unavailable"
+        };
+        retire_preview(child, kind, "initialization", outcome).await;
         return;
     }
 
@@ -221,8 +226,13 @@ async fn compare_queries(
                 let outcome = if matched { "match" } else { "mismatch" };
                 eprintln!("healthmd Agent Data shadow: {kind} {operation} {outcome}");
             }
-            _ => {
-                eprintln!("healthmd Agent Data shadow: {kind} {operation} unavailable");
+            result => {
+                let outcome = if result.is_err() {
+                    "timeout"
+                } else {
+                    "unavailable"
+                };
+                retire_preview(child, kind, operation, outcome).await;
                 return;
             }
         }
@@ -230,9 +240,18 @@ async fn compare_queries(
             pending = observations.recv().await;
         }
     }
-    if !matches!(timeout(QUERY_TIMEOUT, child.close()).await, Ok(Ok(()))) {
+    if child.close(Instant::now() + QUERY_TIMEOUT).await.is_err() {
         eprintln!("healthmd Agent Data shadow: {kind} shutdown unavailable");
     }
+}
+
+async fn retire_preview(child: PrivateAgentDataProcess, kind: &str, stage: &str, outcome: &str) {
+    let custody = if child.terminate().await.is_ok() {
+        "reaped"
+    } else {
+        "reap_failed"
+    };
+    eprintln!("healthmd Agent Data shadow: {kind} {stage} {outcome} {custody}");
 }
 
 async fn compare(

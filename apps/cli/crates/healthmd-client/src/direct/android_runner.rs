@@ -358,10 +358,48 @@ impl PrivateAgentDataProcess {
         read_frame(&mut self.0.output).await
     }
 
-    pub async fn close(mut self) -> Result<(), ClientError> {
-        self.send(json!({"close":true})).await?;
-        self.0.finish().await
+    /// End the session and confirm the process exited, killing and reaping on failure.
+    pub async fn close(mut self, deadline: Instant) -> Result<(), ClientError> {
+        let sent = timeout_at(deadline, self.send(json!({"close":true}))).await;
+        let RunnerIo {
+            mut child,
+            input,
+            mut output,
+        } = self.0;
+        drop(input);
+        if matches!(sent, Ok(Ok(()))) {
+            let closed = timeout_at(deadline, async {
+                let bytes = output.read(&mut [0]).await?;
+                let status = child.wait().await?;
+                Ok::<_, io::Error>(bytes == 0 && status.success())
+            })
+            .await;
+            if matches!(closed, Ok(Ok(true))) {
+                return Ok(());
+            }
+        }
+        let _ = reap_preview(&mut child).await;
+        Err(ClientError::UnexpectedMessage)
     }
+
+    /// Kill and wait for an unavailable preview before returning to native-only operation.
+    pub async fn terminate(self) -> Result<(), ClientError> {
+        let RunnerIo {
+            mut child,
+            input,
+            output,
+        } = self.0;
+        drop((input, output));
+        reap_preview(&mut child).await
+    }
+}
+
+#[cfg(unix)]
+async fn reap_preview(child: &mut Child) -> Result<(), ClientError> {
+    tokio::time::timeout(std::time::Duration::from_secs(1), child.kill())
+        .await
+        .map_err(|_| ClientError::TimedOut)?
+        .map_err(|_| ClientError::UnexpectedMessage)
 }
 
 impl PrivateAndroidRunner {
