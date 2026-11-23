@@ -1,13 +1,15 @@
 package com.healthmd.presentation.schedule
 
-import android.content.Context
 import android.content.Intent
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -23,6 +25,7 @@ import com.healthmd.domain.model.DailyNoteInjectionSettings
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
+import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.presentation.MainActivity
 import com.healthmd.presentation.navigation.NavDestination
 import com.healthmd.rawexport.ExportMode
@@ -44,7 +47,7 @@ import org.junit.runner.RunWith
 class ComposerDraftEditorTest {
     @get:Rule val compose = createEmptyComposeRule()
 
-    @Test fun syntheticNoteDraftComparesThenPersistsOnlyOnSave() {
+    @Test fun syntheticDraftsCompareAndPersistOnlyOnSave() {
         assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW)
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
@@ -65,6 +68,7 @@ class ComposerDraftEditorTest {
                 exportMode = ExportMode.COMPATIBILITY,
                 exportFormats = setOf(ExportFormat.MARKDOWN),
                 filenameFormat = "{year}",
+                metricSelection = MetricSelectionState(enabledMetrics = setOf("steps", "weight")),
                 dailyNoteInjection = DailyNoteInjectionSettings(enabled = false, folderPath = "Synthetic"),
             )
             val profile = runBlocking {
@@ -87,6 +91,9 @@ class ComposerDraftEditorTest {
             val leave = context.getString(R.string.composer_note_leave)
             val update = context.getString(R.string.composer_note_update)
             val save = context.getString(R.string.composer_save)
+            val steps = context.getString(R.string.metric_name_steps)
+            val back = context.getString(R.string.back)
+            val discard = context.getString(R.string.composer_discard)
             try {
                 awaitText(profile.name)
                 compose.onNodeWithText(profile.name).performScrollTo().performClick()
@@ -109,6 +116,33 @@ class ComposerDraftEditorTest {
                 assertEquals("{year}", saved.filenameFormat)
                 compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).performScrollTo().performClick()
                 compose.onNodeWithText(update).performScrollTo().assertIsDisplayed()
+
+                val beforeDiscard = outcomes()
+                compose.onNodeWithText(steps).performScrollTo().assertIsOn().performClick()
+                compose.onNodeWithText(steps).assertIsOff()
+                awaitMatchAfter(beforeDiscard)
+                assertTrue(savedSettings().metricSelection.isEnabled("steps"))
+                compose.onNodeWithContentDescription(back).performClick()
+                awaitText(discard)
+                compose.onNodeWithText(discard).performClick()
+                compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).performScrollTo().performClick()
+                compose.onNodeWithText(steps).performScrollTo().assertIsOn()
+
+                val beforeSave = outcomes()
+                compose.onNodeWithText(steps).performClick()
+                compose.onNodeWithText(steps).assertIsOff()
+                awaitMatchAfter(beforeSave)
+                assertTrue(savedSettings().metricSelection.isEnabled("steps"))
+                compose.onNodeWithText(save).performClick()
+                compose.waitUntil(timeoutMillis = 15_000) { !savedSettings().metricSelection.isEnabled("steps") }
+                val final = savedSettings()
+                assertTrue(final.metricSelection.isEnabled("weight"))
+                assertTrue(final.dailyNoteInjection.enabled)
+                assertEquals("Synthetic", final.dailyNoteInjection.folderPath)
+                assertEquals("{year}", final.filenameFormat)
+                compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).performScrollTo().performClick()
+                awaitText(update)
+                compose.onNodeWithText(steps).assertDoesNotExist()
             } finally {
                 runBlocking { withTimeout(10_000) { repository.delete(profile.id) } }
             }
