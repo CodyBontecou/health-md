@@ -808,6 +808,34 @@ pub async fn serve_http(
     http_options: HttpServerOptions,
     oauth_options: Option<HttpOAuthOptions>,
 ) -> Result<(), HttpServeError> {
+    serve_http_inner(options, http_options, oauth_options, None).await
+}
+
+#[cfg(feature = "oauth-resource-server")]
+type OAuthObserverFactory =
+    fn(
+        &healthmd_mcp::auth::OAuthResourceServerConfig,
+    ) -> Option<Arc<healthmd_mcp::transport::oauth_http::OAuthDiscoveryObserver>>;
+
+/// Use the normal OAuth server with an optional native-owned response observer.
+#[doc(hidden)]
+#[cfg(feature = "oauth-resource-server")]
+pub async fn serve_http_with_discovery_observer(
+    options: ServeOptions,
+    http_options: HttpServerOptions,
+    oauth_options: Option<HttpOAuthOptions>,
+    observer: OAuthObserverFactory,
+) -> Result<(), HttpServeError> {
+    serve_http_inner(options, http_options, oauth_options, Some(observer)).await
+}
+
+#[cfg(feature = "oauth-resource-server")]
+async fn serve_http_inner(
+    options: ServeOptions,
+    http_options: HttpServerOptions,
+    oauth_options: Option<HttpOAuthOptions>,
+    observer: Option<OAuthObserverFactory>,
+) -> Result<(), HttpServeError> {
     if oauth_options.is_none() {
         http_options
             .validate_unauthenticated()
@@ -835,6 +863,17 @@ pub async fn serve_http(
         .map_err(HttpServeError::OAuthConfiguration)?;
         let verifier = healthmd_mcp::auth::JwtJwksVerifier::new(verifier_configuration)
             .map_err(HttpServeError::OAuthVerifier)?;
+        if let Some(observe) = observer.and_then(|factory| factory(&resource_server)) {
+            return healthmd_mcp::transport::oauth_http::serve_with_discovery_observer(
+                application,
+                http_options,
+                resource_server,
+                Arc::new(verifier),
+                observe,
+            )
+            .await
+            .map_err(HttpServeError::Http);
+        }
         healthmd_mcp::transport::oauth_http::serve(
             application,
             http_options,

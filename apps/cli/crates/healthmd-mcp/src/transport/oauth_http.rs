@@ -1,5 +1,5 @@
 use std::{
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeMap, HashMap},
     sync::Arc,
     time::{Duration, Instant},
 };
@@ -14,7 +14,7 @@ use axum::{
     routing::get,
 };
 use secrecy::SecretString;
-use serde_json::json;
+use serde_json::{Value, json};
 use tokio::sync::{Mutex, Semaphore};
 use tokio_util::sync::CancellationToken;
 
@@ -42,6 +42,45 @@ struct AuthorizationState {
     admission: Arc<Semaphore>,
     allowed_hosts: Arc<Vec<String>>,
     allowed_origins: Arc<Vec<String>>,
+    discovery_observer: Option<Arc<OAuthDiscoveryObserver>>,
+}
+
+#[doc(hidden)]
+pub type OAuthDiscoveryObserver = dyn for<'a> Fn(OAuthDiscoveryObservation<'a>) + Send + Sync;
+
+/// A completed native response projection, before request-specific CORS headers.
+#[doc(hidden)]
+pub struct OAuthDiscoveryObservation<'a> {
+    pub action: &'static str,
+    pub status: u16,
+    pub headers: BTreeMap<&'static str, &'a str>,
+    pub body: &'a Value,
+}
+
+impl AuthorizationState {
+    fn observe(&self, action: &'static str, response: &Response, body: &Value) {
+        let Some(observe) = self.discovery_observer.as_deref() else {
+            return;
+        };
+        let headers = [
+            "access-control-allow-origin",
+            "cache-control",
+            "content-type",
+            "www-authenticate",
+        ]
+        .into_iter()
+        .filter_map(|name| {
+            let value = response.headers().get(name)?;
+            Some((name, std::str::from_utf8(value.as_bytes()).ok()?))
+        })
+        .collect();
+        observe(OAuthDiscoveryObservation {
+            action,
+            status: response.status().as_u16(),
+            headers,
+            body,
+        });
+    }
 }
 
 #[derive(Default)]
@@ -131,6 +170,17 @@ pub fn router(
     verifier: Arc<dyn AccessTokenVerifier>,
     cancellation: CancellationToken,
 ) -> Result<Router, HttpServerError> {
+    router_inner(application, options, oauth, verifier, cancellation, None)
+}
+
+fn router_inner(
+    application: Arc<HealthMdApplication>,
+    options: &HttpServerOptions,
+    oauth: OAuthResourceServerConfig,
+    verifier: Arc<dyn AccessTokenVerifier>,
+    cancellation: CancellationToken,
+    discovery_observer: Option<Arc<OAuthDiscoveryObserver>>,
+) -> Result<Router, HttpServerError> {
     if !options.bind.ip().is_loopback() {
         return Err(HttpServerError::NonLoopbackBind);
     }
@@ -146,6 +196,7 @@ pub fn router(
         admission: Arc::new(Semaphore::new(MAXIMUM_CONCURRENT_AUTHORIZED_REQUESTS)),
         allowed_hosts: Arc::new(effective_allowed_hosts(options)),
         allowed_origins: Arc::new(options.allowed_origins.clone()),
+        discovery_observer,
     });
     let metadata_path = state.configuration.protected_resource_metadata_path();
     let protected = mcp.layer(middleware::from_fn_with_state(
@@ -175,8 +226,41 @@ pub async fn serve(
     oauth: OAuthResourceServerConfig,
     verifier: Arc<dyn AccessTokenVerifier>,
 ) -> Result<(), HttpServerError> {
+    serve_inner(application, options, oauth, verifier, None).await
+}
+
+/// Serve through the native router with a read-only discovery response observer.
+///
+/// # Errors
+///
+/// Returns an error for unsafe configuration or listener/server I/O failure.
+#[doc(hidden)]
+pub async fn serve_with_discovery_observer(
+    application: Arc<HealthMdApplication>,
+    options: HttpServerOptions,
+    oauth: OAuthResourceServerConfig,
+    verifier: Arc<dyn AccessTokenVerifier>,
+    observe: Arc<OAuthDiscoveryObserver>,
+) -> Result<(), HttpServerError> {
+    serve_inner(application, options, oauth, verifier, Some(observe)).await
+}
+
+async fn serve_inner(
+    application: Arc<HealthMdApplication>,
+    options: HttpServerOptions,
+    oauth: OAuthResourceServerConfig,
+    verifier: Arc<dyn AccessTokenVerifier>,
+    discovery_observer: Option<Arc<OAuthDiscoveryObserver>>,
+) -> Result<(), HttpServerError> {
     let cancellation = CancellationToken::new();
-    let application_router = router(application, &options, oauth, verifier, cancellation.clone())?;
+    let application_router = router_inner(
+        application,
+        &options,
+        oauth,
+        verifier,
+        cancellation.clone(),
+        discovery_observer,
+    )?;
     let listener = tokio::net::TcpListener::bind(options.bind).await?;
     axum::serve(listener, application_router)
         .with_graceful_shutdown(async move {
@@ -188,7 +272,8 @@ pub async fn serve(
 }
 
 async fn protected_resource_metadata(State(state): State<Arc<AuthorizationState>>) -> Response {
-    let mut response = Json(state.configuration.metadata()).into_response();
+    let body = state.configuration.metadata();
+    let mut response = Json(&body).into_response();
     response.headers_mut().insert(
         header::ACCESS_CONTROL_ALLOW_ORIGIN,
         header::HeaderValue::from_static("*"),
@@ -197,6 +282,7 @@ async fn protected_resource_metadata(State(state): State<Arc<AuthorizationState>
         header::CACHE_CONTROL,
         header::HeaderValue::from_static("no-store"),
     );
+    state.observe("metadata", &response, &body);
     response
 }
 
@@ -213,7 +299,7 @@ async fn authorize(
     let admission = Arc::clone(&state.admission).try_acquire_owned();
     let mut response = match admission {
         Ok(_permit) => authorize_request(&state, request, next).await,
-        Err(_) => service_unavailable(),
+        Err(_) => Refusal::VerificationUnavailable.respond(&state),
     };
     if let Some(origin) = cors_origin {
         apply_cors_headers(&mut response, origin);
@@ -227,40 +313,28 @@ async fn authorize_request(
     mut request: Request<Body>,
     next: Next,
 ) -> Response {
-    let minimum_scopes = state.configuration.required_scopes.clone();
     if !request_origin_allowed(&request, state) {
-        return authorization_response(
-            StatusCode::FORBIDDEN,
-            &state
-                .configuration
-                .challenge_for_scopes(&minimum_scopes, None, None),
-            "forbidden",
-        );
+        return Refusal::OriginForbidden.respond(state);
     }
     if request.method() == Method::OPTIONS {
         return cors_preflight_response(&request);
     }
     let Some(token) = bearer_token(request.headers()) else {
-        return unauthorized(&state.configuration, &minimum_scopes, None);
+        return Refusal::MissingToken.respond(state);
     };
     let principal = match state.verifier.verify(SecretString::from(token)).await {
         Ok(principal) => principal,
         Err(error) if error.kind == AuthorizationErrorKind::InvalidToken => {
-            return unauthorized(&state.configuration, &minimum_scopes, Some("invalid_token"));
+            return Refusal::InvalidToken.respond(state);
         }
-        Err(_) => return service_unavailable(),
+        Err(_) => return Refusal::VerificationUnavailable.respond(state),
     };
     if principal.audience != state.configuration.resource.as_str() {
-        return unauthorized(&state.configuration, &minimum_scopes, Some("invalid_token"));
+        return Refusal::InvalidToken.respond(state);
     }
     if let Some(owner_subject) = &state.configuration.owner_subject {
         if &principal.subject != owner_subject {
-            return forbidden(
-                &state.configuration,
-                "invalid_token",
-                "The account is not this server's owner.",
-                &minimum_scopes,
-            );
+            return Refusal::OwnerMismatch.respond(state);
         }
     }
     if !state
@@ -269,12 +343,7 @@ async fn authorize_request(
         .iter()
         .all(|scope| principal.scopes.contains(scope))
     {
-        return forbidden(
-            &state.configuration,
-            "insufficient_scope",
-            "The access token lacks a required scope.",
-            &minimum_scopes,
-        );
+        return Refusal::ScopeMissing.respond(state);
     }
     let request_session = request
         .headers()
@@ -283,12 +352,7 @@ async fn authorize_request(
         .map(str::to_owned);
     if let Some(session_id) = &request_session {
         if !state.owners.verify(session_id, &principal).await {
-            return forbidden(
-                &state.configuration,
-                "invalid_token",
-                "The MCP session belongs to another authorization grant.",
-                &minimum_scopes,
-            );
+            return Refusal::SessionDenied.respond(state);
         }
     }
     request.headers_mut().remove(header::AUTHORIZATION);
@@ -302,7 +366,7 @@ async fn authorize_request(
             .and_then(|value| value.to_str().ok())
         {
             if !state.owners.bind(session_id, &principal).await {
-                return service_unavailable();
+                return Refusal::VerificationUnavailable.respond(state);
             }
         }
     }
@@ -393,70 +457,86 @@ fn bearer_token(headers: &header::HeaderMap) -> Option<String> {
     Some(token.to_owned())
 }
 
-fn unauthorized(
-    configuration: &OAuthResourceServerConfig,
-    scopes: &BTreeSet<String>,
-    error: Option<&str>,
-) -> Response {
-    authorization_response(
-        StatusCode::UNAUTHORIZED,
-        &configuration.challenge_for_scopes(scopes, error, Some("Authentication is required.")),
-        "unauthorized",
-    )
+enum Refusal {
+    OriginForbidden,
+    MissingToken,
+    InvalidToken,
+    OwnerMismatch,
+    ScopeMissing,
+    SessionDenied,
+    VerificationUnavailable,
 }
 
-fn forbidden(
-    configuration: &OAuthResourceServerConfig,
-    error: &str,
-    description: &str,
-    scopes: &BTreeSet<String>,
-) -> Response {
-    authorization_response(
-        StatusCode::FORBIDDEN,
-        &configuration.challenge_for_scopes(scopes, Some(error), Some(description)),
-        "forbidden",
-    )
-}
-
-fn authorization_response(status: StatusCode, challenge: &str, code: &str) -> Response {
-    let mut response = (
-        status,
-        Json(json!({
-            "error": code,
-            "message": if status == StatusCode::UNAUTHORIZED {
-                "Authentication is required."
-            } else {
-                "The authorization grant cannot access this MCP request."
+impl Refusal {
+    fn respond(self, state: &AuthorizationState) -> Response {
+        const AUTHENTICATION_REQUIRED: &str = "Authentication is required.";
+        let (action, status, error, description) = match self {
+            Self::OriginForbidden => ("origin_forbidden", StatusCode::FORBIDDEN, None, None),
+            Self::MissingToken => (
+                "missing_token",
+                StatusCode::UNAUTHORIZED,
+                None,
+                Some(AUTHENTICATION_REQUIRED),
+            ),
+            Self::InvalidToken => (
+                "invalid_token",
+                StatusCode::UNAUTHORIZED,
+                Some("invalid_token"),
+                Some(AUTHENTICATION_REQUIRED),
+            ),
+            Self::OwnerMismatch => (
+                "owner_mismatch",
+                StatusCode::FORBIDDEN,
+                Some("invalid_token"),
+                Some("The account is not this server's owner."),
+            ),
+            Self::ScopeMissing => (
+                "scope_missing",
+                StatusCode::FORBIDDEN,
+                Some("insufficient_scope"),
+                Some("The access token lacks a required scope."),
+            ),
+            Self::SessionDenied => (
+                "session_denied",
+                StatusCode::FORBIDDEN,
+                Some("invalid_token"),
+                Some("The MCP session belongs to another authorization grant."),
+            ),
+            Self::VerificationUnavailable => (
+                "verification_unavailable",
+                StatusCode::SERVICE_UNAVAILABLE,
+                None,
+                None,
+            ),
+        };
+        let (code, message) = match status {
+            StatusCode::UNAUTHORIZED => ("unauthorized", AUTHENTICATION_REQUIRED),
+            StatusCode::SERVICE_UNAVAILABLE => (
+                "authorization_unavailable",
+                "Token verification is temporarily unavailable.",
+            ),
+            _ => (
+                "forbidden",
+                "The authorization grant cannot access this MCP request.",
+            ),
+        };
+        let body = json!({ "error": code, "message": message });
+        let mut response = (status, Json(&body)).into_response();
+        if status != StatusCode::SERVICE_UNAVAILABLE {
+            let challenge = state.configuration.challenge(error, description);
+            if let Ok(value) = challenge.parse() {
+                response
+                    .headers_mut()
+                    .insert(header::WWW_AUTHENTICATE, value);
             }
-        })),
-    )
-        .into_response();
-    if let Ok(value) = challenge.parse() {
+        }
+        response.headers_mut().insert(
+            header::CACHE_CONTROL,
+            header::HeaderValue::from_static("no-store"),
+        );
+        state.observe(action, &response, &body);
         response
-            .headers_mut()
-            .insert(header::WWW_AUTHENTICATE, value);
     }
-    response.headers_mut().insert(
-        header::CACHE_CONTROL,
-        header::HeaderValue::from_static("no-store"),
-    );
-    response
-}
-
-fn service_unavailable() -> Response {
-    let mut response = (
-        StatusCode::SERVICE_UNAVAILABLE,
-        Json(json!({
-            "error": "authorization_unavailable",
-            "message": "Token verification is temporarily unavailable."
-        })),
-    )
-        .into_response();
-    response.headers_mut().insert(
-        header::CACHE_CONTROL,
-        header::HeaderValue::from_static("no-store"),
-    );
-    response
 }
 
 #[cfg(test)]

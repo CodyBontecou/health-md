@@ -15,6 +15,14 @@ mod installed_codex_setup_shadow;
 #[cfg(all(
     target_os = "macos",
     target_arch = "aarch64",
+    feature = "private-oauth-discovery-shadow",
+    healthmd_installed_oauth_discovery_shadow
+))]
+mod installed_oauth_discovery_shadow;
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    target_arch = "aarch64",
     feature = "private-direct-export-invocation-shadow",
     healthmd_installed_direct_export_invocation_shadow
 ))]
@@ -1324,7 +1332,29 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
                     return ExitCode::from(2);
                 }
             };
-            mcp::serve_http(serve_options, http_options, oauth).await
+            #[allow(unexpected_cfgs)]
+            #[cfg(all(
+                target_os = "macos",
+                target_arch = "aarch64",
+                feature = "private-oauth-discovery-shadow",
+                healthmd_installed_oauth_discovery_shadow
+            ))]
+            let result = mcp::serve_http_with_discovery_observer(
+                serve_options,
+                http_options,
+                oauth,
+                installed_oauth_discovery_shadow::observer,
+            )
+            .await;
+            #[allow(unexpected_cfgs)]
+            #[cfg(not(all(
+                target_os = "macos",
+                target_arch = "aarch64",
+                feature = "private-oauth-discovery-shadow",
+                healthmd_installed_oauth_discovery_shadow
+            )))]
+            let result = mcp::serve_http(serve_options, http_options, oauth).await;
+            result
         };
         #[cfg(not(feature = "oauth-resource-server"))]
         let result = mcp::serve_http(serve_options, http_options).await;
