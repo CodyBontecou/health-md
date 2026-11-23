@@ -2959,8 +2959,20 @@ impl PausedAndroidRawSeal {
         &self,
         client: &DirectClient<MemoryCredentials>,
         port: u16,
+        planner: Option<&PrivateAndroidRunner>,
     ) -> Result<AndroidExportResult, ClientError> {
         self.revalidate(client)?;
+        if let Some(planner) = planner {
+            return client
+                .resume_android_with_private_recovery(
+                    planner,
+                    self.record.request.job_id,
+                    Some(self.record.request.source_installation_id),
+                    port,
+                    Duration::from_secs(18),
+                )
+                .await;
+        }
         client
             .resume_android(
                 self.record.request.job_id,
@@ -2978,19 +2990,55 @@ enum InterruptedAndroidJobAction {
     Cancel,
 }
 
+struct PrivateRawResume {
+    planner: PrivateAndroidRunner,
+    transfer: PrivateAndroidRunner,
+    launches: Arc<std::sync::atomic::AtomicUsize>,
+}
+
 #[tokio::test]
 async fn android_raw_resume_transfers_only_uncommitted_partition_after_disconnect() {
-    check_interrupted_android_raw_job(InterruptedAndroidJobAction::Resume).await;
+    check_interrupted_android_raw_job(InterruptedAndroidJobAction::Resume, None).await;
 }
 
 #[tokio::test]
 async fn android_raw_cancel_purges_interrupted_transfer_only_after_exact_peer_acknowledgement() {
-    check_interrupted_android_raw_job(InterruptedAndroidJobAction::Cancel).await;
+    check_interrupted_android_raw_job(InterruptedAndroidJobAction::Cancel, None).await;
+}
+
+#[tokio::test]
+#[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
+async fn synthetic_private_raw_resume_preserves_the_committed_frontier() {
+    let launches = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let pinned_runner = || {
+        let mut runner = private_direct_test_runner();
+        runner.events = Some(TestRunnerEvents {
+            launches: Arc::clone(&launches),
+            idle_after_chunk: Arc::new(tokio::sync::Notify::new()),
+            require_partial: false,
+        });
+        runner
+    };
+    let planner = pinned_runner();
+    let transfer = pinned_runner();
+    check_interrupted_android_raw_job(
+        InterruptedAndroidJobAction::Resume,
+        Some(PrivateRawResume {
+            planner,
+            transfer,
+            launches,
+        }),
+    )
+    .await;
 }
 
 #[allow(clippy::too_many_lines)]
-async fn check_interrupted_android_raw_job(action: InterruptedAndroidJobAction) {
+async fn check_interrupted_android_raw_job(
+    action: InterruptedAndroidJobAction,
+    private: Option<PrivateRawResume>,
+) {
     use healthmd_protocol::transfer::sha256_hex;
+    use std::sync::atomic::Ordering;
     use v2::TransferDispositionKind::{AlreadyCommitted, Needed};
 
     let temporary = TempDir::new().unwrap();
@@ -3130,6 +3178,15 @@ async fn check_interrupted_android_raw_job(action: InterruptedAndroidJobAction) 
 
     drop(client);
     let client = test_client_with_credentials(&temporary, credentials.clone());
+    let (client, planner, launches) = if let Some(private) = private {
+        (
+            client.with_private_android_runner(private.transfer),
+            Some(private.planner),
+            Some(private.launches),
+        )
+    } else {
+        (client, None, None)
+    };
     assert_eq!(client.identity.installation_id, owner_id);
     assert_eq!(client.v2_job_record(job_id).unwrap(), paused);
     if matches!(action, InterruptedAndroidJobAction::Cancel) {
@@ -3182,9 +3239,15 @@ async fn check_interrupted_android_raw_job(action: InterruptedAndroidJobAction) 
     assert_eq!(changed_view, view);
     // The empty compiled-test listener scope bars any real bind even on a failed admission.
     let refused = SYNTHETIC_RESUME_LISTENER
-        .scope(std::cell::RefCell::new(None), seal.resume(&client, 0))
+        .scope(
+            std::cell::RefCell::new(None),
+            seal.resume(&client, 0, planner.as_ref()),
+        )
         .await;
     assert!(matches!(refused, Err(ClientError::InvalidJob)));
+    if let Some(launches) = &launches {
+        assert_eq!(launches.load(Ordering::Relaxed), 0);
+    }
     assert_eq!(read_counts(), before_counts);
     assert_eq!(fs::read(&record_path).unwrap(), before_record);
     assert_eq!(fs::read(&journal_path).unwrap(), changed_bytes);
@@ -3197,7 +3260,7 @@ async fn check_interrupted_android_raw_job(action: InterruptedAndroidJobAction) 
     let (listener, stream, port) = bind_synthetic_android_listener().await;
     let resume = SYNTHETIC_RESUME_LISTENER.scope(
         std::cell::RefCell::new(Some(listener)),
-        seal.resume(&client, port),
+        seal.resume(&client, port, planner.as_ref()),
     );
     let finish = async {
         let mut channel = android_raw_export_peer(stream, owner_id, &trust, request).await;
@@ -3260,12 +3323,16 @@ async fn check_interrupted_android_raw_job(action: InterruptedAndroidJobAction) 
             .unwrap();
         awaiting
     };
-    let (result, awaiting) = tokio::time::timeout(Duration::from_secs(10), async {
+    let resume_limit = if planner.is_some() { 40 } else { 10 };
+    let (result, awaiting) = tokio::time::timeout(Duration::from_secs(resume_limit), async {
         tokio::join!(resume, finish)
     })
     .await
     .expect("bounded resumed Android transfer");
     let result = result.unwrap();
+    if let Some(launches) = launches {
+        assert_eq!(launches.load(Ordering::Relaxed), 2);
+    }
     assert_eq!(result.port, port);
     assert_eq!(result.receipt.path, artifact);
     assert_eq!(result.receipt.byte_count, 1242);
