@@ -1,0 +1,1534 @@
+{
+  "schema": "healthmd.native_cli_export_extract/v1",
+  "binary_sha256": "3b10b915ef7ca217c687780b31eb97a8e6763508670b706afef462c02638ecdf",
+  "help": {
+    "export": "Request platform-native raw data or generated files from the mobile source\n\nUsage: healthmd export [OPTIONS]\n\nOptions:\n      --transport <TRANSPORT>        Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --yesterday                    Select yesterday in this computer's local calendar\n      --device <DEVICE>              Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --last <DAYS>                  Select the previous DAYS complete local-calendar days, ending yesterday\n      --from <YYYY-MM-DD>            Inclusive range start. Must be supplied with --to\n      --port <PORT>                  TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --json                         Always emit stable machine-readable JSON for structured command output\n      --to <YYYY-MM-DD>              Inclusive range end. Must be supplied with --from and must not precede it\n      --all                          Select the source's complete available date scope. This may produce a large job\n      --human                        Always emit readable terminal text, including when output is piped\n      --raw                          Return the source platform's native validated raw artifact instead of generated files\n      --full-corpus                  Capture every public record type supported by the selected source and authorized by the user. This is lossless Apple Health JSON on iOS and all-authorized provider-native data on Android; it never means access to a platform-private database\n      --output <OUTPUT>              Atomic output path for raw JSON/NDJSON. Omit to stream the validated artifact to stdout\n      --destination <DESTINATION>    Existing absolute destination directory for generated files\n      --use-device-settings          Use the paired mobile source's saved export settings [alias: --use-iphone-settings]\n      --profile <PROFILE_ID>         Export profile UUID to resolve on the iPhone for this request. Cannot combine with --use-iphone-settings or selectors\n      --provider <PROVIDER>          Provider-native Android raw source. Defaults to Health Connect [default: health_connect]\n      --raw-format <RAW_FORMAT>      Physical format for Android raw snapshots [default: ndjson] [possible values: json, ndjson]\n      --allow-partial                Accept a validated partial result without a failure exit status\n      --timeout <TIMEOUT>            Maximum seconds to wait for export preparation and transfer (5 through 900) [default: 300]\n      --wake-timeout <WAKE_TIMEOUT>  Seconds to wait for an unavailable paired phone to become active; 0 disables waiting [default: 120]\n      --no-wake                      Skip the best-effort push-notification nudge for this command (RFC-0005 P2)\n      --metric <METRIC_ID>           Canonical metric ID. Repeat to select multiple metrics\n      --category <CATEGORY>          Canonical category name. Repeat to select multiple categories\n      --all-metrics                  Select all supported metrics; cannot combine with --metric or --category\n      --detail <DETAIL>              Summary values or lossless source-record detail [default: summary] [possible values: summary, lossless]\n      --object <ALIAS>               Canonical object alias or absolute JSON Pointer for extract (for example sleep or archive)\n      --field <JSON_POINTER>         RFC 6901 JSON Pointer to retain during extract. Repeat for multiple fields\n      --source <SOURCE_ID>           Canonical source ID. Repeat to select multiple sources\n  -h, --help                         Print help\n\nMODES:\n  Raw artifact:\n    healthmd export --last 7 --raw --output week.json\n    healthmd export --all --raw --full-corpus --output corpus.json\n    Omit --output to stream validated JSON/NDJSON to stdout. --full-corpus requests\n    every public type supported by the source and authorized by the user; it cannot read\n    a platform-private database.\n\n  Generated files:\n    healthmd export --yesterday --destination <EXISTING_ABSOLUTE_DIRECTORY>\n    The mobile app's production exporters create files; the host validates and binds\n    the destination before transfer.\n\nDATE SELECTION (choose exactly one):\n  --yesterday | --last DAYS | --from YYYY-MM-DD --to YYYY-MM-DD | --all\n\nDISCOVERY:\n  Run `healthmd export` without a complete mode/date selection to receive structured\n  requirements, platform constraints, and argv examples without contacting a device.\n",
+    "extract": "Request a scoped canonical health-data projection (currently iOS only)\n\nUsage: healthmd extract [OPTIONS]\n\nOptions:\n      --transport <TRANSPORT>        Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --yesterday                    Select yesterday in this computer's local calendar\n      --device <DEVICE>              Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --last <DAYS>                  Select the previous DAYS complete local-calendar days, ending yesterday\n      --from <YYYY-MM-DD>            Inclusive range start. Must be supplied with --to\n      --port <PORT>                  TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --json                         Always emit stable machine-readable JSON for structured command output\n      --to <YYYY-MM-DD>              Inclusive range end. Must be supplied with --from and must not precede it\n      --all                          Select the source's complete available date scope. This may produce a large job\n      --human                        Always emit readable terminal text, including when output is piped\n      --metric <METRIC_ID>           Canonical metric ID. Repeat to select multiple metrics\n      --category <CATEGORY>          Canonical category name. Repeat to select multiple categories\n      --all-metrics                  Select all supported metrics; cannot combine with --metric or --category\n      --detail <DETAIL>              Summary values or lossless source-record detail [default: summary] [possible values: summary, lossless]\n      --object <ALIAS>               Canonical object alias or absolute JSON Pointer for extract (for example sleep or archive)\n      --field <JSON_POINTER>         RFC 6901 JSON Pointer to retain during extract. Repeat for multiple fields\n      --source <SOURCE_ID>           Canonical source ID. Repeat to select multiple sources\n      --output <OUTPUT>              Atomic output path. Omit to stream validated JSON to stdout\n      --allow-partial                Accept a validated partial result without a failure exit status\n      --timeout <TIMEOUT>            Maximum seconds to wait for export preparation and transfer (5 through 900) [default: 300]\n      --wake-timeout <WAKE_TIMEOUT>  Seconds to wait for an unavailable paired phone to become active; 0 disables waiting [default: 120]\n      --no-wake                      Skip the best-effort push-notification nudge for this command (RFC-0005 P2)\n      --format <FORMAT>              Canonical output encoding. JSONL also emits a health-free receipt [default: json] [possible values: json, jsonl]\n  -h, --help                         Print help\n\nREQUIRED:\n  Date: --yesterday | --last DAYS | --from DATE --to DATE | --all\n  Scope: --metric ID | --category NAME | --object ALIAS | --all-metrics\n\nEXAMPLES:\n  healthmd extract --category Sleep --last 7 --output sleep.json\n  healthmd extract --metric workouts --last 14 --object workouts --detail lossless\n  healthmd extract --category Sleep --last 7 --format jsonl --output sleep.jsonl\n\nFor typed sleep questions, run `healthmd query healthmd_sleep_sessions` first to\ninspect its argument synopsis; add --json for the exact schema.\n"
+  },
+  "guidance": {
+    "export": {
+      "command": "healthmd export",
+      "common_options": [
+        {
+          "argument": "--timeout <SECONDS>",
+          "default": 300,
+          "maximum": 900,
+          "minimum": 5
+        },
+        {
+          "argument": "--wake-timeout <SECONDS>",
+          "default": 120,
+          "maximum": 3600,
+          "minimum": 0
+        },
+        {
+          "argument": "--device <UUID>",
+          "description": "Global option used when more than one source is paired."
+        }
+      ],
+      "examples": [
+        {
+          "argv_template": [
+            "healthmd",
+            "export",
+            "--yesterday",
+            "--destination",
+            "<EXISTING_ABSOLUTE_DIRECTORY>"
+          ],
+          "description": "Generated files for yesterday"
+        },
+        {
+          "argv_template": [
+            "healthmd",
+            "export",
+            "--last",
+            "7",
+            "--raw",
+            "--output",
+            "week.json"
+          ],
+          "description": "Seven-day raw artifact committed atomically to a file"
+        },
+        {
+          "argv_template": [
+            "healthmd",
+            "export",
+            "--all",
+            "--raw",
+            "--full-corpus"
+          ],
+          "description": "Stream the complete supported public and authorized corpus to stdout"
+        }
+      ],
+      "message": "The export request is incomplete. Choose the missing values below; no device was contacted.",
+      "missing": [
+        {
+          "description": "Choose exactly one of --yesterday, --last DAYS, --from DATE with --to DATE, or --all.",
+          "name": "date_selection"
+        },
+        {
+          "description": "Choose --raw for a validated platform-native artifact, or --destination DIR for production-generated files.",
+          "name": "export_mode"
+        }
+      ],
+      "modes": [
+        {
+          "description": "Ask the mobile app's production exporters to write files into an existing absolute directory on this computer.",
+          "name": "generated_files",
+          "platform_note": "Android generated files use saved device settings or a profile and do not accept CLI metric/category selectors.",
+          "required": [
+            "one date selection",
+            "--destination <DIR>"
+          ],
+          "settings_options": [
+            "--use-device-settings",
+            "--profile <PROFILE_ID>",
+            "--metric <METRIC_ID>",
+            "--category <CATEGORY>",
+            "--all-metrics",
+            "--detail <summary|lossless>"
+          ]
+        },
+        {
+          "description": "Return the source platform's validated native raw artifact. Omit --output to stream it to stdout.",
+          "name": "raw",
+          "options": [
+            "--output <FILE>",
+            "--allow-partial",
+            "--full-corpus (all public, supported, user-authorized record types)",
+            "--provider <PROVIDER_ID> (Android)",
+            "--raw-format <json|ndjson> (Android)",
+            "--metric <METRIC_ID> (Android)",
+            "--all-metrics (Android)"
+          ],
+          "required": [
+            "one date selection",
+            "--raw"
+          ]
+        }
+      ],
+      "next_actions": [
+        {
+          "command": "healthmd export --help",
+          "description": "Read every export flag, platform constraint, and example."
+        }
+      ],
+      "request_sent": false,
+      "required_choices": [
+        {
+          "exactly_one_of": [
+            "--yesterday",
+            "--last <DAYS>",
+            "--from <YYYY-MM-DD> --to <YYYY-MM-DD>",
+            "--all"
+          ],
+          "name": "date_selection"
+        },
+        {
+          "exactly_one_of": [
+            "--raw",
+            "--destination <EXISTING_ABSOLUTE_DIRECTORY>"
+          ],
+          "name": "export_mode"
+        }
+      ],
+      "schema": "healthmd.cli_guidance",
+      "schema_version": 1,
+      "status": "guidance"
+    },
+    "extract": {
+      "command": "healthmd extract",
+      "examples": [
+        {
+          "argv": [
+            "healthmd",
+            "extract",
+            "--category",
+            "Sleep",
+            "--last",
+            "7",
+            "--output",
+            "sleep.json"
+          ],
+          "description": "Seven days of canonical sleep data"
+        },
+        {
+          "argv": [
+            "healthmd",
+            "extract",
+            "--metric",
+            "workouts",
+            "--last",
+            "14",
+            "--object",
+            "workouts",
+            "--detail",
+            "lossless"
+          ],
+          "description": "Lossless workout records"
+        }
+      ],
+      "message": "The extraction request is incomplete. Choose the missing values below; no device was contacted.",
+      "missing": [
+        {
+          "description": "Choose exactly one of --yesterday, --last DAYS, --from DATE with --to DATE, or --all.",
+          "name": "date_selection"
+        },
+        {
+          "description": "Choose --metric, --category, a category --object alias, or --all-metrics.",
+          "name": "selection"
+        }
+      ],
+      "next_actions": [
+        {
+          "command": "healthmd extract --help",
+          "description": "Read every selector, output format, and example."
+        },
+        {
+          "command": "healthmd query",
+          "description": "List fixed typed query operations when the goal is analysis rather than canonical extraction."
+        }
+      ],
+      "object_aliases": [
+        "sleep",
+        "activity",
+        "heart",
+        "vitals",
+        "body",
+        "nutrition",
+        "mindfulness",
+        "mobility",
+        "hearing",
+        "reproductive-health",
+        "cycling",
+        "vitamins",
+        "minerals",
+        "symptoms",
+        "medications",
+        "other",
+        "workouts",
+        "archive",
+        "records",
+        "external-records",
+        "query-results",
+        "warnings"
+      ],
+      "output_options": [
+        "--format <json|jsonl>",
+        "--output <FILE>",
+        "--allow-partial",
+        "--timeout <SECONDS>",
+        "--wake-timeout <SECONDS>"
+      ],
+      "platform_note": "Canonical extraction is currently available for paired iOS sources only. Typed sleep/workout questions should use `healthmd query` instead.",
+      "request_sent": false,
+      "required_choices": [
+        {
+          "exactly_one_of": [
+            "--yesterday",
+            "--last <DAYS>",
+            "--from <YYYY-MM-DD> --to <YYYY-MM-DD>",
+            "--all"
+          ],
+          "name": "date_selection"
+        },
+        {
+          "name": "selection",
+          "one_or_more_of": [
+            "--metric <METRIC_ID>",
+            "--category <CATEGORY>",
+            "--object <ALIAS>",
+            "--all-metrics"
+          ]
+        }
+      ],
+      "schema": "healthmd.cli_guidance",
+      "schema_version": 1,
+      "selection_options": [
+        "--metric <METRIC_ID>",
+        "--category <CATEGORY>",
+        "--all-metrics",
+        "--detail <summary|lossless>",
+        "--object <ALIAS_OR_JSON_POINTER>",
+        "--field <JSON_POINTER>",
+        "--source <SOURCE_ID>"
+      ],
+      "status": "guidance"
+    }
+  },
+  "parser": {
+    "export": {
+      "accepted_arguments": [
+        "--yesterday | --last <DAYS> | --from <DATE> --to <DATE> | --all",
+        "--raw | --destination <DIR>",
+        "--output <FILE>",
+        "--profile <PROFILE_ID>",
+        "--use-device-settings",
+        "--metric <ID>",
+        "--category <NAME>",
+        "--all-metrics",
+        "--detail <summary|lossless>",
+        "--provider <ID>",
+        "--raw-format <json|ndjson>",
+        "--allow-partial",
+        "--timeout <SECONDS>",
+        "--wake-timeout <SECONDS>"
+      ],
+      "reference_message": "Review the two export modes and their accepted argument combinations."
+    },
+    "extract": {
+      "accepted_arguments": [
+        "--yesterday | --last <DAYS> | --from <DATE> --to <DATE> | --all",
+        "--metric <ID> | --category <NAME> | --object <ALIAS> | --all-metrics",
+        "--field <JSON_POINTER>",
+        "--source <ID>",
+        "--detail <summary|lossless>",
+        "--format <json|jsonl>",
+        "--output <FILE>",
+        "--allow-partial",
+        "--timeout <SECONDS>",
+        "--wake-timeout <SECONDS>"
+      ],
+      "reference_message": "Review the canonical extraction scope and accepted argument combinations."
+    }
+  },
+  "cases": [
+    {
+      "name": "export-help",
+      "argv": [
+        "export",
+        "--help"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 4602,
+      "stdout_sha256": "832e66b461edc9cfbf979c2fea36edea5e06daf32e933de76acfef8d792eaf25",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-short-help",
+      "argv": [
+        "--json",
+        "export",
+        "-h"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 4602,
+      "stdout_sha256": "832e66b461edc9cfbf979c2fea36edea5e06daf32e933de76acfef8d792eaf25",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-help-alias",
+      "argv": [
+        "help",
+        "export"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 4602,
+      "stdout_sha256": "832e66b461edc9cfbf979c2fea36edea5e06daf32e933de76acfef8d792eaf25",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-both-missing",
+      "argv": [
+        "export"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 3469,
+      "stdout_sha256": "6c5162c0ebd6b15b5a9590171e2c054a386b10b0394f52c739ec07c2e08cd273",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-date-missing",
+      "argv": [
+        "export",
+        "--raw"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 3296,
+      "stdout_sha256": "a08b16d67005448f6fe0268faa710897d5cc6bfea1c63ff6b2b38cd4597491ec",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-scope-missing",
+      "argv": [
+        "export",
+        "--yesterday"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 3315,
+      "stdout_sha256": "b65a562e0f1437d2174724c736128a610fd6ccc5a925be10a032c075e9c6f369",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-scope-missing-human",
+      "argv": [
+        "export",
+        "--all",
+        "--human"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": "43",
+      "exit": 0,
+      "stdout_bytes": 2096,
+      "stdout_sha256": "954aed908ac7d3b978654b1c86781af09179cc2f1998311264651cd188e96675",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-date-missing-terminal",
+      "argv": [
+        "export",
+        "--raw"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 2167,
+      "stdout_sha256": "6d79ff9224f73a45b4d643ea16dbfa4295d809ccc1c9adf3c7ab4713b7550320",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-guidance-before-transport",
+      "argv": [
+        "--transport=nearby",
+        "export",
+        "--last=0",
+        "--timeout=4"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 3315,
+      "stdout_sha256": "b65a562e0f1437d2174724c736128a610fd6ccc5a925be10a032c075e9c6f369",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-forced-json",
+      "argv": [
+        "--json",
+        "export"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 3469,
+      "stdout_sha256": "6c5162c0ebd6b15b5a9590171e2c054a386b10b0394f52c739ec07c2e08cd273",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-parser-reference",
+      "argv": [
+        "--json",
+        "export",
+        "--unrecognized"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4385,
+      "stdout_sha256": "b93913ae1dcbb25b49bd17373c58fb05d91f47c58484e1ac295e0392ef196dfa",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-unknown-terminal",
+      "argv": [
+        "export",
+        "--unrecognized"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "46",
+      "exit": 2,
+      "stdout_bytes": 897,
+      "stdout_sha256": "7935ae38327fa8c9da0bcbdcb8faddb85dca59ef4ba3c3365df5534b8153def0",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-global-error",
+      "argv": [
+        "--device=synthetic-private",
+        "export"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4383,
+      "stdout_sha256": "8add50c6ebef16dd7137ebfc14c3637576c91affa4cb3b760b799be087016f7e",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-date-conflict",
+      "argv": [
+        "export",
+        "--yesterday",
+        "--last=3"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4385,
+      "stdout_sha256": "088c624fc555da3dc8eaf4a5ac26b509ec730f453324e6062fcb6d89896864ca",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-date-conflict-all",
+      "argv": [
+        "export",
+        "--all",
+        "--from=synthetic-private"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4385,
+      "stdout_sha256": "088c624fc555da3dc8eaf4a5ac26b509ec730f453324e6062fcb6d89896864ca",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-missing-to",
+      "argv": [
+        "export",
+        "--from=synthetic-private"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4397,
+      "stdout_sha256": "45b3b4811042813c6c817caa0f112d815a2befdc9445ce9b9e12de8951ad8577",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-missing-from",
+      "argv": [
+        "export",
+        "--to=synthetic-private"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4397,
+      "stdout_sha256": "45b3b4811042813c6c817caa0f112d815a2befdc9445ce9b9e12de8951ad8577",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-pair-completes-date",
+      "argv": [
+        "export",
+        "--from=A",
+        "--to=B"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 3315,
+      "stdout_sha256": "b65a562e0f1437d2174724c736128a610fd6ccc5a925be10a032c075e9c6f369",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-invalid-last",
+      "argv": [
+        "export",
+        "--last=synthetic-private"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4383,
+      "stdout_sha256": "8add50c6ebef16dd7137ebfc14c3637576c91affa4cb3b760b799be087016f7e",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-last-overflow",
+      "argv": [
+        "export",
+        "--last=4294967296"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4383,
+      "stdout_sha256": "8add50c6ebef16dd7137ebfc14c3637576c91affa4cb3b760b799be087016f7e",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-no-timeout",
+      "argv": [
+        "export",
+        "--timeout"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4380,
+      "stdout_sha256": "646e603ea16ff8f5134ff54caaee99b73a5c665a0039ccd22aa79aa5ea885d00",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-duplicate-timeout",
+      "argv": [
+        "export",
+        "--timeout=5",
+        "--timeout=5"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4385,
+      "stdout_sha256": "088c624fc555da3dc8eaf4a5ac26b509ec730f453324e6062fcb6d89896864ca",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-output-empty",
+      "argv": [
+        "export",
+        "--output="
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4380,
+      "stdout_sha256": "646e603ea16ff8f5134ff54caaee99b73a5c665a0039ccd22aa79aa5ea885d00",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-output-conflict",
+      "argv": [
+        "export",
+        "--human",
+        "--json"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4385,
+      "stdout_sha256": "088c624fc555da3dc8eaf4a5ac26b509ec730f453324e6062fcb6d89896864ca",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-boolean-value",
+      "argv": [
+        "export",
+        "--all=false"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4385,
+      "stdout_sha256": "95ef2a76471dd202ea2851b38fe08167ac7fb35f37bffafca373ba752189409d",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-bad-detail",
+      "argv": [
+        "export",
+        "--detail=synthetic-private"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4380,
+      "stdout_sha256": "646e603ea16ff8f5134ff54caaee99b73a5c665a0039ccd22aa79aa5ea885d00",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-metric-conflict",
+      "argv": [
+        "export",
+        "--metric=A",
+        "--all-metrics",
+        "--transport=nearby"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4385,
+      "stdout_sha256": "088c624fc555da3dc8eaf4a5ac26b509ec730f453324e6062fcb6d89896864ca",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-category-conflict",
+      "argv": [
+        "export",
+        "--all-metrics",
+        "--category=A",
+        "--transport=nearby"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4385,
+      "stdout_sha256": "088c624fc555da3dc8eaf4a5ac26b509ec730f453324e6062fcb6d89896864ca",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-repeat-selection",
+      "argv": [
+        "export",
+        "--object=A",
+        "--object=B",
+        "--source=A",
+        "--source=B"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 3469,
+      "stdout_sha256": "6c5162c0ebd6b15b5a9590171e2c054a386b10b0394f52c739ec07c2e08cd273",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-unrecognized-position",
+      "argv": [
+        "export",
+        "synthetic-private"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4385,
+      "stdout_sha256": "b93913ae1dcbb25b49bd17373c58fb05d91f47c58484e1ac295e0392ef196dfa",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-nearby-complete",
+      "argv": [
+        "export",
+        "--raw",
+        "--yesterday",
+        "--transport=nearby",
+        "--timeout=4"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 605,
+      "stdout_sha256": "84a94f5a9cc627d4df2361de6e8eb80eaa664d952e933245aac4240d564a7233",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-complete-ref",
+      "argv": [
+        "export",
+        "--raw",
+        "--yesterday",
+        "--timeout=4",
+        "--wake-timeout=3601"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 3795,
+      "stdout_sha256": "20007ed9827686f293b86be9cae0125122a43fa9a35d73ac5feb78c7a469d3ff",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-late-timeout",
+      "argv": [
+        "export",
+        "--raw",
+        "--yesterday",
+        "--timeout=901"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "60",
+      "exit": 1,
+      "stdout_bytes": 372,
+      "stdout_sha256": "c7ddcf04f0150069e4f917138bff3ec7efffa1a4e95e1031ba7b243513a198d5",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-late-wake",
+      "argv": [
+        "export",
+        "--raw",
+        "--yesterday",
+        "--wake-timeout=3601",
+        "--no-wake"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 3794,
+      "stdout_sha256": "0a0edc792fc31b4e93ec3f890b7fddfb1e1b80f06e59c6d2a18e6a9e44eea58c",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-help",
+      "argv": [
+        "extract",
+        "--help"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 3366,
+      "stdout_sha256": "6042a61ed17c4ef3557db265c0f68e6e45d00ee400286032be58187e632ff911",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-short-help",
+      "argv": [
+        "--json",
+        "extract",
+        "-h"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 3366,
+      "stdout_sha256": "6042a61ed17c4ef3557db265c0f68e6e45d00ee400286032be58187e632ff911",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-help-alias",
+      "argv": [
+        "help",
+        "extract"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 3366,
+      "stdout_sha256": "6042a61ed17c4ef3557db265c0f68e6e45d00ee400286032be58187e632ff911",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-both-missing",
+      "argv": [
+        "extract"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 2790,
+      "stdout_sha256": "017f96537bcb14b12c0bbd12b298939ebaaecd1ccb7832acaa0fad9af79d4288",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-date-missing",
+      "argv": [
+        "extract",
+        "--all-metrics"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 2653,
+      "stdout_sha256": "6cacb1c4227765372bc2c3d910b941c74c7f11c6d5a0eae8f62c6f207dc73bdb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-scope-missing",
+      "argv": [
+        "extract",
+        "--yesterday"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 2636,
+      "stdout_sha256": "506e7cacc61b46dd17e8f35bb015e2a846edc84662f24f57df3b535c0a00ca5a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-scope-missing-human",
+      "argv": [
+        "extract",
+        "--all",
+        "--human"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": "43",
+      "exit": 0,
+      "stdout_bytes": 1770,
+      "stdout_sha256": "0db6fa62cd41a2ea5e50ccc27e7aac28a9726e219e81c3b6b500f8d7afd4aa75",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-date-missing-terminal",
+      "argv": [
+        "extract",
+        "--all-metrics"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1946,
+      "stdout_sha256": "61563d62f4367a2f5d5e738f89242040d5c6dfceab6cd463e00945caf0736190",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-guidance-before-transport",
+      "argv": [
+        "--transport=nearby",
+        "extract",
+        "--last=0",
+        "--timeout=4"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 2636,
+      "stdout_sha256": "506e7cacc61b46dd17e8f35bb015e2a846edc84662f24f57df3b535c0a00ca5a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-forced-json",
+      "argv": [
+        "--json",
+        "extract"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 2790,
+      "stdout_sha256": "017f96537bcb14b12c0bbd12b298939ebaaecd1ccb7832acaa0fad9af79d4288",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-parser-reference",
+      "argv": [
+        "--json",
+        "extract",
+        "--unrecognized"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 3661,
+      "stdout_sha256": "a56781b2b0c11aa07b557590ee7e1af9dcc776b46313da8ab407b2fa4f992ead",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-unknown-terminal",
+      "argv": [
+        "extract",
+        "--unrecognized"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "46",
+      "exit": 2,
+      "stdout_bytes": 852,
+      "stdout_sha256": "8382115ad68bd274cb60e8bb470b98ab90c2f1eda9d5eaff002a05d2d0a8cb36",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-global-error",
+      "argv": [
+        "--device=synthetic-private",
+        "extract"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 3659,
+      "stdout_sha256": "dab12759725a133e80fc6a58ef57c14365f6e90a63a3b93613351853ff22a295",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-date-conflict",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--last=3"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 3661,
+      "stdout_sha256": "8f5300d690d343f5c8887dc4337fe573f416f42cc4680bdfc02a75e14a381cf6",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-date-conflict-all",
+      "argv": [
+        "extract",
+        "--all",
+        "--from=synthetic-private"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 3661,
+      "stdout_sha256": "8f5300d690d343f5c8887dc4337fe573f416f42cc4680bdfc02a75e14a381cf6",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-missing-to",
+      "argv": [
+        "extract",
+        "--from=synthetic-private"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 3673,
+      "stdout_sha256": "aec3d231eb34e4d87deb3d922854806b7dd60b280ccbe5252a1e279c9dbdf02b",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-missing-from",
+      "argv": [
+        "extract",
+        "--to=synthetic-private"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 3673,
+      "stdout_sha256": "aec3d231eb34e4d87deb3d922854806b7dd60b280ccbe5252a1e279c9dbdf02b",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-pair-completes-date",
+      "argv": [
+        "extract",
+        "--from=A",
+        "--to=B"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 2636,
+      "stdout_sha256": "506e7cacc61b46dd17e8f35bb015e2a846edc84662f24f57df3b535c0a00ca5a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-invalid-last",
+      "argv": [
+        "extract",
+        "--last=synthetic-private"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 3659,
+      "stdout_sha256": "dab12759725a133e80fc6a58ef57c14365f6e90a63a3b93613351853ff22a295",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-last-overflow",
+      "argv": [
+        "extract",
+        "--last=4294967296"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 3659,
+      "stdout_sha256": "dab12759725a133e80fc6a58ef57c14365f6e90a63a3b93613351853ff22a295",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-no-timeout",
+      "argv": [
+        "extract",
+        "--timeout"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 3656,
+      "stdout_sha256": "8e3e69cfa3881ca8d0836ebe20ace7dbcb3916d6e598f127cb8bb2661646f2bb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-duplicate-timeout",
+      "argv": [
+        "extract",
+        "--timeout=5",
+        "--timeout=5"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 3661,
+      "stdout_sha256": "8f5300d690d343f5c8887dc4337fe573f416f42cc4680bdfc02a75e14a381cf6",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-output-empty",
+      "argv": [
+        "extract",
+        "--output="
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 3656,
+      "stdout_sha256": "8e3e69cfa3881ca8d0836ebe20ace7dbcb3916d6e598f127cb8bb2661646f2bb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-output-conflict",
+      "argv": [
+        "extract",
+        "--human",
+        "--json"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 3661,
+      "stdout_sha256": "8f5300d690d343f5c8887dc4337fe573f416f42cc4680bdfc02a75e14a381cf6",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-boolean-value",
+      "argv": [
+        "extract",
+        "--all=false"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 3661,
+      "stdout_sha256": "298f3d70057e4c9fde428c7e6953a89feea8f34e5a2900ec654d2e1b3571970c",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-bad-detail",
+      "argv": [
+        "extract",
+        "--detail=synthetic-private"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 3656,
+      "stdout_sha256": "8e3e69cfa3881ca8d0836ebe20ace7dbcb3916d6e598f127cb8bb2661646f2bb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-metric-conflict",
+      "argv": [
+        "extract",
+        "--metric=A",
+        "--all-metrics",
+        "--transport=nearby"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 3661,
+      "stdout_sha256": "8f5300d690d343f5c8887dc4337fe573f416f42cc4680bdfc02a75e14a381cf6",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-category-conflict",
+      "argv": [
+        "extract",
+        "--all-metrics",
+        "--category=A",
+        "--transport=nearby"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 3661,
+      "stdout_sha256": "8f5300d690d343f5c8887dc4337fe573f416f42cc4680bdfc02a75e14a381cf6",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-repeat-selection",
+      "argv": [
+        "extract",
+        "--object=A",
+        "--object=B",
+        "--source=A",
+        "--source=B"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 2653,
+      "stdout_sha256": "6cacb1c4227765372bc2c3d910b941c74c7f11c6d5a0eae8f62c6f207dc73bdb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-unrecognized-position",
+      "argv": [
+        "extract",
+        "synthetic-private"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 3661,
+      "stdout_sha256": "a56781b2b0c11aa07b557590ee7e1af9dcc776b46313da8ab407b2fa4f992ead",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-nearby-complete",
+      "argv": [
+        "extract",
+        "--all-metrics",
+        "--yesterday",
+        "--transport=nearby",
+        "--timeout=4"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 608,
+      "stdout_sha256": "8798e45e16f58a42bd56125f98f9914e540d7ec4cb843a972dbd58176d81aeba",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-complete-ref",
+      "argv": [
+        "extract",
+        "--all-metrics",
+        "--yesterday",
+        "--timeout=4",
+        "--wake-timeout=3601"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 3134,
+      "stdout_sha256": "c4e688ad9f4da55ef8b878ecfea535f794efec545938e645b6d40baa966e47b1",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-late-timeout",
+      "argv": [
+        "extract",
+        "--all-metrics",
+        "--yesterday",
+        "--timeout=901"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "60",
+      "exit": 1,
+      "stdout_bytes": 376,
+      "stdout_sha256": "41cc2e45f53205257e8ac0e467dc8efdc6cd20838c15d685230203820af19f72",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-late-wake",
+      "argv": [
+        "extract",
+        "--all-metrics",
+        "--yesterday",
+        "--wake-timeout=3601",
+        "--no-wake"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 3132,
+      "stdout_sha256": "4b374541a74eb900b088bf94e5f2662272e6a2b2ee69471dbf5174046ffb61e5",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-full-corpus-needs-raw",
+      "argv": [
+        "export",
+        "--full-corpus"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4397,
+      "stdout_sha256": "45b3b4811042813c6c817caa0f112d815a2befdc9445ce9b9e12de8951ad8577",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-full-corpus-raw",
+      "argv": [
+        "export",
+        "--full-corpus",
+        "--raw"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 3296,
+      "stdout_sha256": "a08b16d67005448f6fe0268faa710897d5cc6bfea1c63ff6b2b38cd4597491ec",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-alias",
+      "argv": [
+        "export",
+        "--use-iphone-settings",
+        "--destination=/synthetic-absent"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 3296,
+      "stdout_sha256": "a08b16d67005448f6fe0268faa710897d5cc6bfea1c63ff6b2b38cd4597491ec",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-duplicate-alias",
+      "argv": [
+        "export",
+        "--use-device-settings",
+        "--use-iphone-settings"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4385,
+      "stdout_sha256": "088c624fc555da3dc8eaf4a5ac26b509ec730f453324e6062fcb6d89896864ca",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-invalid-raw-format",
+      "argv": [
+        "export",
+        "--raw-format=jsonl"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4380,
+      "stdout_sha256": "646e603ea16ff8f5134ff54caaee99b73a5c665a0039ccd22aa79aa5ea885d00",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-format-ndjson",
+      "argv": [
+        "export",
+        "--raw-format=ndjson"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 3469,
+      "stdout_sha256": "6c5162c0ebd6b15b5a9590171e2c054a386b10b0394f52c739ec07c2e08cd273",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-empty-destination",
+      "argv": [
+        "export",
+        "--destination="
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 4380,
+      "stdout_sha256": "646e603ea16ff8f5134ff54caaee99b73a5c665a0039ccd22aa79aa5ea885d00",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-empty-provider",
+      "argv": [
+        "export",
+        "--provider="
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 3469,
+      "stdout_sha256": "6c5162c0ebd6b15b5a9590171e2c054a386b10b0394f52c739ec07c2e08cd273",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-empty-profile",
+      "argv": [
+        "export",
+        "--profile="
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 3469,
+      "stdout_sha256": "6c5162c0ebd6b15b5a9590171e2c054a386b10b0394f52c739ec07c2e08cd273",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "export-repeat-metric",
+      "argv": [
+        "export",
+        "--metric=A",
+        "--metric=B"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 3469,
+      "stdout_sha256": "6c5162c0ebd6b15b5a9590171e2c054a386b10b0394f52c739ec07c2e08cd273",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-only-modifiers",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--field=/sleep",
+        "--source=A"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 2636,
+      "stdout_sha256": "506e7cacc61b46dd17e8f35bb015e2a846edc84662f24f57df3b535c0a00ca5a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-one-object",
+      "argv": [
+        "extract",
+        "--object=A"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 2653,
+      "stdout_sha256": "6cacb1c4227765372bc2c3d910b941c74c7f11c6d5a0eae8f62c6f207dc73bdb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-all-metrics-object",
+      "argv": [
+        "extract",
+        "--all-metrics",
+        "--object=A"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 2653,
+      "stdout_sha256": "6cacb1c4227765372bc2c3d910b941c74c7f11c6d5a0eae8f62c6f207dc73bdb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-blank-primary",
+      "argv": [
+        "extract",
+        "--metric="
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 2653,
+      "stdout_sha256": "6cacb1c4227765372bc2c3d910b941c74c7f11c6d5a0eae8f62c6f207dc73bdb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-format-ndjson",
+      "argv": [
+        "extract",
+        "--format=ndjson"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 3656,
+      "stdout_sha256": "8e3e69cfa3881ca8d0836ebe20ace7dbcb3916d6e598f127cb8bb2661646f2bb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "extract-format-jsonl",
+      "argv": [
+        "extract",
+        "--format=jsonl"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 2790,
+      "stdout_sha256": "017f96537bcb14b12c0bbd12b298939ebaaecd1ccb7832acaa0fad9af79d4288",
+      "stderr_bytes": 0
+    }
+  ]
+}

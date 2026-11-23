@@ -152,14 +152,41 @@ export function writeCliError(
 }
 
 type Action = { readonly command: string; readonly description: string };
+type GuidanceArgument = {
+  readonly argument?: string;
+  readonly name?: string;
+  readonly description?: string;
+  readonly default?: number;
+};
 type Guidance = {
   readonly command: string;
   readonly description?: string;
+  readonly platform_note?: string;
   readonly message: string;
   readonly available_commands?: readonly Action[];
-  readonly required?: readonly { readonly argument: string; readonly description: string }[];
+  readonly missing?: readonly GuidanceArgument[];
+  readonly required?: readonly GuidanceArgument[];
+  readonly required_choices?: readonly {
+    readonly name: string;
+    readonly exactly_one_of?: readonly string[];
+    readonly one_or_more_of?: readonly string[];
+  }[];
+  readonly modes?: readonly {
+    readonly name: string;
+    readonly description: string;
+    readonly required: readonly string[];
+    readonly options?: readonly string[];
+    readonly settings_options?: readonly string[];
+    readonly platform_note?: string;
+  }[];
+  readonly selection_options?: readonly string[];
+  readonly output_options?: readonly string[];
+  readonly common_options?: readonly GuidanceArgument[];
+  readonly object_aliases?: readonly string[];
   readonly before_continuing?: readonly string[];
-  readonly examples?: readonly ({ readonly argv: readonly string[] } | { readonly argv_template: readonly string[] })[];
+  readonly examples?: readonly ({ readonly description?: string } & (
+    { readonly argv: readonly string[] } | { readonly argv_template: readonly string[] }
+  ))[];
   readonly next_actions: readonly Action[];
 };
 
@@ -168,6 +195,7 @@ export function renderGuidance(document: Guidance, presentation: DesktopOutput["
   heading(document.command);
   wrap(document.description);
   wrap(document.message);
+  wrap(document.platform_note);
   function actions(label: string, items: readonly Action[]) {
     section(label);
     for (const item of items) {
@@ -175,21 +203,52 @@ export function renderGuidance(document: Guidance, presentation: DesktopOutput["
       wrap(item.description, 4);
     }
   }
-  if (document.required) {
-    section("Required");
-    for (const item of document.required) {
-      wrap(item.argument, 2);
+  function argumentsSection(label: string, items: readonly GuidanceArgument[] | undefined) {
+    if (!items?.length) return;
+    section(label);
+    for (const item of items) {
+      const name = item.argument ?? item.name;
+      wrap(item.default === undefined ? name : name + " (default: " + item.default + ")", 2);
       wrap(item.description, 4);
     }
   }
-  if (document.available_commands) actions("Available commands", document.available_commands);
-  if (document.before_continuing) {
-    section("Before continuing");
-    for (const item of document.before_continuing) wrap("- " + item, 2);
+  function bullets(label: string, items: readonly string[] | undefined) {
+    if (!items?.length) return;
+    section(label);
+    for (const item of items) wrap("- " + item, 2);
   }
+  argumentsSection("Missing", document.missing);
+  argumentsSection("Required", document.required);
+  if (document.required_choices?.length) {
+    section("Required choices");
+    for (const choice of document.required_choices) {
+      wrap(presentationLabel(choice.name), 2);
+      const options = [...(choice.exactly_one_of ?? []), ...(choice.one_or_more_of ?? [])];
+      for (const option of options) wrap("- " + option, 4);
+    }
+  }
+  if (document.available_commands) actions("Available commands", document.available_commands);
+  if (document.modes?.length) {
+    section("Modes");
+    for (const mode of document.modes) {
+      wrap(presentationLabel(mode.name), 2);
+      wrap(mode.description, 4);
+      lines.push("    Required: " + mode.required.join(", "));
+      if (mode.options) wrap("Options: " + mode.options.join(", "), 4);
+      if (mode.settings_options) wrap("Settings options: " + mode.settings_options.join(", "), 4);
+      wrap(mode.platform_note, 4);
+      lines.push("");
+    }
+  }
+  bullets("Selection options", document.selection_options);
+  bullets("Output options", document.output_options);
+  argumentsSection("Common options", document.common_options);
+  bullets("Before continuing", document.before_continuing);
+  bullets("Object aliases", document.object_aliases);
   if (document.examples) {
     section("Examples");
     for (const item of document.examples) {
+      wrap(item.description, 2);
       const argv = "argv" in item ? item.argv : item.argv_template;
       lines.push("    $ " + argv.map(shellQuote).join(" "));
     }

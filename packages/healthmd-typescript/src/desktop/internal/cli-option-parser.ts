@@ -2,6 +2,7 @@ export const messages = {
   argument_conflict: "Two supplied arguments cannot be used together. Choose one documented request shape.",
   invalid_subcommand: "That subcommand is not available. Choose one of the documented commands below.",
   invalid_value: "One argument has an invalid value. Review its documented format and allowed values.",
+  missing_required_argument: "The command is incomplete. Add one of the required arguments or subcommands shown below.",
   too_many_values: "One argument has the wrong number or form of values. Review the accepted syntax below.",
   unknown_argument: "One argument is not recognized for this command. Review the accepted arguments below.",
   value_validation: "One argument has an invalid value. Review its documented format and allowed values.",
@@ -50,7 +51,12 @@ const nestedFlags = new Map(globalFlags);
 export function parseScope(
   arguments_: readonly string[], scope: "root" | "query" | "branch" | "leaf",
   subcommands: readonly string[] = [],
-  overrides: { readonly flags?: ReadonlyMap<string, ValueCheck | undefined>; readonly positional?: ValueCheck } = {},
+  overrides: {
+    readonly flags?: ReadonlyMap<string, ValueCheck | undefined>;
+    readonly positional?: ValueCheck;
+    readonly repeatable?: ReadonlySet<string>;
+    readonly aliases?: ReadonlyMap<string, string>;
+  } = {},
 ): ScopeResult {
   const flagChecks = scope === "root" ? rootFlags : scope === "query" ? queryFlags :
     overrides.flags === undefined ? nestedFlags : new Map([...nestedFlags, ...overrides.flags]);
@@ -62,7 +68,7 @@ export function parseScope(
 
   function validate(flag: string, check: ValueCheck, value: string | undefined): ParserError | undefined {
     if (value === undefined) return "invalid_value";
-    if (options.has(flag)) return "argument_conflict";
+    if (options.has(flag) && !overrides.repeatable?.has(flag)) return "argument_conflict";
     options.set(flag, value);
     return check(value);
   }
@@ -92,8 +98,9 @@ export function parseScope(
     }
     if (!trailing && token.startsWith("-") && token !== "-") {
       const equals = token.indexOf("=");
-      const flag = token.startsWith("-h") ? "--help" : scope === "root" && token.startsWith("-V")
+      const supplied = token.startsWith("-h") ? "--help" : scope === "root" && token.startsWith("-V")
         ? "--version" : equals < 0 ? token : token.slice(0, equals);
+      const flag = overrides.aliases?.get(supplied) ?? supplied;
       if (!flagChecks.has(flag)) return failure("unknown_argument");
       const check = flagChecks.get(flag);
       if (check === undefined && equals >= 0 && token.startsWith("--")) return failure("too_many_values");

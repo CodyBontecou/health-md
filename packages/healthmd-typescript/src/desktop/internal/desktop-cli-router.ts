@@ -1,6 +1,7 @@
 import {
   runBoundDirectJobStatus, type NativeDirectV1JobStatus, type NativeDirectV2JobStatus,
 } from "./direct-job-status.js";
+import { runExportExtractPreflight } from "./export-extract-preflight.js";
 import { runJobCommandPreflight } from "./job-command-preflight.js";
 import { runDesktopGroupDiscovery } from "./group-discovery.js";
 import { encodeUtf8 } from "../../encoding/utf8.js";
@@ -233,6 +234,8 @@ export async function runDesktopCliCore(
   const isTerminal = "isTTY" in output.stdout && output.stdout.isTTY === true;
   const discovery = runDesktopGroupDiscovery(arguments_, output, isTerminal);
   if (discovery !== undefined) return discovery;
+  const extraction = runExportExtractPreflight(arguments_, output, isTerminal);
+  if (extraction !== undefined) return extraction;
   const preflight = runJobCommandPreflight(arguments_, output, isTerminal);
   if (typeof preflight === "number") return preflight;
   if (!isTerminal && arguments_.length === 5 && arguments_[0] === "--json" &&
