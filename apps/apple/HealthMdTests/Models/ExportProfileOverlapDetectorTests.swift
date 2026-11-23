@@ -85,6 +85,30 @@ final class ExportProfileOverlapDetectorTests: XCTestCase {
         )
     }
 
+    func testComparisonRowsKeepNativeRootAndRenderedPathEquality() {
+        let subject = identity(name: "Subject", root: "/Ｖault/Health", snapshot: snapshot())
+        let overlap = identity(name: "Overlap", root: "/vault/health", snapshot: snapshot())
+        let separate = identity(name: "Separate", root: "/vault/archive", snapshot: snapshot())
+        let duplicate = ExportProfileOverlapDetector.ProfilePathIdentity(
+            profileID: subject.profileID,
+            name: "Duplicate",
+            target: subject.target,
+            settings: subject.settings,
+            destinationRootKey: subject.destinationRootKey
+        )
+        let identities = [separate, subject, overlap, duplicate]
+        let rows = ExportProfileOverlapDetector.comparisonRows(for: subject.profileID, among: identities)
+        XCTAssertEqual(rows.map(\.profileKey), [1, 0, 3, 0])
+        XCTAssertEqual(rows.map(\.destinationKey), [nil, 0, 0, nil])
+        guard rows.count == identities.count else { return }
+        XCTAssertEqual(rows[1].formats.first?.pathKeys, rows[2].formats.first?.pathKeys)
+        XCTAssertFalse(rows[1].formats.first?.pathKeys.isEmpty ?? true)
+        XCTAssertEqual(
+            ExportProfileOverlapDetector.overlappingProfileNames(for: subject.profileID, among: identities),
+            ["Overlap"]
+        )
+    }
+
     func testRootComparisonIsCaseAndCompositionInsensitive() {
         let first = identity(name: "Alpha", root: "/Vaults/Health", snapshot: snapshot())
         let second = identity(

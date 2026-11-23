@@ -42,6 +42,44 @@ object ExportProfileOverlapDetector {
         LocalDate.of(2026, 7, 15),
     )
 
+    internal data class ComparisonRow(
+        val profileKey: Int,
+        val destinationKey: Int?,
+        val formats: List<FormatPaths>,
+    ) {
+        data class FormatPaths(val formatKey: Int, val pathKeys: List<Int>)
+    }
+
+    /** Projects one warning calculation. Zero selects the subject, and row positions stay native. */
+    internal fun comparisonRows(profileId: String, identities: List<ProfilePathIdentity>): List<ComparisonRow> {
+        val subjectIndex = identities.indexOfFirst { it.profileId == profileId }
+        if (subjectIndex < 0) return emptyList()
+        val subject = identities[subjectIndex]
+        val root = subject.destinationRootKey ?: return emptyList()
+        val formats = subject.settings.selectedExportFormats.toList()
+        if (formats.isEmpty()) return emptyList()
+
+        val subjectRoot = normalizedRoot(root)
+        val pathKeys = mutableMapOf<String, Int>()
+        return identities.mapIndexed { index, identity ->
+            val profileKey = if (identity.profileId == profileId) 0 else index + 1
+            if (identity.target != subject.target ||
+                identity.destinationRootKey?.let(::normalizedRoot) != subjectRoot ||
+                (profileKey == 0 && index != subjectIndex)
+            ) {
+                return@mapIndexed ComparisonRow(profileKey, null, emptyList())
+            }
+            val selected = identity.settings.selectedExportFormats
+            val projected = formats.mapIndexedNotNull { formatKey, format ->
+                if (format !in selected) return@mapIndexedNotNull null
+                val keys = renderedRelativePaths(identity.settings, setOf(format))
+                    .map { path -> pathKeys.getOrPut(path) { pathKeys.size } }
+                ComparisonRow.FormatPaths(formatKey, keys)
+            }
+            ComparisonRow(profileKey, 0, projected)
+        }
+    }
+
     /** Names of other profiles whose exports write the same files, sorted for display. */
     fun overlappingProfileNames(
         profileId: String,

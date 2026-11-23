@@ -89,6 +89,22 @@ class ExportProfileOverlapDetectorTest {
     }
 
     @Test
+    fun `comparison rows keep native root and rendered path equality`() {
+        val subject = identity("a", "Subject", root = "content://tree/Health", settings = settings())
+        val overlap = identity("b", "Overlap", root = "content://tree/health", settings = settings())
+        val separate = identity("c", "Separate", root = "content://tree/Ｈealth", settings = settings())
+        val duplicate = subject.copy(name = "Duplicate")
+        val identities = listOf(separate, subject, overlap, duplicate)
+        val rows = ExportProfileOverlapDetector.comparisonRows(subject.profileId, identities)
+
+        assertEquals(listOf(1, 0, 3, 0), rows.map { it.profileKey })
+        assertEquals(listOf(null, 0, 0, null), rows.map { it.destinationKey })
+        assertEquals(rows[1].formats.single().pathKeys, rows[2].formats.single().pathKeys)
+        assertTrue(rows[1].formats.single().pathKeys.isNotEmpty())
+        assertEquals(listOf("Overlap"), ExportProfileOverlapDetector.overlappingProfileNames(subject.profileId, identities))
+    }
+
+    @Test
     fun `root comparison is case-insensitive`() {
         val first = identity("a", "Alpha", root = "content://tree/Health", settings = settings())
         val second = identity("b", "Beta", root = "content://tree/health", settings = settings())

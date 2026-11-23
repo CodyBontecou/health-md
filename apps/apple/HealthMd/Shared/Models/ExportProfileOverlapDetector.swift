@@ -58,6 +58,63 @@ enum ExportProfileOverlapDetector {
         ].compactMap { $0 }
     }()
 
+    struct ComparisonRow {
+        struct FormatPaths {
+            let formatKey: Int
+            let pathKeys: [Int]
+        }
+
+        let profileKey: Int
+        let destinationKey: Int?
+        let formats: [FormatPaths]
+    }
+
+    /// Projects one warning calculation into snapshot-local integers for comparison.
+    /// Zero selects the subject. Rows retain their original positions for native display.
+    static func comparisonRows(
+        for profileID: UUID,
+        among identities: [ProfilePathIdentity],
+        sampleDates: [Date] = sampleDates
+    ) -> [ComparisonRow] {
+        guard let subjectIndex = identities.firstIndex(where: { $0.profileID == profileID }) else { return [] }
+        let subject = identities[subjectIndex]
+        guard let root = subject.destinationRootKey,
+              !subject.settings.exportFormats.isEmpty else { return [] }
+
+        let subjectRoot = normalizedRoot(root)
+        let formats = subject.settings.exportFormats.sorted { $0.rawValue < $1.rawValue }
+        var pathKeys: [String: Int] = [:]
+        return identities.enumerated().map { index, identity in
+            let profileKey = identity.profileID == profileID ? 0 : index + 1
+            guard identity.target == subject.target,
+                  identity.destinationRootKey.map(normalizedRoot) == subjectRoot,
+                  profileKey != 0 || index == subjectIndex else {
+                return ComparisonRow(profileKey: profileKey, destinationKey: nil, formats: [])
+            }
+            let selected = identity.settings.exportFormats
+            guard formats.contains(where: selected.contains) else {
+                return ComparisonRow(profileKey: profileKey, destinationKey: 0, formats: [])
+            }
+            let settings = identity.settings.makeAdvancedExportSettings()
+            let projected = formats.enumerated().compactMap { formatKey, format -> ComparisonRow.FormatPaths? in
+                guard selected.contains(format) else { return nil }
+                let paths = renderedRelativePaths(
+                    settings: settings,
+                    healthSubfolder: identity.settings.healthSubfolder ?? "",
+                    formats: [format],
+                    dates: sampleDates
+                )
+                let keys = paths.sorted().map { path in
+                    let key = pathKeys[path] ?? pathKeys.count
+                    pathKeys[path] = key
+                    return key
+                }
+                return ComparisonRow.FormatPaths(formatKey: formatKey, pathKeys: keys)
+            }
+            return ComparisonRow(profileKey: profileKey, destinationKey: 0, formats: projected)
+        }
+    }
+
     /// Names of other profiles whose exports write the same relative paths
     /// under the same destination root for at least one sample date and one
     /// shared format. Sorted for deterministic presentation.
