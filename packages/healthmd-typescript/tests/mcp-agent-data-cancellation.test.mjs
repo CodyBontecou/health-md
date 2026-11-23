@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { openScheduledAgentDataSessionConformance } from '../dist/desktop/agent-data-catalog-conformance.js';
 
@@ -33,12 +33,13 @@ const manifest = readFileSync(new URL('apps/cli/Cargo.toml', root), 'utf8');
 const version = manifest.match(/^version\s*=\s*"([^"]+)"/m)?.[1];
 assert.ok(version);
 
-async function harness(beforeQuery, allowBackgroundReplies = false) {
+async function harness(beforeQuery, allowBackgroundReplies = false, controls = {}) {
   const calls = { grant: 0, snapshot: 0, macCreate: 0, macClose: 0, hash: 0, hashBytes: 0 };
   const port = {
     async loadGrant() { calls.grant++; return { status: 'success', grantJson: grant }; },
     async loadSnapshot() {
       calls.snapshot++;
+      await controls.beforeSnapshot?.(calls.snapshot);
       return {
         status: 'success', schema: 'healthmd.native_agent_data_catalog_snapshot',
         schemaVersion: 1, backing: 'database', indexRevision: revision, records: structuredClone(scopes),
@@ -48,8 +49,14 @@ async function harness(beforeQuery, allowBackgroundReplies = false) {
   const mac = {
     async create() { calls.macCreate++; return {}; },
     async close() { calls.macClose++; },
-    async sign() { assert.fail('this complete page needs no cursor'); },
-    async verify() { assert.fail('this complete page has no incoming cursor'); },
+    async sign(_, value) {
+      assert.ok(controls.sign, 'this complete page needs no cursor');
+      return controls.sign(value);
+    },
+    async verify(_, value, signature) {
+      assert.ok(controls.sign, 'this complete page has no incoming cursor');
+      return controls.sign(value).equals(signature);
+    },
   };
   const sha256 = {
     async create() { calls.hash++; return createHash('sha256'); },
@@ -130,6 +137,44 @@ test('unknown and finished cancellation controls plus progress silence match act
     await h.session.close();
   }
   assert.deepEqual(h.calls, { grant: 1, snapshot: 3, macCreate: 1, macClose: 1, hash: 2, hashBytes: 292 });
+});
+
+test('cancellation drains the admitted native page without following its continuation cursor', { timeout: 5000 }, async () => {
+  const entered = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  let signedCursors = 0;
+  const h = await harness(async () => {}, false, {
+    async beforeSnapshot(calls) {
+      if (calls !== 2) return;
+      entered.resolve();
+      await release.promise;
+    },
+    sign(value) {
+      signedCursors++;
+      return createHmac('sha256', Buffer.alloc(32, 7)).update(value).digest();
+    },
+  });
+  const [initialize, catalog, notification] = active.requests;
+  const query = { ...catalog, params: {
+    ...catalog.params, arguments: { page: { max_items: 1, max_bytes: 262144 }, all_pages: true },
+  } };
+  try {
+    await h.request(encode(initialize), true);
+    await h.request(encode(query), false);
+    await entered.promise;
+    await h.request(encode(notification), true);
+    const expected = active.actual.stdout_utf8.split('\n').slice(0, 2).join('\n') + '\n';
+    assert.deepEqual(Buffer.concat(h.replies), Buffer.from(expected));
+    assert.equal(h.calls.macClose, 0);
+    assert.equal(signedCursors, 0);
+  } finally {
+    release.resolve();
+    await h.session.close();
+  }
+  assert.equal(h.calls.snapshot, 2, 'no second page was admitted');
+  assert.equal(signedCursors, 1, 'the owned page really had a continuation');
+  assert.equal(h.calls.macClose, 1);
+  assert.equal(h.replies.length, 4, 'late page completion emitted no third reply');
 });
 
 test('scheduled stdio overload preserves the session and allows the same refused ID to retry', { timeout: 5000 }, async () => {

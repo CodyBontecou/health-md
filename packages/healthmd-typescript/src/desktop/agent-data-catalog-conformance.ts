@@ -3,7 +3,7 @@ import {
   compareAgentDataInstants, formatAgentDataUtcInstant, parseAgentDataStoredDate, parseAgentDataStoredInstant,
 } from '../domain/agent-data-time.js';
 import { incumbentMaximumDecodedBytes } from './internal/mcp-frames.js';
-import { AgentDataQueryWaiters } from './internal/mcp-query-waiters.js';
+import { AgentDataQueryWaiters, type AgentDataQueryCancellation } from './internal/mcp-query-waiters.js';
 import { openAgentDataSession } from '../operations/agent-data-session.js';
 import { openAgentDataRecordsSession } from '../operations/agent-data-records-session.js';
 import type { NativeAgentDataRecordsSessionPort } from '../operations/agent-data-records-session.types.js';
@@ -528,7 +528,7 @@ export async function openScheduledAgentDataSessionConformance(
         const work = (async () => {
           await beforeQuery();
           if (cancel.requested) return undefined;
-          return prepared.run();
+          return prepared.run(cancel);
         })();
         try {
           const reply = await Promise.race([work, cancel.whenRequested.then(() => undefined)]);
@@ -568,7 +568,7 @@ async function discoveryPayload(): Promise<JsonValue> {
 type PreparedQuery = {
   readonly kind: 'query';
   readonly key: string;
-  run(): Promise<Uint8Array>;
+  run(cancel?: AgentDataQueryCancellation): Promise<Uint8Array | undefined>;
   cancelled(): Promise<Uint8Array>;
 };
 type PreparedFrame = Uint8Array | PreparedQuery | { readonly kind: 'cancel'; readonly key: string } | undefined;
@@ -700,17 +700,22 @@ function createSession(productVersion: string, fixedOperation: AgentDataOperatio
         operation_outcome: text('cancelled'),
         status: text('cancelled'),
       }), true),
-      async run() {
+      async run(cancel) {
+        const interrupted = Symbol();
         try {
           const query: JsonValue = args.kind === 'object' ? { kind: 'object', entries: args.entries.filter(entry => queryKeys.includes(entry.key)) } : object({});
           const fetchPage = async (cursor: string | null): Promise<JsonValue> => {
+            if (cancel?.requested) throw interrupted;
             const result = await run({ maxItems, maxBytes, offset: 0n }, query, cursor, operation);
+            // Retain the page owner until it settles, then stop before following its cursor.
+            if (cancel?.requested) throw interrupted;
             return queryPagePayload(operation, result, cursors, backing);
           };
           const payload = routing === 'all' ? await executeQueryPages(requestedCursor, fetchPage, traverse)
             : traverse ? await collectQueryPages(requestedCursor, fetchPage) : await fetchPage(requestedCursor);
           return toolReply(payload, false);
         } catch (failure) {
+          if (failure === interrupted) return undefined;
           if (!(failure instanceof AgentDataCatalogFailure)) throw failure;
           if (failure.code === 'query_arguments') return error(id, -32602, 'Invalid tool arguments');
           const payload = object({ error: text(failure.code), message: text(failure.message) });
