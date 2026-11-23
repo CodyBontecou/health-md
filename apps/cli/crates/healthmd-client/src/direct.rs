@@ -240,6 +240,86 @@ pub struct DirectClient<C = OsCredentialStore> {
     android_runner: Option<PrivateAndroidRunner>,
 }
 
+struct PairedWakeListener<'a, C> {
+    client: &'a DirectClient<C>,
+    selected: Uuid,
+    platform: Option<PeerPlatform>,
+    listener: TcpListener,
+    bound_port: u16,
+}
+
+enum WakeReadiness {
+    Active,
+    Inactive,
+    Unreachable,
+    AttemptTimedOut,
+}
+
+impl<C: crate::credentials::CredentialStore> PairedWakeListener<'_, C> {
+    async fn readiness(
+        &self,
+        attempt_timeout: Duration,
+        deadline: Instant,
+        cancellation: &CancellationToken,
+    ) -> Result<WakeReadiness, ClientError> {
+        let attempt = tokio::select! {
+            result = self.client.status_on_listener(
+                &self.listener,
+                self.selected,
+                self.bound_port,
+                attempt_timeout,
+            ) => result,
+            () = tokio::time::sleep_until(deadline) => return Err(ClientError::TimedOut),
+            () = cancellation.cancelled() => return Err(ClientError::WaitCancelled),
+        };
+        match attempt {
+            Ok(result) if source_status_is_active(&result.status) => Ok(WakeReadiness::Active),
+            Ok(_) => Ok(WakeReadiness::Inactive),
+            Err(ClientError::TimedOut) => Ok(WakeReadiness::AttemptTimedOut),
+            Err(ClientError::Connection(_)) => Ok(WakeReadiness::Unreachable),
+            Err(error) => Err(error),
+        }
+    }
+
+    async fn request_enrolled_wake(
+        &self,
+        deadline: Instant,
+        cancellation: &CancellationToken,
+    ) -> Result<bool, ClientError> {
+        if self.platform == Some(PeerPlatform::Android) {
+            return Ok(false);
+        }
+        let (Some(base_url), Ok(Some(credential))) = (
+            crate::wake::worker_base_url(),
+            self.client.wake_credential(self.selected).await,
+        ) else {
+            return Ok(false);
+        };
+
+        // Bind happens before this P2 attempt. Missing enrollment, an unreachable Worker, or a
+        // rejected request degrades silently to P1; the health-data path never depends on it.
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err(ClientError::TimedOut);
+        }
+        if cancellation.is_cancelled() {
+            return Err(ClientError::WaitCancelled);
+        }
+        tokio::select! {
+            biased;
+            () = cancellation.cancelled() => return Err(ClientError::WaitCancelled),
+            () = tokio::time::sleep(remaining) => return Err(ClientError::TimedOut),
+            _ = crate::wake::request_wake(
+                &base_url,
+                &credential.wake_id,
+                &credential.wake_key,
+                &self.client.display_name,
+            ) => {}
+        }
+        Ok(true)
+    }
+}
+
 impl DirectClient<OsCredentialStore> {
     /// Open the durable portable direct-client context.
     ///
@@ -569,10 +649,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         if !wake_window.enabled() {
             return Ok(());
         }
-        let selected = self.selected_device_id(device_id).await?;
-        let source = self.selected_source(Some(selected)).await?;
-        let listener = bind_listener(port).await?;
-        let bound_port = listener.local_addr().map_err(connection_error)?.port();
+        let listener = self.open_paired_wake_listener(device_id, port).await?;
         let started = Instant::now();
         let deadline = started + wake_window.timeout();
         let mut wake_attempted = !wake_request;
@@ -591,29 +668,23 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             }
             let attempt_timeout = remaining.min(backoff);
             let attempt_started = Instant::now();
-            let attempt = tokio::select! {
-                result = self.status_on_listener(
-                    &listener,
-                    selected,
-                    bound_port,
-                    attempt_timeout,
-                ) => result,
-                () = tokio::time::sleep(remaining) => return Err(ClientError::TimedOut),
-                () = cancellation.cancelled() => return Err(ClientError::WaitCancelled),
-            };
-            match attempt {
-                Ok(result) if source_status_is_active(&result.status) => return Ok(()),
-                Ok(_) | Err(ClientError::TimedOut | ClientError::Connection(_)) => {}
-                Err(error) => return Err(error),
+            match listener
+                .readiness(attempt_timeout, deadline, cancellation)
+                .await?
+            {
+                WakeReadiness::Active => return Ok(()),
+                WakeReadiness::Inactive
+                | WakeReadiness::Unreachable
+                | WakeReadiness::AttemptTimedOut => {}
             }
 
             if !wake_attempted {
                 wake_attempted = true;
-                wake_notification_requested = self
-                    .request_enrolled_wake(selected, source.platform, deadline, cancellation)
+                wake_notification_requested = listener
+                    .request_enrolled_wake(deadline, cancellation)
                     .await?;
             }
-            let waiting_message = match source.platform {
+            let waiting_message = match listener.platform {
                 Some(PeerPlatform::Android) => "Waiting for Android; open Health.md.",
                 _ if wake_notification_requested => {
                     "Waiting for iPhone; open Health.md or tap its wake notification if it arrives."
@@ -659,44 +730,22 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         }
     }
 
-    async fn request_enrolled_wake(
+    async fn open_paired_wake_listener(
         &self,
-        selected: Uuid,
-        platform: Option<PeerPlatform>,
-        deadline: Instant,
-        cancellation: &CancellationToken,
-    ) -> Result<bool, ClientError> {
-        if platform == Some(PeerPlatform::Android) {
-            return Ok(false);
-        }
-        let (Some(base_url), Ok(Some(credential))) = (
-            crate::wake::worker_base_url(),
-            self.wake_credential(selected).await,
-        ) else {
-            return Ok(false);
-        };
-
-        // Bind happens before this P2 attempt. Missing enrollment, an unreachable Worker, or a
-        // rejected request degrades silently to P1; the health-data path never depends on it.
-        let remaining = deadline.saturating_duration_since(Instant::now());
-        if remaining.is_zero() {
-            return Err(ClientError::TimedOut);
-        }
-        if cancellation.is_cancelled() {
-            return Err(ClientError::WaitCancelled);
-        }
-        tokio::select! {
-            biased;
-            () = cancellation.cancelled() => return Err(ClientError::WaitCancelled),
-            () = tokio::time::sleep(remaining) => return Err(ClientError::TimedOut),
-            _ = crate::wake::request_wake(
-                &base_url,
-                &credential.wake_id,
-                &credential.wake_key,
-                &self.display_name,
-            ) => {}
-        }
-        Ok(true)
+        device_id: Option<Uuid>,
+        port: u16,
+    ) -> Result<PairedWakeListener<'_, C>, ClientError> {
+        let selected = self.selected_device_id(device_id).await?;
+        let source = self.selected_source(Some(selected)).await?;
+        let listener = bind_listener(port).await?;
+        let bound_port = listener.local_addr().map_err(connection_error)?.port();
+        Ok(PairedWakeListener {
+            client: self,
+            selected,
+            platform: source.platform,
+            listener,
+            bound_port,
+        })
     }
 
     async fn status_on_listener(
