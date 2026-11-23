@@ -1,0 +1,648 @@
+{
+  "schema": "healthmd.native_cli_agent_data_serve/v1",
+  "binary_sha256": "6edc810d4dceffb1496490e7cb1fef4259c47319999c6f86b849ad786bea90ca",
+  "help": "Serve authorized records from a read-only local Agent Data store backing\n\nUsage: healthmd mcp serve-data [OPTIONS] --grant <GRANT> <--directory <DIRECTORY>|--database <DATABASE>|--object-store-url <object_store_url>>\n\nOptions:\n      --directory <DIRECTORY>\n          Existing absolute directory containing immutable Health.md JSON or NDJSON exports\n\n      --transport <TRANSPORT>\n          Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only\n          \n          [default: manual-ip]\n          [possible values: manual-ip, nearby]\n\n      --database <DATABASE>\n          Existing absolute `SQLite` Agent Data database created with `healthmd data import`\n\n      --device <DEVICE>\n          Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n\n      --object-store-url <object_store_url>\n          Bare endpoint URL of a read-only S3-compatible (Cloudflare R2) object store, e.g. `https://accountid.r2.cloudflarestorage.com`. `https://` is required for non-loopback hosts; `http://` is accepted only for loopback hosts (local testing). Credentials are read from `HEALTHMD_OBJECT_STORE_ACCESS_KEY_ID` and `HEALTHMD_OBJECT_STORE_SECRET_ACCESS_KEY` and never accepted as flags\n\n      --port <PORT>\n          TCP listener port saved in the mobile app's Direct CLI settings\n          \n          [default: 17647]\n\n      --bucket <BUCKET>\n          Bucket name under the object store endpoint (path-style addressing)\n\n      --json\n          Always emit stable machine-readable JSON for structured command output\n\n      --human\n          Always emit readable terminal text, including when output is piped\n\n      --prefix <PREFIX>\n          Optional key prefix inside the bucket whose layout mirrors an export directory\n\n      --grant <GRANT>\n          Absolute path to a version-1 Agent Data grant JSON file outside the backing store\n\n      --index <INDEX>\n          Optional absolute path for the rebuildable private index, outside the export directory. Applies to `--directory` and `--object-store-url` backing; enforced with `--database` in the dispatcher\n\n      --serve-transport <serve_data_transport>\n          MCP serving transport for the Agent Data server. `stdio` is the default and stays byte-identical; `streamable-http` serves the identical five-tool surface on a loopback listener. Named `--serve-transport` because the root global `--transport` selects the direct mobile connection (manual-ip/nearby) and clap requires unique long names\n\n          Possible values:\n          - stdio: Newline-delimited JSON-RPC over standard input/output\n          \n          [default: stdio]\n\n  -h, --help\n          Print help (see a summary with '-h')\n",
+  "short_help": "Serve authorized records from a read-only local Agent Data store backing\n\nUsage: healthmd mcp serve-data [OPTIONS] --grant <GRANT> <--directory <DIRECTORY>|--database <DATABASE>|--object-store-url <object_store_url>>\n\nOptions:\n      --directory <DIRECTORY>\n          Existing absolute directory containing immutable Health.md JSON or NDJSON exports\n      --transport <TRANSPORT>\n          Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --database <DATABASE>\n          Existing absolute `SQLite` Agent Data database created with `healthmd data import`\n      --device <DEVICE>\n          Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --object-store-url <object_store_url>\n          Bare endpoint URL of a read-only S3-compatible (Cloudflare R2) object store, e.g. `https://accountid.r2.cloudflarestorage.com`. `https://` is required for non-loopback hosts; `http://` is accepted only for loopback hosts (local testing). Credentials are read from `HEALTHMD_OBJECT_STORE_ACCESS_KEY_ID` and `HEALTHMD_OBJECT_STORE_SECRET_ACCESS_KEY` and never accepted as flags\n      --port <PORT>\n          TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --bucket <BUCKET>\n          Bucket name under the object store endpoint (path-style addressing)\n      --json\n          Always emit stable machine-readable JSON for structured command output\n      --human\n          Always emit readable terminal text, including when output is piped\n      --prefix <PREFIX>\n          Optional key prefix inside the bucket whose layout mirrors an export directory\n      --grant <GRANT>\n          Absolute path to a version-1 Agent Data grant JSON file outside the backing store\n      --index <INDEX>\n          Optional absolute path for the rebuildable private index, outside the export directory. Applies to `--directory` and `--object-store-url` backing; enforced with `--database` in the dispatcher\n      --serve-transport <serve_data_transport>\n          MCP serving transport for the Agent Data server. `stdio` is the default and stays byte-identical; `streamable-http` serves the identical five-tool surface on a loopback listener. Named `--serve-transport` because the root global `--transport` selects the direct mobile connection (manual-ip/nearby) and clap requires unique long names [default: stdio] [possible values: stdio]\n  -h, --help\n          Print help (see more with '--help')\n",
+  "missing_response": "{\n  \"accepted_arguments\": [\n    \"--directory <ABSOLUTE_DIRECTORY> | --database <ABSOLUTE_SQLITE_FILE> | --object-store-url <URL> --bucket <NAME>\",\n    \"[--prefix <PREFIX>]\",\n    \"--grant <ABSOLUTE_GRANT_JSON>\",\n    \"[--index <ABSOLUTE_INDEX_JSON>]\",\n    \"[--serve-transport <stdio>]\"\n  ],\n  \"command\": \"healthmd mcp serve-data\",\n  \"error\": \"invalid_request\",\n  \"error_kind\": \"missing_required_argument\",\n  \"guidance\": {\n    \"backings\": [\n      {\n        \"description\": \"Immutable local Health.md JSON or NDJSON exports in an existing absolute directory.\",\n        \"name\": \"directory\",\n        \"options\": [\n          \"[--index <ABSOLUTE_INDEX_JSON>]\"\n        ]\n      },\n      {\n        \"description\": \"Health.md-owned SQLite database created with `healthmd data import` or `healthmd data ingest`. The database owns its index internally, so --index is refused.\",\n        \"name\": \"database\",\n        \"options\": []\n      },\n      {\n        \"description\": \"Read-only S3-compatible (Cloudflare R2) bucket prefix laid out like an export directory.\",\n        \"name\": \"object_store\",\n        \"options\": [\n          \"--bucket <NAME>\",\n          \"[--prefix <PREFIX>]\",\n          \"[--index <ABSOLUTE_INDEX_JSON>]\"\n        ]\n      }\n    ],\n    \"command\": \"healthmd mcp serve-data\",\n    \"examples\": [\n      {\n        \"argv\": [\n          \"healthmd\",\n          \"mcp\",\n          \"serve-data\",\n          \"--directory\",\n          \"<ABSOLUTE_DIRECTORY>\",\n          \"--grant\",\n          \"<ABSOLUTE_GRANT_JSON>\"\n        ],\n        \"description\": \"Export directory backing\"\n      },\n      {\n        \"argv\": [\n          \"healthmd\",\n          \"mcp\",\n          \"serve-data\",\n          \"--database\",\n          \"<ABSOLUTE_SQLITE_FILE>\",\n          \"--grant\",\n          \"<ABSOLUTE_GRANT_JSON>\"\n        ],\n        \"description\": \"SQLite database backing created by data import or data ingest\"\n      },\n      {\n        \"argv\": [\n          \"healthmd\",\n          \"mcp\",\n          \"serve-data\",\n          \"--object-store-url\",\n          \"<URL>\",\n          \"--bucket\",\n          \"<NAME>\",\n          \"--prefix\",\n          \"<PREFIX>\",\n          \"--grant\",\n          \"<ABSOLUTE_GRANT_JSON>\"\n        ],\n        \"description\": \"Read-only S3-compatible object store backing\"\n      }\n    ],\n    \"message\": \"Choose exactly one Agent Data backing store and one grant; no store was opened and no listener was started.\",\n    \"next_actions\": [\n      {\n        \"command\": \"healthmd mcp serve-data --help\",\n        \"description\": \"Read every backing option, transport option, and example.\"\n      },\n      {\n        \"command\": \"healthmd mcp schema --data\",\n        \"description\": \"Inspect the fixed five-tool data-only catalog without opening a store.\"\n      }\n    ],\n    \"request_sent\": false,\n    \"required\": [\n      {\n        \"argument\": \"--grant <ABSOLUTE_GRANT_JSON>\",\n        \"description\": \"Absolute path to a version-1 Agent Data grant JSON file outside the backing store.\"\n      }\n    ],\n    \"required_choices\": [\n      {\n        \"exactly_one_of\": [\n          \"--directory <ABSOLUTE_DIRECTORY>\",\n          \"--database <ABSOLUTE_SQLITE_FILE>\",\n          \"--object-store-url <URL> --bucket <NAME>\"\n        ],\n        \"name\": \"data_backing\"\n      }\n    ],\n    \"schema\": \"healthmd.cli_guidance\",\n    \"schema_version\": 1,\n    \"status\": \"guidance\",\n    \"transport_options\": [\n      {\n        \"argument\": \"[--serve-transport <stdio>]\",\n        \"description\": \"stdio is the default and the only transport this build accepts.\"\n      }\n    ]\n  },\n  \"help_command\": \"healthmd mcp serve-data --help\",\n  \"message\": \"The command is incomplete. Add one of the required arguments or subcommands shown below.\",\n  \"next_actions\": [\n    {\n      \"command\": \"healthmd mcp serve-data --help\",\n      \"description\": \"Review the accepted syntax, constraints, and examples, then retry with only documented arguments.\"\n    }\n  ],\n  \"request_sent\": false,\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+  "cases": [
+    {
+      "name": "missing",
+      "argv": [
+        "mcp",
+        "serve-data"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3967,
+        "sha256": "9a0737d34442e2fd34619991f967290e231fc8964eaec62423988da6961250c0"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "missing-human",
+      "argv": [
+        "--human",
+        "mcp",
+        "serve-data"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 670,
+        "sha256": "a11448fbedcb2045df0ee45777f1ffd155fd0127684b48e551cbb7a03f6158a8"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "help",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": {
+        "bytes": 2730,
+        "sha256": "23c03d5bd2bbdf2fbf89ef698edf16c7db6cc7d7f62d51d05a2982c26e66fe62"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "short-help",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "-h"
+      ],
+      "exit": 0,
+      "stdout": {
+        "bytes": 2567,
+        "sha256": "4aeab5d1a7b51358e5b130c9657507d17d0bd98ce35c5a43bc9c17dcb9984cc6"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "help-path",
+      "argv": [
+        "help",
+        "mcp",
+        "serve-data"
+      ],
+      "exit": 0,
+      "stdout": {
+        "bytes": 2730,
+        "sha256": "23c03d5bd2bbdf2fbf89ef698edf16c7db6cc7d7f62d51d05a2982c26e66fe62"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "help-branch",
+      "argv": [
+        "mcp",
+        "help",
+        "serve-data"
+      ],
+      "exit": 0,
+      "stdout": {
+        "bytes": 2730,
+        "sha256": "23c03d5bd2bbdf2fbf89ef698edf16c7db6cc7d7f62d51d05a2982c26e66fe62"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "help-on-mcp",
+      "argv": [
+        "mcp",
+        "--help",
+        "serve-data"
+      ],
+      "exit": 0,
+      "stdout": {
+        "bytes": 1391,
+        "sha256": "4cdf6301d7a5d543cef3e6271241909db7de74384db2aef69914df4c99012be9"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "help-after-backend",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--directory",
+        "/synthetic/store",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": {
+        "bytes": 2730,
+        "sha256": "23c03d5bd2bbdf2fbf89ef698edf16c7db6cc7d7f62d51d05a2982c26e66fe62"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "malformed-help-path",
+      "argv": [
+        "help",
+        "mcp",
+        "serve-data",
+        "extra"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3950,
+        "sha256": "36537c5b0613ec2b8b637aa78b96d7d00d0aede26b6d0b65e0961d81ea10351b"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "root-unknown",
+      "argv": [
+        "--surprise",
+        "mcp",
+        "serve-data"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3955,
+        "sha256": "65aa1fa8c64f3536740aa270dbe78c1e9d824332c978493e39bebb586286924a"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "branch-unknown",
+      "argv": [
+        "mcp",
+        "--surprise",
+        "serve-data"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3955,
+        "sha256": "65aa1fa8c64f3536740aa270dbe78c1e9d824332c978493e39bebb586286924a"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "bad-branch-subcommand",
+      "argv": [
+        "mcp",
+        "typo",
+        "serve-data"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3950,
+        "sha256": "36537c5b0613ec2b8b637aa78b96d7d00d0aede26b6d0b65e0961d81ea10351b"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "directory-without-grant",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--directory",
+        "/synthetic/store"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3967,
+        "sha256": "9a0737d34442e2fd34619991f967290e231fc8964eaec62423988da6961250c0"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "grant-without-backing",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--grant=/synthetic/grant"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3967,
+        "sha256": "9a0737d34442e2fd34619991f967290e231fc8964eaec62423988da6961250c0"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "conflicting-backings",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--database",
+        "/synthetic/store",
+        "--directory",
+        "/synthetic/other",
+        "--grant",
+        "/synthetic/grant"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3955,
+        "sha256": "99dbd5628863361ead4a31b61498006ae091e7e839e2c5db339b60ada64100ab"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "conflict-before-missing",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--database",
+        "/synthetic/store",
+        "--directory",
+        "/synthetic/other"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3955,
+        "sha256": "99dbd5628863361ead4a31b61498006ae091e7e839e2c5db339b60ada64100ab"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "database-index",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--database=/synthetic/store",
+        "--grant=/synthetic/grant",
+        "--index=/synthetic/index"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "bytes": 123,
+        "sha256": "685a59871406e24765f1a553e1fd4ff5d534a6e547bce06a69b2843572168333"
+      }
+    },
+    {
+      "name": "object-without-bucket",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--object-store-url=https://synthetic.invalid",
+        "--grant=/synthetic/grant"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "bytes": 47,
+        "sha256": "8a057ad3e54a83219139234b7e1f402eb1553815298e689854769a92f673bec9"
+      }
+    },
+    {
+      "name": "prefix-with-directory",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--directory=/synthetic/store",
+        "--grant=/synthetic/grant",
+        "--prefix=synthetic-prefix"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "bytes": 73,
+        "sha256": "9b03796ffa403bc14c2191d27f31cceb1f3618da58191a81470a2c48b2d7ad28"
+      }
+    },
+    {
+      "name": "bucket-with-sqlite",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--database=/synthetic/store",
+        "--grant=/synthetic/grant",
+        "--bucket=synthetic"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "bytes": 73,
+        "sha256": "9b03796ffa403bc14c2191d27f31cceb1f3618da58191a81470a2c48b2d7ad28"
+      }
+    },
+    {
+      "name": "url-prefix-without-bucket",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--object-store-url=https://synthetic.invalid",
+        "--grant=/synthetic/grant",
+        "--prefix="
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr": {
+        "bytes": 47,
+        "sha256": "8a057ad3e54a83219139234b7e1f402eb1553815298e689854769a92f673bec9"
+      }
+    },
+    {
+      "name": "default-transport-refuses-http",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--serve-transport=streamable-http"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3950,
+        "sha256": "33382ebcae253a0ab1ad9d1acfb0dc827c246ead975cb740d3dc33a9344bff20"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "default-transport-refuses-bind",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--bind=127.0.0.1:8787"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3955,
+        "sha256": "65aa1fa8c64f3536740aa270dbe78c1e9d824332c978493e39bebb586286924a"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "other-transport",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--serve-transport=synthetic-marker-7295"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3950,
+        "sha256": "33382ebcae253a0ab1ad9d1acfb0dc827c246ead975cb740d3dc33a9344bff20"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "unknown-leaf",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--synthetic-marker-7295"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3955,
+        "sha256": "65aa1fa8c64f3536740aa270dbe78c1e9d824332c978493e39bebb586286924a"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "unknown-positional",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "synthetic-marker-7295"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3955,
+        "sha256": "65aa1fa8c64f3536740aa270dbe78c1e9d824332c978493e39bebb586286924a"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "empty-grant-path",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--grant="
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3950,
+        "sha256": "33382ebcae253a0ab1ad9d1acfb0dc827c246ead975cb740d3dc33a9344bff20"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "empty-directory-path",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--directory="
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3950,
+        "sha256": "33382ebcae253a0ab1ad9d1acfb0dc827c246ead975cb740d3dc33a9344bff20"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "missing-directory-value",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--directory"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3950,
+        "sha256": "33382ebcae253a0ab1ad9d1acfb0dc827c246ead975cb740d3dc33a9344bff20"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "bad-global-port",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--port=65536"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3953,
+        "sha256": "deb5937687f8a77a0a4c1bfb12feaea05c9ae63c74e6fdfc364c60eb2802e425"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "bad-global-device",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--device=nope"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3953,
+        "sha256": "deb5937687f8a77a0a4c1bfb12feaea05c9ae63c74e6fdfc364c60eb2802e425"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "global-output-conflict",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--json",
+        "--human"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3955,
+        "sha256": "99dbd5628863361ead4a31b61498006ae091e7e839e2c5db339b60ada64100ab"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "repeated-grant",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--grant=/synthetic/first",
+        "--grant=/synthetic/second"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3955,
+        "sha256": "99dbd5628863361ead4a31b61498006ae091e7e839e2c5db339b60ada64100ab"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "repeated-object-backing",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--object-store-url=https://synthetic.invalid",
+        "--object-store-url=https://other.invalid"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3955,
+        "sha256": "99dbd5628863361ead4a31b61498006ae091e7e839e2c5db339b60ada64100ab"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "duplicate-after-validity-precedence",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--directory",
+        "/synthetic/source",
+        "--directory=/synthetic/other",
+        "--grant=/synthetic/grant"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3955,
+        "sha256": "99dbd5628863361ead4a31b61498006ae091e7e839e2c5db339b60ada64100ab"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "unknown-before-help",
+      "argv": [
+        "mcp",
+        "serve-data",
+        "--unknown",
+        "--help"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 3955,
+        "sha256": "65aa1fa8c64f3536740aa270dbe78c1e9d824332c978493e39bebb586286924a"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import { runExportExtractPreflight } from "./export-extract-preflight.js";
 import { runJobCommandPreflight } from "./job-command-preflight.js";
 import { runDesktopGroupDiscovery } from "./group-discovery.js";
 import { runCodexSetupPreflight } from "./codex-setup-preflight.js";
+import { runAgentDataServePreflight } from "./agent-data-serve-preflight.js";
 import { encodeUtf8 } from "../../encoding/utf8.js";
 import { runDesktopDirectCommand } from "./direct-command-host.js";
 import type { NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../../operations/direct-devices.types.js";
@@ -402,6 +403,8 @@ export async function runDesktopCliCore(
       if (binding.value !== undefined) return agentDataStdio(binding.value, output);
     }
   }
+  const agentDataServe = runAgentDataServePreflight(arguments_, output, isTerminal);
+  if (agentDataServe !== undefined) return agentDataServe;
   if (help !== undefined && !isTerminal) {
     output.stdout.write(help);
     return 0;

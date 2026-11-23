@@ -177,8 +177,9 @@ for (const entry of [runDesktopCli, runClosedDesktopCli]) {
     const native = Object.freeze({ role, take });
     for (const argv of [
       ['mcp', 'serve-data', '--database', '/private/synthetic.sqlite', '--grant', '/private/synthetic.json'],
-      ['mcp', 'serve-data', '--serve-transport', 'streamable-http'],
-      ['--human', 'mcp', 'serve-data'], ['mcp', 'serve-data', '--index', '/private/synthetic'],
+      ['mcp', 'serve-data', '--directory', '/private/synthetic', '--grant', '/private/synthetic.json'],
+      ['mcp', 'serve-data', '--object-store-url', 'https://synthetic.invalid', '--bucket', 'test',
+        '--grant', '/private/synthetic.json'],
     ]) {
       const transcript = capture();
       assert.equal(await entry(argv, transcript.output, { localAgentDataStdio: native }), 2);
@@ -187,11 +188,13 @@ for (const entry of [runDesktopCli, runClosedDesktopCli]) {
     for (const cap of [{}, Object.create({ localAgentDataStdio: native })]) {
       const transcript = capture();
       assert.equal(await entry(['mcp', 'serve-data'], transcript.output, cap), 2);
-      assert.deepEqual([transcript.stdout, transcript.stderr], [[], [usage]]);
+      assert.equal(JSON.parse(transcript.stdout.join('')).error_kind, 'missing_required_argument');
+      assert.deepEqual(transcript.stderr, []);
     }
     const tty = capture();
     tty.output.stdout.isTTY = true;
     assert.equal(await entry(['mcp', 'serve-data'], tty.output, { localAgentDataStdio: native }), 2);
+    assert.match(tty.stdout.join(''), /Error: Invalid request/);
     for (const cap of [
       { localAgentDataStdio: Object.freeze({ role: 'wrong-role', take }) },
       { get localAgentDataStdio() { ++touches; assert.fail('lease getter'); } },
