@@ -9,14 +9,14 @@ use base64::{Engine as _, engine::general_purpose::STANDARD};
 use healthmd_client::direct::{PrivateAgentDataProcess, PrivateAgentDataRunner};
 use healthmd_operations::{
     BackendCapabilities, BackendError, CallContext, HealthDataBackend, QueryDetailLevel,
-    QueryPageRequest,
+    QueryInvocation, QueryPageRequest, query_invocation,
 };
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 use tokio::time::{Instant, timeout_at};
 use tokio_util::sync::CancellationToken;
 
-use crate::mcp::{QueryError, execute_query_operation};
+use crate::mcp::{QueryError, ServeOptions, execute_query_invocation, open_direct_query_backend};
 
 const CAPTURE_BYTES: usize = healthmd_protocol::MAXIMUM_PACKET_BYTES;
 const CAPTURE_PAGES: usize = 64;
@@ -120,12 +120,45 @@ pub async fn execute_with_query_comparison(
     arguments: &Value,
     cancellation: CancellationToken,
 ) -> (Result<Value, QueryError>, QueryComparison) {
+    let Ok(invocation) = query_invocation(operation, arguments) else {
+        return (Err(QueryError::InvalidArguments), QueryComparison::Skipped);
+    };
+    compare_invocation(native, runner, argv, invocation, cancellation).await
+}
+
+/// Use the same Direct owner and normalized request as the native CLI query entry point.
+/// The caller admits the exact argv and supplies the sealed preview explicitly.
+pub async fn execute_direct_query_with_comparison(
+    options: &ServeOptions,
+    runner: &PrivateAgentDataRunner,
+    argv: &[String],
+    operation: &str,
+    arguments: &Value,
+    cancellation: CancellationToken,
+) -> (Result<Value, QueryError>, QueryComparison) {
+    let Ok(invocation) = query_invocation(operation, arguments) else {
+        return (Err(QueryError::InvalidArguments), QueryComparison::Skipped);
+    };
+    let native = match open_direct_query_backend(options) {
+        Ok(native) => native,
+        Err(error) => return (Err(error), QueryComparison::Skipped),
+    };
+    compare_invocation(native, runner, argv, invocation, cancellation).await
+}
+
+async fn compare_invocation(
+    native: Arc<dyn HealthDataBackend>,
+    runner: &PrivateAgentDataRunner,
+    argv: &[String],
+    invocation: QueryInvocation,
+    cancellation: CancellationToken,
+) -> (Result<Value, QueryError>, QueryComparison) {
     let observed = Arc::new(ObservedBackend {
         native,
         capture: Mutex::default(),
     });
     let outcome =
-        execute_query_operation(observed.clone(), operation, arguments, cancellation.clone()).await;
+        execute_query_invocation(observed.clone(), invocation, cancellation.clone()).await;
     let Ok(ref expected) = outcome else {
         return (outcome, QueryComparison::Skipped);
     };

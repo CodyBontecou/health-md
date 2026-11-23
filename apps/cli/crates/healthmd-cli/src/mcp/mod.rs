@@ -154,9 +154,16 @@ pub async fn query(
 ) -> Result<Value, QueryError> {
     let invocation = healthmd_operations::query_invocation(operation, &arguments)
         .map_err(|_| QueryError::InvalidArguments)?;
-    let backend = direct_backend::DirectIphoneBackend::open(&options)
+    let backend = open_direct_query_backend(&options)?;
+    execute_query_invocation(backend, invocation, cancellation).await
+}
+
+pub(crate) fn open_direct_query_backend(
+    options: &ServeOptions,
+) -> Result<Arc<dyn healthmd_operations::HealthDataBackend>, QueryError> {
+    let backend = direct_backend::DirectIphoneBackend::open(options)
         .map_err(|_| QueryError::DirectInitialization)?;
-    execute_query_invocation(Arc::new(backend), invocation, cancellation).await
+    Ok(Arc::new(backend))
 }
 
 /// Execute the CLI query adapter against an injected transport-neutral backend.
@@ -178,7 +185,7 @@ pub async fn execute_query_operation(
     execute_query_invocation(backend, invocation, cancellation).await
 }
 
-async fn execute_query_invocation(
+pub(crate) async fn execute_query_invocation(
     backend: Arc<dyn healthmd_operations::HealthDataBackend>,
     invocation: healthmd_operations::QueryInvocation,
     cancellation: CancellationToken,
