@@ -160,6 +160,7 @@ export async function observeAgentDataCatalog(frame: Uint8Array, nativePage: Uin
 }
 
 const observedRecordsFrame = '{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"healthmd_data_records","arguments":{"metrics":{"type":"all_available"},"detail_level":"common"}}}';
+const observedArtifactsFrame = '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"healthmd_data_artifacts","arguments":{}}}';
 
 function isObservedDigest(value: string | undefined): boolean {
   return value?.length === 64 && /^[0-9a-f]+$/.test(value);
@@ -195,23 +196,63 @@ function validObservedRecord(item: JsonValue): boolean {
     && !/~(?:[^01]|$)/.test(pointer) && string(metrics.items[0]) === source + '#' + pointer;
 }
 
-/** Renders the one terminal synthetic records page whose exact bytes were admitted in Rust. */
-export async function observeAgentDataRecords(frame: Uint8Array, nativePage: Uint8Array): Promise<Uint8Array> {
-  if (frame.byteLength !== 161 || decodeUtf8(frame) !== observedRecordsFrame || nativePage.byteLength !== 1917) {
+function validObservedArtifact(item: JsonValue): boolean {
+  if (!hasExactKeys(item, ['artifact_id', 'byte_count', 'capture_status', 'detail_levels',
+    'media_type', 'physical_format', 'record_count', 'schemas', 'type'])) return false;
+  const format = string(field(item, 'physical_format'));
+  const details = field(item, 'detail_levels');
+  const schemas = field(item, 'schemas');
+  if (string(field(item, 'type')) !== 'artifact' || string(field(item, 'capture_status')) !== 'complete'
+    || !isObservedDigest(string(field(item, 'artifact_id')))
+    || integer(field(item, 'byte_count'), 6704n) === undefined
+    || integer(field(item, 'record_count'), 3n) === undefined
+    || (format !== 'json' && format !== 'ndjson')
+    || string(field(item, 'media_type')) !== (format === 'json' ? 'application/json' : 'application/x-ndjson')
+    || details?.kind !== 'array' || schemas?.kind !== 'array' || schemas.items.length < 1
+    || schemas.items.length > 2) return false;
+  const [first, second] = details.items.map(string);
+  const validLevels = (details.items.length === 1 && (first === 'common' || first === 'lossless'))
+    || (details.items.length === 2 && first === 'common' && second === 'lossless');
+  return validLevels
+    && schemas.items.every(row => {
+      if (!hasExactKeys(row, ['schema', 'schema_version'])) return false;
+      const schema = string(field(row, 'schema'));
+      const version = integer(field(row, 'schema_version'), 8n);
+      switch (schema) {
+        case 'healthmd.health_data': return version === 8;
+        case 'healthmd.api_export': return version === 2;
+        case 'healthmd.healthkit_records':
+        case 'healthmd.raw-changes':
+        case 'healthmd.raw-snapshot': return version === 1;
+        default: return false;
+      }
+    });
+}
+
+async function observeTerminalNativePage(
+  frame: Uint8Array, nativePage: Uint8Array,
+  scope: {
+    operation: 'records' | 'artifacts'; request: string; pageBytes: number; wireBytes: number;
+    count: number; validItem: (item: JsonValue) => boolean;
+  },
+): Promise<Uint8Array> {
+  if (frame.byteLength !== scope.request.length || decodeUtf8(frame) !== scope.request
+    || nativePage.byteLength !== scope.pageBytes) {
     throw new AgentDataConformanceScope();
   }
-  const parsed = await losslessJson.parse(nativePage, { maximumBytes: 1917, yieldToHost: pause });
+  const parsed = await losslessJson.parse(nativePage, { maximumBytes: scope.pageBytes, yieldToHost: pause });
   if (!parsed.ok) throw new AgentDataConformanceScope();
   const page = parsed.value;
   const items = field(page, 'items');
   const receipt = field(page, 'receipt');
   if (!hasExactKeys(page, ['items', 'next_cursor', 'operation', 'receipt', 'schema', 'schema_version'])
     || string(field(page, 'schema')) !== 'healthmd.agent_query_response'
-    || integer(field(page, 'schema_version'), 1n) !== 1 || string(field(page, 'operation')) !== 'records'
-    || field(page, 'next_cursor')?.kind !== 'null' || items?.kind !== 'array' || items.items.length !== 3
-    || !items.items.every(validObservedRecord) || receipt === undefined
+    || integer(field(page, 'schema_version'), 1n) !== 1 || string(field(page, 'operation')) !== scope.operation
+    || field(page, 'next_cursor')?.kind !== 'null' || items?.kind !== 'array' || items.items.length !== scope.count
+    || !items.items.every(scope.validItem) || receipt === undefined
     || !hasExactKeys(receipt, ['index_revision', 'policy_enforced', 'returned_items', 'source_kind'])
-    || string(field(receipt, 'source_kind')) !== 'database' || integer(field(receipt, 'returned_items'), 3n) !== 3) {
+    || string(field(receipt, 'source_kind')) !== 'database'
+    || integer(field(receipt, 'returned_items'), BigInt(scope.count)) !== scope.count) {
     throw new AgentDataConformanceScope();
   }
   const enforced = field(receipt, 'policy_enforced');
@@ -220,12 +261,28 @@ export async function observeAgentDataRecords(frame: Uint8Array, nativePage: Uin
     throw new AgentDataConformanceScope();
   }
 
-  const session = createSession('0.1.0-alpha.7', 'records', async () => ({
+  const session = createSession('0.1.0-alpha.7', scope.operation, async () => ({
     items: items.items, indexRevision, nextOffset: null,
   }));
   const reply = await session.handle(frame);
-  if (reply?.byteLength !== 2208) throw new AgentDataConformanceScope();
+  if (reply?.byteLength !== scope.wireBytes) throw new AgentDataConformanceScope();
   return reply;
+}
+
+/** Renders the one terminal synthetic records page whose exact bytes were admitted in Rust. */
+export function observeAgentDataRecords(frame: Uint8Array, nativePage: Uint8Array): Promise<Uint8Array> {
+  return observeTerminalNativePage(frame, nativePage, {
+    operation: 'records', request: observedRecordsFrame, pageBytes: 1917, wireBytes: 2208,
+    count: 3, validItem: validObservedRecord,
+  });
+}
+
+/** Renders synthetic artifact metadata from the native-authorized terminal page. */
+export function observeAgentDataArtifacts(frame: Uint8Array, nativePage: Uint8Array): Promise<Uint8Array> {
+  return observeTerminalNativePage(frame, nativePage, {
+    operation: 'artifacts', request: observedArtifactsFrame, pageBytes: 1971, wireBytes: 2282,
+    count: 5, validItem: validObservedArtifact,
+  });
 }
 
 /** Uses the real shared grant/catalog operation; never accepts prefiltered results. */

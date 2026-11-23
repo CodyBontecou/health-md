@@ -60,6 +60,35 @@ pub fn observe_records(frame: &[u8; 161], page: &[u8; 1917], expected: &[u8; 220
     }
 }
 
+#[cfg(healthmd_c1_mcp_artifacts_shadow_bridge)]
+#[link(name = "healthmd_c1_provider", kind = "static")]
+unsafe extern "C" {
+    fn healthmd_c1_observe_installed_mcp_artifacts(
+        frame: *const u8,
+        frame_length: usize,
+        page: *const u8,
+        page_length: usize,
+        expected: *const u8,
+        expected_length: usize,
+    );
+}
+
+#[cfg(healthmd_c1_mcp_artifacts_shadow_bridge)]
+pub fn observe_artifacts(frame: &[u8; 105], page: &[u8; 1971], expected: &[u8; 2283]) {
+    // SAFETY: All slices are valid during the synchronous call. The native
+    // function checks the fixed lengths, retains no pointers and catches exceptions.
+    unsafe {
+        healthmd_c1_observe_installed_mcp_artifacts(
+            frame.as_ptr(),
+            frame.len(),
+            page.as_ptr(),
+            page.len(),
+            expected.as_ptr(),
+            expected.len(),
+        )
+    }
+}
+
 #[cfg(healthmd_c1_mcp_initialize_shadow_bridge)]
 #[link(name = "healthmd_c1_provider", kind = "static")]
 unsafe extern "C" {
@@ -88,7 +117,8 @@ pub fn observe_initialize(frame: &[u8; 106], expected: &[u8; 535]) {
 #[cfg(not(any(
     healthmd_c1_mcp_initialize_shadow_bridge,
     healthmd_c1_mcp_catalog_shadow_bridge,
-    healthmd_c1_mcp_records_shadow_bridge
+    healthmd_c1_mcp_records_shadow_bridge,
+    healthmd_c1_mcp_artifacts_shadow_bridge
 )))]
 #[link(name = "healthmd_c1_provider", kind = "static")]
 unsafe extern "C" {
@@ -107,7 +137,8 @@ unsafe extern "C" {
     not(any(
         healthmd_c1_mcp_initialize_shadow_bridge,
         healthmd_c1_mcp_catalog_shadow_bridge,
-        healthmd_c1_mcp_records_shadow_bridge
+        healthmd_c1_mcp_records_shadow_bridge,
+        healthmd_c1_mcp_artifacts_shadow_bridge
     )),
     healthmd_c1_query_catalog_shadow_bridge
 ))]
@@ -116,6 +147,7 @@ const EXPECTED_BYTES: usize = 5576;
     healthmd_c1_mcp_initialize_shadow_bridge,
     healthmd_c1_mcp_catalog_shadow_bridge,
     healthmd_c1_mcp_records_shadow_bridge,
+    healthmd_c1_mcp_artifacts_shadow_bridge,
     healthmd_c1_query_catalog_shadow_bridge
 )))]
 const EXPECTED_BYTES: usize = 1762;
@@ -123,7 +155,8 @@ const EXPECTED_BYTES: usize = 1762;
 #[cfg(not(any(
     healthmd_c1_mcp_initialize_shadow_bridge,
     healthmd_c1_mcp_catalog_shadow_bridge,
-    healthmd_c1_mcp_records_shadow_bridge
+    healthmd_c1_mcp_records_shadow_bridge,
+    healthmd_c1_mcp_artifacts_shadow_bridge
 )))]
 pub fn observe_exact(expected: &[u8; EXPECTED_BYTES]) {
     // SAFETY: This slice remains valid for the call. The reviewed native

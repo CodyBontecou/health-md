@@ -3,7 +3,8 @@
 #[cfg(not(any(
     healthmd_installed_mcp_initialize_shadow,
     healthmd_installed_mcp_catalog_shadow,
-    healthmd_installed_mcp_records_shadow
+    healthmd_installed_mcp_records_shadow,
+    healthmd_installed_mcp_artifacts_shadow
 )))]
 pub(super) fn observe(value: &serde_json::Value) {
     let Ok(mut bytes) = serde_json::to_vec_pretty(value) else {
@@ -58,4 +59,19 @@ pub(super) fn observe_records(frame: &[u8], page: &[u8], native_reply: &str) {
     expected[..reply.len()].copy_from_slice(reply);
     expected[reply.len()] = b'\n';
     healthmd_darwin_provider::observe_records(frame, page, &expected);
+}
+
+#[cfg(healthmd_installed_mcp_artifacts_shadow)]
+pub(super) fn observe_artifacts(frame: &[u8], page: &[u8], native_reply: &str) {
+    let (Ok(frame), Ok(page), Ok(reply)) = (
+        <&[u8; 105]>::try_from(frame),
+        <&[u8; 1971]>::try_from(page),
+        <&[u8; 2282]>::try_from(native_reply.as_bytes()),
+    ) else {
+        return;
+    };
+    let mut expected = [0; 2283];
+    expected[..reply.len()].copy_from_slice(reply);
+    expected[reply.len()] = b'\n';
+    healthmd_darwin_provider::observe_artifacts(frame, page, &expected);
 }

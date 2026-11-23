@@ -356,6 +356,17 @@ pub async fn serve_data_with_records_observer(
     serve_data_with_page_observer(options, &RECORDS_FRAME, observer).await
 }
 
+/// Internal composition for the isolated build-only terminal artifacts rendering shadow.
+/// # Errors
+/// Returns the ordinary data-stdio open error when the backing store is invalid.
+#[doc(hidden)]
+pub async fn serve_data_with_artifacts_observer(
+    options: DataServeOptions,
+    observer: fn(&[u8], &[u8], &str),
+) -> Result<(), DataStoreOpenError> {
+    serve_data_with_page_observer(options, &ARTIFACTS_FRAME, observer).await
+}
+
 async fn serve_data_with_page_observer(
     options: DataServeOptions,
     target: &'static FrozenPage,
@@ -554,6 +565,14 @@ static RECORDS_FRAME: FrozenPage = FrozenPage {
     wire_sha256: "c916e2f733fd5a3b5460975345f1a07db7e74d6652dab698a39e7edef2bb73c1",
     page_bytes: 1917,
     page_sha256: "882049e9a0e72bf5ccc226a977d5e1dbf68bac7280270fbda800ce1e59966aad",
+};
+
+static ARTIFACTS_FRAME: FrozenPage = FrozenPage {
+    prefix_lines: 6,
+    wire_bytes: 2282,
+    wire_sha256: "0e6ed58c2ff316db45a97ef56e634f2b11b916caa87d1805dfd5d4d6efaaf1b5",
+    page_bytes: 1971,
+    page_sha256: "07f5ea6222b86e8dd930368382a579d43cdc989974e0d907f5d91bbcb1fec97a",
 };
 
 struct DataPageAdmission {
@@ -998,7 +1017,7 @@ mod tests {
             bytes: body.to_vec(),
             complete,
         };
-        for target in [&CATALOG_FRAME, &RECORDS_FRAME] {
+        for target in [&CATALOG_FRAME, &ARTIFACTS_FRAME, &RECORDS_FRAME] {
             let start = || {
                 Some(DataPageAdmission {
                     target,
@@ -1037,7 +1056,7 @@ mod tests {
 
     #[test]
     fn data_page_shadows_reject_other_wires_before_extracting_the_page() {
-        for target in [&CATALOG_FRAME, &RECORDS_FRAME] {
+        for target in [&CATALOG_FRAME, &ARTIFACTS_FRAME, &RECORDS_FRAME] {
             assert!(frozen_data_page(target, &" ".repeat(target.wire_bytes)).is_none());
             assert!(frozen_data_page(target, "").is_none());
         }

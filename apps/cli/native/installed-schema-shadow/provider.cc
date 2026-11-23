@@ -35,7 +35,11 @@ using Clock = std::chrono::steady_clock;
 using namespace std::chrono_literals;
 constexpr char expectedCdHash[] = "08c588c2e7cb2031b47f2608aa5a16bdbfd76be4";
 constexpr char installedNode[] = "/libexec/healthmd-node";
-#if defined(HEALTHMD_C1_MCP_RECORDS_SHADOW)
+#if defined(HEALTHMD_C1_MCP_ARTIFACTS_SHADOW)
+constexpr size_t expectedBytes = 2283;
+constexpr size_t artifactsFrameBytes = 105;
+constexpr size_t artifactsPageBytes = 1971;
+#elif defined(HEALTHMD_C1_MCP_RECORDS_SHADOW)
 constexpr size_t expectedBytes = 2209;
 constexpr size_t recordsFrameBytes = 161;
 constexpr size_t recordsPageBytes = 1917;
@@ -414,7 +418,7 @@ int run(const unsigned char* expected, std::string_view program, Audit& audit) {
   audit.outcome="match";
   return 0;
 }
-#if defined(HEALTHMD_C1_MCP_CATALOG_SHADOW) || defined(HEALTHMD_C1_MCP_RECORDS_SHADOW) || defined(HEALTHMD_C1_MCP_INITIALIZE_SHADOW)
+#if defined(HEALTHMD_C1_MCP_CATALOG_SHADOW) || defined(HEALTHMD_C1_MCP_RECORDS_SHADOW) || defined(HEALTHMD_C1_MCP_INITIALIZE_SHADOW) || defined(HEALTHMD_C1_MCP_ARTIFACTS_SHADOW)
 // A fixed-width ASCII hex literal carries data without injecting program text or arguments.
 void appendHex(std::string& program, const unsigned char* bytes, size_t length) {
   constexpr char hex[] = "0123456789abcdef";
@@ -426,7 +430,28 @@ void appendHex(std::string& program, const unsigned char* bytes, size_t length) 
 #endif
 } // namespace
 
-#if defined(HEALTHMD_C1_MCP_RECORDS_SHADOW)
+#if defined(HEALTHMD_C1_MCP_ARTIFACTS_SHADOW)
+extern "C" void healthmd_c1_observe_installed_mcp_artifacts(
+    const unsigned char* frame, size_t frameLength,
+    const unsigned char* page, size_t pageLength,
+    const unsigned char* expected, size_t length) noexcept {
+  if (frame == nullptr || frameLength != artifactsFrameBytes ||
+      page == nullptr || pageLength != artifactsPageBytes ||
+      expected == nullptr || length != expectedBytes) return;
+  Audit audit;
+  try {
+    std::string program(reinterpret_cast<const char*>(installedClosure), sizeof(installedClosure));
+    program.append("\nobserveAgentDataArtifactsHex(\"");
+    appendHex(program,frame,frameLength);
+    program.append("\",\"");
+    appendHex(program,page,pageLength);
+    program.append("\");\n");
+    (void)run(expected,program,audit);
+  } catch (...) {
+    audit.outcome="unavailable";
+  }
+}
+#elif defined(HEALTHMD_C1_MCP_RECORDS_SHADOW)
 extern "C" void healthmd_c1_observe_installed_mcp_records(
     const unsigned char* frame, size_t frameLength,
     const unsigned char* page, size_t pageLength,

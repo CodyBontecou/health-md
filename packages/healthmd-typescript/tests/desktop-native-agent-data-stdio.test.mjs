@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { observeAgentDataArtifacts, observeAgentDataRecords } from '../dist/desktop/agent-data-catalog-conformance.js';
 import { runDesktopCli } from '../dist/desktop/host.js';
 import { runClosedDesktopCli } from '../dist/desktop/closed-host.js';
 
@@ -15,6 +16,29 @@ const revision = raw.tables.store_meta.rows.find(([key]) => key === 'content_rev
 const role = 'private_local_agent_data_sqlite_stdio';
 const unavailable = 'healthmd: private native Agent Data stdio unavailable\n';
 const usage = 'Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n';
+
+test('native terminal artifact and records observers reproduce their exact configured SQLite replies', async () => {
+  const { actual } = JSON.parse(readFileSync(new URL('configured-stdio-five-tool-rust-v1.json', fixtures)));
+  for (const [id, observe] of [[5, observeAgentDataArtifacts], [6, observeAgentDataRecords]]) {
+    const request = actual.requests_ndjson_utf8.split('\n').find(line => line && JSON.parse(line).id === id);
+    const wire = actual.stdout_utf8.split('\n').find(line => line && JSON.parse(line).id === id);
+    const page = JSON.parse(wire).result.content[0].text;
+    const frame = Buffer.from(request);
+    assert.deepEqual(Buffer.from(await observe(frame, Buffer.from(page))), Buffer.from(wire));
+    const invalid = [
+      page.replace('"policy_enforced":true', '"policy_enforced":null'),
+      page.replace('"next_cursor":null', '"next_cursor":"cx"'),
+      page.replace('"capture_status":"complete"', '"capture_status":"unknown!"'),
+    ];
+    for (const altered of invalid) {
+      assert.notEqual(page, altered);
+      assert.equal(Buffer.byteLength(altered), Buffer.byteLength(page));
+      await assert.rejects(observe(frame, Buffer.from(altered)), { message: 'agent_data_conformance_scope_not_qualified' });
+    }
+    await assert.rejects(observe(Buffer.from(request.replace(`"id":${id}`, '"id":9')), Buffer.from(page)),
+      { message: 'agent_data_conformance_scope_not_qualified' });
+  }
+});
 
 function capture() {
   const stdout = [];

@@ -59,6 +59,21 @@ function exact(result, entry) {
   assert.deepEqual(result.stderr, Buffer.from(entry.stderr_base64, 'base64'), `${entry.case_id} whole stderr`);
 }
 
+test('sealed offline query bootstrap uses the pinned runtime and reproduces the native catalog', () => {
+  const asset = readFileSync(new URL('../build/desktop-host/offline-query-catalog-shadow.cjs', import.meta.url));
+  const result = spawnSync(process.execPath, ['--permission', '--input-type=commonjs', '-'], {
+    input: asset, env: {}, timeout: 10_000,
+  });
+  assert.equal(result.error, undefined);
+  assert.equal(result.signal, null);
+  if (process.versions.node === '24.3.0') {
+    exact(result, frozen.cases.find(entry => entry.case_id === 'catalog'));
+  } else {
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout.length, 0);
+  }
+});
+
 test('query guidance precedes native capability access, with exact fallback and no execution', async () => {
   let nativeReads = 0;
   const capabilities = {};

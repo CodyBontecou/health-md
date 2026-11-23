@@ -27,22 +27,24 @@ QUERY_ASSET = ASSET.with_name("offline-query-catalog-shadow.cjs")
 INITIALIZE_ASSET = ASSET.with_name("agent-data-initialize-shadow.cjs")
 MCP_CATALOG_ASSET = ASSET.with_name("agent-data-catalog-shadow.cjs")
 MCP_RECORDS_ASSET = ASSET.with_name("agent-data-records-shadow.cjs")
+MCP_ARTIFACTS_ASSET = ASSET.with_name("agent-data-artifacts-shadow.cjs")
 # Seal only after isolated generation and exact native-oracle comparison.
-QUERY_ASSET_SEAL = (86517, "aedde58619bebe23284d0b8dc36535ce1a0040efdf634706e9d3fc45b7609dab")
-INITIALIZE_ASSET_SEAL = (198871, "1616098b83f80d1f216d38dfa7e90ab5ae08ad84761ba83a809a66f5d3290d3a")
-MCP_CATALOG_ASSET_SEAL = (199029, "5ba93efe0cab73c84349eefac30725e19771caf745be984f65016bff37af5c97")
-MCP_RECORDS_ASSET_SEAL = (199029, "831f77c21e32a4591ab91f58256157871e7fe4894b165e8c4d1343a1321fbbbb")
+QUERY_ASSET_SEAL = (198561, "354782377e5fe4900b87923da286950976d5ff19ca7939410a868bf299786d52")
+INITIALIZE_ASSET_SEAL = (206270, "f17401463ffa54c3d6007b3db6c4c146d78991208503508461f4ca63f7bbaf6b")
+MCP_CATALOG_ASSET_SEAL = (206428, "0c2611607d971b26298fcfded3709e7ff962f1db2e43b37c352e7e1fcb178e56")
+MCP_RECORDS_ASSET_SEAL = (206428, "2ff6948c275a0ff3d73e8e0c475ff734070dde779812e61ced4cb72ec30d67e8")
+MCP_ARTIFACTS_ASSET_SEAL = (206432, "3784299fdf450bc6508e26509fa6e28b55679477f3ae0c9e8b5821cbcda1b664")
 SCOPES = (CLI / "Cargo.toml", CLI / "Cargo.lock", CLI / "rust-toolchain.toml",
           CLI / "crates", Path("packages/healthmd-core-rust"), Path("packages/contracts"))
 TOOLCHAIN = "1.88.0"
 PINNED = {
-    ASSET: "24e32038d85ee779aad520151f69872705f5d39aa653d934ae9d5fa576034f08",
-    CRATE / "src/mcp/mod.rs": "a9ade568a24de10a4eee58844220d62e57d65466d99491fb75623d8bc602afe5",
-    CRATE / "src/main.rs": "818487eb6e3b40232d7b22bbe7c6636e4753888f219eb0a86406d0844649b0b1",
+    ASSET: "652b30004727cffdad5824c35405e397e869c3c72c7c1b5cb19a3a36f256bcfd",
+    CRATE / "src/mcp/mod.rs": "b724c22032010a77c4b98506662c172c308aa9ac3c2d1a1d7c6b3852bcd62fbc",
+    CRATE / "src/main.rs": "e0f402f5af5cc57e77afec8d58698941c5cf1a96f1460c9f13c7d0ba165be32a",
     CRATE / "src/offline_schema_shadow.rs": "e4380872609c346f8061340fe0aba849c7a3e8aa750825ebe4a7f6e44283ee2a",
-    CRATE / "src/installed_offline_schema_shadow.rs": "d29e760906db302390d806ad04cf561688b1f35cad9bac3fb43f97aaed588fb5",
-    NATIVE / "provider.cc": "55472af7f5465275de4b469fc819efcf30f5164b374adb7f01adfdb25a2f93c8",
-    NATIVE / "bridge.rs": "47a0c2749a18f0905e9850e7dc5a71ebe209d38e0fa87b8ec2e10627e3be258f",
+    CRATE / "src/installed_offline_schema_shadow.rs": "76ddfe8d75fd8d5cad6d1004d46f1cac8b8c1b05827e1ef3a2f4e06ee99ba485",
+    NATIVE / "provider.cc": "24af6387d53cb05865534480bd8a2b3785656e485c1537f720dbc59ecc558c6e",
+    NATIVE / "bridge.rs": "0f77b3042bd81242fbdb602a15e39897da48be2cbb1e06a835654491af9e7cbf",
 }
 
 
@@ -200,11 +202,12 @@ def main():
     operation.add_argument("--mcp-initialize", action="store_true", help="Select only the SQLite Agent Data stdio initialize observer.")
     operation.add_argument("--mcp-catalog", action="store_true", help="Select only the SQLite Agent Data stdio catalog observer.")
     operation.add_argument("--mcp-records", action="store_true", help="Select only the SQLite Agent Data stdio terminal records observer.")
+    operation.add_argument("--mcp-artifacts", action="store_true", help="Select only the SQLite Agent Data stdio terminal artifacts observer.")
     args = options.parse_args()
     require(platform.system() == "Darwin" and platform.machine() == "arm64",
             "This explicit local schema shadow build requires macOS arm64.")
     pins = dict(PINNED)
-    closure_path, closure_length = ASSET, 95_949
+    closure_path, closure_length = ASSET, 100_111
     cfg = "healthmd_installed_schema_shadow"
     symbol = b"healthmd_c1_observe_installed_schema"
     provider_flags, bridge_flags = [], []
@@ -244,6 +247,15 @@ def main():
         provider_flags = ["-DHEALTHMD_C1_MCP_RECORDS_SHADOW=1"]
         bridge_flags = ["--cfg", "healthmd_c1_mcp_records_shadow_bridge"]
         alias_prefix = "healthmd-mcp-records-shadow-local-"
+    if args.mcp_artifacts:
+        require(MCP_ARTIFACTS_ASSET_SEAL is not None, "The fixed MCP artifacts bootstrap has not been sealed.")
+        closure_length, pins[MCP_ARTIFACTS_ASSET] = MCP_ARTIFACTS_ASSET_SEAL
+        closure_path = MCP_ARTIFACTS_ASSET
+        cfg = "healthmd_installed_mcp_artifacts_shadow"
+        symbol = b"healthmd_c1_observe_installed_mcp_artifacts"
+        provider_flags = ["-DHEALTHMD_C1_MCP_ARTIFACTS_SHADOW=1"]
+        bridge_flags = ["--cfg", "healthmd_c1_mcp_artifacts_shadow_bridge"]
+        alias_prefix = "healthmd-mcp-artifacts-shadow-local-"
     inputs = {name: checked_file(ROOT / name, sha) for name, sha in pins.items()}
     closure = inputs[closure_path]
     require(len(closure) == closure_length, "The selected fixed desktop bootstrap length changed.")
