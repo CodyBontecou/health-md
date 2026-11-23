@@ -2,6 +2,7 @@ import { losslessJson } from '../encoding/json.js';
 import { parseDailyIndex, projectDailyIndex } from './agent-data-daily-ingest-index.js';
 import { isIngestDigest } from './agent-data-ingest-manifest.js';
 import { parseRawJson, parseRawNdjson, projectRawIndex } from './agent-data-raw-ingest-index.js';
+import { sqliteSchemaVersion } from './internal/agent-data-index-values.js';
 
 const maximumJsonBytes = 64 * 1_048_576;
 
@@ -9,6 +10,7 @@ const maximumJsonBytes = 64 * 1_048_576;
 export async function deriveAgentDataSourceIndex(
   relativePath: string, physicalFormat: 'json' | 'ndjson', bytes: Uint8Array,
   hash: (bytes: Uint8Array) => Promise<string>, yieldToHost: () => Promise<void>,
+  schemaVersion: (value: bigint | undefined) => string | null = sqliteSchemaVersion,
 ) {
   const owned = new Uint8Array(bytes);
   const sha256 = await hash(owned);
@@ -30,7 +32,7 @@ export async function deriveAgentDataSourceIndex(
   const daily = parseDailyIndex(decoded.value);
   if (daily === 'invalid') return { status: 'invalid' } as const;
   if (daily === undefined) return { status: 'ignored' } as const;
-  if (daily !== 'outside_scope') return projectDailyIndex(artifact, daily, hash);
+  if (daily !== 'outside_scope') return projectDailyIndex(artifact, daily, hash, schemaVersion);
   const raw = parseRawJson(decoded.value);
   if (raw === undefined || typeof raw === 'string') return { status: 'invalid' } as const;
   return projectRawIndex(artifact, raw, hash);

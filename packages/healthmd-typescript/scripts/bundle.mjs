@@ -8,7 +8,7 @@ writeFileSync(new URL('../dist/registry-host.js', import.meta.url),
 
 for (const file of ['private-direct-v2-runner.mjs', 'private-agent-data-runner.mjs', 'private-json-frames.mjs',
   'private-agent-data-import-main.mjs', 'private-agent-data-ingest-main.mjs', 'private-agent-data-filesystem-cli.mjs',
-  'agent-data-import-filesystem.mjs', 'agent-data-filesystem.mjs', 'agent-data-ingest-socket.mjs',
+  'agent-data-import-filesystem.mjs', 'agent-data-directory-index.mjs', 'agent-data-filesystem.mjs', 'agent-data-ingest-socket.mjs',
   'private-agent-data-ingest-serve-main.mjs', 'private-agent-data-sqlite-serve-main.mjs']) {
   copyFileSync(
     new URL(`../src/desktop/internal/${file}`, import.meta.url),

@@ -195,6 +195,7 @@ export async function deriveDailyAgentDataIngestIndex(
 
 export async function projectDailyIndex(
   artifact: AgentDataIndexSource, index: ParsedIndex, hash: (bytes: Uint8Array) => Promise<string>,
+  schemaVersion: (value: bigint | undefined) => string | null = sqliteSchemaVersion,
 ) {
   const { sha256, relativePath, byteCount, physicalFormat, mediaType } = artifact;
   const rows = [];
@@ -203,14 +204,14 @@ export async function projectDailyIndex(
     const recordId = await indexRecordIdentity(sha256, locator, item.metrics, hash);
     const source = item.source;
     rows.push({ record_id: recordId, artifact_id: sha256, locator, metric_ids: item.metrics,
-      source_id: source.id, source_schema: source.schema.name, source_schema_version_decimal: sqliteSchemaVersion(source.schema.version),
+      source_id: source.id, source_schema: source.schema.name, source_schema_version_decimal: schemaVersion(source.schema.version),
       detail_level: source.detail, owner_date: source.ownerDate, start_time: item.startTime ?? null,
       end_time: item.endTime ?? null, capture_status: source.status });
   }
   return { status: 'indexed' as const, artifact: {
     artifact_id: sha256, relative_path: relativePath, byte_count_decimal: String(byteCount),
     physical_format: physicalFormat, media_type: mediaType,
-    schemas: index.schemas.map(item => ({ schema: item.name, schema_version_decimal: sqliteSchemaVersion(item.version) })),
+    schemas: index.schemas.map(item => ({ schema: item.name, schema_version_decimal: schemaVersion(item.version) })),
     capture_status: index.status, detail_levels: [...index.detail].sort(),
     record_count_decimal: String(rows.length),
   }, records: rows };

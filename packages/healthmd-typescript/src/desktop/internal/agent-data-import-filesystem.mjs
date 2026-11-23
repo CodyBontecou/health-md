@@ -60,7 +60,8 @@ export async function scanImportSources(root, source) {
       if (format === 'unsupported') continue;
       if (files.length === 10_000) fail('the Agent Data directory contains too many candidate files');
       if (Buffer.byteLength(relativePath) > 4096) fail('an Agent Data artifact path exceeds the supported bound');
-      files.push({ relativePath, format, read: () => readCandidate(path, stat, format) });
+      files.push({ relativePath, format, byteCount: stat.size, modifiedNanos: stat.mtimeNs,
+        read: () => readCandidate(path, stat, format) });
     }
     if (!await stillBound(current.path, current.state, true).catch(() => false)) {
       fail('the Agent Data directory changed during indexing');
