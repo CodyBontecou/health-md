@@ -1,8 +1,7 @@
 /** Private CLI projection for one retained Android v2 job. */
 import {
   readBoundCancelOutcome,
-  renderDirectCancel,
-  renderDirectCancellationPending,
+  projectDirectCancellation,
   type DirectCancelResult,
 } from './internal/direct-cancel.js';
 
@@ -24,13 +23,8 @@ export async function cancelBoundAndroidV2Job(port: NativeBoundAndroidV2JobCance
   try {
     const [version, retainedId, outcome] = await readBoundCancelOutcome(port, 'cancelBoundAndroidV2Job');
     if (version !== 2 || retainedId !== jobId) return unavailable();
-    if (outcome === 'cancellation_pending') return renderDirectCancellationPending();
-    if (outcome !== 'acknowledged' && outcome !== 'terminal_replay') return unavailable();
-    return renderDirectCancel({
-      cancellation_applied: outcome === 'acknowledged',
-      job_id: retainedId,
-      status: 'cancelled',
-    }, 0);
+    if (outcome !== 'acknowledged' && outcome !== 'terminal_replay' && outcome !== 'cancellation_pending') return unavailable();
+    return projectDirectCancellation(2, retainedId, outcome);
   } catch {
     return unavailable();
   }

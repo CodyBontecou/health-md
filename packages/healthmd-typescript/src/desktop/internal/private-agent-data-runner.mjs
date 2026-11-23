@@ -192,6 +192,15 @@ async function run() {
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;
     }
+    if (initial.role === 'direct_cancellation_compare') {
+      const { replayDirectCancellation } = await import('./direct-cancel.js');
+      const result = replayDirectCancellation(initial);
+      await send({ exit: result.exitCode, stdoutBytes: Buffer.byteLength(result.stdout),
+        stdoutSha256: createHash('sha256').update(result.stdout).digest('hex'), stderrBytes: 0 });
+      const close = await receive();
+      if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
+      return;
+    }
     if (initial.version === 1 && initial.role === 'committed_ingest' && Object.keys(initial).length === 2) {
       const { projectAgentDataGatewayReceipt } = await import('./agent-data-gateway-receipt.js');
       const frame = await receive();

@@ -1,6 +1,7 @@
 import { writeDesktopJson } from '../json.js';
 
 export type DirectCancelResult = Readonly<{ stdout: string; stderr: ''; exitCode: 0 | 1 }>;
+type NativeCancellationOutcome = 'acknowledged' | 'terminal_replay' | 'cancellation_pending';
 type BoundCancelMethod = 'cancelBoundV1Job' | 'cancelBoundAndroidV2Job' | 'replayTerminalV1Cancellation';
 type BoundCancelScope = Readonly<{ role: string; jobId: string }>;
 
@@ -38,7 +39,7 @@ export async function readBoundCancelOutcome(
   return ownData(view, ['version', 'jobId', 'outcome']);
 }
 
-export function renderDirectCancel(value: unknown, exitCode: 0 | 1): DirectCancelResult {
+function renderDirectCancel(value: unknown, exitCode: 0 | 1): DirectCancelResult {
   let stdout = '';
   writeDesktopJson(value, {
     stdout: { write(text) { stdout += text; } },
@@ -47,7 +48,7 @@ export function renderDirectCancel(value: unknown, exitCode: 0 | 1): DirectCance
   return Object.freeze({ stdout, stderr: '', exitCode });
 }
 
-export function renderDirectCancellationPending(): DirectCancelResult {
+function renderDirectCancellationPending(): DirectCancelResult {
   return renderDirectCancel({
     command: 'healthmd cancel',
     error: 'direct_cancellation_pending',
@@ -61,4 +62,26 @@ export function renderDirectCancellationPending(): DirectCancelResult {
     schema_version: 1,
     status: 'failure',
   }, 1);
+}
+
+/** Project a cancellation outcome already decided by native Direct. */
+export function projectDirectCancellation(
+  protocol: 1 | 2, jobId: string, outcome: NativeCancellationOutcome,
+): DirectCancelResult {
+  if (outcome === 'cancellation_pending') return renderDirectCancellationPending();
+  const result = { job_id: jobId, status: 'cancelled' };
+  return renderDirectCancel(protocol === 1 ? result : {
+    ...result, cancellation_applied: outcome === 'acknowledged',
+  }, 0);
+}
+
+/** Read one bounded native comparison frame without giving the preview any job authority. */
+export function replayDirectCancellation(frame: unknown): DirectCancelResult {
+  const [version, role, protocol, jobId, outcome] = ownData(frame, ['version', 'role', 'protocol', 'jobId', 'outcome']);
+  if (version !== 1 || role !== 'direct_cancellation_compare' || (protocol !== 1 && protocol !== 2) ||
+      typeof jobId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(jobId) ||
+      (outcome !== 'acknowledged' && outcome !== 'terminal_replay' && outcome !== 'cancellation_pending')) {
+    throw new TypeError('Invalid native cancellation view.');
+  }
+  return projectDirectCancellation(protocol, jobId, outcome);
 }
