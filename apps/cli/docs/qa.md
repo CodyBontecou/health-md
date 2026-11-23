@@ -253,6 +253,14 @@ run both commands with `--version` and run `healthmd-js-preview mcp schema --dat
 external Node on the search path. Signing, installer upgrades and credential continuity are
 release qualification gates.
 
+The GNU/Linux bundles require the matching glibc loader and system libraries, including
+`libatomic.so.1` and `libstdc++.so.6`. Both pinned Linux executables reference symbols through
+`GLIBC_2.28`, `GLIBCXX_3.4.21`, and `CXXABI_1.3.11`. Use `readelf --program-headers
+--dynamic --version-info runtime/node` to confirm the requirements of the exact archived binary.
+On macOS, also run `codesign --verify --strict runtime/node` in an environment that can resolve
+system trust. This checks the bundled Node signature. Qualification of the Health.md installer
+and its upgrade path is a separate release check.
+
 For a local macOS or Linux upgrade rehearsal, use the
 [preview installer](../scripts/install-typescript-preview.py) with an unused prefix whose parent
 directory you own. Install two verified archives at that prefix using each archive's recorded
