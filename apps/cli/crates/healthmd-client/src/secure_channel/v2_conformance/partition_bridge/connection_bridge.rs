@@ -2,9 +2,9 @@ use super::*;
 use crate::{
     ClientError,
     direct::{
-        PrivateAndroidRunner, TestRunnerEvents, admit_android_export_request,
-        fake_peer_tests::PairedAndroidPeer, negotiate_android_export_peer,
-        record_android_rejection,
+        PrivateAndroidRunner, PrivateAndroidRunnerPins, TestRunnerEvents,
+        admit_android_export_request, fake_peer_tests::PairedAndroidPeer, measure_installation,
+        negotiate_android_export_peer, record_android_rejection,
     },
     file_receiver::GeneratedDestination,
     packet::PacketConnection,
@@ -17,7 +17,7 @@ use healthmd_protocol::{
 };
 use std::{
     sync::{
-        Arc,
+        Arc, OnceLock,
         atomic::{AtomicUsize, Ordering},
     },
     time::Duration,
@@ -143,7 +143,10 @@ fn runner_installation(node: &Path) -> PrivateAndroidRunner {
         || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../packages/healthmd-typescript"),
         PathBuf::from,
     );
-    PrivateAndroidRunner::from_installation(node, &package).unwrap()
+    static PINS: OnceLock<PrivateAndroidRunnerPins> = OnceLock::new();
+    let pins =
+        PINS.get_or_init(|| measure_installation(&node.canonicalize().unwrap(), &package).unwrap());
+    PrivateAndroidRunner::from_installation(node, &package, pins.clone()).unwrap()
 }
 
 async fn drive_connection(
@@ -340,11 +343,8 @@ async fn drive_connection(
         idle_after_chunk,
         require_partial: journey == Journey::CancelSplit,
     });
-    let export_timeout = if journey == Journey::Stall {
-        Duration::from_secs(3)
-    } else {
-        Duration::from_secs(8)
-    };
+    // Includes a fresh digest of the large standalone Node 24 executable.
+    let export_timeout = Duration::from_secs(12);
     let result = paired
         .export(
             layout,
@@ -775,7 +775,15 @@ async fn synthetic_v2_native_host_refuses_unapproved_child_output() {
             serde_json::to_string(&format!("{output}\n")).unwrap()
         );
         fs::write(entry, javascript).unwrap();
-        let runner = PrivateAndroidRunner::from_installation(&node, &package).unwrap();
+        fs::write(package.join("package.json"), "{}").unwrap();
+        let pins = measure_installation(&node.canonicalize().unwrap(), &package).unwrap();
+        let mut runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
+        let launches = Arc::new(AtomicUsize::new(0));
+        runner.events = Some(TestRunnerEvents {
+            launches: Arc::clone(&launches),
+            idle_after_chunk: Arc::new(Notify::new()),
+            require_partial: false,
+        });
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let peer = async {
@@ -802,10 +810,11 @@ async fn synthetic_v2_native_host_refuses_unapproved_child_output() {
             fixture.request,
             None,
             false,
-            Duration::from_secs(5),
+            Duration::from_secs(12),
             runner,
         );
         let (result, ()) = tokio::join!(export, peer);
+        assert_eq!(launches.load(Ordering::Relaxed), 1);
         assert!(matches!(result, Err(ClientError::ExportPaused(id)) if id == job_id));
         let job = jobs.load(job_id).unwrap();
         assert_eq!(job.state, JobState::Paused);

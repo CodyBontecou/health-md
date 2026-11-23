@@ -949,3 +949,7 @@ async fn generated_append_exchange_mode(drop_final_ack: bool) {
     )
     .unwrap();
 }
+
+#[cfg(feature = "private-android-typescript")]
+#[path = "fixtures/private_android_runner.rs"]
+mod private_android_runner;

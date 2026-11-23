@@ -1,4 +1,6 @@
 use std::{
+    fs::{self, File},
+    io::{self, Read as _},
     path::{Path, PathBuf},
     process::Stdio,
 };
@@ -7,6 +9,7 @@ use base64::{Engine as _, engine::general_purpose::STANDARD};
 use healthmd_protocol::{MAXIMUM_PACKET_BYTES, encoding::canonical_json, v2};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use sha2::{Digest as _, Sha256};
 use tokio::{
     io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, BufReader},
     process::{Child, ChildStdin, Command},
@@ -26,15 +29,34 @@ const ENTRY: &str = "desktop/internal/private-direct-v2-runner.mjs";
 const MAX_ENCODED: usize = 4 * MAXIMUM_PACKET_BYTES.div_ceil(3);
 const MAX_LINE_WITH_NEWLINE: u64 = (MAX_ENCODED + 257) as u64;
 
+const MAX_RUNTIME_BYTES: u64 = 256 * 1024 * 1024;
+const MAX_PACKAGE_BYTES: u64 = 64 * 1024 * 1024;
+const MAX_PACKAGE_ENTRIES: usize = 4096;
+
+/// Installer-supplied SHA-256 pins for an explicitly authorized private runner.
+#[derive(Clone)]
+pub struct PrivateAndroidRunnerPins {
+    /// Digest of the selected Node executable file.
+    pub runtime_sha256: String,
+    /// Domain-prefixed digest of package.json and every regular file under dist.
+    ///
+    /// After `healthmd-private-android-runner-package-v1\0`, add each file in
+    /// UTF-8 path order: the eight-byte big-endian path length, path with slash
+    /// separators, eight-byte big-endian file length, and raw SHA-256 digest.
+    pub package_sha256: String,
+}
+
 /// Explicit desktop launch authority for an already provisioned Node runtime and preview package.
 ///
-/// The embedding host is responsible for verifying and protecting the installation.
+/// The embedding host supplies trusted pins and owns immutable installation custody,
+/// including dynamic libraries and protection against concurrent path replacement.
 /// This adapter does not discover Node or a package from the environment or working directory.
 pub struct PrivateAndroidRunner {
     node: PathBuf,
     package: PathBuf,
     dist: PathBuf,
     entry: PathBuf,
+    pins: PrivateAndroidRunnerPins,
     #[cfg(test)]
     pub(crate) events: Option<TestRunnerEvents>,
 }
@@ -51,9 +73,17 @@ impl PrivateAndroidRunner {
     ///
     /// # Errors
     ///
-    /// Fails for missing paths or an entry that resolves outside the package's distribution.
-    pub fn from_installation(node: &Path, package: &Path) -> Result<Self, ClientError> {
-        if !node.is_absolute() || !package.is_absolute() {
+    /// Fails for invalid pins, missing paths or an entry outside the package distribution.
+    pub fn from_installation(
+        node: &Path,
+        package: &Path,
+        pins: PrivateAndroidRunnerPins,
+    ) -> Result<Self, ClientError> {
+        if !node.is_absolute()
+            || !package.is_absolute()
+            || !healthmd_protocol::transfer::is_sha256(&pins.runtime_sha256)
+            || !healthmd_protocol::transfer::is_sha256(&pins.package_sha256)
+        {
             return Err(ClientError::UnexpectedMessage);
         }
         let resolve =
@@ -75,9 +105,29 @@ impl PrivateAndroidRunner {
             package,
             dist,
             entry,
+            pins,
             #[cfg(test)]
             events: None,
         })
+    }
+
+    async fn verify_installation(&self) -> Result<(), ClientError> {
+        let node = self.node.clone();
+        let package = self.package.clone();
+        let pins = self.pins.clone();
+        tokio::task::spawn_blocking(move || {
+            // Verify the selected executable and every installed runtime module before the child
+            // receives any request bytes. This deliberately uses no environment discovery.
+            let measured = measure_installation(&node, &package)?;
+            if measured.runtime_sha256 != pins.runtime_sha256
+                || measured.package_sha256 != pins.package_sha256
+            {
+                return Err(ClientError::UnexpectedMessage);
+            }
+            Ok(())
+        })
+        .await
+        .map_err(|_| ClientError::UnexpectedMessage)?
     }
 
     fn spawn(&self) -> Result<Child, ClientError> {
@@ -118,6 +168,10 @@ impl PrivateAndroidRunner {
             return Err(ClientError::TimedOut);
         }
         let request_bytes = canonical_json(request).map_err(|_| ClientError::MalformedPacket)?;
+        self.verify_installation().await?;
+        if Instant::now() >= deadline {
+            return Err(ClientError::TimedOut);
+        }
         let mut child = self.spawn()?;
         #[cfg(test)]
         if let Some(events) = &self.events {
@@ -181,6 +235,87 @@ impl PrivateAndroidRunner {
             }
         }
     }
+}
+
+pub(crate) fn measure_installation(
+    node: &Path,
+    package: &Path,
+) -> Result<PrivateAndroidRunnerPins, ClientError> {
+    let (_, runtime) = bounded_digest(node, MAX_RUNTIME_BYTES)?;
+    let mut files = vec!["package.json".to_owned()];
+    let mut directories = vec!["dist".to_owned()];
+    let mut entries = 0;
+    while let Some(directory) = directories.pop() {
+        let absolute = package.join(&directory);
+        if !fs::symlink_metadata(&absolute)
+            .map_err(|_| ClientError::UnexpectedMessage)?
+            .is_dir()
+        {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        for entry in fs::read_dir(&absolute).map_err(|_| ClientError::UnexpectedMessage)? {
+            entries += 1;
+            if entries > MAX_PACKAGE_ENTRIES {
+                return Err(ClientError::FrameTooLarge);
+            }
+            let entry = entry.map_err(|_| ClientError::UnexpectedMessage)?;
+            let name = entry
+                .file_name()
+                .into_string()
+                .map_err(|_| ClientError::UnexpectedMessage)?;
+            if name.contains('\\') {
+                return Err(ClientError::UnexpectedMessage);
+            }
+            let path = format!("{directory}/{name}");
+            let kind = entry
+                .file_type()
+                .map_err(|_| ClientError::UnexpectedMessage)?;
+            if kind.is_dir() {
+                directories.push(path);
+            } else if kind.is_file() {
+                files.push(path);
+            } else {
+                return Err(ClientError::UnexpectedMessage);
+            }
+        }
+    }
+    files.sort_unstable();
+    let mut aggregate = Sha256::new();
+    aggregate.update(b"healthmd-private-android-runner-package-v1\0");
+    let mut remaining = MAX_PACKAGE_BYTES;
+    for path in files {
+        let (length, digest) = bounded_digest(&package.join(&path), remaining)?;
+        remaining -= length;
+        aggregate.update((path.len() as u64).to_be_bytes());
+        aggregate.update(path.as_bytes());
+        aggregate.update(length.to_be_bytes());
+        aggregate.update(digest);
+    }
+    Ok(PrivateAndroidRunnerPins {
+        runtime_sha256: format!("{runtime:x}"),
+        package_sha256: format!("{:x}", aggregate.finalize()),
+    })
+}
+
+fn bounded_digest(
+    path: &Path,
+    maximum: u64,
+) -> Result<(u64, sha2::digest::Output<Sha256>), ClientError> {
+    let expected = fs::symlink_metadata(path).map_err(|_| ClientError::UnexpectedMessage)?;
+    if !expected.is_file() {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    if expected.len() > maximum {
+        return Err(ClientError::FrameTooLarge);
+    }
+    let file = File::open(path).map_err(|_| ClientError::UnexpectedMessage)?;
+    let mut hasher = Sha256::new();
+    let actual = io::copy(&mut file.take(maximum + 1), &mut hasher)
+        .map_err(|_| ClientError::UnexpectedMessage)?;
+    if actual != expected.len() {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    Ok((actual, hasher.finalize()))
 }
 
 #[derive(Deserialize)]
