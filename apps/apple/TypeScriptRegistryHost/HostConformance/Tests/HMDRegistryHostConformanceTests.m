@@ -10,6 +10,7 @@ typedef void (^HMDMixedPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *,
 + (instancetype _Nullable)newAppleV8ConformanceHost;
 + (instancetype _Nullable)newAppleV8StepsJsonPlanConformanceHost;
 + (instancetype _Nullable)newSharedSetupPreviewConformanceHost;
++ (instancetype _Nullable)newProfileOverlapConformanceHost;
 + (instancetype _Nullable)newAppleV8StepsJsonMarkdownPlanConformanceHostWithHashWitnessObserver:
     (HMDMixedPlanHashWitnessObserver)observer;
 @end
@@ -151,6 +152,45 @@ typedef void (^HMDMixedPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *,
   NSDictionary *afterRefusal = [self previewFrame:@{@"operation": @"preview", @"phase": @"profile", @"index": @0} host:host];
   XCTAssertEqualObjects(afterRefusal, (@{@"ok": @NO, @"reason": @"invalid_request"}));
   XCTAssertEqualObjects([self previewFrame:@{@"operation": @"apply"} host:host], (@{@"ok": @NO, @"reason": @"invalid_request"}));
+  [host close];
+}
+
+- (void)testProfileOverlapThroughPackagedAppleHermes
+{
+  NSBundle *tests = [NSBundle bundleForClass:self.class];
+  NSString *resource = @"healthmd-profile-overlap.ios";
+  XCTAssertNotNil([tests URLForResource:resource withExtension:@"js"]);
+  XCTAssertNil([NSBundle.mainBundle URLForResource:resource withExtension:@"js"]);
+  NSURL *url = [tests URLForResource:@"apple-profile-overlap-native-projection-v1" withExtension:@"json"];
+  XCTAssertNotNil(url);
+  NSData *data = url ? [NSData dataWithContentsOfURL:url] : nil;
+  XCTAssertNotNil(data);
+  if (!data) return;
+  XCTAssertEqualObjects([self sha256:data], @"2ef5e8a067632f631e7973ad3a8e52df219210712a7cc70cd28babc4eb3e12a3");
+  NSArray<NSDictionary *> *fixtures = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+  XCTAssertEqual(fixtures.count, 4u);
+  HMDTypeScriptRegistryHost *host = [HMDTypeScriptRegistryHost newProfileOverlapConformanceHost];
+  XCTAssertNotNil(host);
+  if (!host) return;
+  for (NSDictionary *fixture in fixtures) {
+    NSData *input = [NSJSONSerialization dataWithJSONObject:fixture[@"input"] options:0 error:nil];
+    NSString *request = [[NSString alloc] initWithData:input encoding:NSUTF8StringEncoding];
+    NSData *expectedData = [NSJSONSerialization dataWithJSONObject:fixture[@"expected"] options:0 error:nil];
+    NSString *expected = [[NSString alloc] initWithData:expectedData encoding:NSUTF8StringEncoding];
+    [self invoke:request host:host assert:^(NSString *response, NSError *error) {
+      XCTAssertNil(error);
+      XCTAssertEqualObjects(response, expected);
+    }];
+  }
+  [self invoke:@"[{\"profileKey\":0,\"destinationKey\":\"synthetic-root\",\"formats\":[]}]" host:host
+         assert:^(NSString *response, NSError *error) {
+    XCTAssertNil(response);
+    XCTAssertEqualObjects(error.userInfo[@"code"], @"invalid_request");
+  }];
+  [self invoke:@"[]" host:host assert:^(NSString *response, NSError *error) {
+    XCTAssertNil(error);
+    XCTAssertEqualObjects(response, @"[]");
+  }];
   [host close];
 }
 

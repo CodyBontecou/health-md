@@ -2138,7 +2138,7 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   FBLazyVector: 2138c6c2ab66c31bf5754dc18097fbc498a49c7f
-  HealthMdTypeScriptRegistryHost: d469e9b570c4b4190943898c505f9eb104115a2a
+  HealthMdTypeScriptRegistryHost: 009bca49d2fdc5caf947a2320b1014bc936cedf9
   hermes-engine: e8ed449d5f3d2832f8397a3fcae4163ac7c492ee
   RCTDeprecation: 96f68ebf33f8762466b01d57d6e873c4f30efb07
   RCTRequired: 166eed8ad6d8440e73e56d09a9090366609823d2

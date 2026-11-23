@@ -116,3 +116,24 @@ test('the separate iOS Apple v8 callable returns only the token and exact bytes 
   assert.equal(nativeHost.HealthMdRegistryHost, undefined);
   assert.equal(nativeHost.nativeModuleProxy, undefined);
 });
+
+test('packaged iOS overlap callable preserves the native projection and survives rejection', () => {
+  const fixtures = new URL('../HostConformance/Fixtures/', import.meta.url);
+  const bundle = readFileSync(new URL('healthmd-profile-overlap.ios.js', fixtures), 'utf8');
+  const cases = JSON.parse(readFileSync(new URL('apple-profile-overlap-native-projection-v1.json', fixtures)));
+  let callable;
+  const received = [];
+  runInNewContext(bundle, {
+    RN$registerCallableModule(name, factory) {
+      assert.equal(name, 'ProfileOverlapCallable');
+      callable = factory();
+    },
+    __healthmdProfileOverlapComplete(token, response) { received.push([token, response]); },
+  });
+  assert.equal(cases.length, 4);
+  callable.execute('invalid', '[{"profileKey":0,"destinationKey":"synthetic-root","formats":[]}]');
+  for (const entry of cases) {
+    callable.execute(entry.case, JSON.stringify(entry.input));
+  }
+  assert.deepEqual(received, [['invalid', null], ...cases.map(entry => [entry.case, JSON.stringify(entry.expected)])]);
+});

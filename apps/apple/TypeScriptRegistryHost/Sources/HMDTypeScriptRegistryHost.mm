@@ -34,6 +34,7 @@ typedef NS_ENUM(NSUInteger, HMDConformanceOperation) {
   HMDConformanceOperationAppleV8StepsJsonPlan,
   HMDConformanceOperationAppleV8StepsJsonMarkdownPlan,
   HMDConformanceOperationSharedSetupPreview,
+  HMDConformanceOperationProfileOverlap,
 };
 
 typedef void (^HMDPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *, id> *> *);
@@ -138,6 +139,7 @@ protected:
   const char *completionName = "__healthmdRegistryComplete";
   if (operation == HMDConformanceOperationAppleV8DailyJson) completionName = "__healthmdAppleV8DailyJsonComplete";
   if (operation == HMDConformanceOperationSharedSetupPreview) completionName = "__healthmdSharedSetupPreviewComplete";
+  if (operation == HMDConformanceOperationProfileOverlap) completionName = "__healthmdProfileOverlapComplete";
   if (HMDPlanHashLimit(operation) != 0) {
     const BOOL mixed = operation == HMDConformanceOperationAppleV8StepsJsonMarkdownPlan;
     completionName = mixed ? "__healthmdAppleV8StepsJsonMarkdownPlanComplete" : "__healthmdAppleV8StepsJsonPlanComplete";
@@ -303,6 +305,11 @@ protected:
   return [self newFixtureHostForOperation:HMDConformanceOperationSharedSetupPreview];
 }
 
++ (instancetype _Nullable)newProfileOverlapConformanceHost
+{
+  return [self newFixtureHostForOperation:HMDConformanceOperationProfileOverlap];
+}
+
 + (instancetype _Nullable)newAppleV8StepsJsonMarkdownPlanConformanceHostWithHashWitnessObserver:
     (HMDPlanHashWitnessObserver)observer
 {
@@ -319,6 +326,7 @@ protected:
   if (_operation == HMDConformanceOperationAppleV8StepsJsonPlan) module = @"AppleV8StepsJsonPlanCallable";
   if (_operation == HMDConformanceOperationAppleV8StepsJsonMarkdownPlan) module = @"AppleV8StepsJsonMarkdownPlanCallable";
   if (_operation == HMDConformanceOperationSharedSetupPreview) module = @"SharedSetupPreviewCallable";
+  if (_operation == HMDConformanceOperationProfileOverlap) module = @"ProfileOverlapCallable";
   [_host callFunctionOnJSModule:module method:@"execute" args:@[token, request]];
 }
 
@@ -389,6 +397,7 @@ protected:
     resource = @"healthmd-apple-v8-steps-json-markdown-plan.ios";
   }
   if (_operation == HMDConformanceOperationSharedSetupPreview) resource = @"healthmd-shared-setup-preview.ios";
+  if (_operation == HMDConformanceOperationProfileOverlap) resource = @"healthmd-profile-overlap.ios";
   NSBundle *bundle = _fixtureConformanceBundle ?: NSBundle.mainBundle;
   NSURL *bundleURL = [bundle URLForResource:resource withExtension:@"js"];
   if (!bundleURL.isFileURL) { [self enqueueFailureForEpoch:epoch]; return; }

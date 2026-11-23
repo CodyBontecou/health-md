@@ -160,6 +160,24 @@ val packageSetupFixture = tasks.register("packageSharedSetupCandidateFixture") {
         )
     }
 }
+val overlapBundle = rootProject.layout.projectDirectory.file(
+    "../../packages/healthmd-typescript/build/profile-overlap-host-conformance/profile-overlap-host.js",
+)
+val overlapEntry = layout.projectDirectory.file("src/androidTest/js/profile-overlap-entry.js")
+val overlapAssets = layout.buildDirectory.dir("generated/profile-overlap-test-assets")
+val packageOverlapHost = tasks.register("packageProfileOverlapHost") {
+    dependsOn(":typescript-host:buildHealthMdRegistryBundle")
+    inputs.files(overlapBundle, overlapEntry, setupGlue)
+    outputs.dir(overlapAssets)
+    doLast {
+        val destination = overlapAssets.get().file("healthmd-profile-overlap.android.js").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(
+            overlapBundle.asFile.readBytes() + byteArrayOf(10) + overlapEntry.asFile.readBytes() +
+                byteArrayOf(10) + setupGlue.asFile.readBytes(),
+        )
+    }
+}
 android {
     namespace = "com.healthmd.migration.plannerconformance"
     testNamespace = testPackage
@@ -175,6 +193,7 @@ android {
     }
     sourceSets.getByName("androidTest").assets.srcDir(fixtureAssets)
     sourceSets.getByName("androidTest").assets.srcDir(setupAssets)
+    sourceSets.getByName("androidTest").assets.srcDir(overlapAssets)
     sourceSets.getByName("androidTest").java.srcDir(setupAssertionSources)
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -200,7 +219,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
 }
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
-    dependsOn(prepareOwnerJar, packageFixture, packageSetupFixture, prepareSetupAssertions)
+    dependsOn(prepareOwnerJar, packageFixture, packageSetupFixture, prepareSetupAssertions, packageOverlapHost)
 }
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>()
     .matching { it.name == "compileDebugAndroidTestKotlin" }.configureEach {

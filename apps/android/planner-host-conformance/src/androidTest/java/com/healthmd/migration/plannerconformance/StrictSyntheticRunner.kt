@@ -70,7 +70,8 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             DIRECT_OVERWRITE_OWNER_SELECTOR, DIRECT_MIXED_APPEND_OWNER_SELECTOR, DIRECT_MIXED_UPDATE_OWNER_SELECTOR,
             DIRECT_MIXED_OVERWRITE_OWNER_SELECTOR, DIRECT_ISO_WEEK_OVERWRITE_OWNER_SELECTOR,
             SEAL_TRUST_SELECTOR, REOPEN_TRUST_SELECTOR, SHIPPING_CANCEL_SELECTOR, DURABLE_V4_RESOLVER_SELECTOR,
-            SHARED_SETUP_SELECTOR, SHARED_SETUP_NATIVE_TRANSACTION_SELECTOR, SHARED_SETUP_PREVIEW_SELECTOR)
+            SHARED_SETUP_SELECTOR, SHARED_SETUP_NATIVE_TRANSACTION_SELECTOR, SHARED_SETUP_PREVIEW_SELECTOR,
+            PROFILE_OVERLAP_SELECTOR)
         val selector = arguments?.getString("class")
         check(selector in allowed) { "Only one named synthetic selector is admitted" }
         if (selector == SEAL_TRUST_SELECTOR || selector == REOPEN_TRUST_SELECTOR) {
@@ -86,6 +87,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val SHARED_SETUP_SELECTOR = "com.healthmd.migration.plannerconformance.SharedSetupCandidateHermesTest#matchesCanonicalCandidatesAndRefusals"
         const val SHARED_SETUP_NATIVE_TRANSACTION_SELECTOR = "com.healthmd.migration.plannerconformance.SharedSetupNativeTransactionHermesTest#observesNativeCommitsRollbackAndUndoInPackagedHermes"
         const val SHARED_SETUP_PREVIEW_SELECTOR = "com.healthmd.migration.plannerconformance.SharedSetupPreviewHermesTest#comparesOrdinaryNativePreviewThroughPackagedHermes"
+        const val PROFILE_OVERLAP_SELECTOR = "com.healthmd.migration.plannerconformance.ProfileOverlapHermesTest#comparesNativeRowsThroughPackagedHermes"
         const val DURABLE_V4_RESOLVER_SELECTOR = "com.healthmd.migration.plannerconformance.DurableFolderResolverTest#realDurableManagerFindsPublishedCsvAfterWrappedRenameReplyIsLost"
         const val SHIPPING_CANCEL_SELECTOR = "com.healthmd.migration.plannerconformance.ShippingCancellationHermesTest#pendingNativeCallbackCancellationPreservesThePackagedHost"
         const val SEAL_TRUST_SELECTOR = "com.healthmd.migration.plannerconformance.DirectTrustStoreCustodyTest#sealSyntheticTrustInIsolatedKeyStore"

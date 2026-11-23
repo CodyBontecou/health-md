@@ -2,6 +2,11 @@
   "scope": "Exact test-only selected production class bytes, no class rewriting",
   "owners": [
     {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/ExportProfileOverlapDetector.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "89d1d84979a75940c4f78a058e560e3e7313e92259dd68dbb4694a76d4949bdc"
+    },
+    {
       "path": "apps/android/app/src/main/java/com/healthmd/data/export/MarkdownMerger.kt",
       "package": "com.healthmd.data.export",
       "sha256": "4e7377ae833c7a9d85b4cd9242822538e04177c3c34f3ab602c4e247879c7f81"
