@@ -1,4 +1,5 @@
 import { exportExtract } from "../../generated/cli-export-extract.js";
+import { ExportSelectionError, normalizeExtractSelection } from "../../operations/direct-export-selection.js";
 import { writeDesktopJson, type DesktopOutput } from "../json.js";
 import { messages, parseScope, rootCommands, unsignedIntegerError, type ParserError } from "./cli-option-parser.js";
 import { renderGuidance, writeCliError } from "./structured-presentation.js";
@@ -111,9 +112,25 @@ export function runExportExtractPreflight(
   const message = timeout < 5 || timeout > 900
     ? selected + " timeout must be between 5 and 900 seconds"
     : wake > 3600 ? "wake timeout must be between 0 and 3600 seconds" : undefined;
-  if (message === undefined) return;
-  const document = { ...envelope, error: "invalid_request", message, guidance: reference,
-    next_actions: [help], request_sent: false };
-  showError(document);
-  return 1;
+  if (message !== undefined) return requestFailure(message);
+  if (selected === "extract") {
+    const values = (flag: string) => leaf.repeated.get(flag) ?? [];
+    try {
+      normalizeExtractSelection({
+        metricIds: values("--metric"), categories: values("--category"), allMetrics: options.has("--all-metrics"),
+        detail: options.get("--detail") === "lossless" ? "lossless" : "summary",
+        objectPaths: values("--object"), fieldPointers: values("--field"), sourceIds: values("--source"),
+      });
+    } catch (error) {
+      if (!(error instanceof ExportSelectionError)) throw error;
+      return requestFailure(error.message);
+    }
+  }
+
+  function requestFailure(message: string): 1 {
+    const document = { ...envelope, error: "invalid_request", message, guidance: reference,
+      next_actions: [help], request_sent: false };
+    showError(document);
+    return 1;
+  }
 }

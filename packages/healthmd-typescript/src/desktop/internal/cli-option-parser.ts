@@ -37,7 +37,7 @@ type ScopeResult =
   | { kind: "error"; error: ParserError }
   | { kind: "help"; remainder?: readonly string[] }
   | { kind: "options"; options: ReadonlyMap<string, string | true>; operation: string | undefined; error: ParserError | undefined;
-      subcommand?: string; subcommandOffset?: number };
+      repeated: ReadonlyMap<string, readonly string[]>; subcommand?: string; subcommandOffset?: number };
 
 export function unsignedIntegerError(value: string, maximum: string): ParserError | undefined {
   if (!/^\+?[0-9]+$/.test(value)) return "value_validation";
@@ -61,6 +61,7 @@ export function parseScope(
   const flagChecks = scope === "root" ? rootFlags : scope === "query" ? queryFlags :
     overrides.flags === undefined ? nestedFlags : new Map([...nestedFlags, ...overrides.flags]);
   const options = new Map<string, string | true>();
+  const repeated = new Map<string, string[]>();
   let operation: string | undefined;
   let trailing = false;
   let pending: { flag: string; check: ValueCheck; value?: string } | undefined;
@@ -70,6 +71,11 @@ export function parseScope(
     if (value === undefined) return "invalid_value";
     if (options.has(flag) && !overrides.repeatable?.has(flag)) return "argument_conflict";
     options.set(flag, value);
+    if (overrides.repeatable?.has(flag)) {
+      const previous = repeated.get(flag);
+      if (previous === undefined) repeated.set(flag, [value]);
+      else previous.push(value);
+    }
     return check(value);
   }
 
@@ -84,7 +90,7 @@ export function parseScope(
 
   function finish() {
     const error = flushPending() ?? (options.has("--json") && options.has("--human") ? "argument_conflict" : undefined);
-    return { kind: "options" as const, options, operation, error };
+    return { kind: "options" as const, options, operation, error, repeated };
   }
 
   for (const [index, token] of arguments_.entries()) {

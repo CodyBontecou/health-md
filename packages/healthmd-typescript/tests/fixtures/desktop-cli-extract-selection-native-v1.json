@@ -1,0 +1,509 @@
+{
+  "schema": "healthmd.native_cli_extract_selection/v1",
+  "cases": [
+    {
+      "name": "archive-alone-json",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object",
+        "archive"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 3159,
+      "stdout_sha256": "650f9ddefb696199a372d41624b4ce91fc3b596994178ca0a0f45d6ebfecaaf1",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "archive-alone-tty",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object",
+        "archive"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "47",
+      "exit": 1,
+      "stdout_bytes": 401,
+      "stdout_sha256": "4496bd542b13e85b0427462089011ee673230df739fdbfdd38e623eebc90d95e",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "archive-alone-human",
+      "argv": [
+        "--human",
+        "extract",
+        "--yesterday",
+        "--object",
+        "archive"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 309,
+      "stdout_sha256": "dfb0a9a5dd641f2062e1f3806b31597bf594ec6dbede974f6b9973bdf73ba384",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "unknown-object-json",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object=synthetic-private",
+        "--metric=steps"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 3125,
+      "stdout_sha256": "53cc749ab86a96ba86e96b2905438586fc9dd51d34c281344cf9011f4525b014",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "unknown-object-tty",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object=synthetic-private",
+        "--metric=steps"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "47",
+      "exit": 1,
+      "stdout_bytes": 367,
+      "stdout_sha256": "e88627c540ddf299ee7f862c9407e2b27adb8c128af5da6d6432b5540f766069",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "unknown-object-human",
+      "argv": [
+        "--human",
+        "extract",
+        "--yesterday",
+        "--object=synthetic-private",
+        "--metric=steps"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 275,
+      "stdout_sha256": "12d4b8250be87fa575fa19a84a2b62c1ec9d811099ea59f435118a7edffe4d72",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "archive-pointer-alone-json",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object=/healthkit_record_archive"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 3159,
+      "stdout_sha256": "650f9ddefb696199a372d41624b4ce91fc3b596994178ca0a0f45d6ebfecaaf1",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "archive-pointer-alone-tty",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object=/healthkit_record_archive"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "47",
+      "exit": 1,
+      "stdout_bytes": 401,
+      "stdout_sha256": "4496bd542b13e85b0427462089011ee673230df739fdbfdd38e623eebc90d95e",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "category-alias-conflict-json",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object=body",
+        "--all-metrics"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 3145,
+      "stdout_sha256": "7a20d73f8de6620591f17d779eecd769e778a7b9686154d29e52bdf0285776be",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "category-alias-conflict-tty",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object=body",
+        "--all-metrics"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "47",
+      "exit": 1,
+      "stdout_bytes": 387,
+      "stdout_sha256": "a30dede7f7a98f5c6f4da81fa5cb9ecd2c7e20d0b2bc0461e46cac346920d25a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "first-repeated-object-invalid-json",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object=synthetic-private",
+        "--object=sleep"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 3125,
+      "stdout_sha256": "53cc749ab86a96ba86e96b2905438586fc9dd51d34c281344cf9011f4525b014",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "first-repeated-object-invalid-tty",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object=synthetic-private",
+        "--object=sleep"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "47",
+      "exit": 1,
+      "stdout_bytes": 367,
+      "stdout_sha256": "e88627c540ddf299ee7f862c9407e2b27adb8c128af5da6d6432b5540f766069",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "first-repeated-pointer-invalid-json",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--metric=steps",
+        "--field=/sleep/~2",
+        "--field=/sleep/stages"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 3136,
+      "stdout_sha256": "d9fd6645a1bc3b90d57970c95e079cef83ef7f7307a8d90eafd4e1cef03e1776",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "first-repeated-pointer-invalid-tty",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--metric=steps",
+        "--field=/sleep/~2",
+        "--field=/sleep/stages"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "47",
+      "exit": 1,
+      "stdout_bytes": 378,
+      "stdout_sha256": "874b6ab63cf130982a4c103299a06384aa4c02f2764eeab5c801f5454731bd28",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "malformed-tilde-json",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object=/sleep/~~~0",
+        "--metric=steps"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 3136,
+      "stdout_sha256": "d9fd6645a1bc3b90d57970c95e079cef83ef7f7307a8d90eafd4e1cef03e1776",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "malformed-tilde-tty",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object=/sleep/~~~0",
+        "--metric=steps"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "47",
+      "exit": 1,
+      "stdout_bytes": 378,
+      "stdout_sha256": "874b6ab63cf130982a4c103299a06384aa4c02f2764eeab5c801f5454731bd28",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "relative-field-json",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--metric=steps",
+        "--field=synthetic-private"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 3159,
+      "stdout_sha256": "a36679cb3b0fef9c56fa99e33a82eb83e494d2f49ff73cf728a980f9a5a08151",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "relative-field-tty",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--metric=steps",
+        "--field=synthetic-private"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "47",
+      "exit": 1,
+      "stdout_bytes": 401,
+      "stdout_sha256": "538fdf49ed44211a34fb6adbc0146d0aceeaed130f5b228d456acd66bcbcad32",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "first-repeated-source-invalid-json",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--metric=steps",
+        "--source=synthetic-private",
+        "--source=apple_health"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 3151,
+      "stdout_sha256": "f44bb8e62702f821dd11d15e1e5e354d8f35648049fe594f5ff7f14d9df36b21",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "first-repeated-source-invalid-tty",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--metric=steps",
+        "--source=synthetic-private",
+        "--source=apple_health"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "47",
+      "exit": 1,
+      "stdout_bytes": 393,
+      "stdout_sha256": "b9c02d6cb27ee11ae0ccadb6d713904a49c655e0b34594bc78222ae3650104b2",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "first-repeated-source-invalid-human",
+      "argv": [
+        "--human",
+        "extract",
+        "--yesterday",
+        "--metric=steps",
+        "--source=synthetic-private",
+        "--source=apple_health"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 301,
+      "stdout_sha256": "bdde245aa32e7bc2f448f16213519d20cf810ae9b8aca994daa5d2da194870f7",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "last-repeated-source-invalid-json",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--metric=steps",
+        "--source=apple_health",
+        "--source=synthetic-private"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 3151,
+      "stdout_sha256": "f44bb8e62702f821dd11d15e1e5e354d8f35648049fe594f5ff7f14d9df36b21",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "last-repeated-source-invalid-tty",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--metric=steps",
+        "--source=apple_health",
+        "--source=synthetic-private"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "47",
+      "exit": 1,
+      "stdout_bytes": 393,
+      "stdout_sha256": "b9c02d6cb27ee11ae0ccadb6d713904a49c655e0b34594bc78222ae3650104b2",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "unsupported-source-after-category-json",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object=reproductive_health",
+        "--source=synthetic-private"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 3151,
+      "stdout_sha256": "f44bb8e62702f821dd11d15e1e5e354d8f35648049fe594f5ff7f14d9df36b21",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "unsupported-source-after-category-tty",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object=reproductive_health",
+        "--source=synthetic-private"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "47",
+      "exit": 1,
+      "stdout_bytes": 393,
+      "stdout_sha256": "b9c02d6cb27ee11ae0ccadb6d713904a49c655e0b34594bc78222ae3650104b2",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "transport-precedence-json",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object=synthetic-private",
+        "--transport=nearby"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 608,
+      "stdout_sha256": "8798e45e16f58a42bd56125f98f9914e540d7ec4cb843a972dbd58176d81aeba",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "transport-precedence-tty",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object=synthetic-private",
+        "--transport=nearby"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "47",
+      "exit": 1,
+      "stdout_bytes": 551,
+      "stdout_sha256": "17e15d04634970a95e4579dcdf599067e8768de366d8c34563fa1ca31480b0dd",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "timeout-precedence-json",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object=synthetic-private",
+        "--timeout=4"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 3134,
+      "stdout_sha256": "c4e688ad9f4da55ef8b878ecfea535f794efec545938e645b6d40baa966e47b1",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "timeout-precedence-tty",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object=synthetic-private",
+        "--timeout=4"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "47",
+      "exit": 1,
+      "stdout_bytes": 376,
+      "stdout_sha256": "2f9a67b1aca35b641a733681c6a0d9f45dd2e0410f256670611418beb5c6dea5",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "wake-precedence-json",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object=synthetic-private",
+        "--wake-timeout=3601"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 3132,
+      "stdout_sha256": "4b374541a74eb900b088bf94e5f2662272e6a2b2ee69471dbf5174046ffb61e5",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "wake-precedence-tty",
+      "argv": [
+        "extract",
+        "--yesterday",
+        "--object=synthetic-private",
+        "--wake-timeout=3601"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "47",
+      "exit": 1,
+      "stdout_bytes": 374,
+      "stdout_sha256": "71d4fc91b8fd0bd2705f6481b670cace22d03fb350d61ce19d455f5aeb56e918",
+      "stderr_bytes": 0
+    }
+  ]
+}

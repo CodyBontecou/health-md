@@ -1,0 +1,1472 @@
+[
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/sleep"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Sleep"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/sleep"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "objectPaths": [
+        "SLEEP"
+      ]
+    },
+    "name": "category-alias-sleep",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/activity"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Activity"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/activity"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "objectPaths": [
+        "ACTIVITY"
+      ]
+    },
+    "name": "category-alias-activity",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/heart"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Heart"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/heart"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "objectPaths": [
+        "HEART"
+      ]
+    },
+    "name": "category-alias-heart",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/vitals"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Vitals"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/vitals"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "objectPaths": [
+        "VITALS"
+      ]
+    },
+    "name": "category-alias-vitals",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/body"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Body Measurements"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/body"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "objectPaths": [
+        "BODY"
+      ]
+    },
+    "name": "category-alias-body",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/nutrition"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Nutrition"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/nutrition"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "objectPaths": [
+        "NUTRITION"
+      ]
+    },
+    "name": "category-alias-nutrition",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/mindfulness"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Mindfulness"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/mindfulness"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "objectPaths": [
+        "MINDFULNESS"
+      ]
+    },
+    "name": "category-alias-mindfulness",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/mobility"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Mobility"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/mobility"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "objectPaths": [
+        "MOBILITY"
+      ]
+    },
+    "name": "category-alias-mobility",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/hearing"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Hearing"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/hearing"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "objectPaths": [
+        "HEARING"
+      ]
+    },
+    "name": "category-alias-hearing",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/reproductiveHealth"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Reproductive Health"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/reproductiveHealth"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "objectPaths": [
+        "REPRODUCTIVE_HEALTH"
+      ]
+    },
+    "name": "category-alias-reproductive_health",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/cyclingPerformance"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Cycling"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/cyclingPerformance"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "objectPaths": [
+        "CYCLING"
+      ]
+    },
+    "name": "category-alias-cycling",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/vitamins"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Vitamins"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/vitamins"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "objectPaths": [
+        "VITAMINS"
+      ]
+    },
+    "name": "category-alias-vitamins",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/minerals"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Minerals"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/minerals"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "objectPaths": [
+        "MINERALS"
+      ]
+    },
+    "name": "category-alias-minerals",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/symptoms"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Symptoms"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/symptoms"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "objectPaths": [
+        "SYMPTOMS"
+      ]
+    },
+    "name": "category-alias-symptoms",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/medications"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Medications"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/medications"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "objectPaths": [
+        "MEDICATIONS"
+      ]
+    },
+    "name": "category-alias-medications",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/other"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Other"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/other"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "objectPaths": [
+        "OTHER"
+      ]
+    },
+    "name": "category-alias-other",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/workouts"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Workouts"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/workouts"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "objectPaths": [
+        "WORKOUTS"
+      ]
+    },
+    "name": "category-alias-workouts",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/healthkit_record_archive"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [],
+          "detailLevel": "lossless",
+          "fieldPointers": [],
+          "metricIDs": [
+            "steps"
+          ],
+          "objectPaths": [
+            "/healthkit_record_archive"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "metricIds": [
+        "steps"
+      ],
+      "objectPaths": [
+        "ARCHIVE"
+      ]
+    },
+    "name": "archive-alias-archive",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/healthkit_record_archive/records"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [],
+          "detailLevel": "lossless",
+          "fieldPointers": [],
+          "metricIDs": [
+            "steps"
+          ],
+          "objectPaths": [
+            "/healthkit_record_archive/records"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "metricIds": [
+        "steps"
+      ],
+      "objectPaths": [
+        "RECORDS"
+      ]
+    },
+    "name": "archive-alias-records",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/healthkit_record_archive/external_records"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [],
+          "detailLevel": "lossless",
+          "fieldPointers": [],
+          "metricIDs": [
+            "steps"
+          ],
+          "objectPaths": [
+            "/healthkit_record_archive/external_records"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "metricIds": [
+        "steps"
+      ],
+      "objectPaths": [
+        "EXTERNAL_RECORDS"
+      ]
+    },
+    "name": "archive-alias-external_records",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/healthkit_record_archive/query_manifest/results"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [],
+          "detailLevel": "lossless",
+          "fieldPointers": [],
+          "metricIDs": [
+            "steps"
+          ],
+          "objectPaths": [
+            "/healthkit_record_archive/query_manifest/results"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "metricIds": [
+        "steps"
+      ],
+      "objectPaths": [
+        "QUERY_RESULTS"
+      ]
+    },
+    "name": "archive-alias-query_results",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/healthkit_record_archive/integrity_warnings"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [],
+          "detailLevel": "lossless",
+          "fieldPointers": [],
+          "metricIDs": [
+            "steps"
+          ],
+          "objectPaths": [
+            "/healthkit_record_archive/integrity_warnings"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "metricIds": [
+        "steps"
+      ],
+      "objectPaths": [
+        "WARNINGS"
+      ]
+    },
+    "name": "archive-alias-warnings",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "extract requires --metric, --category, a category object, or --all-metrics"
+    },
+    "input": {},
+    "name": "missing",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "extract requires --metric, --category, a category object, or --all-metrics"
+    },
+    "input": {
+      "objectPaths": [
+        "archive"
+      ]
+    },
+    "name": "archive-without-scope",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "extract requires --metric, --category, a category object, or --all-metrics"
+    },
+    "input": {
+      "sourceIds": [
+        "apple_health"
+      ]
+    },
+    "name": "source-alone",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "unknown canonical object or JSON Pointer"
+    },
+    "input": {
+      "metricIds": [
+        "steps"
+      ],
+      "objectPaths": [
+        "synthetic"
+      ],
+      "sourceIds": [
+        "health_connect"
+      ]
+    },
+    "name": "unknown-object-before-source",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "unknown canonical object or JSON Pointer"
+    },
+    "input": {
+      "allMetrics": true,
+      "objectPaths": [
+        "İSLｅｅＰ"
+      ]
+    },
+    "name": "unknown-case-insensitive",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/workouts"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Workouts"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/workouts"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "objectPaths": [
+        "worKouts"
+      ]
+    },
+    "name": "kelvin-maps-to-k",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--all-metrics cannot be combined with --metric or --category"
+    },
+    "input": {
+      "allMetrics": true,
+      "objectPaths": [
+        "sleep"
+      ]
+    },
+    "name": "all-metrics-aliased-category",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/sleep"
+        ],
+        "selection": {
+          "allMetrics": true,
+          "categories": [],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [
+            "/sleep"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "allMetrics": true,
+      "objectPaths": [
+        "/sleep"
+      ]
+    },
+    "name": "all-metrics-literal-pointer",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--all-metrics cannot be combined with --metric or --category"
+    },
+    "input": {
+      "allMetrics": true,
+      "categories": [
+        "Sleep"
+      ]
+    },
+    "name": "all-metrics-explicit-category",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--all-metrics cannot be combined with --metric or --category"
+    },
+    "input": {
+      "allMetrics": true,
+      "metricIds": [
+        "steps"
+      ]
+    },
+    "name": "all-metrics-explicit-metric",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/sleep",
+          "/sleep/~01",
+          "/sleep/~0~1"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Sleep"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [
+            "/sleep",
+            "/sleep/~01",
+            "/sleep/~0~1"
+          ],
+          "metricIDs": [],
+          "objectPaths": [
+            "/sleep",
+            "/sleep/~01",
+            "/sleep/~0~1"
+          ],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "fieldPointers": [
+        "/sleep",
+        "/sleep/~0~1",
+        "/sleep/~01"
+      ],
+      "objectPaths": [
+        "SLEEP",
+        "/sleep",
+        "/sleep/~0~1",
+        "/sleep/~01"
+      ]
+    },
+    "name": "compose-unique-pointers",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/healthkit_record_archiveish"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [],
+          "detailLevel": "lossless",
+          "fieldPointers": [
+            "/healthkit_record_archiveish"
+          ],
+          "metricIDs": [
+            "steps"
+          ],
+          "objectPaths": [],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "fieldPointers": [
+        "/healthkit_record_archiveish"
+      ],
+      "metricIds": [
+        "steps"
+      ]
+    },
+    "name": "explicit-archive-prefix-escalates",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "Sleep"
+          ],
+          "detailLevel": "lossless",
+          "fieldPointers": [],
+          "metricIDs": [],
+          "objectPaths": [],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "categories": [
+        "Sleep"
+      ],
+      "detail": "lossless"
+    },
+    "name": "explicit-lossless",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [],
+        "selection": {
+          "allMetrics": false,
+          "categories": [
+            "A",
+            "Z",
+            "a"
+          ],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [
+            "a",
+            "é",
+            "é",
+            "",
+            "𐀀"
+          ],
+          "objectPaths": [],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "categories": [
+        "Z",
+        "A",
+        "a"
+      ],
+      "metricIds": [
+        "𐀀",
+        "",
+        "é",
+        "é",
+        "a",
+        "é"
+      ],
+      "sourceIds": [
+        "apple_health",
+        "apple_health"
+      ]
+    },
+    "name": "sort-utf8",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [],
+        "selection": {
+          "allMetrics": false,
+          "categories": [],
+          "detailLevel": "summary",
+          "fieldPointers": [],
+          "metricIDs": [
+            "",
+            " "
+          ],
+          "objectPaths": [],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "metricIds": [
+        "",
+        " "
+      ]
+    },
+    "name": "native-retains-empty-strings",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "canonical extraction currently supports only --source apple_health"
+    },
+    "input": {
+      "metricIds": [
+        "steps"
+      ],
+      "sourceIds": [
+        "apple_health",
+        "health_connect"
+      ]
+    },
+    "name": "bad-source",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "canonical JSON Pointer must begin with / and contain no control characters"
+    },
+    "input": {
+      "fieldPointers": [
+        ""
+      ],
+      "metricIds": [
+        "steps"
+      ]
+    },
+    "name": "pointer-empty",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "canonical JSON Pointer must begin with / and contain no control characters"
+    },
+    "input": {
+      "fieldPointers": [
+        "sleep"
+      ],
+      "metricIds": [
+        "steps"
+      ]
+    },
+    "name": "pointer-relative",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "canonical JSON Pointer must begin with / and contain no control characters"
+    },
+    "input": {
+      "fieldPointers": [
+        "/x\u0000"
+      ],
+      "metricIds": [
+        "steps"
+      ]
+    },
+    "name": "pointer-control",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "canonical JSON Pointer must begin with / and contain no control characters"
+    },
+    "input": {
+      "fieldPointers": [
+        "/x"
+      ],
+      "metricIds": [
+        "steps"
+      ]
+    },
+    "name": "pointer-ascii-delete",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "canonical JSON Pointer contains an invalid ~ escape"
+    },
+    "input": {
+      "fieldPointers": [
+        "/sleep/~2"
+      ],
+      "metricIds": [
+        "steps"
+      ]
+    },
+    "name": "pointer-invalid-escape",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "canonical JSON Pointer contains an invalid ~ escape"
+    },
+    "input": {
+      "fieldPointers": [
+        "/sleep/~"
+      ],
+      "metricIds": [
+        "steps"
+      ]
+    },
+    "name": "pointer-trailing-tilde",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "canonical JSON Pointer contains an invalid ~ escape"
+    },
+    "input": {
+      "fieldPointers": [
+        "/sleep/~~0"
+      ],
+      "metricIds": [
+        "steps"
+      ]
+    },
+    "name": "pointer-double-tilde",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/x"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [],
+          "detailLevel": "summary",
+          "fieldPointers": [
+            "/x"
+          ],
+          "metricIDs": [
+            "steps"
+          ],
+          "objectPaths": [],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "fieldPointers": [
+        "/x"
+      ],
+      "metricIds": [
+        "steps"
+      ]
+    },
+    "name": "pointer-unicode-c1",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééa"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [],
+          "detailLevel": "summary",
+          "fieldPointers": [
+            "/éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééa"
+          ],
+          "metricIDs": [
+            "steps"
+          ],
+          "objectPaths": [],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "fieldPointers": [
+        "/éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééa"
+      ],
+      "metricIds": [
+        "steps"
+      ]
+    },
+    "name": "pointer-1024-utf8",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "canonical JSON Pointer must begin with / and contain no control characters"
+    },
+    "input": {
+      "fieldPointers": [
+        "/éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      ],
+      "metricIds": [
+        "steps"
+      ]
+    },
+    "name": "pointer-1025-utf8",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": {
+        "projectionPointers": [
+          "/"
+        ],
+        "selection": {
+          "allMetrics": false,
+          "categories": [],
+          "detailLevel": "summary",
+          "fieldPointers": [
+            "/"
+          ],
+          "metricIDs": [
+            "steps"
+          ],
+          "objectPaths": [],
+          "sourceIDs": [
+            "apple_health"
+          ]
+        }
+      }
+    },
+    "input": {
+      "fieldPointers": [
+        "/"
+      ],
+      "metricIds": [
+        "steps"
+      ]
+    },
+    "name": "pointer-root",
+    "operation": "extract"
+  },
+  {
+    "expected": {
+      "result": null
+    },
+    "input": {},
+    "name": "generated-default",
+    "operation": "generated"
+  },
+  {
+    "expected": {
+      "result": null
+    },
+    "input": {
+      "detail": "lossless"
+    },
+    "name": "generated-detail-only",
+    "operation": "generated"
+  },
+  {
+    "expected": {
+      "result": {
+        "allMetrics": false,
+        "categories": [],
+        "detailLevel": "summary",
+        "fieldPointers": [],
+        "metricIDs": [
+          "a",
+          "b"
+        ],
+        "objectPaths": [],
+        "sourceIDs": [
+          "apple_health"
+        ]
+      }
+    },
+    "input": {
+      "metricIds": [
+        "b",
+        "a",
+        "b"
+      ]
+    },
+    "name": "generated-metric",
+    "operation": "generated"
+  },
+  {
+    "expected": {
+      "result": {
+        "allMetrics": true,
+        "categories": [],
+        "detailLevel": "lossless",
+        "fieldPointers": [],
+        "metricIDs": [],
+        "objectPaths": [],
+        "sourceIDs": [
+          "apple_health"
+        ]
+      }
+    },
+    "input": {
+      "allMetrics": true,
+      "detail": "lossless"
+    },
+    "name": "generated-all-metrics",
+    "operation": "generated"
+  },
+  {
+    "expected": {
+      "result": {
+        "allMetrics": false,
+        "categories": [],
+        "detailLevel": "summary",
+        "fieldPointers": [],
+        "metricIDs": [],
+        "objectPaths": [],
+        "sourceIDs": [
+          "apple_health"
+        ]
+      }
+    },
+    "input": {
+      "sourceIds": [
+        "apple_health",
+        "apple_health"
+      ]
+    },
+    "name": "generated-source-only",
+    "operation": "generated"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "generated-file selection currently supports only --source apple_health"
+    },
+    "input": {
+      "sourceIds": [
+        "health_connect"
+      ]
+    },
+    "name": "generated-unsupported-source",
+    "operation": "generated"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "request-scoped selection cannot use --use-device-settings"
+    },
+    "input": {
+      "sourceIds": [
+        "apple_health"
+      ]
+    },
+    "name": "generated-saved-source",
+    "operation": "generated",
+    "useDeviceSettings": true
+  },
+  {
+    "expected": {
+      "result": null
+    },
+    "input": {
+      "detail": "lossless"
+    },
+    "name": "generated-saved-detail-only",
+    "operation": "generated",
+    "useDeviceSettings": true
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--object and --field are available only with extract"
+    },
+    "input": {
+      "objectPaths": [
+        "sleep"
+      ]
+    },
+    "name": "generated-object",
+    "operation": "generated"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--object and --field are available only with extract"
+    },
+    "input": {
+      "fieldPointers": [
+        "/sleep"
+      ]
+    },
+    "name": "generated-field",
+    "operation": "generated"
+  },
+  {
+    "expected": {
+      "code": "healthmd_invalid_arguments",
+      "error": "--all-metrics cannot be combined with --metric or --category"
+    },
+    "input": {
+      "allMetrics": true,
+      "metricIds": [
+        "steps"
+      ]
+    },
+    "name": "generated-all-conflict",
+    "operation": "generated",
+    "useDeviceSettings": true
+  }
+]
