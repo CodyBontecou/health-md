@@ -11,6 +11,12 @@ const newer = 'the Agent Data database was created by a newer Health.md version'
 const initializationFailed = 'the Agent Data database could not be initialized';
 
 type SqliteValue = string | bigint | number | null | Uint8Array;
+interface SqliteStatement {
+  get(...values: SqliteValue[]): unknown;
+  all(...values: SqliteValue[]): unknown[];
+  run(...values: SqliteValue[]): unknown;
+  setReadBigInts(enabled: boolean): void;
+}
 
 /** The desktop owner supplies an already opened SQLite connection. */
 export interface AgentDataSqliteReader {
@@ -19,12 +25,7 @@ export interface AgentDataSqliteReader {
 
 export interface AgentDataSqliteConnection extends AgentDataSqliteReader {
   exec(sql: string): void;
-  prepare(sql: string): {
-    get(...values: SqliteValue[]): unknown;
-    all(...values: SqliteValue[]): unknown[];
-    run(...values: SqliteValue[]): unknown;
-    setReadBigInts(enabled: boolean): void;
-  };
+  prepare(sql: string): SqliteStatement;
 }
 
 export interface AgentDataSqliteIdentity {
@@ -35,6 +36,12 @@ export interface AgentDataSqliteIdentity {
 
 export function sqliteColumn(row: unknown, key: string): unknown {
   return row !== null && typeof row === 'object' ? (row as Record<string, unknown>)[key] : undefined;
+}
+
+export function runSqliteWrite(statement: SqliteStatement, ...values: SqliteValue[]): unknown {
+  // Node marshals lastInsertRowid even for statements that do not insert a row.
+  statement.setReadBigInts(true);
+  return statement.run(...values);
 }
 
 function marker(db: AgentDataSqliteReader, key: 'application_id' | 'user_version'): number {
@@ -101,7 +108,7 @@ export function migrateAgentDataSqlite(db: AgentDataSqliteConnection, identity: 
     if (meta(db, 'store_id', utf8) === undefined) {
       const storeId = identity.newStoreId();
       if (!/^[0-9a-f]{12}4[0-9a-f]{3}[89ab][0-9a-f]{15}$/u.test(storeId)) throw Error('invalid store ID');
-      db.prepare("INSERT INTO store_meta (key, value) VALUES ('store_id', ?)").run(storeId);
+      runSqliteWrite(db.prepare("INSERT INTO store_meta (key, value) VALUES ('store_id', ?)"), storeId);
     }
     if (meta(db, 'content_revision', utf8) === undefined) {
       // Read the persisted value so the startup revision uses the same identity
@@ -110,7 +117,7 @@ export function migrateAgentDataSqlite(db: AgentDataSqliteConnection, identity: 
       if (persistedId === undefined) throw Error('missing store ID');
       const digest = identity.sha256(agentDataContentRevisionInput(persistedId));
       if (!isIngestDigest(digest)) throw Error('invalid content revision');
-      db.prepare("INSERT INTO store_meta (key, value) VALUES ('content_revision', ?)").run(digest);
+      runSqliteWrite(db.prepare("INSERT INTO store_meta (key, value) VALUES ('content_revision', ?)"), digest);
     }
     db.exec('PRAGMA application_id = 0x484D4441; PRAGMA user_version = 2;');
     db.exec('COMMIT');

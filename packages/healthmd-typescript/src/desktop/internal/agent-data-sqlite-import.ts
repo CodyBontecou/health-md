@@ -1,12 +1,11 @@
 import { exactScalars } from '../../encoding/numbers.js';
 import { renderAgentDataImportReceipt } from '../../operations/agent-data-import-bookkeeping.js';
-import { isIngestDigest } from '../../operations/agent-data-ingest-manifest.js';
 import { deriveAgentDataSourceIndex } from '../../operations/agent-data-source-index.js';
-import { agentDataContentRevisionInput } from '../../operations/internal/agent-data-content-revision.js';
 import {
-  migrateAgentDataSqlite, readAgentDataSqliteRevision, sqliteColumn,
+  migrateAgentDataSqlite, runSqliteWrite, sqliteColumn,
   type AgentDataSqliteConnection, type AgentDataSqliteIdentity,
 } from './agent-data-sqlite-schema.js';
+import { insertSqliteArtifact, requiredSqliteRevision, sqliteArtifactExists, sqliteWriteTransaction } from './agent-data-sqlite-write.js';
 
 const incomplete = 'the Agent Data import could not be completed';
 const changed = 'the export artifact changed during the Agent Data import';
@@ -18,60 +17,6 @@ export interface AgentDataImportSource {
   read(): Promise<Uint8Array>;
 }
 
-type SourceIndex = Extract<Awaited<ReturnType<typeof deriveAgentDataSourceIndex>>, { status: 'indexed' }>;
-
-function transaction<T>(db: AgentDataSqliteConnection, run: () => T): T {
-  db.exec('BEGIN');
-  try {
-    const value = run();
-    db.exec('COMMIT');
-    return value;
-  } catch (error) {
-    try { db.exec('ROLLBACK'); } catch { /* SQLite can already have rolled back. */ }
-    throw error;
-  }
-}
-
-function requiredRevision(db: AgentDataSqliteConnection): string {
-  const revision = readAgentDataSqliteRevision(db);
-  if (revision === undefined) throw Error(incomplete);
-  return revision;
-}
-
-function insertArtifact(
-  db: AgentDataSqliteConnection, index: SourceIndex, bytes: Uint8Array, at: string,
-  sha256: AgentDataSqliteIdentity['sha256'],
-) {
-  const { artifact, records } = index;
-  const id = artifact.artifact_id;
-  db.prepare(`INSERT INTO artifacts (artifact_id, byte_count, media_type, physical_format,
-    capture_status, record_count, payload, first_imported_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-    .run(id, BigInt(artifact.byte_count_decimal), artifact.media_type, artifact.physical_format,
-      artifact.capture_status, records.length, bytes, at);
-  const schema = db.prepare('INSERT INTO artifact_schemas (artifact_id, position, schema, schema_version) VALUES (?, ?, ?, ?)');
-  for (const [position, item] of artifact.schemas.entries()) {
-    schema.run(id, position, item.schema, sqliteVersion(item.schema_version_decimal));
-  }
-  const detail = db.prepare('INSERT INTO artifact_detail_levels (artifact_id, detail_level) VALUES (?, ?)');
-  for (const level of artifact.detail_levels) detail.run(id, level);
-  const record = db.prepare(`INSERT INTO records (record_id, artifact_id, locator_type, locator_value,
-    metric_ids, source_id, source_schema, source_schema_version, detail_level, owner_date, start_time,
-    end_time, capture_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-  for (const row of records) {
-    record.run(row.record_id, id, row.locator.type,
-      row.locator.type === 'json_pointer' ? row.locator.pointer : String(row.locator.line),
-      JSON.stringify(row.metric_ids), row.source_id, row.source_schema, sqliteVersion(row.source_schema_version_decimal),
-      row.detail_level, row.owner_date, row.start_time, row.end_time, row.capture_status);
-  }
-  const revision = sha256(agentDataContentRevisionInput(requiredRevision(db) + '\n' + id));
-  if (!isIngestDigest(revision)) throw Error(incomplete);
-  db.prepare("UPDATE store_meta SET value = ? WHERE key = 'content_revision'").run(revision);
-}
-
-function sqliteVersion(value: string | null) {
-  return value === null ? null : BigInt(value);
-}
-
 function observeSource(db: AgentDataSqliteConnection, path: string, id: string, at: string): bigint {
   const previous = db.prepare('SELECT DISTINCT artifact_id FROM artifact_sources WHERE relative_path = ?').all(path);
   const edge = db.prepare(`INSERT OR IGNORE INTO supersessions
@@ -81,12 +26,12 @@ function observeSource(db: AgentDataSqliteConnection, path: string, id: string, 
     const prior = sqliteColumn(row, 'artifact_id');
     if (typeof prior !== 'string') throw Error(incomplete);
     if (prior === id) continue;
-    edge.run(path, prior, id, at);
+    runSqliteWrite(edge, path, prior, id, at);
     count++;
   }
-  db.prepare(`INSERT INTO artifact_sources (artifact_id, relative_path, first_seen_at, last_seen_at)
-    VALUES (?, ?, ?, ?) ON CONFLICT(artifact_id, relative_path) DO UPDATE SET last_seen_at = excluded.last_seen_at`)
-    .run(id, path, at, at);
+  runSqliteWrite(db.prepare(`INSERT INTO artifact_sources (artifact_id, relative_path, first_seen_at, last_seen_at)
+    VALUES (?, ?, ?, ?) ON CONFLICT(artifact_id, relative_path) DO UPDATE SET last_seen_at = excluded.last_seen_at`),
+  id, path, at, at);
   return count;
 }
 
@@ -117,8 +62,7 @@ export async function importAgentDataSqlite(
   try {
     const audit = db.prepare(`INSERT INTO imports (started_at, finished_at, source_directory, scanned_file_count)
       VALUES (?, NULL, ?, ?)`);
-    audit.setReadBigInts(true);
-    const row = audit.run(now(), directory, sources.length);
+    const row = runSqliteWrite(audit, now(), directory, sources.length);
     const changes = sqliteColumn(row, 'changes');
     const id = sqliteColumn(row, 'lastInsertRowid');
     if ((changes !== 1 && changes !== 1n) || (typeof id !== 'bigint' &&
@@ -140,9 +84,7 @@ export async function importAgentDataSqlite(
     const id = index.artifact.artifact_id;
     let exists: boolean;
     try {
-      const row = db.prepare('SELECT EXISTS(SELECT 1 FROM artifacts WHERE artifact_id = ?) AS present').get(id);
-      const present = sqliteColumn(row, 'present');
-      exists = present === 1 || present === 1n;
+      exists = sqliteArtifactExists(db, id);
     } catch {
       throw Error(incomplete);
     }
@@ -150,7 +92,7 @@ export async function importAgentDataSqlite(
       const verified = await read(source);
       if (verified === undefined || verified.length !== bytes.length || identity.sha256(verified) !== id) throw Error(changed);
       try {
-        transaction(db, () => insertArtifact(db, index, verified, now(), value => identity.sha256(value)));
+        sqliteWriteTransaction(db, () => insertSqliteArtifact(db, index, verified, now(), value => identity.sha256(value)));
       } catch {
         throw Error(incomplete);
       }
@@ -161,15 +103,14 @@ export async function importAgentDataSqlite(
     // Keep the incumbent frontier: a source failure leaves an already committed
     // artifact recoverable as a duplicate, with the interrupted audit unfinished.
     try {
-      supersessions += transaction(db, () => observeSource(db, source.relativePath, id, now()));
+      supersessions += sqliteWriteTransaction(db, () => observeSource(db, source.relativePath, id, now()));
     } catch {
       throw Error(incomplete);
     }
   }
   try {
-    db.prepare(`UPDATE imports SET finished_at = ?, imported_count = ?, duplicate_count = ?,
-      ignored_count = ?, invalid_count = ? WHERE import_id = ?`)
-      .run(now(), imported, duplicates, ignored, invalid, importId);
+    runSqliteWrite(db.prepare(`UPDATE imports SET finished_at = ?, imported_count = ?, duplicate_count = ?,
+      ignored_count = ?, invalid_count = ? WHERE import_id = ?`), now(), imported, duplicates, ignored, invalid, importId);
     const counts = db.prepare('SELECT (SELECT COUNT(*) FROM artifacts) AS artifacts, (SELECT COUNT(*) FROM records) AS records');
     counts.setReadBigInts(true);
     const row = counts.get();
@@ -177,7 +118,7 @@ export async function importAgentDataSqlite(
     const recordCount = sqliteColumn(row, 'records');
     if (typeof artifactCount !== 'bigint' || typeof recordCount !== 'bigint') throw Error();
     return renderAgentDataImportReceipt({ scanned: sources.length, imported, duplicates, ignored, invalid,
-      supersessions, artifactCount, recordCount, indexRevision: requiredRevision(db) });
+      supersessions, artifactCount, recordCount, indexRevision: requiredSqliteRevision(db) });
   } catch {
     throw Error(incomplete);
   }
