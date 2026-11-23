@@ -314,11 +314,13 @@ SHA-256. The two paths under `bin/` stay fixed throughout the switch.
 python3 apps/cli/scripts/install-typescript-preview.py --prefix "$preview_prefix" \
   install "$candidate_archive" --sha256 "$candidate_sha256"
 python3 apps/cli/scripts/install-typescript-preview.py --prefix "$preview_prefix" \
-  activate --sha256 "$previously_installed_sha256"
+  activate --sha256 "$previously_installed_sha256" --manifest-sha256 "$previous_manifest_sha256"
 ```
 
-`activate` verifies the retained installation before moving the shared pointer. Both archive
-versions remain available for subsequent rehearsals.
+Record `manifest_sha256` from `verify` alongside each archive SHA-256. With both pins,
+`activate` checks that the retained manifest matches the verified archive and verifies its
+files before moving the shared pointer. Both archive versions remain available for
+subsequent rehearsals.
 
 On Windows x64, use an unused prefix with an existing private parent on a local NTFS drive.
 Use two verified native Windows archives carrying the same installed dispatcher. Install
@@ -330,7 +332,8 @@ python apps/cli/scripts/install-typescript-preview.py --prefix "$previewPrefix" 
   --windows-launcher "$launcher" --windows-launcher-sha256 "$launcherSha256" `
   --windows-dispatcher "$dispatcher" --windows-dispatcher-sha256 "$dispatcherSha256"
 python apps/cli/scripts/install-typescript-preview.py --prefix "$previewPrefix" `
-  activate --sha256 "$previousArchiveSha256" --windows-dispatcher-sha256 "$dispatcherSha256"
+  activate --sha256 "$previousArchiveSha256" --manifest-sha256 "$previousManifestSha256" `
+  --windows-dispatcher-sha256 "$dispatcherSha256"
 ```
 
 The two installed `.exe` paths stay fixed as the installer selects a verified retained slot.

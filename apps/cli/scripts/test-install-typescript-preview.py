@@ -77,11 +77,13 @@ class PreviewInstallTests(unittest.TestCase):
 
     def test_switch_and_retry_preserve_both_role_links_and_previous_slots(self):
         module.install(self.prefix, self.old, self.old_id)
+        manifest = self.prefix / "versions" / self.old_id / "manifest.json"
+        verified_manifest_sha256 = sha256(manifest.read_bytes()).hexdigest()
         before = {role: (self.prefix / "bin" / role).lstat().st_ino for role in module.ROLES}
         module.install(self.prefix, self.new, self.new_id)
         module.install(self.prefix, self.new, self.new_id)
         self.assertEqual(module.active_slot(self.prefix), self.new_id)
-        self.assertEqual(module.activate(self.prefix, self.old_id), "0.0.1")
+        self.assertEqual(module.activate(self.prefix, self.old_id, manifest_sha256=verified_manifest_sha256), "0.0.1")
         self.assertEqual(module.active_slot(self.prefix), self.old_id)
         self.assertEqual(set(os.listdir(self.prefix / "versions")), {self.old_id, self.new_id})
         self.assertEqual({role: (self.prefix / "bin" / role).lstat().st_ino for role in module.ROLES}, before)
@@ -100,9 +102,13 @@ class PreviewInstallTests(unittest.TestCase):
     def test_reinstall_refuses_a_self_consistent_slot_with_changed_payload(self):
         module.install(self.prefix, self.old, self.old_id)
         module.install(self.prefix, self.new, self.new_id)
-        change_retained_payload(self.prefix / "versions" / self.old_id, self.old_id)
+        slot = self.prefix / "versions" / self.old_id
+        verified_manifest_sha256 = sha256((slot / "manifest.json").read_bytes()).hexdigest()
+        change_retained_payload(slot, self.old_id)
         with self.assertRaisesRegex(ValueError, "differs from the pinned archive"):
             module.install(self.prefix, self.old, self.old_id)
+        with self.assertRaisesRegex(ValueError, "differs from the pinned archive"):
+            module.activate(self.prefix, self.old_id, manifest_sha256=verified_manifest_sha256)
         self.assertEqual(module.active_slot(self.prefix), self.new_id)
 
     def test_interrupted_publication_does_not_select_or_leave_a_partial_slot(self):
@@ -278,14 +284,18 @@ class PreviewVerifyTests(unittest.TestCase):
             variants[name] = (output, sha256(output.read_bytes()).hexdigest(), launcher)
         older, candidate = variants["older"], variants["candidate"]
         installed.install(*older, dispatcher)
+        older_manifest = prefix / "versions" / older[1] / "manifest.json"
+        older_manifest_sha256 = sha256(older_manifest.read_bytes()).hexdigest()
         links = {path: (prefix / path).stat().st_ino for path in ROLE_PATHS.values()}
         with patch.object(files, "move", side_effect=OSError("synthetic selector interruption")):
             with self.assertRaisesRegex(OSError, "synthetic selector interruption"):
                 installed.activate(older[1])
         self.assertEqual((prefix / "current").read_text().strip(), older[1])
         installed.install(*candidate, dispatcher)
+        candidate_slot = prefix / "versions" / candidate[1]
+        candidate_manifest_sha256 = sha256((candidate_slot / "manifest.json").read_bytes()).hexdigest()
         self.assertEqual((prefix / "current").read_text().strip(), candidate[1])
-        installed.activate(older[1])
+        installed.activate(older[1], manifest_sha256=older_manifest_sha256)
         self.assertEqual((prefix / "current").read_text().strip(), older[1])
         self.assertEqual(links, {path: (prefix / path).stat().st_ino for path in ROLE_PATHS.values()})
         self.assertEqual({path.name for path in (prefix / "versions").iterdir()}, {older[1], candidate[1]})
@@ -297,9 +307,11 @@ class PreviewVerifyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "did not match"):
             installed.activate(candidate[1])
         self.assertEqual((prefix / "current").read_text().strip(), older[1])
-        change_retained_payload(prefix / "versions" / candidate[1], candidate[1])
+        change_retained_payload(candidate_slot, candidate[1])
         with self.assertRaisesRegex(ValueError, "differs from the pinned archive"):
             installed.install(*candidate, dispatcher)
+        with self.assertRaisesRegex(ValueError, "differs from the pinned archive"):
+            installed.activate(candidate[1], manifest_sha256=candidate_manifest_sha256)
         self.assertEqual((prefix / "current").read_text().strip(), older[1])
 
     @unittest.skipIf(os.name == "nt", "simple POSIX symlinks exercise the portable filesystem shape guard")

@@ -286,12 +286,13 @@ def write_slot(path: Path, identity: str, raw: bytes, files: dict[str, tuple[int
         sync_directory(Path(directory))
 
 
-def verify_slot(path: Path, identity: str, *, expected_manifest: bytes | None = None) -> dict:
+def verify_slot(path: Path, identity: str, *, manifest_sha256: str | None = None) -> dict:
     owned_directory(path)
     raw = read_regular(path / "manifest.json", file_limit("manifest.json"))
-    if expected_manifest is not None and raw != expected_manifest:
+    digest = sha256(raw).hexdigest()
+    if manifest_sha256 is not None and digest != manifest_sha256:
         raise ValueError("retained preview manifest differs from the pinned archive")
-    attestation = (identity + "\n" + sha256(raw).hexdigest() + "\n").encode()
+    attestation = (identity + "\n" + digest + "\n").encode()
     if read_regular(path / ".archive", 130) != attestation:
         raise ValueError("installed preview slot identity does not match")
     target = host_target()
@@ -351,9 +352,9 @@ def active_slot(prefix: Path) -> str:
     return match[1]
 
 
-def activate(prefix: Path, identity: str, *, expected_manifest: bytes | None = None) -> str:
+def activate(prefix: Path, identity: str, *, manifest_sha256: str | None = None) -> str:
     active_slot(prefix)
-    manifest = verify_slot(prefix / "versions" / identity, identity, expected_manifest=expected_manifest)
+    manifest = verify_slot(prefix / "versions" / identity, identity, manifest_sha256=manifest_sha256)
     with TemporaryDirectory(dir=prefix, prefix=".select-") as directory:
         selector = Path(directory) / "current"
         selector.symlink_to(f"versions/{identity}")
@@ -391,7 +392,7 @@ def install(prefix: Path, archive: Path, identity: str) -> str:
             staged.mkdir(mode=0o700)
             write_slot(staged, identity, raw, files)
             publish(staged, path)
-    return activate(prefix, identity, expected_manifest=raw)
+    return activate(prefix, identity, manifest_sha256=sha256(raw).hexdigest())
 
 
 def main() -> None:
@@ -403,6 +404,7 @@ def main() -> None:
     provision.add_argument("--sha256", required=True)
     select = commands.add_parser("activate")
     select.add_argument("--sha256", required=True)
+    select.add_argument("--manifest-sha256", help="Expected manifest digest from archive verification")
     verify = commands.add_parser("verify")
     verify.add_argument("archive", type=Path)
     verify.add_argument("--sha256", required=True)
@@ -424,6 +426,8 @@ def main() -> None:
     try:
         if not DIGEST.fullmatch(args.sha256):
             raise ValueError("expected an exact lowercase archive SHA-256")
+        if args.action == "activate" and args.manifest_sha256 is not None and not DIGEST.fullmatch(args.manifest_sha256):
+            raise ValueError("expected an exact lowercase manifest SHA-256")
         if args.action == "verify":
             if not DIGEST.fullmatch(args.preview_sha256):
                 raise ValueError("expected an exact lowercase preview SHA-256")
@@ -442,7 +446,10 @@ def main() -> None:
             host_target()
             owned_directory(prefix.parent)
             with lock_installation(prefix):
-                version = install(prefix, args.archive, args.sha256) if args.action == "install" else activate(prefix, args.sha256)
+                if args.action == "install":
+                    version = install(prefix, args.archive, args.sha256)
+                else:
+                    version = activate(prefix, args.sha256, manifest_sha256=args.manifest_sha256)
         print(json.dumps({"archive_sha256": args.sha256, "preview_version": version}, sort_keys=True))
     except (OSError, ValueError, EOFError, tarfile.TarError, BadZipFile, CompressionError) as error:
         parser.exit(1, f"desktop preview {args.action} failed: {error}\n")

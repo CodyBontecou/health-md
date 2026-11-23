@@ -223,12 +223,13 @@ class InstalledPreview:
             item.parent.mkdir(parents=True, exist_ok=True)
             write_file(item, data)
 
-    def verify_slot(self, path: Path, identity: str, *, expected_manifest: bytes | None = None) -> dict:
+    def verify_slot(self, path: Path, identity: str, *, manifest_sha256: str | None = None) -> dict:
         self.filesystem.directory(path)
         raw = self.filesystem.read(path / "manifest.json", INSTALLER["file_limit"]("manifest.json"))
-        if expected_manifest is not None and raw != expected_manifest:
+        digest = sha256(raw).hexdigest()
+        if manifest_sha256 is not None and digest != manifest_sha256:
             raise ValueError("retained preview manifest differs from the pinned archive")
-        binding = selector(identity) + selector(sha256(raw).hexdigest())
+        binding = selector(identity) + selector(digest)
         if self.filesystem.read(path / ".archive", 130) != binding:
             raise ValueError("Windows preview slot identity changed")
         metadata = json.loads(raw, object_pairs_hook=INSTALLER["unique_fields"])
@@ -267,11 +268,11 @@ class InstalledPreview:
             raise ValueError("Windows preview slot is missing a payload member")
         return manifest
 
-    def activate(self, identity: str, *, expected_manifest: bytes | None = None) -> str:
+    def activate(self, identity: str, *, manifest_sha256: str | None = None) -> str:
         selector(identity)
         self.check_layout(self.prefix)
         manifest = self.verify_slot(self.prefix / "versions" / identity, identity,
-                                    expected_manifest=expected_manifest)
+                                    manifest_sha256=manifest_sha256)
         with TemporaryDirectory(dir=self.prefix, prefix=".select-") as directory:
             candidate = Path(directory) / "current"
             write_file(candidate, selector(identity))
@@ -303,7 +304,7 @@ class InstalledPreview:
                 self.write_slot(staged, identity, raw, files)
                 self.verify_slot(staged, identity)
                 self.filesystem.move(staged, slot)
-        return self.activate(identity, expected_manifest=raw)
+        return self.activate(identity, manifest_sha256=sha256(raw).hexdigest())
 
 
 def run_windows(args) -> str:
@@ -321,7 +322,7 @@ def run_windows(args) -> str:
     installation = InstalledPreview(args.prefix, filesystem, dispatcher_digest)
     with filesystem.lock(args.prefix):
         if args.action == "activate":
-            return installation.activate(args.sha256)
+            return installation.activate(args.sha256, manifest_sha256=args.manifest_sha256)
         launcher = PACKAGER["read_windows_executable"](TARGET, args.windows_launcher, args.windows_launcher_sha256)
         dispatcher = PACKAGER["read_windows_executable"](TARGET, args.windows_dispatcher, dispatcher_digest)
         if launcher is None or dispatcher is None:
