@@ -1027,6 +1027,7 @@ struct ExportProfileEditorSheet: View {
     @State private var showGoogleDrivePrivacyDisclosure = false
     @State private var agentDataGatewayID: UUID?
     @State private var draft: ExportSettingsSnapshot
+    @State private var overlapComparisonSession = UUID()
     @StateObject private var metricState: MetricSelectionState
     /// Presents the system folder picker for a new destination binding.
     @State private var showFolderImporter = false
@@ -1107,7 +1108,8 @@ struct ExportProfileEditorSheet: View {
             folderVaultID: folderVaultID,
             googleDriveDestinationID: googleDriveDestinationID,
             settings: savedSnapshot(),
-            editingProfileID: editingProfileID
+            editingProfileID: editingProfileID,
+            comparisonSession: overlapComparisonSession
         )
     }
 
@@ -1238,6 +1240,9 @@ struct ExportProfileEditorSheet: View {
                 dismiss()
             }
         }
+        #if HEALTHMD_SYNTHETIC_PROFILE_OVERLAP_OBSERVER && targetEnvironment(simulator)
+        .onDisappear { SyntheticProfileOverlapObserver.endDraft(session: overlapComparisonSession) }
+        #endif
     }
 
     /// Glass header: Cancel and Create/Save capsules around the title.

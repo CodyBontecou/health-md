@@ -124,6 +124,14 @@ class ProfileOverlapDetailTest {
                 awaitMatchAfter(beforeRestore, draftTag)
                 compose.onNodeWithText(context.getString(R.string.cancel)).assertIsDisplayed().performClick()
                 compose.onNodeWithText(context.getString(R.string.m3_profiles_editor_edit_title)).assertDoesNotExist()
+                // Identical content in a newly presented editor still needs a fresh comparison.
+                val beforeReopen = outcomes(draftTag)
+                compose.onNodeWithText(subject.name).performScrollTo().performClick()
+                compose.onNodeWithText(context.getString(R.string.automations_edit)).assertIsDisplayed().performClick()
+                awaitText(draftWarning)
+                compose.onNodeWithText(draftWarning).performScrollTo().assertIsDisplayed()
+                awaitMatchAfter(beforeReopen, draftTag)
+                compose.onNodeWithText(context.getString(R.string.cancel)).assertIsDisplayed().performClick()
                 runBlocking {
                     withTimeout(10_000) {
                         for (profile in seeded) {

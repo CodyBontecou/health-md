@@ -58,6 +58,7 @@ import com.healthmd.presentation.common.SecondaryButton
 import com.healthmd.presentation.common.SubScreen
 import com.healthmd.presentation.export.ExportProfileEditorDraft
 import com.healthmd.presentation.export.ExportProfilesViewModel
+import com.healthmd.presentation.export.rememberProfileOverlapComparisonSession
 import com.healthmd.presentation.i18n.localizedDisplayName
 import com.healthmd.presentation.metrics.MetricSelectionScreen
 import com.healthmd.presentation.settings.DailyNoteInjectionScreen
@@ -326,15 +327,20 @@ fun AutomationProfilePage(
             sleepDayAttribution = sleepDayAttribution,
             onSleepDayAttributionChanged = onSleepDayAttributionChanged,
         )
-        AutomationPage.OUTPUT -> ProfileOutputPage(
-            key = key,
-            stored = stored,
-            onSave = saveDraft,
-            overlap = { draft ->
-                profilesViewModel.draftOverlapPreview(profileId, draft.target, draft.folderUri, draft.settings)
-            },
-            onBack = onBack,
-        )
+        AutomationPage.OUTPUT -> {
+            val comparisonSession = rememberProfileOverlapComparisonSession(profilesViewModel, profileId)
+            ProfileOutputPage(
+                key = key,
+                stored = stored,
+                onSave = saveDraft,
+                overlap = { draft ->
+                    profilesViewModel.draftOverlapPreview(
+                        profileId, draft.target, draft.folderUri, draft.settings, comparisonSession,
+                    )
+                },
+                onBack = onBack,
+            )
+        }
     }
 }
 

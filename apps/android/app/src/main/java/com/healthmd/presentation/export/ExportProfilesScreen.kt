@@ -258,6 +258,7 @@ fun ExportProfilesScreen(
     }
 
     if (uiState.creatingProfile) {
+        val comparisonSession = rememberProfileOverlapComparisonSession(viewModel)
         ExportProfileEditorDialog(
             managedClinicEndpoint = managedClinicEndpoint,
             isCreation = true,
@@ -272,6 +273,7 @@ fun ExportProfilesScreen(
                     target = target,
                     folderUri = folderUri,
                     settings = settings,
+                    comparisonSession = comparisonSession,
                 )
             },
             onConfirm = { draft ->
@@ -291,6 +293,7 @@ fun ExportProfilesScreen(
 
     uiState.editingProfileId?.let { profileId ->
         val row = uiState.rows.firstOrNull { it.profile.id == profileId } ?: return
+        val comparisonSession = rememberProfileOverlapComparisonSession(viewModel, profileId)
         ExportProfileEditorDialog(
             managedClinicEndpoint = managedClinicEndpoint,
             isCreation = false,
@@ -305,6 +308,7 @@ fun ExportProfilesScreen(
                     target = target,
                     folderUri = folderUri,
                     settings = settings,
+                    comparisonSession = comparisonSession,
                 )
             },
             onConfirm = { draft ->

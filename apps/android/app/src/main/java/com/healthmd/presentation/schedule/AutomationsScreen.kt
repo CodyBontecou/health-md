@@ -78,6 +78,7 @@ import com.healthmd.presentation.common.LocalConfigurationProtection
 import com.healthmd.presentation.common.LocalFloatingActionClearance
 import com.healthmd.presentation.export.ExportProfileEditorDialog
 import com.healthmd.presentation.export.ExportProfilesViewModel
+import com.healthmd.presentation.export.rememberProfileOverlapComparisonSession
 import com.healthmd.presentation.schedule.composer.automationSummary
 import com.healthmd.presentation.theme.GeistColors
 import com.healthmd.presentation.theme.GeistRadii
@@ -227,11 +228,12 @@ fun AutomationsScreen(
     }
 
     if (state.creatingProfile) {
+        val comparisonSession = rememberProfileOverlapComparisonSession(profilesViewModel)
         ExportProfileEditorDialog(
             isCreation = true,
             initial = remember { ExportProfilesViewModel.initialCreationDraft(state.rows, state.currentSettings) },
             overlapPreview = { target, folderUri, settings ->
-                profilesViewModel.draftOverlapPreview(null, target, folderUri, settings)
+                profilesViewModel.draftOverlapPreview(null, target, folderUri, settings, comparisonSession)
             },
             onConfirm = { draft -> guarded { profilesViewModel.createProfile(draft) } },
             onDismiss = profilesViewModel::dismissCreation,

@@ -12,20 +12,43 @@ enum SyntheticProfileOverlapObserver {
     private struct Observation: Equatable {
         let request: String
         let expected: String
-        let isDraft: Bool
+        let draftGeneration: UUID?
     }
 
     private static var isComparing = false
     private static var pending: [Bool: Observation] = [:]
     private static var lastDraft: Observation?
+    private static var activeDraftSession: UUID?
+    private static var draftGeneration: UUID?
+
+    static func endDraft(session: UUID) {
+        guard activeDraftSession == session else { return }
+        activeDraftSession = nil
+        draftGeneration = nil
+        lastDraft = nil
+        pending.removeValue(forKey: true)
+    }
 
     static func observe(
         profileID: UUID,
         identities: [ExportProfileOverlapDetector.ProfilePathIdentity],
-        isDraft: Bool = false
+        draftSession: UUID? = nil
     ) {
-        guard enabled, identities.count <= 16,
-              identities.contains(where: { $0.profileID == profileID }) else { return }
+        guard enabled else { return }
+        if let draftSession, activeDraftSession != draftSession {
+            activeDraftSession = draftSession
+            draftGeneration = UUID()
+            lastDraft = nil
+            pending.removeValue(forKey: true)
+        }
+        let isDraft = draftSession != nil
+        guard identities.count <= 16, identities.contains(where: { $0.profileID == profileID }) else {
+            if isDraft {
+                lastDraft = nil
+                pending.removeValue(forKey: true)
+            }
+            return
+        }
         let rows = ExportProfileOverlapDetector.comparisonRows(for: profileID, among: identities)
         let payload: [[String: Any]] = rows.map { row in
             [
@@ -35,7 +58,13 @@ enum SyntheticProfileOverlapObserver {
             ]
         }
         guard let bytes = try? JSONSerialization.data(withJSONObject: payload, options: .sortedKeys),
-              bytes.count <= 1024 else { return }
+              bytes.count <= 1024 else {
+            if isDraft {
+                lastDraft = nil
+                pending.removeValue(forKey: true)
+            }
+            return
+        }
 
         // Use native membership even when multiple saved profiles share a display name.
         let labelled = identities.enumerated().map { index, identity in
@@ -53,7 +82,7 @@ enum SyntheticProfileOverlapObserver {
         let observation = Observation(
             request: String(decoding: bytes, as: UTF8.self),
             expected: "[" + indices.map(String.init).joined(separator: ",") + "]",
-            isDraft: isDraft
+            draftGeneration: isDraft ? draftGeneration : nil
         )
         if isDraft {
             guard observation != lastDraft else { return }
@@ -70,8 +99,10 @@ enum SyntheticProfileOverlapObserver {
         HMDTypeScriptRegistryHost.compareSyntheticProfileOverlap(observation.request, expected: observation.expected) { status in
             Task { @MainActor in
                 isComparing = false
-                let logger = observation.isDraft ? draftLog : log
-                logger.debug("\(status, privacy: .public)")
+                if observation.draftGeneration == nil || observation.draftGeneration == draftGeneration {
+                    let logger = observation.draftGeneration == nil ? log : draftLog
+                    logger.debug("\(status, privacy: .public)")
+                }
                 compareNext()
             }
         }

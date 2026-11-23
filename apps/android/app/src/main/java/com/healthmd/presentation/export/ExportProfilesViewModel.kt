@@ -303,6 +303,7 @@ class ExportProfilesViewModel @Inject constructor(
         target: ExportTarget,
         folderUri: String?,
         settings: ExportSettings,
+        comparisonSession: Any? = null,
     ): List<String> {
         val context = overlapContext
         val identities = if (editingProfileId == null) {
@@ -316,11 +317,13 @@ class ExportProfilesViewModel @Inject constructor(
             candidateTarget = target,
             candidateFolderUri = folderUri,
             candidateSettings = settings,
-            observe = if (BuildConfig.PROFILE_OVERLAP_SHADOW && TestMode.isActive) {
-                { id, draft -> overlapObserver.observe(viewModelScope, id, draft, isDraft = true) }
+            observe = if (comparisonSession != null && BuildConfig.PROFILE_OVERLAP_SHADOW && TestMode.isActive) {
+                { id, draft -> overlapObserver.observe(viewModelScope, id, draft, draftSession = comparisonSession) }
             } else null,
         )
     }
+
+    internal fun endDraftOverlapComparison(session: Any) = overlapObserver.endDraft(session)
 
     // MARK: - Existing management actions
 

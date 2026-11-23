@@ -746,7 +746,8 @@ final class ExportProfileCoordinator: ObservableObject {
         folderVaultID: UUID?,
         googleDriveDestinationID: UUID? = nil,
         settings: ExportSettingsSnapshot,
-        editingProfileID: UUID? = nil
+        editingProfileID: UUID? = nil,
+        comparisonSession: UUID? = nil
     ) -> [String] {
         let candidateID = UUID()
         let identities = profilePathIdentities().filter { $0.profileID != editingProfileID } + [
@@ -767,7 +768,11 @@ final class ExportProfileCoordinator: ObservableObject {
             among: identities
         )
         #if os(iOS) && HEALTHMD_SYNTHETIC_PROFILE_OVERLAP_OBSERVER && targetEnvironment(simulator)
-        SyntheticProfileOverlapObserver.observe(profileID: candidateID, identities: identities, isDraft: true)
+        if let comparisonSession {
+            SyntheticProfileOverlapObserver.observe(
+                profileID: candidateID, identities: identities, draftSession: comparisonSession
+            )
+        }
         #endif
         return names
     }

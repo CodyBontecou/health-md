@@ -31,6 +31,7 @@ struct GlassOutputScreen: View {
     @State private var googleDriveDestinationID: UUID?
     @State private var gatewayID: UUID?
     @State private var draft: ExportSettingsSnapshot
+    @State private var overlapComparisonSession = UUID()
     @State private var showFolderImporter = false
     @State private var endpointEditor: EndpointEditorRequest?
     @State private var showGatewayForm = false
@@ -137,6 +138,9 @@ struct GlassOutputScreen: View {
             save: save
         )
         .onAppear { refreshDriveReadiness() }
+        #if HEALTHMD_SYNTHETIC_PROFILE_OVERLAP_OBSERVER && targetEnvironment(simulator)
+        .onDisappear { SyntheticProfileOverlapObserver.endDraft(session: overlapComparisonSession) }
+        #endif
         .onChange(of: googleDriveDestinationID) { _, _ in refreshDriveReadiness() }
         .onChange(of: googleDriveDestinationStore.destinations) { _, _ in refreshDriveReadiness() }
         .onChange(of: target) { _, _ in
@@ -402,7 +406,8 @@ struct GlassOutputScreen: View {
             folderVaultID: folderVaultID,
             googleDriveDestinationID: googleDriveDestinationID,
             settings: draft,
-            editingProfileID: profile.id
+            editingProfileID: profile.id,
+            comparisonSession: overlapComparisonSession
         )
     }
 
