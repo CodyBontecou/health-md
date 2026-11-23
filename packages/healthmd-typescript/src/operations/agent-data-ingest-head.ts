@@ -77,29 +77,32 @@ export function classifyAgentDataIngestListener(policy: AgentDataIngestListenerP
 type Headers = readonly (readonly [name: string, value: string])[];
 type Head =
   | { readonly kind: 'closed' | 'malformed' }
-  | { readonly kind: 'head'; readonly method: string; readonly path: string; readonly headers: Headers; readonly bodyOffset: number };
+  | { readonly kind: 'head'; readonly method: string; readonly path: string; readonly headers: Headers };
 
-function parseHead(bytes: Uint8Array, decodeLossy: (bytes: Uint8Array) => string): Head {
-  let offset = 0;
-  function line(): string | undefined {
-    const bounded = bytes.subarray(offset, offset + maximumLineBytes + 1);
-    const newline = bounded.indexOf(10);
-    if (bounded.length === 0 || (newline < 0 && bounded.length > maximumLineBytes)) return;
-    const end = newline < 0 ? bounded.length : newline;
-    offset += end + Number(newline >= 0);
-    const text = decodeLossy(bounded.subarray(0, end));
-    return newline < 0 ? text : text.replace(/\r+$/u, '');
+export interface AgentDataIngestHttpReader {
+  /** Yield at most the line limit plus one terminal LF, or none on overflow/empty EOF. */
+  readLine(limit: number): Promise<Uint8Array | undefined>;
+  readBody(length: number): Promise<Uint8Array | undefined>;
+}
+
+async function parseHead(reader: AgentDataIngestHttpReader, decodeLossy: (bytes: Uint8Array) => string): Promise<Head> {
+  async function line(): Promise<string | undefined> {
+    const bytes = await reader.readLine(maximumLineBytes);
+    if (bytes === undefined || bytes.length === 0) return;
+    const terminated = bytes.at(-1) === 10;
+    if (bytes.length - Number(terminated) > maximumLineBytes) return;
+    return terminated ? decodeLossy(bytes.subarray(0, -1)).replace(/\r+$/u, '') : decodeLossy(bytes);
   }
 
-  const request = line();
+  const request = await line();
   if (request === undefined) return { kind: 'closed' };
   const words = request.split(/[\t\n\f\r ]+/u).filter(Boolean);
   if (words.length !== 3 || words[2] !== 'HTTP/1.1') return { kind: 'malformed' };
   const headers: [string, string][] = [];
   for (;;) {
-    const header = line();
+    const header = await line();
     if (header === undefined) return { kind: 'closed' };
-    if (header === '') return { kind: 'head', method: words[0]!, path: words[1]!, headers, bodyOffset: offset };
+    if (header === '') return { kind: 'head', method: words[0]!, path: words[1]!, headers };
     const colon = header.indexOf(':');
     if (headers.length === maximumHeaders || colon < 1) return { kind: 'malformed' };
     headers.push([asciiLower(trim(header.slice(0, colon))), trim(header.slice(colon + 1))]);
@@ -124,13 +127,31 @@ export async function prepareAgentDataIngestHttpRequest(
   bytes: Uint8Array, policy: AgentDataIngestListenerPolicy, decodeLossy: (bytes: Uint8Array) => string,
   yieldToHost: () => Promise<void>,
 ) {
+  let offset = 0;
+  return prepareAgentDataIngestHttpStream({
+    async readLine(limit) {
+      const bounded = bytes.subarray(offset, offset + limit + 1);
+      const newline = bounded.indexOf(10);
+      if (bounded.length === 0 || (newline < 0 && bounded.length > limit)) return;
+      const length = newline < 0 ? bounded.length : newline + 1;
+      offset += length;
+      return bounded.subarray(0, length);
+    },
+    async readBody(length) {
+      if (bytes.length - offset >= length) return bytes.subarray(offset, offset + length);
+    },
+  }, policy, decodeLossy, yieldToHost);
+}
+
+/** Read head and body incrementally while applying the same admission and framing policy. */
+export async function prepareAgentDataIngestHttpStream(
+  reader: AgentDataIngestHttpReader, policy: AgentDataIngestListenerPolicy,
+  decodeLossy: (bytes: Uint8Array) => string, yieldToHost: () => Promise<void>,
+) {
   const listener = classifyAgentDataIngestListener(policy);
   if (listener !== 'loopback_configuration') return { kind: 'listener_refusal', listener } as const;
-  const head = parseHead(bytes, decodeLossy);
+  const head = await parseHead(reader, decodeLossy);
   if (head.kind !== 'head') return head;
   if (!requestAllowed(head.headers, policy)) return { kind: 'forbidden' } as const;
-  return prepareAgentDataIngestRequest({ ...head, async readBody(length) {
-    const available = bytes.length - head.bodyOffset;
-    if (available >= length) return bytes.subarray(head.bodyOffset, head.bodyOffset + length);
-  } }, yieldToHost);
+  return prepareAgentDataIngestRequest({ ...head, readBody: length => reader.readBody(length) }, yieldToHost);
 }

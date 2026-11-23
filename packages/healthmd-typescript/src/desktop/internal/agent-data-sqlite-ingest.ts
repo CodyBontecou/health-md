@@ -120,10 +120,27 @@ export async function ingestAgentDataSqlite(
   if (!(manifestBytes instanceof Uint8Array)) return rejected('manifest_incomplete');
   const decoded = await decodeAgentDataIngestManifest(manifestBytes, surface, yieldToHost);
   if (decoded.status === 'rejected') return rejected(decoded.code);
-  const { manifest } = decoded;
+  return ingestValidated(db, decoded.manifest, surface, sourceFormat,
+    declared => upload.readArtifact(declared), identity, now, yieldToHost);
+}
+
+/** Store one upload whose gateway manifest and framing have already been admitted. */
+export function ingestPreparedAgentDataSqliteGateway(
+  db: AgentDataSqliteConnection, manifest: AgentDataIngestManifest, artifact: Uint8Array,
+  identity: AgentDataSqliteIdentity, now: () => string, yieldToHost: () => Promise<void>,
+) {
+  return ingestValidated(db, manifest, 'gateway', manifest.physicalFormat,
+    async () => artifact, identity, now, yieldToHost);
+}
+
+async function ingestValidated(
+  db: AgentDataSqliteConnection, manifest: AgentDataIngestManifest, surface: AgentDataSqliteUpload['surface'],
+  sourceFormat: AgentDataSqliteUpload['sourceFormat'], readArtifact: AgentDataSqliteUpload['readArtifact'],
+  identity: AgentDataSqliteIdentity, now: () => string, yieldToHost: () => Promise<void>,
+) {
   try {
     if (surface === 'gateway') migrateAgentDataSqlite(db, identity);
-    const artifact = await readOwned(() => upload.readArtifact(manifest.byteCount));
+    const artifact = await readOwned(() => readArtifact(manifest.byteCount));
     const failure = artifact === 'truncated' ? 'truncated' : artifact === undefined ? 'transient' :
       artifact.length !== manifest.byteCount ? 'truncated' :
       identity.sha256(artifact) !== manifest.sha256 ? 'checksum_invalid' : undefined;
