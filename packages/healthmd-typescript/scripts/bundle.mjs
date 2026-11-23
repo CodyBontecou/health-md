@@ -11,7 +11,7 @@ for (const file of ['private-direct-v2-runner.mjs', 'private-agent-data-runner.m
   'agent-data-import-filesystem.mjs', 'agent-data-directory-index.mjs', 'agent-data-directory-bytes.mjs',
   'agent-data-directory-cache.mjs', 'agent-data-directory-read.mjs', 'agent-data-filesystem.mjs', 'agent-data-ingest-socket.mjs',
   'private-agent-data-ingest-serve-main.mjs', 'private-agent-data-sqlite-serve-main.mjs',
-  'private-agent-data-directory-serve-main.mjs', 'private-agent-data-serve-cli.mjs']) {
+  'private-agent-data-directory-serve-main.mjs', 'agent-data-object-requests.mjs', 'private-agent-data-serve-cli.mjs']) {
   copyFileSync(
     new URL(`../src/desktop/internal/${file}`, import.meta.url),
     new URL(`../dist/desktop/internal/${file}`, import.meta.url),
