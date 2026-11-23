@@ -129,6 +129,13 @@ fun AutomationComposerScreen(
     LaunchedEffect(settings) { previewViewModel.preview(settings) }
     val preview by previewViewModel.state.collectAsStateWithLifecycle()
 
+    val toggleDraft: (String?) -> Unit = { metricId ->
+        val before = draft
+        val after = if (metricId == null) before.toggleNote(saved.settings) else before.toggleField(metricId, saved.settings)
+        draft = after
+        previewViewModel.observeDraft(before, after, metricId, saved.settings)
+    }
+
     val save = {
         guarded {
             if (!draft.isEmpty) {
@@ -150,7 +157,7 @@ fun AutomationComposerScreen(
                 ComposerToken.WHERE -> onOpenPage(AutomationPage.OUTPUT)
                 ComposerToken.FORMATS -> onOpenPage(AutomationPage.FORMATS)
                 // As on iOS, the note switches in place and Save commits it.
-                ComposerToken.NOTE -> draft = draft.toggleNote(saved.settings)
+                ComposerToken.NOTE -> toggleDraft(null)
             }
         }
     }
@@ -211,7 +218,7 @@ fun AutomationComposerScreen(
                 if (!rawSnapshot) ComposerFields(
                     saved = saved.settings,
                     pending = draft.fields,
-                    onToggle = { id -> guarded { draft = draft.toggleField(id, saved.settings) } },
+                    onToggle = { id -> guarded { toggleDraft(id) } },
                     onAllMetrics = { guarded { onOpenPage(AutomationPage.METRICS) } },
                 )
                 AllSettingsRow(onClick = onAllSettings)

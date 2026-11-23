@@ -188,4 +188,17 @@ class AutomationFactsTest {
         assertThat(draft.isEmpty).isTrue()
         assertThat(draft.applyTo(saved)).isEqualTo(saved)
     }
+
+    @Test
+    fun composerComparisonKeepsOnlyActionLocalKeysAndBooleanChoices() {
+        val saved = ExportSettings(filenameFormat = "{year}")
+        val before = ComposerDraft(fields = mapOf("weight" to false), note = false)
+        val after = before.toggleField("steps", saved)
+        val comparison = checkNotNull(ComposerDraftComparison.project(before, after, "steps", saved))
+        assertThat(comparison.request).isEqualTo("[[[1,false]],false,0,true]")
+        assertThat(comparison.expected).isEqualTo("[[[0,false],[1,false]],false,false]")
+
+        val oversized = ComposerDraft(fields = (0..150).associate { "synthetic-$it" to false })
+        assertThat(ComposerDraftComparison.project(oversized, oversized.toggleNote(saved), null, saved)).isNull()
+    }
 }

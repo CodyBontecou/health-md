@@ -1,6 +1,9 @@
 package com.healthmd.presentation.schedule
 
 import com.healthmd.domain.model.ExportSettings
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The composer's staged choices (iOS `ComposerDraft`): field checks and the daily-note switch,
@@ -36,5 +39,37 @@ data class ComposerDraft(
         val wasOn = saved.dailyNoteInjection.enabled
         val next = !(note ?: wasOn)
         return copy(note = if (next == wasOn) null else next)
+    }
+}
+
+/** Request and expected result contain only action-local numeric keys and Boolean choices. */
+internal data class ComposerDraftComparison(val request: String, val expected: String) {
+    companion object {
+        fun project(
+            before: ComposerDraft,
+            after: ComposerDraft,
+            metricId: String?,
+            saved: ExportSettings,
+        ): ComposerDraftComparison? {
+            if (before.fields.size > 512 || after.fields.size > 512) return null
+            val keys = (before.fields.keys + listOfNotNull(metricId)).sorted()
+            if (!keys.containsAll(after.fields.keys)) return null
+
+            fun fields(draft: ComposerDraft) = JsonArray(keys.mapIndexedNotNull { key, id ->
+                draft.fields[id]?.let { enabled ->
+                    JsonArray(listOf(JsonPrimitive(key), JsonPrimitive(enabled)))
+                }
+            })
+            val action = metricId?.let { JsonPrimitive(keys.indexOf(it)) } ?: JsonNull
+            val savedChoice = metricId?.let(saved.metricSelection::isEnabled) ?: saved.dailyNoteInjection.enabled
+            val request = JsonArray(listOf(
+                fields(before), before.note?.let(::JsonPrimitive) ?: JsonNull, action, JsonPrimitive(savedChoice),
+            )).toString()
+            val expected = JsonArray(listOf(
+                fields(after), after.note?.let(::JsonPrimitive) ?: JsonNull, JsonPrimitive(after.isEmpty),
+            )).toString()
+            // Every character in the projection is ASCII. The native control frame caps at 1 KiB.
+            return if (request.length <= 1024) ComposerDraftComparison(request, expected) else null
+        }
     }
 }

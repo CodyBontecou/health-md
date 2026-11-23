@@ -45,6 +45,26 @@ val exportEngineAndroidFrozenV4 = configuredEngineMode("EXPORT_ENGINE_ANDROID_FR
 val exportEngineAndroidAnalyticalV5 = configuredEngineMode("EXPORT_ENGINE_ANDROID_ANALYTICAL_V5")
 val exportEngineApiV1FrozenV4 = configuredEngineMode("EXPORT_ENGINE_API_V1_FROZEN_V4")
 val directProtocolEngine = configuredEngineMode("DIRECT_PROTOCOL_ENGINE")
+val composerDraftShadow = providers.gradleProperty("healthmd.syntheticComposerDraftShadow")
+    .map(String::toBooleanStrict).getOrElse(false)
+val composerDraftAssets = layout.buildDirectory.dir("generated/synthetic-composer-draft-assets")
+val packageComposerDraftShadow = tasks.register("packageSyntheticComposerDraftShadow") {
+    val typescript = rootProject.layout.projectDirectory.dir("../../packages/healthmd-typescript")
+    val bundle = typescript.file("build/automation-composer-draft-host-conformance/automation-composer-draft-host.js")
+    val js = rootProject.layout.projectDirectory.dir("typescript-host/src/main/js")
+    val entry = js.file("automation-composer-draft-entry.js")
+    val glue = js.file("daily-shadow-native-glue.js")
+    dependsOn(":typescript-host:buildHealthMdRegistryBundle")
+    inputs.files(bundle, entry, glue)
+    outputs.dir(composerDraftAssets)
+    doLast {
+        val destination = composerDraftAssets.get().file("healthmd-automation-composer-draft.android.js").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(
+            bundle.asFile.readBytes() + byteArrayOf(10) + entry.asFile.readBytes() + byteArrayOf(10) + glue.asFile.readBytes(),
+        )
+    }
+}
 val practiceCompiledIn = configuredValue("PRACTICE_COMPILED_IN") == "included"
 val googleDriveAndroidClientId = configuredValue("GOOGLE_DRIVE_ANDROID_CLIENT_ID")
 val instrumentedTestBuildType = providers.gradleProperty("healthmdInstrumentedTestBuildType")
@@ -71,6 +91,7 @@ android {
         buildConfigField("boolean", "MYSELF_CLAIM_ENABLED", "false")
         // Launch-scoped UI test mode (com.healthmd.testing.TestMode); only the isolated e2e app honors it.
         buildConfigField("boolean", "TEST_MODE_AVAILABLE", "false")
+        buildConfigField("boolean", "COMPOSER_DRAFT_SHADOW", "false")
         // Clinic access stays hidden until it launches; existing sponsorships keep working.
         buildConfigField("boolean", "CLINIC_ACCESS_ENABLED", "false")
         // Trust is baked into the app build, never supplied by a clinic invitation.
@@ -176,9 +197,12 @@ android {
             applicationIdSuffix = ".e2e"
             versionNameSuffix = "-e2e"
             buildConfigField("boolean", "TEST_MODE_AVAILABLE", "true")
+            buildConfigField("boolean", "COMPOSER_DRAFT_SHADOW", composerDraftShadow.toString())
             matchingFallbacks += listOf("debug")
         }
     }
+
+    if (composerDraftShadow) sourceSets.getByName("e2e").assets.srcDir(composerDraftAssets)
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -211,6 +235,11 @@ android {
 
     packaging {
         resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+    }
+}
+if (composerDraftShadow) {
+    tasks.matching { it.name.startsWith("merge") && it.name.endsWith("E2eAssets") }.configureEach {
+        dependsOn(packageComposerDraftShadow)
     }
 }
 

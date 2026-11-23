@@ -1,3 +1,4 @@
+// Shared by the isolated conformance APK and the opt-in synthetic editor.
 globalThis.HealthMdDailyShadowHost = Object.freeze({
   createControl() {
     return Object.freeze({

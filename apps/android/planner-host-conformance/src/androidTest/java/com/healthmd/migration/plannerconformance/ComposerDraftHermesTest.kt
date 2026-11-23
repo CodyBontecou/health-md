@@ -1,7 +1,6 @@
 package com.healthmd.migration.plannerconformance
 
 import android.app.Application
-import android.content.Context
 import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -9,6 +8,7 @@ import com.healthmd.domain.model.DailyNoteInjectionSettings
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.presentation.schedule.ComposerDraft
+import com.healthmd.presentation.schedule.ComposerDraftComparison
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
 import org.json.JSONArray
 import org.json.JSONObject
@@ -30,9 +30,7 @@ class ComposerDraftHermesTest {
             .bufferedReader().use { JSONArray(it.readText()) }
         assertEquals(10, transitions.length())
 
-        val constructor = HealthMdDailyShadowHost::class.java.getDeclaredConstructor(Context::class.java, String::class.java)
-        constructor.isAccessible = true
-        constructor.newInstance(context, "assets://healthmd-automation-composer-draft.android.js").use { host ->
+        HealthMdDailyShadowHost.forComposerDraftComparison(context).use { host ->
             var draft = ComposerDraft()
             for (index in 0 until transitions.length()) {
                 val transition = transitions.getJSONArray(index)
@@ -50,7 +48,8 @@ class ComposerDraftHermesTest {
                     .put(nativeSaved)
                 assertEquals(request.toString(), nativeRequest.toString())
 
-                draft = if (metric == null) draft.toggleNote(settings) else draft.toggleField(metric, settings)
+                val before = draft
+                draft = if (metric == null) before.toggleNote(settings) else before.toggleField(metric, settings)
                 val expected = frame(draft).put(draft.isEmpty).toString()
                 assertEquals(transition.getJSONArray(1).toString(), expected)
                 val applied = draft.applyTo(settings)
@@ -60,6 +59,11 @@ class ComposerDraftHermesTest {
                 val response = JSONObject(host.execute(nativeRequest.toString(), ""))
                 assertTrue(response.getBoolean("ok"))
                 assertEquals(expected, response.getJSONArray("result").toString())
+
+                val comparison = checkNotNull(ComposerDraftComparison.project(before, draft, metric, settings))
+                val projectedReply = JSONObject(host.execute(comparison.request, ""))
+                assertTrue(projectedReply.getBoolean("ok"))
+                assertEquals(comparison.expected, projectedReply.getJSONArray("result").toString())
             }
             assertTrue(draft.isEmpty)
             val invalid = "[[[0,true],[0,false]],null,1,false]"

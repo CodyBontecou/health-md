@@ -173,12 +173,15 @@ val packageSetupFixture = tasks.register("packageSharedSetupCandidateFixture") {
         )
     }
 }
-fun packageComparisonHost(task: String, name: String) =
+fun packageComparisonHost(
+    task: String,
+    name: String,
+    entry: RegularFile = layout.projectDirectory.file("src/androidTest/js/$name-entry.js"),
+) =
     layout.buildDirectory.dir("generated/$name-test-assets").let { assets ->
         val bundle = rootProject.layout.projectDirectory.file(
             "../../packages/healthmd-typescript/build/$name-host-conformance/$name-host.js",
         )
-        val entry = layout.projectDirectory.file("src/androidTest/js/$name-entry.js")
         val packageTask = tasks.register(task) {
             dependsOn(":typescript-host:buildHealthMdRegistryBundle")
             inputs.files(bundle, entry, setupGlue)
@@ -195,7 +198,10 @@ fun packageComparisonHost(task: String, name: String) =
         assets to packageTask
     }
 val (overlapAssets, packageOverlapHost) = packageComparisonHost("packageProfileOverlapHost", "profile-overlap")
-val (composerAssets, packageComposerHost) = packageComparisonHost("packageComposerDraftHost", "automation-composer-draft")
+val (composerAssets, packageComposerHost) = packageComparisonHost(
+    "packageComposerDraftHost", "automation-composer-draft",
+    rootProject.layout.projectDirectory.file("typescript-host/src/main/js/automation-composer-draft-entry.js"),
+)
 android {
     namespace = "com.healthmd.migration.plannerconformance"
     testNamespace = defaultTestPackage
