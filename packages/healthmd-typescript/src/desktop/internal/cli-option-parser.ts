@@ -11,7 +11,7 @@ export type ParserError = keyof typeof messages;
 type ValueCheck = (value: string) => ParserError | undefined;
 
 const hyphenatedUuid = "[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
-const uuidPattern = new RegExp(
+export const uuidPattern = new RegExp(
   `^(?:[0-9a-fA-F]{32}|${hyphenatedUuid}|\\{${hyphenatedUuid}\\}|urn:uuid:${hyphenatedUuid})$`,
 );
 const globalFlags: readonly (readonly [string, ValueCheck | undefined])[] = [
@@ -34,11 +34,11 @@ const queryFlags = new Map<string, ValueCheck | undefined>([
 export const rootCommands = new Set(["status", "export", "extract", "query", "resume", "cancel", "data", "direct", "mcp", "setup"]);
 type ScopeResult =
   | { kind: "error"; error: ParserError }
-  | { kind: "help" }
+  | { kind: "help"; remainder?: readonly string[] }
   | { kind: "options"; options: ReadonlyMap<string, string | true>; operation: string | undefined; error: ParserError | undefined;
-      subcommandOffset?: number };
+      subcommand?: string; subcommandOffset?: number };
 
-function unsignedIntegerError(value: string, maximum: string): ParserError | undefined {
+export function unsignedIntegerError(value: string, maximum: string): ParserError | undefined {
   if (!/^\+?[0-9]+$/.test(value)) return "value_validation";
   const digits = value.replace(/^\+?0*/, "");
   if (digits.length > maximum.length || (digits.length === maximum.length && digits > maximum)) {
@@ -48,9 +48,12 @@ function unsignedIntegerError(value: string, maximum: string): ParserError | und
 
 const nestedFlags = new Map(globalFlags);
 export function parseScope(
-  arguments_: readonly string[], scope: "root" | "query" | "branch" | "leaf", subcommand?: string,
+  arguments_: readonly string[], scope: "root" | "query" | "branch" | "leaf",
+  subcommands: readonly string[] = [],
+  overrides: { readonly flags?: ReadonlyMap<string, ValueCheck | undefined>; readonly positional?: ValueCheck } = {},
 ): ScopeResult {
-  const flagChecks = scope === "root" ? rootFlags : scope === "query" ? queryFlags : nestedFlags;
+  const flagChecks = scope === "root" ? rootFlags : scope === "query" ? queryFlags :
+    overrides.flags === undefined ? nestedFlags : new Map([...nestedFlags, ...overrides.flags]);
   const options = new Map<string, string | true>();
   let operation: string | undefined;
   let trailing = false;
@@ -79,9 +82,9 @@ export function parseScope(
   }
 
   for (const [index, token] of arguments_.entries()) {
-    if (subcommand !== undefined && !trailing && (pending === undefined || pending.value !== undefined)) {
-      if (token === subcommand) return { ...finish(), subcommandOffset: index + 1 };
-      if (token === "help") return { kind: "help" };
+    if (subcommands.length !== 0 && !trailing && (pending === undefined || pending.value !== undefined)) {
+      if (subcommands.includes(token)) return { ...finish(), subcommand: token, subcommandOffset: index + 1 };
+      if (token === "help") return { kind: "help", remainder: arguments_.slice(index + 1) };
     }
     if (!trailing && token === "--") {
       trailing = true;
@@ -117,10 +120,12 @@ export function parseScope(
           ? "unknown_argument" : "invalid_subcommand");
       }
       if (scope === "branch") return failure(trailing ? "unknown_argument" : "invalid_subcommand");
-      if (scope === "leaf") return failure("unknown_argument");
+      if (scope === "leaf" && overrides.positional === undefined) return failure("unknown_argument");
       if (operation !== undefined) return failure("unknown_argument");
       const error = flushPending();
       if (error !== undefined) return failure(error);
+      const positionalError = overrides.positional?.(token);
+      if (positionalError !== undefined) return failure(positionalError);
       operation = token;
     }
   }

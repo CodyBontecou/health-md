@@ -1,5 +1,5 @@
 import { encodeUtf8 } from "../../encoding/utf8.js";
-import { runDesktopDirectDevices } from "./direct-devices-host.js";
+import { runDesktopDirectCommand } from "./direct-command-host.js";
 import type { NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../../operations/direct-devices.types.js";
 import type { DesktopOutput } from "../json.js";
 import { runDesktopQuery } from "../query-discovery-host.js";
@@ -429,6 +429,6 @@ export async function runDesktopCliCore(
       executors.trainingAlignment, "healthmd: private native training alignment query unavailable\n");
     if (code !== undefined) return code;
   }
-  const devices = await runDesktopDirectDevices(arguments_, output, isTerminal, capabilities);
-  return devices ?? runOfflineSchemaCli(arguments_, output);
+  const direct = await runDesktopDirectCommand(arguments_, output, isTerminal, capabilities);
+  return direct ?? runOfflineSchemaCli(arguments_, output);
 }

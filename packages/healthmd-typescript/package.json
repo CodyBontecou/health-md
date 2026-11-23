@@ -28,7 +28,7 @@
   },
   "scripts": {
     "generate": "node scripts/generate.mjs && node scripts/generate-device-order.mjs && node scripts/generate-shared-setup-projection.mjs",
-    "check:generated": "node scripts/generate.mjs --check && node scripts/generate-device-order.mjs --check && node scripts/generate-shared-setup-projection.mjs --check && node scripts/generate-shared-setup-names.mjs --check",
+    "check:generated": "node scripts/generate.mjs --check && node scripts/generate-device-order.mjs --check && node scripts/generate-shared-setup-projection.mjs --check && node scripts/generate-shared-setup-names.mjs --check && node scripts/generate-direct-offline.mjs --check",
     "build": "npm run check:generated && tsc --singleThreaded -p tsconfig.json && node scripts/bundle.mjs && node scripts/bundle-daily-shadow.mjs",
     "test": "npm run build && node --test tests/*.test.mjs",
     "check:oracle": "npm run build && node scripts/check-oracle.mjs",

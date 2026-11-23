@@ -1,0 +1,926 @@
+{
+  "schema": "healthmd.native_direct_offline_cli/v1",
+  "source": "438aabae6dc52eb120a722bc6e5874ffcb242862",
+  "binary_sha256": "425dc5f4788d3f0d5d32e0ae5d33263b81295a630cbddd23cf202b2d74e3a83a",
+  "help": {
+    "direct": "Pair and manage direct mobile trust\n\nUsage: healthmd direct [OPTIONS] [COMMAND]\n\nCommands:\n  pair         Pair this CLI installation with an open iOS or Android app\n  devices      List this installation and locally trusted devices without network access\n  unpair       Remove local trust for one mobile source. Omit `DEVICE_ID` to inspect requirements\n  reset-trust  Explicitly discard all local direct trust after confirmation\n  help         Print this message or the help of the given subcommand(s)\n\nOptions:\n      --transport <TRANSPORT>  Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --device <DEVICE>        Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --port <PORT>            TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --json                   Always emit stable machine-readable JSON for structured command output\n      --human                  Always emit readable terminal text, including when output is piped\n  -h, --help                   Print help\n\nDISCOVERY:\n  Run `healthmd direct` without a subcommand to list pairing and trust-management\n  commands. Add --json for the machine contract. No listener or mutation is started.\n",
+    "pair": "Pair this CLI installation with an open iOS or Android app\n\nUsage: healthmd direct pair [OPTIONS]\n\nOptions:\n      --pairing-code <PAIRING_CODE>\n          Override the generated six-digit legacy Apple-v1 pairing code\n      --transport <TRANSPORT>\n          Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --android-pairing-code <ANDROID_PAIRING_CODE>\n          Deprecated compatibility override for the shared twenty-digit pairing code\n      --device <DEVICE>\n          Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --port <PORT>\n          TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --shared-pairing-code <SHARED_PAIRING_CODE>\n          Override the shared twenty-digit iOS/Android pairing code encoded in the QR\n      --json\n          Always emit stable machine-readable JSON for structured command output\n      --timeout <TIMEOUT>\n          Seconds to keep the pairing listener open (10 through 600) [default: 120]\n      --human\n          Always emit readable terminal text, including when output is piped\n  -h, --help\n          Print help\n\nEXAMPLE:\n  healthmd direct pair\n\nKeep the command running. In Health.md on iOS or Android, open Direct CLI Access and\nscan the universal QR (or enter its 20-digit code manually). A six-digit legacy Apple\ncode remains available for older iOS releases. Pairing trust is stored only in the\nplatform-native credential service.\n",
+    "devices": "List this installation and locally trusted devices without network access\n\nUsage: healthmd direct devices [OPTIONS]\n\nOptions:\n      --transport <TRANSPORT>  Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --device <DEVICE>        Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --port <PORT>            TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --json                   Always emit stable machine-readable JSON for structured command output\n      --human                  Always emit readable terminal text, including when output is piped\n  -h, --help                   Print help\n",
+    "unpair": "Remove local trust for one mobile source. Omit `DEVICE_ID` to inspect requirements\n\nUsage: healthmd direct unpair [OPTIONS] [DEVICE_ID]\n\nArguments:\n  [DEVICE_ID]  Trusted installation UUID from `healthmd direct devices`\n\nOptions:\n      --transport <TRANSPORT>  Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --device <DEVICE>        Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --port <PORT>            TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --json                   Always emit stable machine-readable JSON for structured command output\n      --human                  Always emit readable terminal text, including when output is piped\n  -h, --help                   Print help\n",
+    "reset-trust": "Explicitly discard all local direct trust after confirmation\n\nUsage: healthmd direct reset-trust [OPTIONS]\n\nOptions:\n      --confirm                \n      --transport <TRANSPORT>  Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --device <DEVICE>        Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --port <PORT>            TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --json                   Always emit stable machine-readable JSON for structured command output\n      --human                  Always emit readable terminal text, including when output is piped\n  -h, --help                   Print help\n"
+  },
+  "cases": [
+    {
+      "name": "group-default",
+      "argv": [
+        "direct"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1013,
+      "stdout_sha256": "9d2855bc46c60ffd95d7c6167ba242f5bd6049c060a410595563ff528b835984",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "group-narrow",
+      "argv": [
+        "--human",
+        "direct"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": "43",
+      "exit": 0,
+      "stdout_bytes": 660,
+      "stdout_sha256": "621c256b0926bbc4aee582a1471d664e8f6f7b5d70aecae0d82a5332c2902a6e",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "group-color",
+      "argv": [
+        "direct"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "60",
+      "exit": 0,
+      "stdout_bytes": 775,
+      "stdout_sha256": "44d6384fb02e1a9ee3146116020cdb60ac5db1b45b7cfa02e65af0263c1742cd",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "group-forced-json",
+      "argv": [
+        "direct",
+        "--json"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1013,
+      "stdout_sha256": "9d2855bc46c60ffd95d7c6167ba242f5bd6049c060a410595563ff528b835984",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "group-nearby-still-guides",
+      "argv": [
+        "--transport",
+        "nearby",
+        "direct",
+        "--human"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 644,
+      "stdout_sha256": "95f69d709280a08383ae9528c90a3172ada812a5e45656fa1dbd7504b29d9d6e",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "group-delimiter",
+      "argv": [
+        "direct",
+        "--"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1013,
+      "stdout_sha256": "9d2855bc46c60ffd95d7c6167ba242f5bd6049c060a410595563ff528b835984",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "unpair-default",
+      "argv": [
+        "direct",
+        "unpair"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 719,
+      "stdout_sha256": "4a74d186df2b6c9c9c1bb1520378b7898d529eb328276179854816570898f34d",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "unpair-color",
+      "argv": [
+        "direct",
+        "unpair"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "41",
+      "exit": 0,
+      "stdout_bytes": 553,
+      "stdout_sha256": "655fd5399be7ef331486af7f4f295f4f02ed5379af00867a063c3d2152a4e814",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "unpair-forced-text",
+      "argv": [
+        "direct",
+        "--human",
+        "unpair"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": "40",
+      "exit": 0,
+      "stdout_bytes": 448,
+      "stdout_sha256": "92de5ca1d5287dee62544d5efaf13ee767e0dfd34d8583aafadb49d12be4771c",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "reset-default",
+      "argv": [
+        "direct",
+        "reset-trust"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1021,
+      "stdout_sha256": "ae878cad350e32be9fa9f038563b907be862e0f98d9feddcf01eddda6592a86c",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "reset-color",
+      "argv": [
+        "direct",
+        "reset-trust"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "40",
+      "exit": 0,
+      "stdout_bytes": 829,
+      "stdout_sha256": "e09db1c52ec798f68d344bb2f107003ea56cec3dd9aa685578759cd6ac0fb5ed",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "reset-plain-terminal",
+      "argv": [
+        "direct",
+        "reset-trust"
+      ],
+      "terminal": true,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 692,
+      "stdout_sha256": "c204524b7852beaa6268baa9d4a4c5eefd145edd0cb8aa83df7b2a98dcec9836",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "reset-force-human",
+      "argv": [
+        "direct",
+        "reset-trust",
+        "--human"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 692,
+      "stdout_sha256": "c204524b7852beaa6268baa9d4a4c5eefd145edd0cb8aa83df7b2a98dcec9836",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "reset-nearby-still-guides",
+      "argv": [
+        "direct",
+        "--transport",
+        "nearby",
+        "reset-trust"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1021,
+      "stdout_sha256": "ae878cad350e32be9fa9f038563b907be862e0f98d9feddcf01eddda6592a86c",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "unpair-invalid-uuid",
+      "argv": [
+        "direct",
+        "unpair",
+        "synthetic-incorrect-uuid"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "52",
+      "exit": 2,
+      "stdout_bytes": 545,
+      "stdout_sha256": "841de2207ded424b532589b2aed4d6251b542633249159e4dfd8b1f9814abcc8",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "invalid-command",
+      "argv": [
+        "--json",
+        "direct",
+        "no-such-command"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 2259,
+      "stdout_sha256": "20df404a1588f5214fbddb0dc2367ca2740259c417b280cac024fabd0908f60a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "unexpected-flag",
+      "argv": [
+        "--human",
+        "direct",
+        "--unrecognized"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": "50",
+      "exit": 2,
+      "stdout_bytes": 383,
+      "stdout_sha256": "fa9509436bf578e5dc283219e0661e0279e2316fc58c2628b773295cf1cc47a1",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "invalid-confirm-value",
+      "argv": [
+        "direct",
+        "reset-trust",
+        "--confirm=false"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1748,
+      "stdout_sha256": "8d38e925510156849b796b6dcbb536f22385d68e99c4972f5da7ac0101bb45ea",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "unexpected-confirm-positional",
+      "argv": [
+        "direct",
+        "reset-trust",
+        "--confirm",
+        "false"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1748,
+      "stdout_sha256": "1883ed18975ca14166c2922d2aab47617f10317d33ad47b48766dd71f957b1a4",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "pair-timeout-small",
+      "argv": [
+        "direct",
+        "pair",
+        "--timeout=9"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 436,
+      "stdout_sha256": "888c83e89896902c6be25b0b244c6304cfd27bf9a91c106feb814e1b948f6d3c",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "pair-timeout-large",
+      "argv": [
+        "--human",
+        "direct",
+        "pair",
+        "--timeout",
+        "601"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": "44",
+      "exit": 1,
+      "stdout_bytes": 294,
+      "stdout_sha256": "432a7b7fdae154e02203375dddf46331a3d3c0440a21b8da0357087e43ed290c",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "pair-timeout-non-number",
+      "argv": [
+        "--json",
+        "direct",
+        "pair",
+        "--timeout=xyz"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 698,
+      "stdout_sha256": "45f06aecb51d3a0b57a6b5a5761fef6d316b80a51b9746f9d391c6021cd3beb2",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "invalid-pair-code",
+      "argv": [
+        "direct",
+        "pair",
+        "--pairing-code",
+        "synthetic-code"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 419,
+      "stdout_sha256": "4c1c22d8f01be5887b157e37d0dc9e1726bc0358d4514a01ebbf20b20bc8164a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "invalid-shared-code",
+      "argv": [
+        "direct",
+        "pair",
+        "--shared-pairing-code=99"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 469,
+      "stdout_sha256": "0feed485b7d0746af17f66df820e39293e792d7fdaabe012d75e25ebbab6a4e3",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "invalid-legacy-alias-code",
+      "argv": [
+        "direct",
+        "pair",
+        "--android-pairing-code=99"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 469,
+      "stdout_sha256": "0feed485b7d0746af17f66df820e39293e792d7fdaabe012d75e25ebbab6a4e3",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "conflicting-pair-codes",
+      "argv": [
+        "direct",
+        "pair",
+        "--android-pairing-code=99",
+        "--shared-pairing-code=98"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 700,
+      "stdout_sha256": "822bc13120575f5f585258f202034fb561d9c7d17eb20efd0b2d3127076ca86f",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "pair-nearby-first",
+      "argv": [
+        "direct",
+        "pair",
+        "--transport=nearby",
+        "--timeout=0"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": null,
+      "exit": 1,
+      "stdout_bytes": 557,
+      "stdout_sha256": "7295f9d2255c213ce6dbdf447a27ec8d3fd9e2365c4d5f32eff42531f288b27b",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "missing-global-value",
+      "argv": [
+        "direct",
+        "--port"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 2259,
+      "stdout_sha256": "364ef68f18dc567ed54ac60ad7189198cfde9ffc755db0b1952484d4eec72f75",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "reserved-parse-error-command",
+      "argv": [
+        "direct",
+        "--device",
+        "pair"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 698,
+      "stdout_sha256": "45f06aecb51d3a0b57a6b5a5761fef6d316b80a51b9746f9d391c6021cd3beb2",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "required-position-after-delimiter",
+      "argv": [
+        "direct",
+        "unpair",
+        "--",
+        "nil"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 2,
+      "stdout_bytes": 1415,
+      "stdout_sha256": "ce0e2da009c8c83bd0bfe923ba559faf55770a72607fde0dce8014c1c6408d18",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "direct-long-help",
+      "argv": [
+        "direct",
+        "--help"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1357,
+      "stdout_sha256": "b9ad572b2f1d1dd9cad036616a7515613557badc6d60aab254eaa54c66bb7461",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "direct-short-help",
+      "argv": [
+        "--json",
+        "direct",
+        "-h"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1357,
+      "stdout_sha256": "b9ad572b2f1d1dd9cad036616a7515613557badc6d60aab254eaa54c66bb7461",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "direct-help-terminal",
+      "argv": [
+        "direct",
+        "--help"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "40",
+      "exit": 0,
+      "stdout_bytes": 1357,
+      "stdout_sha256": "b9ad572b2f1d1dd9cad036616a7515613557badc6d60aab254eaa54c66bb7461",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "direct-root-help-alias",
+      "argv": [
+        "help",
+        "direct"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1357,
+      "stdout_sha256": "b9ad572b2f1d1dd9cad036616a7515613557badc6d60aab254eaa54c66bb7461",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "pair-long-help",
+      "argv": [
+        "direct",
+        "pair",
+        "--help"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1578,
+      "stdout_sha256": "481b436c2f8dd04ebf52766facc872c43c739a43518b72b79f8e89455f00faff",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "pair-short-help",
+      "argv": [
+        "--json",
+        "direct",
+        "pair",
+        "-h"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1578,
+      "stdout_sha256": "481b436c2f8dd04ebf52766facc872c43c739a43518b72b79f8e89455f00faff",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "pair-help-terminal",
+      "argv": [
+        "direct",
+        "pair",
+        "--help"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "40",
+      "exit": 0,
+      "stdout_bytes": 1578,
+      "stdout_sha256": "481b436c2f8dd04ebf52766facc872c43c739a43518b72b79f8e89455f00faff",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "pair-root-help-alias",
+      "argv": [
+        "help",
+        "direct",
+        "pair"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1578,
+      "stdout_sha256": "481b436c2f8dd04ebf52766facc872c43c739a43518b72b79f8e89455f00faff",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "pair-branch-help-alias",
+      "argv": [
+        "direct",
+        "help",
+        "pair"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 1578,
+      "stdout_sha256": "481b436c2f8dd04ebf52766facc872c43c739a43518b72b79f8e89455f00faff",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "devices-long-help",
+      "argv": [
+        "direct",
+        "devices",
+        "--help"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 793,
+      "stdout_sha256": "07bc3ac0e12d7a34c2dca2e8fb91b6bbf201862ae98f2eb259660612ca59c08a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "devices-short-help",
+      "argv": [
+        "--json",
+        "direct",
+        "devices",
+        "-h"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 793,
+      "stdout_sha256": "07bc3ac0e12d7a34c2dca2e8fb91b6bbf201862ae98f2eb259660612ca59c08a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "devices-help-terminal",
+      "argv": [
+        "direct",
+        "devices",
+        "--help"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "40",
+      "exit": 0,
+      "stdout_bytes": 793,
+      "stdout_sha256": "07bc3ac0e12d7a34c2dca2e8fb91b6bbf201862ae98f2eb259660612ca59c08a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "devices-root-help-alias",
+      "argv": [
+        "help",
+        "direct",
+        "devices"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 793,
+      "stdout_sha256": "07bc3ac0e12d7a34c2dca2e8fb91b6bbf201862ae98f2eb259660612ca59c08a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "devices-branch-help-alias",
+      "argv": [
+        "direct",
+        "help",
+        "devices"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 793,
+      "stdout_sha256": "07bc3ac0e12d7a34c2dca2e8fb91b6bbf201862ae98f2eb259660612ca59c08a",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "unpair-long-help",
+      "argv": [
+        "direct",
+        "unpair",
+        "--help"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 897,
+      "stdout_sha256": "f9ef8cc7d6fbbb869ea3c304446337c0391c8cc4195dc474d8c76c072549ec89",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "unpair-short-help",
+      "argv": [
+        "--json",
+        "direct",
+        "unpair",
+        "-h"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 897,
+      "stdout_sha256": "f9ef8cc7d6fbbb869ea3c304446337c0391c8cc4195dc474d8c76c072549ec89",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "unpair-help-terminal",
+      "argv": [
+        "direct",
+        "unpair",
+        "--help"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "40",
+      "exit": 0,
+      "stdout_bytes": 897,
+      "stdout_sha256": "f9ef8cc7d6fbbb869ea3c304446337c0391c8cc4195dc474d8c76c072549ec89",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "unpair-root-help-alias",
+      "argv": [
+        "help",
+        "direct",
+        "unpair"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 897,
+      "stdout_sha256": "f9ef8cc7d6fbbb869ea3c304446337c0391c8cc4195dc474d8c76c072549ec89",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "unpair-branch-help-alias",
+      "argv": [
+        "direct",
+        "help",
+        "unpair"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 897,
+      "stdout_sha256": "f9ef8cc7d6fbbb869ea3c304446337c0391c8cc4195dc474d8c76c072549ec89",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "reset-trust-long-help",
+      "argv": [
+        "direct",
+        "reset-trust",
+        "--help"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 816,
+      "stdout_sha256": "074bbc0dd217fe0d04810cf20db47753cb3722308cdb176b40e467e2585fb2de",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "reset-trust-short-help",
+      "argv": [
+        "--json",
+        "direct",
+        "reset-trust",
+        "-h"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 816,
+      "stdout_sha256": "074bbc0dd217fe0d04810cf20db47753cb3722308cdb176b40e467e2585fb2de",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "reset-trust-help-terminal",
+      "argv": [
+        "direct",
+        "reset-trust",
+        "--help"
+      ],
+      "terminal": true,
+      "color": true,
+      "columns": "40",
+      "exit": 0,
+      "stdout_bytes": 816,
+      "stdout_sha256": "074bbc0dd217fe0d04810cf20db47753cb3722308cdb176b40e467e2585fb2de",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "reset-trust-root-help-alias",
+      "argv": [
+        "help",
+        "direct",
+        "reset-trust"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 816,
+      "stdout_sha256": "074bbc0dd217fe0d04810cf20db47753cb3722308cdb176b40e467e2585fb2de",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "reset-trust-branch-help-alias",
+      "argv": [
+        "direct",
+        "help",
+        "reset-trust"
+      ],
+      "terminal": false,
+      "color": false,
+      "columns": null,
+      "exit": 0,
+      "stdout_bytes": 816,
+      "stdout_sha256": "074bbc0dd217fe0d04810cf20db47753cb3722308cdb176b40e467e2585fb2de",
+      "stderr_bytes": 0
+    }
+  ],
+  "guidance": {
+    "direct": {
+      "available_commands": [
+        {
+          "command": "healthmd direct pair",
+          "description": "Pair this CLI installation with an open iOS or Android app."
+        },
+        {
+          "command": "healthmd direct devices",
+          "description": "List local trusted devices without network access."
+        },
+        {
+          "command": "healthmd direct unpair",
+          "description": "Inspect the required device ID before removing one pairing."
+        },
+        {
+          "command": "healthmd direct reset-trust",
+          "description": "Review the destructive all-trust reset and its required confirmation."
+        }
+      ],
+      "command": "healthmd direct",
+      "description": "Pair and manage direct mobile trust.",
+      "message": "Choose one of the available commands below; no operation was started.",
+      "next_actions": [
+        {
+          "command": "healthmd direct --help",
+          "description": "Read the complete command help."
+        }
+      ],
+      "request_sent": false,
+      "schema": "healthmd.cli_guidance",
+      "schema_version": 1,
+      "status": "guidance"
+    },
+    "unpair": {
+      "command": "healthmd direct unpair",
+      "examples": [
+        {
+          "argv_template": [
+            "healthmd",
+            "direct",
+            "unpair",
+            "<DEVICE_UUID>"
+          ]
+        }
+      ],
+      "message": "The command is incomplete. Supply the required identifier below; no device was contacted.",
+      "next_actions": [
+        {
+          "command": "healthmd direct unpair --help",
+          "description": "Read every accepted option and recovery constraint."
+        }
+      ],
+      "request_sent": false,
+      "required": [
+        {
+          "argument": "DEVICE_ID",
+          "description": "A trusted mobile installation UUID from `healthmd direct devices`."
+        }
+      ],
+      "schema": "healthmd.cli_guidance",
+      "schema_version": 1,
+      "status": "guidance"
+    },
+    "reset-trust": {
+      "before_continuing": [
+        "Finish or intentionally cancel durable jobs.",
+        "Record any device IDs needed for support or re-pairing.",
+        "Be prepared to forget this CLI in each mobile app and pair again."
+      ],
+      "command": "healthmd direct reset-trust",
+      "examples": [
+        {
+          "argv": [
+            "healthmd",
+            "direct",
+            "reset-trust",
+            "--confirm"
+          ]
+        }
+      ],
+      "message": "No trust was removed. This destructive recovery command requires explicit confirmation.",
+      "next_actions": [
+        {
+          "command": "healthmd direct devices",
+          "description": "Inspect current local trust first."
+        },
+        {
+          "command": "healthmd direct reset-trust --help",
+          "description": "Read the recovery contract."
+        }
+      ],
+      "request_sent": false,
+      "required": [
+        {
+          "argument": "--confirm",
+          "description": "Acknowledge that every local mobile pairing will be removed."
+        }
+      ],
+      "schema": "healthmd.cli_guidance",
+      "schema_version": 1,
+      "status": "guidance"
+    }
+  }
+}

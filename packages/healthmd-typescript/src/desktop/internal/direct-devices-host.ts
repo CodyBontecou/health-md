@@ -3,7 +3,6 @@ import { encodeUtf8 } from "../../encoding/utf8.js";
 import { listDirectDevices, listUnorderedDirectDevices, DirectDevicesFailure } from "../../operations/direct-devices.js";
 import type { NativePairedSourcesFailure, NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../../operations/direct-devices.types.js";
 import { serializeDesktopJson, writeDesktopJson, type DesktopOutput } from "../json.js";
-import { messages, parseScope, rootCommands, type ParserError } from "./cli-option-parser.js";
 import { renderDocumentPresentation } from "./document-presentation.js";
 import { writeCliError } from "./structured-presentation.js";
 
@@ -13,22 +12,11 @@ const envelope = {
   command, help_command: helpCommand, schema: "healthmd.cli_error", schema_version: 1, status: "failure",
 } as const;
 
-const transportFailure = {
-  ...envelope, error: "transport_unsupported",
-  message: "Nearby uses Apple MultipeerConnectivity; use --transport manual-ip on the portable CLI",
-  next_actions: [{
-    command_template: "healthmd --transport manual-ip <COMMAND> [OPTIONS]",
-    description: "Use the portable Manual IP/Tailscale transport.",
-  }, { command: helpCommand, description: "Review accepted arguments and examples." }],
-};
-
 /** Present locally paired devices through the existing, explicit native metadata owner. */
 export async function runDesktopDirectDevices(
-  arguments_: readonly string[], output: DesktopOutput, isTerminal: boolean,
+  output: DesktopOutput, human: boolean,
   capabilities: { readonly pairedSources?: NativePairedSourcesPort; readonly unorderedPairedSources?: NativeUnorderedPairedSourcesPort },
-): Promise<0 | 1 | 2 | undefined> {
-  const parsed = parseDirectDevices(arguments_);
-  if (parsed === undefined) return;
+): Promise<0 | 1 | undefined> {
   const ordered = Object.getOwnPropertyDescriptor(capabilities, "pairedSources");
   const unordered = Object.getOwnPropertyDescriptor(capabilities, "unorderedPairedSources");
   const offered = (property: PropertyDescriptor | undefined): property is PropertyDescriptor =>
@@ -36,26 +24,9 @@ export async function runDesktopDirectDevices(
   const hasOrdered = offered(ordered);
   const hasUnordered = offered(unordered);
   if (!hasOrdered && !hasUnordered) return;
-  const human = !parsed.json && (parsed.human || isTerminal);
   function writeFailure(document: Parameters<typeof writeCliError>[0]) {
     if (human) writeCliError(document, output);
     else writeDesktopJson(document, output);
-  }
-
-  if (parsed.kind === "error") {
-    const document = {
-      ...envelope, accepted_arguments: [], error: "invalid_request",
-      error_kind: parsed.error, message: parsed.message,
-      next_actions: [{ command: helpCommand,
-        description: "Review the accepted syntax, constraints, and examples, then retry with only documented arguments." }],
-      request_sent: false,
-    };
-    writeFailure(document);
-    return 2;
-  }
-  if (parsed.transport === "nearby") {
-    writeFailure(transportFailure);
-    return 1;
   }
 
   try {
@@ -99,38 +70,5 @@ function nativeFailureDocument(code: NativePairedSourcesFailure) {
   return {
     ...envelope, error: code,
     message: messages[code], next_actions: next,
-  };
-}
-
-function parseDirectDevices(arguments_: readonly string[]) {
-  const commandAt = arguments_.findIndex(token => rootCommands.has(token));
-  if (arguments_[commandAt] !== "direct") return;
-  // The native parser uses raw command words to choose error guidance.
-  const subcommand = arguments_.slice(commandAt + 1).find(
-    token => token === "devices" || token === "pair" || token === "unpair" || token === "reset-trust",
-  );
-  if (subcommand !== "devices") return;
-  const failure = (error: ParserError) => ({
-    kind: "error" as const, error, message: messages[error],
-    json: arguments_.includes("--json"), human: arguments_.includes("--human"),
-  });
-  const root = parseScope(arguments_, "root", "direct");
-  if (root.kind === "help") return;
-  if (root.kind === "error") return failure(root.error);
-  if (root.subcommandOffset === undefined) return root.error === undefined ? undefined : failure(root.error);
-  const branch = parseScope(arguments_.slice(root.subcommandOffset), "branch", "devices");
-  if (branch.kind === "help") return;
-  if (branch.kind === "error") return failure(branch.error);
-  if (branch.subcommandOffset === undefined) return branch.error === undefined ? undefined : failure(branch.error);
-  const leaf = parseScope(arguments_.slice(root.subcommandOffset + branch.subcommandOffset), "leaf");
-  if (leaf.kind === "help") return;
-  if (leaf.kind === "error") return failure(leaf.error);
-  const error = leaf.error ?? branch.error ?? root.error;
-  if (error !== undefined) return failure(error);
-  return {
-    kind: "devices" as const,
-    json: leaf.options.has("--json") || branch.options.has("--json") || root.options.has("--json"),
-    human: leaf.options.has("--human") || branch.options.has("--human") || root.options.has("--human"),
-    transport: leaf.options.get("--transport") ?? branch.options.get("--transport") ?? root.options.get("--transport"),
   };
 }

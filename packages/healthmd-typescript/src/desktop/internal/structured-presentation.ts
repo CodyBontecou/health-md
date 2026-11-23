@@ -26,6 +26,10 @@ export function presentationForEnvironment(
   };
 }
 
+export function shellQuote(value: string): string {
+  return /^[\w.\/<>:|\-]*$/u.test(value) ? value : "'" + value.replaceAll("'", "'\\''") + "'";
+}
+
 function inline(value: unknown): string {
   if (value === null) return "None";
   if (value === true) return "Yes";

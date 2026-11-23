@@ -7,7 +7,7 @@ export function parseOfflineQuery(arguments_: readonly string[]) {
     kind: "error" as const, document: queryParserError(kind, arguments_.find(isQueryOperation)),
     json: arguments_.includes("--json"), human: arguments_.includes("--human"),
   });
-  const root = parseScope(arguments_, "root", "query");
+  const root = parseScope(arguments_, "root", ["query"]);
   if (root.kind === "help") return;
   if (root.kind === "error") return failure(root.error);
   if (root.subcommandOffset === undefined) return root.error === undefined ? undefined : failure(root.error);

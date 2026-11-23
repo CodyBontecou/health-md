@@ -1,13 +1,9 @@
-import { firstSentence, terminalPresentation, writeCliError } from "./internal/structured-presentation.js";
+import { firstSentence, shellQuote, terminalPresentation, writeCliError } from "./internal/structured-presentation.js";
 import { writeDesktopJson, type DesktopOutput } from "./json.js";
 import { queryDiscovery } from "./query-discovery.js";
 import { prepareQueryInvocation } from "./query-invocation-error.js";
 import { parseOfflineQuery } from "./query-parse-error.js";
 import { runBoundDirectQuery } from "./internal/direct-query-dispatch.js";
-
-function shellQuote(value: string): string {
-  return /^[\w.\/<>:|\-]*$/u.test(value) ? value : "'" + value.replaceAll("'", "'\\''") + "'";
-}
 
 function renderDiscovery(document: ReturnType<typeof queryDiscovery>, presentation: DesktopOutput["presentation"]): string {
   const { lines, wrap, heading, section, schemaArguments, finish } = terminalPresentation(presentation);
