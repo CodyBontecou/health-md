@@ -1,6 +1,6 @@
 import { writeDesktopJson, type DesktopOutput } from "./json.js";
 import { renderSchemaPresentation } from "./schema-presentation.js";
-import { writeInvalidRequest } from "./internal/structured-presentation.js";
+import { writeCliError } from "./internal/structured-presentation.js";
 import { directCatalog } from "../generated/direct-catalog.js";
 import { dataCatalog } from "../generated/data-catalog.js";
 import { schemaHelpText } from "../generated/cli-help.js";
@@ -146,7 +146,7 @@ export function runOfflineSchemaCli(arguments_: readonly string[], output: Deskt
       ...errorDocument(message, description),
       accepted_arguments: acceptedArguments, error_kind: parsed.failure,
     };
-    if (human) writeInvalidRequest(document, output);
+    if (human) writeCliError(document, output);
     else writeDesktopJson(document, output);
     return 2;
   }
@@ -159,7 +159,7 @@ export function runOfflineSchemaCli(arguments_: readonly string[], output: Deskt
   } catch (error: unknown) {
     if (!(error instanceof SchemaLookupError)) throw error;
     const document = errorDocument(error.message, "Review accepted arguments and examples.");
-    if (human) writeInvalidRequest(document, output);
+    if (human) writeCliError(document, output);
     else writeDesktopJson(document, output);
     return 1;
   }

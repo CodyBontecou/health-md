@@ -78,11 +78,15 @@ test('metric dispatch requires exact non-TTY argv and an own native capability',
     const ports = { get metricSeries() { gets += 1; return sentinel; } };
     const drift = [
       [2, '17647'], [4, '00000000-0000-4000-8000-00000000A002'],
-      [6, 'healthmd_source_records'], [8, sample.arguments_utf8 + ' '], [10, '6'], [12, '1'],
+      [8, sample.arguments_utf8 + ' '], [10, '6'], [12, '1'],
     ];
     for (const [index, replacement] of drift) {
       assert.deepEqual(await invoke(host, argv.map((value, at) => at === index ? replacement : value), ports), usage);
     }
+    const unknown = await invoke(host, argv.map((value, at) => at === 6 ? 'healthmd_source_records' : value), ports);
+    assert.equal(unknown.exitCode, 1);
+    assert.equal(unknown.stderr, '');
+    assert.equal(JSON.parse(unknown.stdout).message, 'unknown query tool');
     assert.deepEqual(await invoke(host, argv, ports, true), usage);
     assert.deepEqual(await invoke(host, argv), usage);
     assert.deepEqual(await invoke(host, argv, Object.create({ metricSeries: sentinel })), usage);

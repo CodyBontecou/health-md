@@ -79,12 +79,18 @@ test("changed selector, argument bytes, and TTY preserve previous behavior witho
   let getterReads = 0;
   const capabilities = { get sleepSessions() { getterReads += 1; throw Error("unexpected capability read"); } };
   const drift = new Map([
-    [2, "17647"], [4, "00000000-0000-4000-8000-00000000A003"], [6, "healthmd_training_evidence"],
+    [2, "17647"], [4, "00000000-0000-4000-8000-00000000A003"],
     [8, first.arguments_utf8 + " "], [10, "6"], [12, "1"],
   ]);
   const controls = [...drift].map(([index, changed]) => exact.map((value, at) => at === index ? changed : value));
   controls.push([...exact.slice(0, -1)], [...exact.slice(1), exact[0]]);
   for (const control of controls) assert.deepEqual(await invoke(control, capabilities), knownFallback);
+  const changedOperation = await invoke(
+    exact.map((value, index) => index === 6 ? "healthmd_training_evidence" : value), capabilities,
+  );
+  assert.equal(changedOperation.exit, 1);
+  assert.equal(changedOperation.stderr, "");
+  assert.equal(JSON.parse(changedOperation.stdout).message, "unknown argument");
   const duplicate = await invoke([...exact, "--no-wake"], capabilities);
   assert.equal(duplicate.exit, 2);
   assert.equal(duplicate.stderr, "");

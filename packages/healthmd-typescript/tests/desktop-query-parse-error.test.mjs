@@ -108,6 +108,26 @@ test('both hosts match native query discovery and errors with global options on 
   }
 });
 
+test('complete query refusals match Rust without contacting native capabilities', async () => {
+  const bytes = readFileSync(new URL('./fixtures/desktop-query-invocations-rust-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),
+    '07c050710fe1e9c665229b743c4e97afffd599321f50a128eb9071e67afa63a5');
+  const { cases } = JSON.parse(bytes);
+  const capabilities = new Proxy({}, {
+    get() { throw Error('Refused query accessed native authority'); },
+    getOwnPropertyDescriptor() { throw Error('Refused query inspected native authority'); },
+  });
+  for (const host of [runDesktopCli, runClosedDesktopCli]) {
+    for (const item of cases) {
+      const actual = await run(item.argv, capabilities, item.tty, item.env, host);
+      assert.equal(actual.exit, item.exit, item.id);
+      assert.equal(actual.stderr, '', item.id);
+      assert.equal(Buffer.byteLength(actual.stdout), item.stdout_bytes, item.id);
+      assert.equal(createHash('sha256').update(actual.stdout).digest('hex'), item.stdout_sha256, item.id);
+    }
+  }
+});
+
 test('query parser preserves native validation precedence and operation guidance', async () => {
   const operation = 'healthmd_sleep_sessions';
   for (const [args, kind, guidance] of [
@@ -140,8 +160,7 @@ test('query parser preserves native validation precedence and operation guidance
 
 test('the parser leaves well-formed and out-of-scope arguments to their existing handlers', async () => {
   for (const argv of [
-    ['--json', 'query', 'healthmd_sleep_sessions', '--arguments', '{}'],
-    ['--json', 'query', 'healthmd_sleep_sessions', '--arguments='],
+    ['--json', 'query', 'healthmd_sleep_sessions', '--arguments', '{"dates":{"type":"all_available"}}'],
     ['--json', 'mcp', 'serve'], ['--json', 'direct', 'devices'],
   ]) {
     assert.equal(offlineQueryParseFailure(argv), undefined);

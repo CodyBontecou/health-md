@@ -371,7 +371,7 @@ export async function runDesktopCliCore(
     output.stdout.write(help);
     return 0;
   }
-  const offlineQuery = runOfflineQuery(arguments_, output, isTerminal);
+  const offlineQuery = await runOfflineQuery(arguments_, output, isTerminal);
   if (offlineQuery !== undefined) return offlineQuery;
   if (!isTerminal && arguments_.length === comparisonArgv.length &&
       comparisonArgv.every((argument, index) => arguments_[index] === argument)) {

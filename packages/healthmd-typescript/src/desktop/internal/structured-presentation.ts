@@ -98,20 +98,22 @@ export function terminalPresentation(presentation: DesktopOutput["presentation"]
   return { lines, wrap, heading, section, schemaArguments, finish };
 }
 
-export function writeInvalidRequest(
+export function writeCliError(
   document: Readonly<{
     command: string;
     help_command: string;
+    error: string;
     message: string;
     accepted_arguments?: readonly string[];
-    next_actions: readonly { command: string; description: string }[];
+    next_actions: readonly { command?: string; command_template?: string; description: string }[];
   }>,
   output: DesktopOutput,
 ): void {
   const { lines, wrap, heading, section, finish } = terminalPresentation(output.presentation);
-  heading("Error: Invalid request");
+  const label = document.error.replaceAll("_", " ");
+  heading("Error: " + label[0]!.toUpperCase() + label.slice(1));
   wrap(document.message);
-  lines.push("Code: invalid_request");
+  lines.push("Code: " + document.error);
   if (document.accepted_arguments?.length) {
     section("Accepted arguments");
     for (const argument of document.accepted_arguments) wrap("- " + argument, 2);
@@ -119,7 +121,7 @@ export function writeInvalidRequest(
   if (document.next_actions.length) {
     section("Next steps");
     for (const action of document.next_actions) {
-      wrap(action.command, 2);
+      wrap(action.command ?? action.command_template, 2);
       wrap(action.description, 4);
     }
   }

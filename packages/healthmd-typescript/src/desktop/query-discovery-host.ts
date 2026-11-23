@@ -1,6 +1,7 @@
-import { firstSentence, terminalPresentation, writeInvalidRequest } from "./internal/structured-presentation.js";
+import { firstSentence, terminalPresentation, writeCliError } from "./internal/structured-presentation.js";
 import { writeDesktopJson, type DesktopOutput } from "./json.js";
 import { queryDiscovery } from "./query-discovery.js";
+import { offlineQueryInvocationError } from "./query-invocation-error.js";
 import { parseOfflineQuery } from "./query-parse-error.js";
 
 function shellQuote(value: string): string {
@@ -38,17 +39,24 @@ function renderDiscovery(document: ReturnType<typeof queryDiscovery>, presentati
   return finish();
 }
 
-/** Render local query guidance or a parse error before obtaining native capabilities. */
-export function runOfflineQuery(
+/** Render local query guidance or refusal before obtaining native capabilities. */
+export async function runOfflineQuery(
   arguments_: readonly string[], output: DesktopOutput, isTerminal: boolean,
-): 0 | 2 | undefined {
+): Promise<0 | 1 | 2 | undefined> {
   const parsed = parseOfflineQuery(arguments_);
   if (parsed === undefined) return;
   const human = !parsed.json && (parsed.human || isTerminal);
   if (parsed.kind === "error") {
-    if (human) writeInvalidRequest(parsed.document, output);
+    if (human) writeCliError(parsed.document, output);
     else writeDesktopJson(parsed.document, output);
     return 2;
+  }
+  if (parsed.kind === "invocation") {
+    const failure = await offlineQueryInvocationError(parsed);
+    if (failure === undefined) return;
+    if (human) writeCliError(failure, output);
+    else writeDesktopJson(failure, output);
+    return 1;
   }
   const document = queryDiscovery(parsed.operation);
   if (human) {

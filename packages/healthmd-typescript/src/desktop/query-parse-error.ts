@@ -37,7 +37,7 @@ const rootCommands = new Set(["status", "export", "extract", "query", "resume", 
 type ScopeResult =
   | { kind: "error"; error: ParserError }
   | { kind: "help" }
-  | { kind: "options"; seen: ReadonlySet<string>; operation: string | undefined; error: ParserError | undefined;
+  | { kind: "options"; options: ReadonlyMap<string, string | true>; operation: string | undefined; error: ParserError | undefined;
       queryOffset?: number };
 
 function unsignedIntegerError(value: string, maximum: string): ParserError | undefined {
@@ -65,17 +65,27 @@ export function parseOfflineQuery(arguments_: readonly string[]) {
   // Clap parses and validates the subcommand before finalizing the pending root value.
   const error = query.error ?? root.error;
   if (error !== undefined) return failure(error);
-  if (query.operation !== undefined && query.seen.has("--arguments")) return;
+  const modes = {
+    json: root.options.has("--json") || query.options.has("--json"),
+    human: root.options.has("--human") || query.options.has("--human"),
+  };
+  const argumentText = query.options.get("--arguments");
+  if (query.operation !== undefined && typeof argumentText === "string") {
+    return {
+      kind: "invocation" as const, operation: query.operation, argumentText,
+      transport: query.options.get("--transport") ?? root.options.get("--transport"),
+      timeout: query.options.get("--timeout"), wakeTimeout: query.options.get("--wake-timeout"),
+      ...modes,
+    };
+  }
   return {
-    kind: "discovery" as const, operation: query.operation,
-    json: root.seen.has("--json") || query.seen.has("--json"),
-    human: root.seen.has("--human") || query.seen.has("--human"),
+    kind: "discovery" as const, operation: query.operation, ...modes,
   };
 }
 
 function parseScope(arguments_: readonly string[], scope: "root" | "query"): ScopeResult {
   const flagChecks = scope === "root" ? rootFlags : queryFlags;
-  const seen = new Set<string>();
+  const options = new Map<string, string | true>();
   let operation: string | undefined;
   let trailing = false;
   let pending: { flag: string; check: ValueCheck; value?: string } | undefined;
@@ -83,8 +93,8 @@ function parseScope(arguments_: readonly string[], scope: "root" | "query"): Sco
 
   function validate(flag: string, check: ValueCheck, value: string | undefined): ParserError | undefined {
     if (value === undefined) return "invalid_value";
-    if (seen.has(flag)) return "argument_conflict";
-    seen.add(flag);
+    if (options.has(flag)) return "argument_conflict";
+    options.set(flag, value);
     return check(value);
   }
 
@@ -98,8 +108,8 @@ function parseScope(arguments_: readonly string[], scope: "root" | "query"): Sco
   }
 
   function finish() {
-    const error = flushPending() ?? (seen.has("--json") && seen.has("--human") ? "argument_conflict" : undefined);
-    return { kind: "options" as const, seen, operation, error };
+    const error = flushPending() ?? (options.has("--json") && options.has("--human") ? "argument_conflict" : undefined);
+    return { kind: "options" as const, options, operation, error };
   }
 
   for (const [index, token] of arguments_.entries()) {
@@ -122,8 +132,8 @@ function parseScope(arguments_: readonly string[], scope: "root" | "query"): Sco
       if (previousError !== undefined) return failure(previousError);
       if (flag === "--help" || flag === "--version") return { kind: "help" };
       if (check === undefined) {
-        if (seen.has(flag)) return failure("argument_conflict");
-        seen.add(flag);
+        if (options.has(flag)) return failure("argument_conflict");
+        options.set(flag, true);
       } else if (equals >= 0) {
         const error = validate(flag, check, token.slice(equals + 1));
         if (error !== undefined) return failure(error);

@@ -76,7 +76,7 @@ test('unqualified help variants and neighboring execution keep the existing prev
     ['query', '--json', '--help'], ['--help', '--json'], ['--json', '--json', '--help'],
     ['query', '--help', '--arguments', '{}'], ['--json', 'query', '--help', '--arguments', '{}'],
     ['status'], ['--json', 'direct', 'devices'], ['--json', 'mcp', 'serve'],
-    ['--json', 'query', 'healthmd_metric_chart', '--arguments', '{}'],
+    ['--json', 'query', 'healthmd_metric_chart', '--arguments', '{"dates":{"type":"all_available"},"metrics":{"type":"all_available"}}'],
   ]) {
     assert.equal(offlineHelpText(argv), undefined);
     assert.deepEqual(await run(argv), { stdout: '', stderr: usage, exit: 2 });

@@ -1,0 +1,1091 @@
+{
+  "source": "Ordinary Rust healthmd CLI",
+  "cases": [
+    {
+      "id": "nearby-before",
+      "argv": [
+        "--json",
+        "--transport",
+        "nearby",
+        "query",
+        "healthmd_workouts",
+        "--arguments={",
+        "--timeout=0"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 602,
+      "stdout_sha256": "99452790b727e6f4c4b97244f47aa6cd871c242034afe9626dfd1fa87ef52c05"
+    },
+    {
+      "id": "nearby-after",
+      "argv": [
+        "--json",
+        "--transport=manual-ip",
+        "query",
+        "healthmd_workouts",
+        "--arguments={",
+        "--transport=nearby",
+        "--timeout=0"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 602,
+      "stdout_sha256": "99452790b727e6f4c4b97244f47aa6cd871c242034afe9626dfd1fa87ef52c05"
+    },
+    {
+      "id": "manual-override",
+      "argv": [
+        "--json",
+        "--transport=nearby",
+        "query",
+        "healthmd_workouts",
+        "--arguments={",
+        "--transport=manual-ip"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10328,
+      "stdout_sha256": "37ddf3636fa1dd541969a249c89ec3722be0fab9de5dfe601f643a4713d84ea6"
+    },
+    {
+      "id": "timeout-zero",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_workouts",
+        "--arguments={}",
+        "--timeout=+0000",
+        "--wake-timeout=3601"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10335,
+      "stdout_sha256": "bb31a881ebb5e03f5f24bea0797416dc6c8d96316e9f98dc9f6030e0a76417d9"
+    },
+    {
+      "id": "timeout-max",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_workouts",
+        "--arguments={}",
+        "--timeout=18446744073709551615"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10335,
+      "stdout_sha256": "bb31a881ebb5e03f5f24bea0797416dc6c8d96316e9f98dc9f6030e0a76417d9"
+    },
+    {
+      "id": "wake-limit",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_workouts",
+        "--arguments={",
+        "--timeout=3600",
+        "--wake-timeout=3601",
+        "--no-wake"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10334,
+      "stdout_sha256": "ff80a99bba8d0be6307d6b2776054b55303032a371ed5f12489fdfb644b6b6cb"
+    },
+    {
+      "id": "wake-boundary",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_workouts",
+        "--arguments={}",
+        "--wake-timeout=3600"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10305,
+      "stdout_sha256": "ad19a5608e01c4a601af7b58b926bec5fecea8859a2f1a9c21f669737f613024"
+    },
+    {
+      "id": "array",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_workouts",
+        "--arguments=[]"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10328,
+      "stdout_sha256": "37ddf3636fa1dd541969a249c89ec3722be0fab9de5dfe601f643a4713d84ea6"
+    },
+    {
+      "id": "null",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_workouts",
+        "--arguments=null"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10328,
+      "stdout_sha256": "37ddf3636fa1dd541969a249c89ec3722be0fab9de5dfe601f643a4713d84ea6"
+    },
+    {
+      "id": "empty",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_workouts",
+        "--arguments="
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10328,
+      "stdout_sha256": "37ddf3636fa1dd541969a249c89ec3722be0fab9de5dfe601f643a4713d84ea6"
+    },
+    {
+      "id": "trailing",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_workouts",
+        "--arguments={}{}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10328,
+      "stdout_sha256": "37ddf3636fa1dd541969a249c89ec3722be0fab9de5dfe601f643a4713d84ea6"
+    },
+    {
+      "id": "bad-number",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_workouts",
+        "--arguments={\"ignored\":1e400}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10328,
+      "stdout_sha256": "37ddf3636fa1dd541969a249c89ec3722be0fab9de5dfe601f643a4713d84ea6"
+    },
+    {
+      "id": "bad-surrogate",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_workouts",
+        "--arguments={\"ignored\":\"\\ud800\"}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10328,
+      "stdout_sha256": "37ddf3636fa1dd541969a249c89ec3722be0fab9de5dfe601f643a4713d84ea6"
+    },
+    {
+      "id": "serde-depth",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_workouts",
+        "--arguments={\"ignored\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10328,
+      "stdout_sha256": "37ddf3636fa1dd541969a249c89ec3722be0fab9de5dfe601f643a4713d84ea6"
+    },
+    {
+      "id": "unknown",
+      "argv": [
+        "--json",
+        "query",
+        "synthetic_unknown_tool",
+        "--arguments={}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 6218,
+      "stdout_sha256": "b38fb169a76f2db810d55e843b45097a33f25358c9614650a13b9e44013b8d2f"
+    },
+    {
+      "id": "all-pages-first",
+      "argv": [
+        "--json",
+        "query",
+        "synthetic_unknown_tool",
+        "--arguments={\"all_pages\":null}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 6227,
+      "stdout_sha256": "a778a0889ea17e91fd515de78c20b1134a393604d5c13d8f37ac4b88378651b2"
+    },
+    {
+      "id": "last-duplicate",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_workouts",
+        "--arguments={\"all_pages\":true,\"all_pages\":null}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10314,
+      "stdout_sha256": "c122ab8f6f28b0c425f8c7e719ac52f0e777649fd0b1ecf5b98cad7946c59982"
+    },
+    {
+      "id": "unknown-key",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_workouts",
+        "--arguments={\"unknown\":true}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10303,
+      "stdout_sha256": "6d71f067ca18f5eece2cd87740f21933407b00ba9cd0065b91a26211d5b1b77e"
+    },
+    {
+      "id": "dates-required",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_workouts",
+        "--arguments={}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10305,
+      "stdout_sha256": "ad19a5608e01c4a601af7b58b926bec5fecea8859a2f1a9c21f669737f613024"
+    },
+    {
+      "id": "metrics-required",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_metric_chart",
+        "--arguments={\"dates\":{\"type\":\"all_available\"}}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10781,
+      "stdout_sha256": "01d8b9308f47e8ed6f92ca0774a21ebe665d7a3a164cc9f2c77f30ced72257ab"
+    },
+    {
+      "id": "coverage-required",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_coverage",
+        "--arguments={\"dates\":{\"type\":\"all_available\"}}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10670,
+      "stdout_sha256": "c1312d362b26f7cd799372e86ab270b5cec33ba3ad889bd1c997b1043c570908"
+    },
+    {
+      "id": "detail-invalid",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_workouts",
+        "--arguments={\"dates\":{\"type\":\"all_available\"},\"detail_level\":\"common\"}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10307,
+      "stdout_sha256": "675b7e35bf53c659b37b4e6aa2c6cec91a5454e6d527ff3ce0ac9c72efe2b2d6"
+    },
+    {
+      "id": "detail-ignores-nonstring",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_metric_chart",
+        "--arguments={\"dates\":{\"type\":\"all_available\"},\"detail_level\":42}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10781,
+      "stdout_sha256": "01d8b9308f47e8ed6f92ca0774a21ebe665d7a3a164cc9f2c77f30ced72257ab"
+    },
+    {
+      "id": "sleep-metrics-object",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_sleep_sessions",
+        "--arguments={\"metrics\":null}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 11246,
+      "stdout_sha256": "f8e3c60b30d6e54135cd9c1ba97415c3a4195a6ebbc4b3dc98fafb6486b21987"
+    },
+    {
+      "id": "sleep-metric-ids-array",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_sleep_sessions",
+        "--arguments={\"metrics\":{\"type\":\"explicit\"}}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 11248,
+      "stdout_sha256": "a59757453dc4f1ab59154d35ec55fe87c2b604dcd7368e0484c41b52d61afb4b"
+    },
+    {
+      "id": "alignment-metric-id-string",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_training_alignment",
+        "--arguments={\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[42]}}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 11326,
+      "stdout_sha256": "c6e3e6afd8119a887da0fa56f53b7c77b8297f060d91a8ceaf2a28d89c1577fe"
+    },
+    {
+      "id": "alignment-unknown-before-metrics",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_training_alignment",
+        "--arguments={\"metrics\":null,\"unknown\":0}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 11325,
+      "stdout_sha256": "31e941484eb919906338ca4885ae532b578f94e94a2dee47cde4673eefe0d028"
+    },
+    {
+      "id": "sleep-detail-forced-before-dates",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_sleep_sessions",
+        "--arguments={\"detail_level\":\"invalid\"}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 11239,
+      "stdout_sha256": "1907e86553f0bee80ead2cf60c7d7e953d9f6215a77cfec85c5c8b28a940ed2d"
+    },
+    {
+      "id": "comparison-first",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_compare_periods",
+        "--arguments={}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 14189,
+      "stdout_sha256": "85f7659262748785c6461e5b48d7e7d6429b5b66793a2dc3f9b5331388321f85"
+    },
+    {
+      "id": "comparison-second",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_compare_periods",
+        "--arguments={\"first\":null}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 14190,
+      "stdout_sha256": "0f6a55fa62ec0f8921ac92e3df19fed3cc4351a743b5cc8c2315520e8969e9e4"
+    },
+    {
+      "id": "comparison-aggregations",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_compare_periods",
+        "--arguments={\"first\":null,\"second\":null}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 14197,
+      "stdout_sha256": "692f54beb8bd1b8693c324d9a60a93c5996153ddf019d69cc5ec80f84732e75d"
+    },
+    {
+      "id": "comparison-dates",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_compare_periods",
+        "--arguments={\"first\":null,\"second\":null,\"aggregations\":[]}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 14190,
+      "stdout_sha256": "06dc26d29a5b34e93e6d2605d52f6f77bf0d678767cb23854572cf3ad0d21928"
+    },
+    {
+      "id": "training-evidence-dates",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_training_evidence",
+        "--arguments={\"detail_ids\":[]}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 10629,
+      "stdout_sha256": "cfa72eb0dabb872c289a4e7481ca2e6f2156d87a4f3b61a9c1683e0af9945d36"
+    },
+    {
+      "id": "request-required",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_query",
+        "--arguments={}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 23373,
+      "stdout_sha256": "9bf463a052e6b3339152058ded2ea25f3a47b0f5a4ca370722dd0641babb7501"
+    },
+    {
+      "id": "request-object",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_evidence_packet",
+        "--arguments={\"request\":[]}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 23393,
+      "stdout_sha256": "25d3dc671834c83bc6f33c7ab0560da75cdca3c2fe5ea6516232a0eacfd22ab7"
+    },
+    {
+      "id": "request-detail",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_query",
+        "--arguments={\"request\":{},\"detail_level\":\"bad\"}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 23368,
+      "stdout_sha256": "c48ba92b849dc90eff224c006c67ffe16efee7a86498df41f71e33b8825818b1"
+    },
+    {
+      "id": "records-detail-required",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_records",
+        "--arguments={\"metrics\":null,\"detail_level\":false}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 1992,
+      "stdout_sha256": "b4cfa93d247ac6f63fd8d4de640fb3b5135fba5240fe582bd4e21154be1b1b04"
+    },
+    {
+      "id": "records-metrics-required",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_records",
+        "--arguments={}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 1988,
+      "stdout_sha256": "678a55a4b695652daf9def47b065c1bf2ca2c9b6f68bc9bafe797b320c258b68"
+    },
+    {
+      "id": "records-invalid-detail",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_records",
+        "--arguments={\"metrics\":{\"type\":\"all_available\"},\"detail_level\":\"summary\"}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 1992,
+      "stdout_sha256": "e007d668d1621646572b7a441d0762cd470c265def3e39e83213e3bac8f45743"
+    },
+    {
+      "id": "record-id-required",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_record_read",
+        "--arguments={}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 1979,
+      "stdout_sha256": "a454e8247883e59e6bfc013283149bc1c5fc6596a186ce585dad80da6d812092"
+    },
+    {
+      "id": "artifact-id-required",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_artifact_read",
+        "--arguments={}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 1993,
+      "stdout_sha256": "d6f01e36cd926088aeb5b6b16cd4b007a23cf6e0836d0281830ae5db54f5d905"
+    },
+    {
+      "id": "record-id-type",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_record_read",
+        "--arguments={\"record_id\":10}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 1982,
+      "stdout_sha256": "cf653c9eee48cbcc69f047aa65e547d17ce920d64efd2832a9a25b56bb6022e5"
+    },
+    {
+      "id": "record-id-invalid",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_record_read",
+        "--arguments={\"record_id\":\"ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ\"}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 1987,
+      "stdout_sha256": "9ca6c276e6b4818c888704f866832492a360546217c6ad8b473e1d7ab4b677df"
+    },
+    {
+      "id": "record-page-first",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_record_read",
+        "--arguments={\"record_id\":\"bad\",\"page\":{\"max_items\":0,\"max_bytes\":2}}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 1988,
+      "stdout_sha256": "b8e17e720c796c0ebdbc94eb5e21f93eaf3427c026a51fbca6f64e0ea5d56caa"
+    },
+    {
+      "id": "catalog-page-shape",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_catalog",
+        "--arguments={\"page\":{\"max_items\":1.0,\"max_bytes\":2}}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 6224,
+      "stdout_sha256": "2143ce51f4864985a95d7fcad16b41f1f4259e71cb0b7ad8831e388c4de29f29"
+    },
+    {
+      "id": "artifacts-page-cursor-type",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_artifacts",
+        "--arguments={\"page\":{\"max_items\":1,\"max_bytes\":2,\"cursor\":[]}}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 6224,
+      "stdout_sha256": "2143ce51f4864985a95d7fcad16b41f1f4259e71cb0b7ad8831e388c4de29f29"
+    },
+    {
+      "id": "catalog-page-bounds",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_catalog",
+        "--arguments={\"page\":{\"max_items\":1001,\"max_bytes\":1}}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 6230,
+      "stdout_sha256": "a53a7967186adbf8369de4dbf1f8509f893294c789dc5aa85fda8635aeafb81f"
+    },
+    {
+      "id": "records-deserialize-first",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_records",
+        "--arguments={\"metrics\":null,\"detail_level\":\"common\",\"page\":{\"max_items\":0,\"max_bytes\":1}}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 1992,
+      "stdout_sha256": "e007d668d1621646572b7a441d0762cd470c265def3e39e83213e3bac8f45743"
+    },
+    {
+      "id": "records-page-first",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_records",
+        "--arguments={\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[]},\"detail_level\":\"common\",\"page\":{\"max_items\":0,\"max_bytes\":1}}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 1998,
+      "stdout_sha256": "9d86c86b47df43b9b0c74a06575078ada6144fc39f8fa9ae736b25189e1defde"
+    },
+    {
+      "id": "records-metric-duplicates",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_records",
+        "--arguments={\"metrics\":{\"type\":\"explicit\",\"metric_ids\":[\"sleep_total\",\"sleep_total\"]},\"detail_level\":\"common\"}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 2003,
+      "stdout_sha256": "ac4b3940508b76e88a40950f8f59c2f4e7ae1ce8e9f1055cedac9b0fd53f728b"
+    },
+    {
+      "id": "records-source-invalid",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_records",
+        "--arguments={\"metrics\":{\"type\":\"all_available\"},\"detail_level\":\"common\",\"sources\":{\"type\":\"explicit\",\"source_ids\":[\"\"]}}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 2003,
+      "stdout_sha256": "28e218d960fcbd53144fda7ca9d8a839166c87853e1f37836ccf7da1cc11d07c"
+    },
+    {
+      "id": "records-date-backwards",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_records",
+        "--arguments={\"metrics\":{\"type\":\"all_available\"},\"detail_level\":\"common\",\"dates\":{\"type\":\"exact\",\"start_date\":\"2026-11-02\",\"end_date\":\"2026-11-01\"}}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 1997,
+      "stdout_sha256": "22d88aa270a2c34830821214a58e2a9304218e4e75ec00fbe93efbb9cf797598"
+    },
+    {
+      "id": "records-time-equal",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_records",
+        "--arguments={\"metrics\":{\"type\":\"all_available\"},\"detail_level\":\"common\",\"times\":{\"type\":\"exact\",\"start_inclusive\":\"2026-11-02T01:00:00+01:00\",\"end_exclusive\":\"2026-11-02T00:00:00Z\"}}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 1997,
+      "stdout_sha256": "3d9c688a62653fc4557575c110a6c2120a091ffd058e6b37a1d73bb0a6875b30"
+    },
+    {
+      "id": "records-timestamp-shape",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_records",
+        "--arguments={\"metrics\":{\"type\":\"all_available\"},\"detail_level\":\"common\",\"times\":{\"type\":\"exact\",\"start_inclusive\":\"bad\",\"end_exclusive\":\"2026-11-02T00:00:00Z\"}}"
+      ],
+      "tty": false,
+      "env": {
+        "NO_COLOR": "1"
+      },
+      "exit": 1,
+      "stdout_bytes": 1992,
+      "stdout_sha256": "e007d668d1621646572b7a441d0762cd470c265def3e39e83213e3bac8f45743"
+    },
+    {
+      "id": "nearby-before-human",
+      "argv": [
+        "--human",
+        "--transport",
+        "nearby",
+        "query",
+        "healthmd_workouts",
+        "--arguments={",
+        "--timeout=0"
+      ],
+      "tty": false,
+      "env": {
+        "COLUMNS": "40"
+      },
+      "exit": 1,
+      "stdout_bytes": 448,
+      "stdout_sha256": "c8e3c310b304b3bea8ac77bf13c339e5a7f445031960b640c3f59f30bf18da33"
+    },
+    {
+      "id": "nearby-before-tty",
+      "argv": [
+        "--transport",
+        "nearby",
+        "query",
+        "healthmd_workouts",
+        "--arguments={",
+        "--timeout=0"
+      ],
+      "tty": true,
+      "env": {
+        "TERM": "xterm",
+        "COLUMNS": "46"
+      },
+      "exit": 1,
+      "stdout_bytes": 545,
+      "stdout_sha256": "8b65698853c891c4c32e3df593fe4e55cff5e559b770e4ed8fa2abc2c7248efd"
+    },
+    {
+      "id": "nearby-before-tty-json",
+      "argv": [
+        "--json",
+        "--transport",
+        "nearby",
+        "query",
+        "healthmd_workouts",
+        "--arguments={",
+        "--timeout=0"
+      ],
+      "tty": true,
+      "env": {
+        "TERM": "xterm"
+      },
+      "exit": 1,
+      "stdout_bytes": 602,
+      "stdout_sha256": "99452790b727e6f4c4b97244f47aa6cd871c242034afe9626dfd1fa87ef52c05"
+    },
+    {
+      "id": "timeout-zero-human",
+      "argv": [
+        "--human",
+        "query",
+        "healthmd_workouts",
+        "--arguments={}",
+        "--timeout=+0000",
+        "--wake-timeout=3601"
+      ],
+      "tty": false,
+      "env": {
+        "COLUMNS": "40"
+      },
+      "exit": 1,
+      "stdout_bytes": 281,
+      "stdout_sha256": "89ea9da52bf25dd483e1718017413471a6992e1db80d0f44811250b7dc5cc095"
+    },
+    {
+      "id": "timeout-zero-tty",
+      "argv": [
+        "query",
+        "healthmd_workouts",
+        "--arguments={}",
+        "--timeout=+0000",
+        "--wake-timeout=3601"
+      ],
+      "tty": true,
+      "env": {
+        "TERM": "xterm",
+        "COLUMNS": "46"
+      },
+      "exit": 1,
+      "stdout_bytes": 369,
+      "stdout_sha256": "112adde732a4d6d047a6787932bee8aecbcda7b4e3e005d778d6cbf8c7feb103"
+    },
+    {
+      "id": "timeout-zero-tty-json",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_workouts",
+        "--arguments={}",
+        "--timeout=+0000",
+        "--wake-timeout=3601"
+      ],
+      "tty": true,
+      "env": {
+        "TERM": "xterm"
+      },
+      "exit": 1,
+      "stdout_bytes": 10335,
+      "stdout_sha256": "bb31a881ebb5e03f5f24bea0797416dc6c8d96316e9f98dc9f6030e0a76417d9"
+    },
+    {
+      "id": "bad-surrogate-human",
+      "argv": [
+        "--human",
+        "query",
+        "healthmd_workouts",
+        "--arguments={\"ignored\":\"\\ud800\"}"
+      ],
+      "tty": false,
+      "env": {
+        "COLUMNS": "40"
+      },
+      "exit": 1,
+      "stdout_bytes": 274,
+      "stdout_sha256": "20784ddbbbe9856f8b5180e7973e8c127f886be24be5f5875e959e138073a70c"
+    },
+    {
+      "id": "bad-surrogate-tty",
+      "argv": [
+        "query",
+        "healthmd_workouts",
+        "--arguments={\"ignored\":\"\\ud800\"}"
+      ],
+      "tty": true,
+      "env": {
+        "TERM": "xterm",
+        "COLUMNS": "46"
+      },
+      "exit": 1,
+      "stdout_bytes": 362,
+      "stdout_sha256": "a78bc288f2e7967feff98eec8a828bce569bcda02c5f3a1c2305b8445bb3d37b"
+    },
+    {
+      "id": "bad-surrogate-tty-json",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_workouts",
+        "--arguments={\"ignored\":\"\\ud800\"}"
+      ],
+      "tty": true,
+      "env": {
+        "TERM": "xterm"
+      },
+      "exit": 1,
+      "stdout_bytes": 10328,
+      "stdout_sha256": "37ddf3636fa1dd541969a249c89ec3722be0fab9de5dfe601f643a4713d84ea6"
+    },
+    {
+      "id": "records-time-equal-human",
+      "argv": [
+        "--human",
+        "query",
+        "healthmd_data_records",
+        "--arguments={\"metrics\":{\"type\":\"all_available\"},\"detail_level\":\"common\",\"times\":{\"type\":\"exact\",\"start_inclusive\":\"2026-11-02T01:00:00+01:00\",\"end_exclusive\":\"2026-11-02T00:00:00Z\"}}"
+      ],
+      "tty": false,
+      "env": {
+        "COLUMNS": "40"
+      },
+      "exit": 1,
+      "stdout_bytes": 262,
+      "stdout_sha256": "15c5b7ebedeecb650c7a1d889357e28dd11034dde722a858be74d6948b3ec090"
+    },
+    {
+      "id": "records-time-equal-tty",
+      "argv": [
+        "query",
+        "healthmd_data_records",
+        "--arguments={\"metrics\":{\"type\":\"all_available\"},\"detail_level\":\"common\",\"times\":{\"type\":\"exact\",\"start_inclusive\":\"2026-11-02T01:00:00+01:00\",\"end_exclusive\":\"2026-11-02T00:00:00Z\"}}"
+      ],
+      "tty": true,
+      "env": {
+        "TERM": "xterm",
+        "COLUMNS": "46"
+      },
+      "exit": 1,
+      "stdout_bytes": 350,
+      "stdout_sha256": "5210557d54927244e1483e4ad34d28f58253ac1bd5342a6b2edb98f5c52985bc"
+    },
+    {
+      "id": "records-time-equal-tty-json",
+      "argv": [
+        "--json",
+        "query",
+        "healthmd_data_records",
+        "--arguments={\"metrics\":{\"type\":\"all_available\"},\"detail_level\":\"common\",\"times\":{\"type\":\"exact\",\"start_inclusive\":\"2026-11-02T01:00:00+01:00\",\"end_exclusive\":\"2026-11-02T00:00:00Z\"}}"
+      ],
+      "tty": true,
+      "env": {
+        "TERM": "xterm"
+      },
+      "exit": 1,
+      "stdout_bytes": 1997,
+      "stdout_sha256": "3d9c688a62653fc4557575c110a6c2120a091ffd058e6b37a1d73bb0a6875b30"
+    }
+  ]
+}
