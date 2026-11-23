@@ -197,6 +197,43 @@ class PlannerHermesBoundaryTest {
         }
     }
 
+    /** Exercises selected format masks with the historical primary Markdown setting. */
+    @Test fun qualifiedBuildObservesScheduledMixedBodyFormatMasksThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        assertEquals(android.content.pm.PackageManager.PERMISSION_DENIED,
+            context.checkSelfPermission(android.Manifest.permission.INTERNET))
+        val corpus = readPinnedCorpus(context, "android-frozen-scheduled-mixed-format-mask-host-frames-v1.json", 57661, "4a6225cc2e53f2763229ba21a5433fc534af0e225384f32ac654c596a2cdce29")
+        assertEquals("healthmd.synthetic_scheduled_mixed_format_mask_host_frames", corpus.text("schema"))
+        assertEquals("1", corpus.text("schema_version"))
+        val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("2", "14"), cases.map { it.text("mask") })
+        val donor = findCase(readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
+            "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92"), "steps-body-bmi")
+        val captured = Json.decodeFromString(HealthData.serializer(), donor.text("capture_utf8"))
+        val types = DataTypeSelection().deselectAll().copy(activity = true, body = true)
+        for (case in cases) {
+            val snapshot = AndroidExportSettingsSnapshotCodec.decodeScheduled(case.text("settings_snapshot_utf8"))
+            val pin = requireNotNull(ExportEnginePinCodec.decodeOrNull(case.text("accepted_pin_utf8")))
+            assertEquals(pin, snapshot.enginePin)
+            val settings = snapshot.restoreOnto(ExportSettings())
+            assertEquals(types, settings.dataTypes)
+            assertEquals(ExportTarget.DEVICE_FOLDER, settings.scheduledExportTarget)
+            assertEquals(ExportFormat.MARKDOWN, settings.exportFormat)
+            val expectedFormats = if (case.text("mask") == "2") setOf(ExportFormat.OBSIDIAN_BASES)
+                else setOf(ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
+            assertEquals(expectedFormats, settings.selectedExportFormats)
+            val expected = Json.parseToJsonElement(case.text("native_plan_utf8")).jsonObject
+            val paths = expected.getValue("items").jsonArray.map { it.jsonObject.text("relative_path") }
+            assertEquals(expectedFormats.sortedBy(ExportFormat::ordinal).map {
+                "health/${captured.date}.${it.fileExtension}"
+            }, paths)
+            val frames = appendOwnedHandleTemplates(case.getValue("accepted_candidate_frames").jsonArray.map { it.jsonObject })
+            assertEquals(17 + 2 * expectedFormats.size, frames.size)
+            verifyScheduledCapture(context, captured, settings, expected, pin, verifyExistingCapture = true,
+                exactTranscript = frames, capturedDataTypes = types)
+        }
+    }
+
     /** Production Worker/journal creation and READY recovery are covered in the owning JVM gate. */
     @Test fun qualifiedBuildObservesFreshScheduledMixedBodyThroughPackagedHermes() = runBlocking {
         val context = isolatedContext()
@@ -2711,6 +2748,7 @@ class PlannerHermesBoundaryTest {
         val operationId = "profile-folder-frozen-schedule-host-${captured.date}"
         val dates = listOf(captured.date)
         val ids = DailyAggregateExportIds(expected.text("request_id"), expected.text("session_id"))
+        val artifactCount = expected.getValue("items").jsonArray.size
 
         val factory = nativeTypeScriptDailyShadowHostFactory(context)
         val legacyHosts = mutableListOf<OwnerFrameWitness>()
@@ -2777,8 +2815,8 @@ class PlannerHermesBoundaryTest {
             check(planned is LocalDailyAggregatePlanningResult.Planned)
             assertEquals(ExportEngineMode.shadow, planned.mode)
             assertSame(nativePlan, planned.plan)
-            assertPlan(expected, planned.plan)
-            assertPlan(expected, checkNotNull(rustPlan).plan)
+            assertPlan(expected, planned.plan, artifactCount)
+            assertPlan(expected, checkNotNull(rustPlan).plan, artifactCount)
         }
         fun assertNoCandidate() {
             assertEquals(0, candidateFactories)
@@ -2836,7 +2874,7 @@ class PlannerHermesBoundaryTest {
         val nativePinAfterComparison = checkNotNull(checkNotNull(nativeRequest).suppliedPin)
         assertEquals(pinJson, ExportEnginePinCodec.encodeCanonical(nativePinAfterComparison))
         assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
-        assertPlan(expected, checkNotNull(candidatePlan))
+        assertPlan(expected, checkNotNull(candidatePlan), artifactCount)
         if (legacyTranscript != null) {
             assertTrue(exactHosts.isEmpty())
             legacyHosts.single().assertComplete(checkNotNull(legacySample))

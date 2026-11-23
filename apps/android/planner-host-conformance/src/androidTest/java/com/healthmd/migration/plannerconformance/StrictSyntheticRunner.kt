@@ -29,6 +29,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             QUALIFIED_FOUR_FORMAT_SELECTOR, QUALIFIED_MARKDOWN_ONLY_SELECTOR, QUALIFIED_CUSTOM_DATE_KEY_SELECTOR,
             FRESH_CAPTURE_SELECTOR, SCHEDULED_FIRST_CAPTURE_SELECTOR, JOURNAL_FILENAME_OWNER_SELECTOR,
             JOURNAL_ALTERNATE_FOUR_FORMATS_SELECTOR,
+            SCHEDULED_MIXED_BODY_FORMAT_MASKS_SELECTOR,
             SCHEDULED_MIXED_BODY_SELECTOR,
             SCHEDULED_SINGLETON_FAMILY_SELECTOR,
             SCHEDULED_MIXED_BODY_DRIVE_SELECTOR,
@@ -117,6 +118,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val QUALIFIED_MARKDOWN_ONLY_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshMarkdownOnlyThroughPackagedHermes"
         const val QUALIFIED_CUSTOM_DATE_KEY_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshCustomDateKeyThroughPackagedHermes"
         const val SCHEDULED_FIRST_CAPTURE_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFirstScheduledCaptureThroughPackagedHermes"
+        const val SCHEDULED_MIXED_BODY_FORMAT_MASKS_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesScheduledMixedBodyFormatMasksThroughPackagedHermes"
         const val SCHEDULED_MIXED_BODY_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshScheduledMixedBodyThroughPackagedHermes"
         const val SCHEDULED_SINGLETON_FAMILY_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedBuildObservesFreshScheduledSingletonFamilyThroughPackagedHermes"
         const val SCHEDULED_TWO_DAY_RANGE_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshScheduledRangeConsumesBothOriginalDaysThroughPackagedHermes"
