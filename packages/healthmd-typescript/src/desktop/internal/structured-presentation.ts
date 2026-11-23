@@ -97,3 +97,35 @@ export function terminalPresentation(presentation: DesktopOutput["presentation"]
   }
   return { lines, wrap, heading, section, schemaArguments, finish };
 }
+
+export function writeInvalidRequest(
+  document: Readonly<{
+    command: string;
+    help_command: string;
+    message: string;
+    accepted_arguments?: readonly string[];
+    next_actions: readonly { command: string; description: string }[];
+  }>,
+  output: DesktopOutput,
+): void {
+  const { lines, wrap, heading, section, finish } = terminalPresentation(output.presentation);
+  heading("Error: Invalid request");
+  wrap(document.message);
+  lines.push("Code: invalid_request");
+  if (document.accepted_arguments?.length) {
+    section("Accepted arguments");
+    for (const argument of document.accepted_arguments) wrap("- " + argument, 2);
+  }
+  if (document.next_actions.length) {
+    section("Next steps");
+    for (const action of document.next_actions) {
+      wrap(action.command, 2);
+      wrap(action.description, 4);
+    }
+  }
+  section("Help");
+  lines.push("  " + document.help_command);
+  section("Machine-readable output");
+  lines.push("  " + document.command + " --json");
+  output.stdout.write(finish(true));
+}

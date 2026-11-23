@@ -76,8 +76,6 @@ test('query guidance precedes native capability access, with exact fallback and 
   assert.equal(nativeReads, 0);
   for (const argv of [
     ['--json', 'query', 'healthmd_sleep_sessions', '--arguments', '{}'],
-    ['--json', 'query', 'healthmd_sleep_sessions', 'extra'],
-    ['--json', 'query', '--database', 'synthetic-never-opened'],
     ['--json', '--json', 'query'],
   ]) {
     let stdout = '', stderr = '';

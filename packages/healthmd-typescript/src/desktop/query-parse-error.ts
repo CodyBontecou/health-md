@@ -1,3 +1,5 @@
+import { writeInvalidRequest } from "./internal/structured-presentation.js";
+import { writeDesktopJson, type DesktopOutput } from "./json.js";
 import { isQueryOperation, queryCatalogGuidance, queryDiscovery } from "./query-discovery.js";
 
 const messages = {
@@ -40,14 +42,25 @@ export function queryArgumentConflict(operation: string | undefined) {
   return queryParserError("argument_conflict", operation);
 }
 
-/** Report ordinary piped query errors when the CLI selects JSON output. */
-export function offlineQueryParseFailure(arguments_: readonly string[]): unknown | undefined {
-  const queryIndex = arguments_[0] === "--json" ? 1 : 0;
+export function offlineQueryParseFailure(arguments_: readonly string[]) {
+  const queryIndex = arguments_[0] === "--json" || arguments_[0] === "--human" ? 1 : 0;
   if (arguments_[queryIndex] !== "query") return undefined;
-  // Native selects the parser error format from raw argv, even when parsing fails.
-  if (arguments_.includes("--human") && !arguments_.includes("--json")) return undefined;
   const kind = queryOptionError(arguments_.slice(queryIndex + 1));
   if (kind !== undefined) return queryParserError(kind, arguments_.find(isQueryOperation));
+}
+
+export function runQueryParseFailure(
+  arguments_: readonly string[], output: DesktopOutput, isTerminal: boolean,
+): 2 | undefined {
+  const failure = offlineQueryParseFailure(arguments_);
+  if (failure === undefined) return;
+  // Rust selects the parser error format from raw argv, even when parsing fails.
+  if (!arguments_.includes("--json") && (isTerminal || arguments_.includes("--human"))) {
+    writeInvalidRequest(failure, output);
+  } else {
+    writeDesktopJson(failure, output);
+  }
+  return 2;
 }
 
 function queryOptionError(arguments_: readonly string[]): ParserError | undefined {

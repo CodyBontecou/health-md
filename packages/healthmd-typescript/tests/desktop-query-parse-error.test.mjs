@@ -7,6 +7,8 @@ import { pathToFileURL } from 'node:url';
 
 const dist = process.env.HEALTHMD_QUERY_PARSE_ERROR_TEST_DIST ?? new URL('../dist/', import.meta.url).pathname;
 const { runDesktopCli } = await import(pathToFileURL(resolve(dist, 'desktop/host.js')));
+const { runClosedDesktopCli } = await import(pathToFileURL(resolve(dist, 'desktop/closed-host.js')));
+const { presentationForEnvironment } = await import(pathToFileURL(resolve(dist, 'desktop/internal/structured-presentation.js')));
 const { offlineQueryParseFailure } = await import(pathToFileURL(resolve(dist, 'desktop/query-parse-error.js')));
 const raw = readFileSync(new URL('./fixtures/desktop-query-missing-value-rust-v1.json', import.meta.url));
 assert.equal(createHash('sha256').update(raw).digest('hex'),
@@ -15,11 +17,12 @@ const fixture = JSON.parse(raw);
 const entry = fixture.cases.find(value => value.case_id === 'query-missing-arguments-value');
 assert.ok(entry);
 const usage = 'Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n';
-async function run(argv, capabilities = {}, isTTY = false) {
+async function run(argv, capabilities = {}, isTTY = false, env = {}, host = runDesktopCli) {
   let stdout = '', stderr = '';
-  const exit = await runDesktopCli(argv, {
+  const exit = await host(argv, {
     stdout: { isTTY, write(part) { stdout += part; } },
     stderr: { write(part) { stderr += part; } },
+    presentation: presentationForEnvironment(env, isTTY),
   }, capabilities);
   return { stdout, stderr, exit };
 }
@@ -60,6 +63,26 @@ test('piped query failures accept the default and command-local JSON selectors',
   }
 });
 
+test('both hosts match native query failures for human and terminal output', async () => {
+  const bytes = readFileSync(new URL('./fixtures/desktop-query-parser-presentation-rust-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),
+    'e5730036a844fcf08b7c271a5f3a3665b75f420a38f6321033c05fc6f7757062');
+  const { cases } = JSON.parse(bytes);
+  const capabilities = new Proxy({}, {
+    get() { throw Error('Parser failure accessed native authority'); },
+    getOwnPropertyDescriptor() { throw Error('Parser failure inspected native authority'); },
+  });
+  for (const host of [runDesktopCli, runClosedDesktopCli]) {
+    for (const item of cases) {
+      const actual = await run(item.argv, capabilities, item.tty, item.env, host);
+      assert.equal(actual.exit, item.exit, item.id);
+      assert.equal(actual.stderr, '', item.id);
+      assert.equal(Buffer.byteLength(actual.stdout), item.stdout_bytes, item.id);
+      assert.equal(createHash('sha256').update(actual.stdout).digest('hex'), item.stdout_sha256, item.id);
+    }
+  }
+});
+
 test('query parser preserves native validation precedence and operation guidance', async () => {
   const operation = 'healthmd_sleep_sessions';
   for (const [args, kind, guidance] of [
@@ -90,9 +113,9 @@ test('query parser preserves native validation precedence and operation guidance
   }
 });
 
-test('the parser leaves successful, out-of-scope and TTY routes to their existing handlers', async () => {
+test('the parser leaves well-formed and out-of-scope arguments to their existing handlers', async () => {
   for (const argv of [
-    ['query', '--human', '--arguments'], ['--json', 'query', '--arguments', '{}'],
+    ['--json', 'query', '--arguments', '{}'],
     ['--json', '--json', 'query', '--arguments'],
     ['--json', 'query', '--arguments='], ['--json', 'mcp', 'serve'], ['--json', 'direct', 'devices'],
   ]) {
@@ -103,7 +126,6 @@ test('the parser leaves successful, out-of-scope and TTY routes to their existin
     ['--wake-timeout=18446744073709551615'], ['--help'], ['-hz'], ['--', '--unrecognized']]) {
     assert.equal(offlineQueryParseFailure(['--json', 'query', ...args]), undefined);
   }
-  assert.deepEqual(await run(entry.argv, {}, true), { stdout: '', stderr: usage, exit: 2 }, 'Unqualified TTY path unchanged');
 });
 
 test('prior piped help and TTY fallback, incomplete query and data schema stay exact', async () => {

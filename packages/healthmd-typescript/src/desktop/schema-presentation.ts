@@ -6,30 +6,14 @@ type Tool = ToolDeclaration & Readonly<{ description?: string; inputSchema?: Pre
 type Catalog = { schema: "healthmd.mcp_tool_catalog"; tools: readonly Tool[] } |
   { schema: "healthmd.mcp_tool_schema"; tool: Tool };
 
-/** Human presentation of the generated offline declarations and validation failures. */
+/** Human presentation of the generated offline declarations. */
 export function renderSchemaPresentation(
   document: unknown, presentation?: DesktopOutput["presentation"],
-  failure?: Readonly<{ message: string; description: string; acceptedArguments?: readonly string[] }>,
 ): string {
   const { lines, wrap, heading, section, schemaArguments, finish } = terminalPresentation(presentation);
 
   const catalog = document as Catalog;
-  if (failure !== undefined) {
-    heading("Error: Invalid request");
-    wrap(failure.message);
-    lines.push("Code: invalid_request");
-    if (failure.acceptedArguments?.length) {
-      section("Accepted arguments");
-      for (const argument of failure.acceptedArguments) lines.push("  - " + argument);
-    }
-    section("Next steps");
-    lines.push("  healthmd mcp schema --help");
-    wrap(failure.description, 4);
-    section("Help");
-    lines.push("  healthmd mcp schema --help");
-    section("Machine-readable output");
-    lines.push("  healthmd mcp schema --json");
-  } else if (catalog.schema === "healthmd.mcp_tool_catalog") {
+  if (catalog.schema === "healthmd.mcp_tool_catalog") {
     heading("Available MCP tools");
     for (const tool of catalog.tools) {
       lines.push("  " + tool.name);
@@ -51,5 +35,5 @@ export function renderSchemaPresentation(
     lines.push("  healthmd mcp schema " + name + " --json");
   }
 
-  return finish(failure !== undefined);
+  return finish();
 }

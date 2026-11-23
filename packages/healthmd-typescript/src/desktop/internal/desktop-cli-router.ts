@@ -4,7 +4,7 @@ import type { NativePairedSourcesFailure, NativePairedSourcesPort, NativeUnorder
 import { writeDesktopJson, type DesktopOutput } from "../json.js";
 import { runQueryDiscovery } from "../query-discovery-host.js";
 import { offlineHelpText } from "../offline-help.js";
-import { offlineQueryParseFailure } from "../query-parse-error.js";
+import { runQueryParseFailure } from "../query-parse-error.js";
 import { runOfflineSchemaCli } from "../schema-host.js";
 import { dataFields } from "./native-query.js";
 import {
@@ -372,12 +372,8 @@ export async function runDesktopCliCore(
     output.stdout.write(help);
     return 0;
   }
-  // Piped JSON query syntax errors are local and precede native authority.
-  const queryFailure = !isTerminal ? offlineQueryParseFailure(arguments_) : undefined;
-  if (queryFailure !== undefined) {
-    writeDesktopJson(queryFailure, output);
-    return 2;
-  }
+  const queryFailure = runQueryParseFailure(arguments_, output, isTerminal);
+  if (queryFailure !== undefined) return queryFailure;
   const discovery = runQueryDiscovery(arguments_, output, isTerminal);
   if (discovery !== undefined) return discovery;
   if (!isTerminal && arguments_.length === comparisonArgv.length &&
