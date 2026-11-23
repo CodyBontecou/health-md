@@ -23,6 +23,14 @@ mod installed_direct_resume_planner;
 #[cfg(all(
     target_os = "macos",
     target_arch = "aarch64",
+    feature = "private-direct-cancellation-shadow",
+    healthmd_installed_direct_cancellation_shadow
+))]
+mod installed_direct_cancellation_shadow;
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    target_arch = "aarch64",
     any(
         all(feature = "private-direct-v1-status-shadow", healthmd_installed_direct_v1_status_shadow),
         all(feature = "private-direct-v2-status-shadow", healthmd_installed_direct_v2_status_shadow)
@@ -1319,7 +1327,7 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let error_context = guidance::ErrorContext::from_cli(&cli);
-    match run(cli).await {
+    match run(cli, &error_context).await {
         Ok(success) => {
             if emit_output(success.output, output_mode).is_err() {
                 let error = CommandError {
@@ -1341,7 +1349,7 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
     }
 }
 
-async fn run(cli: Cli) -> Result<CommandSuccess, CommandError> {
+async fn run(cli: Cli, error_context: &guidance::ErrorContext) -> Result<CommandSuccess, CommandError> {
     if let Some(value) = incomplete_command_guidance(&cli) {
         return Ok(CommandSuccess::json(value));
     }
@@ -1391,7 +1399,7 @@ async fn run(cli: Cli) -> Result<CommandSuccess, CommandError> {
             .await
             .map(CommandSuccess::json),
         Command::Resume(options) => direct_resume(options, device, port).await,
-        Command::Cancel(options) => direct_cancel(options, device, port)
+        Command::Cancel(options) => direct_cancel(options, device, port, error_context)
             .await
             .map(CommandSuccess::json),
         command => Err(CommandError {
@@ -2645,104 +2653,156 @@ async fn direct_resume(
     })
 }
 
+#[allow(unexpected_cfgs)]
 async fn direct_cancel(
     options: JobArgs,
     device: Option<Uuid>,
     port: u16,
+    #[allow(unused_variables)] error_context: &guidance::ErrorContext,
 ) -> Result<Value, CommandError> {
     validate_wake_timeout(options.wake)?;
     let Some(job_id) = options.job_id else {
         return Ok(guidance::cancel());
     };
     let client = DirectClient::open().map_err(client_error)?;
-    match client.v2_job_record(job_id) {
-        Ok(record) => {
-            let wake_device = pinned_wake_device(device, record.request.source_installation_id)?;
-            let already_terminal = record.state.is_terminal();
-            if !already_terminal {
-                // Preserve the existing cross-process contract: persist the explicit cancellation
-                // before opening a second listener, so an active export that owns the port can
-                // deliver it.
-                client
-                    .request_android_job_cancellation(job_id, Some(wake_device))
-                    .map_err(map_direct_client_error)?;
-                if let Err(error) =
-                    wait_for_wake_window(&client, Some(wake_device), port, options.wake).await
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        feature = "private-direct-cancellation-shadow",
+        healthmd_installed_direct_cancellation_shadow
+    ))]
+    let mut comparison = None;
+    let outcome = async {
+        match client.v2_job_record(job_id) {
+            Ok(record) => {
+                let wake_device =
+                    pinned_wake_device(device, record.request.source_installation_id)?;
+                let already_terminal = record.state.is_terminal();
+                #[cfg(all(
+                    target_os = "macos",
+                    target_arch = "aarch64",
+                    feature = "private-direct-cancellation-shadow",
+                    healthmd_installed_direct_cancellation_shadow
+                ))]
                 {
-                    // The durable marker is already persisted, so local wait expiry or
-                    // interruption reports the truthful pending state, never terminal cancellation.
-                    if matches!(
-                        error.code,
-                        "direct_wake_window_expired" | "direct_wait_cancelled"
-                    ) {
-                        return Err(map_direct_client_error(ClientError::CancellationPending(
-                            job_id,
-                        )));
-                    }
-                    return Err(error);
+                    comparison = installed_direct_cancellation_shadow::admit(
+                        2,
+                        job_id,
+                        record.state,
+                        &record,
+                    );
                 }
+                if !already_terminal {
+                    // Preserve the existing cross-process contract: persist the explicit cancellation
+                    // before opening a second listener, so an active export that owns the port can
+                    // deliver it.
+                    client
+                        .request_android_job_cancellation(job_id, Some(wake_device))
+                        .map_err(map_direct_client_error)?;
+                    if let Err(error) =
+                        wait_for_wake_window(&client, Some(wake_device), port, options.wake).await
+                    {
+                        // The durable marker is already persisted, so local wait expiry or
+                        // interruption reports the truthful pending state, never terminal cancellation.
+                        if matches!(
+                            error.code,
+                            "direct_wake_window_expired" | "direct_wait_cancelled"
+                        ) {
+                            return Err(map_direct_client_error(ClientError::CancellationPending(
+                                job_id,
+                            )));
+                        }
+                        return Err(error);
+                    }
+                }
+                client
+                    .cancel_android_job(job_id, Some(wake_device), port, Duration::from_secs(20))
+                    .await
+                    .map_err(map_direct_client_error)?;
+                let current = client
+                    .v2_job_record(job_id)
+                    .map_err(map_direct_client_error)?;
+                let status =
+                    serde_json::to_value(current.state).unwrap_or_else(|_| json!("unknown"));
+                Ok(json!({
+                    "job_id": job_id.to_string().to_lowercase(),
+                    "status": status,
+                    "cancellation_applied": !already_terminal
+                }))
             }
-            client
-                .cancel_android_job(job_id, Some(wake_device), port, Duration::from_secs(20))
-                .await
-                .map_err(map_direct_client_error)?;
-            let current = client
-                .v2_job_record(job_id)
-                .map_err(map_direct_client_error)?;
-            let status = serde_json::to_value(current.state).unwrap_or_else(|_| json!("unknown"));
-            Ok(json!({
-                "job_id": job_id.to_string().to_lowercase(),
-                "status": status,
-                "cancellation_applied": !already_terminal
-            }))
-        }
-        Err(ClientError::JobNotFound) => {
-            let record = client.job_record(job_id).map_err(map_direct_client_error)?;
-            let delivery_device = if record.state.is_terminal() {
-                device
-            } else {
-                let pinned_device = record
-                    .peer_binding
-                    .as_ref()
-                    .map(|binding| binding.source_installation_id.0)
-                    .ok_or_else(|| {
-                        map_direct_client_error(ClientError::JobNotResumable(
-                            job_id,
-                            "unbound".into(),
-                        ))
-                    })?;
-                let wake_device = pinned_wake_device(device, pinned_device)?;
-                client
-                    .request_job_cancellation(job_id, Some(wake_device))
-                    .map_err(map_direct_client_error)?;
-                if let Err(error) =
-                    wait_for_wake_window(&client, Some(wake_device), port, options.wake).await
+            Err(ClientError::JobNotFound) => {
+                let record = client.job_record(job_id).map_err(map_direct_client_error)?;
+                #[cfg(all(
+                    target_os = "macos",
+                    target_arch = "aarch64",
+                    feature = "private-direct-cancellation-shadow",
+                    healthmd_installed_direct_cancellation_shadow
+                ))]
                 {
-                    // The durable marker is already persisted, so local wait expiry or
-                    // interruption reports the truthful pending state, never terminal cancellation.
-                    if matches!(
-                        error.code,
-                        "direct_wake_window_expired" | "direct_wait_cancelled"
-                    ) {
-                        return Err(map_direct_client_error(ClientError::CancellationPending(
-                            job_id,
-                        )));
-                    }
-                    return Err(error);
+                    comparison = installed_direct_cancellation_shadow::admit(
+                        1,
+                        job_id,
+                        record.state,
+                        &record,
+                    );
                 }
-                Some(wake_device)
-            };
-            client
-                .cancel_job(job_id, delivery_device, port, Duration::from_secs(20))
-                .await
-                .map_err(map_direct_client_error)?;
-            Ok(json!({
-                "job_id": job_id.to_string().to_lowercase(),
-                "status": "cancelled"
-            }))
+                let delivery_device = if record.state.is_terminal() {
+                    device
+                } else {
+                    let pinned_device = record
+                        .peer_binding
+                        .as_ref()
+                        .map(|binding| binding.source_installation_id.0)
+                        .ok_or_else(|| {
+                            map_direct_client_error(ClientError::JobNotResumable(
+                                job_id,
+                                "unbound".into(),
+                            ))
+                        })?;
+                    let wake_device = pinned_wake_device(device, pinned_device)?;
+                    client
+                        .request_job_cancellation(job_id, Some(wake_device))
+                        .map_err(map_direct_client_error)?;
+                    if let Err(error) =
+                        wait_for_wake_window(&client, Some(wake_device), port, options.wake).await
+                    {
+                        // The durable marker is already persisted, so local wait expiry or
+                        // interruption reports the truthful pending state, never terminal cancellation.
+                        if matches!(
+                            error.code,
+                            "direct_wake_window_expired" | "direct_wait_cancelled"
+                        ) {
+                            return Err(map_direct_client_error(ClientError::CancellationPending(
+                                job_id,
+                            )));
+                        }
+                        return Err(error);
+                    }
+                    Some(wake_device)
+                };
+                client
+                    .cancel_job(job_id, delivery_device, port, Duration::from_secs(20))
+                    .await
+                    .map_err(map_direct_client_error)?;
+                Ok(json!({
+                    "job_id": job_id.to_string().to_lowercase(),
+                    "status": "cancelled"
+                }))
+            }
+            Err(error) => Err(map_direct_client_error(error)),
         }
-        Err(error) => Err(map_direct_client_error(error)),
     }
+    .await;
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        feature = "private-direct-cancellation-shadow",
+        healthmd_installed_direct_cancellation_shadow
+    ))]
+    if let Some(comparison) = comparison {
+        comparison.observe(&outcome, error_context).await;
+    }
+    outcome
 }
 
 fn operation_date_options(options: &DateArgs) -> OperationDateOptions {
