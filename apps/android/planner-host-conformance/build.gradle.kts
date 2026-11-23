@@ -7,7 +7,15 @@ plugins {
 }
 
 // Explicit synthetic test artifact only. No shipping application depends on this module.
-val testPackage = "com.healthmd.migration.plannerconformance.test"
+val defaultTestPackage = "com.healthmd.migration.plannerconformance.test"
+// The overlap proof can coexist with the protected historical planner test installation.
+val profileOverlapFixture = providers.gradleProperty("healthmd.profileOverlapFixture")
+    .map(String::toBooleanStrict).getOrElse(false)
+val testPackage = if (profileOverlapFixture) {
+    "com.healthmd.migration.profileoverlap.test"
+} else {
+    defaultTestPackage
+}
 val runner = "com.healthmd.migration.plannerconformance.StrictSyntheticRunner"
 val appOwner = project(":app")
 val appJar = appOwner.layout.buildDirectory.file("intermediates/runtime_app_classes_jar/playDebug/bundlePlayDebugClassesToRuntimeJar/classes.jar")
@@ -180,12 +188,13 @@ val packageOverlapHost = tasks.register("packageProfileOverlapHost") {
 }
 android {
     namespace = "com.healthmd.migration.plannerconformance"
-    testNamespace = testPackage
+    testNamespace = defaultTestPackage
     compileSdk = 36
     defaultConfig {
         minSdk = 28
         targetSdk = 36
         testInstrumentationRunner = runner
+        if (profileOverlapFixture) testApplicationId = testPackage
         providers.gradleProperty("healthmd.ciAbi").orNull?.let {
             require(it in setOf("arm64-v8a", "x86_64"))
             ndk.abiFilters += it

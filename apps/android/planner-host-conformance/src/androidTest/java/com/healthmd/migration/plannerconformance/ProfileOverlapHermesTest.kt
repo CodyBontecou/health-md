@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 class ProfileOverlapHermesTest {
     @Test fun comparesNativeRowsThroughPackagedHermes() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals(StrictSyntheticRunner.PACKAGE, context.packageName)
+        assertEquals(StrictSyntheticRunner.PROFILE_OVERLAP_PACKAGE, context.packageName)
         assertEquals(Application::class.java, context.applicationContext.javaClass)
         val subject = identity("a", "Subject", "content://tree/Health")
         val matching = identity("b", "Overlap", "content://tree/health")
