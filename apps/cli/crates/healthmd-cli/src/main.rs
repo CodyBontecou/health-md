@@ -7,6 +7,14 @@ mod guidance;
 #[cfg(all(
     target_os = "macos",
     target_arch = "aarch64",
+    feature = "private-direct-v1-status-shadow",
+    healthmd_installed_direct_v1_status_shadow
+))]
+mod installed_direct_v1_status_shadow;
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    target_arch = "aarch64",
     healthmd_installed_agent_data_shadow
 ))]
 mod installed_agent_data_shadow;
@@ -1857,7 +1865,18 @@ async fn direct_status(
     let client = DirectClient::open().map_err(client_error)?;
     if let Some(job_id) = options.job {
         return match client.job_record(job_id) {
-            Ok(record) => Ok(direct_job_payload(&record)),
+            Ok(record) => {
+                let payload = direct_job_payload(&record);
+                #[allow(unexpected_cfgs)]
+                #[cfg(all(
+                    target_os = "macos",
+                    target_arch = "aarch64",
+                    feature = "private-direct-v1-status-shadow",
+                    healthmd_installed_direct_v1_status_shadow
+                ))]
+                installed_direct_v1_status_shadow::observe(&record, &payload).await;
+                Ok(payload)
+            }
             Err(ClientError::JobNotFound) => client
                 .v2_job_record(job_id)
                 .map(|record| direct_v2_job_payload(&record))

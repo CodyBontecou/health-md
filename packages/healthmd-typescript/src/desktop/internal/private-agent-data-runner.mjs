@@ -145,6 +145,43 @@ async function run() {
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;
     }
+    if (initial.role === 'direct_v1_job_status_replay') {
+      const { argv, view, presentation } = initial;
+      if (initial.version !== 1 || Object.keys(initial).length !== 5 || !Array.isArray(argv) ||
+          argv.length > 16 || !argv.every(word => typeof word === 'string' && word.length <= 512) ||
+          !view || typeof view.jobId !== 'string' || !presentation || Object.keys(presentation).length !== 3 ||
+          typeof presentation.terminal !== 'boolean' || typeof presentation.color !== 'boolean' ||
+          (presentation.columns !== null && typeof presentation.columns !== 'string')) {
+        throw Error('invalid native job status replay');
+      }
+      const { runClosedDesktopCli } = await import('../closed-host.js');
+      const digest = createHash('sha256');
+      let consumed = 0, stdoutBytes = 0, stderrBytes = 0;
+      const frozenArgv = Object.freeze(argv);
+      const exit = await runClosedDesktopCli(frozenArgv, {
+        stdout: {
+          isTTY: presentation.terminal,
+          write(chunk) { stdoutBytes += Buffer.byteLength(chunk); digest.update(chunk); },
+        },
+        stderr: { write(chunk) { stderrBytes += Buffer.byteLength(chunk); } },
+        presentation: {
+          color: presentation.color,
+          ...(presentation.columns === null ? {} : { columns: presentation.columns }),
+        },
+      }, {
+        directV1JobStatus: Object.freeze({
+          schema: 'healthmd.native_direct_v1_job_status', schemaVersion: 1, argv: frozenArgv, jobId: view.jobId,
+          async readBoundJobStatus() {
+            if (++consumed !== 1) throw Error('native job view already consumed');
+            return view;
+          },
+        }),
+      });
+      await send({ exit, stdoutBytes, stdoutSha256: digest.digest('hex'), stderrBytes, consumed });
+      const close = await receive();
+      if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
+      return;
+    }
     if (initial.version === 1 && initial.role === 'committed_ingest' && Object.keys(initial).length === 2) {
       const { projectAgentDataGatewayReceipt } = await import('./agent-data-gateway-receipt.js');
       const frame = await receive();
