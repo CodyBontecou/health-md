@@ -1973,6 +1973,7 @@ async fn direct_status(
     }))
 }
 
+#[allow(unexpected_cfgs)]
 async fn direct_export(
     options: ExportArgs,
     device: Option<Uuid>,
@@ -1999,7 +2000,7 @@ async fn direct_export(
         .await;
     }
     if !options.raw_mode.raw {
-        return direct_file_export(options, device, port).await;
+        return direct_file_export(options, device, port, selected_source.installation_id.0).await;
     }
     if options.destination.is_some() {
         return Err(usage_error("--destination cannot be used with --raw"));
@@ -2033,11 +2034,14 @@ async fn direct_export(
     } else {
         (RawProfile::CanonicalSourceRecordsV1, None)
     };
+    let job_id = Uuid::new_v4();
+    let created_at = whole_second_now();
+    let local_today = Local::now().date_naive();
     let request = ExportRequest {
         protocol_version: 1,
-        job_id: SwiftUuid(Uuid::new_v4()),
-        created_at: whole_second_now(),
-        date_selection: resolve_date_selection(&options.dates)?,
+        job_id: SwiftUuid(job_id),
+        created_at,
+        date_selection: resolve_date_selection(&options.dates, local_today)?,
         settings_policy: SettingsPolicy::RequestedDatesOnly,
         profile_reference: None,
         response_mode: ResponseMode::RawJson,
@@ -2046,6 +2050,18 @@ async fn direct_export(
         destination: None,
     };
     let client = DirectClient::open().map_err(client_error)?;
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        feature = "private-direct-export-invocation-shadow",
+        healthmd_installed_direct_export_invocation_shadow
+    ))]
+    if let Some(comparison) = installed_direct_export_invocation_shadow::admit_v1_export(
+        &options,
+        selected_source.installation_id.0,
+    ) {
+        comparison.observe_v1(&request, local_today, None).await;
+    }
     wait_for_wake_window(&client, device, port, options.wake).await?;
     let result = client
         .export_raw(request, device, port, Duration::from_secs(options.timeout))
@@ -2149,7 +2165,7 @@ async fn direct_android_export(
             healthmd_installed_direct_export_invocation_shadow
         ))]
         if let Some(comparison) = comparison {
-            comparison.observe(&request, local_today).await;
+            comparison.observe_v2(&request, local_today).await;
         }
         wait_for_wake_window(&client, Some(source_id), port, options.wake).await?;
         let result = client
@@ -2242,7 +2258,7 @@ async fn direct_android_export(
         healthmd_installed_direct_export_invocation_shadow
     ))]
     if let Some(comparison) = comparison {
-        comparison.observe(&request, local_today).await;
+        comparison.observe_v2(&request, local_today).await;
     }
     wait_for_wake_window(&client, Some(source_id), port, options.wake).await?;
     let result = client
@@ -2265,10 +2281,12 @@ async fn direct_android_export(
 }
 
 #[allow(clippy::too_many_lines)]
+#[allow(unexpected_cfgs)]
 async fn direct_file_export(
     options: ExportArgs,
     device: Option<Uuid>,
     port: u16,
+    #[allow(unused_variables)] source_id: Uuid,
 ) -> Result<CommandSuccess, CommandError> {
     if options.output.is_some() {
         return Err(usage_error("--output requires --raw"));
@@ -2280,8 +2298,9 @@ async fn direct_file_export(
     }
     let destination = options
         .destination
+        .as_ref()
         .ok_or_else(|| usage_error("direct generated-file export requires --destination"))?;
-    let destination = GeneratedDestination::open(&destination)
+    let destination = GeneratedDestination::open(destination)
         .map_err(map_direct_file_error)?
         .root()
         .to_str()
@@ -2294,6 +2313,9 @@ async fn direct_file_export(
             profile_id: profile_id.trim().to_owned(),
             name: None,
         });
+    let job_id = Uuid::new_v4();
+    let created_at = whole_second_now();
+    let local_today = Local::now().date_naive();
     let invocation = GeneratedFileExportInput {
         dates: operation_date_options(&options.dates),
         selection: operation_selection_options(&options.selection),
@@ -2302,13 +2324,22 @@ async fn direct_file_export(
         destination,
         timeout: Duration::from_secs(options.timeout),
     }
-    .build(
-        Uuid::new_v4(),
-        whole_second_now(),
-        Local::now().date_naive(),
-    )
+    .build(job_id, created_at, local_today)
     .map_err(operation_input_error)?;
     let client = DirectClient::open().map_err(client_error)?;
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        feature = "private-direct-export-invocation-shadow",
+        healthmd_installed_direct_export_invocation_shadow
+    ))]
+    if let Some(comparison) =
+        installed_direct_export_invocation_shadow::admit_v1_export(&options, source_id)
+    {
+        comparison
+            .observe_v1(&invocation.request, local_today, None)
+            .await;
+    }
     wait_for_wake_window(&client, device, port, options.wake).await?;
     let result = client
         .export_files(invocation.request, device, port, invocation.timeout)
@@ -2324,6 +2355,7 @@ async fn direct_file_export(
 }
 
 #[allow(clippy::too_many_lines)]
+#[allow(unexpected_cfgs)]
 async fn direct_extract(
     options: ExtractArgs,
     device: Option<Uuid>,
@@ -2339,22 +2371,23 @@ async fn direct_extract(
         .extract()
         .map_err(operation_input_error)?;
     let client = DirectClient::open().map_err(client_error)?;
-    if client
-        .selected_source_kind(device)
+    let selected_source = client
+        .selected_source(device)
         .await
-        .map_err(map_direct_client_error)?
-        == healthmd_client::direct::SourceKind::Android
-    {
+        .map_err(map_direct_client_error)?;
+    if selected_source.platform == Some(healthmd_protocol::wire::PeerPlatform::Android) {
         return Err(usage_error(
             "canonical extraction is currently available for iOS sources only",
         ));
     }
     let job_id = Uuid::new_v4();
+    let created_at = whole_second_now();
+    let local_today = Local::now().date_naive();
     let request = ExportRequest {
         protocol_version: 1,
         job_id: SwiftUuid(job_id),
-        created_at: whole_second_now(),
-        date_selection: resolve_date_selection(&options.dates)?,
+        created_at,
+        date_selection: resolve_date_selection(&options.dates, local_today)?,
         settings_policy: SettingsPolicy::RequestedDatesOnly,
         profile_reference: None,
         response_mode: ResponseMode::RawJson,
@@ -2363,6 +2396,20 @@ async fn direct_extract(
         destination: None,
     };
     let pointers = normalized.projection_pointers;
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        feature = "private-direct-export-invocation-shadow",
+        healthmd_installed_direct_export_invocation_shadow
+    ))]
+    if let Some(comparison) = installed_direct_export_invocation_shadow::admit_v1_extract(
+        &options,
+        selected_source.installation_id.0,
+    ) {
+        comparison
+            .observe_v1(&request, local_today, Some(&pointers))
+            .await;
+    }
     wait_for_wake_window(&client, device, port, options.wake).await?;
     let transfer = client
         .export_raw(request, device, port, Duration::from_secs(options.timeout))
@@ -2689,9 +2736,12 @@ fn operation_input_error(OperationInputError { message, .. }: OperationInputErro
     usage_error(message)
 }
 
-fn resolve_date_selection(options: &DateArgs) -> Result<DateSelection, CommandError> {
+fn resolve_date_selection(
+    options: &DateArgs,
+    local_today: chrono::NaiveDate,
+) -> Result<DateSelection, CommandError> {
     operation_date_options(options)
-        .resolve(Local::now().date_naive())
+        .resolve(local_today)
         .map_err(operation_input_error)
 }
 
@@ -2699,10 +2749,7 @@ fn resolve_v2_date_selection(
     options: &DateArgs,
     local_today: chrono::NaiveDate,
 ) -> Result<v2::DateSelection, CommandError> {
-    match operation_date_options(options)
-        .resolve(local_today)
-        .map_err(operation_input_error)?
-    {
+    match resolve_date_selection(options, local_today)? {
         DateSelection::Exact(exact) => Ok(v2::DateSelection::Exact {
             start_date: exact.start,
             end_date: exact.end,
@@ -3182,24 +3229,25 @@ mod tests {
 
     #[test]
     fn date_ranges_are_exclusive_and_bounded() {
-        assert!(resolve_date_selection(&empty_dates()).is_err());
+        let today = chrono::NaiveDate::from_ymd_opt(2026, 7, 25).unwrap();
+        assert!(resolve_date_selection(&empty_dates(), today).is_err());
         let mut conflicting = empty_dates();
         conflicting.all = true;
         conflicting.yesterday = true;
-        assert!(resolve_date_selection(&conflicting).is_err());
+        assert!(resolve_date_selection(&conflicting, today).is_err());
         let mut incomplete = empty_dates();
         incomplete.from = Some("2026-07-01".into());
-        assert!(resolve_date_selection(&incomplete).is_err());
+        assert!(resolve_date_selection(&incomplete, today).is_err());
         let mut zero = empty_dates();
         zero.last = Some(0);
-        assert!(resolve_date_selection(&zero).is_err());
+        assert!(resolve_date_selection(&zero, today).is_err());
         let exact = DateArgs {
             from: Some("2026-07-01".into()),
             to: Some("2026-07-24".into()),
             ..empty_dates()
         };
         assert_eq!(
-            resolve_date_selection(&exact).unwrap(),
+            resolve_date_selection(&exact, today).unwrap(),
             DateSelection::Exact(healthmd_protocol::models::ExactDateSelection {
                 start: "2026-07-01".into(),
                 end: "2026-07-24".into(),
