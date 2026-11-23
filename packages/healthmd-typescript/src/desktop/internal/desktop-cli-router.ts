@@ -372,7 +372,7 @@ export async function runDesktopCliCore(
     output.stdout.write(help);
     return 0;
   }
-  // Only the captured pipe/explicit-JSON missing-value form, before native authority.
+  // Piped JSON query syntax errors are local and precede native authority.
   const queryFailure = !isTerminal ? offlineQueryParseFailure(arguments_) : undefined;
   if (queryFailure !== undefined) {
     writeDesktopJson(queryFailure, output);

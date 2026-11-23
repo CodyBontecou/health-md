@@ -44,22 +44,64 @@ test('exact captured missing-value form returns the ordinary Rust failure before
   assert.equal(reads, 0);
 });
 
-test('two native unknown-flag captures remain unadmitted preview fallback controls', async () => {
-  const controls = fixture.cases.filter(value => value.case_id !== entry.case_id);
-  assert.equal(controls.length, 2);
-  for (const control of controls) {
-    // Native errors are provenance/control observations, not new preview expected outputs.
-    assert.equal(control.observed_error_kind, 'unknown_argument');
-    assert.equal(offlineQueryParseFailure(control.argv), undefined);
-    assert.deepEqual(await run(control.argv), { stdout: '', stderr: usage, exit: 2 });
+test('the frozen query unknown-flag capture matches and the root control stays outside query', async () => {
+  const query = fixture.cases.find(value => value.case_id === 'query-unknown-flag');
+  const root = fixture.cases.find(value => value.case_id === 'root-unknown-flag');
+  assert.deepEqual(await run(query.argv), { stdout: query.stdout_utf8, stderr: query.stderr_utf8, exit: query.exit });
+  assert.equal(offlineQueryParseFailure(root.argv), undefined);
+  assert.deepEqual(await run(root.argv), { stdout: '', stderr: usage, exit: 2 });
+});
+
+test('piped query failures accept the default and command-local JSON selectors', async () => {
+  const expected = { stdout: entry.stdout_utf8, stderr: entry.stderr_utf8, exit: entry.exit };
+  for (const argv of [['query', '--arguments'], ['query', '--json', '--arguments'],
+    ['query', '--human', '--json', '--arguments']]) {
+    assert.deepEqual(await run(argv), expected);
   }
+});
+
+test('query parser preserves native validation precedence and operation guidance', async () => {
+  const operation = 'healthmd_sleep_sessions';
+  for (const [args, kind, guidance] of [
+    [[operation, '--arguments'], 'invalid_value', operation],
+    [['--unrecognized', operation], 'unknown_argument', operation],
+    [['--arguments', operation, '--unrecognized'], 'unknown_argument', operation],
+    [['--timeout', 'x', '--unrecognized'], 'unknown_argument'],
+    [['--timeout=x', '--unrecognized'], 'value_validation'],
+    [['--timeout', 'x', '--help'], 'value_validation'],
+    [['--timeout', 'x', '--help='], 'too_many_values'],
+    [['--timeout', '1', '--timeout'], 'invalid_value'],
+    [['--timeout', '1', '--timeout=bad'], 'argument_conflict'],
+    [['--port=65536'], 'value_validation'],
+    [['--wake-timeout=18446744073709551616'], 'value_validation'],
+    [['--transport=invalid'], 'invalid_value'],
+    [['--device=invalid'], 'value_validation'],
+    [['--no-wake=true'], 'too_many_values'],
+    [['--json', '--human'], 'argument_conflict'],
+    [['--', operation, 'extra'], 'unknown_argument', operation],
+  ]) {
+    const actual = await run(['--json', 'query', ...args]);
+    assert.equal(actual.exit, 2);
+    assert.equal(actual.stderr, '');
+    const failure = JSON.parse(actual.stdout);
+    assert.equal(failure.error_kind, kind);
+    assert.equal(failure.request_sent, false);
+    assert.equal(failure.guidance.command, guidance ? `healthmd query ${guidance}` : 'healthmd query');
+  }
+});
+
+test('the parser leaves successful, out-of-scope and TTY routes to their existing handlers', async () => {
   for (const argv of [
-    ['query', '--arguments'], ['query', '--json', '--arguments'], ['--json', 'query', '--arguments', '{}'],
-    ['--json', 'query', 'healthmd_sleep_sessions', '--arguments'], ['--json', '--json', 'query', '--arguments'],
+    ['query', '--human', '--arguments'], ['--json', 'query', '--arguments', '{}'],
+    ['--json', '--json', 'query', '--arguments'],
     ['--json', 'query', '--arguments='], ['--json', 'mcp', 'serve'], ['--json', 'direct', 'devices'],
   ]) {
     assert.equal(offlineQueryParseFailure(argv), undefined);
     assert.deepEqual(await run(argv), { stdout: '', stderr: usage, exit: 2 });
+  }
+  for (const args of [['--timeout=+0001'], ['--port', '0'], ['--device', '0'.repeat(32)], ['--transport', 'nearby'],
+    ['--wake-timeout=18446744073709551615'], ['--help'], ['-hz'], ['--', '--unrecognized']]) {
+    assert.equal(offlineQueryParseFailure(['--json', 'query', ...args]), undefined);
   }
   assert.deepEqual(await run(entry.argv, {}, true), { stdout: '', stderr: usage, exit: 2 }, 'Unqualified TTY path unchanged');
 });

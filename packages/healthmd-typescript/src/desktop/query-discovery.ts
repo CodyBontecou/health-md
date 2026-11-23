@@ -26,6 +26,10 @@ const definitions = operationNames.map(name => {
   return { name, title: tool.title, description: tool.description };
 });
 
+export function isQueryOperation(name: string): boolean {
+  return definitions.some(operation => operation.name === name);
+}
+
 /** Local catalog guidance, also embedded in the native parser failure. */
 export function queryCatalogGuidance() {
   return {
