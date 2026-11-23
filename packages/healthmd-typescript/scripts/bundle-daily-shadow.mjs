@@ -73,6 +73,13 @@ try {
     '\nreturn Object.freeze({execute: modules["operations/internal/export-profile-overlap-host.js"].compareExportProfileOverlap});',
     overlapConformance);
 
+  const composerConformance = join(packageRoot, 'build', 'automation-composer-draft-host-conformance');
+  mkdirSync(composerConformance, { recursive: true });
+  writeBundle('automation-composer-draft-host.js', 'HealthMdAutomationComposerDraftHost',
+    ['operations/internal/automation-composer-draft-host.js'],
+    '\nreturn Object.freeze({execute: modules["operations/internal/automation-composer-draft-host.js"].compareAutomationComposerDraft});',
+    composerConformance);
+
   const setupConformance = join(packageRoot, 'build', 'shared-setup-host-conformance');
   mkdirSync(setupConformance, { recursive: true });
   const setupObservation = readFileSync(join(packageRoot, 'scripts/shared-setup-preview-observation.js'), 'utf8') + '\n';
