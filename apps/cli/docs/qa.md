@@ -229,6 +229,30 @@ adapter supplies raw signed decimal strings and ordered schema/detail rows to TS
 record metadata DTOs remain unchanged. These controls do not qualify import/revision updates,
 live stores, signed pagination, other operating systems or ordinary product activation.
 
+### Offline desktop preview archives
+
+The [preview packager](../scripts/package-typescript-preview.py) assembles both preview commands
+with the pinned Node runtime and its license. Build the private package with `npm pack` in
+`packages/healthmd-typescript` and use its exact SHA-256. Get the corresponding runtime archive from
+the [Node.js download archive](https://nodejs.org/en/download/archive/v26.13.0) and verify the release's
+signed checksums before use.
+
+```bash
+preview_sha256=$(shasum -a 256 healthmd-typescript-preview-0.0.1.tgz | cut -d ' ' -f 1)
+python3 apps/cli/scripts/package-typescript-preview.py \
+  --target aarch64-apple-darwin \
+  --node-archive node-v26.13.0-darwin-arm64.tar.gz \
+  --preview-archive healthmd-typescript-preview-0.0.1.tgz \
+  --preview-sha256 "$preview_sha256" \
+  --output healthmd-preview-aarch64-apple-darwin.tar.gz
+```
+
+Use a `.zip` output for Windows and `.tar.gz` for macOS and Linux. Each archive includes both
+preview launchers, their runtime and an inventory of exact file hashes. After extraction,
+run both commands with `--version` and run `healthmd-js-preview mcp schema --data` without an
+external Node on the search path. Signing, installer upgrades and credential continuity are
+release qualification gates.
+
 ## Automated gate
 
 The shared smoke harness requires Python 3.11+ and builds only this CLI workspace. Its default
