@@ -9,7 +9,7 @@ import {
 } from '../../domain/agent-data-time.js';
 import type { AgentDataDate, AgentDataInstant } from '../../domain/agent-data-time.types.js';
 import type {
-  NativeAgentDataCatalogPort, AgentDataCatalogContext,
+  NativeAgentDataBacking, NativeAgentDataCatalogPort, AgentDataCatalogContext,
   AgentDataCatalogPage, AgentDataCatalogPageResult,
 } from '../agent-data-catalog.types.js';
 
@@ -148,9 +148,9 @@ interface RecordScope {
   end: AgentDataInstant | undefined;
 }
 interface Snapshot { revision: string; records: RecordScope[]; }
-async function snapshot(value: unknown): Promise<Snapshot> {
+async function snapshot(value: unknown, backing: NativeAgentDataBacking = 'database'): Promise<Snapshot> {
   const f = nativeObject(value, ['status', 'schema', 'schemaVersion', 'backing', 'indexRevision', 'records']);
-  if (f.status !== 'success' || f.schema !== 'healthmd.native_agent_data_catalog_snapshot' || f.schemaVersion !== 1 || f.backing !== 'database') return bad();
+  if (f.status !== 'success' || f.schema !== 'healthmd.native_agent_data_catalog_snapshot' || f.schemaVersion !== 1 || f.backing !== backing) return bad();
   const revision = scalar(f.indexRevision);
   const records: RecordScope[] = [];
   const owned = nativeArray(f.records).map(raw => {
@@ -246,12 +246,12 @@ function nativeFailure(value: unknown): string | undefined {
 const indexFailure = (phase: Phase): never => phase === 'open'
   ? fail('open', 'the Agent Data index could not be loaded', phase)
   : fail('healthmd_agent_index_failed', 'The Agent Data store could not complete the bounded read.', phase);
-async function loadSnapshot(port: NativeAgentDataCatalogPort, phase: Phase): Promise<Snapshot> {
+async function loadSnapshot(port: NativeAgentDataCatalogPort, phase: Phase, backing: NativeAgentDataBacking = 'database'): Promise<Snapshot> {
   let raw: unknown;
   try { raw = await port.loadSnapshot(); } catch { return indexFailure(phase); }
   const message = nativeFailure(raw);
   if (message !== undefined && phase === 'open') return fail('open', message, phase);
-  try { return await snapshot(raw); } catch { return indexFailure(phase); }
+  try { return await snapshot(raw, backing); } catch { return indexFailure(phase); }
 }
 
 export async function openAgentDataGrant(port: Pick<NativeAgentDataCatalogPort, 'loadGrant'>): Promise<Grant> {

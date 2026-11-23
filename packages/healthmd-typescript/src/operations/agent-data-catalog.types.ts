@@ -1,4 +1,5 @@
 import type { JsonValue } from "../encoding/types.js";
+export type NativeAgentDataBacking = "database" | "directory" | "object_store";
 /** Native host configuration is private; no paths, SQL or payload columns cross this port. */
 export interface NativeAgentDataCatalogPort {
   loadGrant(): Promise<unknown>;
@@ -16,7 +17,7 @@ export interface NativeAgentDataCatalogSnapshot {
   readonly status: "success";
   readonly schema: "healthmd.native_agent_data_catalog_snapshot";
   readonly schemaVersion: 1;
-  readonly backing: "database";
+  readonly backing: NativeAgentDataBacking;
   readonly indexRevision: string;
   readonly records: readonly NativeAgentDataCatalogRecord[];
 }

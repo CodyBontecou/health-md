@@ -19,7 +19,7 @@ import { exactScalars } from '../encoding/numbers.js';
 import { encodeUtf8, decodeUtf8 } from '../encoding/utf8.js';
 import type { JsonValue } from '../encoding/types.js';
 import { openAgentDataCatalog, AgentDataCatalogFailure } from '../operations/agent-data-catalog.js';
-import type { NativeAgentDataCatalogPort, AgentDataCatalogPage, AgentDataCatalogPageResult } from '../operations/agent-data-catalog.types.js';
+import type { NativeAgentDataBacking, NativeAgentDataCatalogPort, AgentDataCatalogPage, AgentDataCatalogPageResult } from '../operations/agent-data-catalog.types.js';
 import { openAgentDataAllCommonRecordsCursor } from '../operations/agent-data-records-cursor.js';
 import { copyRecordsQuery } from '../operations/internal/records.js';
 import { openAgentDataRecords } from '../operations/agent-data-records.js';
@@ -378,16 +378,17 @@ export async function openAgentDataRecordsSessionConformance(
 export async function openAgentDataSessionConformance(
   port: NativeAgentDataRecordsSessionPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort, productVersion: string,
   framing: "private" | "incumbent" = "private",
+  backing: NativeAgentDataBacking = 'database',
 ): Promise<AgentDataCatalogConformanceSession> {
-  const { session, close } = await openAgentDataRouter(port, sha256, mac, productVersion, framing);
+  const { session, close } = await openAgentDataRouter(port, sha256, mac, productVersion, framing, backing);
   return { handle: session.handle, close };
 }
 
 async function openAgentDataRouter(
   port: NativeAgentDataRecordsSessionPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort,
-  productVersion: string, framing: "private" | "incumbent",
+  productVersion: string, framing: "private" | "incumbent", backing: NativeAgentDataBacking = 'database',
 ) {
-  const context = await openAgentDataSession(port, sha256, mac);
+  const context = await openAgentDataSession(port, sha256, mac, backing);
   const session = createSession(productVersion, 'catalog', (page, query, cursor, operation) => {
     const request = { maxItems: page.maxItems, maxBytes: page.maxBytes, cursor };
     switch (operation) {
@@ -397,7 +398,7 @@ async function openAgentDataRouter(
       case 'record_read': return context.recordRead(request, string(field(query, 'record_id')) ?? '');
       case 'artifact_read': return context.artifactRead(request, string(field(query, 'artifact_id')) ?? '');
     }
-  }, true, 'all', 'all', framing === 'incumbent' ? incumbentMaximumDecodedBytes : undefined);
+  }, true, 'all', 'all', framing === 'incumbent' ? incumbentMaximumDecodedBytes : undefined, backing);
   return { session, close: () => context.close() };
 }
 
@@ -450,12 +451,12 @@ export async function openScheduledAgentDataSessionConformance(
 }
 
 /** Exact backend-page DTO shared by single-page and aggregate traversal. */
-function queryPagePayload(operation: string, result: AgentDataCatalogPageResult & { readonly nextCursor?: string | null }, cursors: boolean): JsonValue {
+function queryPagePayload(operation: string, result: AgentDataCatalogPageResult & { readonly nextCursor?: string | null }, cursors: boolean, backing: NativeAgentDataBacking): JsonValue {
   if (result.nextOffset !== null && (!cursors || typeof result.nextCursor !== 'string')) throw new AgentDataConformanceScope();
   return object({ schema: text('healthmd.agent_query_response'), schema_version: number(1),
     operation: text(operation), items: { kind: 'array', items: result.items }, next_cursor: cursors && result.nextCursor != null ? text(result.nextCursor) : nil,
     receipt: object({ index_revision: text(result.indexRevision), policy_enforced: { kind: 'boolean', value: true },
-      returned_items: number(result.items.length), source_kind: text('database') }) });
+      returned_items: number(result.items.length), source_kind: text(backing) }) });
 }
 type AgentDataOperation = 'catalog' | 'records' | 'record_read' | 'artifacts' | 'artifact_read';
 /** Generated declarations are trusted source, converted through the existing lossless codec. */
@@ -480,6 +481,7 @@ function createSession(productVersion: string, fixedOperation: AgentDataOperatio
   allPages: 'catalog' | 'records' | 'record_read' | 'artifacts' | 'all' | false = false,
   routing: 'metadata' | 'records' | 'all' | false = false,
   maximumFrameBytes = 1048576,
+  backing: NativeAgentDataBacking = 'database',
 ) {
   const used = new Set<string>();
   let uiEnabled = false;
@@ -592,7 +594,7 @@ function createSession(productVersion: string, fixedOperation: AgentDataOperatio
           const query: JsonValue = args.kind === 'object' ? { kind: 'object', entries: args.entries.filter(entry => queryKeys.includes(entry.key)) } : object({});
           const fetchPage = async (cursor: string | null): Promise<JsonValue> => {
             const result = await run({ maxItems, maxBytes, offset: 0n }, query, cursor, operation);
-            return queryPagePayload(operation, result, cursors);
+            return queryPagePayload(operation, result, cursors, backing);
           };
           const payload = routing === 'all' ? await executeQueryPages(requestedCursor, fetchPage, traverse)
             : traverse ? await collectQueryPages(requestedCursor, fetchPage) : await fetchPage(requestedCursor);

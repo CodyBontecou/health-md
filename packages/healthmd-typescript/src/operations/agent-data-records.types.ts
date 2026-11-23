@@ -1,5 +1,5 @@
 import type { JsonValue } from '../encoding/types.js';
-import type { AgentDataCatalogPage, AgentDataCatalogPageResult, NativeAgentDataCatalogRecord } from './agent-data-catalog.types.js';
+import type { NativeAgentDataBacking, AgentDataCatalogPage, AgentDataCatalogPageResult, NativeAgentDataCatalogRecord } from './agent-data-catalog.types.js';
 /** Private native configured-store authority. Callers never supply SQL or paths. */
 export interface NativeAgentDataRecordsPort {
   loadGrant(): Promise<unknown>;
@@ -26,7 +26,7 @@ export interface NativeAgentDataRecordsSnapshot {
   readonly status: 'success';
   readonly schema: 'healthmd.native_agent_data_records_snapshot';
   readonly schemaVersion: 1;
-  readonly backing: 'database';
+  readonly backing: NativeAgentDataBacking;
   readonly indexRevision: string;
   readonly records: readonly NativeAgentDataIndexedRecord[];
   readonly artifacts: readonly NativeAgentDataArtifact[];

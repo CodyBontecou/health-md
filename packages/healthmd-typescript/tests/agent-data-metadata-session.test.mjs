@@ -7,6 +7,7 @@ const dist = process.env.HEALTHMD_METADATA_SESSION_TEST_DIST;
 const moduleURL = p => dist ? pathToFileURL(`${dist}/${p}`) : new URL(`../dist/${p}`, import.meta.url);
 const { openAgentDataMetadataSession } = await import(moduleURL('operations/agent-data-metadata-session.js'));
 const { openAgentDataSession } = await import(moduleURL('operations/agent-data-session.js'));
+const { openAgentDataSessionConformance } = await import(moduleURL('desktop/agent-data-catalog-conformance.js'));
 const { losslessJson } = await import(moduleURL('encoding/json.js'));
 const root = new URL('../../../apps/cli/tests/typescript-host/agent-data/fixtures/', import.meta.url);
 function fixture(name, sha) { const b = readFileSync(new URL(name, root)); assert.equal(createHash('sha256').update(b).digest('hex'), sha); return JSON.parse(b); }
@@ -22,7 +23,7 @@ const metadata = rows('artifacts').sort((a, b) => a.artifact_id < b.artifact_id 
 const schemas = rows('artifact_schemas').sort((a, b) => a.position - b.position), levels = rows('artifact_detail_levels');
 const page = { maxItems: 3, maxBytes: 262144, cursor: null };
 const actualCursor = corpus.actual.inspection.catalog_cursor;
-function ports(grantJson = grant) {
+function ports(grantJson = grant, backing = 'database') {
   const calls = { grant: 0, catalogSnapshot: 0, artifactSnapshot: 0, payload: 0, bytes: 0, shaCreate: 0, shaUpdate: 0, shaFinish: 0, shaDiscard: 0, shaBytes: 0, macCreate: 0, macSign: 0, macVerify: 0, macClose: 0, macSignedBytes: 0, macVerifiedBytes: 0 };
   const trace = [], identities = new Map(), liveHashes = new Map(), liveMacs = new Set(), reads = [], fingerprintBytes = [];
   const key = Buffer.alloc(32, 7), macBytes = b => createHmac('sha256', key).update(b).digest();
@@ -31,11 +32,11 @@ function ports(grantJson = grant) {
     async loadGrant() { calls.grant++; trace.push('grant'); return { status: 'success', grantJson }; },
     async loadSnapshot() {
       calls.catalogSnapshot++; trace.push('catalog.snapshot');
-      return { status: 'success', schema: 'healthmd.native_agent_data_catalog_snapshot', schemaVersion: 1, backing: 'database', indexRevision: currentRevision, records: rows('records').map(r => ({ metricIdsJson: r.metric_ids, sourceId: r.source_id, detailLevel: r.detail_level, ownerDate: r.owner_date, startTime: r.start_time, endTime: r.end_time })) };
+      return { status: 'success', schema: 'healthmd.native_agent_data_catalog_snapshot', schemaVersion: 1, backing, indexRevision: currentRevision, records: rows('records').map(r => ({ metricIdsJson: r.metric_ids, sourceId: r.source_id, detailLevel: r.detail_level, ownerDate: r.owner_date, startTime: r.start_time, endTime: r.end_time })) };
     },
     async loadArtifactsSnapshot() {
       calls.artifactSnapshot++; trace.push('artifacts.snapshot'); const generation = calls.artifactSnapshot; identities.clear();
-      return { status: 'success', schema: 'healthmd.native_agent_data_artifacts_snapshot', schemaVersion: 1, backing: 'database', indexRevision: currentRevision,
+      return { status: 'success', schema: 'healthmd.native_agent_data_artifacts_snapshot', schemaVersion: 1, backing, indexRevision: currentRevision,
         artifacts: metadata.map(a => {
           const capability = Object.freeze(Object.create(null)); identities.set(capability, { generation, id: a.artifact_id });
           return { artifactId: a.artifact_id, byteCountRaw: String(a.byte_count), mediaType: a.media_type, physicalFormatRaw: a.physical_format, captureStatus: a.capture_status, recordCountRaw: String(a.record_count),
@@ -69,6 +70,59 @@ async function response(operation,result) {
 const qError = code => error => error.phase==='query' && error.code===code;
 const catPage={maxItems:4,maxBytes:262144,cursor:null}, artPage={maxItems:3,maxBytes:262144,cursor:null};
 const actual=corpus.actual.responses.filter(r=>r.id!==1);
+
+test('the configured directory and object-store ports retain grant filtering and label their receipts', async () => {
+  const frames = corpus.actual.requests_ndjson_utf8.trim().split('\n').map(line => JSON.parse(line));
+  for (const backing of ['directory', 'object_store']) {
+    const p = ports(grant, backing);
+    const session = await openAgentDataSessionConformance(p.source, p.sha, p.mac, '0.1.0', 'incumbent', backing);
+    try {
+      for (const frame of frames) {
+        const reply = await session.handle(Buffer.from(JSON.stringify(frame)));
+        if (frame.method !== 'tools/call') continue;
+        const expected = actual.find(item => item.id === frame.id);
+        const envelope = JSON.parse(Buffer.from(reply));
+        const result = JSON.parse(envelope.result.content[0].text);
+        const nativeFixture = JSON.parse(expected.result.content[0].text);
+        if (nativeFixture.receipt) nativeFixture.receipt.source_kind = backing;
+        assert.deepEqual(result, nativeFixture);
+      }
+      assert.equal(p.calls.payload, 0);
+    } finally { await session.close(); }
+
+    const restricted = ports(JSON.stringify({ ...JSON.parse(grant), bulk_download: false }), backing);
+    const context = await openAgentDataSession(restricted.source, restricted.sha, restricted.mac, backing);
+    try {
+      assert.equal((await context.artifacts(artPage)).items.length, 0);
+      await assert.rejects(context.artifactRead(artPage, metadata[0].artifact_id), qError('healthmd_agent_bulk_download_denied'));
+      assert.equal(restricted.calls.payload, 0);
+    } finally { await context.close(); }
+  }
+});
+
+test('a wrong backing cannot open a session or substitute its snapshot during a bounded read', async () => {
+  const p = ports(grant, 'directory');
+  await assert.rejects(openAgentDataSession(p.source, p.sha, p.mac), error => error.phase === 'open');
+  assert.equal(p.calls.macCreate, 0);
+  const unknown = ports();
+  await assert.rejects(openAgentDataSession(unknown.source, unknown.sha, unknown.mac, 'remote'), error => error.phase === 'open');
+  assert.equal(unknown.calls.grant, 0);
+
+  const context = await openAgentDataSession(p.source, p.sha, p.mac, 'directory');
+  try {
+    const originalCatalog = p.source.loadSnapshot;
+    const originalArtifacts = p.source.loadArtifactsSnapshot;
+    p.source.loadSnapshot = async () => ({ ...await originalCatalog(), backing: 'database' });
+    p.source.loadArtifactsSnapshot = async () => ({ ...await originalArtifacts(), backing: 'object_store' });
+    p.source.loadRecordsSnapshot = async () => ({ status: 'success', schema: 'healthmd.native_agent_data_records_snapshot', schemaVersion: 1, backing: 'object_store', indexRevision: revision, records: [], artifacts: [] });
+    await assert.rejects(context.catalog({ ...catPage, cursor: actualCursor }), qError('healthmd_agent_index_failed'));
+    await assert.rejects(context.artifactRead({ ...artPage, cursor: actualCursor }, metadata[0].artifact_id), qError('healthmd_agent_index_failed'));
+    await assert.rejects(context.recordRead({ ...artPage, cursor: actualCursor }, metadata[0].artifact_id), qError('healthmd_agent_index_failed'));
+    assert.equal(p.calls.payload, 0);
+    assert.equal(p.calls.macVerify, 0);
+    assert.equal(p.calls.shaCreate, 0);
+  } finally { await context.close(); }
+});
 
 function pausingPayload(source, calls) {
   const admitted = new WeakMap();

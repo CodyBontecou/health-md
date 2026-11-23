@@ -1,3 +1,4 @@
+import type { NativeAgentDataBacking } from './agent-data-catalog.types.js';
 import type { JsonValue } from '../encoding/types.js';
 import type { NativeValueSha256Port } from './agent-data-record-read.types.js';
 import type { NativeCursorMacPort, AgentDataCatalogCursorPage } from './agent-data-cursor.types.js';
@@ -18,8 +19,8 @@ function fingerprintRequest(operation: 'record_read' | 'artifact_read', id: stri
     page: object({ max_items: number(page.maxItems), max_bytes: number(page.maxBytes), cursor: { kind: 'null' } }) });
 }
 /** Uses the existing native source, hash and MAC ports without adding authority. */
-export async function openAgentDataSession(source: NativeAgentDataRecordsSessionPort, sha: NativeValueSha256Port, mac: NativeCursorMacPort): Promise<AgentDataSession> {
-  const { grant, codec, context, withSnapshot } = await openRecordsSessionOwner(source, sha, mac);
+export async function openAgentDataSession(source: NativeAgentDataRecordsSessionPort, sha: NativeValueSha256Port, mac: NativeCursorMacPort, backing: NativeAgentDataBacking = 'database'): Promise<AgentDataSession> {
+  const { grant, codec, context, withSnapshot } = await openRecordsSessionOwner(source, sha, mac, backing);
   return {
     ...context,
     async recordRead(page, recordId) {
@@ -27,7 +28,7 @@ export async function openAgentDataSession(source: NativeAgentDataRecordsSession
       try { owned = copyCursorPage(page); if (typeof recordId !== 'string' || !/^[0-9a-f]{64}$/.test(recordId)) throw Error(); id = recordId; }
       catch { throw new AgentDataCatalogFailure('query_arguments', 'invalid agent data record read query', 'query'); }
       return withSnapshot(async () => {
-        const current = await loadRecordsSnapshot(source, 'query'); codec.live();
+        const current = await loadRecordsSnapshot(source, 'query', backing); codec.live();
         const fingerprint = await valueDigest(fingerprintRequest('record_read', id, owned), sha); codec.live();
         const offset = owned.cursor === null ? 0n : await codec.decode(owned.cursor, current.revision, fingerprint);
         const result = await recordReadFromSnapshot(source, sha, grant, current, { maxBytes: owned.maxBytes, offset }, id); codec.live();
@@ -40,7 +41,7 @@ export async function openAgentDataSession(source: NativeAgentDataRecordsSession
       if (typeof artifactId !== 'string' || !/^[0-9a-f]{64}$/.test(artifactId)) throw new AgentDataCatalogFailure('query_arguments', 'invalid agent data artifact identifier', 'query');
       const id = artifactId;
       return withSnapshot(async () => {
-        const current = await loadArtifactsSnapshot(source, 'query'); codec.live();
+        const current = await loadArtifactsSnapshot(source, 'query', backing); codec.live();
         const fingerprint = await valueDigest(fingerprintRequest('artifact_read', id, owned), sha); codec.live();
         const offset = owned.cursor === null ? 0n : await codec.decode(owned.cursor, current.revision, fingerprint);
         const result = await artifactReadFromSnapshot(source, grant, current, { maxBytes: owned.maxBytes, offset }, id); codec.live();

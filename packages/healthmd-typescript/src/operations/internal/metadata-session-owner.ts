@@ -1,8 +1,9 @@
+import type { NativeAgentDataBacking } from '../agent-data-catalog.types.js';
 import type { JsonValue } from '../../encoding/types.js';
 import type { NativeValueSha256Port } from '../agent-data-record-read.types.js';
 import type { AgentDataCatalogCursorPage, NativeCursorMacPort } from '../agent-data-cursor.types.js';
 import type { AgentDataMetadataSession, NativeAgentDataMetadataPort } from '../agent-data-metadata-session.types.js';
-import { openAgentDataGrant, loadCatalogSnapshot, catalogFromSnapshot } from './agent-data.js';
+import { AgentDataCatalogFailure, openAgentDataGrant, loadCatalogSnapshot, catalogFromSnapshot } from './agent-data.js';
 import { loadArtifactsSnapshot, artifactsFromSnapshot } from './artifacts.js';
 import { copyCursorPage, openAgentDataCursorCodec } from './agent-data-cursor-codec.js';
 import { valueDigest } from './value-digest.js';
@@ -14,9 +15,12 @@ function fingerprintRequest(operation: 'catalog' | 'artifacts', page: AgentDataC
     page: object({ max_items: number(page.maxItems), max_bytes: number(page.maxBytes), cursor: { kind: 'null' } }) });
 }
 /** One admitted grant and native MAC lifetime shared by two metadata operations. */
-export async function openMetadataSessionOwner(source: NativeAgentDataMetadataPort, sha: NativeValueSha256Port, mac: NativeCursorMacPort) {
+export async function openMetadataSessionOwner(source: NativeAgentDataMetadataPort, sha: NativeValueSha256Port, mac: NativeCursorMacPort, backing: NativeAgentDataBacking = 'database') {
+  if (backing !== 'database' && backing !== 'directory' && backing !== 'object_store') {
+    throw new AgentDataCatalogFailure('open', 'the configured Agent Data backing is invalid', 'open');
+  }
   const grant = await openAgentDataGrant(source);
-  await loadCatalogSnapshot(source, 'open');
+  await loadCatalogSnapshot(source, 'open', backing);
   const codec = await openAgentDataCursorCodec(mac);
   // The native owner admits one snapshot generation at a time. Hold it through
   // payload reads and cursor work, including when a caller overlaps operations.
@@ -34,7 +38,7 @@ export async function openMetadataSessionOwner(source: NativeAgentDataMetadataPo
     async catalog(page) {
       const owned = copyCursorPage(page);
       return withSnapshot(async () => {
-        const current = await loadCatalogSnapshot(source, 'query'); codec.live();
+        const current = await loadCatalogSnapshot(source, 'query', backing); codec.live();
         const fingerprint = await valueDigest(fingerprintRequest('catalog', owned), sha); codec.live();
         const offset = owned.cursor === null ? 0n : await codec.decode(owned.cursor, current.revision, fingerprint);
         const result = await catalogFromSnapshot(grant, current, { maxItems: owned.maxItems, maxBytes: owned.maxBytes, offset }); codec.live();
@@ -45,7 +49,7 @@ export async function openMetadataSessionOwner(source: NativeAgentDataMetadataPo
     async artifacts(page) {
       const owned = copyCursorPage(page);
       return withSnapshot(async () => {
-        const current = await loadArtifactsSnapshot(source, 'query'); codec.live();
+        const current = await loadArtifactsSnapshot(source, 'query', backing); codec.live();
         const fingerprint = await valueDigest(fingerprintRequest('artifacts', owned), sha); codec.live();
         const offset = owned.cursor === null ? 0n : await codec.decode(owned.cursor, current.revision, fingerprint);
         const result = await artifactsFromSnapshot(grant, current, { maxItems: owned.maxItems, maxBytes: owned.maxBytes, offset }); codec.live();

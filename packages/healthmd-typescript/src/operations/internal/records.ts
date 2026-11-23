@@ -10,7 +10,7 @@ import {
 } from './agent-data.js';
 import type { Grant, Scope, RecordScope } from './agent-data.js';
 import type { NativeAgentDataRecordsPort, AgentDataRecordsContext } from '../agent-data-records.types.js';
-import type { AgentDataCatalogPage, AgentDataCatalogPageResult } from '../agent-data-catalog.types.js';
+import type { NativeAgentDataBacking, AgentDataCatalogPage, AgentDataCatalogPageResult } from '../agent-data-catalog.types.js';
 
 const pause = async (): Promise<void> => {};
 const nil: JsonValue = { kind: 'null' };
@@ -39,14 +39,14 @@ function line(value: string): bigint {
   }
   return n;
 }
-async function load(port: NativeAgentDataRecordsPort, phase: 'open' | 'query'): Promise<RecordsSnapshot> {
+async function load(port: NativeAgentDataRecordsPort, phase: 'open' | 'query', backing: NativeAgentDataBacking = 'database'): Promise<RecordsSnapshot> {
   let raw: unknown;
   try { raw = await port.loadRecordsSnapshot(); } catch { return indexFailure(phase); }
   const message = nativeFailure(raw);
   if (message !== undefined && phase === 'open') throw new AgentDataCatalogFailure('open', message, phase);
   try {
     const f = nativeObject(raw, ['status', 'schema', 'schemaVersion', 'backing', 'indexRevision', 'records', 'artifacts']);
-    if (f.status !== 'success' || f.schema !== 'healthmd.native_agent_data_records_snapshot' || f.schemaVersion !== 1 || f.backing !== 'database') throw Error('shape');
+    if (f.status !== 'success' || f.schema !== 'healthmd.native_agent_data_records_snapshot' || f.schemaVersion !== 1 || f.backing !== backing) throw Error('shape');
     const revision = scalar(f.indexRevision);
     // Copy ALL raw data descriptors and capability identities before parsing yields.
     const records = nativeArray(f.records).map(value => {
@@ -70,8 +70,8 @@ async function load(port: NativeAgentDataRecordsPort, phase: 'open' | 'query'): 
       if (count === undefined || a.capability === null || typeof a.capability !== 'object') throw Error('shape');
       artifacts.set(id, { count, capability: a.capability });
     }
-    const scopes = await snapshot({ status: 'success', schema: 'healthmd.native_agent_data_catalog_snapshot', schemaVersion: 1, backing: 'database', indexRevision: revision,
-      records: records.map(r => ({ metricIdsJson: r.metricIdsJson, sourceId: r.sourceId, detailLevel: r.detailLevel, ownerDate: r.ownerDate, startTime: r.startTime, endTime: r.endTime })) });
+    const scopes = await snapshot({ status: 'success', schema: 'healthmd.native_agent_data_catalog_snapshot', schemaVersion: 1, backing, indexRevision: revision,
+      records: records.map(r => ({ metricIdsJson: r.metricIdsJson, sourceId: r.sourceId, detailLevel: r.detailLevel, ownerDate: r.ownerDate, startTime: r.startTime, endTime: r.endTime })) }, backing);
     const indexed = records.map((r, i): IndexedRecord => ({ scope: scopes.records[i]!, recordId: r.recordId, artifactId: r.artifactId,
       locator: r.pointer ? r.locator : line(r.locator).toString(), pointer: r.pointer, schema: r.schema, schemaVersion: r.schemaVersion, capture: r.capture }));
     indexed.sort(compareRecords);

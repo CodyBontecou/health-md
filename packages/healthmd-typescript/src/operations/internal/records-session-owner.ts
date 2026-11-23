@@ -1,3 +1,4 @@
+import type { NativeAgentDataBacking } from '../agent-data-catalog.types.js';
 import type { JsonValue } from '../../encoding/types.js';
 import type { NativeValueSha256Port } from '../agent-data-record-read.types.js';
 import type { NativeCursorMacPort, AgentDataCatalogCursorPage } from '../agent-data-cursor.types.js';
@@ -14,8 +15,8 @@ function fingerprintRequest(operation: JsonValue, page: AgentDataCatalogCursorPa
     page: object({ max_items: number(page.maxItems), max_bytes: number(page.maxBytes), cursor: { kind: 'null' } }) });
 }
 /** Catalog, artifact metadata and records use one retained grant and native key. */
-export async function openRecordsSessionOwner(source: NativeAgentDataRecordsSessionPort, sha: NativeValueSha256Port, mac: NativeCursorMacPort) {
-  const { grant, codec, context, withSnapshot } = await openMetadataSessionOwner(source, sha, mac);
+export async function openRecordsSessionOwner(source: NativeAgentDataRecordsSessionPort, sha: NativeValueSha256Port, mac: NativeCursorMacPort, backing: NativeAgentDataBacking = 'database') {
+  const { grant, codec, context, withSnapshot } = await openMetadataSessionOwner(source, sha, mac, backing);
   const recordsContext: AgentDataRecordsSession = {
     ...context,
     async records(page, query) {
@@ -24,7 +25,7 @@ export async function openRecordsSessionOwner(source: NativeAgentDataRecordsSess
       try { invocation = copyRecordsInvocation(query); }
       catch { throw new AgentDataCatalogFailure('query_arguments', 'invalid agent data records query', 'query'); }
       return withSnapshot(async () => {
-        const current = await loadRecordsSnapshot(source, 'query'); codec.live();
+        const current = await loadRecordsSnapshot(source, 'query', backing); codec.live();
         const fingerprint = await valueDigest(fingerprintRequest(invocation.operation, owned), sha); codec.live();
         const offset = owned.cursor === null ? 0n : await codec.decode(owned.cursor, current.revision, fingerprint);
         const result = await recordsFromSnapshot(source, grant, current, { maxItems: owned.maxItems, maxBytes: owned.maxBytes, offset }, invocation.scope); codec.live();

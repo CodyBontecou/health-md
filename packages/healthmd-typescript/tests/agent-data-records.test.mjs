@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 const dist = process.env.HEALTHMD_RECORDS_TEST_DIST;
 const moduleURL = p => dist ? pathToFileURL(`${dist}/${p}`) : new URL(`../dist/${p}`, import.meta.url);
 const { openAgentDataRecords, AgentDataRecordsScope } = await import(moduleURL('operations/agent-data-records.js'));
+const { openAgentDataSession } = await import(moduleURL('operations/agent-data-session.js'));
 const { losslessJson } = await import(moduleURL('encoding/json.js'));
 const encoder = new TextEncoder();
 const root = new URL('../../../', import.meta.url);
@@ -45,6 +46,59 @@ async function response(result) {
     items: { kind: 'array', items: result.items }, next_cursor: { kind: 'null' },
     receipt: await ast(JSON.stringify({ index_revision: result.indexRevision, returned_items: result.items.length, source_kind: 'database', policy_enforced: true })) }));
 }
+
+test('directory and object-store snapshots support grant-filtered records and exact payload bytes', async () => {
+  const cursorPage = { maxItems: 250, maxBytes: 262144, cursor: null };
+  for (const backing of ['directory', 'object_store']) {
+    for (const grantScope of ['steps-only', 'full']) {
+      const p = port(cases[grantScope].grant_json_utf8);
+      p.snapshot.backing = backing;
+      p.loadSnapshot = async () => ({
+        status: 'success', schema: 'healthmd.native_agent_data_catalog_snapshot', schemaVersion: 1,
+        backing, indexRevision: revision, records: [],
+      });
+      p.loadArtifactsSnapshot = async () => ({
+        status: 'success', schema: 'healthmd.native_agent_data_artifacts_snapshot', schemaVersion: 1,
+        backing, indexRevision: revision,
+        artifacts: p.snapshot.artifacts.filter(item => item.artifactId === selectedId).map(item => ({
+          artifactId: item.artifactId, byteCountRaw: item.byteCount, mediaType: 'application/json',
+          physicalFormatRaw: 'json', captureStatus: 'complete', recordCountRaw: '1',
+          schemasRaw: [], detailLevelsRaw: ['common'], capability: item.capability,
+        })),
+      });
+      const sha = {
+        async create() { return createHash('sha256'); },
+        async update(hash, bytes) { hash.update(bytes); },
+        async finish(hash) { return hash.digest('hex'); },
+        async discard() {},
+      };
+      const mac = {
+        async create() { return {}; }, async close() {},
+        async sign() { assert.fail('the fixture fits one page'); }, async verify() { assert.fail('no cursor to verify'); },
+      };
+      const session = await openAgentDataSession(p, sha, mac, backing);
+      try {
+        const result = await session.records(cursorPage, await ast(queryValue));
+        const first = JSON.parse(await canonical(result.items[0]));
+        assert.equal(result.items.length, 1);
+        const record = await session.recordRead(cursorPage, first.record_id);
+        const chunk = JSON.parse(await canonical(record.items[0]));
+        const value = Buffer.from(chunk.data, 'base64url');
+        assert.deepEqual(JSON.parse(value), first.value);
+        assert.equal(createHash('sha256').update(value).digest('hex'), chunk.sha256);
+        if (grantScope === 'full') {
+          const artifact = await session.artifactRead(cursorPage, selectedId);
+          const raw = JSON.parse(await canonical(artifact.items[0]));
+          assert.deepEqual(Buffer.from(raw.data, 'base64url'), original);
+        } else {
+          const before = p.calls.payload;
+          await assert.rejects(session.artifactRead(cursorPage, selectedId), { code: 'healthmd_agent_bulk_download_denied' });
+          assert.equal(p.calls.payload, before);
+        }
+      } finally { await session.close(); }
+    }
+  }
+});
 for (const row of corpus.cases) test(`actual Rust records ${row.case_id}: exact source bytes/error and native payload frontier`, async () => {
   const p = port(row.grant_json_utf8); const context = await openAgentDataRecords(p);
   assert.deepEqual(p.calls, { grant: 1, snapshot: 1, payload: 0 });

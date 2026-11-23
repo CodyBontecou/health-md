@@ -6,7 +6,7 @@ import { AgentDataCatalogFailure, openAgentDataGrant, allowsFullArtifacts, nativ
 import { readVerifiedPayload } from './records.js';
 import type { NativeAgentDataArtifactsPort, AgentDataArtifactsContext } from '../agent-data-artifacts.types.js';
 import type { Grant } from './agent-data.js';
-import type { AgentDataCatalogPage, AgentDataCatalogPageResult } from '../agent-data-catalog.types.js';
+import type { NativeAgentDataBacking, AgentDataCatalogPage, AgentDataCatalogPageResult } from '../agent-data-catalog.types.js';
 const pause = async (): Promise<void> => {};
 const nil: JsonValue = { kind: 'null' };
 const text = (value: string): JsonValue => ({ kind: 'string', value });
@@ -23,14 +23,14 @@ function signed(value: unknown): bigint {
   if (parsed === undefined) throw Error('shape');
   return parsed;
 }
-async function load(port: NativeAgentDataArtifactsPort, phase: 'open' | 'query'): Promise<Snapshot> {
+async function load(port: NativeAgentDataArtifactsPort, phase: 'open' | 'query', backing: NativeAgentDataBacking = 'database'): Promise<Snapshot> {
   let raw: unknown;
   try { raw = await port.loadArtifactsSnapshot(); } catch { return indexFailure(phase); }
   const message = nativeFailure(raw);
   if (message !== undefined && phase === 'open') throw new AgentDataCatalogFailure('open', message, phase);
   try {
     const f = nativeObject(raw, ['status', 'schema', 'schemaVersion', 'backing', 'indexRevision', 'artifacts']);
-    if (f.status !== 'success' || f.schema !== 'healthmd.native_agent_data_artifacts_snapshot' || f.schemaVersion !== 1 || f.backing !== 'database') throw Error('shape');
+    if (f.status !== 'success' || f.schema !== 'healthmd.native_agent_data_artifacts_snapshot' || f.schemaVersion !== 1 || f.backing !== backing) throw Error('shape');
     const revision = scalar(f.indexRevision);
     const artifacts = nativeArray(f.artifacts).map(raw => {
       const a = nativeObject(raw, ['artifactId', 'byteCountRaw', 'mediaType', 'physicalFormatRaw', 'captureStatus', 'recordCountRaw', 'schemasRaw', 'detailLevelsRaw', 'capability']);

@@ -1,4 +1,4 @@
-import type { AgentDataCatalogPage, AgentDataCatalogPageResult } from './agent-data-catalog.types.js';
+import type { NativeAgentDataBacking, AgentDataCatalogPage, AgentDataCatalogPageResult } from './agent-data-catalog.types.js';
 /** Existing native verified-artifact authority with a separate raw metadata view. */
 export interface NativeAgentDataArtifactsPort {
   loadGrant(): Promise<unknown>;
@@ -20,7 +20,7 @@ export interface NativeAgentDataArtifactsSnapshot {
   readonly status: 'success';
   readonly schema: 'healthmd.native_agent_data_artifacts_snapshot';
   readonly schemaVersion: 1;
-  readonly backing: 'database';
+  readonly backing: NativeAgentDataBacking;
   readonly indexRevision: string;
   /** Owning SQLite artifact_id order; schema rows retain position order. */
   readonly artifacts: readonly NativeAgentDataArtifactMetadata[];
