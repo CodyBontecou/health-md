@@ -216,6 +216,10 @@ class LargeDisplayAccessibilityTest(private val display: AccessibilityDisplayCas
                         folderName = folderName,
                         subfolder = "health",
                         apiEndpoint = null,
+                        driveAvailable = false,
+                        driveDestination = null,
+                        driveConnecting = false,
+                        driveError = null,
                         metricCount = HealthPack.metricCount(packs),
                         onSelectDestination = {},
                         onPickFolder = {
@@ -224,6 +228,7 @@ class LargeDisplayAccessibilityTest(private val display: AccessibilityDisplayCas
                         },
                         onAddEndpoint = {},
                         onEditEndpoint = {},
+                        onConnectDrive = {},
                         onContinue = next,
                         onSkip = next,
                         onBack = back,
