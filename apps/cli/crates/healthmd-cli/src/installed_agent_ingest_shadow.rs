@@ -41,6 +41,8 @@ const RAW_INDEX_PINS: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_INGES
 const DAILY_INDEX_PINS: Option<&str> =
     option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_DAILY_INDEX_PINS");
 const SOURCE_INDEX_PINS: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_SOURCE_INDEX_PINS");
+const IMPORT_SOURCE_PINS: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_IMPORT_SOURCE_PINS");
+const IMPORT_INPUT_PINS: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_IMPORT_INPUT_PINS");
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(20);
 const FRAME_TIMEOUT: Duration = Duration::from_secs(3);
 
@@ -57,17 +59,24 @@ struct PromotionObserver {
 }
 
 struct SourceIndexObserver {
-    pins: &'static str,
     offer: mpsc::Sender<Comparison>,
+    import_offer: mpsc::Sender<Comparison>,
+}
+
+fn has_pin(pins: &str, value: &str) -> bool {
+    pins.split(',').any(|pin| pin == value)
+}
+
+fn has_source_path(pins: &str, path: &str) -> bool {
+    pins.split(',').any(|pin| pin.splitn(3, ':').nth(2) == Some(path))
 }
 
 impl ImportIndexObserver for SourceIndexObserver {
     fn admits_path(&self, path: &Path, relative_path: &str) -> bool {
-        self.offer.capacity() != 0
-            && self
-                .pins
-                .split(',')
-                .any(|pin| pin.splitn(3, ':').nth(2) == Some(relative_path))
+        (SOURCE_INDEX_PINS
+            .is_some_and(|pins| self.offer.capacity() != 0 && has_source_path(pins, relative_path))
+            || (self.observes_bookkeeping()
+                && IMPORT_SOURCE_PINS.is_some_and(|pins| has_source_path(pins, relative_path))))
             && path.canonicalize().is_ok_and(|resolved| resolved == path)
             && path
                 .symlink_metadata()
@@ -76,16 +85,40 @@ impl ImportIndexObserver for SourceIndexObserver {
 
     fn admits_snapshot(&self, relative_path: &str, format: &str, digest: &str) -> bool {
         let key = format!("{digest}:{format}:{relative_path}");
-        self.pins.split(',').any(|pin| pin == key)
+        SOURCE_INDEX_PINS.is_some_and(|pins| has_pin(pins, &key))
+            || (self.observes_bookkeeping()
+                && IMPORT_SOURCE_PINS.is_some_and(|pins| has_pin(pins, &key)))
     }
 
     fn observe(&self, relative_path: &str, format: &str, bytes: &[u8], outcome: &Value) {
-        if let Ok(slot) = self.offer.try_reserve() {
+        if let Ok(slot) = self.offer.try_reserve()
+            && SOURCE_INDEX_PINS.is_some_and(|pins| {
+                has_pin(pins, &format!("{}:{format}:{relative_path}", sha256_hex(bytes)))
+            })
+        {
             slot.send(Comparison {
                 role: "source_index",
                 frame_role: "source_index_compare",
                 facts: json!({"relativePath":relative_path,"sourceFormat":format,"artifact":STANDARD.encode(bytes)}),
                 incumbent: outcome.clone(),
+            });
+        }
+    }
+
+    fn observes_bookkeeping(&self) -> bool {
+        IMPORT_SOURCE_PINS.is_some() && IMPORT_INPUT_PINS.is_some()
+    }
+
+    fn observe_bookkeeping(&self, input: Value, outcome: Value) {
+        if let Some(pins) = IMPORT_INPUT_PINS
+            && let Ok(encoded) = serde_json::to_vec(&input)
+            && has_pin(pins, &sha256_hex(&encoded))
+        {
+            let _ = self.import_offer.try_send(Comparison {
+                role: "import_bookkeeping",
+                frame_role: "import_bookkeeping_compare",
+                facts: input,
+                incumbent: outcome,
             });
         }
     }
@@ -95,8 +128,10 @@ pub(super) async fn import(
     database: PathBuf,
     directory: PathBuf,
 ) -> Result<Value, mcp::DataStoreOpenError> {
-    let Some(pins) = SOURCE_INDEX_PINS.filter(|_| {
-        qualification_store(&database)
+    let enabled = SOURCE_INDEX_PINS.is_some()
+        || (IMPORT_SOURCE_PINS.is_some() && IMPORT_INPUT_PINS.is_some());
+    if !(enabled
+        && qualification_store(&database)
             && database
                 .parent()
                 .is_some_and(|parent| parent.join("root") == directory)
@@ -105,23 +140,29 @@ pub(super) async fn import(
                 .is_ok_and(|resolved| resolved == directory)
             && directory
                 .symlink_metadata()
-                .is_ok_and(|meta| meta.is_dir() && meta.mode() & 0o077 == 0)
-    }) else {
+                .is_ok_and(|meta| meta.is_dir() && meta.mode() & 0o077 == 0)) {
         return mcp::import_data(database, directory).await;
-    };
+    }
     let (offer, mut receive) = mpsc::channel(TRANSPORT_QUEUE_LIMIT);
-    let result =
-        mcp::import_data_observed(database, directory, SourceIndexObserver { pins, offer }).await;
-    if result.is_ok() && let Ok(first) = receive.try_recv() {
+    let (import_offer, mut receive_import) = mpsc::channel(1);
+    let result = mcp::import_data_observed(
+        database,
+        directory,
+        SourceIndexObserver { offer, import_offer },
+    )
+    .await;
+    let mut jobs = std::iter::from_fn(|| receive.try_recv().ok())
+        .chain(std::iter::from_fn(|| receive_import.try_recv().ok()));
+    if result.is_ok() && let Some(first) = jobs.next() {
         if let Ok(runner) =
             PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
         {
             compare_one(&runner, first).await;
-            while let Ok(job) = receive.try_recv() {
+            for job in jobs {
                 compare_one(&runner, job).await;
             }
         } else {
-            eprintln!("healthmd Agent Data ingest shadow: source_index unavailable");
+            eprintln!("healthmd Agent Data ingest shadow: {} unavailable", first.role);
         }
     }
     result

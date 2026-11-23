@@ -55,7 +55,14 @@ pub trait ImportIndexObserver: Send + Sync {
     fn admits_path(&self, path: &Path, relative_path: &str) -> bool;
     fn admits_snapshot(&self, relative_path: &str, format: &str, digest: &str) -> bool;
     fn observe(&self, relative_path: &str, format: &str, bytes: &[u8], outcome: &Value);
+    fn observes_bookkeeping(&self) -> bool {
+        false
+    }
+    fn observe_bookkeeping(&self, _input: Value, _outcome: Value) {}
 }
+
+mod import_witness;
+use import_witness::ImportBookkeeping;
 
 struct SourceWitness {
     bytes: Vec<u8>,
@@ -408,6 +415,9 @@ pub(super) fn import_data_observed(
     migrate(&mut connection)?;
 
     let files = scan_source_files(&root)?;
+    let mut bookkeeping = observer
+        .filter(|observer| observer.observes_bookkeeping())
+        .and_then(|_| ImportBookkeeping::start(&connection, files.len()));
     let started_at = Utc::now();
     let import_id = {
         let inserted = connection
@@ -438,6 +448,9 @@ pub(super) fn import_data_observed(
     let mut supersessions = 0_usize;
     for file in &files {
         let witness = import_source_witness(file, observer);
+        if witness.is_none() {
+            bookkeeping = None;
+        }
         let parsed = if let Some(witness) = &witness {
             data_backend::parse_verified_artifact_bytes(
                 &file.relative_path,
@@ -474,19 +487,38 @@ pub(super) fn import_data_observed(
                     imported += 1;
                     committed
                 };
-                supersessions += record_source_observation(
+                let (observations, mutation) = record_source_observation(
                     &mut connection,
                     &artifact.artifact_id,
                     &file.relative_path,
+                    bookkeeping.is_some().then_some(existed == 0),
                 )?;
+                supersessions += observations;
+                if let Some(trace) = &mut bookkeeping {
+                    trace.candidates.push(json!({
+                        "relativePath":file.relative_path,"status":"indexed","artifactId":artifact.artifact_id,
+                        "recordCount":records.len().to_string()
+                    }));
+                    if let Some(mutation) = mutation {
+                        trace.mutations.push(mutation);
+                    } else {
+                        bookkeeping = None;
+                    }
+                }
                 outcome
             }
             Ok(None) => {
                 ignored += 1;
+                if let Some(trace) = &mut bookkeeping {
+                    trace.classify(&file.relative_path, "ignored");
+                }
                 witness.as_ref().map(|_| json!({"status":"ignored"}))
             }
             Err(()) => {
                 invalid += 1;
+                if let Some(trace) = &mut bookkeeping {
+                    trace.classify(&file.relative_path, "invalid");
+                }
                 witness.as_ref().map(|_| json!({"status":"invalid"}))
             }
         };
@@ -523,7 +555,7 @@ pub(super) fn import_data_observed(
         .map_err(|_| DataStoreOpenError::new("the Agent Data import could not be completed"))?;
     let revision = read_content_revision(&connection)
         .map_err(|_| DataStoreOpenError::new("the Agent Data import could not be completed"))?;
-    Ok(json!({
+    let receipt = json!({
         "schema": "healthmd.agent_data_import",
         "schema_version": 1,
         "status": "success",
@@ -538,7 +570,11 @@ pub(super) fn import_data_observed(
         "record_count": record_count,
         "index_revision": revision,
         "non_destructive": true
-    }))
+    });
+    if let (Some(observer), Some(trace)) = (observer, bookkeeping) {
+        trace.publish(&connection, observer, &receipt);
+    }
+    Ok(receipt)
 }
 
 #[allow(clippy::needless_pass_by_ref_mut)]
@@ -735,7 +771,8 @@ fn record_source_observation(
     connection: &mut Connection,
     artifact_id: &str,
     relative_path: &str,
-) -> Result<usize, DataStoreOpenError> {
+    capture_inserted: Option<bool>,
+) -> Result<(usize, Option<Value>), DataStoreOpenError> {
     let transaction = connection
         .transaction()
         .map_err(|_| DataStoreOpenError::new("the Agent Data import could not be completed"))?;
@@ -752,8 +789,9 @@ fn record_source_observation(
             .map_err(|_| failure())?
     };
     let observed_at = Utc::now().to_rfc3339();
+    let mut appended = Vec::new();
     for previous_artifact in previous.iter().filter(|value| *value != artifact_id) {
-        transaction
+        let written = transaction
             .execute(
                 "INSERT OR IGNORE INTO supersessions \
                  (relative_path, superseded_artifact_id, superseding_artifact_id, observed_at) \
@@ -761,8 +799,11 @@ fn record_source_observation(
                 params![relative_path, previous_artifact, artifact_id, observed_at],
             )
             .map_err(|_| failure())?;
+        if capture_inserted.is_some() && written == 1 {
+            appended.push(previous_artifact);
+        }
     }
-    transaction
+    let written = transaction
         .execute(
             "INSERT INTO artifact_sources (artifact_id, relative_path, first_seen_at, last_seen_at) \
              VALUES (?1, ?2, ?3, ?3) \
@@ -774,10 +815,23 @@ fn record_source_observation(
         .iter()
         .filter(|value| *value != artifact_id)
         .count();
+    let mutation = capture_inserted
+        .filter(|_| written == 1)
+        .and_then(|inserted| {
+            ImportBookkeeping::mutation(
+                &transaction,
+                relative_path,
+                artifact_id,
+                inserted,
+                previous.iter().any(|id| id == artifact_id),
+                supersessions,
+                appended,
+            )
+        });
     transaction
         .commit()
         .map_err(|_| DataStoreOpenError::new("the Agent Data import could not be completed"))?;
-    Ok(supersessions)
+    Ok((supersessions, mutation))
 }
 
 fn advance_content_revision(
@@ -1358,6 +1412,64 @@ mod tests {
             write_file(&exports.join(name), contents);
         }
         exports
+    }
+
+    #[test]
+    fn import_bookkeeping_suppresses_comparison_after_an_interleaved_commit() {
+        struct Observer {
+            database: PathBuf,
+            interleave: bool,
+            compared: std::sync::Mutex<Vec<Value>>,
+        }
+
+        impl ImportIndexObserver for Observer {
+            fn admits_path(&self, _: &Path, _: &str) -> bool {
+                true
+            }
+
+            fn admits_snapshot(&self, _: &str, _: &str, _: &str) -> bool {
+                if self.interleave {
+                    // The preimage already exists and the main connection has no open write
+                    // transaction here. This unrelated external write leaves the receipt equal.
+                    Connection::open(&self.database)
+                        .unwrap()
+                        .execute("INSERT INTO store_meta VALUES ('synthetic_probe', 'committed')", [])
+                        .unwrap();
+                }
+                true
+            }
+
+            fn observe(&self, _: &str, _: &str, _: &[u8], _: &Value) {}
+
+            fn observes_bookkeeping(&self) -> bool {
+                true
+            }
+
+            fn observe_bookkeeping(&self, _: Value, outcome: Value) {
+                self.compared.lock().unwrap().push(outcome);
+            }
+        }
+
+        let mut outputs = Vec::new();
+        for interleave in [false, true] {
+            let temp = TempDir::new().unwrap();
+            let exports = exports_with_files(&temp, &[("day.json", DAY_ONE)]);
+            let database = temp.path().join("agent-data.sqlite");
+            let mut seed = open_read_write(&database).unwrap();
+            migrate(&mut seed).unwrap();
+            seed.execute("UPDATE store_meta SET value = 'synthetic-seed' WHERE key = 'content_revision'", [])
+                .unwrap();
+            drop(seed);
+            let observer = Observer { database: database.clone(), interleave, compared: Default::default() };
+            let receipt = import_data_observed(&database, &exports, Some(&observer)).unwrap();
+            assert_eq!(receipt["imported_artifact_count"], 1);
+            assert_eq!(observer.compared.lock().unwrap().len(), usize::from(!interleave));
+            let check = open_read_only(&database).unwrap();
+            let probe = store_meta(&check, "synthetic_probe");
+            assert_eq!(probe.is_ok(), interleave);
+            outputs.push(receipt);
+        }
+        assert_eq!(outputs[0], outputs[1]);
     }
 
     #[allow(clippy::needless_pass_by_value)]
