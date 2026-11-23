@@ -161,3 +161,17 @@ test('recovered partial coverage must be frozen finite own data and preserves st
   }
   assert.equal(reads, 0);
 });
+
+test('a recovered complete authority preserves the retained partial presence bit', async () => {
+  const partition = Object.freeze({ ...original, partialRevisionPresent: true });
+  const { calls, ports } = bound(checksum, { partition });
+  const result = await rejectRecovered(ports);
+  assert.equal(result.rejection.code, 'checksum_invalid');
+  assert.deepEqual(result.partition, {
+    owner_date: original.ownerDate,
+    authoritative: { revision_id: original.revisionId, completeness: { type: 'complete' } },
+    complete_revision_present: true,
+    partial_revision_present: true,
+  });
+  assert.deepEqual(calls, ['manifest', 'length', 'hash', 'partition']);
+});

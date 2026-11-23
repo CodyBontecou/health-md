@@ -476,11 +476,12 @@ pub(super) fn ingest_upload(
     }))
 }
 
-/// Committed facts for the private ingest comparator. Artifact bytes stay with the store.
+/// Verified upload facts and the recovered partition view for the private ingest comparator.
 #[doc(hidden)]
 pub struct IngestGatewayObservation<'a> {
     pub manifest: &'a [u8],
-    pub artifact_sha256: &'a str,
+    pub declared_artifact_sha256: &'a str,
+    pub measured_artifact_sha256: Option<&'a str>,
     pub artifact_byte_count: u64,
     pub partition: &'a Value,
     pub receipt: &'a Value,
@@ -517,17 +518,29 @@ pub(super) fn ingest_gateway_upload(
     let Some(mut connection) = open_gateway_connection(database) else {
         return rejected_receipt(Rejection::Transient, None);
     };
-    if artifact_bytes.len() as u64 != manifest.byte_count {
-        return receipt_or_transient(
-            Rejection::Truncated,
-            partition_view(&connection, &manifest.owner_date),
-        );
-    }
-    if sha256_hex(artifact_bytes) != manifest.sha256 {
-        return receipt_or_transient(
-            Rejection::ChecksumInvalid,
-            partition_view(&connection, &manifest.owner_date),
-        );
+    let actual_count = artifact_bytes.len() as u64;
+    let measured_digest = (actual_count == manifest.byte_count).then(|| sha256_hex(artifact_bytes));
+    let rejection = match measured_digest.as_deref() {
+        None => Some(Rejection::Truncated),
+        Some(digest) if digest != manifest.sha256 => Some(Rejection::ChecksumInvalid),
+        Some(_) => None,
+    };
+    if let Some(rejection) = rejection {
+        let receipt =
+            receipt_or_transient(rejection, partition_view(&connection, &manifest.owner_date));
+        if let Some(observe) = observe
+            && let Some(partition) = receipt.get("partition")
+        {
+            observe(IngestGatewayObservation {
+                manifest: manifest_line,
+                declared_artifact_sha256: &manifest.sha256,
+                measured_artifact_sha256: measured_digest.as_deref(),
+                artifact_byte_count: actual_count,
+                partition,
+                receipt: &receipt,
+            });
+        }
+        return receipt;
     }
     let Some(spool) = spool_verified_artifact(&manifest, artifact_bytes) else {
         return rejected_receipt(Rejection::Transient, None);
@@ -551,8 +564,9 @@ pub(super) fn ingest_gateway_upload(
             if let Some(observe) = observe {
                 observe(IngestGatewayObservation {
                     manifest: manifest_line,
-                    artifact_sha256: &manifest.sha256,
-                    artifact_byte_count: manifest.byte_count,
+                    declared_artifact_sha256: &manifest.sha256,
+                    measured_artifact_sha256: measured_digest.as_deref(),
+                    artifact_byte_count: actual_count,
                     partition: &partition,
                     receipt: &receipt,
                 });

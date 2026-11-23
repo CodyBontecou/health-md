@@ -301,26 +301,32 @@ function completeAuthority(value: unknown, ownerDate: string) {
   if (fields.completeRevisionPresent?.value !== true || fields.partialRevisionPresent?.value !== false) {
     invalidPartition();
   }
-  return { revisionId, complete: true, completeness: { type: 'complete' } };
+  return { revisionId, complete: true, partial: false, completeness: { type: 'complete' } } as const;
 }
 
 function recoveredAuthority(value: unknown, ownerDate: string) {
   if (typeof value === 'object' && value !== null &&
       Object.getOwnPropertyDescriptor(value, 'completeRevisionPresent')?.value === true) {
-    return completeAuthority(value, ownerDate);
+    const fields = frozenFields(value, 4);
+    const revisionId = partitionRevision(fields, ownerDate);
+    const partial: unknown = fields.partialRevisionPresent?.value;
+    if (typeof partial !== 'boolean') invalidPartition();
+    return { revisionId, complete: true, partial, completeness: { type: 'complete' } } as const;
   }
   const fields = frozenFields(value, 5);
   const revisionId = partitionRevision(fields, ownerDate);
   if (fields.completeRevisionPresent?.value !== false || fields.partialRevisionPresent?.value !== true) {
     invalidPartition();
   }
-  return { revisionId, complete: false,
-    completeness: { type: 'partial', finalized: true, covered_owner_dates: finalizedCoverage(fields.completeness?.value) } };
+  return { revisionId, complete: false, partial: true,
+    completeness: { type: 'partial', finalized: true, covered_owner_dates: finalizedCoverage(fields.completeness?.value) } } as const;
 }
 
-function integrityReceipt<Completeness>(
+type RecoveredCompleteness = ReturnType<typeof recoveredAuthority>['completeness'];
+
+function integrityReceipt(
   refusal: Awaited<ReturnType<typeof verifiedIntegrityRefusal>>,
-  { revisionId, complete, completeness }: { revisionId: string; complete: boolean; completeness: Completeness },
+  { revisionId, complete, partial, completeness }: { revisionId: string; complete: boolean; partial: boolean; completeness: RecoveredCompleteness },
 ) {
   const { ownerDate, code } = refusal;
   return {
@@ -331,7 +337,7 @@ function integrityReceipt<Completeness>(
       owner_date: ownerDate,
       authoritative: { revision_id: revisionId, completeness },
       complete_revision_present: complete,
-      partial_revision_present: !complete,
+      partial_revision_present: partial,
     },
     rejection: { code },
   };

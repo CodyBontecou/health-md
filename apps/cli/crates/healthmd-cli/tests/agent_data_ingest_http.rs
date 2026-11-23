@@ -205,6 +205,29 @@ fn send(
     body: &[u8],
     declared_length: Option<usize>,
 ) -> HttpResponse {
+    read_response(&mut send_request(
+        port,
+        method,
+        path,
+        host,
+        content_type,
+        extra_headers,
+        body,
+        declared_length,
+    ))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn send_request(
+    port: u16,
+    method: &str,
+    path: &str,
+    host: &str,
+    content_type: Option<&str>,
+    extra_headers: &[(&str, &str)],
+    body: &[u8],
+    declared_length: Option<usize>,
+) -> TcpStream {
     let mut stream = connect(port);
     stream
         .set_read_timeout(Some(RESPONSE_TIMEOUT))
@@ -229,7 +252,7 @@ fn send(
         .expect("write HTTP request");
     stream.write_all(body).expect("write HTTP body");
     stream.flush().expect("flush HTTP request");
-    read_response(&mut stream)
+    stream
 }
 
 fn connect(port: u16) -> TcpStream {
@@ -1092,6 +1115,15 @@ fn installed_ingest_compares_commits_and_cold_replay() {
         );
     }
 
+    let mut corrupt = complete.to_vec();
+    corrupt[0] ^= 1;
+    println!("qualification-integrity truncated {}", complete.len() - 1);
+    println!(
+        "qualification-integrity checksum_invalid {} {}",
+        corrupt.len(),
+        digest_of(&corrupt)
+    );
+
     let stock = Path::new(env!("CARGO_BIN_EXE_healthmd"));
     let fresh = run_fresh_complete(stock, &complete_line, complete, false);
     let reference = run_ingest_commit_sequence(
@@ -1127,7 +1159,7 @@ fn installed_ingest_compares_commits_and_cold_replay() {
             "native HTTP receipt bytes must match"
         );
         println!(
-            "qualification-match HTTP fresh complete, finalized partial, supersession, rollback, duplicate, and cold replay; exactly two artifacts and one supersession"
+            "qualification-match HTTP lost-response commit, cold replay, rollback, and recovered integrity refusals; exactly two artifacts and one supersession"
         );
     }
 }
@@ -1192,28 +1224,38 @@ fn run_ingest_commit_sequence(
     assert_eq!(surviving, (1, 1, 0));
     store.execute_batch("DROP TRIGGER qualify_abort").unwrap();
     drop(store);
-    let superseded = post_ingest(server.port, complete_manifest, complete);
-    let mut corrupt = complete.to_vec();
-    corrupt[0] ^= 1;
-    let refusal = post_ingest(server.port, complete_manifest, &corrupt);
-    assert_eq!(refusal.status, 200);
-    assert_eq!(refusal.json()["rejection"]["code"], "checksum_invalid");
-    let mut admitted_native_only: Value = serde_json::from_slice(complete_manifest).unwrap();
-    admitted_native_only["record_count"] = json!(999);
-    let mut different_manifest = serde_json::to_vec(&admitted_native_only).unwrap();
-    different_manifest.push(b'\n');
-    let native_only = post_ingest(server.port, &different_manifest, complete);
-    assert_eq!(native_only.status, 200);
-    assert!(native_only.body == superseded.body);
-    let duplicate = post_ingest(server.port, complete_manifest, complete);
-    for outcome in [&first, &superseded, &duplicate] {
-        assert_eq!(outcome.status, 200);
-        assert_eq!(outcome.json()["outcome"], "accepted");
-    }
-    assert!(duplicate.body == superseded.body);
-    assert!(superseded.json()["partition"]["partial_revision_present"] == json!(true));
+    let short = post_ingest(
+        server.port,
+        complete_manifest,
+        &complete[..complete.len() - 1],
+    );
+    assert_eq!(short.status, 200);
+    assert_eq!(short.json()["rejection"]["code"], "truncated");
+    assert_eq!(
+        short.json()["partition"]["authoritative"]["revision_id"],
+        digest_of(partial)
+    );
+
+    // Send the whole request and drop the response channel before restarting.
+    let body = frame(complete_manifest, complete);
+    let stream = send_request(
+        server.port,
+        "POST",
+        "/v1/ingest",
+        &format!("127.0.0.1:{}", server.port),
+        Some(INGEST_MEDIA_TYPE),
+        &[],
+        &body,
+        None,
+    );
+    stream.shutdown(Shutdown::Both).unwrap();
+    drop(stream);
+    await_lost_commit(&layout, &digest_of(complete));
     if compare {
-        expect_ingest_observations(&diagnostics, &["finalized_partial", "complete", "complete"]);
+        expect_ingest_observations(
+            &diagnostics,
+            &["finalized_partial", "truncated", "complete"],
+        );
     } else {
         assert!(std::fs::read(&diagnostics).unwrap().is_empty());
     }
@@ -1222,12 +1264,33 @@ fn run_ingest_commit_sequence(
     let server = spawn();
     let cold = post_ingest(server.port, complete_manifest, complete);
     assert_eq!(cold.status, 200);
-    assert!(
-        cold.body == superseded.body,
-        "cold retry must return the same receipt"
+    assert_eq!(cold.json()["outcome"], "accepted");
+    assert_eq!(
+        cold.json()["partition"]["authoritative"]["revision_id"],
+        digest_of(complete)
     );
+    assert_eq!(cold.json()["partition"]["partial_revision_present"], true);
+    let mut corrupt = complete.to_vec();
+    corrupt[0] ^= 1;
+    let refusal = post_ingest(server.port, complete_manifest, &corrupt);
+    assert_eq!(refusal.status, 200);
+    assert_eq!(refusal.json()["rejection"]["code"], "checksum_invalid");
+    assert_eq!(refusal.json()["partition"], cold.json()["partition"]);
+
+    let mut admitted_native_only: Value = serde_json::from_slice(complete_manifest).unwrap();
+    admitted_native_only["record_count"] = json!(999);
+    let mut different_manifest = serde_json::to_vec(&admitted_native_only).unwrap();
+    different_manifest.push(b'\n');
+    let native_only = post_ingest(server.port, &different_manifest, complete);
+    assert_eq!(native_only.status, 200);
+    assert!(native_only.body == cold.body);
+    let duplicate = post_ingest(server.port, complete_manifest, complete);
+    assert_eq!(duplicate.status, 200);
+    assert!(duplicate.body == cold.body);
+    assert_eq!(first.status, 200);
+    assert_eq!(first.json()["outcome"], "accepted");
     if compare {
-        expect_ingest_observations(&diagnostics, &["complete"]);
+        expect_ingest_observations(&diagnostics, &["complete", "checksum_invalid", "complete"]);
     } else {
         assert!(std::fs::read(&diagnostics).unwrap().is_empty());
     }
@@ -1261,12 +1324,36 @@ fn run_ingest_commit_sequence(
     vec![
         first.body,
         rolled_back.body,
-        superseded.body,
+        short.body,
         duplicate.body,
         refusal.body,
         native_only.body,
         cold.body,
     ]
+}
+
+fn await_lost_commit(layout: &Layout, digest: &str) {
+    let connection = rusqlite::Connection::open_with_flags(
+        layout.database(),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .unwrap();
+    connection.busy_timeout(Duration::from_secs(2)).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let committed: bool = connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM ingested_partitions WHERE revision_id=?1 AND completeness='complete')",
+            [digest], |row| row.get(0),
+        ).unwrap();
+        if committed {
+            return;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "complete revision never committed after the client closed"
+        );
+        thread::sleep(Duration::from_millis(20));
+    }
 }
 
 fn qualification_layout(compare: bool) -> Layout {

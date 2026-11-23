@@ -1,13 +1,13 @@
 import {
   completeAgentDataUploadReceipt, completePreviouslyIndexedAgentDataReceipt, freshFinalizedPartialReceipt,
-  verifyCompleteAgentDataUpload, verifyFreshFinalizedPartialUpload,
+  rejectRecoveredPartitionAgentDataIntegrity, verifyCompleteAgentDataUpload, verifyFreshFinalizedPartialUpload,
 } from '../../operations/agent-data-ingest-replay.js';
 
 interface NativeGatewayFacts {
-  readonly role: 'complete' | 'finalized_partial';
+  readonly role: 'complete' | 'finalized_partial' | 'integrity_refusal';
   readonly manifest: Uint8Array;
   readonly artifactByteCount: string;
-  readonly artifactSha256: string;
+  readonly artifactSha256: string | null;
   readonly partition: {
     readonly owner_date: string;
     readonly authoritative: {
@@ -20,12 +20,15 @@ interface NativeGatewayFacts {
   };
 }
 
-/** Compare a private accepted receipt using measured upload bytes and a committed partition view. */
+/** Project a private gateway receipt using the native upload measurement and recovered partition. */
 export async function projectAgentDataGatewayReceipt(facts: NativeGatewayFacts) {
   const ports = {
     async readManifest() { return facts.manifest; },
     async readArtifactByteCount() { return facts.artifactByteCount; },
-    async hashArtifact() { return facts.artifactSha256; },
+    async hashArtifact() {
+      if (facts.artifactSha256 === null) throw Error('missing measured artifact digest');
+      return facts.artifactSha256;
+    },
     async yieldToHost() {},
   };
   const partition = facts.partition;
@@ -37,6 +40,25 @@ export async function projectAgentDataGatewayReceipt(facts: NativeGatewayFacts) 
     partialRevisionPresent: partition.partial_revision_present,
   };
   const completeness = partition.authoritative.completeness;
+  if (facts.role === 'integrity_refusal') {
+    const authority = {
+      ownerDate: snapshot.ownerDate,
+      revisionId: snapshot.revisionId,
+    };
+    if (completeness.type === 'complete' && snapshot.completeRevisionPresent === true) {
+      const recovered = Object.freeze({ ...authority, completeRevisionPresent: true,
+        partialRevisionPresent: snapshot.partialRevisionPresent });
+      return rejectRecoveredPartitionAgentDataIntegrity({ ...ports, async readExistingPartition() { return recovered; } });
+    }
+    if (completeness.type === 'partial' && completeness.finalized === true &&
+        snapshot.completeRevisionPresent === false && snapshot.partialRevisionPresent === true) {
+      const recovered = Object.freeze({ ...authority, completeRevisionPresent: false, partialRevisionPresent: true,
+        completeness: Object.freeze({ type: 'partial', finalized: true,
+          coveredOwnerDates: Object.freeze([...completeness.covered_owner_dates]) }) } as const);
+      return rejectRecoveredPartitionAgentDataIntegrity({ ...ports, async readExistingPartition() { return recovered; } });
+    }
+    throw Error('invalid recovered partition');
+  }
   if (facts.role === 'complete') {
     if (completeness.type !== 'complete') throw Error('invalid committed completeness');
     const manifest = await verifyCompleteAgentDataUpload(ports);

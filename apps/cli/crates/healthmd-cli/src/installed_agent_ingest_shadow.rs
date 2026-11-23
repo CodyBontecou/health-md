@@ -73,31 +73,59 @@ fn qualification_store(database: &Path) -> bool {
 
 fn admit(observation: &IngestGatewayObservation<'_>) -> Option<Comparison> {
     let manifest_digest = sha256_hex(observation.manifest);
-    let (role, _, _) = INGEST_ADMISSIONS
-        .iter()
-        .copied()
-        .find(|(_, manifest, artifact)| {
-            *manifest == manifest_digest && *artifact == observation.artifact_sha256
-        })?;
+    let (requested_role, _, _) =
+        INGEST_ADMISSIONS
+            .iter()
+            .copied()
+            .find(|(_, manifest, artifact)| {
+                *manifest == manifest_digest && *artifact == observation.declared_artifact_sha256
+            })?;
+    let authority = observation
+        .partition
+        .pointer("/authoritative/revision_id")?
+        .as_str()?;
     let completeness = observation
         .partition
         .pointer("/authoritative/completeness/type")?
         .as_str()?;
-    if observation
-        .partition
-        .pointer("/authoritative/revision_id")?
-        .as_str()?
-        != observation.artifact_sha256
-        || (role == "complete" && completeness != "complete")
-        || (role == "finalized_partial" && completeness != "partial")
-    {
-        return None;
-    }
+    let (role, label) = match observation.receipt.get("outcome")?.as_str()? {
+        "accepted"
+            if authority == observation.declared_artifact_sha256
+                && matches!(
+                    (requested_role, completeness),
+                    ("complete", "complete") | ("finalized_partial", "partial")
+                ) =>
+        {
+            (requested_role, requested_role)
+        }
+        "rejected"
+            if requested_role == "complete"
+                && INGEST_ADMISSIONS.iter().any(|(role, _, digest)| {
+                    *digest == authority
+                        && matches!(
+                            (*role, completeness),
+                            ("complete", "complete") | ("finalized_partial", "partial")
+                        )
+                })
+                && INGEST_INTEGRITY_ADMISSIONS.contains(&(
+                    observation.artifact_byte_count,
+                    observation.measured_artifact_sha256,
+                )) =>
+        {
+            let label = if observation.measured_artifact_sha256.is_some() {
+                "checksum_invalid"
+            } else {
+                "truncated"
+            };
+            ("integrity_refusal", label)
+        }
+        _ => return None,
+    };
     Some(Comparison {
-        role,
+        role: label,
         facts: json!({"role":role,"manifest":STANDARD.encode(observation.manifest),
             "artifactByteCount":observation.artifact_byte_count.to_string(),
-            "artifactSha256":observation.artifact_sha256,"partition":observation.partition}),
+            "artifactSha256":observation.measured_artifact_sha256,"partition":observation.partition}),
         incumbent: observation.receipt.clone(),
     })
 }
