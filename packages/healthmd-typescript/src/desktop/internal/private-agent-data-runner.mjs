@@ -246,15 +246,18 @@ async function run() {
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;
     }
-    if (initial.version === 1 && initial.role === 'raw_ingest_index_compare' && Object.keys(initial).length === 2) {
+    if (initial.version === 1 && ['raw_ingest_index_compare', 'daily_ingest_index_compare'].includes(initial.role) &&
+        Object.keys(initial).length === 2) {
       const { decodeAgentDataIngestManifest } = await import('../../operations/agent-data-ingest-manifest.js');
-      const { deriveRawAgentDataIngestIndex } = await import('../../operations/agent-data-raw-ingest-index.js');
+      const derive = initial.role === 'raw_ingest_index_compare'
+        ? (await import('../../operations/agent-data-raw-ingest-index.js')).deriveRawAgentDataIngestIndex
+        : (await import('../../operations/agent-data-daily-ingest-index.js')).deriveDailyAgentDataIngestIndex;
       const frame = await receive();
       if (Object.keys(frame).length !== 3 || typeof frame.manifest !== 'string' || typeof frame.artifact !== 'string' ||
-          !['json', 'ndjson', 'unsupported'].includes(frame.sourceFormat)) throw Error('invalid raw ingest observation');
+          !['json', 'ndjson', 'unsupported'].includes(frame.sourceFormat)) throw Error('invalid ingest index observation');
       const parsed = await decodeAgentDataIngestManifest(decode(frame.manifest, 1_048_576), 'local', async () => {});
-      if (parsed.status !== 'valid') throw Error('invalid raw ingest manifest');
-      const result = await deriveRawAgentDataIngestIndex(parsed.manifest, decode(frame.artifact, 4 * 1_048_576),
+      if (parsed.status !== 'valid') throw Error('invalid ingest index manifest');
+      const result = await derive(parsed.manifest, decode(frame.artifact, 4 * 1_048_576),
         frame.sourceFormat, async bytes => createHash('sha256').update(bytes).digest('hex'), async () => {});
       if (result.status === 'indexed') {
         result.records.sort((left, right) => left.record_id < right.record_id ? -1 :
