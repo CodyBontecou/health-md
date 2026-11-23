@@ -4,6 +4,7 @@ import {
 import { runExportExtractPreflight } from "./export-extract-preflight.js";
 import { runJobCommandPreflight } from "./job-command-preflight.js";
 import { runDesktopGroupDiscovery } from "./group-discovery.js";
+import { runCodexSetupPreflight } from "./codex-setup-preflight.js";
 import { encodeUtf8 } from "../../encoding/utf8.js";
 import { runDesktopDirectCommand } from "./direct-command-host.js";
 import type { NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../../operations/direct-devices.types.js";
@@ -238,6 +239,8 @@ export async function runDesktopCliCore(
   }
   const discovery = runDesktopGroupDiscovery(arguments_, output, isTerminal);
   if (discovery !== undefined) return discovery;
+  const setup = runCodexSetupPreflight(arguments_, output, isTerminal);
+  if (setup !== undefined) return setup;
   const extraction = runExportExtractPreflight(arguments_, output, isTerminal);
   if (extraction !== undefined) return extraction;
   const preflight = runJobCommandPreflight(arguments_, output, isTerminal);
