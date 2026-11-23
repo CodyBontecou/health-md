@@ -1,6 +1,7 @@
 #import "HMDTypeScriptRegistryHost.h"
 
 #import <CommonCrypto/CommonDigest.h>
+#import <TargetConditionals.h>
 
 #import <React-RCTAppDelegate/RCTDefaultReactNativeFactoryDelegate.h>
 #import <React/RCTJavaScriptLoader.h>
@@ -315,6 +316,32 @@ protected:
 + (instancetype _Nullable)newComposerDraftConformanceHost
 {
   return [self newFixtureHostForOperation:HMDConformanceOperationComposerDraft];
+}
+
++ (void)compareSyntheticComposerDraftRequest:(NSString *)request
+                                   expected:(NSString *)expected
+                                 completion:(void (^)(NSString *status))completion
+{
+#if TARGET_OS_SIMULATOR
+  NSProcessInfo *process = NSProcessInfo.processInfo;
+  if ([NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.codybontecou.obsidianhealth"]
+      && [process.arguments containsObject:@"--uitesting"]
+      && [process.environment[@"HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_SHADOW"] isEqualToString:@"YES"]
+      && [NSBundle.mainBundle URLForResource:@"healthmd-automation-composer-draft.ios" withExtension:@"js"]) {
+    HMDTypeScriptRegistryHost *host = [self new];
+    host->_operation = HMDConformanceOperationComposerDraft;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+      [host executeRequest:request completion:^(NSString *response, NSError *error) {
+        NSString *status = response ? ([response isEqualToString:expected] ? @"matched" : @"mismatch")
+            : ([error.userInfo[@"code"] isEqualToString:@"invalid_request"] ? @"rejected" : @"unavailable");
+        [host close];
+        completion(status);
+      }];
+    });
+    return;
+  }
+#endif
+  completion(@"unavailable");
 }
 
 + (instancetype _Nullable)newAppleV8StepsJsonMarkdownPlanConformanceHostWithHashWitnessObserver:

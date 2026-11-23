@@ -1223,7 +1223,7 @@ struct ComposerScreen: View {
                         },
                         onToggle: { metricID in
                             configurationProtection.performConfigurationChange {
-                                draft.toggleField(metricID, saved: profile.settings)
+                                toggleDraft(metricID, saved: profile.settings)
                             }
                         }
                     )
@@ -1340,9 +1340,23 @@ struct ComposerScreen: View {
             case .where: page = .output
             case .formats: page = .formats
             // ComposeGlass switches the note in place; Save commits it.
-            case .note: draft.toggleNote(saved: profile.settings)
+            case .note: toggleDraft(nil, saved: profile.settings)
             }
         }
+    }
+
+    private func toggleDraft(_ metricID: String?, saved: ExportSettingsSnapshot) {
+        #if DEBUG && targetEnvironment(simulator)
+        let before = draft
+        #endif
+        if let metricID {
+            draft.toggleField(metricID, saved: saved)
+        } else {
+            draft.toggleNote(saved: saved)
+        }
+        #if DEBUG && targetEnvironment(simulator)
+        SyntheticComposerDraftObserver.observe(before: before, after: draft, metricID: metricID, saved: saved)
+        #endif
     }
 }
 #endif

@@ -207,6 +207,26 @@ final class AutomationSentenceTests: XCTestCase {
         XCTAssertEqual(draft.settings(from: saved), saved)
     }
 
+    func testComposerComparisonSendsOnlyActionLocalKeysAndBooleanChoices() throws {
+        var saved = settings(formats: [.markdown], metricCount: 0, note: true)
+        saved.metricSelection.enabledMetricIDs = ["steps"]
+        let before = ComposerDraft(fields: ["weight": false], note: false)
+        var after = before
+        after.toggleField("steps", saved: saved)
+        let comparison = try XCTUnwrap(ComposerDraftComparison.project(
+            before: before, after: after, metricID: "steps", saved: saved
+        ))
+        XCTAssertEqual(comparison.request, "[[[1,false]],false,0,true]")
+        XCTAssertEqual(comparison.expected, "[[[0,false],[1,false]],false,false]")
+
+        let oversized = ComposerDraft(fields: Dictionary(uniqueKeysWithValues: (0...150).map {
+            ("synthetic-\($0)", false)
+        }))
+        XCTAssertNil(ComposerDraftComparison.project(
+            before: oversized, after: oversized, metricID: nil, saved: saved
+        ))
+    }
+
     /// A translation that drops a token would silently lose a user's choice.
     func testEveryLocalizedTemplateKeepsEveryToken() throws {
         for locale in ["en", "de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "zh-Hans"] {

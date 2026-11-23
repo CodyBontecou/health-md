@@ -19,6 +19,12 @@ typedef void (^HMDRegistryHostCompletion)(NSString *_Nullable exactResponse, NSE
 - (void)cancelCurrentOperation;
 - (void)close;
 
+/// Explicit synthetic simulator comparison using the fixed, opt-in application resource.
++ (void)compareSyntheticComposerDraftRequest:(NSString *)request
+                                   expected:(NSString *)expected
+                                 completion:(void (^)(NSString *status))completion
+    NS_SWIFT_NAME(compareSyntheticComposerDraft(_:expected:completion:));
+
 @end
 
 NS_ASSUME_NONNULL_END
