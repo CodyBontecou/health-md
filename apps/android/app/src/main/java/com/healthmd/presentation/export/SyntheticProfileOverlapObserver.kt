@@ -16,26 +16,50 @@ import kotlinx.coroutines.runInterruptible
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** A synthetic observation of the real profile detail warning, bounded by the native host. */
+/** A synthetic observation of native warnings, bounded by the native host. */
 internal class SyntheticProfileOverlapObserver(private val context: Context) {
-    private var comparison: Job? = null
+    private data class Observation(
+        val profileId: String,
+        val identities: List<ProfilePathIdentity>,
+        val isDraft: Boolean,
+    )
 
-    fun observe(scope: CoroutineScope, profileId: String, identities: List<ProfilePathIdentity>) {
+    private var comparison: Job? = null
+    private val pending = mutableMapOf<Boolean, Observation>()
+    private var lastDraft: Observation? = null
+
+    fun observe(
+        scope: CoroutineScope,
+        profileId: String,
+        identities: List<ProfilePathIdentity>,
+        isDraft: Boolean = false,
+    ) {
         if (!BuildConfig.PROFILE_OVERLAP_SHADOW || !TestMode.isActive ||
-            comparison?.isActive == true || identities.size > MAXIMUM_ROWS ||
+            identities.size > MAXIMUM_ROWS ||
             identities.none { it.profileId == profileId }
         ) return
+        val observation = Observation(profileId, identities, isDraft)
+        if (isDraft) {
+            if (lastDraft == observation) return
+            lastDraft = observation
+        }
+        pending[isDraft] = observation
+        if (comparison?.isActive == true) return
         comparison = scope.launch {
-            val status = try {
-                runInterruptible(Dispatchers.IO) { compare(profileId, identities) }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                "unavailable"
-            } catch (_: LinkageError) {
-                "unavailable"
+            // Keep the latest draft while Hermes finishes the current observation.
+            while (true) {
+                val next = pending.remove(true) ?: pending.remove(false) ?: break
+                val status = try {
+                    runInterruptible(Dispatchers.IO) { compare(next.profileId, next.identities) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    "unavailable"
+                } catch (_: LinkageError) {
+                    "unavailable"
+                }
+                Log.d(if (next.isDraft) "ProfileOverlapDraftShadow" else "ProfileOverlapShadow", status)
             }
-            Log.d("ProfileOverlapShadow", status)
         }
     }
 

@@ -167,6 +167,7 @@ object ExportProfileOverlapDetector {
         candidateTarget: ExportTarget,
         candidateFolderUri: String?,
         candidateSettings: ExportSettings,
+        observe: ((String, List<ProfilePathIdentity>) -> Unit)? = null,
     ): List<String> {
         val candidate = ProfilePathIdentity(
             profileId = DRAFT_CANDIDATE_ID,
@@ -179,7 +180,10 @@ object ExportProfileOverlapDetector {
                 currentFolderUri = currentFolderUri,
             ),
         )
-        return overlappingProfileNames(DRAFT_CANDIDATE_ID, identities + candidate)
+        val draft = identities + candidate
+        val names = overlappingProfileNames(DRAFT_CANDIDATE_ID, draft)
+        observe?.invoke(DRAFT_CANDIDATE_ID, draft)
+        return names
     }
 
     private fun destinationRootKey(

@@ -1,6 +1,7 @@
 package com.healthmd.presentation.export
 
 import android.content.Context
+import com.healthmd.BuildConfig
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import android.net.Uri
@@ -23,6 +24,7 @@ import com.healthmd.domain.model.ExportSettingsSnapshotView
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.rawexport.ExportMode
+import com.healthmd.testing.TestMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -314,6 +316,9 @@ class ExportProfilesViewModel @Inject constructor(
             candidateTarget = target,
             candidateFolderUri = folderUri,
             candidateSettings = settings,
+            observe = if (BuildConfig.PROFILE_OVERLAP_SHADOW && TestMode.isActive) {
+                { id, draft -> overlapObserver.observe(viewModelScope, id, draft, isDraft = true) }
+            } else null,
         )
     }
 

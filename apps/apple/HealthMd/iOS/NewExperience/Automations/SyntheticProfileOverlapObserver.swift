@@ -8,13 +8,23 @@ enum SyntheticProfileOverlapObserver {
         && ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_PROFILE_OVERLAP_SHADOW"] == "YES"
         && Bundle.main.url(forResource: "healthmd-profile-overlap.ios", withExtension: "js") != nil
     private static let log = Logger(subsystem: "com.healthmd", category: "ProfileOverlapShadow")
+    private static let draftLog = Logger(subsystem: "com.healthmd", category: "ProfileOverlapDraftShadow")
+    private struct Observation: Equatable {
+        let request: String
+        let expected: String
+        let isDraft: Bool
+    }
+
     private static var isComparing = false
+    private static var pending: [Bool: Observation] = [:]
+    private static var lastDraft: Observation?
 
     static func observe(
         profileID: UUID,
-        identities: [ExportProfileOverlapDetector.ProfilePathIdentity]
+        identities: [ExportProfileOverlapDetector.ProfilePathIdentity],
+        isDraft: Bool = false
     ) {
-        guard enabled, !isComparing, identities.count <= 16,
+        guard enabled, identities.count <= 16,
               identities.contains(where: { $0.profileID == profileID }) else { return }
         let rows = ExportProfileOverlapDetector.comparisonRows(for: profileID, among: identities)
         let payload: [[String: Any]] = rows.map { row in
@@ -24,7 +34,7 @@ enum SyntheticProfileOverlapObserver {
                 "formats": row.formats.map { ["formatKey": $0.formatKey, "pathKeys": $0.pathKeys] }
             ]
         }
-        guard let bytes = try? JSONSerialization.data(withJSONObject: payload),
+        guard let bytes = try? JSONSerialization.data(withJSONObject: payload, options: .sortedKeys),
               bytes.count <= 1024 else { return }
 
         // Use native membership even when multiple saved profiles share a display name.
@@ -40,15 +50,29 @@ enum SyntheticProfileOverlapObserver {
         let indices = ExportProfileOverlapDetector.overlappingProfileNames(for: profileID, among: labelled)
             .compactMap(Int.init)
             .sorted()
-        let expected = "[" + indices.map(String.init).joined(separator: ",") + "]"
+        let observation = Observation(
+            request: String(decoding: bytes, as: UTF8.self),
+            expected: "[" + indices.map(String.init).joined(separator: ",") + "]",
+            isDraft: isDraft
+        )
+        if isDraft {
+            guard observation != lastDraft else { return }
+            lastDraft = observation
+        }
+        pending[isDraft] = observation
+        if !isComparing { compareNext() }
+    }
+
+    private static func compareNext() {
+        guard let observation = pending.removeValue(forKey: true)
+            ?? pending.removeValue(forKey: false) else { return }
         isComparing = true
-        HMDTypeScriptRegistryHost.compareSyntheticProfileOverlap(
-            String(decoding: bytes, as: UTF8.self),
-            expected: expected
-        ) { status in
+        HMDTypeScriptRegistryHost.compareSyntheticProfileOverlap(observation.request, expected: observation.expected) { status in
             Task { @MainActor in
                 isComparing = false
-                log.debug("\(status, privacy: .public)")
+                let logger = observation.isDraft ? draftLog : log
+                logger.debug("\(status, privacy: .public)")
+                compareNext()
             }
         }
     }

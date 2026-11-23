@@ -5,11 +5,14 @@ import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -75,6 +78,7 @@ class ProfileOverlapDetailTest {
             try {
                 runBlocking {
                     withTimeout(10_000) {
+                        access.settingsRepository().setPreventAccidentalChanges(false)
                         for ((name, folder) in listOf(
                             "Profile overlap subject" to root,
                             "Profile overlap peer" to root,
@@ -98,6 +102,28 @@ class ProfileOverlapDetailTest {
                 awaitText(warning)
                 compose.onNodeWithText(warning).performScrollTo().assertIsDisplayed()
                 awaitMatchAfter(before)
+
+                val draftWarning = context.getString(R.string.m3_profiles_editor_overlap, peer.name)
+                val draftTag = "ProfileOverlapDraftShadow"
+                val beforeEditor = outcomes(draftTag)
+                compose.onNodeWithText(context.getString(R.string.automations_edit)).performScrollTo().performClick()
+                awaitText(draftWarning)
+                compose.onNodeWithText(draftWarning).performScrollTo().assertIsDisplayed()
+                awaitMatchAfter(beforeEditor, draftTag)
+                val originalFilename = "synthetic-{year}"
+                val separateFilename = "separate-{year}"
+                val beforeSeparate = outcomes(draftTag)
+                compose.onNode(hasSetTextAction() and hasText(originalFilename))
+                    .performScrollTo().performTextReplacement(separateFilename)
+                compose.onNodeWithText(draftWarning).assertDoesNotExist()
+                awaitMatchAfter(beforeSeparate, draftTag)
+                val beforeRestore = outcomes(draftTag)
+                compose.onNode(hasSetTextAction() and hasText(separateFilename))
+                    .performTextReplacement(originalFilename)
+                awaitText(draftWarning)
+                awaitMatchAfter(beforeRestore, draftTag)
+                compose.onNodeWithText(context.getString(R.string.cancel)).performScrollTo().performClick()
+                compose.onNodeWithText(context.getString(R.string.m3_profiles_editor_edit_title)).assertDoesNotExist()
                 runBlocking {
                     withTimeout(10_000) {
                         for (profile in seeded) {
@@ -119,20 +145,20 @@ class ProfileOverlapDetailTest {
         }
     }
 
-    private fun awaitMatchAfter(before: List<String>) {
+    private fun awaitMatchAfter(before: List<String>, tag: String = "ProfileOverlapShadow") {
         val deadline = SystemClock.elapsedRealtime() + 65_000
         var following: List<String>
         do {
-            following = outcomes().drop(before.size)
+            following = outcomes(tag).drop(before.size)
             if (following.isNotEmpty()) break
             SystemClock.sleep(200)
         } while (SystemClock.elapsedRealtime() < deadline)
         assertEquals(listOf("matched"), following)
     }
 
-    private fun outcomes(): List<String> {
+    private fun outcomes(tag: String = "ProfileOverlapShadow"): List<String> {
         val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(
-            "logcat --pid=${Process.myPid()} -d -v raw -s ProfileOverlapShadow:D",
+            "logcat --pid=${Process.myPid()} -d -v raw -s $tag:D",
         )
         return ParcelFileDescriptor.AutoCloseInputStream(descriptor).bufferedReader().useLines { lines ->
             lines.filter { it in setOf("matched", "mismatch", "rejected", "unavailable") }.toList()

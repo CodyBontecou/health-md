@@ -762,10 +762,14 @@ final class ExportProfileCoordinator: ObservableObject {
                 )
             )
         ]
-        return ExportProfileOverlapDetector.overlappingProfileNames(
+        let names = ExportProfileOverlapDetector.overlappingProfileNames(
             for: candidateID,
             among: identities
         )
+        #if os(iOS) && HEALTHMD_SYNTHETIC_PROFILE_OVERLAP_OBSERVER && targetEnvironment(simulator)
+        SyntheticProfileOverlapObserver.observe(profileID: candidateID, identities: identities, isDraft: true)
+        #endif
+        return names
     }
 
     /// Creates a new profile duplicating the active profile's current frozen
