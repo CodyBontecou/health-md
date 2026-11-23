@@ -41,16 +41,27 @@ function describeType(property: Property): string | undefined {
   if (Object.hasOwn(property, "oneOf")) return "object";
 }
 
-function colorize(lines: readonly string[], error: boolean): string {
+type TitleStyle = "success" | "warning" | "error";
+
+export function presentationLabel(value: string): string {
+  const text = value.split(/[_-]+/u).filter(Boolean).join(" ");
+  const initial = [...text][0];
+  return initial === undefined ? "" : initial.toUpperCase() + text.slice(initial.length);
+}
+
+function colorize(lines: readonly string[], title?: TitleStyle): string {
   return lines.map((line, index) => {
     const previous = lines[index - 1];
     const next = lines[index + 1];
+    const trimmed = line.replace(/^\p{White_Space}+/u, "");
     let style: string | undefined;
-    if (index === 0) style = error ? "\x1b[1m\x1b[91m" : "\x1b[1m\x1b[96m";
-    else if (index === 1) style = "\x1b[2m\x1b[90m";
-    else if (line && previous === "" && next?.startsWith(" ") && !line.startsWith(" ")) style = "\x1b[1m\x1b[94m";
-    else if (line.startsWith("  ") && (line.trimStart().startsWith("healthmd ") || line.trimStart().startsWith("$ "))) style = "\x1b[92m";
-    else if (line.startsWith("  ") && line.trimStart().startsWith("healthmd_")) style = "\x1b[96m";
+    if (index === 0) style = "\x1b[1m\x1b[" + (
+      title === "error" ? "91m" : title === "success" ? "92m" : title === "warning" ? "93m" : "96m"
+    );
+    else if (index === 1 && /^=+$/u.test(line)) style = "\x1b[2m\x1b[90m";
+    else if (line && previous === "" && next && /^\p{White_Space}/u.test(next) && !/^\p{White_Space}/u.test(line)) style = "\x1b[1m\x1b[94m";
+    else if (trimmed.startsWith("$ ") || (line.startsWith("  ") && trimmed.startsWith("healthmd "))) style = "\x1b[92m";
+    else if (line.startsWith("  ") && trimmed.startsWith("healthmd_")) style = "\x1b[96m";
     return style ? style + line + "\x1b[0m" : line;
   }).join("\n");
 }
@@ -92,8 +103,13 @@ export function terminalPresentation(presentation: DesktopOutput["presentation"]
       if (Object.hasOwn(property, "default")) wrap("Default: " + inline(property.default), 4);
     }
   }
-  function finish(error = false) {
-    return (presentation?.color ? colorize(lines, error) : lines.join("\n")) + "\n";
+  function finish(error = false, document?: { readonly titleStyle?: TitleStyle | undefined }) {
+    if (document === undefined) {
+      return (presentation?.color ? colorize(lines, error ? "error" : undefined) : lines.join("\n")) + "\n";
+    }
+    const content = (lines.join("\n") + "\n").replace(/\n+$/u, "\n");
+    if (!presentation?.color) return content;
+    return colorize(content.split(/\r?\n/u).slice(0, -1), document.titleStyle) + "\n";
   }
   return { lines, wrap, heading, section, schemaArguments, finish };
 }
@@ -105,13 +121,12 @@ export function writeCliError(
     error: string;
     message: string;
     accepted_arguments?: readonly string[];
-    next_actions: readonly { command?: string; command_template?: string; description: string }[];
+    next_actions: readonly { command?: string; command_template?: string; action?: string; description?: string }[];
   }>,
   output: DesktopOutput,
 ): void {
   const { lines, wrap, heading, section, finish } = terminalPresentation(output.presentation);
-  const label = document.error.replaceAll("_", " ");
-  heading("Error: " + label[0]!.toUpperCase() + label.slice(1));
+  heading("Error: " + presentationLabel(document.error));
   wrap(document.message);
   lines.push("Code: " + document.error);
   if (document.accepted_arguments?.length) {
@@ -121,7 +136,7 @@ export function writeCliError(
   if (document.next_actions.length) {
     section("Next steps");
     for (const action of document.next_actions) {
-      wrap(action.command ?? action.command_template, 2);
+      wrap(action.command ?? action.command_template ?? action.action, 2);
       wrap(action.description, 4);
     }
   }

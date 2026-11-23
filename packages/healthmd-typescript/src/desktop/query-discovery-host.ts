@@ -61,11 +61,9 @@ export async function runDesktopQuery(
       else writeDesktopJson(prepared.failure, output);
       return 1;
     }
-    if (!human) {
-      const capability = binding();
-      if (capability !== undefined && (!Object.hasOwn(capability, "value") || capability.value !== undefined)) {
-        return runBoundDirectQuery(capability, argv, prepared.invocation, prepared.wakeSeconds, output);
-      }
+    const capability = binding();
+    if (capability !== undefined && (!Object.hasOwn(capability, "value") || capability.value !== undefined)) {
+      return runBoundDirectQuery(capability, argv, prepared.invocation, prepared.wakeSeconds, output, human);
     }
     return;
   }

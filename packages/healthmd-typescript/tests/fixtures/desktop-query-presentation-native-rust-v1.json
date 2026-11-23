@@ -1,0 +1,629 @@
+{
+  "source": "Current Rust CLI renderer and native history disclosure",
+  "pages": {
+    "legacy": {
+      "wire": "{\"items\":[],\"schema\":\"healthmd.query_response\",\"schema_version\":1}",
+      "disclosure": "History: legacy/unassessed; completed capture and empty results do not prove full history."
+    },
+    "legacy-next": {
+      "wire": "{\"items\":[],\"next_cursor\":\"a\",\"schema\":\"healthmd.query_response\",\"schema_version\":1}",
+      "disclosure": "History: legacy/unassessed; completed capture and empty results do not prove full history."
+    },
+    "unsupported-next": {
+      "wire": "{\"items\":[],\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":77}},\"next_cursor\":\"b\",\"schema\":\"healthmd.query_response\",\"schema_version\":1}",
+      "disclosure": "History: unsupported assessment semantics; retained opaquely, full history unverified."
+    },
+    "invalid-next": {
+      "wire": "{\"items\":[],\"metadata\":{\"history_assessment\":{\"boundary_semantics\":\"sample_end_instant\",\"platform\":\"apple_healthkit\",\"producer\":\"Health.md\",\"schema\":\"healthmd.history_assessment\",\"schema_version\":1}},\"next_cursor\":\"c\",\"schema\":\"healthmd.query_response\",\"schema_version\":1}",
+      "disclosure": "History: invalid assessment evidence; full history unverified."
+    },
+    "limited": {
+      "existing_sleep_case": 0,
+      "disclosure": "History: Synthetic fixture. capture-time observation at 2026-07-02T13:59:59.875000000Z, frozen timezone America/Los_Angeles; not current permission. Types: limited 1, unknown 1, API unavailable 0, failed 0, unassessed 0. HKCategoryTypeIdentifierSleepAnalysis: 2026-07-01T07:00:00.125000000Z (sample END, UTC) Earlier starts/owner dates preserved. No full-history certification."
+    },
+    "scalars": {
+      "wire": "{\"empty_object\":{},\"items\":[],\"large\":1e+22,\"long_utf8\":[\"éééééééééééééééééééééééééééééééééééééééé\"],\"message\":\" Synthetic   display message \",\"metadata\":{\"history_assessment\":null,\"observed\":\"synthetic only\"},\"mixed\":[\"a\",{\" label\":false,\"🚀label\":\"one\"},[4,\"nest\"]],\"negative\":-0.0,\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"short_bool\":[true,null,false],\"short_line\":[\"One\\r\\n  healthmd status\",\"Two\"],\"short_utf8\":[\"ééééééééééééééééééééééééééééééééééééééé\"],\"small\":1e-06,\"source-count\":18446744073709551615,\"status\":\"success\"}",
+      "disclosure": "History: unsupported assessment semantics; retained opaquely, full history unverified."
+    },
+    "paused": {
+      "wire": "{\"items\":[1,2],\"message\":\"Synthetic page\",\"schema\":\"healthmd.agent_query_response\",\"status\":\"paused\",\"zending\":[\"tail\\r\"]}",
+      "disclosure": "History: legacy/unassessed; completed capture and empty results do not prove full history."
+    }
+  },
+  "cases": [
+    {
+      "id": "legacy-force-human",
+      "pages": [
+        "legacy"
+      ],
+      "all_pages": false,
+      "tty": false,
+      "json": false,
+      "human": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 184,
+      "stdout_sha256": "75953794c46dc5292d827789a589d5c1c6a1a72e419fce701f19d309a14c0aef"
+    },
+    {
+      "id": "legacy-narrow-pipe",
+      "pages": [
+        "legacy"
+      ],
+      "all_pages": false,
+      "tty": false,
+      "json": false,
+      "human": true,
+      "env": {
+        "COLUMNS": "40"
+      },
+      "exit": 0,
+      "stdout_bytes": 188,
+      "stdout_sha256": "0aae6ee47b378da04feba477888da8f3f71fd16f98fd24fe7d086755b502a1ba"
+    },
+    {
+      "id": "legacy-color-tty",
+      "pages": [
+        "legacy"
+      ],
+      "all_pages": false,
+      "tty": true,
+      "json": false,
+      "human": false,
+      "env": {
+        "COLUMNS": "47",
+        "TERM": "xterm"
+      },
+      "exit": 0,
+      "stdout_bytes": 225,
+      "stdout_sha256": "931e02b6536d679eedadeae7926d52f5edd0e6a1d11fb72c382c9ad16c172f43"
+    },
+    {
+      "id": "legacy-plain-tty",
+      "pages": [
+        "legacy"
+      ],
+      "all_pages": false,
+      "tty": true,
+      "json": false,
+      "human": false,
+      "env": {
+        "COLUMNS": "52",
+        "NO_COLOR": ""
+      },
+      "exit": 0,
+      "stdout_bytes": 186,
+      "stdout_sha256": "1b77ed40c0d4f075a0c0d738f0430ed30a832a7d6a3b09a7c46ef8222f694a7d"
+    },
+    {
+      "id": "legacy-dumb-tty",
+      "pages": [
+        "legacy"
+      ],
+      "all_pages": false,
+      "tty": true,
+      "json": false,
+      "human": false,
+      "env": {
+        "COLUMNS": "39",
+        "TERM": "dumb"
+      },
+      "exit": 0,
+      "stdout_bytes": 184,
+      "stdout_sha256": "75953794c46dc5292d827789a589d5c1c6a1a72e419fce701f19d309a14c0aef"
+    },
+    {
+      "id": "legacy-json-priority",
+      "pages": [
+        "legacy"
+      ],
+      "all_pages": false,
+      "tty": true,
+      "json": true,
+      "human": true,
+      "env": {
+        "COLUMNS": "41",
+        "TERM": "xterm"
+      },
+      "exit": 0,
+      "stdout_bytes": 80,
+      "stdout_sha256": "22074ed1c32eca28bcad28e86e037e3f9b18fd43253b861d1b32018d6c166aa2"
+    },
+    {
+      "id": "scalar-force-human",
+      "pages": [
+        "scalars"
+      ],
+      "all_pages": false,
+      "tty": false,
+      "json": false,
+      "human": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 659,
+      "stdout_sha256": "9b21c80134622e7d2499d1bbb5afb1c0af07c1ccf249278674b54f3baf38fd1a"
+    },
+    {
+      "id": "scalar-narrow-pipe",
+      "pages": [
+        "scalars"
+      ],
+      "all_pages": false,
+      "tty": false,
+      "json": false,
+      "human": true,
+      "env": {
+        "COLUMNS": "40"
+      },
+      "exit": 0,
+      "stdout_bytes": 665,
+      "stdout_sha256": "086c0997a6c91d6d8338c12b2551202d0e6da1cb57c335c2176f0c16c107175c"
+    },
+    {
+      "id": "scalar-color-tty",
+      "pages": [
+        "scalars"
+      ],
+      "all_pages": false,
+      "tty": true,
+      "json": false,
+      "human": false,
+      "env": {
+        "COLUMNS": "47",
+        "TERM": "xterm"
+      },
+      "exit": 0,
+      "stdout_bytes": 708,
+      "stdout_sha256": "6e73e77e92f8bcd2eeadda354458b9432bb08cf3721d04ec54976a6cc8fbc0f4"
+    },
+    {
+      "id": "scalar-plain-tty",
+      "pages": [
+        "scalars"
+      ],
+      "all_pages": false,
+      "tty": true,
+      "json": false,
+      "human": false,
+      "env": {
+        "COLUMNS": "52",
+        "NO_COLOR": ""
+      },
+      "exit": 0,
+      "stdout_bytes": 661,
+      "stdout_sha256": "27d3a97c65bff36de68d34620e56a15ab0b61f062cf9cb3577b5c846f031729f"
+    },
+    {
+      "id": "scalar-dumb-tty",
+      "pages": [
+        "scalars"
+      ],
+      "all_pages": false,
+      "tty": true,
+      "json": false,
+      "human": false,
+      "env": {
+        "COLUMNS": "39",
+        "TERM": "dumb"
+      },
+      "exit": 0,
+      "stdout_bytes": 659,
+      "stdout_sha256": "9b21c80134622e7d2499d1bbb5afb1c0af07c1ccf249278674b54f3baf38fd1a"
+    },
+    {
+      "id": "scalar-json-priority",
+      "pages": [
+        "scalars"
+      ],
+      "all_pages": false,
+      "tty": true,
+      "json": true,
+      "human": true,
+      "env": {
+        "COLUMNS": "41",
+        "TERM": "xterm"
+      },
+      "exit": 0,
+      "stdout_bytes": 812,
+      "stdout_sha256": "5e24497108be3e4eedfe816153ca22b0910a1794ce63556b28875b79601f12d4"
+    },
+    {
+      "id": "warning-force-human",
+      "pages": [
+        "paused"
+      ],
+      "all_pages": false,
+      "tty": false,
+      "json": false,
+      "human": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 100,
+      "stdout_sha256": "418b815a550218aa03f3b1994ed6a2b1976fc73ec7a4cf41bcba985cb6e6d176"
+    },
+    {
+      "id": "warning-narrow-pipe",
+      "pages": [
+        "paused"
+      ],
+      "all_pages": false,
+      "tty": false,
+      "json": false,
+      "human": true,
+      "env": {
+        "COLUMNS": "40"
+      },
+      "exit": 0,
+      "stdout_bytes": 100,
+      "stdout_sha256": "418b815a550218aa03f3b1994ed6a2b1976fc73ec7a4cf41bcba985cb6e6d176"
+    },
+    {
+      "id": "warning-color-tty",
+      "pages": [
+        "paused"
+      ],
+      "all_pages": false,
+      "tty": true,
+      "json": false,
+      "human": false,
+      "env": {
+        "COLUMNS": "47",
+        "TERM": "xterm"
+      },
+      "exit": 0,
+      "stdout_bytes": 125,
+      "stdout_sha256": "6730eaa795614fbec545286b3aabcbdf8cf4e486cc0ecc8950e67ee021413adf"
+    },
+    {
+      "id": "warning-plain-tty",
+      "pages": [
+        "paused"
+      ],
+      "all_pages": false,
+      "tty": true,
+      "json": false,
+      "human": false,
+      "env": {
+        "COLUMNS": "52",
+        "NO_COLOR": ""
+      },
+      "exit": 0,
+      "stdout_bytes": 100,
+      "stdout_sha256": "418b815a550218aa03f3b1994ed6a2b1976fc73ec7a4cf41bcba985cb6e6d176"
+    },
+    {
+      "id": "warning-dumb-tty",
+      "pages": [
+        "paused"
+      ],
+      "all_pages": false,
+      "tty": true,
+      "json": false,
+      "human": false,
+      "env": {
+        "COLUMNS": "39",
+        "TERM": "dumb"
+      },
+      "exit": 0,
+      "stdout_bytes": 100,
+      "stdout_sha256": "418b815a550218aa03f3b1994ed6a2b1976fc73ec7a4cf41bcba985cb6e6d176"
+    },
+    {
+      "id": "warning-json-priority",
+      "pages": [
+        "paused"
+      ],
+      "all_pages": false,
+      "tty": true,
+      "json": true,
+      "human": true,
+      "env": {
+        "COLUMNS": "41",
+        "TERM": "xterm"
+      },
+      "exit": 0,
+      "stdout_bytes": 165,
+      "stdout_sha256": "77efd3742b98fa84259a1e828991709dda2e593a5579f667d3d5fbbbe8be9752"
+    },
+    {
+      "id": "limited-force-human",
+      "pages": [
+        "limited"
+      ],
+      "all_pages": false,
+      "tty": false,
+      "json": false,
+      "human": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 4944,
+      "stdout_sha256": "fe820544e9a58202811869604f7c47298e1d6eabf3e96564f3936a6ce4bf5087"
+    },
+    {
+      "id": "limited-narrow-pipe",
+      "pages": [
+        "limited"
+      ],
+      "all_pages": false,
+      "tty": false,
+      "json": false,
+      "human": true,
+      "env": {
+        "COLUMNS": "40"
+      },
+      "exit": 0,
+      "stdout_bytes": 5132,
+      "stdout_sha256": "54b0c77a77674cd7ccd6d510a232a6b50540ad1836ac5acc332cb8ada8f60748"
+    },
+    {
+      "id": "limited-color-tty",
+      "pages": [
+        "limited"
+      ],
+      "all_pages": false,
+      "tty": true,
+      "json": false,
+      "human": false,
+      "env": {
+        "COLUMNS": "47",
+        "TERM": "xterm"
+      },
+      "exit": 0,
+      "stdout_bytes": 5124,
+      "stdout_sha256": "ebd5b15522af7a62ef80073d302270a987afe33f104fbc1c23b503e42bd0e38d"
+    },
+    {
+      "id": "limited-plain-tty",
+      "pages": [
+        "limited"
+      ],
+      "all_pages": false,
+      "tty": true,
+      "json": false,
+      "human": false,
+      "env": {
+        "COLUMNS": "52",
+        "NO_COLOR": ""
+      },
+      "exit": 0,
+      "stdout_bytes": 5064,
+      "stdout_sha256": "22d929c3c842bcf2945f670433194f42a546ed30add64acd3ea2bb1d25f70bd2"
+    },
+    {
+      "id": "limited-dumb-tty",
+      "pages": [
+        "limited"
+      ],
+      "all_pages": false,
+      "tty": true,
+      "json": false,
+      "human": false,
+      "env": {
+        "COLUMNS": "39",
+        "TERM": "dumb"
+      },
+      "exit": 0,
+      "stdout_bytes": 4944,
+      "stdout_sha256": "fe820544e9a58202811869604f7c47298e1d6eabf3e96564f3936a6ce4bf5087"
+    },
+    {
+      "id": "limited-json-priority",
+      "pages": [
+        "limited"
+      ],
+      "all_pages": false,
+      "tty": true,
+      "json": true,
+      "human": true,
+      "env": {
+        "COLUMNS": "41",
+        "TERM": "xterm"
+      },
+      "exit": 0,
+      "stdout_bytes": 8686,
+      "stdout_sha256": "9d3e30f3033a3da657b2583e3106109ff697c70415ae760ab238ba7c6179ba33"
+    },
+    {
+      "id": "mixed-history-force-human",
+      "pages": [
+        "legacy-next",
+        "unsupported-next",
+        "invalid-next",
+        "limited"
+      ],
+      "all_pages": true,
+      "tty": false,
+      "json": false,
+      "human": true,
+      "env": {},
+      "exit": 0,
+      "stdout_bytes": 6281,
+      "stdout_sha256": "a4e5eb62c359fcfdb2dabb2bc78f26c717d163ff35a4d9b66dca8fa2226bc309"
+    },
+    {
+      "id": "mixed-history-narrow-pipe",
+      "pages": [
+        "legacy-next",
+        "unsupported-next",
+        "invalid-next",
+        "limited"
+      ],
+      "all_pages": true,
+      "tty": false,
+      "json": false,
+      "human": true,
+      "env": {
+        "COLUMNS": "40"
+      },
+      "exit": 0,
+      "stdout_bytes": 6609,
+      "stdout_sha256": "cfe2a41ce5c9f8b34707ff7f8ac6ddc7f4bb897c738251e8aeb9c2289330498d"
+    },
+    {
+      "id": "mixed-history-color-tty",
+      "pages": [
+        "legacy-next",
+        "unsupported-next",
+        "invalid-next",
+        "limited"
+      ],
+      "all_pages": true,
+      "tty": true,
+      "json": false,
+      "human": false,
+      "env": {
+        "COLUMNS": "47",
+        "TERM": "xterm"
+      },
+      "exit": 0,
+      "stdout_bytes": 6591,
+      "stdout_sha256": "976b33ad6647120abcb582c0bb946454762bf2663cff559d0b6e4385781b8e4d"
+    },
+    {
+      "id": "mixed-history-plain-tty",
+      "pages": [
+        "legacy-next",
+        "unsupported-next",
+        "invalid-next",
+        "limited"
+      ],
+      "all_pages": true,
+      "tty": true,
+      "json": false,
+      "human": false,
+      "env": {
+        "COLUMNS": "52",
+        "NO_COLOR": ""
+      },
+      "exit": 0,
+      "stdout_bytes": 6463,
+      "stdout_sha256": "d6800ec1295941ae2ec923c99c8b2a1fd2df9a6b52b83596f7fd6f312d500e30"
+    },
+    {
+      "id": "mixed-history-dumb-tty",
+      "pages": [
+        "legacy-next",
+        "unsupported-next",
+        "invalid-next",
+        "limited"
+      ],
+      "all_pages": true,
+      "tty": true,
+      "json": false,
+      "human": false,
+      "env": {
+        "COLUMNS": "39",
+        "TERM": "dumb"
+      },
+      "exit": 0,
+      "stdout_bytes": 6281,
+      "stdout_sha256": "a4e5eb62c359fcfdb2dabb2bc78f26c717d163ff35a4d9b66dca8fa2226bc309"
+    },
+    {
+      "id": "mixed-history-json-priority",
+      "pages": [
+        "legacy-next",
+        "unsupported-next",
+        "invalid-next",
+        "limited"
+      ],
+      "all_pages": true,
+      "tty": true,
+      "json": true,
+      "human": true,
+      "env": {
+        "COLUMNS": "41",
+        "TERM": "xterm"
+      },
+      "exit": 0,
+      "stdout_bytes": 10878,
+      "stdout_sha256": "8d0cf36e4a08489a4cb04323a6262cb9d904a3ab69c297c8be1fd283eb746121"
+    },
+    {
+      "id": "failure-force-human",
+      "pages": [],
+      "all_pages": false,
+      "tty": false,
+      "json": false,
+      "human": true,
+      "env": {},
+      "exit": 1,
+      "stdout_bytes": 455,
+      "stdout_sha256": "851d6fa8a87198fb2abe2a4231bebd882653188e55ad5523f14d47f266c7c36b"
+    },
+    {
+      "id": "failure-narrow-pipe",
+      "pages": [],
+      "all_pages": false,
+      "tty": false,
+      "json": false,
+      "human": true,
+      "env": {
+        "COLUMNS": "40"
+      },
+      "exit": 1,
+      "stdout_bytes": 469,
+      "stdout_sha256": "2438e77e384a503bddedd523c19daa8aa430aac3b390b1ffb563e7688faff716"
+    },
+    {
+      "id": "failure-color-tty",
+      "pages": [],
+      "all_pages": false,
+      "tty": true,
+      "json": false,
+      "human": false,
+      "env": {
+        "COLUMNS": "47",
+        "TERM": "xterm"
+      },
+      "exit": 1,
+      "stdout_bytes": 566,
+      "stdout_sha256": "0722876f1c3e194952dc7ceb490c5bfc9c0e3552f427480e3ecdeb2c0f2bc5dc"
+    },
+    {
+      "id": "failure-plain-tty",
+      "pages": [],
+      "all_pages": false,
+      "tty": true,
+      "json": false,
+      "human": false,
+      "env": {
+        "COLUMNS": "52",
+        "NO_COLOR": ""
+      },
+      "exit": 1,
+      "stdout_bytes": 465,
+      "stdout_sha256": "51e279914c80004fc0186969199ef0aff59ad6f6aeab240e6e0426cda4156463"
+    },
+    {
+      "id": "failure-dumb-tty",
+      "pages": [],
+      "all_pages": false,
+      "tty": true,
+      "json": false,
+      "human": false,
+      "env": {
+        "COLUMNS": "39",
+        "TERM": "dumb"
+      },
+      "exit": 1,
+      "stdout_bytes": 455,
+      "stdout_sha256": "851d6fa8a87198fb2abe2a4231bebd882653188e55ad5523f14d47f266c7c36b"
+    },
+    {
+      "id": "failure-json-priority",
+      "pages": [],
+      "all_pages": false,
+      "tty": true,
+      "json": true,
+      "human": true,
+      "env": {
+        "COLUMNS": "41",
+        "TERM": "xterm"
+      },
+      "exit": 1,
+      "stdout_bytes": 639,
+      "stdout_sha256": "f33a12b9b9f3231a2f736c19687fc557f7ad2eda1500c265c128ae7e6a0ded1f"
+    }
+  ]
+}

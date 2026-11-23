@@ -96,8 +96,7 @@ test('dispatch requires an exact own native binding, and malformed replies expos
     assert.equal(inherited.code, 2);
     assert.equal(inherited.stdout, '');
     const human = await run(host, query.slice(1), accessor, true);
-    assert.equal(human.code, 2);
-    assert.equal(human.stdout, '');
+    assert.deepEqual(human, { code: 1, stdout: '', stderr: 'healthmd: private native query unavailable\n' });
     assert.deepEqual(await run(host, query, { directQuery: good }, true),
       { code: 0, stdout: '{\n  "items": []\n}\n', stderr: '' });
   }

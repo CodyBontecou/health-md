@@ -5,6 +5,8 @@ import { AgentDataCatalogFailure } from "../../operations/internal/agent-data.js
 import type { normalizeQueryInvocation } from "../../operations/internal/query-invocation.js";
 import { writeDesktopJson, type DesktopOutput } from "../json.js";
 import { canonical, dataFields, ownedBytes, prettyNativePage, sameBytes } from "./native-query.js";
+import { renderQueryPresentation } from "./query-presentation.js";
+import { writeCliError } from "./structured-presentation.js";
 
 type Normalized = Extract<ReturnType<typeof normalizeQueryInvocation>, { ok: true }>["invocation"];
 type Reason = "backend" | "source_unavailable" | "wait_cancelled" | "initialization";
@@ -49,7 +51,7 @@ class NativeFailure extends Error {
   constructor(readonly reason: Reason, message: string) { super(message); }
 }
 
-function fail(output: DesktopOutput, reason: Reason, message: string, wakeSeconds: number): 1 {
+function fail(output: DesktopOutput, reason: Reason, message: string, wakeSeconds: number, human: boolean): 1 {
   const help = { command: "healthmd query --help", description: "Review accepted arguments and examples." };
   const status = { command: "healthmd status", description: "Check direct mobile readiness before retrying." };
   const error = ({
@@ -66,11 +68,13 @@ function fail(output: DesktopOutput, reason: Reason, message: string, wakeSecond
     { command: "healthmd status", description: "Check pairing, transport, protected-data, and source readiness." },
     { command: "healthmd direct devices", description: "Inspect local pairing and select a device explicitly when needed." },
   ];
-  writeDesktopJson({
+  const document = {
     schema: "healthmd.cli_error", schema_version: 1, status: "failure",
     command: "healthmd query", help_command: help.command, error, message, next_actions: next,
     ...(reason === "source_unavailable" ? { wake_window_seconds: wakeSeconds } : {}),
-  }, output);
+  };
+  if (human) writeCliError(document, output);
+  else writeDesktopJson(document, output);
   return 1;
 }
 
@@ -84,7 +88,7 @@ function assertArgv(expected: unknown, actual: readonly string[]) {
 
 export async function runBoundDirectQuery(
   binding: PropertyDescriptor, argv: readonly string[], invocation: Normalized,
-  wakeSeconds: number, output: DesktopOutput,
+  wakeSeconds: number, output: DesktopOutput, human: boolean,
 ): Promise<0 | 1> {
   try {
     if (!Object.hasOwn(binding, "value")) throw Error();
@@ -96,6 +100,7 @@ export async function runBoundDirectQuery(
 
     const queryValidatedPage = owner.queryValidatedPage;
     const initialCursor = string(field(field(invocation.query, "page"), "cursor")) ?? null;
+    const disclosures = new WeakMap<JsonValue, string>();
     const response = await executeQueryPages(initialCursor, async cursor => {
       const query = cursor === null || cursor === initialCursor ? invocation.query : setCursor(invocation.query, cursor);
       const encoded = await canonical(query);
@@ -115,19 +120,29 @@ export async function runBoundDirectQuery(
             typeof reply.message !== "string") throw Error();
         throw new NativeFailure(reply.reason, reply.message);
       }
-      const reply = dataFields(raw, ["schema", "schemaVersion", "queryJsonUtf8", "responseJsonUtf8"]);
+      const keys = ["schema", "schemaVersion", "queryJsonUtf8", "responseJsonUtf8"];
+      if (raw !== null && typeof raw === "object" && Object.hasOwn(raw, "historyDisclosure")) {
+        keys.push("historyDisclosure");
+      }
+      const reply = dataFields(raw, keys);
       if (reply.schema !== "healthmd.native_validated_query_page" || reply.schemaVersion !== 1 ||
           !sameBytes(ownedBytes(reply.queryJsonUtf8, encoded.length), encoded)) throw Error();
       const response = ownedBytes(reply.responseJsonUtf8, maximumPacketBytes);
       const parsed = await losslessJson.parse(response, { maximumBytes: response.length, yieldToHost: async () => {} });
       if (!parsed.ok) throw Error();
+      if (Object.hasOwn(reply, "historyDisclosure")) {
+        if (typeof reply.historyDisclosure !== "string") throw Error();
+        disclosures.set(parsed.value, reply.historyDisclosure);
+      }
       return parsed.value;
     }, invocation.allPages);
-    output.stdout.write(await prettyNativePage(response));
+    output.stdout.write(human
+      ? renderQueryPresentation(response, page => disclosures.get(page), output.presentation)
+      : await prettyNativePage(response));
     return 0;
   } catch (error) {
-    if (error instanceof NativeFailure) return fail(output, error.reason, error.message, wakeSeconds);
-    if (error instanceof AgentDataCatalogFailure) return fail(output, "backend", error.message, wakeSeconds);
+    if (error instanceof NativeFailure) return fail(output, error.reason, error.message, wakeSeconds, human);
+    if (error instanceof AgentDataCatalogFailure) return fail(output, "backend", error.message, wakeSeconds, human);
     output.stderr.write("healthmd: private native query unavailable\n");
     return 1;
   }
