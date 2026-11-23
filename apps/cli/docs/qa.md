@@ -253,6 +253,21 @@ run both commands with `--version` and run `healthmd-js-preview mcp schema --dat
 external Node on the search path. Signing, installer upgrades and credential continuity are
 release qualification gates.
 
+For a local macOS or Linux upgrade rehearsal, use the
+[preview installer](../scripts/install-typescript-preview.py) with an unused prefix whose parent
+directory you own. Install two verified archives at that prefix using each archive's recorded
+SHA-256. The two paths under `bin/` stay fixed throughout the switch.
+
+```bash
+python3 apps/cli/scripts/install-typescript-preview.py --prefix "$preview_prefix" \
+  install "$candidate_archive" --sha256 "$candidate_sha256"
+python3 apps/cli/scripts/install-typescript-preview.py --prefix "$preview_prefix" \
+  activate --sha256 "$previously_installed_sha256"
+```
+
+`activate` verifies the retained installation before moving the shared pointer. Both archive
+versions remain available for subsequent rehearsals.
+
 ## Automated gate
 
 The shared smoke harness requires Python 3.11+ and builds only this CLI workspace. Its default
