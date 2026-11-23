@@ -5,6 +5,7 @@ export interface NativeAgentDataRecordsPort {
   loadGrant(): Promise<unknown>;
   loadRecordsSnapshot(): Promise<unknown>;
   readVerifiedArtifact(capability: unknown): Promise<unknown>;
+  readVerifiedNdjsonRecord?(artifact: unknown, capability: unknown): Promise<unknown>;
 }
 export interface NativeAgentDataIndexedRecord extends NativeAgentDataCatalogRecord {
   readonly recordId: string;
@@ -15,6 +16,7 @@ export interface NativeAgentDataIndexedRecord extends NativeAgentDataCatalogReco
   /** Original nullable signed SQLite integer, exact decimal text. */
   readonly sourceSchemaVersion: string | null;
   readonly captureStatus: string;
+  readonly lineCapability?: object | null;
 }
 export interface NativeAgentDataArtifact {
   readonly artifactId: string;

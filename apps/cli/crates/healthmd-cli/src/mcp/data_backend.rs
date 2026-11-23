@@ -2148,7 +2148,8 @@ fn read_verified_ndjson_line(
     let mut byte_count = 0_u64;
     loop {
         line.clear();
-        let count = reader
+        let count = std::io::Read::by_ref(&mut reader)
+            .take((MAXIMUM_NDJSON_LINE_BYTES + 1) as u64)
             .read_until(b'\n', &mut line)
             .map_err(|_| backend_failure("healthmd_agent_source_changed"))?;
         if count == 0 {

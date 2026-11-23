@@ -8,10 +8,11 @@ use serde_json::{Value, json};
 use sha2::Sha256;
 
 use super::data_backend::{
-    ArtifactByteSource, ArtifactEntry, ArtifactIndex, RecordEntry, RecordLocator, invalid_cursor,
+    ArtifactByteSource, ArtifactEntry, ArtifactIndex, MAXIMUM_NDJSON_LINE_BYTES, RecordEntry,
+    RecordLocator, invalid_cursor,
 };
 
-// The record projection still reads a whole verified payload for value extraction.
+// JSON pointer extraction still uses the whole verified document.
 const MAXIMUM_PROJECTED_PAYLOAD_BYTES: u64 = 64 * 1024 * 1024;
 const MAXIMUM_CURSOR_PAYLOAD_BYTES: usize = 8192;
 
@@ -47,6 +48,12 @@ impl NativeAgentDataCursor {
 pub struct NativeAgentDataCapability {
     generation: Arc<()>,
     artifact_index: usize,
+}
+
+/// An opaque native capability for one admitted NDJSON record in this snapshot.
+pub struct NativeAgentDataLineCapability {
+    generation: Arc<()>,
+    record_index: usize,
 }
 
 /// A native index projection and its exact-byte reader. Paths and credentials remain private.
@@ -103,10 +110,47 @@ impl NativeAgentDataSnapshot {
 
     /// Project records and assign each native payload capability an opaque host object.
     pub fn records(&self, mut bind: impl FnMut(NativeAgentDataCapability) -> Value) -> Value {
+        self.project_records(&mut bind, self.index.records.iter().map(record).collect())
+    }
+
+    /// Project NDJSON capabilities only for records admitted by the retained grant.
+    pub fn records_with_ndjson_lines(
+        &self,
+        mut bind_artifact: impl FnMut(NativeAgentDataCapability) -> Value,
+        mut bind_line: impl FnMut(NativeAgentDataLineCapability) -> Value,
+    ) -> Value {
+        let rows = self
+            .index
+            .records
+            .iter()
+            .enumerate()
+            .map(|(record_index, entry)| {
+                let mut row = record(entry);
+                row["lineCapability"] = if matches!(entry.locator, RecordLocator::NdjsonLine { .. })
+                    && self.grant.allows_record(&entry.scope())
+                {
+                    bind_line(NativeAgentDataLineCapability {
+                        generation: Arc::clone(&self.generation),
+                        record_index,
+                    })
+                } else {
+                    Value::Null
+                };
+                row
+            })
+            .collect();
+        self.project_records(&mut bind_artifact, rows)
+    }
+
+    fn project_records(
+        &self,
+        bind: &mut impl FnMut(NativeAgentDataCapability) -> Value,
+        rows: Vec<Value>,
+    ) -> Value {
         let mut output = self.projection(
             "healthmd.native_agent_data_records_snapshot",
             "records",
-            self.index.records.iter().map(record).collect(),
+            rows,
         );
         output["artifacts"] = Value::Array(self.index.artifacts.iter().enumerate().map(|(index, artifact)| {
             json!({"artifactId":artifact.artifact_id,"byteCount":artifact.byte_count.to_string(),"capability":bind(self.capability(index))})
@@ -159,6 +203,41 @@ impl NativeAgentDataSnapshot {
         let artifact = self.artifact(capability)?;
         let offset = usize::try_from(offset).map_err(|_| invalid_cursor())?;
         self.verified_chunk(artifact, offset, maximum_bytes).await
+    }
+
+    /// Verify the stored artifact and return only a grant-admitted NDJSON record line.
+    pub async fn read_verified_ndjson_record(
+        &self,
+        artifact: &NativeAgentDataCapability,
+        capability: &NativeAgentDataLineCapability,
+    ) -> Result<Vec<u8>, BackendError> {
+        let artifact = self.artifact(artifact)?;
+        if !Arc::ptr_eq(&self.generation, &capability.generation) {
+            return Err(index_error());
+        }
+        let record = self
+            .index
+            .records
+            .get(capability.record_index)
+            .ok_or_else(index_error)?;
+        let RecordLocator::NdjsonLine { line } = record.locator else {
+            return Err(index_error());
+        };
+        if record.artifact_id != artifact.artifact_id || !self.grant.allows_record(&record.scope())
+        {
+            return Err(index_error());
+        }
+        let source = Arc::clone(&self.source);
+        let artifact = artifact.clone();
+        tokio::task::spawn_blocking(move || {
+            let bytes = source.verified_ndjson_line(&artifact, line)?;
+            if bytes.len() > MAXIMUM_NDJSON_LINE_BYTES {
+                return Err(index_error());
+            }
+            Ok(bytes)
+        })
+        .await
+        .map_err(|_| index_error())?
     }
 
     fn artifact(
@@ -270,7 +349,11 @@ mod tests {
         let path = directory.join("large.ndjson");
         let mut file = fs::File::create(&path).unwrap();
         let header = br#"{"kind":"header","header":{"schema":"healthmd.raw-snapshot","version":1,"snapshotId":"synthetic"}}"#;
-        let manifest = br#"{"kind":"manifest","manifest":{"schema":"healthmd.raw-snapshot.manifest","version":1,"status":"COMPLETE","snapshotId":"synthetic","recordCount":0}}"#;
+        let records = [
+            br#"{"kind":"record","record":{"wireType":"steps","start_date":"2026-01-02T00:00:00Z","value":1}}"#.as_slice(),
+            br#"{"kind":"record","record":{"wireType":"distance","start_date":"2026-01-02T00:00:00Z","value":2}}"#.as_slice(),
+        ];
+        let manifest = br#"{"kind":"manifest","manifest":{"schema":"healthmd.raw-snapshot.manifest","version":1,"status":"COMPLETE","snapshotId":"synthetic","recordCount":2}}"#;
         file.write_all(header).unwrap();
         file.write_all(b"\n").unwrap();
         let mut issue = br#"{"kind":"issue"}"#.to_vec();
@@ -278,6 +361,10 @@ mod tests {
         issue.push(b'\n');
         for _ in 0..65 {
             file.write_all(&issue).unwrap();
+        }
+        for record in records {
+            file.write_all(record).unwrap();
+            file.write_all(b"\r\n").unwrap();
         }
         let offset = file.metadata().unwrap().len();
         file.write_all(manifest).unwrap();
@@ -336,6 +423,8 @@ mod tests {
         );
 
         grant["bulk_download"] = json!(false);
+        grant["metrics"] =
+            json!({"type":"explicit","metric_ids":["healthmd.raw-snapshot#wire:steps"]});
         fs::write(&grant_path, grant.to_string()).unwrap();
         let scoped = DirectoryArtifactStore::open(options())
             .unwrap()
@@ -343,13 +432,45 @@ mod tests {
             .await
             .unwrap();
         let mut scoped_capability = None;
-        scoped.artifacts(|capability| {
-            scoped_capability = Some(capability);
-            Value::Null
-        });
+        let mut line_capability = None;
+        let projection = scoped.records_with_ndjson_lines(
+            |capability| {
+                scoped_capability = Some(capability);
+                Value::Null
+            },
+            |capability| {
+                assert!(line_capability.replace(capability).is_none());
+                json!("synthetic-line-capability")
+            },
+        );
+        let rows = projection["records"].as_array().unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(
+            rows.iter()
+                .filter(|row| row["lineCapability"].is_null())
+                .count(),
+            1
+        );
+        let scoped_capability = scoped_capability.unwrap();
+        let line_capability = line_capability.unwrap();
         assert_eq!(
             scoped
-                .read_verified_artifact_chunk(&scoped_capability.unwrap(), offset, 16)
+                .read_verified_artifact_chunk(&scoped_capability, offset, 16)
+                .await
+                .unwrap_err()
+                .code,
+            "healthmd_agent_index_invalid"
+        );
+        assert_eq!(
+            scoped
+                .read_verified_ndjson_record(&scoped_capability, &line_capability)
+                .await
+                .unwrap(),
+            records[0]
+        );
+        assert_eq!(
+            snapshot
+                .read_verified_ndjson_record(capability, &line_capability)
                 .await
                 .unwrap_err()
                 .code,
@@ -363,6 +484,14 @@ mod tests {
         assert_eq!(
             snapshot
                 .read_verified_artifact_chunk(capability, offset, 16)
+                .await
+                .unwrap_err()
+                .code,
+            "healthmd_agent_source_changed"
+        );
+        assert_eq!(
+            scoped
+                .read_verified_ndjson_record(&scoped_capability, &line_capability)
                 .await
                 .unwrap_err()
                 .code,

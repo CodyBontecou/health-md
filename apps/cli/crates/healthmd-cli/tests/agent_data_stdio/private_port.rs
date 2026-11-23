@@ -4,7 +4,10 @@ use super::*;
 use base64::engine::general_purpose::STANDARD;
 use healthmd_cli::mcp::{
     DataServeOptions, DirectoryArtifactStore, ObjectStoreArtifactStore,
-    data_snapshot::{NativeAgentDataCapability, NativeAgentDataCursor, NativeAgentDataSnapshot},
+    data_snapshot::{
+        NativeAgentDataCapability, NativeAgentDataCursor, NativeAgentDataLineCapability,
+        NativeAgentDataSnapshot,
+    },
 };
 use healthmd_operations::{
     AgentDataQueryRequest, ArtifactStore, BackendError, CallContext, CallerIdentity,
@@ -62,9 +65,12 @@ struct Preview {
     cursor: NativeAgentDataCursor,
     snapshot: Option<NativeAgentDataSnapshot>,
     tokens: BTreeMap<String, NativeAgentDataCapability>,
+    line_tokens: BTreeMap<String, NativeAgentDataLineCapability>,
     next_token: u64,
+    next_line_token: u64,
     reads: usize,
     chunk_requests: Vec<(u64, usize)>,
+    record_lines_read: usize,
 }
 
 impl Preview {
@@ -91,11 +97,14 @@ impl Preview {
             cursor: store.cursor(),
             snapshot: None,
             tokens: BTreeMap::new(),
+            line_tokens: BTreeMap::new(),
             next_token: 0,
+            next_line_token: 0,
             reads: 0,
             chunk_requests: Vec::new(),
+            record_lines_read: 0,
         };
-        preview.send(json!({"version":1,"backing":store.backing(),"productVersion":env!("CARGO_PKG_VERSION")})).await;
+        preview.send(json!({"version":2,"backing":store.backing(),"productVersion":env!("CARGO_PKG_VERSION")})).await;
         assert_eq!(preview.exchange(store).await, json!({"ready":1}));
         preview
     }
@@ -129,6 +138,7 @@ impl Preview {
                 "catalog" | "artifacts" | "records" => {
                     let snapshot = store.snapshot().await;
                     self.tokens.clear();
+                    self.line_tokens.clear();
                     let mut bind = |capability| {
                         self.next_token = self.next_token.checked_add(1).unwrap();
                         let token = self.next_token.to_string();
@@ -138,7 +148,13 @@ impl Preview {
                     let projection = match method {
                         "catalog" => snapshot.catalog(),
                         "artifacts" => snapshot.artifacts(&mut bind),
-                        _ => snapshot.records(&mut bind),
+                        _ => snapshot.records_with_ndjson_lines(&mut bind, |capability| {
+                            // Distinct namespaces prevent token type substitution.
+                            self.next_line_token = self.next_line_token.checked_add(1).unwrap();
+                            let token = format!("line-{}", self.next_line_token);
+                            self.line_tokens.insert(token.clone(), capability);
+                            json!(token)
+                        }),
                     };
                     self.snapshot = Some(snapshot);
                     projection
@@ -191,6 +207,31 @@ impl Preview {
                                 };
                                 json!({"status":"failure","reason":reason})
                             }
+                        }
+                    } else {
+                        json!({"status":"failure","reason":"index_invalid"})
+                    }
+                }
+                "read_ndjson_record" => {
+                    let artifact = self.tokens.get(value["artifactToken"].as_str().unwrap());
+                    let line = self.line_tokens.get(value["lineToken"].as_str().unwrap());
+                    if let (Some(artifact), Some(line)) = (artifact, line) {
+                        match self
+                            .snapshot
+                            .as_ref()
+                            .unwrap()
+                            .read_verified_ndjson_record(artifact, line)
+                            .await
+                        {
+                            Ok(bytes) => {
+                                self.record_lines_read += 1;
+                                assert!(bytes.len() <= 2_097_152);
+                                json!({"status":"success","bytes":STANDARD.encode(bytes)})
+                            }
+                            Err(error) if error.code == "healthmd_agent_source_changed" => {
+                                json!({"status":"failure","reason":"source_changed"})
+                            }
+                            Err(_) => json!({"status":"failure","reason":"index_invalid"}),
                         }
                     } else {
                         json!({"status":"failure","reason":"index_invalid"})
@@ -259,6 +300,10 @@ async fn compare(store: Store) {
     let grant = preview.snapshot.as_ref().unwrap().grant().unwrap();
     let grant: Value = serde_json::from_str(grant["grantJson"].as_str().unwrap()).unwrap();
     let bulk = grant["bulk_download"].as_bool().unwrap();
+    let raw_allowed = grant["detail_levels"]
+        .as_array()
+        .unwrap()
+        .contains(&json!("lossless"));
     let page = json!({"max_items":250,"max_bytes":262144,"cursor":null});
     let head = preview
         .query(
@@ -329,6 +374,29 @@ async fn compare(store: Store) {
         assert!(preview.chunk_requests.is_empty());
     }
     assert_eq!(preview.reads, reads);
+    let raw_records = preview.query(&store, 8, json!({
+        "type":"records",
+        "metrics":{"type":"explicit","metric_ids":["healthmd.raw-snapshot#wire:steps"]},
+        "sources":{"type":"all_available"},"dates":{"type":"all_available"},"times":{"type":"all_available"},
+        "detail_level":"lossless",
+    }), json!({"max_items":250,"max_bytes":262144,"cursor":null})).await;
+    if raw_allowed {
+        let rows = raw_records["items"].as_array().unwrap();
+        assert_eq!(rows.len(), 1);
+        preview
+            .query(
+                &store,
+                9,
+                json!({"type":"record_read","record_id":rows[0]["record_id"]}),
+                json!({"max_items":250,"max_bytes":262144,"cursor":null}),
+            )
+            .await;
+        assert_eq!(preview.record_lines_read, 2);
+    } else {
+        assert!(raw_records["items"].as_array().unwrap().is_empty());
+        assert_eq!(preview.record_lines_read, 0);
+    }
+    assert_eq!(preview.reads, reads);
     preview.close().await;
 }
 
@@ -344,6 +412,22 @@ fn qualify(store: Store) {
         });
 }
 
+fn common_and_raw_steps_grant(corpus: &Corpus) -> PathBuf {
+    corpus.write_grant(
+        "common-and-raw-steps.json",
+        &grant(
+            json!({"type":"explicit","metric_ids":[
+                "healthmd.health_data#/activity/steps", "healthmd.raw-snapshot#wire:steps",
+            ]}),
+            all_available(),
+            all_available(),
+            all_available(),
+            json!(["common", "lossless"]),
+            false,
+        ),
+    )
+}
+
 #[test]
 #[ignore = "requires an explicitly supplied packed preview and pinned Node runtime"]
 fn installed_private_directory_compares_all_five_native_tools() {
@@ -351,6 +435,7 @@ fn installed_private_directory_compares_all_five_native_tools() {
     for (scope, grant) in [
         ("bulk", corpus.grant_bulk()),
         ("steps", corpus.grant_steps_only()),
+        ("common-and-raw-steps", common_and_raw_steps_grant(&corpus)),
     ] {
         let store = DirectoryArtifactStore::open(DataServeOptions::Directory {
             directory: corpus.exports(),
@@ -385,7 +470,11 @@ fn installed_private_object_compares_all_five_native_tools() {
         return;
     }
     let corpus = Corpus::build();
-    for grant in [corpus.grant_bulk(), corpus.grant_steps_only()] {
+    for grant in [
+        corpus.grant_bulk(),
+        corpus.grant_steps_only(),
+        common_and_raw_steps_grant(&corpus),
+    ] {
         let endpoint = corpus.object_store_endpoint(&grant);
         let StoreBacking::ObjectStore { double, index } = &endpoint.backing else {
             unreachable!()

@@ -121,3 +121,36 @@ test('usize locator normalization retains plus/leading zeros and rejects overflo
     await assert.rejects(context.records({ maxItems: 250, maxBytes: 262144, offset: 0n }, await ast(query)), e => e.code === 'healthmd_agent_source_changed');
   }
 });
+
+test('bounded NDJSON extraction requires a native line capability and never falls back to the whole artifact', async () => {
+  const base = corpus.cases.find(row => row.case_id === 'snapshot-steps-full');
+  const request = JSON.parse(base.requests_ndjson_utf8.trim().split('\n').at(-1));
+  const { page: ignored, all_pages, ...query } = request.params.arguments;
+  const p = port(base.grant_json_utf8);
+  for (const record of p.snapshot.records) record.lineCapability = null;
+  const selected = p.snapshot.records.find(r => r.metricIdsJson.includes('healthmd.raw-snapshot#wire:steps'));
+  const artifact = p.snapshot.artifacts.find(a => a.artifactId === selected.artifactId);
+  artifact.byteCount = String(65 * 1024 * 1024);
+  const capability = Object.freeze({});
+  selected.lineCapability = capability;
+  const body = Buffer.from(payloads.get(artifact.artifactId)).toString('utf8');
+  let bytes = Buffer.from(body.split('\n')[Number(selected.locatorValue) - 1]);
+  let reads = 0;
+  p.readVerifiedNdjsonRecord = async (...tokens) => {
+    assert.deepEqual(tokens, [artifact.capability, capability]);
+    reads++;
+    return { status: 'success', bytes };
+  };
+  const context = await openAgentDataRecords(p);
+  const bounds = { maxItems: 250, maxBytes: 262144, offset: 0n };
+  const queryAst = await ast(query);
+  const actual = await context.records(bounds, queryAst);
+  const frozen = JSON.parse(base.stdout_utf8.trim().split('\n').at(-1)).result.content[0].text;
+  assert.equal(await canonical({ kind: 'array', items: actual.items }), JSON.stringify(JSON.parse(frozen).items));
+  bytes = new Uint8Array(2_097_153);
+  await assert.rejects(context.records(bounds, queryAst), e => e.code === 'healthmd_agent_store_corrupt');
+  selected.lineCapability = null;
+  await assert.rejects(context.records(bounds, queryAst), e => e.code === 'healthmd_agent_index_invalid');
+  assert.equal(reads, 2);
+  assert.equal(p.calls.payload, 0);
+});

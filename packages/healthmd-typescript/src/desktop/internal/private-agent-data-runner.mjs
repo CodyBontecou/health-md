@@ -32,15 +32,21 @@ async function run() {
   };
 
   const tokens = new WeakMap();
+  const nativeCapability = token => {
+    if (typeof token !== 'string') throw Error('invalid native capability');
+    const capability = Object.freeze(Object.create(null));
+    tokens.set(capability, token);
+    return capability;
+  };
   const load = async method => {
     const snapshot = await call(method);
     if (snapshot.status === 'success' && Array.isArray(snapshot.artifacts)) {
-      return { ...snapshot, artifacts: snapshot.artifacts.map(artifact => {
-        if (typeof artifact.capability !== 'string') throw Error('invalid native capability');
-        const capability = Object.freeze(Object.create(null));
-        tokens.set(capability, artifact.capability);
-        return { ...artifact, capability };
-      }) };
+      const artifacts = snapshot.artifacts.map(artifact => ({ ...artifact, capability: nativeCapability(artifact.capability) }));
+      if (method !== 'records') return { ...snapshot, artifacts };
+      const records = snapshot.records.map(record => ({
+        ...record, lineCapability: record.lineCapability === null ? null : nativeCapability(record.lineCapability),
+      }));
+      return { ...snapshot, artifacts, records };
     }
     return snapshot;
   };
@@ -61,6 +67,12 @@ async function run() {
         ? { status: 'success', bytes: decode(result.bytes, maximumBytes), totalByteCount: result.totalByteCount }
         : result;
     },
+    async readVerifiedNdjsonRecord(artifact, capability) {
+      const artifactToken = tokens.get(artifact), lineToken = tokens.get(capability);
+      if (artifactToken === undefined || lineToken === undefined) return { status: 'failure', reason: 'index_invalid' };
+      const result = await call('read_ndjson_record', { artifactToken, lineToken });
+      return result.status === 'success' ? { status: 'success', bytes: decode(result.bytes, 2_097_152) } : result;
+    },
   };
   const sha = {
     async create() { return createHash('sha256'); },
@@ -80,7 +92,7 @@ async function run() {
   let session;
   try {
     const initial = await receive();
-    if (Object.keys(initial).length !== 3 || initial.version !== 1 ||
+    if (Object.keys(initial).length !== 3 || initial.version !== 2 ||
       !['directory', 'object_store'].includes(initial.backing) || typeof initial.productVersion !== 'string') {
       throw Error('invalid native session');
     }

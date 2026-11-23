@@ -13,6 +13,7 @@ import type { NativeAgentDataRecordsPort, AgentDataRecordsContext } from '../age
 import type { NativeAgentDataBacking, AgentDataCatalogPage, AgentDataCatalogPageResult } from '../agent-data-catalog.types.js';
 
 const pause = async (): Promise<void> => {};
+const maximumNdjsonLineBytes = 2_097_152;
 const nil: JsonValue = { kind: 'null' };
 const str = (value: string): JsonValue => ({ kind: 'string', value });
 const num = (value: bigint | number): JsonValue => ({ kind: 'number', lexeme: String(value) });
@@ -24,7 +25,7 @@ export class AgentDataRecordsScope extends Error {
 interface IndexedRecord {
   scope: RecordScope;
   recordId: string; artifactId: string; locator: string; pointer: boolean;
-  schema: string; schemaVersion: bigint | null; capture: string;
+  schema: string; schemaVersion: bigint | null; capture: string; lineCapability: object | null;
 }
 interface Artifact { count: bigint; capability: unknown; }
 interface RecordsSnapshot { revision: string; records: IndexedRecord[]; artifacts: Map<string, Artifact>; }
@@ -49,18 +50,23 @@ async function load(port: NativeAgentDataRecordsPort, phase: 'open' | 'query', b
     if (f.status !== 'success' || f.schema !== 'healthmd.native_agent_data_records_snapshot' || f.schemaVersion !== 1 || f.backing !== backing) throw Error('shape');
     const revision = scalar(f.indexRevision);
     // Copy ALL raw data descriptors and capability identities before parsing yields.
+    const fields = ['metricIdsJson', 'sourceId', 'detailLevel', 'ownerDate', 'startTime', 'endTime', 'recordId', 'artifactId', 'locatorType', 'locatorValue', 'sourceSchema', 'sourceSchemaVersion', 'captureStatus'];
+    const boundedLines = typeof port.readVerifiedNdjsonRecord === 'function';
+    if (boundedLines) fields.push('lineCapability');
     const records = nativeArray(f.records).map(value => {
-      const r = nativeObject(value, ['metricIdsJson', 'sourceId', 'detailLevel', 'ownerDate', 'startTime', 'endTime', 'recordId', 'artifactId', 'locatorType', 'locatorValue', 'sourceSchema', 'sourceSchemaVersion', 'captureStatus']);
+      const r = nativeObject(value, fields);
       const version = nullableScalar(r.sourceSchemaVersion);
       const parsedVersion = version === null ? null : exactScalars.parseI64(version);
       if (parsedVersion === undefined) throw Error('shape');
+      const lineCapability = boundedLines ? r.lineCapability : null;
+      if (lineCapability !== null && typeof lineCapability !== 'object') throw Error('shape');
       return {
         metricIdsJson: scalar(r.metricIdsJson), sourceId: scalar(r.sourceId), detailLevel: scalar(r.detailLevel),
         ownerDate: nullableScalar(r.ownerDate), startTime: nullableScalar(r.startTime), endTime: nullableScalar(r.endTime),
         recordId: scalar(r.recordId), artifactId: scalar(r.artifactId),
         pointer: scalar(r.locatorType) === 'json_pointer', locator: scalar(r.locatorValue),
         schema: scalar(r.sourceSchema), schemaVersion: parsedVersion !== null && parsedVersion < 0n ? null : parsedVersion,
-        capture: scalar(r.captureStatus),
+        capture: scalar(r.captureStatus), lineCapability,
       };
     });
     const artifacts = new Map<string, Artifact>();
@@ -73,7 +79,8 @@ async function load(port: NativeAgentDataRecordsPort, phase: 'open' | 'query', b
     const scopes = await snapshot({ status: 'success', schema: 'healthmd.native_agent_data_catalog_snapshot', schemaVersion: 1, backing, indexRevision: revision,
       records: records.map(r => ({ metricIdsJson: r.metricIdsJson, sourceId: r.sourceId, detailLevel: r.detailLevel, ownerDate: r.ownerDate, startTime: r.startTime, endTime: r.endTime })) }, backing);
     const indexed = records.map((r, i): IndexedRecord => ({ scope: scopes.records[i]!, recordId: r.recordId, artifactId: r.artifactId,
-      locator: r.pointer ? r.locator : line(r.locator).toString(), pointer: r.pointer, schema: r.schema, schemaVersion: r.schemaVersion, capture: r.capture }));
+      locator: r.pointer ? r.locator : line(r.locator).toString(), pointer: r.pointer, schema: r.schema, schemaVersion: r.schemaVersion, capture: r.capture,
+      lineCapability: r.lineCapability }));
     indexed.sort(compareRecords);
     return { revision, records: indexed, artifacts };
   } catch { return indexFailure(phase); }
@@ -135,9 +142,13 @@ async function length(value: JsonValue): Promise<number> {
   let n = 0; await losslessJson.writeCanonical(value, { async write(bytes) { n += bytes.length; } }, pause); return n;
 }
 async function payload(port: Pick<NativeAgentDataRecordsPort, 'readVerifiedArtifact'>, artifact: Artifact): Promise<Uint8Array> {
-  let raw: unknown;
-  try { raw = await port.readVerifiedArtifact(artifact.capability); } catch { return fail('healthmd_agent_index_invalid'); }
+  const bytes = await verifiedBytes(() => port.readVerifiedArtifact(artifact.capability));
+  if (BigInt(bytes.length) !== artifact.count) return fail('healthmd_agent_store_corrupt', 'The Agent Data store failed its stored-byte integrity verification.');
+  return bytes;
+}
+async function verifiedBytes(read: () => Promise<unknown>, maximum?: number): Promise<Uint8Array> {
   try {
+    const raw = await read();
     const status = Object.getOwnPropertyDescriptor(raw as object, 'status');
     if (status?.value === 'failure') {
       const f = nativeObject(raw, ['status', 'reason']);
@@ -148,16 +159,15 @@ async function payload(port: Pick<NativeAgentDataRecordsPort, 'readVerifiedArtif
     }
     const f = nativeObject(raw, ['status', 'bytes']);
     if (f.status !== 'success' || !(f.bytes instanceof Uint8Array)) throw Error('shape');
-    const owned = new Uint8Array(f.bytes);
-    if (BigInt(owned.length) !== artifact.count) return fail('healthmd_agent_store_corrupt', 'The Agent Data store failed its stored-byte integrity verification.');
-    return owned;
+    if (maximum !== undefined && f.bytes.length > maximum) return fail('healthmd_agent_store_corrupt', 'The Agent Data store failed its stored-byte integrity verification.');
+    return new Uint8Array(f.bytes);
   } catch (error) { if (error instanceof AgentDataCatalogFailure) throw error; return fail('healthmd_agent_index_invalid'); }
 }
-async function ndjsonValue(bytes: Uint8Array, target: bigint): Promise<JsonValue> {
+function ndjsonLine(bytes: Uint8Array, target: bigint): Uint8Array {
   let start = 0, lineNumber = 0n, selected: Uint8Array | undefined;
   const inspect = (end: number): void => {
     ++lineNumber;
-    if (end - start > 2097152) fail('healthmd_agent_store_corrupt', 'The Agent Data store failed its stored-byte integrity verification.');
+    if (end - start > maximumNdjsonLineBytes) fail('healthmd_agent_store_corrupt', 'The Agent Data store failed its stored-byte integrity verification.');
     if (lineNumber === target) {
       let trimmed = end;
       if (bytes[trimmed - 1] === 10) { --trimmed; if (trimmed > start && bytes[trimmed - 1] === 13) --trimmed; }
@@ -169,7 +179,9 @@ async function ndjsonValue(bytes: Uint8Array, target: bigint): Promise<JsonValue
   // selected line; unselected bytes need not be UTF8 or JSON. Final LF adds no line.
   for (let at = 0; at < bytes.length; at++) if (bytes[at] === 10) inspect(at + 1);
   if (start < bytes.length) inspect(bytes.length);
-  if (selected === undefined) return fail('healthmd_agent_source_changed');
+  return selected ?? fail('healthmd_agent_source_changed');
+}
+async function ndjsonValue(selected: Uint8Array): Promise<JsonValue> {
   const parsed = await losslessJson.parse(selected, { maximumBytes: selected.length, yieldToHost: pause });
   if (!parsed.ok) return fail('healthmd_agent_source_changed');
   const value = lookupJsonPointer(parsed.value, '/record');
@@ -191,7 +203,11 @@ async function readRecordValue(port: NativeAgentDataRecordsPort, current: Record
     if (found === undefined) return fail('healthmd_agent_source_changed');
     value = found;
   } else {
-    value = await ndjsonValue(await payload(port, a), BigInt(r.locator));
+    const bounded = port.readVerifiedNdjsonRecord?.bind(port);
+    const selected = bounded
+      ? await verifiedBytes(() => bounded(a.capability, r.lineCapability ?? fail('healthmd_agent_index_invalid')), maximumNdjsonLineBytes)
+      : ndjsonLine(await payload(port, a), BigInt(r.locator));
+    value = await ndjsonValue(selected);
   }
   return value;
 }
