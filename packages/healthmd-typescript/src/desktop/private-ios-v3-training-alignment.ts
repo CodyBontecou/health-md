@@ -1,7 +1,7 @@
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
-import { dataFields, ownedBytes, sameBytes, canonical, prettyNativePage } from './internal/native-query.js';
+import { dataFields, ownedBytes, sameBytes, canonical, nativeQueryRequest, prettyNativePage } from './internal/native-query.js';
 
 /** Native owns lossless v3 envelope, peer/UUID/history validation and complete page admission. */
 export interface NativeValidatedTrainingAlignmentQueryCapability {
@@ -17,11 +17,6 @@ export class PrivateIosV3TrainingAlignmentScope extends Error {
 }
 const unavailable = (): never => { throw new PrivateIosV3TrainingAlignmentScope(); };
 const tick = async (): Promise<void> => {};
-const text = (value: string): JsonValue => ({ kind: 'string', value });
-const number = (lexeme: string): JsonValue => ({ kind: 'number', lexeme });
-const object = (entries: readonly (readonly [string, JsonValue])[]): JsonValue => ({
-  kind: 'object', entries: entries.map(([key, value]) => ({ key, value })),
-});
 function fields(value: JsonValue, required: readonly string[], optional: readonly string[] = []): Map<string, JsonValue> {
   if (value.kind !== 'object') return unavailable();
   const result = new Map<string, JsonValue>();
@@ -83,17 +78,7 @@ function requestScope(value: JsonValue): JsonValue {
   const naps = args.get('include_naps')!;
   if (naps.kind !== 'boolean' || naps.value) return unavailable();
   string(args.get('workout_activity')!, 'running'); window(args.get('window')!, true);
-  // Native registry forces lossless and unions/sorts SLEEP_METRICS +workouts.
-  const metrics = ['sleep_awake', 'sleep_bedtime', 'sleep_core', 'sleep_deep', 'sleep_in_bed',
-    'sleep_rem', 'sleep_total', 'sleep_wake', 'workouts'];
-  return object([
-    ['schema', text('healthmd.query_request')], ['schema_version', number('1')],
-    ['dates', args.get('dates')!], ['page', args.get('page')!],
-    ['metrics', object([['type', text('explicit')], ['metric_ids', { kind: 'array', items: metrics.map(text) }]])],
-    ['sources', object([['type', text('all_available')]])],
-    ['operation', object([['type', text('workout_sleep_alignment')], ['include_naps', naps],
-      ['workout_activity', args.get('workout_activity')!], ['window', args.get('window')!]])],
-  ]);
+  return nativeQueryRequest('healthmd_training_alignment', value);
 }
 function workout(value: JsonValue): void {
   const entry = fields(value, ['workout_id', 'activity', 'start', 'end', 'details', 'evidence_ids']);

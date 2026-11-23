@@ -1,10 +1,17 @@
 import { decodeUtf8 } from '../../encoding/utf8.js';
 import { losslessJson } from '../../encoding/json.js';
 import type { JsonValue } from '../../encoding/types.js';
+import { normalizeQueryInvocation } from '../../operations/internal/query-invocation.js';
 
 // Private desktop ownership primitives. Profile adapters sanitize these failures.
 const unavailable = (): never => { throw new Error('Private native query boundary unavailable.'); };
 const tick = async (): Promise<void> => {};
+
+/** The caller retains its existing profile guard and native capability admission. */
+export function nativeQueryRequest(tool: string, argumentsValue: JsonValue): JsonValue {
+  const result = normalizeQueryInvocation(tool, argumentsValue);
+  return result.ok ? result.invocation.query : unavailable();
+}
 
 export function dataFields(value: unknown, keys: readonly string[]): Record<string, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return unavailable();

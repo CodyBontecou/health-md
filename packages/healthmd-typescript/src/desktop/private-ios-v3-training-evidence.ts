@@ -1,7 +1,7 @@
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
-import { canonical, dataFields, ownedBytes, prettyNativePage, sameBytes } from './internal/native-query.js';
+import { canonical, dataFields, nativeQueryRequest, ownedBytes, prettyNativePage, sameBytes } from './internal/native-query.js';
 
 /** The native host authenticates the peer and validates the complete Summary page. */
 export interface NativeValidatedTrainingEvidenceQueryCapability {
@@ -29,17 +29,6 @@ const argumentsScope = {
   page: { max_bytes: maximumPageBytes, max_items: 1 },
 };
 const admittedArguments = exactScalars.encodeUtf8(JSON.stringify(argumentsScope))!;
-// Mirrors the retained operation registry for the single admitted input.
-const normalizedQuery = exactScalars.encodeUtf8(JSON.stringify({
-  dates: argumentsScope.dates,
-  metrics: argumentsScope.metrics,
-  operation: { detail_ids: [], kind: 'training', type: 'derive_packet' },
-  page: argumentsScope.page,
-  schema: 'healthmd.query_request',
-  schema_version: 1,
-  sources: { type: 'all_available' },
-}))!;
-
 function fields(value: JsonValue, keys: readonly string[]): Map<string, JsonValue> {
   if (value.kind !== 'object') return unavailable();
   const result = new Map(value.entries.map(entry => [entry.key, entry.value]));
@@ -148,6 +137,7 @@ export async function executePrivateTrainingEvidenceQuery(
         native.schemaVersion !== 1 || typeof native.queryValidatedPage !== 'function') return unavailable();
     const args = await losslessJson.parse(input, { maximumBytes: maximumQueryBytes, yieldToHost: tick });
     if (!args.ok || !sameBytes(await canonical(args.value), admittedArguments)) return unavailable();
+    const normalizedQuery = await canonical(nativeQueryRequest('healthmd_training_evidence', args.value));
     const raw = await Reflect.apply(native.queryValidatedPage, capability, [ownedBytes(normalizedQuery, maximumQueryBytes)]);
     const reply = dataFields(raw, ['schema', 'schemaVersion', 'queryJsonUtf8', 'responseJsonUtf8']);
     if (reply.schema !== 'healthmd.native_validated_query_page' || reply.schemaVersion !== 1) return unavailable();

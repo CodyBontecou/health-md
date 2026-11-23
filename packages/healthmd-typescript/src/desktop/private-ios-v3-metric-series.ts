@@ -1,7 +1,7 @@
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
-import { dataFields, ownedBytes, sameBytes, canonical, prettyNativePage } from './internal/native-query.js';
+import { dataFields, ownedBytes, sameBytes, canonical, nativeQueryRequest, prettyNativePage } from './internal/native-query.js';
 
 /** Supplied only by an owning native iPhone v3 summary-query host, never argv or a file loader. */
 export interface NativeValidatedMetricSeriesQueryCapability {
@@ -17,11 +17,6 @@ export class PrivateIosV3MetricSeriesScope extends Error {
 }
 const unavailable = (): never => { throw new PrivateIosV3MetricSeriesScope(); };
 const tick = async (): Promise<void> => {};
-const stringNode = (value: string): JsonValue => ({ kind: 'string', value });
-const numberNode = (lexeme: string): JsonValue => ({ kind: 'number', lexeme });
-const object = (entries: readonly (readonly [string, JsonValue])[]): JsonValue => ({
-  kind: 'object', entries: entries.map(([key, value]) => ({ key, value })),
-});
 
 function fields(value: JsonValue, keys: readonly string[]): Map<string, JsonValue> {
   if (value.kind !== 'object') return unavailable();
@@ -89,13 +84,7 @@ export function privateMetricSeriesRequestScope(argumentsValue: JsonValue): Json
   const page = fields(members.get('page')!, ['max_items', 'max_bytes']);
   exactInteger(page.get('max_items')!, 250n);
   exactInteger(page.get('max_bytes')!, 262144n);
-  // Supplied page is intentionally retained: no default cursor:null is inserted.
-  return object([
-    ['schema', stringNode('healthmd.query_request')], ['schema_version', numberNode('1')],
-    ['dates', members.get('dates')!], ['metrics', members.get('metrics')!],
-    ['sources', members.get('sources')!], ['page', members.get('page')!],
-    ['operation', object([['type', stringNode('metric_series')]])],
-  ]);
+  return nativeQueryRequest('healthmd_metric_chart', argumentsValue);
 }
 
 /** This is a bounded one-metric profile guard, supplementary to complete native validation. */

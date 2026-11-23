@@ -1,7 +1,7 @@
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
-import { dataFields, ownedBytes, sameBytes, canonical, prettyNativePage } from './internal/native-query.js';
+import { dataFields, ownedBytes, sameBytes, canonical, nativeQueryRequest, prettyNativePage } from './internal/native-query.js';
 
 /** Native owns lossless v3 envelope, peer/UUID/history validation and complete page admission. */
 export interface NativeValidatedSleepSessionsQueryCapability {
@@ -17,11 +17,6 @@ export class PrivateIosV3SleepSessionsScope extends Error {
 }
 const unavailable = (): never => { throw new PrivateIosV3SleepSessionsScope(); };
 const tick = async (): Promise<void> => {};
-const text = (value: string): JsonValue => ({ kind: 'string', value });
-const number = (lexeme: string): JsonValue => ({ kind: 'number', lexeme });
-const object = (entries: readonly (readonly [string, JsonValue])[]): JsonValue => ({
-  kind: 'object', entries: entries.map(([key, value]) => ({ key, value })),
-});
 function fields(value: JsonValue, required: readonly string[], optional: readonly string[] = []): Map<string, JsonValue> {
   if (value.kind !== 'object') return unavailable();
   const result = new Map<string, JsonValue>();
@@ -109,16 +104,7 @@ function requestScope(value: JsonValue): JsonValue {
   const naps = args.get('include_naps')!;
   if (naps.kind !== 'boolean' || naps.value) return unavailable();
   window(args.get('window')!, true);
-  // registry::merge_sleep_metrics forces lossless in the native envelope and unions/sorts these IDs.
-  const merged = ['heart_rate', 'sleep_awake', 'sleep_bedtime', 'sleep_core', 'sleep_deep',
-    'sleep_in_bed', 'sleep_rem', 'sleep_total', 'sleep_wake'];
-  return object([
-    ['schema', text('healthmd.query_request')], ['schema_version', number('1')],
-    ['dates', args.get('dates')!], ['metrics', object([['type', text('explicit')],
-      ['metric_ids', { kind: 'array', items: merged.map(text) }]])],
-    ['page', args.get('page')!], ['sources', args.get('sources')!],
-    ['operation', object([['type', text('sleep_session_listing')], ['include_naps', naps], ['window', args.get('window')!]])],
-  ]);
+  return nativeQueryRequest('healthmd_sleep_sessions', value);
 }
 
 /** Representation/profile guard only. Dates, UUIDs, history scope and provenance stay native-owned. */

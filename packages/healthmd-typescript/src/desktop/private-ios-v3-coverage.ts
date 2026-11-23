@@ -1,4 +1,4 @@
-import { dataFields, ownedBytes, sameBytes, canonical } from './internal/native-query.js';
+import { dataFields, ownedBytes, sameBytes, canonical, nativeQueryRequest } from './internal/native-query.js';
 import { losslessJson } from '../encoding/json.js';
 import type { JsonValue } from '../encoding/types.js';
 import { writeDesktopJson } from './json.js';
@@ -20,12 +20,6 @@ export class PrivateIosV3CoverageScope extends Error {
 
 const unavailable = (): never => { throw new PrivateIosV3CoverageScope(); };
 const tick = async (): Promise<void> => {};
-const nil: JsonValue = { kind: 'null' };
-const text = (value: string): JsonValue => ({ kind: 'string', value });
-const number = (lexeme: string): JsonValue => ({ kind: 'number', lexeme });
-const object = (entries: readonly (readonly [string, JsonValue])[]): JsonValue => ({
-  kind: 'object', entries: entries.map(([key, value]) => ({ key, value })),
-});
 
 function fields(value: JsonValue, keys: readonly string[]): Map<string, JsonValue> {
   if (value.kind !== 'object') return unavailable();
@@ -104,14 +98,7 @@ export async function executePrivateCoverageQuery(
     const scope = fields(parsed.value, ['dates', 'metrics']);
     allAvailable(scope.get('dates')!);
     allAvailable(scope.get('metrics')!);
-    // These defaults/type are source-owned query_invocation(healthmd_coverage), not a fixture output.
-    const request = await canonical(object([
-      ['schema', text('healthmd.query_request')], ['schema_version', number('1')],
-      ['dates', scope.get('dates')!], ['metrics', scope.get('metrics')!],
-      ['sources', object([['type', text('all_available')]])],
-      ['operation', object([['type', text('coverage')]])],
-      ['page', object([['cursor', nil], ['max_bytes', number('262144')], ['max_items', number('250')]])],
-    ]));
+    const request = await canonical(nativeQueryRequest('healthmd_coverage', parsed.value));
     const raw = await Reflect.apply(native.queryValidatedPage, capability, [ownedBytes(request, 8_192)]);
     const reply = dataFields(raw, ['schema', 'schemaVersion', 'queryJsonUtf8', 'responseJsonUtf8']);
     if (reply.schema !== 'healthmd.native_validated_query_page' || reply.schemaVersion !== 1) return unavailable();
