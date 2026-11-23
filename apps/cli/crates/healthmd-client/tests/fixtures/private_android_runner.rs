@@ -52,98 +52,148 @@ async fn feature_library_checks_installed_runner_pins_before_dispatch() {
             _ => {}
         }
         let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
-        let temporary = TempDir::new().unwrap();
-        let layout = StorageLayout {
-            root: temporary.path().join("state"),
-        };
-        let credentials = MemoryCredentials::default();
-        let client = DirectClient::with_credentials(layout.clone(), credentials.clone())
-            .unwrap()
-            .with_private_android_runner(runner);
-        let source = SwiftUuid(Uuid::new_v4());
-        let owner = client.identity.installation_id;
-        let reconnect_secret = [42; 32];
-        let now = Utc::now().with_nanosecond(0).unwrap();
-        let mut trust = TrustState::empty(owner);
-        trust
-            .save_client(TrustedClient {
-                installation_id: source,
-                display_name: "Synthetic peer".into(),
-                platform: Some(PeerPlatform::Android),
-                reconnect_secret: reconnect_secret.to_vec(),
-                paired_at: now,
-                last_connected_at: now,
-                wake: None,
-            })
-            .unwrap();
-        TrustStore::new(credentials).save(&trust).await.unwrap();
-        let request = v2::ExportRequest {
-            job_id: Uuid::new_v4(),
-            created_at: now,
-            expires_at: now + chrono::Duration::days(7),
-            source_installation_id: source.0,
-            date_selection: v2::DateSelection::AllAvailable,
-            product: v2::ExportProduct::AndroidProviderNativeSnapshotV1 {
-                provider_id: "health_connect".into(),
-                format: v2::RawSnapshotFormat::Json,
-                scope: v2::RawSnapshotScope::AllAuthorizedSupportedData,
-                include_exercise_routes: false,
-            },
-            destination: None,
-        };
-        let port = {
-            let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
-            listener.local_addr().unwrap().port()
-        };
-        let export = client.export_android(
-            request.clone(),
-            None,
-            Some(source.0),
-            port,
-            Duration::from_secs(25),
-        );
-        let peer = async {
-            let mut channel = reconnect(port, source, owner, &reconnect_secret).await;
-            advertise_source(&mut channel, source).await;
-            let received = channel.receive_v2().await;
-            if tamper.is_some() {
-                assert!(matches!(received, Err(ClientError::Connection(_))));
-                return;
-            }
-            assert!(
-                matches!(received.unwrap().message, v2::Message::ExportRequest(value) if value == request)
-            );
-            channel
-                .send_v2(&v2::Envelope::new(v2::Message::ExportRejected(
-                    v2::ExportFailure {
-                        job_id: Some(request.job_id),
-                        code: v2::ErrorCode::UnsupportedProvider,
-                        phase: v2::ExportPhase::Preparing,
-                        retryable: false,
-                        public_message: "Synthetic unsupported provider.".into(),
-                        details: Default::default(),
-                    },
-                )))
-                .await
-                .unwrap();
-        };
-        let (result, ()) = timeout(Duration::from_secs(30), async {
-            tokio::join!(export, peer)
-        })
-        .await
-        .unwrap();
-        let job = client.v2_job_record(request.job_id).unwrap();
-        if tamper.is_some() {
-            assert!(matches!(result, Err(ClientError::ExportPaused(id)) if id == request.job_id));
-            assert_eq!(job.state, JobState::Paused);
-        } else {
-            assert!(
-                matches!(result, Err(ClientError::ExportRejected(error)) if error.code == v2::ErrorCode::UnsupportedProvider)
-            );
-            assert_eq!(job.state, JobState::Failed);
-        }
-        assert!(job.response_artifact.is_none());
+        exercise_export(runner, tamper.is_none()).await;
     }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires the separately staged read-only private runner bundle"]
+async fn feature_library_protects_bound_readonly_installation() {
+    use std::{
+        fs,
+        os::unix::fs::{PermissionsExt as _, symlink},
+    };
+    let root = PathBuf::from(std::env::var_os("HEALTHMD_PRIVATE_RUNNER_BUNDLE").unwrap());
+    let digest = std::env::var("HEALTHMD_PRIVATE_RUNNER_BUNDLE_SHA256").unwrap();
+    let runner = PrivateAndroidRunner::from_installed_bundle(&root, &digest).unwrap();
+    exercise_export(runner, true).await;
+    let permissions = |mode| fs::Permissions::from_mode(mode);
+    let manifest = root.join("runner-manifest.json");
+    let original = fs::read(&manifest).unwrap();
+    let runner = PrivateAndroidRunner::from_installed_bundle(&root, &digest).unwrap();
+    fs::set_permissions(&manifest, permissions(0o644)).unwrap();
+    assert!(PrivateAndroidRunner::from_installed_bundle(&root, &digest).is_err());
+    let mut changed = original.clone();
+    changed.push(b' ');
+    fs::write(&manifest, changed).unwrap();
+    fs::set_permissions(&manifest, permissions(0o444)).unwrap();
+    assert!(PrivateAndroidRunner::from_installed_bundle(&root, &digest).is_err());
+    exercise_export(runner, false).await;
+    fs::set_permissions(&manifest, permissions(0o644)).unwrap();
+    fs::write(&manifest, original).unwrap();
+    fs::set_permissions(&manifest, permissions(0o444)).unwrap();
+
+    let runner = PrivateAndroidRunner::from_installed_bundle(&root, &digest).unwrap();
+    let preview = root.join("preview");
+    let package = preview.join("package.json");
+    let held = TempDir::new_in(root.parent().unwrap()).unwrap();
+    let held_package = held.path().join("package.json");
+    fs::set_permissions(&preview, permissions(0o755)).unwrap();
+    fs::rename(&package, &held_package).unwrap();
+    symlink(&held_package, &package).unwrap();
+    fs::set_permissions(&preview, permissions(0o555)).unwrap();
+    assert!(PrivateAndroidRunner::from_installed_bundle(&root, &digest).is_err());
+    exercise_export(runner, false).await;
+    fs::set_permissions(&preview, permissions(0o755)).unwrap();
+    fs::remove_file(&package).unwrap();
+    fs::rename(&held_package, &package).unwrap();
+    fs::set_permissions(&preview, permissions(0o555)).unwrap();
+    PrivateAndroidRunner::from_installed_bundle(&root, &digest).unwrap();
+}
+
+async fn exercise_export(runner: PrivateAndroidRunner, accepted: bool) {
+    let temporary = TempDir::new().unwrap();
+    let layout = StorageLayout {
+        root: temporary.path().join("state"),
+    };
+    let credentials = MemoryCredentials::default();
+    let client = DirectClient::with_credentials(layout.clone(), credentials.clone())
+        .unwrap()
+        .with_private_android_runner(runner);
+    let source = SwiftUuid(Uuid::new_v4());
+    let owner = client.identity.installation_id;
+    let reconnect_secret = [42; 32];
+    let now = Utc::now().with_nanosecond(0).unwrap();
+    let mut trust = TrustState::empty(owner);
+    trust
+        .save_client(TrustedClient {
+            installation_id: source,
+            display_name: "Synthetic peer".into(),
+            platform: Some(PeerPlatform::Android),
+            reconnect_secret: reconnect_secret.to_vec(),
+            paired_at: now,
+            last_connected_at: now,
+            wake: None,
+        })
+        .unwrap();
+    TrustStore::new(credentials).save(&trust).await.unwrap();
+    let request = v2::ExportRequest {
+        job_id: Uuid::new_v4(),
+        created_at: now,
+        expires_at: now + chrono::Duration::days(7),
+        source_installation_id: source.0,
+        date_selection: v2::DateSelection::AllAvailable,
+        product: v2::ExportProduct::AndroidProviderNativeSnapshotV1 {
+            provider_id: "health_connect".into(),
+            format: v2::RawSnapshotFormat::Json,
+            scope: v2::RawSnapshotScope::AllAuthorizedSupportedData,
+            include_exercise_routes: false,
+        },
+        destination: None,
+    };
+    let port = {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        listener.local_addr().unwrap().port()
+    };
+    let export = client.export_android(
+        request.clone(),
+        None,
+        Some(source.0),
+        port,
+        Duration::from_secs(25),
+    );
+    let peer = async {
+        let mut channel = reconnect(port, source, owner, &reconnect_secret).await;
+        advertise_source(&mut channel, source).await;
+        let received = channel.receive_v2().await;
+        if !accepted {
+            assert!(matches!(received, Err(ClientError::Connection(_))));
+            return;
+        }
+        assert!(
+            matches!(received.unwrap().message, v2::Message::ExportRequest(value) if value == request)
+        );
+        channel
+            .send_v2(&v2::Envelope::new(v2::Message::ExportRejected(
+                v2::ExportFailure {
+                    job_id: Some(request.job_id),
+                    code: v2::ErrorCode::UnsupportedProvider,
+                    phase: v2::ExportPhase::Preparing,
+                    retryable: false,
+                    public_message: "Synthetic unsupported provider.".into(),
+                    details: Default::default(),
+                },
+            )))
+            .await
+            .unwrap();
+    };
+    let (result, ()) = timeout(Duration::from_secs(30), async {
+        tokio::join!(export, peer)
+    })
+    .await
+    .unwrap();
+    let job = client.v2_job_record(request.job_id).unwrap();
+    if !accepted {
+        assert!(matches!(result, Err(ClientError::ExportPaused(id)) if id == request.job_id));
+        assert_eq!(job.state, JobState::Paused);
+    } else {
+        assert!(
+            matches!(result, Err(ClientError::ExportRejected(error)) if error.code == v2::ErrorCode::UnsupportedProvider)
+        );
+        assert_eq!(job.state, JobState::Failed);
+    }
+    assert!(job.response_artifact.is_none());
 }
 
 async fn reconnect(

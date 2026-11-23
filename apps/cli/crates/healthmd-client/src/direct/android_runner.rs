@@ -26,6 +26,11 @@ use crate::{
     v2_receiver::V2ArtifactReceipt,
 };
 
+#[cfg(unix)]
+mod bundle;
+#[cfg(unix)]
+use bundle::BundleCustody;
+
 const ENTRY: &str = "desktop/internal/private-direct-v2-runner.mjs";
 const MAX_ENCODED: usize = 4 * MAXIMUM_PACKET_BYTES.div_ceil(3);
 const MAX_LINE_WITH_NEWLINE: u64 = (MAX_ENCODED + 257) as u64;
@@ -64,6 +69,8 @@ pub struct PrivateAndroidRunner {
     dist: PathBuf,
     entry: PathBuf,
     pins: PrivateAndroidRunnerPins,
+    #[cfg(unix)]
+    bundle: Option<BundleCustody>,
     #[cfg(test)]
     pub(crate) events: Option<TestRunnerEvents>,
 }
@@ -133,16 +140,43 @@ impl PrivateAndroidRunner {
             dist,
             entry,
             pins,
+            #[cfg(unix)]
+            bundle: None,
             #[cfg(test)]
             events: None,
         })
+    }
+
+    /// Open the private Unix installer layout with a manifest digest supplied by
+    /// the trusted installer. The layout contains `runner-manifest.json`,
+    /// `runtime/bin/node`, optional `runtime/lib`, and the `preview` package.
+    /// The version-1 manifest has `runtime_sha256`, `package_sha256`, and
+    /// `runtime_libraries` (relative `path` and `sha256` pairs under `runtime/lib`).
+    /// The installer retains authority over the parent directory and concurrent changes.
+    ///
+    /// # Errors
+    ///
+    /// Fails for changed manifests, invalid layout or writable install paths.
+    #[cfg(unix)]
+    pub fn from_installed_bundle(root: &Path, manifest_sha256: &str) -> Result<Self, ClientError> {
+        let bundle = BundleCustody::open(root, manifest_sha256)?;
+        let pins = bundle.verify()?;
+        let mut runner = Self::from_installation(&bundle.node(), &bundle.preview(), pins)?;
+        runner.bundle = Some(bundle);
+        Ok(runner)
     }
 
     async fn verify_installation(&self) -> Result<(), ClientError> {
         let node = self.node.clone();
         let package = self.package.clone();
         let pins = self.pins.clone();
+        #[cfg(unix)]
+        let bundle = self.bundle.clone();
         tokio::task::spawn_blocking(move || {
+            #[cfg(unix)]
+            if let Some(bundle) = bundle {
+                bundle.verify()?;
+            }
             // Verify the selected executable and every installed runtime module before the child
             // receives any request bytes. This deliberately uses no environment discovery.
             let measured = measure_installation(&node, &package)?;
