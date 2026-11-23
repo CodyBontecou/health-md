@@ -1,0 +1,3345 @@
+{
+  "schema": 1,
+  "stockSha256": "6933dc5dfdcb0df22492d7a438b9ca189189f7d5e5ab41369bee0f9d7a679bcc",
+  "cases": [
+    {
+      "name": "fresh",
+      "setup": "",
+      "generated": true,
+      "nativeReadMessage": "the file is not an imported Health.md Agent Data database",
+      "nativeMigrationMessage": null,
+      "nativeImportMessage": null,
+      "nativeServeDiagnostic": "the file is not an imported Health.md Agent Data database",
+      "before": {
+        "applicationId": 0,
+        "version": 0,
+        "encoding": "UTF-8",
+        "metadata": {},
+        "schema": [],
+        "rows": {}
+      },
+      "after": {
+        "applicationId": 1213023297,
+        "version": 2,
+        "encoding": "UTF-8",
+        "metadata": {
+          "content_revision": [
+            "text",
+            "$derived"
+          ],
+          "store_id": [
+            "text",
+            "$generated"
+          ]
+        },
+        "schema": [
+          [
+            "index",
+            "ingested_partitions_partition",
+            "ingested_partitions",
+            "CREATE INDEX ingested_partitions_partition ON ingested_partitions(owner_date)"
+          ],
+          [
+            "index",
+            "records_artifact",
+            "records",
+            "CREATE INDEX records_artifact ON records(artifact_id)"
+          ],
+          [
+            "index",
+            "records_detail",
+            "records",
+            "CREATE INDEX records_detail ON records(detail_level)"
+          ],
+          [
+            "table",
+            "artifact_detail_levels",
+            "artifact_detail_levels",
+            "CREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "artifact_schemas",
+            "artifact_schemas",
+            "CREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n)"
+          ],
+          [
+            "table",
+            "artifact_sources",
+            "artifact_sources",
+            "CREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n)"
+          ],
+          [
+            "table",
+            "artifacts",
+            "artifacts",
+            "CREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "imports",
+            "imports",
+            "CREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n)"
+          ],
+          [
+            "table",
+            "ingested_partitions",
+            "ingested_partitions",
+            "CREATE TABLE ingested_partitions (\n    ingest_sequence INTEGER PRIMARY KEY AUTOINCREMENT,\n    revision_id TEXT NOT NULL UNIQUE REFERENCES artifacts(artifact_id),\n    owner_date TEXT NOT NULL,\n    completeness TEXT NOT NULL CHECK (completeness IN ('complete', 'partial')),\n    covered_owner_dates TEXT,\n    byte_count INTEGER NOT NULL,\n    accepted_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "records",
+            "records",
+            "CREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (\n    key TEXT PRIMARY KEY,\n    value TEXT NOT NULL\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "supersessions",
+            "supersessions",
+            "CREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {
+          "artifacts": [],
+          "artifact_schemas": [],
+          "artifact_detail_levels": [],
+          "records": [],
+          "artifact_sources": [],
+          "supersessions": [],
+          "imports": [],
+          "ingested_partitions": []
+        }
+      }
+    },
+    {
+      "name": "legacy-artifact-history",
+      "setup": "PRAGMA application_id=1213023297; PRAGMA user_version=1;\nBEGIN TRANSACTION;\nCREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID;\nINSERT INTO \"artifact_detail_levels\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','common');\nINSERT INTO \"artifact_detail_levels\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','common');\nCREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n);\nINSERT INTO \"artifact_schemas\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416',0,'healthmd.health_data',8);\nINSERT INTO \"artifact_schemas\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e',0,'healthmd.health_data',8);\nCREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n);\nINSERT INTO \"artifact_sources\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','sample.json','2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00');\nINSERT INTO \"artifact_sources\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','sample.json','2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00');\nCREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n);\nINSERT INTO \"artifacts\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416',96,'application/json','json','legacy_unavailable',1,X'7B22736368656D61223A226865616C74686D642E6865616C74685F64617461222C22736368656D615F76657273696F6E223A382C2264617465223A22323032362D30332D3135222C226163746976697479223A7B227374657073223A32317D7D','2026-03-16T00:00:00+00:00');\nINSERT INTO \"artifacts\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e',96,'application/json','json','legacy_unavailable',1,X'7B22736368656D61223A226865616C74686D642E6865616C74685F64617461222C22736368656D615F76657273696F6E223A382C2264617465223A22323032362D30332D3135222C226163746976697479223A7B227374657073223A34327D7D','2026-03-16T00:00:00+00:00');\nCREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n);\nINSERT INTO \"imports\" VALUES(1,'2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00','synthetic-history',1,1,0,0,0);\nINSERT INTO \"imports\" VALUES(2,'2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00','synthetic-history',1,1,0,0,0);\nCREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n);\nINSERT INTO \"records\" VALUES('212b4ab49070470462b0501e88640d7aa72c7de890f8af579351bb9490a8faf9','21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','json_pointer','/activity/steps','[\"healthmd.health_data#/activity/steps\"]','healthmd.health_data','healthmd.health_data',8,'common','2026-03-15',NULL,NULL,'legacy_unavailable');\nINSERT INTO \"records\" VALUES('7e1de6c7c73cb95dc056a3fba9f41ed6238b375ef7e6e21d059607becaed78b9','b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','json_pointer','/activity/steps','[\"healthmd.health_data#/activity/steps\"]','healthmd.health_data','healthmd.health_data',8,'common','2026-03-15',NULL,NULL,'legacy_unavailable');\nCREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;\nINSERT INTO \"store_meta\" VALUES('content_revision','9d819c1c94983d5002f59b76e2258880d567b7c2a55f4429cfd08cac9b33bacd');\nINSERT INTO \"store_meta\" VALUES('store_id','version-one-identity');\nCREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID;\nINSERT INTO \"supersessions\" VALUES('sample.json','21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','2026-03-17T00:00:00+00:00');\nCREATE INDEX records_artifact ON records(artifact_id);\nCREATE INDEX records_detail ON records(detail_level);\nDELETE FROM \"sqlite_sequence\";\nINSERT INTO \"sqlite_sequence\" VALUES('imports',2);\nCOMMIT;",
+      "generated": false,
+      "nativeReadMessage": null,
+      "nativeMigrationMessage": null,
+      "nativeImportMessage": null,
+      "nativeServeDiagnostic": "",
+      "before": {
+        "applicationId": 1213023297,
+        "version": 1,
+        "encoding": "UTF-8",
+        "metadata": {
+          "content_revision": [
+            "text",
+            "39643831396331633934393833643530303266353962373665323235383838306435363762376332613535663434323963666430386361633962333362616364"
+          ],
+          "store_id": [
+            "text",
+            "76657273696f6e2d6f6e652d6964656e74697479"
+          ]
+        },
+        "schema": [
+          [
+            "index",
+            "records_artifact",
+            "records",
+            "CREATE INDEX records_artifact ON records(artifact_id)"
+          ],
+          [
+            "index",
+            "records_detail",
+            "records",
+            "CREATE INDEX records_detail ON records(detail_level)"
+          ],
+          [
+            "table",
+            "artifact_detail_levels",
+            "artifact_detail_levels",
+            "CREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "artifact_schemas",
+            "artifact_schemas",
+            "CREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n)"
+          ],
+          [
+            "table",
+            "artifact_sources",
+            "artifact_sources",
+            "CREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n)"
+          ],
+          [
+            "table",
+            "artifacts",
+            "artifacts",
+            "CREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "imports",
+            "imports",
+            "CREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n)"
+          ],
+          [
+            "table",
+            "records",
+            "records",
+            "CREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "supersessions",
+            "supersessions",
+            "CREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {
+          "artifacts": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a32317d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a34327d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ]
+          ],
+          "artifact_schemas": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              0,
+              "healthmd.health_data",
+              8
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              0,
+              "healthmd.health_data",
+              8
+            ]
+          ],
+          "artifact_detail_levels": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "common"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "common"
+            ]
+          ],
+          "records": [
+            [
+              "212b4ab49070470462b0501e88640d7aa72c7de890f8af579351bb9490a8faf9",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ],
+            [
+              "7e1de6c7c73cb95dc056a3fba9f41ed6238b375ef7e6e21d059607becaed78b9",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ]
+          ],
+          "artifact_sources": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "supersessions": [
+            [
+              "sample.json",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "imports": [
+            [
+              1,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "after": {
+        "applicationId": 1213023297,
+        "version": 2,
+        "encoding": "UTF-8",
+        "metadata": {
+          "content_revision": [
+            "text",
+            "39643831396331633934393833643530303266353962373665323235383838306435363762376332613535663434323963666430386361633962333362616364"
+          ],
+          "store_id": [
+            "text",
+            "76657273696f6e2d6f6e652d6964656e74697479"
+          ]
+        },
+        "schema": [
+          [
+            "index",
+            "ingested_partitions_partition",
+            "ingested_partitions",
+            "CREATE INDEX ingested_partitions_partition ON ingested_partitions(owner_date)"
+          ],
+          [
+            "index",
+            "records_artifact",
+            "records",
+            "CREATE INDEX records_artifact ON records(artifact_id)"
+          ],
+          [
+            "index",
+            "records_detail",
+            "records",
+            "CREATE INDEX records_detail ON records(detail_level)"
+          ],
+          [
+            "table",
+            "artifact_detail_levels",
+            "artifact_detail_levels",
+            "CREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "artifact_schemas",
+            "artifact_schemas",
+            "CREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n)"
+          ],
+          [
+            "table",
+            "artifact_sources",
+            "artifact_sources",
+            "CREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n)"
+          ],
+          [
+            "table",
+            "artifacts",
+            "artifacts",
+            "CREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "imports",
+            "imports",
+            "CREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n)"
+          ],
+          [
+            "table",
+            "ingested_partitions",
+            "ingested_partitions",
+            "CREATE TABLE ingested_partitions (\n    ingest_sequence INTEGER PRIMARY KEY AUTOINCREMENT,\n    revision_id TEXT NOT NULL UNIQUE REFERENCES artifacts(artifact_id),\n    owner_date TEXT NOT NULL,\n    completeness TEXT NOT NULL CHECK (completeness IN ('complete', 'partial')),\n    covered_owner_dates TEXT,\n    byte_count INTEGER NOT NULL,\n    accepted_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "records",
+            "records",
+            "CREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "supersessions",
+            "supersessions",
+            "CREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {
+          "artifacts": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a32317d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a34327d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ]
+          ],
+          "artifact_schemas": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              0,
+              "healthmd.health_data",
+              8
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              0,
+              "healthmd.health_data",
+              8
+            ]
+          ],
+          "artifact_detail_levels": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "common"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "common"
+            ]
+          ],
+          "records": [
+            [
+              "212b4ab49070470462b0501e88640d7aa72c7de890f8af579351bb9490a8faf9",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ],
+            [
+              "7e1de6c7c73cb95dc056a3fba9f41ed6238b375ef7e6e21d059607becaed78b9",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ]
+          ],
+          "artifact_sources": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "supersessions": [
+            [
+              "sample.json",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "imports": [
+            [
+              1,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ]
+          ],
+          "ingested_partitions": []
+        }
+      }
+    },
+    {
+      "name": "legacy-content-revision-missing",
+      "setup": "PRAGMA application_id=1213023297; PRAGMA user_version=1;\nBEGIN TRANSACTION;\nCREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID;\nINSERT INTO \"artifact_detail_levels\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','common');\nINSERT INTO \"artifact_detail_levels\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','common');\nCREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n);\nINSERT INTO \"artifact_schemas\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416',0,'healthmd.health_data',8);\nINSERT INTO \"artifact_schemas\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e',0,'healthmd.health_data',8);\nCREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n);\nINSERT INTO \"artifact_sources\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','sample.json','2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00');\nINSERT INTO \"artifact_sources\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','sample.json','2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00');\nCREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n);\nINSERT INTO \"artifacts\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416',96,'application/json','json','legacy_unavailable',1,X'7B22736368656D61223A226865616C74686D642E6865616C74685F64617461222C22736368656D615F76657273696F6E223A382C2264617465223A22323032362D30332D3135222C226163746976697479223A7B227374657073223A32317D7D','2026-03-16T00:00:00+00:00');\nINSERT INTO \"artifacts\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e',96,'application/json','json','legacy_unavailable',1,X'7B22736368656D61223A226865616C74686D642E6865616C74685F64617461222C22736368656D615F76657273696F6E223A382C2264617465223A22323032362D30332D3135222C226163746976697479223A7B227374657073223A34327D7D','2026-03-16T00:00:00+00:00');\nCREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n);\nINSERT INTO \"imports\" VALUES(1,'2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00','synthetic-history',1,1,0,0,0);\nINSERT INTO \"imports\" VALUES(2,'2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00','synthetic-history',1,1,0,0,0);\nCREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n);\nINSERT INTO \"records\" VALUES('212b4ab49070470462b0501e88640d7aa72c7de890f8af579351bb9490a8faf9','21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','json_pointer','/activity/steps','[\"healthmd.health_data#/activity/steps\"]','healthmd.health_data','healthmd.health_data',8,'common','2026-03-15',NULL,NULL,'legacy_unavailable');\nINSERT INTO \"records\" VALUES('7e1de6c7c73cb95dc056a3fba9f41ed6238b375ef7e6e21d059607becaed78b9','b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','json_pointer','/activity/steps','[\"healthmd.health_data#/activity/steps\"]','healthmd.health_data','healthmd.health_data',8,'common','2026-03-15',NULL,NULL,'legacy_unavailable');\nCREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;\nINSERT INTO \"store_meta\" VALUES('content_revision','9d819c1c94983d5002f59b76e2258880d567b7c2a55f4429cfd08cac9b33bacd');\nINSERT INTO \"store_meta\" VALUES('store_id','version-one-identity');\nCREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID;\nINSERT INTO \"supersessions\" VALUES('sample.json','21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','2026-03-17T00:00:00+00:00');\nCREATE INDEX records_artifact ON records(artifact_id);\nCREATE INDEX records_detail ON records(detail_level);\nDELETE FROM \"sqlite_sequence\";\nINSERT INTO \"sqlite_sequence\" VALUES('imports',2);\nCOMMIT;\nDELETE FROM store_meta WHERE key='content_revision';",
+      "generated": false,
+      "nativeReadMessage": null,
+      "nativeMigrationMessage": null,
+      "nativeImportMessage": null,
+      "nativeServeDiagnostic": "the Agent Data store metadata is invalid",
+      "before": {
+        "applicationId": 1213023297,
+        "version": 1,
+        "encoding": "UTF-8",
+        "metadata": {
+          "store_id": [
+            "text",
+            "76657273696f6e2d6f6e652d6964656e74697479"
+          ]
+        },
+        "schema": [
+          [
+            "index",
+            "records_artifact",
+            "records",
+            "CREATE INDEX records_artifact ON records(artifact_id)"
+          ],
+          [
+            "index",
+            "records_detail",
+            "records",
+            "CREATE INDEX records_detail ON records(detail_level)"
+          ],
+          [
+            "table",
+            "artifact_detail_levels",
+            "artifact_detail_levels",
+            "CREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "artifact_schemas",
+            "artifact_schemas",
+            "CREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n)"
+          ],
+          [
+            "table",
+            "artifact_sources",
+            "artifact_sources",
+            "CREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n)"
+          ],
+          [
+            "table",
+            "artifacts",
+            "artifacts",
+            "CREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "imports",
+            "imports",
+            "CREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n)"
+          ],
+          [
+            "table",
+            "records",
+            "records",
+            "CREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "supersessions",
+            "supersessions",
+            "CREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {
+          "artifacts": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a32317d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a34327d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ]
+          ],
+          "artifact_schemas": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              0,
+              "healthmd.health_data",
+              8
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              0,
+              "healthmd.health_data",
+              8
+            ]
+          ],
+          "artifact_detail_levels": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "common"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "common"
+            ]
+          ],
+          "records": [
+            [
+              "212b4ab49070470462b0501e88640d7aa72c7de890f8af579351bb9490a8faf9",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ],
+            [
+              "7e1de6c7c73cb95dc056a3fba9f41ed6238b375ef7e6e21d059607becaed78b9",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ]
+          ],
+          "artifact_sources": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "supersessions": [
+            [
+              "sample.json",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "imports": [
+            [
+              1,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "after": {
+        "applicationId": 1213023297,
+        "version": 2,
+        "encoding": "UTF-8",
+        "metadata": {
+          "content_revision": [
+            "text",
+            "36353435653864396235303935363938323236623739333962363631633530353864336233303061643934636262333464373063626434303064643137396335"
+          ],
+          "store_id": [
+            "text",
+            "76657273696f6e2d6f6e652d6964656e74697479"
+          ]
+        },
+        "schema": [
+          [
+            "index",
+            "ingested_partitions_partition",
+            "ingested_partitions",
+            "CREATE INDEX ingested_partitions_partition ON ingested_partitions(owner_date)"
+          ],
+          [
+            "index",
+            "records_artifact",
+            "records",
+            "CREATE INDEX records_artifact ON records(artifact_id)"
+          ],
+          [
+            "index",
+            "records_detail",
+            "records",
+            "CREATE INDEX records_detail ON records(detail_level)"
+          ],
+          [
+            "table",
+            "artifact_detail_levels",
+            "artifact_detail_levels",
+            "CREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "artifact_schemas",
+            "artifact_schemas",
+            "CREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n)"
+          ],
+          [
+            "table",
+            "artifact_sources",
+            "artifact_sources",
+            "CREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n)"
+          ],
+          [
+            "table",
+            "artifacts",
+            "artifacts",
+            "CREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "imports",
+            "imports",
+            "CREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n)"
+          ],
+          [
+            "table",
+            "ingested_partitions",
+            "ingested_partitions",
+            "CREATE TABLE ingested_partitions (\n    ingest_sequence INTEGER PRIMARY KEY AUTOINCREMENT,\n    revision_id TEXT NOT NULL UNIQUE REFERENCES artifacts(artifact_id),\n    owner_date TEXT NOT NULL,\n    completeness TEXT NOT NULL CHECK (completeness IN ('complete', 'partial')),\n    covered_owner_dates TEXT,\n    byte_count INTEGER NOT NULL,\n    accepted_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "records",
+            "records",
+            "CREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "supersessions",
+            "supersessions",
+            "CREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {
+          "artifacts": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a32317d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a34327d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ]
+          ],
+          "artifact_schemas": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              0,
+              "healthmd.health_data",
+              8
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              0,
+              "healthmd.health_data",
+              8
+            ]
+          ],
+          "artifact_detail_levels": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "common"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "common"
+            ]
+          ],
+          "records": [
+            [
+              "212b4ab49070470462b0501e88640d7aa72c7de890f8af579351bb9490a8faf9",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ],
+            [
+              "7e1de6c7c73cb95dc056a3fba9f41ed6238b375ef7e6e21d059607becaed78b9",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ]
+          ],
+          "artifact_sources": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "supersessions": [
+            [
+              "sample.json",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "imports": [
+            [
+              1,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ]
+          ],
+          "ingested_partitions": []
+        }
+      }
+    },
+    {
+      "name": "legacy-id-missing-revision-retained",
+      "setup": "PRAGMA application_id=1213023297; PRAGMA user_version=1;\nBEGIN TRANSACTION;\nCREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID;\nINSERT INTO \"artifact_detail_levels\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','common');\nINSERT INTO \"artifact_detail_levels\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','common');\nCREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n);\nINSERT INTO \"artifact_schemas\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416',0,'healthmd.health_data',8);\nINSERT INTO \"artifact_schemas\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e',0,'healthmd.health_data',8);\nCREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n);\nINSERT INTO \"artifact_sources\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','sample.json','2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00');\nINSERT INTO \"artifact_sources\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','sample.json','2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00');\nCREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n);\nINSERT INTO \"artifacts\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416',96,'application/json','json','legacy_unavailable',1,X'7B22736368656D61223A226865616C74686D642E6865616C74685F64617461222C22736368656D615F76657273696F6E223A382C2264617465223A22323032362D30332D3135222C226163746976697479223A7B227374657073223A32317D7D','2026-03-16T00:00:00+00:00');\nINSERT INTO \"artifacts\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e',96,'application/json','json','legacy_unavailable',1,X'7B22736368656D61223A226865616C74686D642E6865616C74685F64617461222C22736368656D615F76657273696F6E223A382C2264617465223A22323032362D30332D3135222C226163746976697479223A7B227374657073223A34327D7D','2026-03-16T00:00:00+00:00');\nCREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n);\nINSERT INTO \"imports\" VALUES(1,'2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00','synthetic-history',1,1,0,0,0);\nINSERT INTO \"imports\" VALUES(2,'2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00','synthetic-history',1,1,0,0,0);\nCREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n);\nINSERT INTO \"records\" VALUES('212b4ab49070470462b0501e88640d7aa72c7de890f8af579351bb9490a8faf9','21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','json_pointer','/activity/steps','[\"healthmd.health_data#/activity/steps\"]','healthmd.health_data','healthmd.health_data',8,'common','2026-03-15',NULL,NULL,'legacy_unavailable');\nINSERT INTO \"records\" VALUES('7e1de6c7c73cb95dc056a3fba9f41ed6238b375ef7e6e21d059607becaed78b9','b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','json_pointer','/activity/steps','[\"healthmd.health_data#/activity/steps\"]','healthmd.health_data','healthmd.health_data',8,'common','2026-03-15',NULL,NULL,'legacy_unavailable');\nCREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;\nINSERT INTO \"store_meta\" VALUES('content_revision','9d819c1c94983d5002f59b76e2258880d567b7c2a55f4429cfd08cac9b33bacd');\nINSERT INTO \"store_meta\" VALUES('store_id','version-one-identity');\nCREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID;\nINSERT INTO \"supersessions\" VALUES('sample.json','21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','2026-03-17T00:00:00+00:00');\nCREATE INDEX records_artifact ON records(artifact_id);\nCREATE INDEX records_detail ON records(detail_level);\nDELETE FROM \"sqlite_sequence\";\nINSERT INTO \"sqlite_sequence\" VALUES('imports',2);\nCOMMIT;\nDELETE FROM store_meta WHERE key='store_id';",
+      "generated": true,
+      "nativeReadMessage": null,
+      "nativeMigrationMessage": null,
+      "nativeImportMessage": null,
+      "nativeServeDiagnostic": "",
+      "before": {
+        "applicationId": 1213023297,
+        "version": 1,
+        "encoding": "UTF-8",
+        "metadata": {
+          "content_revision": [
+            "text",
+            "39643831396331633934393833643530303266353962373665323235383838306435363762376332613535663434323963666430386361633962333362616364"
+          ]
+        },
+        "schema": [
+          [
+            "index",
+            "records_artifact",
+            "records",
+            "CREATE INDEX records_artifact ON records(artifact_id)"
+          ],
+          [
+            "index",
+            "records_detail",
+            "records",
+            "CREATE INDEX records_detail ON records(detail_level)"
+          ],
+          [
+            "table",
+            "artifact_detail_levels",
+            "artifact_detail_levels",
+            "CREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "artifact_schemas",
+            "artifact_schemas",
+            "CREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n)"
+          ],
+          [
+            "table",
+            "artifact_sources",
+            "artifact_sources",
+            "CREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n)"
+          ],
+          [
+            "table",
+            "artifacts",
+            "artifacts",
+            "CREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "imports",
+            "imports",
+            "CREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n)"
+          ],
+          [
+            "table",
+            "records",
+            "records",
+            "CREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "supersessions",
+            "supersessions",
+            "CREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {
+          "artifacts": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a32317d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a34327d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ]
+          ],
+          "artifact_schemas": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              0,
+              "healthmd.health_data",
+              8
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              0,
+              "healthmd.health_data",
+              8
+            ]
+          ],
+          "artifact_detail_levels": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "common"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "common"
+            ]
+          ],
+          "records": [
+            [
+              "212b4ab49070470462b0501e88640d7aa72c7de890f8af579351bb9490a8faf9",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ],
+            [
+              "7e1de6c7c73cb95dc056a3fba9f41ed6238b375ef7e6e21d059607becaed78b9",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ]
+          ],
+          "artifact_sources": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "supersessions": [
+            [
+              "sample.json",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "imports": [
+            [
+              1,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "after": {
+        "applicationId": 1213023297,
+        "version": 2,
+        "encoding": "UTF-8",
+        "metadata": {
+          "content_revision": [
+            "text",
+            "39643831396331633934393833643530303266353962373665323235383838306435363762376332613535663434323963666430386361633962333362616364"
+          ],
+          "store_id": [
+            "text",
+            "$generated"
+          ]
+        },
+        "schema": [
+          [
+            "index",
+            "ingested_partitions_partition",
+            "ingested_partitions",
+            "CREATE INDEX ingested_partitions_partition ON ingested_partitions(owner_date)"
+          ],
+          [
+            "index",
+            "records_artifact",
+            "records",
+            "CREATE INDEX records_artifact ON records(artifact_id)"
+          ],
+          [
+            "index",
+            "records_detail",
+            "records",
+            "CREATE INDEX records_detail ON records(detail_level)"
+          ],
+          [
+            "table",
+            "artifact_detail_levels",
+            "artifact_detail_levels",
+            "CREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "artifact_schemas",
+            "artifact_schemas",
+            "CREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n)"
+          ],
+          [
+            "table",
+            "artifact_sources",
+            "artifact_sources",
+            "CREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n)"
+          ],
+          [
+            "table",
+            "artifacts",
+            "artifacts",
+            "CREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "imports",
+            "imports",
+            "CREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n)"
+          ],
+          [
+            "table",
+            "ingested_partitions",
+            "ingested_partitions",
+            "CREATE TABLE ingested_partitions (\n    ingest_sequence INTEGER PRIMARY KEY AUTOINCREMENT,\n    revision_id TEXT NOT NULL UNIQUE REFERENCES artifacts(artifact_id),\n    owner_date TEXT NOT NULL,\n    completeness TEXT NOT NULL CHECK (completeness IN ('complete', 'partial')),\n    covered_owner_dates TEXT,\n    byte_count INTEGER NOT NULL,\n    accepted_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "records",
+            "records",
+            "CREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "supersessions",
+            "supersessions",
+            "CREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {
+          "artifacts": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a32317d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a34327d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ]
+          ],
+          "artifact_schemas": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              0,
+              "healthmd.health_data",
+              8
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              0,
+              "healthmd.health_data",
+              8
+            ]
+          ],
+          "artifact_detail_levels": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "common"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "common"
+            ]
+          ],
+          "records": [
+            [
+              "212b4ab49070470462b0501e88640d7aa72c7de890f8af579351bb9490a8faf9",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ],
+            [
+              "7e1de6c7c73cb95dc056a3fba9f41ed6238b375ef7e6e21d059607becaed78b9",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ]
+          ],
+          "artifact_sources": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "supersessions": [
+            [
+              "sample.json",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "imports": [
+            [
+              1,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ]
+          ],
+          "ingested_partitions": []
+        }
+      }
+    },
+    {
+      "name": "initial-identity-trigger",
+      "setup": "PRAGMA application_id=1213023297; PRAGMA user_version=1; CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;CREATE TRIGGER transform_id AFTER INSERT ON store_meta WHEN NEW.key='store_id' BEGIN UPDATE store_meta SET value='trigger-identity' WHERE key='store_id'; END;",
+      "generated": false,
+      "nativeReadMessage": null,
+      "nativeMigrationMessage": null,
+      "nativeImportMessage": null,
+      "nativeServeDiagnostic": "the Agent Data store metadata is invalid",
+      "before": {
+        "applicationId": 1213023297,
+        "version": 1,
+        "encoding": "UTF-8",
+        "metadata": {},
+        "schema": [
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ],
+          [
+            "trigger",
+            "transform_id",
+            "store_meta",
+            "CREATE TRIGGER transform_id AFTER INSERT ON store_meta WHEN NEW.key='store_id' BEGIN UPDATE store_meta SET value='trigger-identity' WHERE key='store_id'; END"
+          ]
+        ],
+        "rows": {}
+      },
+      "after": {
+        "applicationId": 1213023297,
+        "version": 2,
+        "encoding": "UTF-8",
+        "metadata": {
+          "content_revision": [
+            "text",
+            "34333361623236323235616462613264643733386132633439393565663661376139383463633839626461396135356331343632343663653134386165613335"
+          ],
+          "store_id": [
+            "text",
+            "747269676765722d6964656e74697479"
+          ]
+        },
+        "schema": [
+          [
+            "index",
+            "ingested_partitions_partition",
+            "ingested_partitions",
+            "CREATE INDEX ingested_partitions_partition ON ingested_partitions(owner_date)"
+          ],
+          [
+            "index",
+            "records_artifact",
+            "records",
+            "CREATE INDEX records_artifact ON records(artifact_id)"
+          ],
+          [
+            "index",
+            "records_detail",
+            "records",
+            "CREATE INDEX records_detail ON records(detail_level)"
+          ],
+          [
+            "table",
+            "artifact_detail_levels",
+            "artifact_detail_levels",
+            "CREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "artifact_schemas",
+            "artifact_schemas",
+            "CREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n)"
+          ],
+          [
+            "table",
+            "artifact_sources",
+            "artifact_sources",
+            "CREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n)"
+          ],
+          [
+            "table",
+            "artifacts",
+            "artifacts",
+            "CREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "imports",
+            "imports",
+            "CREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n)"
+          ],
+          [
+            "table",
+            "ingested_partitions",
+            "ingested_partitions",
+            "CREATE TABLE ingested_partitions (\n    ingest_sequence INTEGER PRIMARY KEY AUTOINCREMENT,\n    revision_id TEXT NOT NULL UNIQUE REFERENCES artifacts(artifact_id),\n    owner_date TEXT NOT NULL,\n    completeness TEXT NOT NULL CHECK (completeness IN ('complete', 'partial')),\n    covered_owner_dates TEXT,\n    byte_count INTEGER NOT NULL,\n    accepted_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "records",
+            "records",
+            "CREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "supersessions",
+            "supersessions",
+            "CREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID"
+          ],
+          [
+            "trigger",
+            "transform_id",
+            "store_meta",
+            "CREATE TRIGGER transform_id AFTER INSERT ON store_meta WHEN NEW.key='store_id' BEGIN UPDATE store_meta SET value='trigger-identity' WHERE key='store_id'; END"
+          ]
+        ],
+        "rows": {
+          "artifacts": [],
+          "artifact_schemas": [],
+          "artifact_detail_levels": [],
+          "records": [],
+          "artifact_sources": [],
+          "supersessions": [],
+          "imports": [],
+          "ingested_partitions": []
+        }
+      }
+    },
+    {
+      "name": "future-own-markers",
+      "setup": "PRAGMA application_id=1213023297; PRAGMA user_version=3;",
+      "generated": false,
+      "nativeReadMessage": "the Agent Data database was created by a newer Health.md version",
+      "nativeMigrationMessage": "the Agent Data database was created by a newer Health.md version",
+      "nativeImportMessage": "the Agent Data database was created by a newer Health.md version",
+      "nativeServeDiagnostic": "the Agent Data database was created by a newer Health.md version",
+      "before": {
+        "applicationId": 1213023297,
+        "version": 3,
+        "encoding": "UTF-8",
+        "metadata": {},
+        "schema": [],
+        "rows": {}
+      },
+      "after": {
+        "applicationId": 1213023297,
+        "version": 3,
+        "encoding": "UTF-8",
+        "metadata": {},
+        "schema": [],
+        "rows": {}
+      }
+    },
+    {
+      "name": "future-unmarked-version",
+      "setup": "PRAGMA user_version=3;",
+      "generated": false,
+      "nativeReadMessage": "the file is not an imported Health.md Agent Data database",
+      "nativeMigrationMessage": "the Agent Data database was created by a newer Health.md version",
+      "nativeImportMessage": "the Agent Data database was created by a newer Health.md version",
+      "nativeServeDiagnostic": "the file is not an imported Health.md Agent Data database",
+      "before": {
+        "applicationId": 0,
+        "version": 3,
+        "encoding": "UTF-8",
+        "metadata": {},
+        "schema": [],
+        "rows": {}
+      },
+      "after": {
+        "applicationId": 0,
+        "version": 3,
+        "encoding": "UTF-8",
+        "metadata": {},
+        "schema": [],
+        "rows": {}
+      }
+    },
+    {
+      "name": "foreign-marker-wins",
+      "setup": "PRAGMA application_id=123; PRAGMA user_version=3;",
+      "generated": false,
+      "nativeReadMessage": "the file is not an imported Health.md Agent Data database",
+      "nativeMigrationMessage": "the file is not a Health.md Agent Data database",
+      "nativeImportMessage": "the file is not a Health.md Agent Data database",
+      "nativeServeDiagnostic": "the file is not an imported Health.md Agent Data database",
+      "before": {
+        "applicationId": 123,
+        "version": 3,
+        "encoding": "UTF-8",
+        "metadata": {},
+        "schema": [],
+        "rows": {}
+      },
+      "after": {
+        "applicationId": 123,
+        "version": 3,
+        "encoding": "UTF-8",
+        "metadata": {},
+        "schema": [],
+        "rows": {}
+      }
+    },
+    {
+      "name": "own-zero-version",
+      "setup": "PRAGMA application_id=1213023297;",
+      "generated": true,
+      "nativeReadMessage": "the file is not an imported Health.md Agent Data database",
+      "nativeMigrationMessage": null,
+      "nativeImportMessage": null,
+      "nativeServeDiagnostic": "the file is not an imported Health.md Agent Data database",
+      "before": {
+        "applicationId": 1213023297,
+        "version": 0,
+        "encoding": "UTF-8",
+        "metadata": {},
+        "schema": [],
+        "rows": {}
+      },
+      "after": {
+        "applicationId": 1213023297,
+        "version": 2,
+        "encoding": "UTF-8",
+        "metadata": {
+          "content_revision": [
+            "text",
+            "$derived"
+          ],
+          "store_id": [
+            "text",
+            "$generated"
+          ]
+        },
+        "schema": [
+          [
+            "index",
+            "ingested_partitions_partition",
+            "ingested_partitions",
+            "CREATE INDEX ingested_partitions_partition ON ingested_partitions(owner_date)"
+          ],
+          [
+            "index",
+            "records_artifact",
+            "records",
+            "CREATE INDEX records_artifact ON records(artifact_id)"
+          ],
+          [
+            "index",
+            "records_detail",
+            "records",
+            "CREATE INDEX records_detail ON records(detail_level)"
+          ],
+          [
+            "table",
+            "artifact_detail_levels",
+            "artifact_detail_levels",
+            "CREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "artifact_schemas",
+            "artifact_schemas",
+            "CREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n)"
+          ],
+          [
+            "table",
+            "artifact_sources",
+            "artifact_sources",
+            "CREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n)"
+          ],
+          [
+            "table",
+            "artifacts",
+            "artifacts",
+            "CREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "imports",
+            "imports",
+            "CREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n)"
+          ],
+          [
+            "table",
+            "ingested_partitions",
+            "ingested_partitions",
+            "CREATE TABLE ingested_partitions (\n    ingest_sequence INTEGER PRIMARY KEY AUTOINCREMENT,\n    revision_id TEXT NOT NULL UNIQUE REFERENCES artifacts(artifact_id),\n    owner_date TEXT NOT NULL,\n    completeness TEXT NOT NULL CHECK (completeness IN ('complete', 'partial')),\n    covered_owner_dates TEXT,\n    byte_count INTEGER NOT NULL,\n    accepted_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "records",
+            "records",
+            "CREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (\n    key TEXT PRIMARY KEY,\n    value TEXT NOT NULL\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "supersessions",
+            "supersessions",
+            "CREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {
+          "artifacts": [],
+          "artifact_schemas": [],
+          "artifact_detail_levels": [],
+          "records": [],
+          "artifact_sources": [],
+          "supersessions": [],
+          "imports": [],
+          "ingested_partitions": []
+        }
+      }
+    },
+    {
+      "name": "unmarked-v2-adopt-compatible",
+      "setup": "PRAGMA user_version=2; CREATE TABLE unrelated(note TEXT); INSERT INTO unrelated VALUES ('retain');",
+      "generated": true,
+      "nativeReadMessage": "the file is not an imported Health.md Agent Data database",
+      "nativeMigrationMessage": null,
+      "nativeImportMessage": null,
+      "nativeServeDiagnostic": "the file is not an imported Health.md Agent Data database",
+      "before": {
+        "applicationId": 0,
+        "version": 2,
+        "encoding": "UTF-8",
+        "metadata": {},
+        "schema": [
+          [
+            "table",
+            "unrelated",
+            "unrelated",
+            "CREATE TABLE unrelated(note TEXT)"
+          ]
+        ],
+        "rows": {
+          "unrelated": [
+            [
+              "retain"
+            ]
+          ]
+        }
+      },
+      "after": {
+        "applicationId": 1213023297,
+        "version": 2,
+        "encoding": "UTF-8",
+        "metadata": {
+          "content_revision": [
+            "text",
+            "$derived"
+          ],
+          "store_id": [
+            "text",
+            "$generated"
+          ]
+        },
+        "schema": [
+          [
+            "index",
+            "ingested_partitions_partition",
+            "ingested_partitions",
+            "CREATE INDEX ingested_partitions_partition ON ingested_partitions(owner_date)"
+          ],
+          [
+            "index",
+            "records_artifact",
+            "records",
+            "CREATE INDEX records_artifact ON records(artifact_id)"
+          ],
+          [
+            "index",
+            "records_detail",
+            "records",
+            "CREATE INDEX records_detail ON records(detail_level)"
+          ],
+          [
+            "table",
+            "artifact_detail_levels",
+            "artifact_detail_levels",
+            "CREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "artifact_schemas",
+            "artifact_schemas",
+            "CREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n)"
+          ],
+          [
+            "table",
+            "artifact_sources",
+            "artifact_sources",
+            "CREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n)"
+          ],
+          [
+            "table",
+            "artifacts",
+            "artifacts",
+            "CREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "imports",
+            "imports",
+            "CREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n)"
+          ],
+          [
+            "table",
+            "ingested_partitions",
+            "ingested_partitions",
+            "CREATE TABLE ingested_partitions (\n    ingest_sequence INTEGER PRIMARY KEY AUTOINCREMENT,\n    revision_id TEXT NOT NULL UNIQUE REFERENCES artifacts(artifact_id),\n    owner_date TEXT NOT NULL,\n    completeness TEXT NOT NULL CHECK (completeness IN ('complete', 'partial')),\n    covered_owner_dates TEXT,\n    byte_count INTEGER NOT NULL,\n    accepted_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "records",
+            "records",
+            "CREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (\n    key TEXT PRIMARY KEY,\n    value TEXT NOT NULL\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "supersessions",
+            "supersessions",
+            "CREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "unrelated",
+            "unrelated",
+            "CREATE TABLE unrelated(note TEXT)"
+          ]
+        ],
+        "rows": {
+          "artifacts": [],
+          "artifact_schemas": [],
+          "artifact_detail_levels": [],
+          "records": [],
+          "artifact_sources": [],
+          "supersessions": [],
+          "imports": [],
+          "ingested_partitions": [],
+          "unrelated": [
+            [
+              "retain"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "negative-legacy-version",
+      "setup": "PRAGMA application_id=1213023297; PRAGMA user_version=1; CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;INSERT INTO store_meta VALUES ('store_id','older-store'); PRAGMA user_version=-1;",
+      "generated": false,
+      "nativeReadMessage": null,
+      "nativeMigrationMessage": null,
+      "nativeImportMessage": null,
+      "nativeServeDiagnostic": "the Agent Data store metadata is invalid",
+      "before": {
+        "applicationId": 1213023297,
+        "version": -1,
+        "encoding": "UTF-8",
+        "metadata": {
+          "store_id": [
+            "text",
+            "6f6c6465722d73746f7265"
+          ]
+        },
+        "schema": [
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {}
+      },
+      "after": {
+        "applicationId": 1213023297,
+        "version": 2,
+        "encoding": "UTF-8",
+        "metadata": {
+          "content_revision": [
+            "text",
+            "33383032306435363532303532393263326162643333366663353461313665333639663335306634373135383365633430363562336135373038636538376563"
+          ],
+          "store_id": [
+            "text",
+            "6f6c6465722d73746f7265"
+          ]
+        },
+        "schema": [
+          [
+            "index",
+            "ingested_partitions_partition",
+            "ingested_partitions",
+            "CREATE INDEX ingested_partitions_partition ON ingested_partitions(owner_date)"
+          ],
+          [
+            "index",
+            "records_artifact",
+            "records",
+            "CREATE INDEX records_artifact ON records(artifact_id)"
+          ],
+          [
+            "index",
+            "records_detail",
+            "records",
+            "CREATE INDEX records_detail ON records(detail_level)"
+          ],
+          [
+            "table",
+            "artifact_detail_levels",
+            "artifact_detail_levels",
+            "CREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "artifact_schemas",
+            "artifact_schemas",
+            "CREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n)"
+          ],
+          [
+            "table",
+            "artifact_sources",
+            "artifact_sources",
+            "CREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n)"
+          ],
+          [
+            "table",
+            "artifacts",
+            "artifacts",
+            "CREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "imports",
+            "imports",
+            "CREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n)"
+          ],
+          [
+            "table",
+            "ingested_partitions",
+            "ingested_partitions",
+            "CREATE TABLE ingested_partitions (\n    ingest_sequence INTEGER PRIMARY KEY AUTOINCREMENT,\n    revision_id TEXT NOT NULL UNIQUE REFERENCES artifacts(artifact_id),\n    owner_date TEXT NOT NULL,\n    completeness TEXT NOT NULL CHECK (completeness IN ('complete', 'partial')),\n    covered_owner_dates TEXT,\n    byte_count INTEGER NOT NULL,\n    accepted_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "records",
+            "records",
+            "CREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "supersessions",
+            "supersessions",
+            "CREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {
+          "artifacts": [],
+          "artifact_schemas": [],
+          "artifact_detail_levels": [],
+          "records": [],
+          "artifact_sources": [],
+          "supersessions": [],
+          "imports": [],
+          "ingested_partitions": []
+        }
+      }
+    },
+    {
+      "name": "damaged-v2-markers-short-circuit",
+      "setup": "PRAGMA application_id=1213023297; PRAGMA user_version=2;",
+      "generated": false,
+      "nativeReadMessage": null,
+      "nativeMigrationMessage": null,
+      "nativeImportMessage": "the Agent Data import could not be started",
+      "nativeServeDiagnostic": "the Agent Data store metadata is invalid",
+      "before": {
+        "applicationId": 1213023297,
+        "version": 2,
+        "encoding": "UTF-8",
+        "metadata": {},
+        "schema": [],
+        "rows": {}
+      },
+      "after": {
+        "applicationId": 1213023297,
+        "version": 2,
+        "encoding": "UTF-8",
+        "metadata": {},
+        "schema": [],
+        "rows": {}
+      }
+    },
+    {
+      "name": "invalid-meta-shape",
+      "setup": "PRAGMA user_version=1; CREATE TABLE store_meta (key TEXT PRIMARY KEY, wrong TEXT);",
+      "generated": false,
+      "nativeReadMessage": "the file is not an imported Health.md Agent Data database",
+      "nativeMigrationMessage": "the Agent Data database could not be initialized",
+      "nativeImportMessage": "the Agent Data database could not be initialized",
+      "nativeServeDiagnostic": "the file is not an imported Health.md Agent Data database",
+      "before": {
+        "applicationId": 0,
+        "version": 1,
+        "encoding": "UTF-8",
+        "metadata": {},
+        "schema": [
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, wrong TEXT)"
+          ]
+        ],
+        "rows": {}
+      },
+      "after": {
+        "applicationId": 0,
+        "version": 1,
+        "encoding": "UTF-8",
+        "metadata": {},
+        "schema": [
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, wrong TEXT)"
+          ]
+        ],
+        "rows": {}
+      }
+    },
+    {
+      "name": "rollback-before-revision",
+      "setup": "PRAGMA application_id=1213023297; PRAGMA user_version=1;\nBEGIN TRANSACTION;\nCREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID;\nINSERT INTO \"artifact_detail_levels\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','common');\nINSERT INTO \"artifact_detail_levels\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','common');\nCREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n);\nINSERT INTO \"artifact_schemas\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416',0,'healthmd.health_data',8);\nINSERT INTO \"artifact_schemas\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e',0,'healthmd.health_data',8);\nCREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n);\nINSERT INTO \"artifact_sources\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','sample.json','2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00');\nINSERT INTO \"artifact_sources\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','sample.json','2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00');\nCREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n);\nINSERT INTO \"artifacts\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416',96,'application/json','json','legacy_unavailable',1,X'7B22736368656D61223A226865616C74686D642E6865616C74685F64617461222C22736368656D615F76657273696F6E223A382C2264617465223A22323032362D30332D3135222C226163746976697479223A7B227374657073223A32317D7D','2026-03-16T00:00:00+00:00');\nINSERT INTO \"artifacts\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e',96,'application/json','json','legacy_unavailable',1,X'7B22736368656D61223A226865616C74686D642E6865616C74685F64617461222C22736368656D615F76657273696F6E223A382C2264617465223A22323032362D30332D3135222C226163746976697479223A7B227374657073223A34327D7D','2026-03-16T00:00:00+00:00');\nCREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n);\nINSERT INTO \"imports\" VALUES(1,'2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00','synthetic-history',1,1,0,0,0);\nINSERT INTO \"imports\" VALUES(2,'2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00','synthetic-history',1,1,0,0,0);\nCREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n);\nINSERT INTO \"records\" VALUES('212b4ab49070470462b0501e88640d7aa72c7de890f8af579351bb9490a8faf9','21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','json_pointer','/activity/steps','[\"healthmd.health_data#/activity/steps\"]','healthmd.health_data','healthmd.health_data',8,'common','2026-03-15',NULL,NULL,'legacy_unavailable');\nINSERT INTO \"records\" VALUES('7e1de6c7c73cb95dc056a3fba9f41ed6238b375ef7e6e21d059607becaed78b9','b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','json_pointer','/activity/steps','[\"healthmd.health_data#/activity/steps\"]','healthmd.health_data','healthmd.health_data',8,'common','2026-03-15',NULL,NULL,'legacy_unavailable');\nCREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;\nINSERT INTO \"store_meta\" VALUES('content_revision','9d819c1c94983d5002f59b76e2258880d567b7c2a55f4429cfd08cac9b33bacd');\nINSERT INTO \"store_meta\" VALUES('store_id','version-one-identity');\nCREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID;\nINSERT INTO \"supersessions\" VALUES('sample.json','21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','2026-03-17T00:00:00+00:00');\nCREATE INDEX records_artifact ON records(artifact_id);\nCREATE INDEX records_detail ON records(detail_level);\nDELETE FROM \"sqlite_sequence\";\nINSERT INTO \"sqlite_sequence\" VALUES('imports',2);\nCOMMIT;\nDELETE FROM store_meta WHERE key='content_revision';CREATE TRIGGER reject_revision BEFORE INSERT ON store_meta WHEN NEW.key='content_revision' BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END;",
+      "generated": false,
+      "nativeReadMessage": null,
+      "nativeMigrationMessage": "the Agent Data database could not be initialized",
+      "nativeImportMessage": "the Agent Data database could not be initialized",
+      "nativeServeDiagnostic": "the Agent Data store metadata is invalid",
+      "before": {
+        "applicationId": 1213023297,
+        "version": 1,
+        "encoding": "UTF-8",
+        "metadata": {
+          "store_id": [
+            "text",
+            "76657273696f6e2d6f6e652d6964656e74697479"
+          ]
+        },
+        "schema": [
+          [
+            "index",
+            "records_artifact",
+            "records",
+            "CREATE INDEX records_artifact ON records(artifact_id)"
+          ],
+          [
+            "index",
+            "records_detail",
+            "records",
+            "CREATE INDEX records_detail ON records(detail_level)"
+          ],
+          [
+            "table",
+            "artifact_detail_levels",
+            "artifact_detail_levels",
+            "CREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "artifact_schemas",
+            "artifact_schemas",
+            "CREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n)"
+          ],
+          [
+            "table",
+            "artifact_sources",
+            "artifact_sources",
+            "CREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n)"
+          ],
+          [
+            "table",
+            "artifacts",
+            "artifacts",
+            "CREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "imports",
+            "imports",
+            "CREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n)"
+          ],
+          [
+            "table",
+            "records",
+            "records",
+            "CREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "supersessions",
+            "supersessions",
+            "CREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID"
+          ],
+          [
+            "trigger",
+            "reject_revision",
+            "store_meta",
+            "CREATE TRIGGER reject_revision BEFORE INSERT ON store_meta WHEN NEW.key='content_revision' BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END"
+          ]
+        ],
+        "rows": {
+          "artifacts": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a32317d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a34327d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ]
+          ],
+          "artifact_schemas": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              0,
+              "healthmd.health_data",
+              8
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              0,
+              "healthmd.health_data",
+              8
+            ]
+          ],
+          "artifact_detail_levels": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "common"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "common"
+            ]
+          ],
+          "records": [
+            [
+              "212b4ab49070470462b0501e88640d7aa72c7de890f8af579351bb9490a8faf9",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ],
+            [
+              "7e1de6c7c73cb95dc056a3fba9f41ed6238b375ef7e6e21d059607becaed78b9",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ]
+          ],
+          "artifact_sources": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "supersessions": [
+            [
+              "sample.json",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "imports": [
+            [
+              1,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "after": {
+        "applicationId": 1213023297,
+        "version": 1,
+        "encoding": "UTF-8",
+        "metadata": {
+          "store_id": [
+            "text",
+            "76657273696f6e2d6f6e652d6964656e74697479"
+          ]
+        },
+        "schema": [
+          [
+            "index",
+            "records_artifact",
+            "records",
+            "CREATE INDEX records_artifact ON records(artifact_id)"
+          ],
+          [
+            "index",
+            "records_detail",
+            "records",
+            "CREATE INDEX records_detail ON records(detail_level)"
+          ],
+          [
+            "table",
+            "artifact_detail_levels",
+            "artifact_detail_levels",
+            "CREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "artifact_schemas",
+            "artifact_schemas",
+            "CREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n)"
+          ],
+          [
+            "table",
+            "artifact_sources",
+            "artifact_sources",
+            "CREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n)"
+          ],
+          [
+            "table",
+            "artifacts",
+            "artifacts",
+            "CREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "imports",
+            "imports",
+            "CREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n)"
+          ],
+          [
+            "table",
+            "records",
+            "records",
+            "CREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "supersessions",
+            "supersessions",
+            "CREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID"
+          ],
+          [
+            "trigger",
+            "reject_revision",
+            "store_meta",
+            "CREATE TRIGGER reject_revision BEFORE INSERT ON store_meta WHEN NEW.key='content_revision' BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END"
+          ]
+        ],
+        "rows": {
+          "artifacts": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a32317d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a34327d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ]
+          ],
+          "artifact_schemas": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              0,
+              "healthmd.health_data",
+              8
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              0,
+              "healthmd.health_data",
+              8
+            ]
+          ],
+          "artifact_detail_levels": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "common"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "common"
+            ]
+          ],
+          "records": [
+            [
+              "212b4ab49070470462b0501e88640d7aa72c7de890f8af579351bb9490a8faf9",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ],
+            [
+              "7e1de6c7c73cb95dc056a3fba9f41ed6238b375ef7e6e21d059607becaed78b9",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ]
+          ],
+          "artifact_sources": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "supersessions": [
+            [
+              "sample.json",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "imports": [
+            [
+              1,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "transaction-already-rolled-back",
+      "setup": "PRAGMA application_id=1213023297; PRAGMA user_version=1;\nBEGIN TRANSACTION;\nCREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID;\nINSERT INTO \"artifact_detail_levels\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','common');\nINSERT INTO \"artifact_detail_levels\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','common');\nCREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n);\nINSERT INTO \"artifact_schemas\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416',0,'healthmd.health_data',8);\nINSERT INTO \"artifact_schemas\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e',0,'healthmd.health_data',8);\nCREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n);\nINSERT INTO \"artifact_sources\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','sample.json','2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00');\nINSERT INTO \"artifact_sources\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','sample.json','2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00');\nCREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n);\nINSERT INTO \"artifacts\" VALUES('21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416',96,'application/json','json','legacy_unavailable',1,X'7B22736368656D61223A226865616C74686D642E6865616C74685F64617461222C22736368656D615F76657273696F6E223A382C2264617465223A22323032362D30332D3135222C226163746976697479223A7B227374657073223A32317D7D','2026-03-16T00:00:00+00:00');\nINSERT INTO \"artifacts\" VALUES('b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e',96,'application/json','json','legacy_unavailable',1,X'7B22736368656D61223A226865616C74686D642E6865616C74685F64617461222C22736368656D615F76657273696F6E223A382C2264617465223A22323032362D30332D3135222C226163746976697479223A7B227374657073223A34327D7D','2026-03-16T00:00:00+00:00');\nCREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n);\nINSERT INTO \"imports\" VALUES(1,'2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00','synthetic-history',1,1,0,0,0);\nINSERT INTO \"imports\" VALUES(2,'2026-03-16T00:00:00+00:00','2026-03-17T00:00:00+00:00','synthetic-history',1,1,0,0,0);\nCREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n);\nINSERT INTO \"records\" VALUES('212b4ab49070470462b0501e88640d7aa72c7de890f8af579351bb9490a8faf9','21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','json_pointer','/activity/steps','[\"healthmd.health_data#/activity/steps\"]','healthmd.health_data','healthmd.health_data',8,'common','2026-03-15',NULL,NULL,'legacy_unavailable');\nINSERT INTO \"records\" VALUES('7e1de6c7c73cb95dc056a3fba9f41ed6238b375ef7e6e21d059607becaed78b9','b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','json_pointer','/activity/steps','[\"healthmd.health_data#/activity/steps\"]','healthmd.health_data','healthmd.health_data',8,'common','2026-03-15',NULL,NULL,'legacy_unavailable');\nCREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;\nINSERT INTO \"store_meta\" VALUES('content_revision','9d819c1c94983d5002f59b76e2258880d567b7c2a55f4429cfd08cac9b33bacd');\nINSERT INTO \"store_meta\" VALUES('store_id','version-one-identity');\nCREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID;\nINSERT INTO \"supersessions\" VALUES('sample.json','21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416','b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e','2026-03-17T00:00:00+00:00');\nCREATE INDEX records_artifact ON records(artifact_id);\nCREATE INDEX records_detail ON records(detail_level);\nDELETE FROM \"sqlite_sequence\";\nINSERT INTO \"sqlite_sequence\" VALUES('imports',2);\nCOMMIT;\nDELETE FROM store_meta WHERE key='content_revision';CREATE TRIGGER rollback_revision BEFORE INSERT ON store_meta WHEN NEW.key='content_revision' BEGIN SELECT RAISE(ROLLBACK, 'synthetic failure'); END;",
+      "generated": false,
+      "nativeReadMessage": null,
+      "nativeMigrationMessage": "the Agent Data database could not be initialized",
+      "nativeImportMessage": "the Agent Data database could not be initialized",
+      "nativeServeDiagnostic": "the Agent Data store metadata is invalid",
+      "before": {
+        "applicationId": 1213023297,
+        "version": 1,
+        "encoding": "UTF-8",
+        "metadata": {
+          "store_id": [
+            "text",
+            "76657273696f6e2d6f6e652d6964656e74697479"
+          ]
+        },
+        "schema": [
+          [
+            "index",
+            "records_artifact",
+            "records",
+            "CREATE INDEX records_artifact ON records(artifact_id)"
+          ],
+          [
+            "index",
+            "records_detail",
+            "records",
+            "CREATE INDEX records_detail ON records(detail_level)"
+          ],
+          [
+            "table",
+            "artifact_detail_levels",
+            "artifact_detail_levels",
+            "CREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "artifact_schemas",
+            "artifact_schemas",
+            "CREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n)"
+          ],
+          [
+            "table",
+            "artifact_sources",
+            "artifact_sources",
+            "CREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n)"
+          ],
+          [
+            "table",
+            "artifacts",
+            "artifacts",
+            "CREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "imports",
+            "imports",
+            "CREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n)"
+          ],
+          [
+            "table",
+            "records",
+            "records",
+            "CREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "supersessions",
+            "supersessions",
+            "CREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID"
+          ],
+          [
+            "trigger",
+            "rollback_revision",
+            "store_meta",
+            "CREATE TRIGGER rollback_revision BEFORE INSERT ON store_meta WHEN NEW.key='content_revision' BEGIN SELECT RAISE(ROLLBACK, 'synthetic failure'); END"
+          ]
+        ],
+        "rows": {
+          "artifacts": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a32317d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a34327d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ]
+          ],
+          "artifact_schemas": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              0,
+              "healthmd.health_data",
+              8
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              0,
+              "healthmd.health_data",
+              8
+            ]
+          ],
+          "artifact_detail_levels": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "common"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "common"
+            ]
+          ],
+          "records": [
+            [
+              "212b4ab49070470462b0501e88640d7aa72c7de890f8af579351bb9490a8faf9",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ],
+            [
+              "7e1de6c7c73cb95dc056a3fba9f41ed6238b375ef7e6e21d059607becaed78b9",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ]
+          ],
+          "artifact_sources": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "supersessions": [
+            [
+              "sample.json",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "imports": [
+            [
+              1,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "after": {
+        "applicationId": 1213023297,
+        "version": 1,
+        "encoding": "UTF-8",
+        "metadata": {
+          "store_id": [
+            "text",
+            "76657273696f6e2d6f6e652d6964656e74697479"
+          ]
+        },
+        "schema": [
+          [
+            "index",
+            "records_artifact",
+            "records",
+            "CREATE INDEX records_artifact ON records(artifact_id)"
+          ],
+          [
+            "index",
+            "records_detail",
+            "records",
+            "CREATE INDEX records_detail ON records(detail_level)"
+          ],
+          [
+            "table",
+            "artifact_detail_levels",
+            "artifact_detail_levels",
+            "CREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "artifact_schemas",
+            "artifact_schemas",
+            "CREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n)"
+          ],
+          [
+            "table",
+            "artifact_sources",
+            "artifact_sources",
+            "CREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n)"
+          ],
+          [
+            "table",
+            "artifacts",
+            "artifacts",
+            "CREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "imports",
+            "imports",
+            "CREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n)"
+          ],
+          [
+            "table",
+            "records",
+            "records",
+            "CREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "supersessions",
+            "supersessions",
+            "CREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID"
+          ],
+          [
+            "trigger",
+            "rollback_revision",
+            "store_meta",
+            "CREATE TRIGGER rollback_revision BEFORE INSERT ON store_meta WHEN NEW.key='content_revision' BEGIN SELECT RAISE(ROLLBACK, 'synthetic failure'); END"
+          ]
+        ],
+        "rows": {
+          "artifacts": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a32317d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              96,
+              "application/json",
+              "json",
+              "legacy_unavailable",
+              1,
+              {
+                "blob": "7b22736368656d61223a226865616c74686d642e6865616c74685f64617461222c22736368656d615f76657273696f6e223a382c2264617465223a22323032362d30332d3135222c226163746976697479223a7b227374657073223a34327d7d"
+              },
+              "2026-03-16T00:00:00+00:00"
+            ]
+          ],
+          "artifact_schemas": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              0,
+              "healthmd.health_data",
+              8
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              0,
+              "healthmd.health_data",
+              8
+            ]
+          ],
+          "artifact_detail_levels": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "common"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "common"
+            ]
+          ],
+          "records": [
+            [
+              "212b4ab49070470462b0501e88640d7aa72c7de890f8af579351bb9490a8faf9",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ],
+            [
+              "7e1de6c7c73cb95dc056a3fba9f41ed6238b375ef7e6e21d059607becaed78b9",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "json_pointer",
+              "/activity/steps",
+              "[\"healthmd.health_data#/activity/steps\"]",
+              "healthmd.health_data",
+              "healthmd.health_data",
+              8,
+              "common",
+              "2026-03-15",
+              null,
+              null,
+              "legacy_unavailable"
+            ]
+          ],
+          "artifact_sources": [
+            [
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ],
+            [
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "sample.json",
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "supersessions": [
+            [
+              "sample.json",
+              "21bd34f856b1f7a33812ce581b8f1cda1cb77d1b76a793bccb4b180125d77416",
+              "b1c0d9072950a64cf615c2ca144b46ac68d84ef1a2789aa1104de486430ce63e",
+              "2026-03-17T00:00:00+00:00"
+            ]
+          ],
+          "imports": [
+            [
+              1,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              "2026-03-16T00:00:00+00:00",
+              "2026-03-17T00:00:00+00:00",
+              "synthetic-history",
+              1,
+              1,
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "malformed-utf8-id",
+      "setup": "PRAGMA application_id=1213023297; PRAGMA user_version=1; CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;INSERT INTO store_meta VALUES ('store_id',CAST(x'ff' AS TEXT));",
+      "generated": false,
+      "nativeReadMessage": null,
+      "nativeMigrationMessage": "the Agent Data database could not be initialized",
+      "nativeImportMessage": "the Agent Data database could not be initialized",
+      "nativeServeDiagnostic": "the Agent Data store metadata is invalid",
+      "before": {
+        "applicationId": 1213023297,
+        "version": 1,
+        "encoding": "UTF-8",
+        "metadata": {
+          "store_id": [
+            "text",
+            "ff"
+          ]
+        },
+        "schema": [
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {}
+      },
+      "after": {
+        "applicationId": 1213023297,
+        "version": 1,
+        "encoding": "UTF-8",
+        "metadata": {
+          "store_id": [
+            "text",
+            "ff"
+          ]
+        },
+        "schema": [
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {}
+      }
+    },
+    {
+      "name": "malformed-utf8-revision",
+      "setup": "PRAGMA application_id=1213023297; PRAGMA user_version=1; CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;INSERT INTO store_meta VALUES ('store_id','ok'),('content_revision',CAST(x'ff' AS TEXT));",
+      "generated": false,
+      "nativeReadMessage": null,
+      "nativeMigrationMessage": "the Agent Data database could not be initialized",
+      "nativeImportMessage": "the Agent Data database could not be initialized",
+      "nativeServeDiagnostic": "the Agent Data store metadata is invalid",
+      "before": {
+        "applicationId": 1213023297,
+        "version": 1,
+        "encoding": "UTF-8",
+        "metadata": {
+          "content_revision": [
+            "text",
+            "ff"
+          ],
+          "store_id": [
+            "text",
+            "6f6b"
+          ]
+        },
+        "schema": [
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {}
+      },
+      "after": {
+        "applicationId": 1213023297,
+        "version": 1,
+        "encoding": "UTF-8",
+        "metadata": {
+          "content_revision": [
+            "text",
+            "ff"
+          ],
+          "store_id": [
+            "text",
+            "6f6b"
+          ]
+        },
+        "schema": [
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {}
+      }
+    },
+    {
+      "name": "blob-is-not-text-identity",
+      "setup": "PRAGMA application_id=1213023297; PRAGMA user_version=1; CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;INSERT INTO store_meta VALUES ('store_id',x'6162');",
+      "generated": false,
+      "nativeReadMessage": null,
+      "nativeMigrationMessage": "the Agent Data database could not be initialized",
+      "nativeImportMessage": "the Agent Data database could not be initialized",
+      "nativeServeDiagnostic": "the Agent Data store metadata is invalid",
+      "before": {
+        "applicationId": 1213023297,
+        "version": 1,
+        "encoding": "UTF-8",
+        "metadata": {
+          "store_id": [
+            "blob",
+            "6162"
+          ]
+        },
+        "schema": [
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {}
+      },
+      "after": {
+        "applicationId": 1213023297,
+        "version": 1,
+        "encoding": "UTF-8",
+        "metadata": {
+          "store_id": [
+            "blob",
+            "6162"
+          ]
+        },
+        "schema": [
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {}
+      }
+    },
+    {
+      "name": "embedded-nul-and-unicode",
+      "setup": "PRAGMA application_id=1213023297; PRAGMA user_version=1; CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;INSERT INTO store_meta VALUES ('store_id',CAST(x'610062c3a9' AS TEXT));",
+      "generated": false,
+      "nativeReadMessage": null,
+      "nativeMigrationMessage": null,
+      "nativeImportMessage": null,
+      "nativeServeDiagnostic": "the Agent Data store metadata is invalid",
+      "before": {
+        "applicationId": 1213023297,
+        "version": 1,
+        "encoding": "UTF-8",
+        "metadata": {
+          "store_id": [
+            "text",
+            "610062c3a9"
+          ]
+        },
+        "schema": [
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {}
+      },
+      "after": {
+        "applicationId": 1213023297,
+        "version": 2,
+        "encoding": "UTF-8",
+        "metadata": {
+          "content_revision": [
+            "text",
+            "65623066653737373666326465353861323634376331363336393135316235346535613963323062666236396265323932306363343862633537643362306164"
+          ],
+          "store_id": [
+            "text",
+            "610062c3a9"
+          ]
+        },
+        "schema": [
+          [
+            "index",
+            "ingested_partitions_partition",
+            "ingested_partitions",
+            "CREATE INDEX ingested_partitions_partition ON ingested_partitions(owner_date)"
+          ],
+          [
+            "index",
+            "records_artifact",
+            "records",
+            "CREATE INDEX records_artifact ON records(artifact_id)"
+          ],
+          [
+            "index",
+            "records_detail",
+            "records",
+            "CREATE INDEX records_detail ON records(detail_level)"
+          ],
+          [
+            "table",
+            "artifact_detail_levels",
+            "artifact_detail_levels",
+            "CREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "artifact_schemas",
+            "artifact_schemas",
+            "CREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n)"
+          ],
+          [
+            "table",
+            "artifact_sources",
+            "artifact_sources",
+            "CREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n)"
+          ],
+          [
+            "table",
+            "artifacts",
+            "artifacts",
+            "CREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "imports",
+            "imports",
+            "CREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n)"
+          ],
+          [
+            "table",
+            "ingested_partitions",
+            "ingested_partitions",
+            "CREATE TABLE ingested_partitions (\n    ingest_sequence INTEGER PRIMARY KEY AUTOINCREMENT,\n    revision_id TEXT NOT NULL UNIQUE REFERENCES artifacts(artifact_id),\n    owner_date TEXT NOT NULL,\n    completeness TEXT NOT NULL CHECK (completeness IN ('complete', 'partial')),\n    covered_owner_dates TEXT,\n    byte_count INTEGER NOT NULL,\n    accepted_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "records",
+            "records",
+            "CREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "supersessions",
+            "supersessions",
+            "CREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {
+          "artifacts": [],
+          "artifact_schemas": [],
+          "artifact_detail_levels": [],
+          "records": [],
+          "artifact_sources": [],
+          "supersessions": [],
+          "imports": [],
+          "ingested_partitions": []
+        }
+      }
+    },
+    {
+      "name": "utf16-legacy-text",
+      "setup": "PRAGMA encoding='UTF-16le'; PRAGMA application_id=1213023297; PRAGMA user_version=1; CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;INSERT INTO store_meta VALUES ('store_id','historical-é');",
+      "generated": false,
+      "nativeReadMessage": null,
+      "nativeMigrationMessage": null,
+      "nativeImportMessage": null,
+      "nativeServeDiagnostic": "the Agent Data store metadata is invalid",
+      "before": {
+        "applicationId": 1213023297,
+        "version": 1,
+        "encoding": "UTF-16le",
+        "metadata": {
+          "store_id": [
+            "text",
+            "68006900730074006f0072006900630061006c002d00e900"
+          ]
+        },
+        "schema": [
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {}
+      },
+      "after": {
+        "applicationId": 1213023297,
+        "version": 2,
+        "encoding": "UTF-16le",
+        "metadata": {
+          "content_revision": [
+            "text",
+            "6300620037006300340064006200620038006300630032006300350065006500330038006600390065003500660061006500650034003600650065006100630037003700620064006400610032003900640064006500300038003800620065003000390066003100300037003400340030006600610062003500390030006300"
+          ],
+          "store_id": [
+            "text",
+            "68006900730074006f0072006900630061006c002d00e900"
+          ]
+        },
+        "schema": [
+          [
+            "index",
+            "ingested_partitions_partition",
+            "ingested_partitions",
+            "CREATE INDEX ingested_partitions_partition ON ingested_partitions(owner_date)"
+          ],
+          [
+            "index",
+            "records_artifact",
+            "records",
+            "CREATE INDEX records_artifact ON records(artifact_id)"
+          ],
+          [
+            "index",
+            "records_detail",
+            "records",
+            "CREATE INDEX records_detail ON records(detail_level)"
+          ],
+          [
+            "table",
+            "artifact_detail_levels",
+            "artifact_detail_levels",
+            "CREATE TABLE artifact_detail_levels (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    PRIMARY KEY (artifact_id, detail_level)\n) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "artifact_schemas",
+            "artifact_schemas",
+            "CREATE TABLE artifact_schemas (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    position INTEGER NOT NULL,\n    schema TEXT NOT NULL,\n    schema_version INTEGER,\n    PRIMARY KEY (artifact_id, position)\n)"
+          ],
+          [
+            "table",
+            "artifact_sources",
+            "artifact_sources",
+            "CREATE TABLE artifact_sources (\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    relative_path TEXT NOT NULL,\n    first_seen_at TEXT NOT NULL,\n    last_seen_at TEXT NOT NULL,\n    PRIMARY KEY (artifact_id, relative_path)\n)"
+          ],
+          [
+            "table",
+            "artifacts",
+            "artifacts",
+            "CREATE TABLE artifacts (\n    artifact_id TEXT PRIMARY KEY,\n    byte_count INTEGER NOT NULL,\n    media_type TEXT NOT NULL,\n    physical_format TEXT NOT NULL CHECK (physical_format IN ('json', 'ndjson')),\n    capture_status TEXT NOT NULL,\n    record_count INTEGER NOT NULL,\n    payload BLOB NOT NULL,\n    first_imported_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "imports",
+            "imports",
+            "CREATE TABLE imports (\n    import_id INTEGER PRIMARY KEY AUTOINCREMENT,\n    started_at TEXT NOT NULL,\n    finished_at TEXT,\n    source_directory TEXT NOT NULL,\n    scanned_file_count INTEGER NOT NULL,\n    imported_count INTEGER NOT NULL DEFAULT 0,\n    duplicate_count INTEGER NOT NULL DEFAULT 0,\n    ignored_count INTEGER NOT NULL DEFAULT 0,\n    invalid_count INTEGER NOT NULL DEFAULT 0\n)"
+          ],
+          [
+            "table",
+            "ingested_partitions",
+            "ingested_partitions",
+            "CREATE TABLE ingested_partitions (\n    ingest_sequence INTEGER PRIMARY KEY AUTOINCREMENT,\n    revision_id TEXT NOT NULL UNIQUE REFERENCES artifacts(artifact_id),\n    owner_date TEXT NOT NULL,\n    completeness TEXT NOT NULL CHECK (completeness IN ('complete', 'partial')),\n    covered_owner_dates TEXT,\n    byte_count INTEGER NOT NULL,\n    accepted_at TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "records",
+            "records",
+            "CREATE TABLE records (\n    record_id TEXT PRIMARY KEY,\n    artifact_id TEXT NOT NULL REFERENCES artifacts(artifact_id),\n    locator_type TEXT NOT NULL CHECK (locator_type IN ('json_pointer', 'ndjson_line')),\n    locator_value TEXT NOT NULL,\n    metric_ids TEXT NOT NULL,\n    source_id TEXT NOT NULL,\n    source_schema TEXT NOT NULL,\n    source_schema_version INTEGER,\n    detail_level TEXT NOT NULL CHECK (detail_level IN ('common', 'lossless')),\n    owner_date TEXT,\n    start_time TEXT,\n    end_time TEXT,\n    capture_status TEXT NOT NULL\n)"
+          ],
+          [
+            "table",
+            "store_meta",
+            "store_meta",
+            "CREATE TABLE store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+          ],
+          [
+            "table",
+            "supersessions",
+            "supersessions",
+            "CREATE TABLE supersessions (\n    relative_path TEXT NOT NULL,\n    superseded_artifact_id TEXT NOT NULL,\n    superseding_artifact_id TEXT NOT NULL,\n    observed_at TEXT NOT NULL,\n    PRIMARY KEY (relative_path, superseded_artifact_id, superseding_artifact_id)\n) WITHOUT ROWID"
+          ]
+        ],
+        "rows": {
+          "artifacts": [],
+          "artifact_schemas": [],
+          "artifact_detail_levels": [],
+          "records": [],
+          "artifact_sources": [],
+          "supersessions": [],
+          "imports": [],
+          "ingested_partitions": []
+        }
+      }
+    }
+  ]
+}

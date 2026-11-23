@@ -1,7 +1,7 @@
 import { exactScalars } from '../encoding/numbers.js';
 import { isIngestDigest } from './agent-data-ingest-manifest.js';
+import { agentDataContentRevisionInput } from './internal/agent-data-content-revision.js';
 
-const domain = 'healthmd.agent-data.sqlite.revision.v1\n';
 const maximumSources = 10_000;
 type Digest = (bytes: Uint8Array) => Promise<string>;
 
@@ -56,9 +56,7 @@ function path(value: string) {
 }
 
 async function revision(transcript: string, hash: Digest) {
-  const bytes = exactScalars.encodeUtf8(domain + transcript);
-  if (bytes === undefined) throw Error('invalid native import revision');
-  return artifactId(await hash(bytes));
+  return artifactId(await hash(agentDataContentRevisionInput(transcript)));
 }
 
 export function deriveInitialAgentDataContentRevision(storeId: string, hash: Digest) {
