@@ -1734,6 +1734,35 @@ struct SetupPairing {
     receipt: Value,
 }
 
+fn select_codex_iphone(
+    sources: impl IntoIterator<Item = (Uuid, Option<healthmd_protocol::wire::PeerPlatform>)>,
+    requested: Option<Uuid>,
+) -> Result<Option<Uuid>, CommandError> {
+    use healthmd_protocol::wire::PeerPlatform;
+
+    let mut iphones = sources.into_iter().filter_map(|(id, platform)| {
+        matches!(platform, None | Some(PeerPlatform::Ios)).then_some(id)
+    });
+    if let Some(requested) = requested {
+        return if iphones.any(|id| id == requested) {
+            Ok(Some(requested))
+        } else {
+            Err(CommandError {
+                code: "direct_device_not_found",
+                message: format!("No paired iPhone has installation ID {requested}"),
+            })
+        };
+    }
+    let first = iphones.next();
+    if iphones.next().is_some() {
+        return Err(CommandError {
+            code: "direct_device_selection_required",
+            message: "More than one iPhone is paired; rerun setup with --device UUID".into(),
+        });
+    }
+    Ok(first)
+}
+
 async fn setup_codex_pairing(
     skip_pairing: bool,
     pairing_timeout: u64,
@@ -1749,43 +1778,14 @@ async fn setup_codex_pairing(
     }
     let client = DirectClient::open().map_err(client_error)?;
     let paired_devices = client.paired_devices().await.map_err(client_error)?;
-    let iphone_devices = paired_devices
+    let sources = paired_devices
         .iter()
-        .filter(|device| {
-            device.platform.is_none()
-                || device.platform == Some(healthmd_protocol::wire::PeerPlatform::Ios)
-        })
-        .collect::<Vec<_>>();
-    if let Some(device_id) = requested_device {
-        if !iphone_devices
-            .iter()
-            .any(|device| device.installation_id.0 == device_id)
-        {
-            return Err(CommandError {
-                code: "direct_device_not_found",
-                message: format!(
-                    "No paired iPhone has installation ID {}",
-                    device_id.to_string().to_lowercase()
-                ),
-            });
-        }
+        .map(|device| (device.installation_id.0, device.platform));
+    if let Some(device_id) = select_codex_iphone(sources, requested_device)? {
         return Ok(SetupPairing {
             device_id: Some(device_id),
             status: "already_paired",
             receipt: Value::Null,
-        });
-    }
-    if iphone_devices.len() == 1 {
-        return Ok(SetupPairing {
-            device_id: Some(iphone_devices[0].installation_id.0),
-            status: "already_paired",
-            receipt: Value::Null,
-        });
-    }
-    if iphone_devices.len() > 1 {
-        return Err(CommandError {
-            code: "direct_device_selection_required",
-            message: "More than one iPhone is paired; rerun setup with --device UUID".into(),
         });
     }
     drop(client);

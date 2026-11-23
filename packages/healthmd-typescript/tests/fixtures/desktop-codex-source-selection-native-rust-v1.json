@@ -1,0 +1,245 @@
+[
+  {
+    "case": "none",
+    "requested": null,
+    "result": {
+      "status": "pair_required"
+    },
+    "sources": []
+  },
+  {
+    "case": "android-only",
+    "requested": null,
+    "result": {
+      "status": "pair_required"
+    },
+    "sources": [
+      {
+        "installationId": "00000000-0000-4000-8000-000000000003",
+        "platform": "android"
+      }
+    ]
+  },
+  {
+    "case": "cli-only",
+    "requested": null,
+    "result": {
+      "status": "pair_required"
+    },
+    "sources": [
+      {
+        "installationId": "00000000-0000-4000-8000-000000000004",
+        "platform": "cli"
+      }
+    ]
+  },
+  {
+    "case": "single-modern",
+    "requested": null,
+    "result": {
+      "deviceId": "00000000-0000-4000-8000-000000000001",
+      "status": "already_paired"
+    },
+    "sources": [
+      {
+        "installationId": "00000000-0000-4000-8000-000000000001",
+        "platform": "ios"
+      }
+    ]
+  },
+  {
+    "case": "single-legacy",
+    "requested": null,
+    "result": {
+      "deviceId": "00000000-0000-4000-8000-000000000002",
+      "status": "already_paired"
+    },
+    "sources": [
+      {
+        "installationId": "00000000-0000-4000-8000-000000000002",
+        "platform": null
+      }
+    ]
+  },
+  {
+    "case": "mixed-with-one-iphone",
+    "requested": null,
+    "result": {
+      "deviceId": "00000000-0000-4000-8000-000000000001",
+      "status": "already_paired"
+    },
+    "sources": [
+      {
+        "installationId": "00000000-0000-4000-8000-000000000003",
+        "platform": "android"
+      },
+      {
+        "installationId": "00000000-0000-4000-8000-000000000001",
+        "platform": "ios"
+      },
+      {
+        "installationId": "00000000-0000-4000-8000-000000000004",
+        "platform": "cli"
+      }
+    ]
+  },
+  {
+    "case": "legacy-and-modern",
+    "requested": null,
+    "result": {
+      "code": "direct_device_selection_required",
+      "message": "More than one iPhone is paired; rerun setup with --device UUID",
+      "status": "refused"
+    },
+    "sources": [
+      {
+        "installationId": "00000000-0000-4000-8000-000000000001",
+        "platform": "ios"
+      },
+      {
+        "installationId": "00000000-0000-4000-8000-000000000003",
+        "platform": "android"
+      },
+      {
+        "installationId": "00000000-0000-4000-8000-000000000002",
+        "platform": null
+      }
+    ]
+  },
+  {
+    "case": "pinned-android",
+    "requested": "00000000-0000-4000-8000-000000000003",
+    "result": {
+      "code": "direct_device_not_found",
+      "message": "No paired iPhone has installation ID 00000000-0000-4000-8000-000000000003",
+      "status": "refused"
+    },
+    "sources": [
+      {
+        "installationId": "00000000-0000-4000-8000-000000000001",
+        "platform": "ios"
+      },
+      {
+        "installationId": "00000000-0000-4000-8000-000000000003",
+        "platform": "android"
+      }
+    ]
+  },
+  {
+    "case": "pinned-cli",
+    "requested": "00000000-0000-4000-8000-000000000004",
+    "result": {
+      "code": "direct_device_not_found",
+      "message": "No paired iPhone has installation ID 00000000-0000-4000-8000-000000000004",
+      "status": "refused"
+    },
+    "sources": [
+      {
+        "installationId": "00000000-0000-4000-8000-000000000004",
+        "platform": "cli"
+      },
+      {
+        "installationId": "00000000-0000-4000-8000-000000000001",
+        "platform": "ios"
+      }
+    ]
+  },
+  {
+    "case": "pinned-unknown",
+    "requested": "00000000-0000-4000-8000-000000000005",
+    "result": {
+      "code": "direct_device_not_found",
+      "message": "No paired iPhone has installation ID 00000000-0000-4000-8000-000000000005",
+      "status": "refused"
+    },
+    "sources": [
+      {
+        "installationId": "00000000-0000-4000-8000-000000000001",
+        "platform": "ios"
+      }
+    ]
+  },
+  {
+    "case": "pinned-empty",
+    "requested": "00000000-0000-4000-8000-000000000005",
+    "result": {
+      "code": "direct_device_not_found",
+      "message": "No paired iPhone has installation ID 00000000-0000-4000-8000-000000000005",
+      "status": "refused"
+    },
+    "sources": []
+  },
+  {
+    "case": "pinned-resolves-ambiguous",
+    "requested": "00000000-0000-4000-8000-000000000001",
+    "result": {
+      "deviceId": "00000000-0000-4000-8000-000000000001",
+      "status": "already_paired"
+    },
+    "sources": [
+      {
+        "installationId": "00000000-0000-4000-8000-000000000002",
+        "platform": null
+      },
+      {
+        "installationId": "00000000-0000-4000-8000-000000000001",
+        "platform": "ios"
+      }
+    ]
+  },
+  {
+    "case": "pinned-legacy",
+    "requested": "00000000-0000-4000-8000-000000000002",
+    "result": {
+      "deviceId": "00000000-0000-4000-8000-000000000002",
+      "status": "already_paired"
+    },
+    "sources": [
+      {
+        "installationId": "00000000-0000-4000-8000-000000000001",
+        "platform": "ios"
+      },
+      {
+        "installationId": "00000000-0000-4000-8000-000000000002",
+        "platform": null
+      }
+    ]
+  },
+  {
+    "case": "native-counts-two-ios-rows",
+    "requested": null,
+    "result": {
+      "code": "direct_device_selection_required",
+      "message": "More than one iPhone is paired; rerun setup with --device UUID",
+      "status": "refused"
+    },
+    "sources": [
+      {
+        "installationId": "00000000-0000-4000-8000-000000000001",
+        "platform": "ios"
+      },
+      {
+        "installationId": "00000000-0000-4000-8000-000000000001",
+        "platform": "ios"
+      }
+    ]
+  },
+  {
+    "case": "native-explicit-matches-duplicate",
+    "requested": "00000000-0000-4000-8000-000000000001",
+    "result": {
+      "deviceId": "00000000-0000-4000-8000-000000000001",
+      "status": "already_paired"
+    },
+    "sources": [
+      {
+        "installationId": "00000000-0000-4000-8000-000000000001",
+        "platform": "ios"
+      },
+      {
+        "installationId": "00000000-0000-4000-8000-000000000001",
+        "platform": "ios"
+      }
+    ]
+  }
+]

@@ -211,6 +211,15 @@ async function run() {
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;
     }
+    if (initial.role === 'codex_source_selection_compare') {
+      const { replayCodexSourceSelection } = await import('./codex-source-selection.js');
+      const { serializeDesktopJson } = await import('../json.js');
+      const result = serializeDesktopJson(replayCodexSourceSelection(initial));
+      await send({ bytes: Buffer.byteLength(result), sha256: createHash('sha256').update(result).digest('hex') });
+      const close = await receive();
+      if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
+      return;
+    }
     if (initial.role === 'oauth_discovery_compare') {
       const { replayOAuthDiscovery } = await import('./oauth-discovery-response.js');
       const { serializeDesktopJson } = await import('../json.js');
