@@ -66,6 +66,22 @@ class ScheduledProfileRetainedReconciliationTest {
     }
 
     @Test
+    fun `stock prune removes completed trigger mapping while retaining retry generation and schedule`() {
+        fixture(mappedTrigger = true, visibility = Snapshot.RETAINED_VISIBLE) { database, context ->
+            SystemJobScheduler(context, database, Configuration.Builder().build()).cancel(triggerId)
+            assertThat(database.systemIdInfoDao().getSystemIdInfo(triggerId, 0)).isNotNull()
+
+            // WorkManager.pruneWork delegates to this DAO method on its serial executor.
+            database.workSpecDao().pruneFinishedWorkWithZeroDependentsIgnoringKeepForAtLeast()
+
+            assertThat(database.workSpecDao().getWorkSpec(triggerId)).isNull()
+            assertThat(database.systemIdInfoDao().getWorkSpecIds()).containsExactly(retainedId)
+            assertThat(SystemJobScheduler.reconcileJobs(context, database)).isFalse()
+            assertRetained(database, scheduledAt = scheduled)
+        }
+    }
+
+    @Test
     fun `unavailable scheduler snapshot resets the retained marker`() {
         fixture(mappedTrigger = false, visibility = Snapshot.UNAVAILABLE) { database, context ->
             assertThat(SystemJobScheduler.reconcileJobs(context, database)).isTrue()
