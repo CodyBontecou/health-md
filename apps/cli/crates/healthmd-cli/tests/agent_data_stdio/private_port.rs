@@ -3,7 +3,7 @@
 use super::*;
 use base64::engine::general_purpose::STANDARD;
 use healthmd_cli::mcp::{
-    DataServeOptions, DirectoryArtifactStore, ObjectStoreArtifactStore,
+    DataServeOptions, DirectoryArtifactStore, ObjectStoreArtifactStore, SqliteArtifactStore,
     data_snapshot::{
         NativeAgentDataCapability, NativeAgentDataCursor, NativeAgentDataLineCapability,
         NativeAgentDataSnapshot,
@@ -21,6 +21,7 @@ const CHILD_INDEX: &str = "HEALTHMD_AGENT_DATA_PREVIEW_CHILD_INDEX";
 
 enum Store {
     Directory(DirectoryArtifactStore),
+    Database(SqliteArtifactStore),
     Object(ObjectStoreArtifactStore),
 }
 
@@ -28,18 +29,21 @@ impl Store {
     fn backing(&self) -> &'static str {
         match self {
             Self::Directory(_) => "directory",
+            Self::Database(_) => "database",
             Self::Object(_) => "object_store",
         }
     }
     fn cursor(&self) -> NativeAgentDataCursor {
         match self {
             Self::Directory(store) => store.native_cursor(),
+            Self::Database(store) => store.native_cursor(),
             Self::Object(store) => store.native_cursor(),
         }
     }
     async fn snapshot(&self) -> NativeAgentDataSnapshot {
         match self {
             Self::Directory(store) => store.native_snapshot().await,
+            Self::Database(store) => store.native_snapshot().await,
             Self::Object(store) => store.native_snapshot().await,
         }
         .unwrap()
@@ -53,6 +57,7 @@ impl Store {
         };
         match self {
             Self::Directory(store) => store.query_page(&context, query).await,
+            Self::Database(store) => store.query_page(&context, query).await,
             Self::Object(store) => store.query_page(&context, query).await,
         }
     }
@@ -177,10 +182,7 @@ impl Preview {
                                 self.reads += 1;
                                 json!({"status":"success","bytes":STANDARD.encode(bytes)})
                             }
-                            Err(error) if error.code == "healthmd_agent_source_changed" => {
-                                json!({"status":"failure","reason":"source_changed"})
-                            }
-                            Err(_) => json!({"status":"failure","reason":"index_invalid"}),
+                            Err(error) => read_failure(&error),
                         }
                     } else {
                         json!({"status":"failure","reason":"index_invalid"})
@@ -203,14 +205,7 @@ impl Preview {
                                 assert!(bytes.len() <= maximum);
                                 json!({"status":"success","bytes":STANDARD.encode(bytes),"totalByteCount":length.to_string()})
                             }
-                            Err(error) => {
-                                let reason = match error.code.as_str() {
-                                    "healthmd_agent_source_changed" => "source_changed",
-                                    "healthmd_agent_cursor_invalid" => "cursor_invalid",
-                                    _ => "index_invalid",
-                                };
-                                json!({"status":"failure","reason":reason})
-                            }
+                            Err(error) => read_failure(&error),
                         }
                     } else {
                         json!({"status":"failure","reason":"index_invalid"})
@@ -232,10 +227,7 @@ impl Preview {
                                 assert!(bytes.len() <= 2_097_152);
                                 json!({"status":"success","bytes":STANDARD.encode(bytes)})
                             }
-                            Err(error) if error.code == "healthmd_agent_source_changed" => {
-                                json!({"status":"failure","reason":"source_changed"})
-                            }
-                            Err(_) => json!({"status":"failure","reason":"index_invalid"}),
+                            Err(error) => read_failure(&error),
                         }
                     } else {
                         json!({"status":"failure","reason":"index_invalid"})
@@ -289,6 +281,16 @@ impl Preview {
         drop(self.input);
         assert!(self.child.wait().await.unwrap().success());
     }
+}
+
+fn read_failure(error: &BackendError) -> Value {
+    let reason = match error.code.as_str() {
+        "healthmd_agent_source_changed" => "source_changed",
+        "healthmd_agent_cursor_invalid" => "cursor_invalid",
+        "healthmd_agent_store_corrupt" => "store_corrupt",
+        _ => "index_invalid",
+    };
+    json!({"status":"failure","reason":reason})
 }
 
 fn decode(value: &Value, maximum: usize) -> Vec<u8> {
@@ -454,6 +456,116 @@ fn installed_private_directory_compares_all_five_native_tools() {
         .unwrap();
         qualify(Store::Directory(store));
     }
+}
+
+#[test]
+#[ignore = "requires an explicitly supplied packed preview and pinned Node runtime"]
+fn installed_private_database_compares_all_five_native_tools() {
+    let corpus = Corpus::build();
+    for grant in [
+        corpus.grant_bulk(),
+        corpus.grant_steps_only(),
+        common_and_raw_steps_grant(&corpus),
+    ] {
+        let endpoint = corpus.database_endpoint(&grant);
+        let StoreBacking::Database { database } = endpoint.backing else {
+            unreachable!()
+        };
+        let store = SqliteArtifactStore::open(DataServeOptions::Database { database, grant })
+            .unwrap();
+        qualify(Store::Database(store));
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires an explicitly supplied packed preview and pinned Node runtime"]
+async fn installed_private_database_preserves_refresh_and_payload_integrity() {
+    let corpus = Corpus::build();
+    let grant = corpus.grant_bulk();
+    let endpoint = corpus.database_endpoint(&grant);
+    let StoreBacking::Database { database } = endpoint.backing else {
+        unreachable!()
+    };
+    let store = Store::Database(
+        SqliteArtifactStore::open(DataServeOptions::Database {
+            database: database.clone(),
+            grant,
+        })
+        .unwrap(),
+    );
+    tokio::time::timeout(Duration::from_secs(45), async {
+        let mut preview = Preview::open(&store).await;
+        let head = preview
+            .query(
+                &store,
+                1,
+                json!({"type":"catalog"}),
+                json!({"max_items":1,"max_bytes":262144,"cursor":null}),
+            )
+            .await;
+        let mut changed_day = bare_daily();
+        changed_day["activity"]["steps"] = json!(54321);
+        write_json(&corpus.exports().join("bare.json"), &changed_day);
+        healthmd_cli::mcp::import_data(database.clone(), corpus.exports())
+            .await
+            .unwrap();
+        let stale = preview
+            .query(
+                &store,
+                2,
+                json!({"type":"catalog"}),
+                json!({"max_items":1,"max_bytes":262144,"cursor":head["next_cursor"].as_str().unwrap()}),
+            )
+            .await;
+        assert_eq!(stale["error"], "healthmd_agent_cursor_stale");
+
+        let digest = healthmd_protocol::transfer::sha256_hex(&snapshot_ndjson_bytes());
+        let raw_records = preview.query(&store, 3, json!({
+            "type":"records",
+            "metrics":{"type":"explicit","metric_ids":["healthmd.raw-snapshot#wire:steps"]},
+            "sources":{"type":"all_available"},"dates":{"type":"all_available"},"times":{"type":"all_available"},
+            "detail_level":"lossless",
+        }), json!({"max_items":250,"max_bytes":262144,"cursor":null})).await;
+        let raw_id = raw_records["items"][0]["record_id"].as_str().unwrap();
+        let reads = preview.reads;
+        let record_lines_read = preview.record_lines_read;
+        // Mutate only the disposable synthetic database after the verified bytes were indexed.
+        let writer = rusqlite::Connection::open(&database).unwrap();
+        assert_eq!(
+            writer
+                .execute(
+                    "UPDATE artifacts SET payload = zeroblob(byte_count) WHERE artifact_id = ?1",
+                    [&digest],
+                )
+                .unwrap(),
+            1
+        );
+        drop(writer);
+        let chunk = preview
+            .query(
+                &store,
+                4,
+                json!({"type":"artifact_read","artifact_id":digest}),
+                json!({"max_items":1,"max_bytes":2052,"cursor":null}),
+            )
+            .await;
+        let record = preview
+            .query(
+                &store,
+                5,
+                json!({"type":"record_read","record_id":raw_id}),
+                json!({"max_items":250,"max_bytes":262144,"cursor":null}),
+            )
+            .await;
+        assert_eq!(chunk["error"], "healthmd_agent_store_corrupt");
+        assert_eq!(record["error"], "healthmd_agent_store_corrupt");
+        assert_eq!(preview.chunk_requests, [(0, 3)]);
+        assert_eq!(preview.reads, reads);
+        assert_eq!(preview.record_lines_read, record_lines_read);
+        preview.close().await;
+    })
+    .await
+    .unwrap();
 }
 
 #[test]

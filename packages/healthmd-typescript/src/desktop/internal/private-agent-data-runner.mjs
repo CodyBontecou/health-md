@@ -235,7 +235,7 @@ async function run() {
       return;
     }
     if (Object.keys(initial).length !== 3 || initial.version !== 2 ||
-      !['directory', 'object_store'].includes(initial.backing) || typeof initial.productVersion !== 'string') {
+      !['directory', 'database', 'object_store'].includes(initial.backing) || typeof initial.productVersion !== 'string') {
       throw Error('invalid native session');
     }
     session = await openAgentDataSessionConformance(port, sha, mac, initial.productVersion, 'incumbent', initial.backing);

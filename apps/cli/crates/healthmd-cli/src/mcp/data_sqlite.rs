@@ -138,6 +138,28 @@ fn store_corrupt() -> BackendError {
 }
 
 impl SqliteArtifactStore {
+    #[doc(hidden)]
+    pub const fn native_cursor(&self) -> super::data_snapshot::NativeAgentDataCursor {
+        super::data_snapshot::NativeAgentDataCursor::new(self.cursor_key)
+    }
+
+    #[doc(hidden)]
+    pub async fn native_snapshot(
+        &self,
+    ) -> Result<super::data_snapshot::NativeAgentDataSnapshot, BackendError> {
+        let shared = Arc::clone(&self.shared);
+        let grant = Arc::clone(&self.grant);
+        tokio::task::spawn_blocking(move || {
+            let index = refresh_index(&shared)?;
+            let source = Arc::new(SqliteByteSource { shared });
+            Ok(super::data_snapshot::NativeAgentDataSnapshot::new(
+                "database", index, grant, source,
+            ))
+        })
+        .await
+        .map_err(|_| backend_failure("healthmd_agent_index_failed"))?
+    }
+
     /// Open an imported Agent Data `SQLite` database for read-only serving.
     ///
     /// # Errors
