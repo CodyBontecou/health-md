@@ -8,7 +8,10 @@ mod guidance;
     target_os = "macos",
     target_arch = "aarch64",
     feature = "private-codex-setup-shadow",
-    healthmd_installed_codex_setup_shadow
+    any(
+        healthmd_installed_codex_setup_shadow,
+        healthmd_installed_codex_paired_receipt_shadow
+    )
 ))]
 mod installed_codex_setup_shadow;
 #[allow(unexpected_cfgs)]
@@ -1926,7 +1929,17 @@ async fn setup_codex(
         healthmd_installed_codex_setup_shadow
     ))]
     if options.skip_pairing {
-        installed_codex_setup_shadow::observe(&receipt, pairing.device_id, port, &result).await;
+        installed_codex_setup_shadow::observe(&receipt, pairing.device_id, port, &result, None)
+            .await;
+    }
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        feature = "private-codex-setup-shadow",
+        healthmd_installed_codex_paired_receipt_shadow
+    ))]
+    if !options.skip_pairing {
+        installed_codex_setup_shadow::observe_paired(&receipt, &pairing, port, &result).await;
     }
     Ok(result)
 }

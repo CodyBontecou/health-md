@@ -1,4 +1,4 @@
-//! Post-commit comparison for the isolated skipped-pairing setup fixture.
+//! Post-commit comparison for an isolated Codex setup fixture.
 
 use std::{fs, io::Read as _, os::unix::fs::MetadataExt as _, path::Path, time::Duration};
 
@@ -25,6 +25,7 @@ pub(super) async fn observe(
     device: Option<Uuid>,
     port: u16,
     outcome: &Value,
+    pairing: Option<Value>,
 ) {
     let args = std::env::args_os().skip(1).collect::<Vec<_>>();
     let Some(argv) = args
@@ -54,14 +55,56 @@ pub(super) async fn observe(
         return;
     };
     stdout.push(b'\n');
-    let frame = json!({
-        "version": 1, "role": "codex_setup_configuration_compare", "changed": receipt.changed,
+    let mut frame = json!({
+        "version": if pairing.is_some() { 2 } else { 1 },
+        "role": "codex_setup_configuration_compare", "changed": receipt.changed,
         "binding": { "command": receipt.command, "configPath": receipt.config_path,
                      "deviceId": device.map(|id| id.to_string()), "port": port },
     });
+    if let Some(pairing) = pairing {
+        frame["pairing"] = pairing;
+    }
     let expected = json!({ "settings": digest(&settings_bytes), "stdout": digest(&stdout) });
     let result = compare(frame, expected).await;
     eprintln!("healthmd Codex setup shadow: {result}");
+}
+
+#[allow(unexpected_cfgs)]
+#[cfg(healthmd_installed_codex_paired_receipt_shadow)]
+pub(super) async fn observe_paired(
+    receipt: &CodexSetupReceipt,
+    pairing: &super::SetupPairing,
+    port: u16,
+    outcome: &Value,
+) {
+    let Some(device) = pairing.device_id else {
+        return;
+    };
+    if device.to_string() != QUALIFICATION_PAIRED_DEVICE {
+        return;
+    }
+    let metadata = match pairing.status {
+        "already_paired" if pairing.receipt.is_null() => json!({ "status": "already_paired" }),
+        "paired" => {
+            let Ok(bytes) = canonical_json(&pairing.receipt) else {
+                return;
+            };
+            if sha256_hex(&bytes) != QUALIFICATION_PAIRING_RECEIPT_SHA256
+                || pairing.receipt["device"]["installation_id"] != device.to_string()
+                || pairing.receipt["device"]["platform"] != "ios"
+            {
+                return;
+            }
+            json!({
+                "status": "paired",
+                "displayName": pairing.receipt["device"]["name"],
+                "port": pairing.receipt["listener"]["port"],
+                "addresses": pairing.receipt["listener"]["addresses"],
+            })
+        }
+        _ => return,
+    };
+    observe(receipt, Some(device), port, outcome, Some(metadata)).await;
 }
 
 fn digest(bytes: &[u8]) -> Value {
