@@ -16,6 +16,7 @@ pub use ingest_http::{
     IngestTransportObservation, IngestTransportOutcome, TransportObserver,
     serve_ingest_gateway, serve_ingest_gateway_observed,
     serve_ingest_gateway_with_head_observer, serve_ingest_gateway_with_transport_observer,
+    validate_ingest_gateway_policy,
 };
 
 #[cfg(feature = "streamable-http")]

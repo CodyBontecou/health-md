@@ -30,6 +30,8 @@ const TRANSPORT_QUEUE_LIMIT: usize = 4;
 const MAXIMUM_WITNESS_BODY_BYTES: usize = 2 * 1_048_576;
 const TRANSPORT_PINS: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_TRANSPORT_PINS");
 const HEAD_PINS: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_HEAD_PINS");
+const STARTUP_PINS: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_STARTUP_PINS");
+const STARTUP_ROOT: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_STARTUP_ROOT");
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(20);
 const FRAME_TIMEOUT: Duration = Duration::from_secs(3);
 
@@ -41,6 +43,9 @@ struct Comparison {
 }
 
 pub(super) async fn serve(options: IngestServeOptions) -> Result<(), IngestServeError> {
+    if let Some((job, native_policy)) = admit_startup(&options) {
+        return serve_startup_witness(options, native_policy, job).await;
+    }
     if !qualification_store(&options.database) {
         return mcp::serve_ingest_gateway(options).await;
     }
@@ -83,12 +88,7 @@ pub(super) async fn serve(options: IngestServeOptions) -> Result<(), IngestServe
         (None, None)
     };
     let result = if let Some(pins) = HEAD_PINS {
-        let policy = json!({
-            "databaseAbsolute": options.database.is_absolute(),
-            "bindHost": options.bind.ip().to_string(),
-            "allowedHosts": options.allowed_hosts,
-            "allowedOrigins": options.allowed_origins,
-        });
+        let policy = listener_policy(&options);
         let (offer, receive) = mpsc::channel(TRANSPORT_QUEUE_LIMIT);
         let head_worker = tokio::spawn(compare_observations(
             runner,
@@ -178,7 +178,15 @@ fn qualification_store(database: &Path) -> bool {
     database
         .file_name()
         .is_some_and(|name| name == "agent-data.sqlite")
-        && parent.parent() == Some(root)
+        && qualification_parent(parent, root)
+        && match database.symlink_metadata() {
+            Ok(metadata) => metadata.is_file() && metadata.nlink() == 1,
+            Err(error) => error.kind() == ErrorKind::NotFound,
+        }
+}
+
+fn qualification_parent(parent: &Path, root: &Path) -> bool {
+    parent.parent() == Some(root)
         && parent
             .canonicalize()
             .is_ok_and(|resolved| resolved == parent)
@@ -187,10 +195,81 @@ fn qualification_store(database: &Path) -> bool {
                 .symlink_metadata()
                 .is_ok_and(|metadata| metadata.is_dir() && metadata.mode() & 0o077 == 0)
         })
-        && match database.symlink_metadata() {
-            Ok(metadata) => metadata.is_file() && metadata.nlink() == 1,
-            Err(error) => error.kind() == ErrorKind::NotFound,
-        }
+}
+
+fn listener_policy(options: &IngestServeOptions) -> Value {
+    json!({
+        "databaseAbsolute": options.database.is_absolute(),
+        "bindHost": options.bind.ip().to_string(),
+        "allowedHosts": options.allowed_hosts,
+        "allowedOrigins": options.allowed_origins,
+    })
+}
+
+fn admit_startup(
+    options: &IngestServeOptions,
+) -> Option<(Comparison, Result<(), IngestServeError>)> {
+    let pins = STARTUP_PINS?;
+    let root = Path::new(STARTUP_ROOT?);
+    let database = &options.database;
+    let owned_database = if database.is_absolute() && database.file_name()? == "agent-data.sqlite" {
+        database.clone()
+    } else if database == Path::new("relative.sqlite") {
+        std::env::current_dir().ok()?.join(database)
+    } else {
+        return None;
+    };
+    if !qualification_parent(owned_database.parent()?, root)
+        || !owned_database
+            .symlink_metadata()
+            .is_err_and(|error| error.kind() == ErrorKind::NotFound)
+    {
+        return None;
+    }
+
+    let policy = listener_policy(options);
+    let digest = sha256_hex(&serde_json::to_vec(&policy).ok()?);
+    if !pins.split(',').any(|pin| pin == digest) {
+        return None;
+    }
+    let native_policy = mcp::validate_ingest_gateway_policy(options);
+    let listener = match &native_policy {
+        Ok(()) => "loopback_configuration",
+        Err(IngestServeError::RelativeDatabasePath) => "relative_database_path",
+        Err(IngestServeError::NonLoopbackBind) => "non_loopback_bind",
+        Err(IngestServeError::UnauthenticatedRemotePolicy) => "unauthenticated_remote_policy",
+        Err(_) => return None,
+    };
+    Some((
+        Comparison {
+            role: "startup_policy",
+            frame_role: "ingest_http_head_compare",
+            facts: json!({"policy":policy,"request":null}),
+            incumbent: json!({"listener":listener}),
+        },
+        native_policy,
+    ))
+}
+
+async fn serve_startup_witness(
+    options: IngestServeOptions,
+    native_policy: Result<(), IngestServeError>,
+    job: Comparison,
+) -> Result<(), IngestServeError> {
+    let Ok(runner) =
+        PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
+    else {
+        eprintln!("healthmd Agent Data ingest shadow: startup_policy unavailable");
+        return mcp::serve_ingest_gateway(options).await;
+    };
+    if let Err(error) = native_policy {
+        compare_one(&runner, job).await;
+        return Err(error);
+    }
+    let worker = tokio::spawn(async move { compare_one(&runner, job).await });
+    let result = mcp::serve_ingest_gateway(options).await;
+    let _ = worker.await;
+    result
 }
 
 fn admit(observation: &IngestObservation<'_>) -> Option<Comparison> {

@@ -240,7 +240,7 @@ async fn serve_ingest_gateway_inner(
     transport: Option<Arc<TransportObserver>>,
     head: Option<Arc<HeadObserver>>,
 ) -> Result<(), IngestServeError> {
-    validate_policy(&options)?;
+    validate_ingest_gateway_policy(&options)?;
     open_and_migrate_store(&options.database)?;
     let listener = TcpListener::bind(options.bind).map_err(|_| IngestServeError::Listener)?;
     let state = Arc::new(GatewayState {
@@ -295,7 +295,10 @@ fn open_and_migrate_store(database: &Path) -> Result<(), IngestServeError> {
 }
 
 /// Validate the listener policy before anything is opened or bound.
-fn validate_policy(options: &IngestServeOptions) -> Result<(), IngestServeError> {
+#[doc(hidden)]
+pub fn validate_ingest_gateway_policy(
+    options: &IngestServeOptions,
+) -> Result<(), IngestServeError> {
     if !options.database.is_absolute() {
         return Err(IngestServeError::RelativeDatabasePath);
     }
@@ -837,13 +840,13 @@ mod tests {
         let mut remote_host = options(SocketAddr::from(([127, 0, 0, 1], 0)));
         remote_host.allowed_hosts = vec!["gateway.example.com".to_owned()];
         assert!(matches!(
-            validate_policy(&remote_host),
+            validate_ingest_gateway_policy(&remote_host),
             Err(IngestServeError::UnauthenticatedRemotePolicy)
         ));
         let mut remote_origin = options(SocketAddr::from(([127, 0, 0, 1], 0)));
         remote_origin.allowed_origins = vec!["https://untrusted.example".to_owned()];
         assert!(matches!(
-            validate_policy(&remote_origin),
+            validate_ingest_gateway_policy(&remote_origin),
             Err(IngestServeError::UnauthenticatedRemotePolicy)
         ));
     }
