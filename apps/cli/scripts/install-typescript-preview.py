@@ -26,6 +26,7 @@ ROLES = PACKAGER["ROLES"]
 MIB = 1024 * 1024
 DIGEST = re.compile(r"[a-f0-9]{64}")
 WINDOWS_TARGET = PACKAGER["WINDOWS_TARGET"]
+WINDOWS_DISPATCHER = PACKAGER["WINDOWS_DISPATCHER"]
 LAYOUT = b"healthmd.desktop_preview_install/v1\n"
 
 
@@ -57,9 +58,9 @@ def runtime_path(target: str) -> str:
     return "runtime/node.exe" if target == WINDOWS_TARGET else "runtime/node"
 
 
-def valid_payload(name: str, target: str, launchers: dict[str, str]) -> bool:
-    if name in {runtime_path(target), "licenses/node.LICENSE", "licenses/healthmd.LICENSE",
-                "preview/package.json", "preview/README.md", *launchers.values()}:
+def valid_payload(name: str, executable_names: set[str]) -> bool:
+    if name in executable_names or name in {"licenses/node.LICENSE", "licenses/healthmd.LICENSE",
+                                            "preview/package.json", "preview/README.md"}:
         return True
     components = name.split("/")
     return (len(name) <= 250 and len(components) >= 3 and components[:2] == ["preview", "dist"]
@@ -85,7 +86,15 @@ def unique_fields(pairs: list[tuple[str, object]]) -> dict:
     return fields
 
 
-def read_manifest(raw: bytes, target: str, launcher_digest: str | None = None) -> dict:
+def executable_names(target: str, has_launcher: bool, has_dispatcher: bool) -> set[str]:
+    names = {runtime_path(target), *PACKAGER["executable_paths"](target, has_launcher).values()}
+    if has_dispatcher:
+        names.add(WINDOWS_DISPATCHER)
+    return names
+
+
+def read_manifest(raw: bytes, target: str, launcher_digest: str | None = None,
+                  dispatcher_digest: str | None = None) -> dict:
     manifest = json.loads(raw, object_pairs_hook=unique_fields)
     if (not isinstance(manifest, dict) or manifest.get("schema") != "healthmd.desktop_preview/v1"
             or manifest.get("target") != target or manifest.get("roles") != ROLES
@@ -97,9 +106,10 @@ def read_manifest(raw: bytes, target: str, launcher_digest: str | None = None) -
         raise ValueError("preview manifest does not match the pinned runtime")
     if manifest.get("windows_launcher_sha256") != launcher_digest:
         raise ValueError("preview manifest does not match the pinned Windows launcher")
+    if manifest.get("windows_dispatcher_sha256") != dispatcher_digest:
+        raise ValueError("preview manifest does not match the pinned Windows dispatcher")
     files = manifest.get("files")
-    launchers = PACKAGER["executable_paths"](target, launcher_digest is not None)
-    executables = {runtime_path(target), *launchers.values()}
+    executables = executable_names(target, launcher_digest is not None, dispatcher_digest is not None)
     required = {*executables, "preview/package.json", "licenses/node.LICENSE", "licenses/healthmd.LICENSE",
                 *(f"preview/{entry}" for entry in ROLES.values())}
     if (not isinstance(files, dict) or not required.issubset(files) or len(files) > 1030
@@ -110,7 +120,7 @@ def read_manifest(raw: bytes, target: str, launcher_digest: str | None = None) -
     spellings = {}
     total = 0
     for name, item in files.items():
-        if (not valid_payload(name, target, launchers) or name.lower() in seen or not isinstance(item, dict)
+        if (not valid_payload(name, executables) or name.lower() in seen or not isinstance(item, dict)
                 or set(item) != {"mode", "bytes", "sha256"}
                 or type(item["mode"]) is not int or item["mode"] != (0o755 if name in executables else 0o644)
                 or type(item["bytes"]) is not int or not 0 <= item["bytes"] <= file_limit(name)
@@ -130,7 +140,7 @@ def read_manifest(raw: bytes, target: str, launcher_digest: str | None = None) -
 
 
 def verify_member(name: str, data: bytes, entry: dict, version: str, target: str,
-                  windows_launcher: bytes | None = None) -> None:
+                  windows_launcher: bytes | None = None, windows_dispatcher: bytes | None = None) -> None:
     if len(data) != entry["bytes"] or sha256(data).hexdigest() != entry["sha256"]:
         raise ValueError(f"preview member did not match the manifest: {name}")
     for role, executable in PACKAGER["executable_paths"](target, windows_launcher is not None).items():
@@ -142,6 +152,8 @@ def verify_member(name: str, data: bytes, entry: dict, version: str, target: str
             raise ValueError("unexpected preview launcher bytes")
     if name == runtime_path(target):
         PACKAGER["check_image"](data, PACKAGER["RUNTIMES"][target][0])
+    if name == WINDOWS_DISPATCHER and data != windows_dispatcher:
+        raise ValueError("unexpected Windows dispatcher bytes")
     if name == "preview/package.json":
         metadata = json.loads(data, object_pairs_hook=unique_fields)
         if (not isinstance(metadata, dict) or metadata.get("name") != "@healthmd/typescript-preview"
@@ -165,14 +177,19 @@ def archive_members(data: bytes, windows: bool):
                 yield item.name, regular, item.size, item.mode, partial(archive.extractfile, item)
 
 
-def checked_archive(data: bytes, target: str, windows_launcher: bytes | None = None
+def checked_archive(data: bytes, target: str, windows_launcher: bytes | None = None,
+                    windows_dispatcher: bytes | None = None
                     ) -> tuple[bytes, dict, dict[str, tuple[int, bytes]]]:
+    if windows_dispatcher is not None and (target != WINDOWS_TARGET or windows_launcher is None):
+        raise ValueError("Windows dispatcher requires native launcher inputs")
+    if windows_dispatcher is not None and windows_dispatcher == windows_launcher:
+        raise ValueError("Windows dispatcher requires the installed build variant")
     contents = {}
     total = 0
-    launchers = PACKAGER["executable_paths"](target, windows_launcher is not None)
+    executables = executable_names(target, windows_launcher is not None, windows_dispatcher is not None)
     for name, regular, size, mode, open_member in archive_members(data, target == WINDOWS_TARGET):
         if (not regular or name in contents or len(contents) >= 1031
-                or (name != "manifest.json" and not valid_payload(name, target, launchers))
+                or (name != "manifest.json" and not valid_payload(name, executables))
                 or not 0 <= size <= file_limit(name)):
             raise ValueError("unexpected preview archive entry")
         total += size
@@ -186,21 +203,23 @@ def checked_archive(data: bytes, target: str, windows_launcher: bytes | None = N
     if manifest_mode != 0o644:
         raise ValueError("missing or invalid archive manifest")
     launcher_digest = sha256(windows_launcher).hexdigest() if windows_launcher is not None else None
-    manifest = read_manifest(raw, target, launcher_digest)
+    dispatcher_digest = sha256(windows_dispatcher).hexdigest() if windows_dispatcher is not None else None
+    manifest = read_manifest(raw, target, launcher_digest, dispatcher_digest)
     if contents.keys() != manifest["files"].keys():
         raise ValueError("archive and manifest inventories differ")
     for name, (mode, data) in contents.items():
         record = manifest["files"][name]
         if mode != record["mode"]:
             raise ValueError("archive mode does not match the manifest")
-        verify_member(name, data, record, manifest["version"], target, windows_launcher)
+        verify_member(name, data, record, manifest["version"], target, windows_launcher, windows_dispatcher)
     return raw, manifest, contents
 
 
 def verify_archive(args: argparse.Namespace) -> dict:
-    launcher = PACKAGER["read_windows_launcher"](args.target, args.windows_launcher, args.windows_launcher_sha256)
+    launcher = PACKAGER["read_windows_executable"](args.target, args.windows_launcher, args.windows_launcher_sha256)
+    dispatcher = PACKAGER["read_windows_executable"](args.target, args.windows_dispatcher, args.windows_dispatcher_sha256)
     data = PACKAGER["bounded_input"](args.archive, 128 * MIB, args.sha256)
-    raw, manifest, files = checked_archive(data, args.target, launcher)
+    raw, manifest, files = checked_archive(data, args.target, launcher, dispatcher)
     runtime, extension, digest = PACKAGER["RUNTIMES"][args.target]
     upstream = PACKAGER["bounded_input"](args.node_archive, 128 * MIB, digest)
     image, license_bytes = PACKAGER["unpack_runtime"](upstream, runtime, extension)
@@ -391,6 +410,8 @@ def main() -> None:
     verify.add_argument("--preview-sha256", required=True)
     verify.add_argument("--windows-launcher", type=Path)
     verify.add_argument("--windows-launcher-sha256")
+    verify.add_argument("--windows-dispatcher", type=Path)
+    verify.add_argument("--windows-dispatcher-sha256")
     args = parser.parse_args()
     if args.action == "verify" and args.prefix is not None:
         parser.error("verify does not use an installation prefix")

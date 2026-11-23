@@ -147,7 +147,8 @@ class PreviewVerifyTests(unittest.TestCase):
         module.PACKAGER["package"](self.target, upstream, preview, preview_digest, output)
         self.args = Namespace(target=self.target, archive=output, sha256=sha256(output.read_bytes()).hexdigest(),
                               node_archive=upstream, preview_archive=preview, preview_sha256=preview_digest,
-                              windows_launcher=None, windows_launcher_sha256=None)
+                              windows_launcher=None, windows_launcher_sha256=None,
+                              windows_dispatcher=None, windows_dispatcher_sha256=None)
 
     def test_verifies_pinned_windows_archive_without_a_windows_installation(self):
         report = module.verify_archive(self.args)
@@ -192,6 +193,34 @@ class PreviewVerifyTests(unittest.TestCase):
         self.args.windows_launcher.write_bytes(changed)
         self.args.windows_launcher_sha256 = sha256(changed).hexdigest()
         with self.assertRaisesRegex(ValueError, "pinned Windows launcher"):
+            module.verify_archive(self.args)
+
+    def test_windows_installed_dispatcher_is_independently_pinned(self):
+        with ZipFile(self.args.node_archive) as runtime:
+            image = runtime.read("node-v26.13.0-win-x64/node.exe")
+        launcher = image + b"extract role"
+        dispatcher = image + b"installed role"
+        self.args.archive = self.args.archive.with_name("installed.zip")
+        module.PACKAGER["package"](self.target, self.args.node_archive, self.args.preview_archive, self.args.preview_sha256,
+                                    self.args.archive, launcher, dispatcher)
+        self.args.sha256 = sha256(self.args.archive.read_bytes()).hexdigest()
+        self.args.windows_launcher = self.args.archive.with_name("launcher.exe")
+        self.args.windows_launcher.write_bytes(launcher)
+        self.args.windows_launcher_sha256 = sha256(launcher).hexdigest()
+        with self.assertRaisesRegex(ValueError, "unexpected preview archive entry"):
+            module.verify_archive(self.args)
+        self.args.windows_dispatcher = self.args.archive.with_name("dispatcher.exe")
+        self.args.windows_dispatcher.write_bytes(dispatcher)
+        self.args.windows_dispatcher_sha256 = sha256(dispatcher).hexdigest()
+        self.assertEqual(module.verify_archive(self.args)["members"], 9)
+        different = dispatcher + b"mismatch"
+        self.args.windows_dispatcher.write_bytes(different)
+        self.args.windows_dispatcher_sha256 = sha256(different).hexdigest()
+        with self.assertRaisesRegex(ValueError, "pinned Windows dispatcher"):
+            module.verify_archive(self.args)
+        self.args.windows_dispatcher.write_bytes(launcher)
+        self.args.windows_dispatcher_sha256 = self.args.windows_launcher_sha256
+        with self.assertRaisesRegex(ValueError, "installed build variant"):
             module.verify_archive(self.args)
 
     def test_refuses_zip_paths_and_link_entries_before_reading_them(self):

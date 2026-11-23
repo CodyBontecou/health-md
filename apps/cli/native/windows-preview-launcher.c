@@ -5,12 +5,57 @@
 #endif
 #include <windows.h>
 #include <wchar.h>
+#ifdef HEALTHMD_PREVIEW_INSTALLED
+#include "windows-preview-selector.h"
+#endif
 
 #define COMMAND_LIMIT 32767
 
 static wchar_t module[COMMAND_LIMIT];
 static wchar_t runtime[COMMAND_LIMIT];
 static wchar_t command[COMMAND_LIMIT];
+
+#ifdef HEALTHMD_PREVIEW_INSTALLED
+static BOOL real_directory(const wchar_t *path)
+{
+    DWORD flags = GetFileAttributesW(path);
+    return flags != INVALID_FILE_ATTRIBUTES && (flags & FILE_ATTRIBUTE_DIRECTORY)
+        && !(flags & FILE_ATTRIBUTE_REPARSE_POINT);
+}
+
+static BOOL select_installed_root(void)
+{
+    const wchar_t *pointer = L"\\current";
+    const wchar_t *versions = L"\\versions";
+    size_t root = wcslen(module);
+    if (root + wcslen(versions) + 1 + PREVIEW_DIGEST_LENGTH + 1 > COMMAND_LIMIT)
+        return FALSE;
+    if (!real_directory(module))
+        return FALSE;
+    wcscpy(module + root, pointer);
+    /* Allow replacement while reading one snapshot of the selector. */
+    HANDLE file = CreateFileW(module, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL,
+                              OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    if (file == INVALID_HANDLE_VALUE)
+        return FALSE;
+    FILE_ATTRIBUTE_TAG_INFO info;
+    unsigned char bytes[PREVIEW_SELECTOR_LENGTH + 1];
+    DWORD count;
+    BOOL read = GetFileInformationByHandleEx(file, FileAttributeTagInfo, &info, sizeof(info))
+        && !(info.FileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))
+        && ReadFile(file, bytes, sizeof(bytes), &count, NULL);
+    CloseHandle(file);
+    wchar_t digest[PREVIEW_DIGEST_LENGTH + 1];
+    if (!read || !preview_selector(bytes, count, digest))
+        return FALSE;
+    wcscpy(module + root, versions);
+    if (!real_directory(module))
+        return FALSE;
+    wcscat(module, L"\\");
+    wcscat(module, digest);
+    return real_directory(module);
+}
+#endif
 
 static const wchar_t *arguments_after_program(const wchar_t *line)
 {
@@ -46,6 +91,10 @@ static BOOL make_command(void)
     if (!bin)
         return FALSE;
     *bin = L'\0';
+#ifdef HEALTHMD_PREVIEW_INSTALLED
+    if (!select_installed_root())
+        return FALSE;
+#endif
     const wchar_t *suffix = L"\\runtime\\node.exe";
     const wchar_t *tail = arguments_after_program(GetCommandLineW());
     size_t root = wcslen(module);

@@ -268,6 +268,18 @@ Pass `--windows-launcher` and `--windows-launcher-sha256` to both packaging and 
 The resulting ZIP uses the same executable at both role paths under `bin/` and requires
 Windows 10 or later.
 
+To include the stable dispatcher used by installed command paths, build the installed variant.
+
+```bash
+zig cc -target x86_64-windows-gnu -Os -g0 -Wall -Wextra -Werror \
+  -DHEALTHMD_PREVIEW_INSTALLED apps/cli/native/windows-preview-launcher.c \
+  -o windows-preview-dispatcher.exe
+```
+
+Pass `--windows-dispatcher` and `--windows-dispatcher-sha256` to package and verify it under
+`install/dispatcher.exe`. The installed variant reads one exact archive SHA-256 from `current`
+and selects its bundled runtime and entry point from the corresponding `versions/` directory.
+
 After verification, run the launcher check on a matching desktop host. Supply the SHA-256 of
 the frozen native `mcp schema --data` output as the schema reference.
 
@@ -276,7 +288,9 @@ python3 apps/cli/scripts/qualify-typescript-preview-launchers.py "$candidate_arc
   --target "$target" --sha256 "$candidate_sha256" --schema-sha256 "$schema_sha256"
 ```
 
-For Windows, also pass the pinned launcher path and SHA-256. Run with `--windows-console` in
+For Windows, also pass the pinned launcher and dispatcher inputs used to assemble the archive.
+When a dispatcher is present, the probe exercises both unchanged command paths over a synthetic
+slot switch, an invalid selector, and rollback. Run with `--windows-console` in
 an attached test console to exercise Ctrl-Break in the probe's own process group. The check
 compares exact preview versions and the schema, and exercises redirected streams, Unicode
 arguments, exit status and forced termination in a separate synthetic fixture. Exercise Ctrl-C

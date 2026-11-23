@@ -98,6 +98,36 @@ def control_probe(executable: Path, work: Path, env: dict[str, str], action: str
             child.communicate(timeout=FIXTURE_TIMEOUT + 2)
 
 
+def installed_dispatch_probe(home: Path, fixture: Path, runtime: str, role_paths: dict[str, str],
+                             dispatcher: bytes, env: dict[str, str]) -> None:
+    prefix = home / "installed preview %!& Ω"
+    write_bundle(prefix, {path: (0o755, dispatcher) for path in role_paths.values()})
+    identities = {"older": "a" * 64, "candidate": "b" * 64}
+    for version, digest in identities.items():
+        slot = prefix / "versions" / digest
+        bundled_runtime = slot / runtime
+        bundled_runtime.parent.mkdir(parents=True)
+        os.link(fixture / runtime, bundled_runtime)
+        for role, entry in PACKAGER["ROLES"].items():
+            path = slot / "preview" / entry
+            path.parent.mkdir(parents=True, exist_ok=True)
+            line = json.dumps(f"{role} {version}\n")
+            path.write_text(f"process.stdout.write({line});\n", encoding="utf-8")
+    selector = prefix / "current"
+    for label in ("older", "candidate", "invalid", "older"):
+        staged = prefix / ".next"
+        staged.write_bytes((identities.get(label, "../older") + "\n").encode())
+        staged.replace(selector)
+        for role, path in role_paths.items():
+            process = subprocess.run([prefix / path], cwd=home, env=env, capture_output=True,
+                                     stdin=subprocess.DEVNULL, timeout=START_TIMEOUT)
+            if label == "invalid":
+                require(process.returncode == 1 and not process.stdout, f"{role}: invalid selector ran a slot")
+            else:
+                require((process.returncode, process.stdout, process.stderr) == (0, f"{role} {label}\n".encode(), b""),
+                        f"{role}: did not start the selected installed slot")
+
+
 def qualify(args: argparse.Namespace) -> dict:
     windows = args.target == WINDOWS_TARGET
     if platform.system() == "Windows":
@@ -108,10 +138,11 @@ def qualify(args: argparse.Namespace) -> dict:
     require(args.target == local_target, "launcher qualification requires a matching desktop host")
     require(not args.windows_console or windows, "--windows-console requires Windows")
     require(bool(INSTALLER["DIGEST"].fullmatch(args.schema_sha256)), "expected an exact lowercase schema SHA-256")
-    native = PACKAGER["read_windows_launcher"](args.target, args.windows_launcher, args.windows_launcher_sha256)
+    native = PACKAGER["read_windows_executable"](args.target, args.windows_launcher, args.windows_launcher_sha256)
+    dispatcher = PACKAGER["read_windows_executable"](args.target, args.windows_dispatcher, args.windows_dispatcher_sha256)
     require(not windows or native is not None, "Windows qualification requires the exact native launcher")
     source = PACKAGER["bounded_input"](args.archive, 128 * INSTALLER["MIB"], args.sha256)
-    manifest_bytes, manifest, contents = INSTALLER["checked_archive"](source, args.target, native)
+    manifest_bytes, manifest, contents = INSTALLER["checked_archive"](source, args.target, native, dispatcher)
     role_paths = PACKAGER["executable_paths"](args.target, native is not None)
     runtime = INSTALLER["runtime_path"](args.target)
     observations = {}
@@ -154,8 +185,13 @@ def qualify(args: argparse.Namespace) -> dict:
                 "exact native schema checksum differed")
         require(not (home / "unexpected-coverage").exists() and not (home / "unexpected-cache").exists(),
                 "launcher left ambient Node outputs")
-    return {"target": args.target, "archive_sha256": args.sha256, "manifest_sha256": sha256(manifest_bytes).hexdigest(),
-            "schema_bytes": len(schema.stdout), "schema_sha256": args.schema_sha256, "roles": observations}
+        if dispatcher is not None:
+            installed_dispatch_probe(home, fixture, runtime, role_paths, dispatcher, env)
+    report = {"target": args.target, "archive_sha256": args.sha256, "manifest_sha256": sha256(manifest_bytes).hexdigest(),
+              "schema_bytes": len(schema.stdout), "schema_sha256": args.schema_sha256, "roles": observations}
+    if dispatcher is not None:
+        report["installed_dispatch"] = "older, candidate, invalid rejected, older"
+    return report
 
 
 def main() -> None:
@@ -166,6 +202,8 @@ def main() -> None:
     parser.add_argument("--schema-sha256", required=True)
     parser.add_argument("--windows-launcher", type=Path)
     parser.add_argument("--windows-launcher-sha256")
+    parser.add_argument("--windows-dispatcher", type=Path)
+    parser.add_argument("--windows-dispatcher-sha256")
     parser.add_argument("--windows-console", action="store_true")
     args = parser.parse_args()
     try:
