@@ -1,15 +1,8 @@
 import { createHash } from 'node:crypto';
 import { openAgentDataSessionConformance } from '../agent-data-catalog-conformance.js';
-import { readPrivateJsonFrames } from './private-json-frames.mjs';
+import { decodePrivateBase64 as decode, readPrivateJsonFrames } from './private-json-frames.mjs';
 
 const limit = 4 * Math.ceil((64 * 1024 * 1024) / 3) + 4096;
-function decode(value, maximum = limit) {
-  if (typeof value !== 'string' || value.length > limit) throw Error('invalid private frame');
-  const bytes = Buffer.from(value, 'base64');
-  if (bytes.length > maximum || bytes.toString('base64') !== value) throw Error('invalid private bytes');
-  return bytes;
-}
-
 async function run() {
   if (process.argv.length !== 2 || process.permission === undefined) throw Error('native permission boundary required');
   const lines = readPrivateJsonFrames(process.stdin, limit);

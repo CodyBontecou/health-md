@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readPrivateJsonFrames } from '../dist/desktop/internal/private-json-frames.mjs';
+import { decodePrivateBase64, readPrivateJsonFrames } from '../dist/desktop/internal/private-json-frames.mjs';
 
 async function collect(chunks, limit) {
   const result = [];
@@ -37,4 +37,12 @@ test('truncated frames and invalid UTF-8 are refused before JSON can enter eithe
   const invalid = Buffer.from([34, 0xff, 34, 10]);
   await assert.rejects(collect([invalid], 16), TypeError);
   await assert.rejects(collect([Buffer.from('\ufeff{}\n')], 16), SyntaxError);
+});
+
+test('each binary field keeps its own decoded budget and canonical padding', () => {
+  assert.deepEqual(decodePrivateBase64('AQI=', 2), Buffer.from([1, 2]));
+  assert.deepEqual(decodePrivateBase64('', 0), Buffer.alloc(0));
+  for (const value of ['AQI', 'AR==', 'AQID', 'AQIDBA==', 'AQ I=']) {
+    assert.throws(() => decodePrivateBase64(value, 2), /invalid native bytes/);
+  }
 });

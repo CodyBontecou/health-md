@@ -34,3 +34,15 @@ export async function* readPrivateJsonFrames(input, maximumLineBytes) {
   }
   if (length !== 0) throw Error('incomplete native frame');
 }
+
+/** Check an inner binary field's own limit before allocating its decoded bytes. */
+export function decodePrivateBase64(value, maximumBytes) {
+  if (typeof value !== 'string' || value.length > 4 * Math.ceil(maximumBytes / 3)) {
+    throw Error('invalid native bytes');
+  }
+  const bytes = Buffer.from(value, 'base64');
+  if (bytes.length > maximumBytes || bytes.toString('base64') !== value) {
+    throw Error('invalid native bytes');
+  }
+  return bytes;
+}

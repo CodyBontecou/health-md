@@ -3,21 +3,14 @@ import { waitForActiveDirectSource } from '../../operations/direct-wake-window.j
 import { renderDirectPairingReceipt } from '../../operations/direct-pairing-receipt.js';
 import { planDirectRecovery } from '../../operations/direct-recovery.js';
 import { receiveDirectV2TransferConnection } from '../../protocol/direct-v2-transfer-connection.js';
-import { readPrivateJsonFrames } from './private-json-frames.mjs';
+import { decodePrivateBase64, readPrivateJsonFrames } from './private-json-frames.mjs';
 
 const maximumBytes = 2 * 1024 * 1024;
 const maximumLineBytes = 4 * Math.ceil(maximumBytes / 3) + 256;
 const failure = 'Private Direct v2 desktop runner unavailable.\n';
 
 function decodeBytes(value) {
-  if (typeof value !== 'string' || value.length > 4 * Math.ceil(maximumBytes / 3)) {
-    throw new Error('invalid native bytes');
-  }
-  const bytes = Buffer.from(value, 'base64');
-  if (bytes.length > maximumBytes || bytes.toString('base64') !== value) {
-    throw new Error('invalid native bytes');
-  }
-  return bytes;
+  return decodePrivateBase64(value, maximumBytes);
 }
 
 function writeFrame(value) {
