@@ -1,0 +1,421 @@
+{
+  "metadata": [
+    {
+      "case": "standard",
+      "configuration": {
+        "authorizationServers": [
+          "https://auth.example.com/"
+        ],
+        "requiredScopes": [
+          "healthmd:read"
+        ],
+        "resource": "https://mcp.example.com/mcp",
+        "resourceMetadataUrl": "https://mcp.example.com/.well-known/oauth-protected-resource/mcp",
+        "scopesSupported": [
+          "healthmd:read"
+        ]
+      },
+      "path": "/.well-known/oauth-protected-resource",
+      "result": {
+        "body": "{\"authorization_servers\":[\"https://auth.example.com/\"],\"bearer_methods_supported\":[\"header\"],\"resource\":\"https://mcp.example.com/mcp\",\"resource_documentation\":\"https://health.md/docs/mcp\",\"scopes_supported\":[\"healthmd:read\"]}",
+        "headers": {
+          "access-control-allow-origin": "*",
+          "cache-control": "no-store",
+          "content-type": "application/json"
+        },
+        "status": 200
+      }
+    },
+    {
+      "case": "standard",
+      "configuration": {
+        "authorizationServers": [
+          "https://auth.example.com/"
+        ],
+        "requiredScopes": [
+          "healthmd:read"
+        ],
+        "resource": "https://mcp.example.com/mcp",
+        "resourceMetadataUrl": "https://mcp.example.com/.well-known/oauth-protected-resource/mcp",
+        "scopesSupported": [
+          "healthmd:read"
+        ]
+      },
+      "path": "/.well-known/oauth-protected-resource/mcp",
+      "result": {
+        "body": "{\"authorization_servers\":[\"https://auth.example.com/\"],\"bearer_methods_supported\":[\"header\"],\"resource\":\"https://mcp.example.com/mcp\",\"resource_documentation\":\"https://health.md/docs/mcp\",\"scopes_supported\":[\"healthmd:read\"]}",
+        "headers": {
+          "access-control-allow-origin": "*",
+          "cache-control": "no-store",
+          "content-type": "application/json"
+        },
+        "status": 200
+      }
+    },
+    {
+      "case": "encoded-path",
+      "configuration": {
+        "authorizationServers": [
+          "https://backup.example.com/",
+          "https://auth.example.com/issuer/"
+        ],
+        "requiredScopes": [
+          "healthmd:alpha",
+          "healthmd:read"
+        ],
+        "resource": "https://mcp.example.com:9443//exact/%2f/mcp?q=ignored#discovery",
+        "resourceMetadataUrl": "https://mcp.example.com:9443/.well-known/oauth-protected-resource/exact/%2f/mcp",
+        "scopesSupported": [
+          "healthmd:alpha",
+          "healthmd:read"
+        ]
+      },
+      "path": "/.well-known/oauth-protected-resource",
+      "result": {
+        "body": "{\"authorization_servers\":[\"https://backup.example.com/\",\"https://auth.example.com/issuer/\"],\"bearer_methods_supported\":[\"header\"],\"resource\":\"https://mcp.example.com:9443//exact/%2f/mcp?q=ignored#discovery\",\"resource_documentation\":\"https://health.md/docs/mcp\",\"scopes_supported\":[\"healthmd:alpha\",\"healthmd:read\"]}",
+        "headers": {
+          "access-control-allow-origin": "*",
+          "cache-control": "no-store",
+          "content-type": "application/json"
+        },
+        "status": 200
+      }
+    },
+    {
+      "case": "encoded-path",
+      "configuration": {
+        "authorizationServers": [
+          "https://backup.example.com/",
+          "https://auth.example.com/issuer/"
+        ],
+        "requiredScopes": [
+          "healthmd:alpha",
+          "healthmd:read"
+        ],
+        "resource": "https://mcp.example.com:9443//exact/%2f/mcp?q=ignored#discovery",
+        "resourceMetadataUrl": "https://mcp.example.com:9443/.well-known/oauth-protected-resource/exact/%2f/mcp",
+        "scopesSupported": [
+          "healthmd:alpha",
+          "healthmd:read"
+        ]
+      },
+      "path": "/.well-known/oauth-protected-resource/exact/%2f/mcp",
+      "result": {
+        "body": "{\"authorization_servers\":[\"https://backup.example.com/\",\"https://auth.example.com/issuer/\"],\"bearer_methods_supported\":[\"header\"],\"resource\":\"https://mcp.example.com:9443//exact/%2f/mcp?q=ignored#discovery\",\"resource_documentation\":\"https://health.md/docs/mcp\",\"scopes_supported\":[\"healthmd:alpha\",\"healthmd:read\"]}",
+        "headers": {
+          "access-control-allow-origin": "*",
+          "cache-control": "no-store",
+          "content-type": "application/json"
+        },
+        "status": 200
+      }
+    },
+    {
+      "case": "loopback-empty",
+      "configuration": {
+        "authorizationServers": [
+          "http://localhost:18101/"
+        ],
+        "requiredScopes": [],
+        "resource": "http://127.0.0.1:18100/",
+        "resourceMetadataUrl": "http://127.0.0.1:18100/.well-known/oauth-protected-resource",
+        "scopesSupported": []
+      },
+      "path": "/.well-known/oauth-protected-resource",
+      "result": {
+        "body": "{\"authorization_servers\":[\"http://localhost:18101/\"],\"bearer_methods_supported\":[\"header\"],\"resource\":\"http://127.0.0.1:18100/\",\"resource_documentation\":\"https://health.md/docs/mcp\",\"scopes_supported\":[]}",
+        "headers": {
+          "access-control-allow-origin": "*",
+          "cache-control": "no-store",
+          "content-type": "application/json"
+        },
+        "status": 200
+      }
+    },
+    {
+      "case": "unicode-scopes",
+      "configuration": {
+        "authorizationServers": [
+          "https://auth.example.com/"
+        ],
+        "requiredScopes": [
+          "scope",
+          "é",
+          "",
+          "𐀀"
+        ],
+        "resource": "https://mcp.example.com/mcp",
+        "resourceMetadataUrl": "https://mcp.example.com/.well-known/oauth-protected-resource/mcp",
+        "scopesSupported": [
+          "scope",
+          "é",
+          "",
+          "𐀀"
+        ]
+      },
+      "path": "/.well-known/oauth-protected-resource",
+      "result": {
+        "body": "{\"authorization_servers\":[\"https://auth.example.com/\"],\"bearer_methods_supported\":[\"header\"],\"resource\":\"https://mcp.example.com/mcp\",\"resource_documentation\":\"https://health.md/docs/mcp\",\"scopes_supported\":[\"scope\",\"é\",\"\",\"𐀀\"]}",
+        "headers": {
+          "access-control-allow-origin": "*",
+          "cache-control": "no-store",
+          "content-type": "application/json"
+        },
+        "status": 200
+      }
+    },
+    {
+      "case": "unicode-scopes",
+      "configuration": {
+        "authorizationServers": [
+          "https://auth.example.com/"
+        ],
+        "requiredScopes": [
+          "scope",
+          "é",
+          "",
+          "𐀀"
+        ],
+        "resource": "https://mcp.example.com/mcp",
+        "resourceMetadataUrl": "https://mcp.example.com/.well-known/oauth-protected-resource/mcp",
+        "scopesSupported": [
+          "scope",
+          "é",
+          "",
+          "𐀀"
+        ]
+      },
+      "path": "/.well-known/oauth-protected-resource/mcp",
+      "result": {
+        "body": "{\"authorization_servers\":[\"https://auth.example.com/\"],\"bearer_methods_supported\":[\"header\"],\"resource\":\"https://mcp.example.com/mcp\",\"resource_documentation\":\"https://health.md/docs/mcp\",\"scopes_supported\":[\"scope\",\"é\",\"\",\"𐀀\"]}",
+        "headers": {
+          "access-control-allow-origin": "*",
+          "cache-control": "no-store",
+          "content-type": "application/json"
+        },
+        "status": 200
+      }
+    }
+  ],
+  "refusals": [
+    {
+      "configuration": {
+        "authorizationServers": [
+          "https://auth.example.com/"
+        ],
+        "requiredScopes": [
+          "healthmd:read"
+        ],
+        "resource": "https://mcp.example.com/mcp",
+        "resourceMetadataUrl": "https://mcp.example.com/.well-known/oauth-protected-resource/mcp",
+        "scopesSupported": [
+          "healthmd:read"
+        ]
+      },
+      "reason": "origin_forbidden",
+      "result": {
+        "body": "{\"error\":\"forbidden\",\"message\":\"The authorization grant cannot access this MCP request.\"}",
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json",
+          "www-authenticate": "Bearer resource_metadata=\"https://mcp.example.com/.well-known/oauth-protected-resource/mcp\", scope=\"healthmd:read\""
+        },
+        "status": 403
+      }
+    },
+    {
+      "configuration": {
+        "authorizationServers": [
+          "https://auth.example.com/"
+        ],
+        "requiredScopes": [
+          "healthmd:read"
+        ],
+        "resource": "https://mcp.example.com/mcp",
+        "resourceMetadataUrl": "https://mcp.example.com/.well-known/oauth-protected-resource/mcp",
+        "scopesSupported": [
+          "healthmd:read"
+        ]
+      },
+      "reason": "missing_token",
+      "result": {
+        "body": "{\"error\":\"unauthorized\",\"message\":\"Authentication is required.\"}",
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json",
+          "www-authenticate": "Bearer resource_metadata=\"https://mcp.example.com/.well-known/oauth-protected-resource/mcp\", scope=\"healthmd:read\", error_description=\"Authentication is required.\""
+        },
+        "status": 401
+      }
+    },
+    {
+      "configuration": {
+        "authorizationServers": [
+          "https://auth.example.com/"
+        ],
+        "requiredScopes": [
+          "healthmd:read"
+        ],
+        "resource": "https://mcp.example.com/mcp",
+        "resourceMetadataUrl": "https://mcp.example.com/.well-known/oauth-protected-resource/mcp",
+        "scopesSupported": [
+          "healthmd:read"
+        ]
+      },
+      "reason": "invalid_token",
+      "result": {
+        "body": "{\"error\":\"unauthorized\",\"message\":\"Authentication is required.\"}",
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json",
+          "www-authenticate": "Bearer resource_metadata=\"https://mcp.example.com/.well-known/oauth-protected-resource/mcp\", scope=\"healthmd:read\", error=\"invalid_token\", error_description=\"Authentication is required.\""
+        },
+        "status": 401
+      }
+    },
+    {
+      "configuration": {
+        "authorizationServers": [
+          "https://auth.example.com/"
+        ],
+        "requiredScopes": [
+          "healthmd:read"
+        ],
+        "resource": "https://mcp.example.com/mcp",
+        "resourceMetadataUrl": "https://mcp.example.com/.well-known/oauth-protected-resource/mcp",
+        "scopesSupported": [
+          "healthmd:read"
+        ]
+      },
+      "reason": "owner_mismatch",
+      "result": {
+        "body": "{\"error\":\"forbidden\",\"message\":\"The authorization grant cannot access this MCP request.\"}",
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json",
+          "www-authenticate": "Bearer resource_metadata=\"https://mcp.example.com/.well-known/oauth-protected-resource/mcp\", scope=\"healthmd:read\", error=\"invalid_token\", error_description=\"The account is not this server's owner.\""
+        },
+        "status": 403
+      }
+    },
+    {
+      "configuration": {
+        "authorizationServers": [
+          "https://auth.example.com/"
+        ],
+        "requiredScopes": [
+          "healthmd:read"
+        ],
+        "resource": "https://mcp.example.com/mcp",
+        "resourceMetadataUrl": "https://mcp.example.com/.well-known/oauth-protected-resource/mcp",
+        "scopesSupported": [
+          "healthmd:read"
+        ]
+      },
+      "reason": "scope_missing",
+      "result": {
+        "body": "{\"error\":\"forbidden\",\"message\":\"The authorization grant cannot access this MCP request.\"}",
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json",
+          "www-authenticate": "Bearer resource_metadata=\"https://mcp.example.com/.well-known/oauth-protected-resource/mcp\", scope=\"healthmd:read\", error=\"insufficient_scope\", error_description=\"The access token lacks a required scope.\""
+        },
+        "status": 403
+      }
+    },
+    {
+      "configuration": {
+        "authorizationServers": [
+          "https://auth.example.com/"
+        ],
+        "requiredScopes": [
+          "healthmd:read"
+        ],
+        "resource": "https://mcp.example.com/mcp",
+        "resourceMetadataUrl": "https://mcp.example.com/.well-known/oauth-protected-resource/mcp",
+        "scopesSupported": [
+          "healthmd:read"
+        ]
+      },
+      "reason": "session_denied",
+      "result": {
+        "body": "{\"error\":\"forbidden\",\"message\":\"The authorization grant cannot access this MCP request.\"}",
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json",
+          "www-authenticate": "Bearer resource_metadata=\"https://mcp.example.com/.well-known/oauth-protected-resource/mcp\", scope=\"healthmd:read\", error=\"invalid_token\", error_description=\"The MCP session belongs to another authorization grant.\""
+        },
+        "status": 403
+      }
+    },
+    {
+      "configuration": {
+        "authorizationServers": [
+          "https://auth.example.com/"
+        ],
+        "requiredScopes": [
+          "healthmd:read"
+        ],
+        "resource": "https://mcp.example.com/mcp",
+        "resourceMetadataUrl": "https://mcp.example.com/.well-known/oauth-protected-resource/mcp",
+        "scopesSupported": [
+          "healthmd:read"
+        ]
+      },
+      "reason": "verification_unavailable",
+      "result": {
+        "body": "{\"error\":\"authorization_unavailable\",\"message\":\"Token verification is temporarily unavailable.\"}",
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json"
+        },
+        "status": 503
+      }
+    },
+    {
+      "configuration": {
+        "authorizationServers": [
+          "https://auth.example.com/"
+        ],
+        "requiredScopes": [
+          "bad\nscope"
+        ],
+        "resource": "https://mcp.example.com/mcp",
+        "resourceMetadataUrl": "https://mcp.example.com/.well-known/oauth-protected-resource/mcp",
+        "scopesSupported": [
+          "bad\nscope"
+        ]
+      },
+      "reason": "missing_token",
+      "result": {
+        "body": "{\"error\":\"unauthorized\",\"message\":\"Authentication is required.\"}",
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json"
+        },
+        "status": 401
+      }
+    },
+    {
+      "configuration": {
+        "authorizationServers": [
+          "http://localhost:18101/"
+        ],
+        "requiredScopes": [],
+        "resource": "http://127.0.0.1:18100/",
+        "resourceMetadataUrl": "http://127.0.0.1:18100/.well-known/oauth-protected-resource",
+        "scopesSupported": []
+      },
+      "reason": "missing_token",
+      "result": {
+        "body": "{\"error\":\"unauthorized\",\"message\":\"Authentication is required.\"}",
+        "headers": {
+          "cache-control": "no-store",
+          "content-type": "application/json",
+          "www-authenticate": "Bearer resource_metadata=\"http://127.0.0.1:18100/.well-known/oauth-protected-resource\", error_description=\"Authentication is required.\""
+        },
+        "status": 401
+      }
+    }
+  ]
+}

@@ -211,6 +211,15 @@ async function run() {
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;
     }
+    if (initial.role === 'oauth_discovery_compare') {
+      const { replayOAuthDiscovery } = await import('./oauth-discovery-response.js');
+      const { serializeDesktopJson } = await import('../json.js');
+      const response = serializeDesktopJson(replayOAuthDiscovery(initial));
+      await send({ bytes: Buffer.byteLength(response), sha256: createHash('sha256').update(response).digest('hex') });
+      const close = await receive();
+      if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
+      return;
+    }
     if (initial.version === 1 && initial.role === 'committed_ingest' && Object.keys(initial).length === 2) {
       const { projectAgentDataGatewayReceipt } = await import('./agent-data-gateway-receipt.js');
       const frame = await receive();
