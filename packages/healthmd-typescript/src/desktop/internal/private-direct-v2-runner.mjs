@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { waitForActiveDirectSource } from '../../operations/direct-wake-window.js';
 import { renderDirectPairingReceipt } from '../../operations/direct-pairing-receipt.js';
+import { planAndroidV2Recovery } from '../../operations/android-v2-recovery.js';
 import { receiveDirectV2TransferConnection } from '../../protocol/direct-v2-transfer-connection.js';
 
 const maximumBytes = 2 * 1024 * 1024;
@@ -134,6 +135,10 @@ async function run() {
     }
     if (Object.hasOwn(initial, 'pairing')) {
       await writeFrame({ receipt: renderDirectPairingReceipt(initial.pairing) });
+      return;
+    }
+    if (Object.hasOwn(initial, 'recoveryState')) {
+      await writeFrame({ action: planAndroidV2Recovery(initial.recoveryState) });
       return;
     }
     const outcome = await receiveDirectV2TransferConnection(decodeBytes(initial.request), {

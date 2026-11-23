@@ -206,6 +206,30 @@ pub struct AndroidExportResult {
     pub port: u16,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[cfg_attr(
+    any(test, feature = "private-android-typescript"),
+    derive(serde::Deserialize),
+    serde(rename_all = "snake_case")
+)]
+enum AndroidRecoveryAction {
+    Cached,
+    Connect,
+    Reconcile,
+    Blocked,
+}
+
+impl AndroidRecoveryAction {
+    const fn for_state(state: JobState) -> Self {
+        match state {
+            JobState::Completed => Self::Cached,
+            JobState::AwaitingPeerAcknowledgement => Self::Reconcile,
+            JobState::Cancelled | JobState::CancellationPending | JobState::Failed => Self::Blocked,
+            _ => Self::Connect,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct QueryResult {
     pub response: serde_json::Value,
@@ -1017,7 +1041,6 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
     ///
     /// Returns an error for incompatible source/product, changed request/destination, transfer
     /// protocol violations, interruption, cancellation, validation, or destination commit failure.
-    #[allow(clippy::too_many_lines)]
     pub async fn export_android(
         &self,
         request: v2::ExportRequest,
@@ -1025,6 +1048,32 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         device_id: Option<Uuid>,
         port: u16,
         timeout: Duration,
+    ) -> Result<AndroidExportResult, ClientError> {
+        self.export_android_for(
+            request,
+            destination_root,
+            device_id,
+            port,
+            timeout,
+            true,
+            #[cfg(any(test, feature = "private-android-typescript"))]
+            None,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+    async fn export_android_for(
+        &self,
+        request: v2::ExportRequest,
+        destination_root: Option<std::path::PathBuf>,
+        device_id: Option<Uuid>,
+        port: u16,
+        timeout: Duration,
+        create_if_missing: bool,
+        #[cfg(any(test, feature = "private-android-typescript"))] recovery_runner: Option<
+            &PrivateAndroidRunner,
+        >,
     ) -> Result<AndroidExportResult, ClientError> {
         validate_v2_job_time(request.created_at, request.expires_at)?;
         let selected = self.selected_device_id(device_id).await?;
@@ -1049,8 +1098,12 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         let jobs = V2JobStore::new(self.layout.clone())?;
         let _ = jobs.remove_expired(Utc::now())?;
         let (_execution, mut record) =
-            match jobs.open_for_export(&request, destination_root.as_deref())? {
+            match jobs.open_for_export(&request, destination_root.as_deref(), create_if_missing)? {
                 V2ExportAdmission::Completed => {
+                    #[cfg(any(test, feature = "private-android-typescript"))]
+                    if let Some(runner) = recovery_runner {
+                        runner.plan_recovery(JobState::Completed).await?;
+                    }
                     return Ok(AndroidExportResult {
                         receipt: V2ArtifactReceiver::new(self.layout.clone(), jobs)
                             .receipt(request.job_id)?,
@@ -1059,16 +1112,24 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 }
                 V2ExportAdmission::Execute(execution, record) => (execution, *record),
             };
-        let remaining_lifetime = request.expires_at - Utc::now();
-        if remaining_lifetime
-            <= chrono::Duration::from_std(timeout).map_err(|_| ClientError::JobExpired)?
-        {
-            return Err(ClientError::JobExpired);
-        }
-        if matches!(
-            record.state,
-            JobState::Cancelled | JobState::CancellationPending | JobState::Failed
-        ) {
+        let required = chrono::Duration::from_std(timeout).map_err(|_| ClientError::JobExpired)?;
+        let ensure_lifetime = || {
+            if request.expires_at - Utc::now() <= required {
+                return Err(ClientError::JobExpired);
+            }
+            Ok(())
+        };
+        ensure_lifetime()?;
+        let action = AndroidRecoveryAction::for_state(record.state);
+        #[cfg(any(test, feature = "private-android-typescript"))]
+        let action = if let Some(runner) = recovery_runner {
+            let plan = runner.plan_recovery(record.state).await?;
+            ensure_lifetime()?;
+            plan
+        } else {
+            action
+        };
+        if action == AndroidRecoveryAction::Blocked {
             return Err(ClientError::JobNotResumable(
                 request.job_id,
                 format!("{:?}", record.state).to_lowercase(),
@@ -1086,7 +1147,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             return Err(ClientError::DeviceNotPaired(selected));
         }
         record.peer_binding = Some(binding);
-        if record.state != JobState::AwaitingPeerAcknowledgement {
+        if action == AndroidRecoveryAction::Connect {
             record.state = JobState::Connecting;
             record.updated_at = Utc::now();
             record.message = Some("Waiting for the paired Android source to connect.".into());
@@ -1196,6 +1257,46 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         port: u16,
         timeout: Duration,
     ) -> Result<AndroidExportResult, ClientError> {
+        self.resume_android_for(
+            job_id,
+            device_id,
+            port,
+            timeout,
+            #[cfg(any(test, feature = "private-android-typescript"))]
+            None,
+        )
+        .await
+    }
+
+    /// Resume through an explicitly installed private TypeScript recovery planner.
+    /// The planner receives only the state of a native-admitted durable job.
+    ///
+    /// # Errors
+    ///
+    /// Returns the native resume error or an error when the runner cannot verify its plan.
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub async fn resume_android_with_private_recovery(
+        &self,
+        runner: &PrivateAndroidRunner,
+        job_id: Uuid,
+        device_id: Option<Uuid>,
+        port: u16,
+        timeout: Duration,
+    ) -> Result<AndroidExportResult, ClientError> {
+        self.resume_android_for(job_id, device_id, port, timeout, Some(runner))
+            .await
+    }
+
+    async fn resume_android_for(
+        &self,
+        job_id: Uuid,
+        device_id: Option<Uuid>,
+        port: u16,
+        timeout: Duration,
+        #[cfg(any(test, feature = "private-android-typescript"))] recovery_runner: Option<
+            &PrivateAndroidRunner,
+        >,
+    ) -> Result<AndroidExportResult, ClientError> {
         let jobs = V2JobStore::new(self.layout.clone())?;
         let record = jobs.load(job_id)?;
         let selected = record.request.source_installation_id;
@@ -1204,12 +1305,15 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 return Err(ClientError::DeviceNotPaired(requested));
             }
         }
-        self.export_android(
+        self.export_android_for(
             record.request,
             record.destination_root.map(Into::into),
             Some(selected),
             port,
             timeout,
+            false,
+            #[cfg(any(test, feature = "private-android-typescript"))]
+            recovery_runner,
         )
         .await
     }

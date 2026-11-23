@@ -483,7 +483,7 @@ impl PairedAndroidPeer {
         listener: TcpListener,
         request: v2::ExportRequest,
         destination: Option<std::path::PathBuf>,
-        resume: bool,
+        recovery: Option<&PrivateAndroidRunner>,
         timeout: Duration,
         runner: PrivateAndroidRunner,
     ) -> Result<AndroidExportResult, ClientError> {
@@ -494,9 +494,15 @@ impl PairedAndroidPeer {
         let port = listener.local_addr().unwrap().port();
         SYNTHETIC_RESUME_LISTENER
             .scope(std::cell::RefCell::new(Some(listener)), async {
-                if resume {
+                if let Some(recovery) = recovery {
                     client
-                        .resume_android(request.job_id, Some(source), port, timeout)
+                        .resume_android_with_private_recovery(
+                            recovery,
+                            request.job_id,
+                            Some(source),
+                            port,
+                            timeout,
+                        )
                         .await
                 } else {
                     client

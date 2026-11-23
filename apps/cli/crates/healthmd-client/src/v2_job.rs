@@ -248,6 +248,7 @@ impl V2JobStore {
         &self,
         request: &v2::ExportRequest,
         destination_root: Option<&str>,
+        create_if_missing: bool,
     ) -> Result<V2ExportAdmission, ClientError> {
         let verify = |record: &V2JobRecord| {
             // Compare the exact durable request when the caller carries subsecond timestamps
@@ -270,7 +271,7 @@ impl V2JobStore {
                     return Ok(V2ExportAdmission::Completed);
                 }
             }
-            Err(ClientError::JobNotFound) => self.write_record(
+            Err(ClientError::JobNotFound) if create_if_missing => self.write_record(
                 &V2JobRecord::new(request.clone(), destination_root.map(str::to_owned)),
                 false,
             )?,
@@ -530,7 +531,7 @@ mod tests {
         let mut conflicting = original.clone();
         conflicting.source_installation_id = Uuid::new_v4();
         let V2ExportAdmission::Execute(_execution, mut record) =
-            store.open_for_export(&original, None).unwrap()
+            store.open_for_export(&original, None, true).unwrap()
         else {
             panic!("fresh request should acquire the execution lease");
         };
@@ -547,12 +548,27 @@ mod tests {
             .unwrap();
         assert_eq!(fs::read(path).unwrap(), saved);
         assert!(matches!(
-            store.open_for_export(&conflicting, None),
+            store.open_for_export(&conflicting, None, true),
             Err(ClientError::InvalidTransfer(_))
         ));
         assert!(
-            matches!(store.open_for_export(&original, None), Err(ClientError::JobBusy(id)) if id == original.job_id)
+            matches!(store.open_for_export(&original, None, true), Err(ClientError::JobBusy(id)) if id == original.job_id)
         );
+    }
+
+    #[test]
+    fn resume_admission_never_recreates_a_missing_record() {
+        let temporary = tempfile::tempdir().unwrap();
+        let store = V2JobStore::new(StorageLayout {
+            root: temporary.path().join("state"),
+        })
+        .unwrap();
+        let request = request(Utc::now());
+        assert!(matches!(
+            store.open_for_export(&request, None, false),
+            Err(ClientError::JobNotFound)
+        ));
+        assert!(!store.job_directory(request.job_id).exists());
     }
 
     #[test]
@@ -564,14 +580,14 @@ mod tests {
         .unwrap();
         let request = request(Utc::now());
         let V2ExportAdmission::Execute(_execution, mut record) =
-            store.open_for_export(&request, None).unwrap()
+            store.open_for_export(&request, None, true).unwrap()
         else {
             panic!("fresh request should acquire the execution lease");
         };
         record.state = JobState::Completed;
         store.save(&record).unwrap();
         assert!(matches!(
-            store.open_for_export(&request, None),
+            store.open_for_export(&request, None, true),
             Ok(V2ExportAdmission::Completed)
         ));
         assert_eq!(

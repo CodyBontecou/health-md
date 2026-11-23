@@ -31,6 +31,7 @@ mod bundle;
 #[cfg(unix)]
 use bundle::BundleCustody;
 mod pairing_receipt;
+mod recovery;
 mod wake_window;
 pub use pairing_receipt::PairingReceiptAddress;
 

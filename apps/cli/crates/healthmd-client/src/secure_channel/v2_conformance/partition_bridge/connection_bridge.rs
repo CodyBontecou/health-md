@@ -149,6 +149,15 @@ fn runner_installation(node: &Path) -> PrivateAndroidRunner {
     PrivateAndroidRunner::from_installation(node, &package, pins.clone()).unwrap()
 }
 
+fn recovery_installation(node: &Path) -> PrivateAndroidRunner {
+    #[cfg(unix)]
+    if let Some(bundle) = std::env::var_os("HEALTHMD_RECOVERY_TEST_BUNDLE") {
+        let pin = std::env::var("HEALTHMD_RECOVERY_TEST_BUNDLE_PIN").unwrap();
+        return PrivateAndroidRunner::from_installed_bundle(bundle.as_ref(), &pin).unwrap();
+    }
+    runner_installation(node)
+}
+
 async fn drive_connection(
     node: &Path,
     layout: &StorageLayout,
@@ -345,13 +354,14 @@ async fn drive_connection(
     });
     // Includes a fresh digest of the large standalone Node 24 executable.
     let export_timeout = Duration::from_secs(22);
+    let recovery = (journey == Journey::Reconnect).then(|| recovery_installation(node));
     let result = paired
         .export(
             layout,
             listener,
             fixture.request.clone(),
             fixture.destination_root.clone(),
-            journey == Journey::Reconnect,
+            recovery.as_ref(),
             export_timeout,
             runner,
         )
@@ -679,6 +689,71 @@ async fn synthetic_v2_generated_transfer_reconnect_does_not_append_twice() {
             .join(job_id.to_string())
             .exists()
     );
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let recovery = recovery_installation(&node);
+    let cached = paired
+        .export(
+            &layout,
+            listener,
+            fixture.request.clone(),
+            fixture.destination_root.clone(),
+            Some(&recovery),
+            Duration::ZERO,
+            runner_installation(&node),
+        )
+        .await
+        .unwrap();
+    assert_eq!(cached.receipt.sha256, initial_receipt.0);
+    assert_eq!(fs::read(cached.receipt.path).unwrap(), initial_receipt.1);
+}
+
+#[tokio::test]
+#[ignore = "requires a built TypeScript package, pinned Node and a synthetic localhost peer"]
+async fn synthetic_v2_private_recovery_refuses_terminal_and_missing_jobs() {
+    let (node, _temporary, layout, jobs) = test_context();
+    let paired = PairedAndroidPeer::pair(&layout).await;
+    let (fixture, _) = synthetic_raw(paired.binding());
+    let recovery = recovery_installation(&node);
+    let job_id = fixture.request.job_id;
+    let mut record = V2JobRecord::new(fixture.request.clone(), None);
+    for state in [
+        None,
+        Some(JobState::Failed),
+        Some(JobState::Cancelled),
+        Some(JobState::CancellationPending),
+        Some(JobState::Paused),
+    ] {
+        if let Some(state) = state {
+            record.state = state;
+            jobs.save(&record).unwrap();
+        }
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let result = paired
+            .export(
+                &layout,
+                listener,
+                fixture.request.clone(),
+                None,
+                Some(&recovery),
+                Duration::from_secs(1),
+                runner_installation(&node),
+            )
+            .await;
+        match state {
+            None => {
+                assert!(matches!(result, Err(ClientError::JobNotFound)));
+                assert!(matches!(jobs.load(job_id), Err(ClientError::JobNotFound)));
+            }
+            Some(JobState::Paused) => {
+                assert!(matches!(result, Err(ClientError::ExportPaused(id)) if id == job_id));
+                assert_eq!(jobs.load(job_id).unwrap().state, JobState::Paused);
+            }
+            Some(state) => {
+                assert!(matches!(result, Err(ClientError::JobNotResumable(id, _)) if id == job_id));
+                assert_eq!(jobs.load(job_id).unwrap().state, state);
+            }
+        }
+    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -809,7 +884,7 @@ async fn synthetic_v2_native_host_refuses_unapproved_child_output() {
             listener,
             fixture.request,
             None,
-            false,
+            None,
             Duration::from_secs(22),
             runner,
         );
