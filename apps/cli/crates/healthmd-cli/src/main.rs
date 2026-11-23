@@ -1608,12 +1608,24 @@ fn mcp_schema(options: &McpSchemaArgs) -> Result<Value, CommandError> {
 }
 
 async fn data_import(options: DataImportArgs) -> Result<Value, CommandError> {
-    mcp::import_data(options.database, options.directory)
-        .await
-        .map_err(|error| CommandError {
-            code: "data_import_failed",
-            message: error.to_string(),
-        })
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        healthmd_installed_agent_ingest_shadow
+    ))]
+    let result = installed_agent_ingest_shadow::import(options.database, options.directory).await;
+    #[allow(unexpected_cfgs)]
+    #[cfg(not(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        healthmd_installed_agent_ingest_shadow
+    )))]
+    let result = mcp::import_data(options.database, options.directory).await;
+    result.map_err(|error| CommandError {
+        code: "data_import_failed",
+        message: error.to_string(),
+    })
 }
 
 async fn data_ingest(options: DataIngestArgs) -> Result<Value, CommandError> {

@@ -9,6 +9,8 @@ mod ingest_http;
 
 pub use data_backend::{DataServeOptions, DataStoreOpenError, DirectoryArtifactStore};
 pub use data_object::ObjectStoreArtifactStore;
+#[doc(hidden)]
+pub use data_sqlite::ImportIndexObserver;
 pub use data_sqlite::SqliteArtifactStore;
 pub use ingest::{IngestIndexFamily, IngestObservation, IngestPromotionObserver};
 pub use ingest_http::{
@@ -497,6 +499,20 @@ pub async fn import_data(
     tokio::task::spawn_blocking(move || data_sqlite::import_data(&database, &directory))
         .await
         .map_err(|_| DataStoreOpenError::new("the Agent Data import could not be completed"))?
+}
+
+/// Observe source indexing inside the ordinary import command.
+#[doc(hidden)]
+pub async fn import_data_observed(
+    database: std::path::PathBuf,
+    directory: std::path::PathBuf,
+    observer: impl ImportIndexObserver + 'static,
+) -> Result<Value, DataStoreOpenError> {
+    tokio::task::spawn_blocking(move || {
+        data_sqlite::import_data_observed(&database, &directory, Some(&observer))
+    })
+    .await
+    .map_err(|_| DataStoreOpenError::new("the Agent Data import could not be completed"))?
 }
 
 /// Validate and store one manifest-described artifact upload (Agent Data ingestion protocol v1).

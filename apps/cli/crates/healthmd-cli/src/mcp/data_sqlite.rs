@@ -14,6 +14,8 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt,
+    fs::File,
+    io::Read as _,
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -45,6 +47,53 @@ pub(super) const DATABASE_SCHEMA_VERSION: u32 = 2;
 /// File-type identity so an unrelated `SQLite` database is never mistaken for a store.
 const DATABASE_APPLICATION_ID: i32 = 0x484D_4441; // "HMDA"
 const DATABASE_BUSY_TIMEOUT_MS: u64 = 5_000;
+const MAXIMUM_SOURCE_WITNESS_BYTES: u64 = 4 * 1_048_576;
+
+/// Private observation of a host-selected import candidate and its native outcome.
+#[doc(hidden)]
+pub trait ImportIndexObserver: Send + Sync {
+    fn admits_path(&self, path: &Path, relative_path: &str) -> bool;
+    fn admits_snapshot(&self, relative_path: &str, format: &str, digest: &str) -> bool;
+    fn observe(&self, relative_path: &str, format: &str, bytes: &[u8], outcome: &Value);
+}
+
+struct SourceWitness {
+    bytes: Vec<u8>,
+    format: PhysicalFormat,
+    digest: String,
+}
+
+fn import_source_witness(
+    file: &data_backend::SourceFile,
+    observer: Option<&dyn ImportIndexObserver>,
+) -> Option<SourceWitness> {
+    let observer = observer?;
+    let format = data_backend::physical_format_from_extension(
+        file.path.extension().and_then(|extension| extension.to_str()),
+    )?;
+    if file.byte_count > MAXIMUM_SOURCE_WITNESS_BYTES
+        || !observer.admits_path(&file.path, &file.relative_path)
+    {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    File::open(&file.path)
+        .ok()?
+        .take(file.byte_count + 1)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    if bytes.len() as u64 != file.byte_count {
+        return None;
+    }
+    let digest = sha256_hex(&bytes);
+    observer
+        .admits_snapshot(&file.relative_path, physical_format_text(format), &digest)
+        .then_some(SourceWitness {
+            bytes,
+            format,
+            digest,
+        })
+}
 
 struct SqliteShared {
     connection: std::sync::Mutex<Connection>,
@@ -343,8 +392,16 @@ fn doctor_with(shared: &Arc<SqliteShared>, index: &ArtifactIndex) -> Result<Valu
     }))
 }
 
-#[allow(clippy::missing_panics_doc, clippy::too_many_lines)]
 pub(super) fn import_data(database: &Path, directory: &Path) -> Result<Value, DataStoreOpenError> {
+    import_data_observed(database, directory, None)
+}
+
+#[allow(clippy::missing_panics_doc, clippy::too_many_lines)]
+pub(super) fn import_data_observed(
+    database: &Path,
+    directory: &Path,
+    observer: Option<&dyn ImportIndexObserver>,
+) -> Result<Value, DataStoreOpenError> {
     let database = validated_import_database_path(database, directory)?;
     let root = data_backend::validated_directory(directory)?;
     let mut connection = open_read_write(&database)?;
@@ -380,7 +437,19 @@ pub(super) fn import_data(database: &Path, directory: &Path) -> Result<Value, Da
     let mut invalid = 0_usize;
     let mut supersessions = 0_usize;
     for file in &files {
-        match data_backend::parse_artifact(file) {
+        let witness = import_source_witness(file, observer);
+        let parsed = if let Some(witness) = &witness {
+            data_backend::parse_verified_artifact_bytes(
+                &file.relative_path,
+                file.byte_count,
+                witness.format,
+                witness.digest.clone(),
+                &witness.bytes,
+            )
+        } else {
+            data_backend::parse_artifact(file)
+        };
+        let outcome = match parsed {
             Ok(Some((artifact, records))) => {
                 let existed = connection
                     .query_row(
@@ -391,20 +460,43 @@ pub(super) fn import_data(database: &Path, directory: &Path) -> Result<Value, Da
                     .map_err(|_| {
                         DataStoreOpenError::new("the Agent Data import could not be completed")
                     })?;
-                if existed == 1 {
+                let outcome = if existed == 1 {
                     duplicates += 1;
+                    None
                 } else {
-                    insert_artifact(&mut connection, &file.path, &artifact, &records)?;
+                    let committed = insert_artifact(
+                        &mut connection,
+                        &file.path,
+                        &artifact,
+                        &records,
+                        witness.is_some(),
+                    )?;
                     imported += 1;
-                }
+                    committed
+                };
                 supersessions += record_source_observation(
                     &mut connection,
                     &artifact.artifact_id,
                     &file.relative_path,
                 )?;
+                outcome
             }
-            Ok(None) => ignored += 1,
-            Err(()) => invalid += 1,
+            Ok(None) => {
+                ignored += 1;
+                witness.as_ref().map(|_| json!({"status":"ignored"}))
+            }
+            Err(()) => {
+                invalid += 1;
+                witness.as_ref().map(|_| json!({"status":"invalid"}))
+            }
+        };
+        if let (Some(observer), Some(witness), Some(outcome)) = (observer, witness, outcome) {
+            observer.observe(
+                &file.relative_path,
+                physical_format_text(witness.format),
+                &witness.bytes,
+                &outcome,
+            );
         }
     }
     let finished_at = Utc::now().to_rfc3339();
@@ -455,7 +547,8 @@ fn insert_artifact(
     source_path: &Path,
     artifact: &ArtifactEntry,
     records: &[RecordEntry],
-) -> Result<(), DataStoreOpenError> {
+    observe: bool,
+) -> Result<Option<Value>, DataStoreOpenError> {
     let bytes = std::fs::read(source_path).map_err(|_| {
         DataStoreOpenError::new("the export artifact changed during the Agent Data import")
     })?;
@@ -468,9 +561,13 @@ fn insert_artifact(
         .transaction()
         .map_err(|_| DataStoreOpenError::new("the Agent Data import could not be completed"))?;
     insert_parsed_artifact(&transaction, &bytes, artifact, records)?;
+    let witness = observe
+        .then(|| committed_index_view(&transaction, &artifact.artifact_id, &artifact.relative_path))
+        .flatten();
     transaction
         .commit()
-        .map_err(|_| DataStoreOpenError::new("the Agent Data import could not be completed"))
+        .map_err(|_| DataStoreOpenError::new("the Agent Data import could not be completed"))?;
+    Ok(witness)
 }
 
 /// Insert verified artifact bytes and their indexing metadata inside an open transaction.
@@ -563,7 +660,11 @@ pub(super) fn insert_parsed_artifact(
 }
 
 /// Read just the newly written artifact's stored metadata from the open ingest transaction.
-pub(super) fn committed_index_view(connection: &Connection, artifact_id: &str) -> Option<Value> {
+pub(super) fn committed_index_view(
+    connection: &Connection,
+    artifact_id: &str,
+    relative_path: &str,
+) -> Option<Value> {
     let mut artifact = connection.query_row(
         "SELECT byte_count, media_type, physical_format, capture_status, record_count \
          FROM artifacts WHERE artifact_id = ?1",
@@ -574,7 +675,7 @@ pub(super) fn committed_index_view(connection: &Connection, artifact_id: &str) -
                 return Err(rusqlite::Error::InvalidQuery);
             }
             Ok(json!({
-                "artifact_id":artifact_id,"relative_path":format!("ingest/{artifact_id}"),
+                "artifact_id":artifact_id,"relative_path":relative_path,
                 "byte_count_decimal":row.get::<_, i64>(0)?.to_string(),
                 "media_type":row.get::<_, String>(1)?,"physical_format":row.get::<_, String>(2)?,
                 "capture_status":row.get::<_, String>(3)?,"record_count_decimal":count.to_string()

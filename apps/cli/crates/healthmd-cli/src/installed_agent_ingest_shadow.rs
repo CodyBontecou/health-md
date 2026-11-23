@@ -10,8 +10,8 @@ use std::{
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use healthmd_cli::mcp::{
-    self, HeadObserver, IngestHeadObservation, IngestHeadRefusal, IngestIndexFamily,
-    IngestObservation, IngestPromotionObserver, IngestServeError, IngestServeOptions,
+    self, HeadObserver, ImportIndexObserver, IngestHeadObservation, IngestHeadRefusal,
+    IngestIndexFamily, IngestObservation, IngestPromotionObserver, IngestServeError, IngestServeOptions,
     IngestTransportObservation, IngestTransportOutcome, TransportObserver,
 };
 use healthmd_client::direct::{PrivateAgentDataProcess, PrivateAgentDataRunner};
@@ -40,6 +40,7 @@ const PROMOTION_PREIMAGE_PINS: Option<&str> =
 const RAW_INDEX_PINS: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_RAW_INDEX_PINS");
 const DAILY_INDEX_PINS: Option<&str> =
     option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_DAILY_INDEX_PINS");
+const SOURCE_INDEX_PINS: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_SOURCE_INDEX_PINS");
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(20);
 const FRAME_TIMEOUT: Duration = Duration::from_secs(3);
 
@@ -53,6 +54,77 @@ struct Comparison {
 struct PromotionObserver {
     revision_pins: Option<(&'static str, &'static str)>,
     offer: mpsc::Sender<Comparison>,
+}
+
+struct SourceIndexObserver {
+    pins: &'static str,
+    offer: mpsc::Sender<Comparison>,
+}
+
+impl ImportIndexObserver for SourceIndexObserver {
+    fn admits_path(&self, path: &Path, relative_path: &str) -> bool {
+        self.offer.capacity() != 0
+            && self
+                .pins
+                .split(',')
+                .any(|pin| pin.splitn(3, ':').nth(2) == Some(relative_path))
+            && path.canonicalize().is_ok_and(|resolved| resolved == path)
+            && path
+                .symlink_metadata()
+                .is_ok_and(|meta| meta.is_file() && meta.nlink() == 1)
+    }
+
+    fn admits_snapshot(&self, relative_path: &str, format: &str, digest: &str) -> bool {
+        let key = format!("{digest}:{format}:{relative_path}");
+        self.pins.split(',').any(|pin| pin == key)
+    }
+
+    fn observe(&self, relative_path: &str, format: &str, bytes: &[u8], outcome: &Value) {
+        if let Ok(slot) = self.offer.try_reserve() {
+            slot.send(Comparison {
+                role: "source_index",
+                frame_role: "source_index_compare",
+                facts: json!({"relativePath":relative_path,"sourceFormat":format,"artifact":STANDARD.encode(bytes)}),
+                incumbent: outcome.clone(),
+            });
+        }
+    }
+}
+
+pub(super) async fn import(
+    database: PathBuf,
+    directory: PathBuf,
+) -> Result<Value, mcp::DataStoreOpenError> {
+    let Some(pins) = SOURCE_INDEX_PINS.filter(|_| {
+        qualification_store(&database)
+            && database
+                .parent()
+                .is_some_and(|parent| parent.join("root") == directory)
+            && directory
+                .canonicalize()
+                .is_ok_and(|resolved| resolved == directory)
+            && directory
+                .symlink_metadata()
+                .is_ok_and(|meta| meta.is_dir() && meta.mode() & 0o077 == 0)
+    }) else {
+        return mcp::import_data(database, directory).await;
+    };
+    let (offer, mut receive) = mpsc::channel(TRANSPORT_QUEUE_LIMIT);
+    let result =
+        mcp::import_data_observed(database, directory, SourceIndexObserver { pins, offer }).await;
+    if result.is_ok() && let Ok(first) = receive.try_recv() {
+        if let Ok(runner) =
+            PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
+        {
+            compare_one(&runner, first).await;
+            while let Ok(job) = receive.try_recv() {
+                compare_one(&runner, job).await;
+            }
+        } else {
+            eprintln!("healthmd Agent Data ingest shadow: source_index unavailable");
+        }
+    }
+    result
 }
 
 impl PromotionObserver {

@@ -921,7 +921,13 @@ fn promote(
     let witness =
         preimage.and_then(|rows| promotion_witness(&transaction, manifest, rows, supersession));
     let index = (capture_index && existed == 0)
-        .then(|| data_sqlite::committed_index_view(&transaction, &manifest.sha256))
+        .then(|| {
+            data_sqlite::committed_index_view(
+                &transaction,
+                &manifest.sha256,
+                &format!("ingest/{}", manifest.sha256),
+            )
+        })
         .flatten();
     transaction.commit().map_err(|_| failure())?;
     Ok((witness, index))
@@ -1242,7 +1248,12 @@ mod tests {
             .query_row("SELECT payload FROM artifacts", [], |row| row.get(0))
             .unwrap();
         assert_eq!(payload, DAY_BYTES.as_bytes());
-        let view = data_sqlite::committed_index_view(&connection, &manifest.sha256).unwrap();
+        let view = data_sqlite::committed_index_view(
+            &connection,
+            &manifest.sha256,
+            &format!("ingest/{}", manifest.sha256),
+        )
+        .unwrap();
         assert_eq!(view["artifact"]["record_count_decimal"], "1");
         assert_eq!(view["records"][0]["locator"]["pointer"], "/activity/steps");
         assert_eq!(view["records"][0]["owner_date"], "2026-03-15");
