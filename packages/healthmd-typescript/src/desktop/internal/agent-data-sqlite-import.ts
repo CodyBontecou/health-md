@@ -98,12 +98,13 @@ async function read(source: AgentDataImportSource): Promise<Uint8Array | undefin
 export async function importAgentDataSqlite(
   db: AgentDataSqliteConnection,
   directory: string,
-  candidates: readonly AgentDataImportSource[],
+  selected: readonly AgentDataImportSource[] | (() => Promise<readonly AgentDataImportSource[]>),
   identity: AgentDataSqliteIdentity,
   now: () => string,
   yieldToHost: () => Promise<void>,
 ): Promise<string> {
   migrateAgentDataSqlite(db, identity);
+  const candidates = typeof selected === 'function' ? await selected() : selected;
   if (candidates.length > 10_000) throw Error('the Agent Data directory contains too many candidate files');
   const sources = candidates.map(candidate => {
     const { relativePath, format } = candidate;
