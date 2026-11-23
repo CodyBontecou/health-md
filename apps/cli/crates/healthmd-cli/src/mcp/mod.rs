@@ -1,5 +1,7 @@
 mod data_backend;
 mod data_object;
+#[doc(hidden)]
+pub mod data_snapshot;
 mod data_sqlite;
 mod direct_backend;
 mod ingest;

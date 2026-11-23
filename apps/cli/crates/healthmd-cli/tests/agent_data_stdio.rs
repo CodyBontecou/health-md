@@ -1916,6 +1916,88 @@ fn records_are_bounded_paginated_and_detail_level_separated() {
 }
 
 #[test]
+fn native_object_snapshot_projects_verified_bytes_under_synthetic_sigv4() {
+    use healthmd_cli::mcp::{DataServeOptions, ObjectStoreArtifactStore};
+
+    const CHILD_PORT: &str = "HEALTHMD_SYNTHETIC_OBJECT_PROJECTION_PORT";
+    const CHILD_GRANT: &str = "HEALTHMD_SYNTHETIC_OBJECT_PROJECTION_GRANT";
+    const CHILD_INDEX: &str = "HEALTHMD_SYNTHETIC_OBJECT_PROJECTION_INDEX";
+    if let Ok(port) = std::env::var(CHILD_PORT) {
+        let port: u16 = port.parse().unwrap();
+        assert!(OBJECT_STORE_DOUBLE_PORTS.contains(&port));
+        let store = ObjectStoreArtifactStore::open(DataServeOptions::ObjectStore {
+            url: format!("http://127.0.0.1:{port}"),
+            bucket: OBJECT_BUCKET.into(),
+            prefix: Some("exports/".into()),
+            grant: PathBuf::from(std::env::var_os(CHILD_GRANT).unwrap()),
+            index: Some(PathBuf::from(std::env::var_os(CHILD_INDEX).unwrap())),
+        })
+        .unwrap();
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap()
+            .block_on(async {
+                let snapshot = store.native_snapshot().await.unwrap();
+                assert_eq!(snapshot.catalog()["backing"], "object_store");
+                let mut capabilities = Vec::new();
+                let projected = snapshot.artifacts(|capability| {
+                    let index = capabilities.len();
+                    capabilities.push(capability);
+                    json!({"opaque": index})
+                });
+                let expected = snapshot_ndjson_bytes();
+                let digest = healthmd_protocol::transfer::sha256_hex(&expected);
+                let rows = projected["artifacts"].as_array().unwrap();
+                let row = rows.iter().find(|row| row["artifactId"] == digest).unwrap();
+                let index = usize::try_from(row["capability"]["opaque"].as_u64().unwrap()).unwrap();
+                assert_eq!(row["physicalFormatRaw"], "ndjson");
+                assert!(!projected.to_string().contains("exports/"));
+                assert_eq!(
+                    snapshot
+                        .read_verified_artifact(&capabilities[index])
+                        .await
+                        .unwrap(),
+                    expected
+                );
+                let next = store.native_snapshot().await.unwrap();
+                assert_eq!(next.catalog()["indexRevision"], projected["indexRevision"]);
+                assert_eq!(
+                    next.read_verified_artifact(&capabilities[index])
+                        .await
+                        .unwrap_err()
+                        .code,
+                    "healthmd_agent_index_invalid"
+                );
+            });
+        return;
+    }
+
+    let corpus = Corpus::build();
+    let endpoint = corpus.object_store_endpoint(&corpus.grant_bulk());
+    let StoreBacking::ObjectStore { double, index } = &endpoint.backing else {
+        unreachable!()
+    };
+    let output = Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "native_object_snapshot_projects_verified_bytes_under_synthetic_sigv4",
+        ])
+        .envs(endpoint.environment())
+        .env(CHILD_PORT, double.port.to_string())
+        .env(CHILD_GRANT, &endpoint.grant)
+        .env(CHILD_INDEX, index)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "synthetic object projection child failed: {}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+    endpoint.assert_double_clean("native snapshot projection");
+}
+
+#[test]
 fn grant_intersection_hides_ungranted_metrics_and_multi_attributed_records() {
     let corpus = Corpus::build();
 

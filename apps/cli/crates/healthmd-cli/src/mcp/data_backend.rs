@@ -162,6 +162,18 @@ impl DirectoryArtifactStore {
         Ok(Arc::clone(&index))
     }
 
+    #[doc(hidden)]
+    pub async fn native_snapshot(
+        &self,
+    ) -> Result<super::data_snapshot::NativeAgentDataSnapshot, BackendError> {
+        Ok(super::data_snapshot::NativeAgentDataSnapshot::new(
+            "directory",
+            self.current_index().await?,
+            Arc::clone(&self.grant),
+            self.source.clone(),
+        ))
+    }
+
     async fn refresh_if_needed(&self) -> Result<(), BackendError> {
         let root = self.root.clone();
         let files = tokio::task::spawn_blocking(move || scan_source_files(&root))
@@ -339,7 +351,7 @@ pub(super) struct RecordEntry {
 }
 
 impl RecordEntry {
-    fn scope(&self) -> AgentDataRecordScope<'_> {
+    pub(super) fn scope(&self) -> AgentDataRecordScope<'_> {
         AgentDataRecordScope {
             metric_ids: &self.metric_ids,
             source_id: &self.source_id,
@@ -2481,6 +2493,87 @@ mod tests {
             session_id: None,
             progress: None,
         }
+    }
+
+    #[tokio::test]
+    async fn native_directory_projection_binds_grant_bytes_and_snapshot_generation() {
+        let (_temporary, store) = store(grant(
+            json!({"type":"explicit","metric_ids":["healthmd.health_data#/activity/steps"]}),
+            json!(["common"]),
+            false,
+        ));
+        let snapshot = store.native_snapshot().await.unwrap();
+        let projected = snapshot.catalog();
+        assert_eq!(projected["backing"], "directory");
+        let mut capabilities = Vec::new();
+        let records = snapshot.records(|capability| {
+            capabilities.push(capability);
+            json!({"opaque": capabilities.len()})
+        });
+        assert_eq!(records["indexRevision"], projected["indexRevision"]);
+        assert!(!records.to_string().contains("day.json"));
+        assert_eq!(capabilities.len(), 1);
+        assert_eq!(
+            snapshot
+                .read_verified_artifact(&capabilities[0])
+                .await
+                .unwrap(),
+            APPLE.as_bytes()
+        );
+        let fresh = store.native_snapshot().await.unwrap();
+        assert_eq!(fresh.catalog()["indexRevision"], projected["indexRevision"]);
+        assert_eq!(
+            fresh
+                .read_verified_artifact(&capabilities[0])
+                .await
+                .unwrap_err()
+                .code,
+            "healthmd_agent_index_invalid"
+        );
+        let artifact = snapshot.artifacts(|_| json!({"opaque": true}));
+        assert_eq!(
+            artifact["artifacts"][0]["byteCountRaw"],
+            APPLE.len().to_string()
+        );
+        let grant: Value =
+            serde_json::from_str(snapshot.grant().unwrap()["grantJson"].as_str().unwrap()).unwrap();
+        assert_eq!(grant["bulk_download"], false);
+        let mut modified = APPLE.as_bytes().to_vec();
+        modified[0] ^= 1;
+        fs::write(store.root.join("day.json"), modified).unwrap();
+        assert_eq!(
+            snapshot
+                .read_verified_artifact(&capabilities[0])
+                .await
+                .unwrap_err()
+                .code,
+            "healthmd_agent_source_changed"
+        );
+    }
+
+    #[tokio::test]
+    async fn native_directory_projection_never_reads_artifacts_with_no_granted_rows() {
+        let (_temporary, store) = store(grant(
+            json!({"type":"explicit","metric_ids":["synthetic_unavailable_metric"]}),
+            json!(["common"]),
+            false,
+        ));
+        let snapshot = store.native_snapshot().await.unwrap();
+        let mut tokens = Vec::new();
+        snapshot.artifacts(|capability| {
+            tokens.push(capability);
+            json!({"opaque": true})
+        });
+        fs::remove_file(store.root.join("day.json")).unwrap();
+        // Authorization precedes any attempt to open the indexed source.
+        assert_eq!(
+            snapshot
+                .read_verified_artifact(&tokens[0])
+                .await
+                .unwrap_err()
+                .code,
+            "healthmd_agent_index_invalid"
+        );
     }
 
     #[tokio::test]

@@ -1269,6 +1269,28 @@ pub struct ObjectStoreArtifactStore {
 }
 
 impl ObjectStoreArtifactStore {
+    #[doc(hidden)]
+    pub async fn native_snapshot(
+        &self,
+    ) -> Result<super::data_snapshot::NativeAgentDataSnapshot, BackendError> {
+        let client = self.client.clone();
+        let index_path = self.index_path.clone();
+        let shared = Arc::clone(&self.shared);
+        let grant = Arc::clone(&self.grant);
+        tokio::task::spawn_blocking(move || {
+            let index = current_index(&shared, &client, &index_path)?;
+            let source = Arc::new(ObjectByteSource::new(client, shared));
+            Ok(super::data_snapshot::NativeAgentDataSnapshot::new(
+                "object_store",
+                index,
+                grant,
+                source,
+            ))
+        })
+        .await
+        .map_err(|_| backend_failure("healthmd_agent_index_failed"))?
+    }
+
     /// Open a read-only object store prefix and build its external index.
     ///
     /// # Errors
