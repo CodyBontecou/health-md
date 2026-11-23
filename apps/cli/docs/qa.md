@@ -266,11 +266,21 @@ zig cc -target x86_64-windows-gnu -Os -g0 -Wall -Wextra -Werror \
 
 Pass `--windows-launcher` and `--windows-launcher-sha256` to both packaging and verification.
 The resulting ZIP uses the same executable at both role paths under `bin/` and requires
-Windows 10 or later. Qualify both roles on Windows with redirected standard streams,
-UTF-16 arguments, and Ctrl-C and supervisor termination before proceeding to signing.
+Windows 10 or later.
 
-After extraction, run both commands with `--version` and run
-`healthmd-js-preview mcp schema --data` without an external Node on the search path.
+After verification, run the launcher check on a matching desktop host. Supply the SHA-256 of
+the frozen native `mcp schema --data` output as the schema reference.
+
+```bash
+python3 apps/cli/scripts/qualify-typescript-preview-launchers.py "$candidate_archive" \
+  --target "$target" --sha256 "$candidate_sha256" --schema-sha256 "$schema_sha256"
+```
+
+For Windows, also pass the pinned launcher path and SHA-256. Run with `--windows-console` in
+an attached test console to exercise Ctrl-Break in the probe's own process group. The check
+compares exact preview versions and the schema, and exercises redirected streams, Unicode
+arguments, exit status and forced termination in a separate synthetic fixture. Exercise Ctrl-C
+in an isolated Windows console as part of Windows qualification.
 Signing, installer upgrades and credential continuity are release qualification gates.
 
 The GNU/Linux bundles require the matching glibc loader and system libraries, including
