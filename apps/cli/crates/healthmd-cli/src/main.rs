@@ -7,6 +7,13 @@ mod guidance;
 #[cfg(all(
     target_os = "macos",
     target_arch = "aarch64",
+    healthmd_installed_agent_data_shadow
+))]
+mod installed_agent_data_shadow;
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    target_arch = "aarch64",
     any(
         healthmd_installed_schema_shadow,
         healthmd_installed_query_catalog_shadow,
@@ -16,6 +23,18 @@ mod guidance;
     )
 ))]
 mod installed_offline_schema_shadow;
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    target_arch = "aarch64",
+    healthmd_installed_agent_data_shadow,
+    any(
+        healthmd_installed_mcp_initialize_shadow,
+        healthmd_installed_mcp_catalog_shadow,
+        healthmd_installed_mcp_records_shadow
+    )
+))]
+compile_error!("Choose a separate private Agent Data shadow build.");
 #[allow(unexpected_cfgs)]
 #[cfg(all(target_os = "macos", healthmd_dev_schema_shadow))]
 mod offline_schema_shadow;
@@ -1129,10 +1148,18 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
             any(
                 healthmd_installed_mcp_initialize_shadow,
                 healthmd_installed_mcp_catalog_shadow,
-                healthmd_installed_mcp_records_shadow
+                healthmd_installed_mcp_records_shadow,
+                healthmd_installed_agent_data_shadow
             )
         )))]
         let result = mcp::serve_data(backing).await;
+        #[allow(unexpected_cfgs)]
+        #[cfg(all(
+            target_os = "macos",
+            target_arch = "aarch64",
+            healthmd_installed_agent_data_shadow
+        ))]
+        let result = installed_agent_data_shadow::serve(backing).await;
         if let Err(error) = result {
             eprintln!("healthmd: {error}");
             return ExitCode::from(1);

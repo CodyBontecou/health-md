@@ -296,6 +296,14 @@ pub async fn serve_data(options: DataServeOptions) -> Result<(), DataStoreOpenEr
     serve_data_stdio(options, None, None).await
 }
 
+/// Use the native stdio dispatcher with an already opened read-only store.
+#[doc(hidden)]
+pub async fn serve_configured_data_store(store: Arc<dyn healthmd_operations::ArtifactStore>) {
+    let backend = healthmd_operations::ArtifactStoreBackend::new(store);
+    let dispatcher = stdio_dispatcher(Arc::new(backend), StdioSurface::Data);
+    serve_dispatcher(dispatcher, None, None).await;
+}
+
 type InitializeObserver = fn(frame: &[u8], native_reply: &str);
 
 /// Internal executable composition for the isolated build-only initialize shadow.

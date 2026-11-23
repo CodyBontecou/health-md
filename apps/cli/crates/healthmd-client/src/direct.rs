@@ -46,6 +46,9 @@ use android_transfer::{
 mod android_runner;
 #[cfg(any(test, feature = "private-android-typescript"))]
 pub use android_runner::{PairingReceiptAddress, PrivateAndroidRunner, PrivateAndroidRunnerPins};
+#[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+#[doc(hidden)]
+pub use android_runner::{PrivateAgentDataProcess, PrivateAgentDataRunner};
 #[cfg(test)]
 pub(crate) use android_runner::{TestRunnerEvents, measure_test_pins};
 

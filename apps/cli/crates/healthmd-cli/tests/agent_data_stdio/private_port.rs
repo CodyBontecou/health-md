@@ -104,6 +104,10 @@ impl Preview {
             chunk_requests: Vec::new(),
             record_lines_read: 0,
         };
+        preview.send(json!({"probe":1})).await;
+        let attestation = preview.exchange(store).await;
+        assert_eq!(attestation["version"], 1);
+        assert!(!attestation["loadedLibraries"].as_array().unwrap().is_empty());
         preview.send(json!({"version":2,"backing":store.backing(),"productVersion":env!("CARGO_PKG_VERSION")})).await;
         assert_eq!(preview.exchange(store).await, json!({"ready":1}));
         preview

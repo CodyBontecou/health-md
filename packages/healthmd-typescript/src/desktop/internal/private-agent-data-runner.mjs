@@ -91,6 +91,9 @@ async function run() {
 
   let session;
   try {
+    const probe = await receive();
+    if (Object.keys(probe).length !== 1 || probe.probe !== 1) throw Error('invalid native probe');
+    await send({ version: 1, loadedLibraries: process.report.getReport().sharedObjects });
     const initial = await receive();
     if (Object.keys(initial).length !== 3 || initial.version !== 2 ||
       !['directory', 'object_store'].includes(initial.backing) || typeof initial.productVersion !== 'string') {

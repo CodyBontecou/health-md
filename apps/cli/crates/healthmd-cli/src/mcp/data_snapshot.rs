@@ -67,6 +67,15 @@ pub struct NativeAgentDataSnapshot {
 }
 
 impl NativeAgentDataSnapshot {
+    /// Identify a frozen qualification snapshot without exporting its contents.
+    pub fn qualification_identity(&self) -> Result<(&str, String), BackendError> {
+        let grant = serde_json::to_vec(&*self.grant).map_err(|_| index_error())?;
+        Ok((
+            &self.index.index_revision,
+            super::data_backend::sha256_hex(&grant),
+        ))
+    }
+
     pub(super) fn new(
         backing: &'static str,
         index: Arc<ArtifactIndex>,

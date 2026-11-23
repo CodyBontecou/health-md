@@ -47,6 +47,8 @@ use std::{
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde_json::{Value, json};
 
+#[path = "agent_data_stdio/installed_cli.rs"]
+mod installed_cli;
 #[path = "agent_data_stdio/private_port.rs"]
 mod private_port;
 use sha2::{Digest as _, Sha256};

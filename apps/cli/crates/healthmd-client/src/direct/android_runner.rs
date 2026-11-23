@@ -35,7 +35,9 @@ mod recovery;
 mod wake_window;
 pub use pairing_receipt::PairingReceiptAddress;
 
-const ENTRY: &str = "desktop/internal/private-direct-v2-runner.mjs";
+const DIRECT_ENTRY: &str = "desktop/internal/private-direct-v2-runner.mjs";
+#[cfg(unix)]
+const AGENT_DATA_ENTRY: &str = "desktop/internal/private-agent-data-runner.mjs";
 const MAX_ENCODED: usize = 4 * MAXIMUM_PACKET_BYTES.div_ceil(3);
 const MAX_LINE_WITH_NEWLINE: u64 = (MAX_ENCODED + 257) as u64;
 
@@ -68,6 +70,12 @@ pub struct PrivateAndroidRunnerPins {
 /// including dynamic libraries and protection against concurrent path replacement.
 /// This adapter does not discover Node or a package from the environment or working directory.
 pub struct PrivateAndroidRunner {
+    installation: DesktopInstallation,
+    #[cfg(test)]
+    pub(crate) events: Option<TestRunnerEvents>,
+}
+
+struct DesktopInstallation {
     node: PathBuf,
     package: PathBuf,
     dist: PathBuf,
@@ -75,8 +83,6 @@ pub struct PrivateAndroidRunner {
     pins: PrivateAndroidRunnerPins,
     #[cfg(unix)]
     bundle: Option<BundleCustody>,
-    #[cfg(test)]
-    pub(crate) events: Option<TestRunnerEvents>,
 }
 
 #[cfg(test)]
@@ -95,7 +101,60 @@ impl PrivateAndroidRunner {
     pub fn from_installation(
         node: &Path,
         package: &Path,
+        pins: PrivateAndroidRunnerPins,
+    ) -> Result<Self, ClientError> {
+        Ok(Self {
+            installation: DesktopInstallation::from_installation(
+                node,
+                package,
+                pins,
+                DIRECT_ENTRY,
+            )?,
+            #[cfg(test)]
+            events: None,
+        })
+    }
+
+    /// Open a sealed private Unix bundle using a trusted manifest digest.
+    ///
+    /// # Errors
+    ///
+    /// Fails for changed manifests, invalid layout or writable install paths.
+    #[cfg(unix)]
+    pub fn from_installed_bundle(root: &Path, manifest_sha256: &str) -> Result<Self, ClientError> {
+        Ok(Self {
+            installation: DesktopInstallation::from_installed_bundle(
+                root,
+                manifest_sha256,
+                DIRECT_ENTRY,
+            )?,
+            #[cfg(test)]
+            events: None,
+        })
+    }
+
+    async fn start(&self, deadline: Instant) -> Result<RunnerIo, ClientError> {
+        self.installation.verify_installation().await?;
+        if Instant::now() >= deadline {
+            return Err(ClientError::TimedOut);
+        }
+        let child = self.installation.spawn()?;
+        #[cfg(test)]
+        if let Some(events) = &self.events {
+            events
+                .launches
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+        self.installation.attest(child).await
+    }
+}
+
+impl DesktopInstallation {
+    fn from_installation(
+        node: &Path,
+        package: &Path,
         mut pins: PrivateAndroidRunnerPins,
+        entrypoint: &str,
     ) -> Result<Self, ClientError> {
         if !node.is_absolute()
             || !package.is_absolute()
@@ -109,10 +168,10 @@ impl PrivateAndroidRunner {
         let node = resolve(node)?;
         let package = resolve(package)?;
         let dist = resolve(&package.join("dist"))?;
-        let entry = resolve(&dist.join(ENTRY))?;
+        let entry = resolve(&dist.join(entrypoint))?;
         if !node.is_file()
             || dist != package.join("dist")
-            || entry != dist.join(ENTRY)
+            || entry != dist.join(entrypoint)
             || !entry.is_file()
             || dist.to_str().is_none_or(|path| path.contains(['*', ',']))
         {
@@ -146,8 +205,6 @@ impl PrivateAndroidRunner {
             pins,
             #[cfg(unix)]
             bundle: None,
-            #[cfg(test)]
-            events: None,
         })
     }
 
@@ -162,10 +219,15 @@ impl PrivateAndroidRunner {
     ///
     /// Fails for changed manifests, invalid layout or writable install paths.
     #[cfg(unix)]
-    pub fn from_installed_bundle(root: &Path, manifest_sha256: &str) -> Result<Self, ClientError> {
+    fn from_installed_bundle(
+        root: &Path,
+        manifest_sha256: &str,
+        entrypoint: &str,
+    ) -> Result<Self, ClientError> {
         let bundle = BundleCustody::open(root, manifest_sha256)?;
         let pins = bundle.verify()?;
-        let mut runner = Self::from_installation(&bundle.node(), &bundle.preview(), pins)?;
+        let mut runner =
+            Self::from_installation(&bundle.node(), &bundle.preview(), pins, entrypoint)?;
         runner.bundle = Some(bundle);
         Ok(runner)
     }
@@ -218,18 +280,7 @@ impl PrivateAndroidRunner {
             .map_err(|_| ClientError::UnexpectedMessage)
     }
 
-    async fn start(&self, deadline: Instant) -> Result<RunnerIo, ClientError> {
-        self.verify_installation().await?;
-        if Instant::now() >= deadline {
-            return Err(ClientError::TimedOut);
-        }
-        let mut child = self.spawn()?;
-        #[cfg(test)]
-        if let Some(events) = &self.events {
-            events
-                .launches
-                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        }
+    async fn attest(&self, mut child: Child) -> Result<RunnerIo, ClientError> {
         let mut input = child.stdin.take().ok_or(ClientError::UnexpectedMessage)?;
         let mut output = BufReader::new(child.stdout.take().ok_or(ClientError::UnexpectedMessage)?);
         write_frame(&mut input, json!({"probe": 1})).await?;
@@ -246,7 +297,74 @@ impl PrivateAndroidRunner {
             output,
         })
     }
+}
 
+/// Launch authority for the read-only Agent Data preview in an installer-owned bundle.
+#[cfg(unix)]
+#[doc(hidden)]
+pub struct PrivateAgentDataRunner(DesktopInstallation);
+
+#[cfg(unix)]
+impl PrivateAgentDataRunner {
+    /// Binds the runner to a sealed bundle and a manifest digest supplied by the native owner.
+    ///
+    /// # Errors
+    ///
+    /// Rejects invalid pins, an unsealed bundle, or a missing fixed entry point.
+    pub fn from_installed_bundle(root: &Path, manifest_sha256: &str) -> Result<Self, ClientError> {
+        DesktopInstallation::from_installed_bundle(root, manifest_sha256, AGENT_DATA_ENTRY)
+            .map(Self)
+    }
+
+    /// Starts the fixed entry point and authenticates the runtime before any store data is sent.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the bundle changed, runtime admission failed, or the deadline elapsed.
+    pub async fn start(&self, deadline: Instant) -> Result<PrivateAgentDataProcess, ClientError> {
+        timeout_at(deadline, async {
+            self.0.verify_installation().await?;
+            let child = self.0.spawn()?;
+            self.0.attest(child).await.map(PrivateAgentDataProcess)
+        })
+        .await
+        .map_err(|_| ClientError::TimedOut)?
+    }
+}
+
+/// Attested private Agent Data subprocess with bounded stdin/stdout frames.
+#[cfg(unix)]
+#[doc(hidden)]
+pub struct PrivateAgentDataProcess(RunnerIo);
+
+#[cfg(unix)]
+impl PrivateAgentDataProcess {
+    const MAX_INPUT_FRAME: usize = 4 * (64 * 1024 * 1024_usize).div_ceil(3) + 4096;
+
+    pub async fn send(&mut self, value: Value) -> Result<(), ClientError> {
+        let mut frame = serde_json::to_vec(&value).map_err(|_| ClientError::MalformedPacket)?;
+        if frame.len() >= Self::MAX_INPUT_FRAME {
+            return Err(ClientError::FrameTooLarge);
+        }
+        frame.push(b'\n');
+        self.0
+            .input
+            .write_all(&frame)
+            .await
+            .map_err(|_| ClientError::UnexpectedMessage)
+    }
+
+    pub async fn receive(&mut self) -> Result<Value, ClientError> {
+        read_frame(&mut self.0.output).await
+    }
+
+    pub async fn close(mut self) -> Result<(), ClientError> {
+        self.send(json!({"close":true})).await?;
+        self.0.finish().await
+    }
+}
+
+impl PrivateAndroidRunner {
     pub(crate) async fn drive(
         &self,
         receiver: AndroidTransferReceiver<'_>,
