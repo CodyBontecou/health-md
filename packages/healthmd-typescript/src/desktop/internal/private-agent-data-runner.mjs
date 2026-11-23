@@ -183,6 +183,15 @@ async function run() {
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;
     }
+    if (initial.role === 'direct_export_invocation_compare') {
+      if (Buffer.byteLength(JSON.stringify(initial)) > 131072) throw Error('invalid native export comparison size');
+      const { replayDirectExportInvocation } = await import('./direct-export-invocation-replay.js');
+      await send(await replayDirectExportInvocation(initial,
+        async bytes => createHash('sha256').update(bytes).digest('hex'), async () => {}));
+      const close = await receive();
+      if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
+      return;
+    }
     if (initial.version === 1 && initial.role === 'committed_ingest' && Object.keys(initial).length === 2) {
       const { projectAgentDataGatewayReceipt } = await import('./agent-data-gateway-receipt.js');
       const frame = await receive();
