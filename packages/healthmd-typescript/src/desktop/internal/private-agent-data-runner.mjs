@@ -234,6 +234,37 @@ async function run() {
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;
     }
+    if (initial.version === 1 && initial.role === 'ingest_transport_compare' && Object.keys(initial).length === 2) {
+      const { prepareAgentDataIngestRequest } = await import('../../operations/agent-data-ingest-transport.js');
+      const frame = await receive();
+      if (Object.keys(frame).length !== 4 || typeof frame.method !== 'string' ||
+          typeof frame.path !== 'string' || typeof frame.body !== 'string' || !Array.isArray(frame.headers) ||
+          !frame.headers.every(pair => Array.isArray(pair) && pair.length === 2 &&
+            pair.every(value => typeof value === 'string'))) {
+        throw Error('invalid native ingest transport observation');
+      }
+      let readLength = null;
+      const result = await prepareAgentDataIngestRequest({
+        method: frame.method, path: frame.path, headers: frame.headers,
+        async readBody(length) {
+          readLength = length;
+          // The private witness needs at most a capped synthetic framing prefix.
+          const bytes = decode(frame.body, 2 * 1_048_576);
+          return bytes.byteLength < length ? undefined : bytes.subarray(0, length);
+        },
+      }, async () => {});
+      const projection = result.kind === 'upload' ? {
+        kind: result.kind,
+        manifestSha256: result.manifest.sha256,
+        manifestByteCount: result.manifest.byteCount,
+        artifactSha256: createHash('sha256').update(result.artifact).digest('hex'),
+        artifactByteCount: result.artifact.byteLength,
+      } : result;
+      await send({ ...projection, readLength });
+      const close = await receive();
+      if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
+      return;
+    }
     if (Object.keys(initial).length !== 3 || initial.version !== 2 ||
       !['directory', 'database', 'object_store'].includes(initial.backing) || typeof initial.productVersion !== 'string') {
       throw Error('invalid native session');

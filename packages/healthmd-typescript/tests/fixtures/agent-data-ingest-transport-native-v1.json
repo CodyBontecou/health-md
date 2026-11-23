@@ -1,0 +1,652 @@
+{
+  "schema": "healthmd.native_agent_data_ingest_transport/v1",
+  "binary_sha256": "6edc810d4dceffb1496490e7cb1fef4259c47319999c6f86b849ad786bea90ca",
+  "cases": [
+    {
+      "name": "path-precedes-method-and-headers",
+      "request": {
+        "method": "GET",
+        "path": "/other",
+        "headers": [
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": null,
+      "native_wire_base64": "SFRUUC8xLjEgNDA0IE5vdCBGb3VuZA0KQ29udGVudC1MZW5ndGg6IDgyDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6Im5vdF9mb3VuZCIsIm1lc3NhZ2UiOiJ0aGUgaW5nZXN0aW9uIGdhdGV3YXkgc2VydmVzIG9ubHkgUE9TVCAvdjEvaW5nZXN0In0="
+    },
+    {
+      "name": "wrong-method",
+      "request": {
+        "method": "post",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": null,
+      "native_wire_base64": "SFRUUC8xLjEgNDA1IE1ldGhvZCBOb3QgQWxsb3dlZA0KQ29udGVudC1MZW5ndGg6IDkwDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6Im1ldGhvZF9ub3RfYWxsb3dlZCIsIm1lc3NhZ2UiOiJ0aGUgaW5nZXN0aW9uIGdhdGV3YXkgYWNjZXB0cyBvbmx5IFBPU1QgcmVxdWVzdHMifQ=="
+    },
+    {
+      "name": "encoding-precedes-missing-length",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ],
+          [
+            "transfer-encoding",
+            "identity"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": null,
+      "native_wire_base64": "SFRUUC8xLjEgNDAwIEJhZCBSZXF1ZXN0DQpDb250ZW50LUxlbmd0aDogMTM1DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6ImNodW5rZWRfZW5jb2RpbmdfdW5zdXBwb3J0ZWQiLCJtZXNzYWdlIjoiY2h1bmtlZCB0cmFuc2ZlciBlbmNvZGluZyBpcyBub3Qgc3VwcG9ydGVkIGluIHYxOyBzZW5kIGFuIGV4YWN0IENvbnRlbnQtTGVuZ3RoIGJvZHkifQ=="
+    },
+    {
+      "name": "empty-encoding-header",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "0"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ],
+          [
+            "transfer-encoding",
+            ""
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": null,
+      "native_wire_base64": "SFRUUC8xLjEgNDAwIEJhZCBSZXF1ZXN0DQpDb250ZW50LUxlbmd0aDogMTM1DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6ImNodW5rZWRfZW5jb2RpbmdfdW5zdXBwb3J0ZWQiLCJtZXNzYWdlIjoiY2h1bmtlZCB0cmFuc2ZlciBlbmNvZGluZyBpcyBub3Qgc3VwcG9ydGVkIGluIHYxOyBzZW5kIGFuIGV4YWN0IENvbnRlbnQtTGVuZ3RoIGJvZHkifQ=="
+    },
+    {
+      "name": "missing-length",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": null,
+      "native_wire_base64": "SFRUUC8xLjEgNDAwIEJhZCBSZXF1ZXN0DQpDb250ZW50LUxlbmd0aDogMTExDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6ImJhZF9yZXF1ZXN0IiwibWVzc2FnZSI6InRoZSBpbmdlc3Rpb24gcmVxdWVzdCBjb3VsZCBub3QgYmUgcGFyc2VkOyB2MSBhY2NlcHRzIEhUVFAvMS4xIHJlcXVlc3RzIG9ubHkifQ=="
+    },
+    {
+      "name": "duplicate-identical-lengths",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "0"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ],
+          [
+            "content-length",
+            "0"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": null,
+      "native_wire_base64": "SFRUUC8xLjEgNDAwIEJhZCBSZXF1ZXN0DQpDb250ZW50LUxlbmd0aDogMTExDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6ImJhZF9yZXF1ZXN0IiwibWVzc2FnZSI6InRoZSBpbmdlc3Rpb24gcmVxdWVzdCBjb3VsZCBub3QgYmUgcGFyc2VkOyB2MSBhY2NlcHRzIEhUVFAvMS4xIHJlcXVlc3RzIG9ubHkifQ=="
+    },
+    {
+      "name": "list-length",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "0, 0"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": null,
+      "native_wire_base64": "SFRUUC8xLjEgNDAwIEJhZCBSZXF1ZXN0DQpDb250ZW50LUxlbmd0aDogMTExDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6ImJhZF9yZXF1ZXN0IiwibWVzc2FnZSI6InRoZSBpbmdlc3Rpb24gcmVxdWVzdCBjb3VsZCBub3QgYmUgcGFyc2VkOyB2MSBhY2NlcHRzIEhUVFAvMS4xIHJlcXVlc3RzIG9ubHkifQ=="
+    },
+    {
+      "name": "negative-length",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "-0"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": null,
+      "native_wire_base64": "SFRUUC8xLjEgNDAwIEJhZCBSZXF1ZXN0DQpDb250ZW50LUxlbmd0aDogMTExDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6ImJhZF9yZXF1ZXN0IiwibWVzc2FnZSI6InRoZSBpbmdlc3Rpb24gcmVxdWVzdCBjb3VsZCBub3QgYmUgcGFyc2VkOyB2MSBhY2NlcHRzIEhUVFAvMS4xIHJlcXVlc3RzIG9ubHkifQ=="
+    },
+    {
+      "name": "empty-length",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            ""
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": null,
+      "native_wire_base64": "SFRUUC8xLjEgNDAwIEJhZCBSZXF1ZXN0DQpDb250ZW50LUxlbmd0aDogMTExDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6ImJhZF9yZXF1ZXN0IiwibWVzc2FnZSI6InRoZSBpbmdlc3Rpb24gcmVxdWVzdCBjb3VsZCBub3QgYmUgcGFyc2VkOyB2MSBhY2NlcHRzIEhUVFAvMS4xIHJlcXVlc3RzIG9ubHkifQ=="
+    },
+    {
+      "name": "malformed-length",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "1e2"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": null,
+      "native_wire_base64": "SFRUUC8xLjEgNDAwIEJhZCBSZXF1ZXN0DQpDb250ZW50LUxlbmd0aDogMTExDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6ImJhZF9yZXF1ZXN0IiwibWVzc2FnZSI6InRoZSBpbmdlc3Rpb24gcmVxdWVzdCBjb3VsZCBub3QgYmUgcGFyc2VkOyB2MSBhY2NlcHRzIEhUVFAvMS4xIHJlcXVlc3RzIG9ubHkifQ=="
+    },
+    {
+      "name": "unsigned-overflow",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "18446744073709551616"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": null,
+      "native_wire_base64": "SFRUUC8xLjEgNDAwIEJhZCBSZXF1ZXN0DQpDb250ZW50LUxlbmd0aDogMTExDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6ImJhZF9yZXF1ZXN0IiwibWVzc2FnZSI6InRoZSBpbmdlc3Rpb24gcmVxdWVzdCBjb3VsZCBub3QgYmUgcGFyc2VkOyB2MSBhY2NlcHRzIEhUVFAvMS4xIHJlcXVlc3RzIG9ubHkifQ=="
+    },
+    {
+      "name": "unsigned-maximum-before-media",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "18446744073709551615"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": null,
+      "native_wire_base64": "SFRUUC8xLjEgNDEzIFBheWxvYWQgVG9vIExhcmdlDQpDb250ZW50LUxlbmd0aDogMTAxDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6InBheWxvYWRfdG9vX2xhcmdlIiwibWVzc2FnZSI6InRoZSBpbmdlc3Rpb24gcmVxdWVzdCBleGNlZWRzIHRoZSA2NCBNaUIgYXJ0aWZhY3QgYm9keSBib3VuZCJ9"
+    },
+    {
+      "name": "oversized-before-media",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "67174401"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": null,
+      "native_wire_base64": "SFRUUC8xLjEgNDEzIFBheWxvYWQgVG9vIExhcmdlDQpDb250ZW50LUxlbmd0aDogMTAxDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsiY29kZSI6InBheWxvYWRfdG9vX2xhcmdlIiwibWVzc2FnZSI6InRoZSBpbmdlc3Rpb24gcmVxdWVzdCBleGNlZWRzIHRoZSA2NCBNaUIgYXJ0aWZhY3QgYm9keSBib3VuZCJ9"
+    },
+    {
+      "name": "maximum-length-disconnect",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "67174400"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": 67174400,
+      "native_wire_base64": ""
+    },
+    {
+      "name": "missing-media",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "0"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": null,
+      "native_wire_base64": "SFRUUC8xLjEgNDE1IFVuc3VwcG9ydGVkIE1lZGlhIFR5cGUNCkNvbnRlbnQtTGVuZ3RoOiAxMzINCkNvbm5lY3Rpb246IGNsb3NlDQpDb250ZW50LVR5cGU6IGFwcGxpY2F0aW9uL2pzb24NCg0KeyJjb2RlIjoidW5zdXBwb3J0ZWRfbWVkaWFfdHlwZSIsIm1lc3NhZ2UiOiJ0aGUgaW5nZXN0aW9uIGdhdGV3YXkgcmVxdWlyZXMgdGhlIGFwcGxpY2F0aW9uL3gtaGVhbHRobWQtYWdlbnQtZGF0YS1pbmdlc3QgbWVkaWEgdHlwZSJ9"
+    },
+    {
+      "name": "wrong-media",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "0"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": null,
+      "native_wire_base64": "SFRUUC8xLjEgNDE1IFVuc3VwcG9ydGVkIE1lZGlhIFR5cGUNCkNvbnRlbnQtTGVuZ3RoOiAxMzINCkNvbm5lY3Rpb246IGNsb3NlDQpDb250ZW50LVR5cGU6IGFwcGxpY2F0aW9uL2pzb24NCg0KeyJjb2RlIjoidW5zdXBwb3J0ZWRfbWVkaWFfdHlwZSIsIm1lc3NhZ2UiOiJ0aGUgaW5nZXN0aW9uIGdhdGV3YXkgcmVxdWlyZXMgdGhlIGFwcGxpY2F0aW9uL3gtaGVhbHRobWQtYWdlbnQtZGF0YS1pbmdlc3QgbWVkaWEgdHlwZSJ9"
+    },
+    {
+      "name": "first-media-header-wins-rejection",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "0"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": null,
+      "native_wire_base64": "SFRUUC8xLjEgNDE1IFVuc3VwcG9ydGVkIE1lZGlhIFR5cGUNCkNvbnRlbnQtTGVuZ3RoOiAxMzINCkNvbm5lY3Rpb246IGNsb3NlDQpDb250ZW50LVR5cGU6IGFwcGxpY2F0aW9uL2pzb24NCg0KeyJjb2RlIjoidW5zdXBwb3J0ZWRfbWVkaWFfdHlwZSIsIm1lc3NhZ2UiOiJ0aGUgaW5nZXN0aW9uIGdhdGV3YXkgcmVxdWlyZXMgdGhlIGFwcGxpY2F0aW9uL3gtaGVhbHRobWQtYWdlbnQtZGF0YS1pbmdlc3QgbWVkaWEgdHlwZSJ9"
+    },
+    {
+      "name": "first-media-header-wins-admission",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "0"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": 0,
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "empty-body",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "0"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": 0,
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "incomplete-body-no-receipt",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "4"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "YWJj",
+        "leading_spaces": 0
+      },
+      "read_length": 4,
+      "native_wire_base64": ""
+    },
+    {
+      "name": "plus-sign-and-zeros",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "+0000"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "",
+        "leading_spaces": 0
+      },
+      "read_length": 0,
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "media-case-and-parameters",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "2"
+          ],
+          [
+            "content-type",
+            "APPLICATION/X-HEALTHMD-AGENT-DATA-INGEST ; x=Y"
+          ]
+        ],
+        "body_base64": "eAo=",
+        "leading_spaces": 0
+      },
+      "read_length": 2,
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "no-newline",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "393"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTUiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODYsInNoYTI1NiI6IjU3NjlhODY4MDRmNWMzYjZhZGUxZjNmNjYwMjUzMzNhMGYxNWJkMDNmOGU0YjMwOTU2MjVjM2MzYjIwMThiZDUiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6ImNvbXBsZXRlIn19",
+        "leading_spaces": 0
+      },
+      "read_length": 393,
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "newline-outside-bound",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "1048578"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "Cg==",
+        "leading_spaces": 1048577
+      },
+      "read_length": 1048578,
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTI2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJtYW5pZmVzdF9pbmNvbXBsZXRlIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "unfinalized-at-last-manifest-byte",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "1048577"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "eyJ1bmtub3duIjo0MiwiY29tcGxldGVuZXNzIjp7InR5cGUiOiJwYXJ0aWFsIiwiZmluYWxpemVkIjpmYWxzZX19Cg==",
+        "leading_spaces": 1048510
+      },
+      "read_length": 1048577,
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTE2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJ0cmFuc2llbnQifSwic2NoZW1hIjoiaGVhbHRobWQuYWdlbnRfaW5nZXN0X3Jlc3BvbnNlIiwic2NoZW1hX3ZlcnNpb24iOjF9"
+    },
+    {
+      "name": "explicit-unfinalized",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "67"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "eyJ1bmtub3duIjo0MiwiY29tcGxldGVuZXNzIjp7InR5cGUiOiJwYXJ0aWFsIiwiZmluYWxpemVkIjpmYWxzZX19Cg==",
+        "leading_spaces": 0
+      },
+      "read_length": 67,
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTE2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJ0cmFuc2llbnQifSwic2NoZW1hIjoiaGVhbHRobWQuYWdlbnRfaW5nZXN0X3Jlc3BvbnNlIiwic2NoZW1hX3ZlcnNpb24iOjF9"
+    },
+    {
+      "name": "truncated-artifact-after-complete-body",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "579"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTUiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODYsInNoYTI1NiI6IjU3NjlhODY4MDRmNWMzYjZhZGUxZjNmNjYwMjUzMzNhMGYxNWJkMDNmOGU0YjMwOTU2MjVjM2MzYjIwMThiZDUiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6ImNvbXBsZXRlIn19Cnsic2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJzY2hlbWFfdmVyc2lvbiI6OCwiZGF0ZSI6IjIwMjYtMDMtMTUiLCJ0eXBlIjoiaGVhbHRoLWRhdGEiLCJyYXdfY2FwdHVyZV9zdGF0dXMiOiJjb21wbGV0ZSIsInVuaXRfc3lzdGVtIjoibWV0cmljIiwidW5pdHMiOnt9LCJhY3Rpdml0eSI6eyJzdGVwcyI6MTIzNDV9",
+        "leading_spaces": 0
+      },
+      "read_length": 579,
+      "dispatch": {
+        "manifestSha256": "5769a86804f5c3b6ade1f3f66025333a0f15bd03f8e4b3095625c3c3b2018bd5",
+        "manifestByteCount": 186,
+        "artifactSha256": "9321fdb8cbe8cea059e5563eb3abda48d449142bdbb0cac895ae30f7cdd7ade1",
+        "artifactByteCount": 185
+      },
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTE2DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJ0cnVuY2F0ZWQifSwic2NoZW1hIjoiaGVhbHRobWQuYWdlbnRfaW5nZXN0X3Jlc3BvbnNlIiwic2NoZW1hX3ZlcnNpb24iOjF9"
+    },
+    {
+      "name": "checksum-mismatch",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "580"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTUiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODYsInNoYTI1NiI6IjU3NjlhODY4MDRmNWMzYjZhZGUxZjNmNjYwMjUzMzNhMGYxNWJkMDNmOGU0YjMwOTU2MjVjM2MzYjIwMThiZDUiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6ImNvbXBsZXRlIn19Cnsic2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJzY2hlbWFfdmVyc2lvbiI6OCwiZGF0ZSI6IjIwMjYtMDMtMTUiLCJ0eXBlIjoiaGVhbHRoLWRhdGEiLCJyYXdfY2FwdHVyZV9zdGF0dXMiOiJjb21wbGV0ZSIsInVuaXRfc3lzdGVtIjoibWV0cmljIiwidW5pdHMiOnt9LCJhY3Rpdml0eSI6eyJzdGVwcyI6MTIzNDV9fA==",
+        "leading_spaces": 0
+      },
+      "read_length": 580,
+      "dispatch": {
+        "manifestSha256": "5769a86804f5c3b6ade1f3f66025333a0f15bd03f8e4b3095625c3c3b2018bd5",
+        "manifestByteCount": 186,
+        "artifactSha256": "5600cfff2237b08ed1b4cd11ee53e714782230528ca9725ea52e6f84be463726",
+        "artifactByteCount": 186
+      },
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogMTIzDQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6InJlamVjdGVkIiwicmVqZWN0aW9uIjp7ImNvZGUiOiJjaGVja3N1bV9pbnZhbGlkIn0sInNjaGVtYSI6ImhlYWx0aG1kLmFnZW50X2luZ2VzdF9yZXNwb25zZSIsInNjaGVtYV92ZXJzaW9uIjoxfQ=="
+    },
+    {
+      "name": "accepted-and-trailing-connection-bytes",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "580"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTUiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODYsInNoYTI1NiI6IjU3NjlhODY4MDRmNWMzYjZhZGUxZjNmNjYwMjUzMzNhMGYxNWJkMDNmOGU0YjMwOTU2MjVjM2MzYjIwMThiZDUiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6ImNvbXBsZXRlIn19Cnsic2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJzY2hlbWFfdmVyc2lvbiI6OCwiZGF0ZSI6IjIwMjYtMDMtMTUiLCJ0eXBlIjoiaGVhbHRoLWRhdGEiLCJyYXdfY2FwdHVyZV9zdGF0dXMiOiJjb21wbGV0ZSIsInVuaXRfc3lzdGVtIjoibWV0cmljIiwidW5pdHMiOnt9LCJhY3Rpdml0eSI6eyJzdGVwcyI6MTIzNDV9fWZvcmVpZ24tdHJhaWxlcg==",
+        "leading_spaces": 0
+      },
+      "read_length": 580,
+      "dispatch": {
+        "manifestSha256": "5769a86804f5c3b6ade1f3f66025333a0f15bd03f8e4b3095625c3c3b2018bd5",
+        "manifestByteCount": 186,
+        "artifactSha256": "5769a86804f5c3b6ade1f3f66025333a0f15bd03f8e4b3095625c3c3b2018bd5",
+        "artifactByteCount": 186
+      },
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogNDY3DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6ImFjY2VwdGVkIiwicGFydGl0aW9uIjp7ImF1dGhvcml0YXRpdmUiOnsiY29tcGxldGVuZXNzIjp7InR5cGUiOiJjb21wbGV0ZSJ9LCJyZXZpc2lvbl9pZCI6IjU3NjlhODY4MDRmNWMzYjZhZGUxZjNmNjYwMjUzMzNhMGYxNWJkMDNmOGU0YjMwOTU2MjVjM2MzYjIwMThiZDUifSwiY29tcGxldGVfcmV2aXNpb25fcHJlc2VudCI6dHJ1ZSwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTUiLCJwYXJ0aWFsX3JldmlzaW9uX3ByZXNlbnQiOmZhbHNlfSwic2NoZW1hIjoiaGVhbHRobWQuYWdlbnRfaW5nZXN0X3Jlc3BvbnNlIiwic2NoZW1hX3ZlcnNpb24iOjEsInN0b3JlZCI6eyJieXRlX2NvdW50IjoxODYsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifSwicmV2aXNpb25faWQiOiI1NzY5YTg2ODA0ZjVjM2I2YWRlMWYzZjY2MDI1MzMzYTBmMTViZDAzZjhlNGIzMDk1NjI1YzNjM2IyMDE4YmQ1In19"
+    },
+    {
+      "name": "accepted-json-whitespace-before-newline",
+      "request": {
+        "method": "POST",
+        "path": "/v1/ingest",
+        "headers": [
+          [
+            "content-length",
+            "581"
+          ],
+          [
+            "content-type",
+            "application/x-healthmd-agent-data-ingest"
+          ]
+        ],
+        "body_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoiaGVhbHRoX2RhdGFfZGFpbHkiLCJwbGF0Zm9ybSI6ImFwcGxlIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQuaGVhbHRoX2RhdGEiLCJhcnRpZmFjdF9zY2hlbWFfdmVyc2lvbiI6OCwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTUiLCJwaHlzaWNhbF9mb3JtYXQiOiJqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJieXRlX2NvdW50IjoxODYsInNoYTI1NiI6IjU3NjlhODY4MDRmNWMzYjZhZGUxZjNmNjYwMjUzMzNhMGYxNWJkMDNmOGU0YjMwOTU2MjVjM2MzYjIwMThiZDUiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6ImNvbXBsZXRlIn19DQp7InNjaGVtYSI6ImhlYWx0aG1kLmhlYWx0aF9kYXRhIiwic2NoZW1hX3ZlcnNpb24iOjgsImRhdGUiOiIyMDI2LTAzLTE1IiwidHlwZSI6ImhlYWx0aC1kYXRhIiwicmF3X2NhcHR1cmVfc3RhdHVzIjoiY29tcGxldGUiLCJ1bml0X3N5c3RlbSI6Im1ldHJpYyIsInVuaXRzIjp7fSwiYWN0aXZpdHkiOnsic3RlcHMiOjEyMzQ1fX0=",
+        "leading_spaces": 0
+      },
+      "read_length": 581,
+      "dispatch": {
+        "manifestSha256": "5769a86804f5c3b6ade1f3f66025333a0f15bd03f8e4b3095625c3c3b2018bd5",
+        "manifestByteCount": 186,
+        "artifactSha256": "5769a86804f5c3b6ade1f3f66025333a0f15bd03f8e4b3095625c3c3b2018bd5",
+        "artifactByteCount": 186
+      },
+      "native_wire_base64": "SFRUUC8xLjEgMjAwIE9LDQpDb250ZW50LUxlbmd0aDogNDY3DQpDb25uZWN0aW9uOiBjbG9zZQ0KQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uDQoNCnsib3V0Y29tZSI6ImFjY2VwdGVkIiwicGFydGl0aW9uIjp7ImF1dGhvcml0YXRpdmUiOnsiY29tcGxldGVuZXNzIjp7InR5cGUiOiJjb21wbGV0ZSJ9LCJyZXZpc2lvbl9pZCI6IjU3NjlhODY4MDRmNWMzYjZhZGUxZjNmNjYwMjUzMzNhMGYxNWJkMDNmOGU0YjMwOTU2MjVjM2MzYjIwMThiZDUifSwiY29tcGxldGVfcmV2aXNpb25fcHJlc2VudCI6dHJ1ZSwib3duZXJfZGF0ZSI6IjIwMjYtMDMtMTUiLCJwYXJ0aWFsX3JldmlzaW9uX3ByZXNlbnQiOmZhbHNlfSwic2NoZW1hIjoiaGVhbHRobWQuYWdlbnRfaW5nZXN0X3Jlc3BvbnNlIiwic2NoZW1hX3ZlcnNpb24iOjEsInN0b3JlZCI6eyJieXRlX2NvdW50IjoxODYsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifSwicmV2aXNpb25faWQiOiI1NzY5YTg2ODA0ZjVjM2I2YWRlMWYzZjY2MDI1MzMzYTBmMTViZDAzZjhlNGIzMDk1NjI1YzNjM2IyMDE4YmQ1In19"
+    }
+  ]
+}
