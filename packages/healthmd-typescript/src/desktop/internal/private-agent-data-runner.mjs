@@ -246,6 +246,20 @@ async function run() {
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;
     }
+    if (initial.version === 1 && initial.role === 'raw_ingest_index_compare' && Object.keys(initial).length === 2) {
+      const { decodeAgentDataIngestManifest } = await import('../../operations/agent-data-ingest-manifest.js');
+      const { deriveRawAgentDataIngestIndex } = await import('../../operations/agent-data-raw-ingest-index.js');
+      const frame = await receive();
+      if (Object.keys(frame).length !== 3 || typeof frame.manifest !== 'string' || typeof frame.artifact !== 'string' ||
+          !['json', 'ndjson', 'unsupported'].includes(frame.sourceFormat)) throw Error('invalid raw ingest observation');
+      const parsed = await decodeAgentDataIngestManifest(decode(frame.manifest, 1_048_576), 'local', async () => {});
+      if (parsed.status !== 'valid') throw Error('invalid raw ingest manifest');
+      await send(await deriveRawAgentDataIngestIndex(parsed.manifest, decode(frame.artifact, 67_108_864),
+        frame.sourceFormat, async bytes => createHash('sha256').update(bytes).digest('hex'), async () => {}));
+      const close = await receive();
+      if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
+      return;
+    }
     if (initial.version === 1 && initial.role === 'ingest_promotion_compare' && Object.keys(initial).length === 2) {
       const { decodeAgentDataIngestManifest } = await import('../../operations/agent-data-ingest-manifest.js');
       const { planAgentDataIngestPromotion } = await import('../../operations/agent-data-ingest-promotion.js');

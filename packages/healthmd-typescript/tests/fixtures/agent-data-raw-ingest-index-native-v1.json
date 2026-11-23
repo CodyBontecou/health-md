@@ -1,0 +1,2091 @@
+{
+  "schema": "healthmd.native_raw_ingest_index/v1",
+  "binary_sha256": "847d8fc880d3954511d46b62f6b24f57596b2c2188d6aa4982e1d2ad2d40b305",
+  "cases": [
+    {
+      "name": "local-snapshot-json-instant-precedence",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoianNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwiYnl0ZV9jb3VudCI6MTAwNiwic2hhMjU2IjoiYWUzNDNjMDVmZjA1YTdhNmFiMmViNDk2M2FmOWJkMTNhZmY1Yjc5MmNhOWI0YTQ0Mjc2OTVlNTNmMDAwZGQ2NSIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJoZWFkZXIiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwidmVyc2lvbiI6MSwic25hcHNob3RJZCI6InN5bnRoZXRpYyJ9LCJtYW5pZmVzdCI6eyJzY2hlbWEiOiJoZWFsdGhtZC5yYXctc25hcHNob3QubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJzdGF0dXMiOiJDT01QTEVURSIsInNuYXBzaG90SWQiOiJzeW50aGV0aWMiLCJyZWNvcmRDb3VudCI6Nn0sInJlY29yZHMiOlt7IndpcmVUeXBlIjoic3RlcHMiLCJzdGFydF9kYXRlIjoiMjAyNi0wMy0xNlQwMDoxMjoxMy4xMjM0NTY3ODkrMDI6MDAiLCJzdGFydERhdGUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsImVuZF9kYXRlIjoiMjAyNi0wMy0xNlQwMDoyMjoxMyswMjowMCJ9LHsid2lyZVR5cGUiOiJhL1wizrwiLCJzdGFydF9kYXRlIjoiaW52YWxpZCIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiKzAwMDE3NDIwODMyMDAiLCJuYW5vIjoyMX0sImVuZFRpbWUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6ImJhZCIsImVwb2NoU2Vjb25kIjoxNzQyMDgzMjAyLCJuYW5vIjo0Mjk0OTY3Mjk2fX0seyJ3aXJlVHlwZSI6InNsZWVwIiwic3RhcnRfZGF0ZSI6eyJlcG9jaFNlY29uZCI6NTksIm5hbm8iOjEyMDAwMDAwMDB9LCJlbmRfdGltZSI6eyJlcG9jaFNlY29uZCI6NjAsIm5hbm8iOjEyMDAwMDAwMDB9fSx7IndpcmVUeXBlIjoiZW1wdHktdGltZSIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiOTIyMzM3MjAzNjg1NDc3NTgwOCIsImVwb2NoU2Vjb25kIjoxfSwiZW5kX3RpbWUiOiIyMDI2LTAzLTE2IDEyOjM0OjU2eiJ9LHsid2lyZVR5cGUiOiJ6b25lLWFuZC1jYXNlIiwic3RhcnRUaW1lIjoiMjAyNi0wMy0xNXQwMDowMjowMy0yMzo0NSIsImVuZERhdGUiOiIyMDI2LTAzLTE2VDE0OjAwOjAwWiJ9LHsid2lyZVR5cGUiOiJvdXQtb2YtYm91bmRzIiwic3RhcnRfZGF0ZSI6eyJlcG9jaFNlY29uZEV4YWN0IjoiOTIyMzM3MjAzNjg1NDc3NTgwNyIsImVwb2NoU2Vjb25kIjoxfX1dfQ==",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+          "relative_path": "ingest/ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+          "byte_count_decimal": "1006",
+          "media_type": "application/json",
+          "physical_format": "json",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [
+            "lossless"
+          ],
+          "record_count_decimal": "6"
+        },
+        "records": [
+          {
+            "record_id": "2e3bc67d4f44682fb73c60be9bfdfe07e2e1f45c74dc06a904fca26d70bf2a9f",
+            "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/0"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:steps"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-15",
+            "start_time": "2026-03-15T22:12:13.123456789+00:00",
+            "end_time": "2026-03-15T22:22:13+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "7528e4e9fe679f0ab2da0947d5953b101b314d37b3bd4691d93c106e22d21442",
+            "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/1"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:a/\"μ"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2025-03-16",
+            "start_time": "2025-03-16T00:00:00.000000021+00:00",
+            "end_time": "2025-03-16T00:00:02+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "e2510bd2634cea76059bdbf3095987ca34b866997cf35af19094345f34783207",
+            "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/5"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:out-of-bounds"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": null,
+            "start_time": null,
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "e772be206fe634b51d2bd45efa43bd5e50c98b4d0dee41c1fdb55a48203d121e",
+            "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/2"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:sleep"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "1970-01-01",
+            "start_time": "1970-01-01T00:00:60.200+00:00",
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "f5bf05ee4b280fe3e232801440c8bcc06b16e455c51e847d4db246281de21065",
+            "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/4"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:zone-and-case"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-15",
+            "start_time": "2026-03-15T23:47:03+00:00",
+            "end_time": "2026-03-16T14:00:00+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "fac2bce41504f9fb5dd40122f3d5aa4a0bbcfde7a2d9eeb5356b7983fee935d3",
+            "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/3"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:empty-time"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "1970-01-01",
+            "start_time": "1970-01-01T00:00:01+00:00",
+            "end_time": "2026-03-16T12:34:56+00:00",
+            "capture_status": "complete"
+          }
+        ]
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "gateway-snapshot-json-instant-precedence",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoianNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwiYnl0ZV9jb3VudCI6MTAwNiwic2hhMjU2IjoiYWUzNDNjMDVmZjA1YTdhNmFiMmViNDk2M2FmOWJkMTNhZmY1Yjc5MmNhOWI0YTQ0Mjc2OTVlNTNmMDAwZGQ2NSIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJoZWFkZXIiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwidmVyc2lvbiI6MSwic25hcHNob3RJZCI6InN5bnRoZXRpYyJ9LCJtYW5pZmVzdCI6eyJzY2hlbWEiOiJoZWFsdGhtZC5yYXctc25hcHNob3QubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJzdGF0dXMiOiJDT01QTEVURSIsInNuYXBzaG90SWQiOiJzeW50aGV0aWMiLCJyZWNvcmRDb3VudCI6Nn0sInJlY29yZHMiOlt7IndpcmVUeXBlIjoic3RlcHMiLCJzdGFydF9kYXRlIjoiMjAyNi0wMy0xNlQwMDoxMjoxMy4xMjM0NTY3ODkrMDI6MDAiLCJzdGFydERhdGUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsImVuZF9kYXRlIjoiMjAyNi0wMy0xNlQwMDoyMjoxMyswMjowMCJ9LHsid2lyZVR5cGUiOiJhL1wizrwiLCJzdGFydF9kYXRlIjoiaW52YWxpZCIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiKzAwMDE3NDIwODMyMDAiLCJuYW5vIjoyMX0sImVuZFRpbWUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6ImJhZCIsImVwb2NoU2Vjb25kIjoxNzQyMDgzMjAyLCJuYW5vIjo0Mjk0OTY3Mjk2fX0seyJ3aXJlVHlwZSI6InNsZWVwIiwic3RhcnRfZGF0ZSI6eyJlcG9jaFNlY29uZCI6NTksIm5hbm8iOjEyMDAwMDAwMDB9LCJlbmRfdGltZSI6eyJlcG9jaFNlY29uZCI6NjAsIm5hbm8iOjEyMDAwMDAwMDB9fSx7IndpcmVUeXBlIjoiZW1wdHktdGltZSIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiOTIyMzM3MjAzNjg1NDc3NTgwOCIsImVwb2NoU2Vjb25kIjoxfSwiZW5kX3RpbWUiOiIyMDI2LTAzLTE2IDEyOjM0OjU2eiJ9LHsid2lyZVR5cGUiOiJ6b25lLWFuZC1jYXNlIiwic3RhcnRUaW1lIjoiMjAyNi0wMy0xNXQwMDowMjowMy0yMzo0NSIsImVuZERhdGUiOiIyMDI2LTAzLTE2VDE0OjAwOjAwWiJ9LHsid2lyZVR5cGUiOiJvdXQtb2YtYm91bmRzIiwic3RhcnRfZGF0ZSI6eyJlcG9jaFNlY29uZEV4YWN0IjoiOTIyMzM3MjAzNjg1NDc3NTgwNyIsImVwb2NoU2Vjb25kIjoxfX1dfQ==",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+          "relative_path": "ingest/ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+          "byte_count_decimal": "1006",
+          "media_type": "application/json",
+          "physical_format": "json",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [
+            "lossless"
+          ],
+          "record_count_decimal": "6"
+        },
+        "records": [
+          {
+            "record_id": "2e3bc67d4f44682fb73c60be9bfdfe07e2e1f45c74dc06a904fca26d70bf2a9f",
+            "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/0"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:steps"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-15",
+            "start_time": "2026-03-15T22:12:13.123456789+00:00",
+            "end_time": "2026-03-15T22:22:13+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "7528e4e9fe679f0ab2da0947d5953b101b314d37b3bd4691d93c106e22d21442",
+            "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/1"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:a/\"μ"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2025-03-16",
+            "start_time": "2025-03-16T00:00:00.000000021+00:00",
+            "end_time": "2025-03-16T00:00:02+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "e2510bd2634cea76059bdbf3095987ca34b866997cf35af19094345f34783207",
+            "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/5"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:out-of-bounds"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": null,
+            "start_time": null,
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "e772be206fe634b51d2bd45efa43bd5e50c98b4d0dee41c1fdb55a48203d121e",
+            "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/2"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:sleep"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "1970-01-01",
+            "start_time": "1970-01-01T00:00:60.200+00:00",
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "f5bf05ee4b280fe3e232801440c8bcc06b16e455c51e847d4db246281de21065",
+            "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/4"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:zone-and-case"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-15",
+            "start_time": "2026-03-15T23:47:03+00:00",
+            "end_time": "2026-03-16T14:00:00+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "fac2bce41504f9fb5dd40122f3d5aa4a0bbcfde7a2d9eeb5356b7983fee935d3",
+            "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/3"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:empty-time"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "1970-01-01",
+            "start_time": "1970-01-01T00:00:01+00:00",
+            "end_time": "2026-03-16T12:34:56+00:00",
+            "capture_status": "complete"
+          }
+        ]
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-snapshot-json-empty",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoianNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwiYnl0ZV9jb3VudCI6MjIzLCJzaGEyNTYiOiI1ODE4M2E1OTlkMjI3MTFiNTU3YTlhNDE2ZTRiMmYyMGEzY2Y2NzViYWJiNDI0MDlhOTkzZDliY2Q2ZDJhNWJlIiwiY29tcGxldGVuZXNzIjp7InR5cGUiOiJjb21wbGV0ZSJ9fQ==",
+      "artifact": [
+        [
+          "eyJoZWFkZXIiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwidmVyc2lvbiI6MSwic25hcHNob3RJZCI6InN5bnRoZXRpYyJ9LCJtYW5pZmVzdCI6eyJzY2hlbWEiOiJoZWFsdGhtZC5yYXctc25hcHNob3QubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJzdGF0dXMiOiJDT01QTEVURSIsInNuYXBzaG90SWQiOiJzeW50aGV0aWMiLCJyZWNvcmRDb3VudCI6MH0sInJlY29yZHMiOltdfQ==",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "58183a599d22711b557a9a416e4b2f20a3cf675babb42409a993d9bcd6d2a5be",
+          "relative_path": "ingest/58183a599d22711b557a9a416e4b2f20a3cf675babb42409a993d9bcd6d2a5be",
+          "byte_count_decimal": "223",
+          "media_type": "application/json",
+          "physical_format": "json",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [
+            "lossless"
+          ],
+          "record_count_decimal": "0"
+        },
+        "records": []
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-snapshot-json-identity-mismatch",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoianNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwiYnl0ZV9jb3VudCI6MTAwMiwic2hhMjU2IjoiNzYyNWI0ZjY2MmE5MDk4YThjMjg2ZGU2YTFiMmVkZmQxOTgyMmNlYzAyOTQxMzY4Mjg3MmYzODk3ZDIyMzg0MiIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJoZWFkZXIiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwidmVyc2lvbiI6MSwic25hcHNob3RJZCI6InN5bnRoZXRpYyJ9LCJtYW5pZmVzdCI6eyJzY2hlbWEiOiJoZWFsdGhtZC5yYXctc25hcHNob3QubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJzdGF0dXMiOiJDT01QTEVURSIsInNuYXBzaG90SWQiOiJvdGhlciIsInJlY29yZENvdW50Ijo2fSwicmVjb3JkcyI6W3sid2lyZVR5cGUiOiJzdGVwcyIsInN0YXJ0X2RhdGUiOiIyMDI2LTAzLTE2VDAwOjEyOjEzLjEyMzQ1Njc4OSswMjowMCIsInN0YXJ0RGF0ZSI6IjIwMjYtMDEtMDFUMDA6MDA6MDBaIiwiZW5kX2RhdGUiOiIyMDI2LTAzLTE2VDAwOjIyOjEzKzAyOjAwIn0seyJ3aXJlVHlwZSI6ImEvXCLOvCIsInN0YXJ0X2RhdGUiOiJpbnZhbGlkIiwidGltZXN0YW1wIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiIrMDAwMTc0MjA4MzIwMCIsIm5hbm8iOjIxfSwiZW5kVGltZSI6eyJlcG9jaFNlY29uZEV4YWN0IjoiYmFkIiwiZXBvY2hTZWNvbmQiOjE3NDIwODMyMDIsIm5hbm8iOjQyOTQ5NjcyOTZ9fSx7IndpcmVUeXBlIjoic2xlZXAiLCJzdGFydF9kYXRlIjp7ImVwb2NoU2Vjb25kIjo1OSwibmFubyI6MTIwMDAwMDAwMH0sImVuZF90aW1lIjp7ImVwb2NoU2Vjb25kIjo2MCwibmFubyI6MTIwMDAwMDAwMH19LHsid2lyZVR5cGUiOiJlbXB0eS10aW1lIiwidGltZXN0YW1wIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiI5MjIzMzcyMDM2ODU0Nzc1ODA4IiwiZXBvY2hTZWNvbmQiOjF9LCJlbmRfdGltZSI6IjIwMjYtMDMtMTYgMTI6MzQ6NTZ6In0seyJ3aXJlVHlwZSI6InpvbmUtYW5kLWNhc2UiLCJzdGFydFRpbWUiOiIyMDI2LTAzLTE1dDAwOjAyOjAzLTIzOjQ1IiwiZW5kRGF0ZSI6IjIwMjYtMDMtMTZUMTQ6MDA6MDBaIn0seyJ3aXJlVHlwZSI6Im91dC1vZi1ib3VuZHMiLCJzdGFydF9kYXRlIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiI5MjIzMzcyMDM2ODU0Nzc1ODA3IiwiZXBvY2hTZWNvbmQiOjF9fV19",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "7625b4f662a9098a8c286de6a1b2edfd19822cec029413682872f3897d223842",
+          "relative_path": "ingest/7625b4f662a9098a8c286de6a1b2edfd19822cec029413682872f3897d223842",
+          "byte_count_decimal": "1002",
+          "media_type": "application/json",
+          "physical_format": "json",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [],
+          "record_count_decimal": "0"
+        },
+        "records": []
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-snapshot-json-missing-wire-type",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoianNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwiYnl0ZV9jb3VudCI6ODYzLCJzaGEyNTYiOiIzZDgxZGFlNDNiMjkwYWVlZDgxMTQ1ZTFhNTE1MzljMDc2YzgzN2I1ZThjNzI3ZGZkYjVmNzk5N2Q3MDExYWVmIiwiY29tcGxldGVuZXNzIjp7InR5cGUiOiJjb21wbGV0ZSJ9fQ==",
+      "artifact": [
+        [
+          "eyJoZWFkZXIiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwidmVyc2lvbiI6MSwic25hcHNob3RJZCI6InN5bnRoZXRpYyJ9LCJtYW5pZmVzdCI6eyJzY2hlbWEiOiJoZWFsdGhtZC5yYXctc25hcHNob3QubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJzdGF0dXMiOiJDT01QTEVURSIsInNuYXBzaG90SWQiOiJzeW50aGV0aWMiLCJyZWNvcmRDb3VudCI6Nn0sInJlY29yZHMiOlt7fSx7IndpcmVUeXBlIjoiYS9cIs68Iiwic3RhcnRfZGF0ZSI6ImludmFsaWQiLCJ0aW1lc3RhbXAiOnsiZXBvY2hTZWNvbmRFeGFjdCI6IiswMDAxNzQyMDgzMjAwIiwibmFubyI6MjF9LCJlbmRUaW1lIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiJiYWQiLCJlcG9jaFNlY29uZCI6MTc0MjA4MzIwMiwibmFubyI6NDI5NDk2NzI5Nn19LHsid2lyZVR5cGUiOiJzbGVlcCIsInN0YXJ0X2RhdGUiOnsiZXBvY2hTZWNvbmQiOjU5LCJuYW5vIjoxMjAwMDAwMDAwfSwiZW5kX3RpbWUiOnsiZXBvY2hTZWNvbmQiOjYwLCJuYW5vIjoxMjAwMDAwMDAwfX0seyJ3aXJlVHlwZSI6ImVtcHR5LXRpbWUiLCJ0aW1lc3RhbXAiOnsiZXBvY2hTZWNvbmRFeGFjdCI6IjkyMjMzNzIwMzY4NTQ3NzU4MDgiLCJlcG9jaFNlY29uZCI6MX0sImVuZF90aW1lIjoiMjAyNi0wMy0xNiAxMjozNDo1NnoifSx7IndpcmVUeXBlIjoiem9uZS1hbmQtY2FzZSIsInN0YXJ0VGltZSI6IjIwMjYtMDMtMTV0MDA6MDI6MDMtMjM6NDUiLCJlbmREYXRlIjoiMjAyNi0wMy0xNlQxNDowMDowMFoifSx7IndpcmVUeXBlIjoib3V0LW9mLWJvdW5kcyIsInN0YXJ0X2RhdGUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6IjkyMjMzNzIwMzY4NTQ3NzU4MDciLCJlcG9jaFNlY29uZCI6MX19XX0=",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "3d81dae43b290aeed81145e1a51539c076c837b5e8c727dfdb5f7997d7011aef",
+          "relative_path": "ingest/3d81dae43b290aeed81145e1a51539c076c837b5e8c727dfdb5f7997d7011aef",
+          "byte_count_decimal": "863",
+          "media_type": "application/json",
+          "physical_format": "json",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [],
+          "record_count_decimal": "0"
+        },
+        "records": []
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-snapshot-json-empty-wire-type",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoianNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwiYnl0ZV9jb3VudCI6ODc2LCJzaGEyNTYiOiI1ZGZkZTg4ZTA4OWFlMzMyNTJiN2M0ZTBmNjg4MDY5ZjFiZjYxNjQ4MmYwMzVhYTNiM2IxNzdiM2NjZjNlMWRkIiwiY29tcGxldGVuZXNzIjp7InR5cGUiOiJjb21wbGV0ZSJ9fQ==",
+      "artifact": [
+        [
+          "eyJoZWFkZXIiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwidmVyc2lvbiI6MSwic25hcHNob3RJZCI6InN5bnRoZXRpYyJ9LCJtYW5pZmVzdCI6eyJzY2hlbWEiOiJoZWFsdGhtZC5yYXctc25hcHNob3QubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJzdGF0dXMiOiJDT01QTEVURSIsInNuYXBzaG90SWQiOiJzeW50aGV0aWMiLCJyZWNvcmRDb3VudCI6Nn0sInJlY29yZHMiOlt7IndpcmVUeXBlIjoiIn0seyJ3aXJlVHlwZSI6ImEvXCLOvCIsInN0YXJ0X2RhdGUiOiJpbnZhbGlkIiwidGltZXN0YW1wIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiIrMDAwMTc0MjA4MzIwMCIsIm5hbm8iOjIxfSwiZW5kVGltZSI6eyJlcG9jaFNlY29uZEV4YWN0IjoiYmFkIiwiZXBvY2hTZWNvbmQiOjE3NDIwODMyMDIsIm5hbm8iOjQyOTQ5NjcyOTZ9fSx7IndpcmVUeXBlIjoic2xlZXAiLCJzdGFydF9kYXRlIjp7ImVwb2NoU2Vjb25kIjo1OSwibmFubyI6MTIwMDAwMDAwMH0sImVuZF90aW1lIjp7ImVwb2NoU2Vjb25kIjo2MCwibmFubyI6MTIwMDAwMDAwMH19LHsid2lyZVR5cGUiOiJlbXB0eS10aW1lIiwidGltZXN0YW1wIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiI5MjIzMzcyMDM2ODU0Nzc1ODA4IiwiZXBvY2hTZWNvbmQiOjF9LCJlbmRfdGltZSI6IjIwMjYtMDMtMTYgMTI6MzQ6NTZ6In0seyJ3aXJlVHlwZSI6InpvbmUtYW5kLWNhc2UiLCJzdGFydFRpbWUiOiIyMDI2LTAzLTE1dDAwOjAyOjAzLTIzOjQ1IiwiZW5kRGF0ZSI6IjIwMjYtMDMtMTZUMTQ6MDA6MDBaIn0seyJ3aXJlVHlwZSI6Im91dC1vZi1ib3VuZHMiLCJzdGFydF9kYXRlIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiI5MjIzMzcyMDM2ODU0Nzc1ODA3IiwiZXBvY2hTZWNvbmQiOjF9fV19",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "5dfde88e089ae33252b7c4e0f688069f1bf616482f035aa3b3b177b3ccf3e1dd",
+          "relative_path": "ingest/5dfde88e089ae33252b7c4e0f688069f1bf616482f035aa3b3b177b3ccf3e1dd",
+          "byte_count_decimal": "876",
+          "media_type": "application/json",
+          "physical_format": "json",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [],
+          "record_count_decimal": "0"
+        },
+        "records": []
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-snapshot-json-count-mismatch",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoianNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwiYnl0ZV9jb3VudCI6MTAwNiwic2hhMjU2IjoiNmZkMzExNjA2NjNiZDk0Zjg2MTQ2NDgwYjEwZjljMWJjZTllM2ZjOTEyOTcxZDZlNzZkNTlmMDRhNzUyNGUzOSIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJoZWFkZXIiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwidmVyc2lvbiI6MSwic25hcHNob3RJZCI6InN5bnRoZXRpYyJ9LCJtYW5pZmVzdCI6eyJzY2hlbWEiOiJoZWFsdGhtZC5yYXctc25hcHNob3QubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJzdGF0dXMiOiJDT01QTEVURSIsInNuYXBzaG90SWQiOiJzeW50aGV0aWMiLCJyZWNvcmRDb3VudCI6MH0sInJlY29yZHMiOlt7IndpcmVUeXBlIjoic3RlcHMiLCJzdGFydF9kYXRlIjoiMjAyNi0wMy0xNlQwMDoxMjoxMy4xMjM0NTY3ODkrMDI6MDAiLCJzdGFydERhdGUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsImVuZF9kYXRlIjoiMjAyNi0wMy0xNlQwMDoyMjoxMyswMjowMCJ9LHsid2lyZVR5cGUiOiJhL1wizrwiLCJzdGFydF9kYXRlIjoiaW52YWxpZCIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiKzAwMDE3NDIwODMyMDAiLCJuYW5vIjoyMX0sImVuZFRpbWUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6ImJhZCIsImVwb2NoU2Vjb25kIjoxNzQyMDgzMjAyLCJuYW5vIjo0Mjk0OTY3Mjk2fX0seyJ3aXJlVHlwZSI6InNsZWVwIiwic3RhcnRfZGF0ZSI6eyJlcG9jaFNlY29uZCI6NTksIm5hbm8iOjEyMDAwMDAwMDB9LCJlbmRfdGltZSI6eyJlcG9jaFNlY29uZCI6NjAsIm5hbm8iOjEyMDAwMDAwMDB9fSx7IndpcmVUeXBlIjoiZW1wdHktdGltZSIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiOTIyMzM3MjAzNjg1NDc3NTgwOCIsImVwb2NoU2Vjb25kIjoxfSwiZW5kX3RpbWUiOiIyMDI2LTAzLTE2IDEyOjM0OjU2eiJ9LHsid2lyZVR5cGUiOiJ6b25lLWFuZC1jYXNlIiwic3RhcnRUaW1lIjoiMjAyNi0wMy0xNXQwMDowMjowMy0yMzo0NSIsImVuZERhdGUiOiIyMDI2LTAzLTE2VDE0OjAwOjAwWiJ9LHsid2lyZVR5cGUiOiJvdXQtb2YtYm91bmRzIiwic3RhcnRfZGF0ZSI6eyJlcG9jaFNlY29uZEV4YWN0IjoiOTIyMzM3MjAzNjg1NDc3NTgwNyIsImVwb2NoU2Vjb25kIjoxfX1dfQ==",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "6fd31160663bd94f86146480b10f9c1bce9e3fc912971d6e76d59f04a7524e39",
+          "relative_path": "ingest/6fd31160663bd94f86146480b10f9c1bce9e3fc912971d6e76d59f04a7524e39",
+          "byte_count_decimal": "1006",
+          "media_type": "application/json",
+          "physical_format": "json",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [],
+          "record_count_decimal": "0"
+        },
+        "records": []
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-snapshot-json-float-version",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoianNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwiYnl0ZV9jb3VudCI6MTAwOCwic2hhMjU2IjoiN2Y2NmNiMzM3ZThlNDU4YTljNmRmMzQ1YjQyZTI3ZWYwNjQxNmRmZDY3N2NiNjk1NzVlODg2YTY3YmRiMDg5YSIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJoZWFkZXIiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwidmVyc2lvbiI6MS4wLCJzbmFwc2hvdElkIjoic3ludGhldGljIn0sIm1hbmlmZXN0Ijp7InNjaGVtYSI6ImhlYWx0aG1kLnJhdy1zbmFwc2hvdC5tYW5pZmVzdCIsInZlcnNpb24iOjEsInN0YXR1cyI6IkNPTVBMRVRFIiwic25hcHNob3RJZCI6InN5bnRoZXRpYyIsInJlY29yZENvdW50Ijo2fSwicmVjb3JkcyI6W3sid2lyZVR5cGUiOiJzdGVwcyIsInN0YXJ0X2RhdGUiOiIyMDI2LTAzLTE2VDAwOjEyOjEzLjEyMzQ1Njc4OSswMjowMCIsInN0YXJ0RGF0ZSI6IjIwMjYtMDEtMDFUMDA6MDA6MDBaIiwiZW5kX2RhdGUiOiIyMDI2LTAzLTE2VDAwOjIyOjEzKzAyOjAwIn0seyJ3aXJlVHlwZSI6ImEvXCLOvCIsInN0YXJ0X2RhdGUiOiJpbnZhbGlkIiwidGltZXN0YW1wIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiIrMDAwMTc0MjA4MzIwMCIsIm5hbm8iOjIxfSwiZW5kVGltZSI6eyJlcG9jaFNlY29uZEV4YWN0IjoiYmFkIiwiZXBvY2hTZWNvbmQiOjE3NDIwODMyMDIsIm5hbm8iOjQyOTQ5NjcyOTZ9fSx7IndpcmVUeXBlIjoic2xlZXAiLCJzdGFydF9kYXRlIjp7ImVwb2NoU2Vjb25kIjo1OSwibmFubyI6MTIwMDAwMDAwMH0sImVuZF90aW1lIjp7ImVwb2NoU2Vjb25kIjo2MCwibmFubyI6MTIwMDAwMDAwMH19LHsid2lyZVR5cGUiOiJlbXB0eS10aW1lIiwidGltZXN0YW1wIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiI5MjIzMzcyMDM2ODU0Nzc1ODA4IiwiZXBvY2hTZWNvbmQiOjF9LCJlbmRfdGltZSI6IjIwMjYtMDMtMTYgMTI6MzQ6NTZ6In0seyJ3aXJlVHlwZSI6InpvbmUtYW5kLWNhc2UiLCJzdGFydFRpbWUiOiIyMDI2LTAzLTE1dDAwOjAyOjAzLTIzOjQ1IiwiZW5kRGF0ZSI6IjIwMjYtMDMtMTZUMTQ6MDA6MDBaIn0seyJ3aXJlVHlwZSI6Im91dC1vZi1ib3VuZHMiLCJzdGFydF9kYXRlIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiI5MjIzMzcyMDM2ODU0Nzc1ODA3IiwiZXBvY2hTZWNvbmQiOjF9fV19",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "7f66cb337e8e458a9c6df345b42e27ef06416dfd677cb69575e886a67bdb089a",
+          "relative_path": "ingest/7f66cb337e8e458a9c6df345b42e27ef06416dfd677cb69575e886a67bdb089a",
+          "byte_count_decimal": "1008",
+          "media_type": "application/json",
+          "physical_format": "json",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [],
+          "record_count_decimal": "0"
+        },
+        "records": []
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-snapshot-json-last-duplicate-wins",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoianNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwiYnl0ZV9jb3VudCI6MTAzMSwic2hhMjU2IjoiZjBmMjVmNTk0NGExYWNhOThjOWIyOTMxMDAyYjJlNmM2M2QyZDE4ODY3NjIyMmE0ZDBlYjliOTIwNDVhYzA5MCIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJoZWFkZXIiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwidmVyc2lvbiI6MSwic25hcHNob3RJZCI6ImRpc2NhcmRlZCIsInNuYXBzaG90SWQiOiJzeW50aGV0aWMifSwibWFuaWZlc3QiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90Lm1hbmlmZXN0IiwidmVyc2lvbiI6MSwic3RhdHVzIjoiQ09NUExFVEUiLCJzbmFwc2hvdElkIjoic3ludGhldGljIiwicmVjb3JkQ291bnQiOjZ9LCJyZWNvcmRzIjpbeyJ3aXJlVHlwZSI6InN0ZXBzIiwic3RhcnRfZGF0ZSI6IjIwMjYtMDMtMTZUMDA6MTI6MTMuMTIzNDU2Nzg5KzAyOjAwIiwic3RhcnREYXRlIjoiMjAyNi0wMS0wMVQwMDowMDowMFoiLCJlbmRfZGF0ZSI6IjIwMjYtMDMtMTZUMDA6MjI6MTMrMDI6MDAifSx7IndpcmVUeXBlIjoiYS9cIs68Iiwic3RhcnRfZGF0ZSI6ImludmFsaWQiLCJ0aW1lc3RhbXAiOnsiZXBvY2hTZWNvbmRFeGFjdCI6IiswMDAxNzQyMDgzMjAwIiwibmFubyI6MjF9LCJlbmRUaW1lIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiJiYWQiLCJlcG9jaFNlY29uZCI6MTc0MjA4MzIwMiwibmFubyI6NDI5NDk2NzI5Nn19LHsid2lyZVR5cGUiOiJzbGVlcCIsInN0YXJ0X2RhdGUiOnsiZXBvY2hTZWNvbmQiOjU5LCJuYW5vIjoxMjAwMDAwMDAwfSwiZW5kX3RpbWUiOnsiZXBvY2hTZWNvbmQiOjYwLCJuYW5vIjoxMjAwMDAwMDAwfX0seyJ3aXJlVHlwZSI6ImVtcHR5LXRpbWUiLCJ0aW1lc3RhbXAiOnsiZXBvY2hTZWNvbmRFeGFjdCI6IjkyMjMzNzIwMzY4NTQ3NzU4MDgiLCJlcG9jaFNlY29uZCI6MX0sImVuZF90aW1lIjoiMjAyNi0wMy0xNiAxMjozNDo1NnoifSx7IndpcmVUeXBlIjoiem9uZS1hbmQtY2FzZSIsInN0YXJ0VGltZSI6IjIwMjYtMDMtMTV0MDA6MDI6MDMtMjM6NDUiLCJlbmREYXRlIjoiMjAyNi0wMy0xNlQxNDowMDowMFoifSx7IndpcmVUeXBlIjoib3V0LW9mLWJvdW5kcyIsInN0YXJ0X2RhdGUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6IjkyMjMzNzIwMzY4NTQ3NzU4MDciLCJlcG9jaFNlY29uZCI6MX19XX0=",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "f0f25f5944a1aca98c9b2931002b2e6c63d2d188676222a4d0eb9b92045ac090",
+          "relative_path": "ingest/f0f25f5944a1aca98c9b2931002b2e6c63d2d188676222a4d0eb9b92045ac090",
+          "byte_count_decimal": "1031",
+          "media_type": "application/json",
+          "physical_format": "json",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [
+            "lossless"
+          ],
+          "record_count_decimal": "6"
+        },
+        "records": [
+          {
+            "record_id": "0bac5d3725c4c504c4c89ef68aec67bf67e16b67aab0a27f634200da8898c32a",
+            "artifact_id": "f0f25f5944a1aca98c9b2931002b2e6c63d2d188676222a4d0eb9b92045ac090",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/2"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:sleep"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "1970-01-01",
+            "start_time": "1970-01-01T00:00:60.200+00:00",
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "1f9032af24e4236334b298a0cc86e7f99ab006be8df580601ece507bb0dc7574",
+            "artifact_id": "f0f25f5944a1aca98c9b2931002b2e6c63d2d188676222a4d0eb9b92045ac090",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/3"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:empty-time"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "1970-01-01",
+            "start_time": "1970-01-01T00:00:01+00:00",
+            "end_time": "2026-03-16T12:34:56+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "36fdf5ba6ecc8df9a16efdbc8836a8a1cc9e81cebb309575d5d834a9d68e0cb4",
+            "artifact_id": "f0f25f5944a1aca98c9b2931002b2e6c63d2d188676222a4d0eb9b92045ac090",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/1"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:a/\"μ"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2025-03-16",
+            "start_time": "2025-03-16T00:00:00.000000021+00:00",
+            "end_time": "2025-03-16T00:00:02+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "8e0b597906c88619e0e289cef4886512386898d088dc9e68a0f693a351ee9a57",
+            "artifact_id": "f0f25f5944a1aca98c9b2931002b2e6c63d2d188676222a4d0eb9b92045ac090",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/0"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:steps"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-15",
+            "start_time": "2026-03-15T22:12:13.123456789+00:00",
+            "end_time": "2026-03-15T22:22:13+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "b7da87b622e00371e6683d110dfa297c75d3dec9353ec39f88673f05dd57c924",
+            "artifact_id": "f0f25f5944a1aca98c9b2931002b2e6c63d2d188676222a4d0eb9b92045ac090",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/4"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:zone-and-case"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-15",
+            "start_time": "2026-03-15T23:47:03+00:00",
+            "end_time": "2026-03-16T14:00:00+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "c153f330eaaab722466b1f3752bafeb828a5d5ae4d45a9ac8815a6f1bd0c67a0",
+            "artifact_id": "f0f25f5944a1aca98c9b2931002b2e6c63d2d188676222a4d0eb9b92045ac090",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/5"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:out-of-bounds"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": null,
+            "start_time": null,
+            "end_time": null,
+            "capture_status": "complete"
+          }
+        ]
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-changes-json-timestamps-and-deletions",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X2NoYW5nZXMiLCJwbGF0Zm9ybSI6ImFuZHJvaWQiLCJhcnRpZmFjdF9zY2hlbWEiOiJoZWFsdGhtZC5yYXctY2hhbmdlcyIsImFydGlmYWN0X3NjaGVtYV92ZXJzaW9uIjoxLCJvd25lcl9kYXRlIjoiMjAyNi0wMy0xNSIsInBoeXNpY2FsX2Zvcm1hdCI6Impzb24iLCJtZWRpYV90eXBlIjoiYXBwbGljYXRpb24vanNvbiIsImJ5dGVfY291bnQiOjc4MSwic2hhMjU2IjoiMzJlOGY0M2FmNjM2MDhjNjRjNjRkM2IyYzNiNTVlYWFjZjUyZWVjYjJjNWY0ZWNlMmFlOWM5NmNkMTEwZTg4ZiIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJoZWFkZXIiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LWNoYW5nZXMiLCJ2ZXJzaW9uIjoxLCJhcmNoaXZlSWQiOiJhcmNoaXZlIiwiY2hhaW5JZCI6ImNoYWluIiwic2VxdWVuY2UiOjE4NDQ2NzQ0MDczNzA5NTUxNjE1fSwibWFuaWZlc3QiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LWNoYW5nZXMubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJhcmNoaXZlSWQiOiJhcmNoaXZlIiwiY2hhaW5JZCI6ImNoYWluIiwic2VxdWVuY2UiOjE4NDQ2NzQ0MDczNzA5NTUxNjE1LCJzdGF0dXMiOiJDT01QTEVURSIsImV2ZW50Q291bnQiOjV9LCJldmVudHMiOlt7Im9ic2VydmVkQXQiOiIyMDI2LTAzLTE2VDA4OjAwOjAwWiIsInJlY29yZCI6eyJ3aXJlVHlwZSI6InN0ZXBzIiwic3RhcnREYXRlIjoiMjAyNi0wMy0xNVQwMTowMDowMC0wMzozMCIsImVuZF90aW1lIjp7ImVwb2NoU2Vjb25kIjoxNzQyMDgzMjIyLCJuYW5vIjoxMDAwfX19LHsib2JzZXJ2ZWRBdCI6IjIwMjYtMDMtMTZUMDc6MDA6MDBaIiwicmVjb3JkIjpudWxsLCJ3aXJlVHlwZSI6ImRlbGV0aW9uIn0seyJvYnNlcnZlZEF0Ijp7ImVwb2NoU2Vjb25kRXhhY3QiOiItMDAwMDEiLCJuYW5vIjo5OTk5OTk5OTl9LCJraW5kIjoiZGVsZXRlIn0seyJ3aXJlVHlwZSI6ImJhcmUtZXZlbnQiLCJzdGFydF90aW1lIjoiMjAyNi0wMy0xNlQxNTowMDowMFoiLCJlbmRfdGltZSI6IjIwMjYtMDMtMTZUMTY6MDA6MDBaIn0seyJvYnNlcnZlZEF0IjoiMjAyNi0wMy0xNlQwNzoxMDowMFoiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiIifX1dfQ==",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f",
+          "relative_path": "ingest/32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f",
+          "byte_count_decimal": "781",
+          "media_type": "application/json",
+          "physical_format": "json",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-changes",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [
+            "lossless"
+          ],
+          "record_count_decimal": "5"
+        },
+        "records": [
+          {
+            "record_id": "330b09d06f04b2cf75bf485b879102ddc3f231779d404b41c47c4f9276c2bad9",
+            "artifact_id": "32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/events/0"
+            },
+            "metric_ids": [
+              "healthmd.raw-changes#wire:steps"
+            ],
+            "source_id": "healthmd.raw-changes",
+            "source_schema": "healthmd.raw-changes",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-15",
+            "start_time": "2026-03-15T04:30:00+00:00",
+            "end_time": "2025-03-16T00:00:22.000001+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "6887517cd5f557235a81e69a0d15be91eb1e339df09cf1f4331482f6921d1eca",
+            "artifact_id": "32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/events/3"
+            },
+            "metric_ids": [
+              "healthmd.raw-changes#wire:bare-event"
+            ],
+            "source_id": "healthmd.raw-changes",
+            "source_schema": "healthmd.raw-changes",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-16",
+            "start_time": "2026-03-16T15:00:00+00:00",
+            "end_time": "2026-03-16T16:00:00+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "79aa86f27788a4021b3a70f371bc175d2ef58853b42a3070c512c37f80f91f07",
+            "artifact_id": "32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/events/4"
+            },
+            "metric_ids": [
+              "healthmd.raw-changes#wire:"
+            ],
+            "source_id": "healthmd.raw-changes",
+            "source_schema": "healthmd.raw-changes",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-16",
+            "start_time": "2026-03-16T07:10:00+00:00",
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "be043bb26cdbdb9dfd87d4d9acf6a633c94258aeb89b722fdf0a8904acb55975",
+            "artifact_id": "32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/events/2"
+            },
+            "metric_ids": [
+              "healthmd.raw-changes#wire:unknown_deletion"
+            ],
+            "source_id": "healthmd.raw-changes",
+            "source_schema": "healthmd.raw-changes",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "1969-12-31",
+            "start_time": "1969-12-31T23:59:59.999999999+00:00",
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "da7a998aac3cd5a6d6fb3f6e46c2291ccb2433438ede4352e4b1cd13378c637e",
+            "artifact_id": "32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/events/1"
+            },
+            "metric_ids": [
+              "healthmd.raw-changes#wire:deletion"
+            ],
+            "source_id": "healthmd.raw-changes",
+            "source_schema": "healthmd.raw-changes",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-16",
+            "start_time": "2026-03-16T07:00:00+00:00",
+            "end_time": null,
+            "capture_status": "complete"
+          }
+        ]
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "gateway-changes-json-timestamps-and-deletions",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X2NoYW5nZXMiLCJwbGF0Zm9ybSI6ImFuZHJvaWQiLCJhcnRpZmFjdF9zY2hlbWEiOiJoZWFsdGhtZC5yYXctY2hhbmdlcyIsImFydGlmYWN0X3NjaGVtYV92ZXJzaW9uIjoxLCJvd25lcl9kYXRlIjoiMjAyNi0wMy0xNSIsInBoeXNpY2FsX2Zvcm1hdCI6Impzb24iLCJtZWRpYV90eXBlIjoiYXBwbGljYXRpb24vanNvbiIsImJ5dGVfY291bnQiOjc4MSwic2hhMjU2IjoiMzJlOGY0M2FmNjM2MDhjNjRjNjRkM2IyYzNiNTVlYWFjZjUyZWVjYjJjNWY0ZWNlMmFlOWM5NmNkMTEwZTg4ZiIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJoZWFkZXIiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LWNoYW5nZXMiLCJ2ZXJzaW9uIjoxLCJhcmNoaXZlSWQiOiJhcmNoaXZlIiwiY2hhaW5JZCI6ImNoYWluIiwic2VxdWVuY2UiOjE4NDQ2NzQ0MDczNzA5NTUxNjE1fSwibWFuaWZlc3QiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LWNoYW5nZXMubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJhcmNoaXZlSWQiOiJhcmNoaXZlIiwiY2hhaW5JZCI6ImNoYWluIiwic2VxdWVuY2UiOjE4NDQ2NzQ0MDczNzA5NTUxNjE1LCJzdGF0dXMiOiJDT01QTEVURSIsImV2ZW50Q291bnQiOjV9LCJldmVudHMiOlt7Im9ic2VydmVkQXQiOiIyMDI2LTAzLTE2VDA4OjAwOjAwWiIsInJlY29yZCI6eyJ3aXJlVHlwZSI6InN0ZXBzIiwic3RhcnREYXRlIjoiMjAyNi0wMy0xNVQwMTowMDowMC0wMzozMCIsImVuZF90aW1lIjp7ImVwb2NoU2Vjb25kIjoxNzQyMDgzMjIyLCJuYW5vIjoxMDAwfX19LHsib2JzZXJ2ZWRBdCI6IjIwMjYtMDMtMTZUMDc6MDA6MDBaIiwicmVjb3JkIjpudWxsLCJ3aXJlVHlwZSI6ImRlbGV0aW9uIn0seyJvYnNlcnZlZEF0Ijp7ImVwb2NoU2Vjb25kRXhhY3QiOiItMDAwMDEiLCJuYW5vIjo5OTk5OTk5OTl9LCJraW5kIjoiZGVsZXRlIn0seyJ3aXJlVHlwZSI6ImJhcmUtZXZlbnQiLCJzdGFydF90aW1lIjoiMjAyNi0wMy0xNlQxNTowMDowMFoiLCJlbmRfdGltZSI6IjIwMjYtMDMtMTZUMTY6MDA6MDBaIn0seyJvYnNlcnZlZEF0IjoiMjAyNi0wMy0xNlQwNzoxMDowMFoiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiIifX1dfQ==",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f",
+          "relative_path": "ingest/32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f",
+          "byte_count_decimal": "781",
+          "media_type": "application/json",
+          "physical_format": "json",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-changes",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [
+            "lossless"
+          ],
+          "record_count_decimal": "5"
+        },
+        "records": [
+          {
+            "record_id": "330b09d06f04b2cf75bf485b879102ddc3f231779d404b41c47c4f9276c2bad9",
+            "artifact_id": "32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/events/0"
+            },
+            "metric_ids": [
+              "healthmd.raw-changes#wire:steps"
+            ],
+            "source_id": "healthmd.raw-changes",
+            "source_schema": "healthmd.raw-changes",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-15",
+            "start_time": "2026-03-15T04:30:00+00:00",
+            "end_time": "2025-03-16T00:00:22.000001+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "6887517cd5f557235a81e69a0d15be91eb1e339df09cf1f4331482f6921d1eca",
+            "artifact_id": "32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/events/3"
+            },
+            "metric_ids": [
+              "healthmd.raw-changes#wire:bare-event"
+            ],
+            "source_id": "healthmd.raw-changes",
+            "source_schema": "healthmd.raw-changes",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-16",
+            "start_time": "2026-03-16T15:00:00+00:00",
+            "end_time": "2026-03-16T16:00:00+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "79aa86f27788a4021b3a70f371bc175d2ef58853b42a3070c512c37f80f91f07",
+            "artifact_id": "32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/events/4"
+            },
+            "metric_ids": [
+              "healthmd.raw-changes#wire:"
+            ],
+            "source_id": "healthmd.raw-changes",
+            "source_schema": "healthmd.raw-changes",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-16",
+            "start_time": "2026-03-16T07:10:00+00:00",
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "be043bb26cdbdb9dfd87d4d9acf6a633c94258aeb89b722fdf0a8904acb55975",
+            "artifact_id": "32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/events/2"
+            },
+            "metric_ids": [
+              "healthmd.raw-changes#wire:unknown_deletion"
+            ],
+            "source_id": "healthmd.raw-changes",
+            "source_schema": "healthmd.raw-changes",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "1969-12-31",
+            "start_time": "1969-12-31T23:59:59.999999999+00:00",
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "da7a998aac3cd5a6d6fb3f6e46c2291ccb2433438ede4352e4b1cd13378c637e",
+            "artifact_id": "32e8f43af63608c64c64d3b2c3b55eaacf52eecb2c5f4ece2ae9c96cd110e88f",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/events/1"
+            },
+            "metric_ids": [
+              "healthmd.raw-changes#wire:deletion"
+            ],
+            "source_id": "healthmd.raw-changes",
+            "source_schema": "healthmd.raw-changes",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-16",
+            "start_time": "2026-03-16T07:00:00+00:00",
+            "end_time": null,
+            "capture_status": "complete"
+          }
+        ]
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-changes-json-last-u64-sequence",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X2NoYW5nZXMiLCJwbGF0Zm9ybSI6ImFuZHJvaWQiLCJhcnRpZmFjdF9zY2hlbWEiOiJoZWFsdGhtZC5yYXctY2hhbmdlcyIsImFydGlmYWN0X3NjaGVtYV92ZXJzaW9uIjoxLCJvd25lcl9kYXRlIjoiMjAyNi0wMy0xNSIsInBoeXNpY2FsX2Zvcm1hdCI6Impzb24iLCJtZWRpYV90eXBlIjoiYXBwbGljYXRpb24vanNvbiIsImJ5dGVfY291bnQiOjMxMywic2hhMjU2IjoiNjgyZjAyZjM5OWNjZGYxZWYwMDQxZjU3YjJhNTViMTIyZWZmMjc2MTg3ODFhNzhiOWMzNTQ3ZmQ0Y2E1ZjUzZiIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJoZWFkZXIiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LWNoYW5nZXMiLCJ2ZXJzaW9uIjoxLCJhcmNoaXZlSWQiOiJhcmNoaXZlIiwiY2hhaW5JZCI6ImNoYWluIiwic2VxdWVuY2UiOjE4NDQ2NzQ0MDczNzA5NTUxNjE1fSwibWFuaWZlc3QiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LWNoYW5nZXMubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJhcmNoaXZlSWQiOiJhcmNoaXZlIiwiY2hhaW5JZCI6ImNoYWluIiwic2VxdWVuY2UiOjE4NDQ2NzQ0MDczNzA5NTUxNjE1LCJzdGF0dXMiOiJDT01QTEVURSIsImV2ZW50Q291bnQiOjB9LCJldmVudHMiOltdfQ==",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "682f02f399ccdf1ef0041f57b2a55b122eff27618781a78b9c3547fd4ca5f53f",
+          "relative_path": "ingest/682f02f399ccdf1ef0041f57b2a55b122eff27618781a78b9c3547fd4ca5f53f",
+          "byte_count_decimal": "313",
+          "media_type": "application/json",
+          "physical_format": "json",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-changes",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [
+            "lossless"
+          ],
+          "record_count_decimal": "0"
+        },
+        "records": []
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-changes-json-chain-mismatch",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X2NoYW5nZXMiLCJwbGF0Zm9ybSI6ImFuZHJvaWQiLCJhcnRpZmFjdF9zY2hlbWEiOiJoZWFsdGhtZC5yYXctY2hhbmdlcyIsImFydGlmYWN0X3NjaGVtYV92ZXJzaW9uIjoxLCJvd25lcl9kYXRlIjoiMjAyNi0wMy0xNSIsInBoeXNpY2FsX2Zvcm1hdCI6Impzb24iLCJtZWRpYV90eXBlIjoiYXBwbGljYXRpb24vanNvbiIsImJ5dGVfY291bnQiOjc4MSwic2hhMjU2IjoiMjk1YWJjMGNkNjA0M2EwOTJjMTMzYzMyODI1MDc3NWUwM2QyNTU5NDNiODIzZTJjN2JlNzYwNmRmODk2MDVhZCIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJoZWFkZXIiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LWNoYW5nZXMiLCJ2ZXJzaW9uIjoxLCJhcmNoaXZlSWQiOiJhcmNoaXZlIiwiY2hhaW5JZCI6ImNoYWluIiwic2VxdWVuY2UiOjE4NDQ2NzQ0MDczNzA5NTUxNjE1fSwibWFuaWZlc3QiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LWNoYW5nZXMubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJhcmNoaXZlSWQiOiJhcmNoaXZlIiwiY2hhaW5JZCI6Im90aGVyIiwic2VxdWVuY2UiOjE4NDQ2NzQ0MDczNzA5NTUxNjE1LCJzdGF0dXMiOiJDT01QTEVURSIsImV2ZW50Q291bnQiOjV9LCJldmVudHMiOlt7Im9ic2VydmVkQXQiOiIyMDI2LTAzLTE2VDA4OjAwOjAwWiIsInJlY29yZCI6eyJ3aXJlVHlwZSI6InN0ZXBzIiwic3RhcnREYXRlIjoiMjAyNi0wMy0xNVQwMTowMDowMC0wMzozMCIsImVuZF90aW1lIjp7ImVwb2NoU2Vjb25kIjoxNzQyMDgzMjIyLCJuYW5vIjoxMDAwfX19LHsib2JzZXJ2ZWRBdCI6IjIwMjYtMDMtMTZUMDc6MDA6MDBaIiwicmVjb3JkIjpudWxsLCJ3aXJlVHlwZSI6ImRlbGV0aW9uIn0seyJvYnNlcnZlZEF0Ijp7ImVwb2NoU2Vjb25kRXhhY3QiOiItMDAwMDEiLCJuYW5vIjo5OTk5OTk5OTl9LCJraW5kIjoiZGVsZXRlIn0seyJ3aXJlVHlwZSI6ImJhcmUtZXZlbnQiLCJzdGFydF90aW1lIjoiMjAyNi0wMy0xNlQxNTowMDowMFoiLCJlbmRfdGltZSI6IjIwMjYtMDMtMTZUMTY6MDA6MDBaIn0seyJvYnNlcnZlZEF0IjoiMjAyNi0wMy0xNlQwNzoxMDowMFoiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiIifX1dfQ==",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "295abc0cd6043a092c133c328250775e03d255943b823e2c7be7606df89605ad",
+          "relative_path": "ingest/295abc0cd6043a092c133c328250775e03d255943b823e2c7be7606df89605ad",
+          "byte_count_decimal": "781",
+          "media_type": "application/json",
+          "physical_format": "json",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-changes",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [],
+          "record_count_decimal": "0"
+        },
+        "records": []
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-changes-json-sequence-mismatch",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X2NoYW5nZXMiLCJwbGF0Zm9ybSI6ImFuZHJvaWQiLCJhcnRpZmFjdF9zY2hlbWEiOiJoZWFsdGhtZC5yYXctY2hhbmdlcyIsImFydGlmYWN0X3NjaGVtYV92ZXJzaW9uIjoxLCJvd25lcl9kYXRlIjoiMjAyNi0wMy0xNSIsInBoeXNpY2FsX2Zvcm1hdCI6Impzb24iLCJtZWRpYV90eXBlIjoiYXBwbGljYXRpb24vanNvbiIsImJ5dGVfY291bnQiOjc4MSwic2hhMjU2IjoiZWNkYjU5YzYxNTI0N2I1NzY0MDcyZDFjZDA3NTE4OTBkYjA0Zjc4OWMwMjkyMWFjZjNlNDA5MzM2NmQzYmZlNiIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJoZWFkZXIiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LWNoYW5nZXMiLCJ2ZXJzaW9uIjoxLCJhcmNoaXZlSWQiOiJhcmNoaXZlIiwiY2hhaW5JZCI6ImNoYWluIiwic2VxdWVuY2UiOjE4NDQ2NzQ0MDczNzA5NTUxNjE1fSwibWFuaWZlc3QiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LWNoYW5nZXMubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJhcmNoaXZlSWQiOiJhcmNoaXZlIiwiY2hhaW5JZCI6ImNoYWluIiwic2VxdWVuY2UiOjE4NDQ2NzQ0MDczNzA5NTUxNjE0LCJzdGF0dXMiOiJDT01QTEVURSIsImV2ZW50Q291bnQiOjV9LCJldmVudHMiOlt7Im9ic2VydmVkQXQiOiIyMDI2LTAzLTE2VDA4OjAwOjAwWiIsInJlY29yZCI6eyJ3aXJlVHlwZSI6InN0ZXBzIiwic3RhcnREYXRlIjoiMjAyNi0wMy0xNVQwMTowMDowMC0wMzozMCIsImVuZF90aW1lIjp7ImVwb2NoU2Vjb25kIjoxNzQyMDgzMjIyLCJuYW5vIjoxMDAwfX19LHsib2JzZXJ2ZWRBdCI6IjIwMjYtMDMtMTZUMDc6MDA6MDBaIiwicmVjb3JkIjpudWxsLCJ3aXJlVHlwZSI6ImRlbGV0aW9uIn0seyJvYnNlcnZlZEF0Ijp7ImVwb2NoU2Vjb25kRXhhY3QiOiItMDAwMDEiLCJuYW5vIjo5OTk5OTk5OTl9LCJraW5kIjoiZGVsZXRlIn0seyJ3aXJlVHlwZSI6ImJhcmUtZXZlbnQiLCJzdGFydF90aW1lIjoiMjAyNi0wMy0xNlQxNTowMDowMFoiLCJlbmRfdGltZSI6IjIwMjYtMDMtMTZUMTY6MDA6MDBaIn0seyJvYnNlcnZlZEF0IjoiMjAyNi0wMy0xNlQwNzoxMDowMFoiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiIifX1dfQ==",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "ecdb59c615247b5764072d1cd0751890db04f789c02921acf3e4093366d3bfe6",
+          "relative_path": "ingest/ecdb59c615247b5764072d1cd0751890db04f789c02921acf3e4093366d3bfe6",
+          "byte_count_decimal": "781",
+          "media_type": "application/json",
+          "physical_format": "json",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-changes",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [],
+          "record_count_decimal": "0"
+        },
+        "records": []
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-changes-json-snapshot-content-disagrees-with-manifest",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X2NoYW5nZXMiLCJwbGF0Zm9ybSI6ImFuZHJvaWQiLCJhcnRpZmFjdF9zY2hlbWEiOiJoZWFsdGhtZC5yYXctY2hhbmdlcyIsImFydGlmYWN0X3NjaGVtYV92ZXJzaW9uIjoxLCJvd25lcl9kYXRlIjoiMjAyNi0wMy0xNSIsInBoeXNpY2FsX2Zvcm1hdCI6Impzb24iLCJtZWRpYV90eXBlIjoiYXBwbGljYXRpb24vanNvbiIsImJ5dGVfY291bnQiOjEwMDYsInNoYTI1NiI6ImFlMzQzYzA1ZmYwNWE3YTZhYjJlYjQ5NjNhZjliZDEzYWZmNWI3OTJjYTliNGE0NDI3Njk1ZTUzZjAwMGRkNjUiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6ImNvbXBsZXRlIn19",
+      "artifact": [
+        [
+          "eyJoZWFkZXIiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwidmVyc2lvbiI6MSwic25hcHNob3RJZCI6InN5bnRoZXRpYyJ9LCJtYW5pZmVzdCI6eyJzY2hlbWEiOiJoZWFsdGhtZC5yYXctc25hcHNob3QubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJzdGF0dXMiOiJDT01QTEVURSIsInNuYXBzaG90SWQiOiJzeW50aGV0aWMiLCJyZWNvcmRDb3VudCI6Nn0sInJlY29yZHMiOlt7IndpcmVUeXBlIjoic3RlcHMiLCJzdGFydF9kYXRlIjoiMjAyNi0wMy0xNlQwMDoxMjoxMy4xMjM0NTY3ODkrMDI6MDAiLCJzdGFydERhdGUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsImVuZF9kYXRlIjoiMjAyNi0wMy0xNlQwMDoyMjoxMyswMjowMCJ9LHsid2lyZVR5cGUiOiJhL1wizrwiLCJzdGFydF9kYXRlIjoiaW52YWxpZCIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiKzAwMDE3NDIwODMyMDAiLCJuYW5vIjoyMX0sImVuZFRpbWUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6ImJhZCIsImVwb2NoU2Vjb25kIjoxNzQyMDgzMjAyLCJuYW5vIjo0Mjk0OTY3Mjk2fX0seyJ3aXJlVHlwZSI6InNsZWVwIiwic3RhcnRfZGF0ZSI6eyJlcG9jaFNlY29uZCI6NTksIm5hbm8iOjEyMDAwMDAwMDB9LCJlbmRfdGltZSI6eyJlcG9jaFNlY29uZCI6NjAsIm5hbm8iOjEyMDAwMDAwMDB9fSx7IndpcmVUeXBlIjoiZW1wdHktdGltZSIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiOTIyMzM3MjAzNjg1NDc3NTgwOCIsImVwb2NoU2Vjb25kIjoxfSwiZW5kX3RpbWUiOiIyMDI2LTAzLTE2IDEyOjM0OjU2eiJ9LHsid2lyZVR5cGUiOiJ6b25lLWFuZC1jYXNlIiwic3RhcnRUaW1lIjoiMjAyNi0wMy0xNXQwMDowMjowMy0yMzo0NSIsImVuZERhdGUiOiIyMDI2LTAzLTE2VDE0OjAwOjAwWiJ9LHsid2lyZVR5cGUiOiJvdXQtb2YtYm91bmRzIiwic3RhcnRfZGF0ZSI6eyJlcG9jaFNlY29uZEV4YWN0IjoiOTIyMzM3MjAzNjg1NDc3NTgwNyIsImVwb2NoU2Vjb25kIjoxfX1dfQ==",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+          "relative_path": "ingest/ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+          "byte_count_decimal": "1006",
+          "media_type": "application/json",
+          "physical_format": "json",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [
+            "lossless"
+          ],
+          "record_count_decimal": "6"
+        },
+        "records": [
+          {
+            "record_id": "2e3bc67d4f44682fb73c60be9bfdfe07e2e1f45c74dc06a904fca26d70bf2a9f",
+            "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/0"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:steps"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-15",
+            "start_time": "2026-03-15T22:12:13.123456789+00:00",
+            "end_time": "2026-03-15T22:22:13+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "7528e4e9fe679f0ab2da0947d5953b101b314d37b3bd4691d93c106e22d21442",
+            "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/1"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:a/\"μ"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2025-03-16",
+            "start_time": "2025-03-16T00:00:00.000000021+00:00",
+            "end_time": "2025-03-16T00:00:02+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "e2510bd2634cea76059bdbf3095987ca34b866997cf35af19094345f34783207",
+            "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/5"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:out-of-bounds"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": null,
+            "start_time": null,
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "e772be206fe634b51d2bd45efa43bd5e50c98b4d0dee41c1fdb55a48203d121e",
+            "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/2"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:sleep"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "1970-01-01",
+            "start_time": "1970-01-01T00:00:60.200+00:00",
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "f5bf05ee4b280fe3e232801440c8bcc06b16e455c51e847d4db246281de21065",
+            "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/4"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:zone-and-case"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-15",
+            "start_time": "2026-03-15T23:47:03+00:00",
+            "end_time": "2026-03-16T14:00:00+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "fac2bce41504f9fb5dd40122f3d5aa4a0bbcfde7a2d9eeb5356b7983fee935d3",
+            "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/records/3"
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:empty-time"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "1970-01-01",
+            "start_time": "1970-01-01T00:00:01+00:00",
+            "end_time": "2026-03-16T12:34:56+00:00",
+            "capture_status": "complete"
+          }
+        ]
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-snapshot-ndjson-crlf-and-issue-offsets",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoibmRqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL3gtbmRqc29uIiwiYnl0ZV9jb3VudCI6MTI0Miwic2hhMjU2IjoiNTg1NDYwZjYzNzJmOTMwZjExNTI4MjBlMmM3YTgyNmYzNjU2MTEzZDc4MjQ3YmEyODM2N2RmZGRmNTc3ODk5NCIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJraW5kIjoiaGVhZGVyIiwiaGVhZGVyIjp7InNjaGVtYSI6ImhlYWx0aG1kLnJhdy1zbmFwc2hvdCIsInZlcnNpb24iOjEsInNuYXBzaG90SWQiOiJzeW50aGV0aWMifX0NCnsia2luZCI6Imlzc3VlIiwiaXNzdWUiOnsiaWdub3JlZCI6dHJ1ZX19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJzdGVwcyIsInN0YXJ0X2RhdGUiOiIyMDI2LTAzLTE2VDAwOjEyOjEzLjEyMzQ1Njc4OSswMjowMCIsInN0YXJ0RGF0ZSI6IjIwMjYtMDEtMDFUMDA6MDA6MDBaIiwiZW5kX2RhdGUiOiIyMDI2LTAzLTE2VDAwOjIyOjEzKzAyOjAwIn19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJhL1wizrwiLCJzdGFydF9kYXRlIjoiaW52YWxpZCIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiKzAwMDE3NDIwODMyMDAiLCJuYW5vIjoyMX0sImVuZFRpbWUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6ImJhZCIsImVwb2NoU2Vjb25kIjoxNzQyMDgzMjAyLCJuYW5vIjo0Mjk0OTY3Mjk2fX19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJzbGVlcCIsInN0YXJ0X2RhdGUiOnsiZXBvY2hTZWNvbmQiOjU5LCJuYW5vIjoxMjAwMDAwMDAwfSwiZW5kX3RpbWUiOnsiZXBvY2hTZWNvbmQiOjYwLCJuYW5vIjoxMjAwMDAwMDAwfX19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJlbXB0eS10aW1lIiwidGltZXN0YW1wIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiI5MjIzMzcyMDM2ODU0Nzc1ODA4IiwiZXBvY2hTZWNvbmQiOjF9LCJlbmRfdGltZSI6IjIwMjYtMDMtMTYgMTI6MzQ6NTZ6In19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJ6b25lLWFuZC1jYXNlIiwic3RhcnRUaW1lIjoiMjAyNi0wMy0xNXQwMDowMjowMy0yMzo0NSIsImVuZERhdGUiOiIyMDI2LTAzLTE2VDE0OjAwOjAwWiJ9fQ0KeyJraW5kIjoicmVjb3JkIiwicmVjb3JkIjp7IndpcmVUeXBlIjoib3V0LW9mLWJvdW5kcyIsInN0YXJ0X2RhdGUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6IjkyMjMzNzIwMzY4NTQ3NzU4MDciLCJlcG9jaFNlY29uZCI6MX19fQ0KeyJraW5kIjoibWFuaWZlc3QiLCJtYW5pZmVzdCI6eyJzY2hlbWEiOiJoZWFsdGhtZC5yYXctc25hcHNob3QubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJzdGF0dXMiOiJDT01QTEVURSIsInNuYXBzaG90SWQiOiJzeW50aGV0aWMiLCJyZWNvcmRDb3VudCI6Nn19",
+          1
+        ]
+      ],
+      "sourceFormat": "ndjson",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+          "relative_path": "ingest/585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+          "byte_count_decimal": "1242",
+          "media_type": "application/x-ndjson",
+          "physical_format": "ndjson",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [
+            "lossless"
+          ],
+          "record_count_decimal": "6"
+        },
+        "records": [
+          {
+            "record_id": "17f205b5b50d7f3a939341777ac70bbf8d3b68b098747be4e63525bf48406884",
+            "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 8
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:out-of-bounds"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": null,
+            "start_time": null,
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "3a2818c3bb79434ead55ed5b9783071612540e7ff3a225b33b9fd91676404a6e",
+            "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 3
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:steps"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-15",
+            "start_time": "2026-03-15T22:12:13.123456789+00:00",
+            "end_time": "2026-03-15T22:22:13+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "5f0b35f1fe44b8052e1956046b9fd3fe9cc6314743d14f3bb49265d0a8a9077b",
+            "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 4
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:a/\"μ"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2025-03-16",
+            "start_time": "2025-03-16T00:00:00.000000021+00:00",
+            "end_time": "2025-03-16T00:00:02+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "5f7a6368daeb5b185a0807bf4c7bc6e850a26ae3d34d8bcf9fd7e29a5c626d5b",
+            "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 5
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:sleep"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "1970-01-01",
+            "start_time": "1970-01-01T00:00:60.200+00:00",
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "e65497efa1ccef71798512194e4199c91221ff57d1a7a0a28cbdf19327625e3b",
+            "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 7
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:zone-and-case"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-15",
+            "start_time": "2026-03-15T23:47:03+00:00",
+            "end_time": "2026-03-16T14:00:00+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "fb01c00d6ea45df507e0f8b903574fc42725b86e7b42cb8a754d00df12b0da1b",
+            "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 6
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:empty-time"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "1970-01-01",
+            "start_time": "1970-01-01T00:00:01+00:00",
+            "end_time": "2026-03-16T12:34:56+00:00",
+            "capture_status": "complete"
+          }
+        ]
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "gateway-snapshot-ndjson-crlf-and-issue-offsets",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoibmRqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL3gtbmRqc29uIiwiYnl0ZV9jb3VudCI6MTI0Miwic2hhMjU2IjoiNTg1NDYwZjYzNzJmOTMwZjExNTI4MjBlMmM3YTgyNmYzNjU2MTEzZDc4MjQ3YmEyODM2N2RmZGRmNTc3ODk5NCIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJraW5kIjoiaGVhZGVyIiwiaGVhZGVyIjp7InNjaGVtYSI6ImhlYWx0aG1kLnJhdy1zbmFwc2hvdCIsInZlcnNpb24iOjEsInNuYXBzaG90SWQiOiJzeW50aGV0aWMifX0NCnsia2luZCI6Imlzc3VlIiwiaXNzdWUiOnsiaWdub3JlZCI6dHJ1ZX19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJzdGVwcyIsInN0YXJ0X2RhdGUiOiIyMDI2LTAzLTE2VDAwOjEyOjEzLjEyMzQ1Njc4OSswMjowMCIsInN0YXJ0RGF0ZSI6IjIwMjYtMDEtMDFUMDA6MDA6MDBaIiwiZW5kX2RhdGUiOiIyMDI2LTAzLTE2VDAwOjIyOjEzKzAyOjAwIn19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJhL1wizrwiLCJzdGFydF9kYXRlIjoiaW52YWxpZCIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiKzAwMDE3NDIwODMyMDAiLCJuYW5vIjoyMX0sImVuZFRpbWUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6ImJhZCIsImVwb2NoU2Vjb25kIjoxNzQyMDgzMjAyLCJuYW5vIjo0Mjk0OTY3Mjk2fX19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJzbGVlcCIsInN0YXJ0X2RhdGUiOnsiZXBvY2hTZWNvbmQiOjU5LCJuYW5vIjoxMjAwMDAwMDAwfSwiZW5kX3RpbWUiOnsiZXBvY2hTZWNvbmQiOjYwLCJuYW5vIjoxMjAwMDAwMDAwfX19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJlbXB0eS10aW1lIiwidGltZXN0YW1wIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiI5MjIzMzcyMDM2ODU0Nzc1ODA4IiwiZXBvY2hTZWNvbmQiOjF9LCJlbmRfdGltZSI6IjIwMjYtMDMtMTYgMTI6MzQ6NTZ6In19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJ6b25lLWFuZC1jYXNlIiwic3RhcnRUaW1lIjoiMjAyNi0wMy0xNXQwMDowMjowMy0yMzo0NSIsImVuZERhdGUiOiIyMDI2LTAzLTE2VDE0OjAwOjAwWiJ9fQ0KeyJraW5kIjoicmVjb3JkIiwicmVjb3JkIjp7IndpcmVUeXBlIjoib3V0LW9mLWJvdW5kcyIsInN0YXJ0X2RhdGUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6IjkyMjMzNzIwMzY4NTQ3NzU4MDciLCJlcG9jaFNlY29uZCI6MX19fQ0KeyJraW5kIjoibWFuaWZlc3QiLCJtYW5pZmVzdCI6eyJzY2hlbWEiOiJoZWFsdGhtZC5yYXctc25hcHNob3QubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJzdGF0dXMiOiJDT01QTEVURSIsInNuYXBzaG90SWQiOiJzeW50aGV0aWMiLCJyZWNvcmRDb3VudCI6Nn19",
+          1
+        ]
+      ],
+      "sourceFormat": "ndjson",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+          "relative_path": "ingest/585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+          "byte_count_decimal": "1242",
+          "media_type": "application/x-ndjson",
+          "physical_format": "ndjson",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [
+            "lossless"
+          ],
+          "record_count_decimal": "6"
+        },
+        "records": [
+          {
+            "record_id": "17f205b5b50d7f3a939341777ac70bbf8d3b68b098747be4e63525bf48406884",
+            "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 8
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:out-of-bounds"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": null,
+            "start_time": null,
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "3a2818c3bb79434ead55ed5b9783071612540e7ff3a225b33b9fd91676404a6e",
+            "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 3
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:steps"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-15",
+            "start_time": "2026-03-15T22:12:13.123456789+00:00",
+            "end_time": "2026-03-15T22:22:13+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "5f0b35f1fe44b8052e1956046b9fd3fe9cc6314743d14f3bb49265d0a8a9077b",
+            "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 4
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:a/\"μ"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2025-03-16",
+            "start_time": "2025-03-16T00:00:00.000000021+00:00",
+            "end_time": "2025-03-16T00:00:02+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "5f7a6368daeb5b185a0807bf4c7bc6e850a26ae3d34d8bcf9fd7e29a5c626d5b",
+            "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 5
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:sleep"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "1970-01-01",
+            "start_time": "1970-01-01T00:00:60.200+00:00",
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "e65497efa1ccef71798512194e4199c91221ff57d1a7a0a28cbdf19327625e3b",
+            "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 7
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:zone-and-case"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-15",
+            "start_time": "2026-03-15T23:47:03+00:00",
+            "end_time": "2026-03-16T14:00:00+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "fb01c00d6ea45df507e0f8b903574fc42725b86e7b42cb8a754d00df12b0da1b",
+            "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 6
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:empty-time"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "1970-01-01",
+            "start_time": "1970-01-01T00:00:01+00:00",
+            "end_time": "2026-03-16T12:34:56+00:00",
+            "capture_status": "complete"
+          }
+        ]
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-snapshot-ndjson-final-lf",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoibmRqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL3gtbmRqc29uIiwiYnl0ZV9jb3VudCI6MTIzNSwic2hhMjU2IjoiMWU0OWI4NmZlYjYwNWFjZmRhZTNmOWEzZjlmMTkxZjMwMTA3OTRkODFkMTY2NGU4OGMyN2MwNDQzMzY4ZjM3NiIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJraW5kIjoiaGVhZGVyIiwiaGVhZGVyIjp7InNjaGVtYSI6ImhlYWx0aG1kLnJhdy1zbmFwc2hvdCIsInZlcnNpb24iOjEsInNuYXBzaG90SWQiOiJzeW50aGV0aWMifX0KeyJraW5kIjoiaXNzdWUiLCJpc3N1ZSI6eyJpZ25vcmVkIjp0cnVlfX0KeyJraW5kIjoicmVjb3JkIiwicmVjb3JkIjp7IndpcmVUeXBlIjoic3RlcHMiLCJzdGFydF9kYXRlIjoiMjAyNi0wMy0xNlQwMDoxMjoxMy4xMjM0NTY3ODkrMDI6MDAiLCJzdGFydERhdGUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsImVuZF9kYXRlIjoiMjAyNi0wMy0xNlQwMDoyMjoxMyswMjowMCJ9fQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJhL1wizrwiLCJzdGFydF9kYXRlIjoiaW52YWxpZCIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiKzAwMDE3NDIwODMyMDAiLCJuYW5vIjoyMX0sImVuZFRpbWUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6ImJhZCIsImVwb2NoU2Vjb25kIjoxNzQyMDgzMjAyLCJuYW5vIjo0Mjk0OTY3Mjk2fX19Cnsia2luZCI6InJlY29yZCIsInJlY29yZCI6eyJ3aXJlVHlwZSI6InNsZWVwIiwic3RhcnRfZGF0ZSI6eyJlcG9jaFNlY29uZCI6NTksIm5hbm8iOjEyMDAwMDAwMDB9LCJlbmRfdGltZSI6eyJlcG9jaFNlY29uZCI6NjAsIm5hbm8iOjEyMDAwMDAwMDB9fX0KeyJraW5kIjoicmVjb3JkIiwicmVjb3JkIjp7IndpcmVUeXBlIjoiZW1wdHktdGltZSIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiOTIyMzM3MjAzNjg1NDc3NTgwOCIsImVwb2NoU2Vjb25kIjoxfSwiZW5kX3RpbWUiOiIyMDI2LTAzLTE2IDEyOjM0OjU2eiJ9fQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJ6b25lLWFuZC1jYXNlIiwic3RhcnRUaW1lIjoiMjAyNi0wMy0xNXQwMDowMjowMy0yMzo0NSIsImVuZERhdGUiOiIyMDI2LTAzLTE2VDE0OjAwOjAwWiJ9fQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJvdXQtb2YtYm91bmRzIiwic3RhcnRfZGF0ZSI6eyJlcG9jaFNlY29uZEV4YWN0IjoiOTIyMzM3MjAzNjg1NDc3NTgwNyIsImVwb2NoU2Vjb25kIjoxfX19Cnsia2luZCI6Im1hbmlmZXN0IiwibWFuaWZlc3QiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90Lm1hbmlmZXN0IiwidmVyc2lvbiI6MSwic3RhdHVzIjoiQ09NUExFVEUiLCJzbmFwc2hvdElkIjoic3ludGhldGljIiwicmVjb3JkQ291bnQiOjZ9fQo=",
+          1
+        ]
+      ],
+      "sourceFormat": "ndjson",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "1e49b86feb605acfdae3f9a3f9f191f3010794d81d1664e88c27c0443368f376",
+          "relative_path": "ingest/1e49b86feb605acfdae3f9a3f9f191f3010794d81d1664e88c27c0443368f376",
+          "byte_count_decimal": "1235",
+          "media_type": "application/x-ndjson",
+          "physical_format": "ndjson",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [
+            "lossless"
+          ],
+          "record_count_decimal": "6"
+        },
+        "records": [
+          {
+            "record_id": "0b5bf152862958336f35947d4defd8924f51d5ccd42404ab1c4d7fd05daeadd8",
+            "artifact_id": "1e49b86feb605acfdae3f9a3f9f191f3010794d81d1664e88c27c0443368f376",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 3
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:steps"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-15",
+            "start_time": "2026-03-15T22:12:13.123456789+00:00",
+            "end_time": "2026-03-15T22:22:13+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "78a2dfae25e10191fcc76630053468e2825b804a332f98cf0786c35c080cda2b",
+            "artifact_id": "1e49b86feb605acfdae3f9a3f9f191f3010794d81d1664e88c27c0443368f376",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 8
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:out-of-bounds"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": null,
+            "start_time": null,
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "ba5869587dc4652772a0ec0e368b11c0ff6b74f27ffec1cc575b3ce6fa1cf1d1",
+            "artifact_id": "1e49b86feb605acfdae3f9a3f9f191f3010794d81d1664e88c27c0443368f376",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 7
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:zone-and-case"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-15",
+            "start_time": "2026-03-15T23:47:03+00:00",
+            "end_time": "2026-03-16T14:00:00+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "e3ba75f24452a46060d058a3dbc655966ab9a48eafd2850ad23a740ce13437f1",
+            "artifact_id": "1e49b86feb605acfdae3f9a3f9f191f3010794d81d1664e88c27c0443368f376",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 4
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:a/\"μ"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2025-03-16",
+            "start_time": "2025-03-16T00:00:00.000000021+00:00",
+            "end_time": "2025-03-16T00:00:02+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "f709f25f4735bc9179e5882ab6accd3e564e9732870cf09052a1f5930d36cde5",
+            "artifact_id": "1e49b86feb605acfdae3f9a3f9f191f3010794d81d1664e88c27c0443368f376",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 5
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:sleep"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "1970-01-01",
+            "start_time": "1970-01-01T00:00:60.200+00:00",
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "fa44837938d00c0fe611fde38ea92a0b7b802e7f5b859864093ee80e5e1d1233",
+            "artifact_id": "1e49b86feb605acfdae3f9a3f9f191f3010794d81d1664e88c27c0443368f376",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 6
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:empty-time"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "1970-01-01",
+            "start_time": "1970-01-01T00:00:01+00:00",
+            "end_time": "2026-03-16T12:34:56+00:00",
+            "capture_status": "complete"
+          }
+        ]
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-snapshot-ndjson-blank-before-manifest",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoibmRqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL3gtbmRqc29uIiwiYnl0ZV9jb3VudCI6MTIzNSwic2hhMjU2IjoiZDhiZWJmMjA4NjhhMDQ2ODRhY2MwNDBkZGE2MGYyOTA0NzYwZWQ3YmMzODlmYzkxNzQyM2U1OWY4OWNjZjQ0YSIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJraW5kIjoiaGVhZGVyIiwiaGVhZGVyIjp7InNjaGVtYSI6ImhlYWx0aG1kLnJhdy1zbmFwc2hvdCIsInZlcnNpb24iOjEsInNuYXBzaG90SWQiOiJzeW50aGV0aWMifX0KeyJraW5kIjoiaXNzdWUiLCJpc3N1ZSI6eyJpZ25vcmVkIjp0cnVlfX0KeyJraW5kIjoicmVjb3JkIiwicmVjb3JkIjp7IndpcmVUeXBlIjoic3RlcHMiLCJzdGFydF9kYXRlIjoiMjAyNi0wMy0xNlQwMDoxMjoxMy4xMjM0NTY3ODkrMDI6MDAiLCJzdGFydERhdGUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsImVuZF9kYXRlIjoiMjAyNi0wMy0xNlQwMDoyMjoxMyswMjowMCJ9fQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJhL1wizrwiLCJzdGFydF9kYXRlIjoiaW52YWxpZCIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiKzAwMDE3NDIwODMyMDAiLCJuYW5vIjoyMX0sImVuZFRpbWUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6ImJhZCIsImVwb2NoU2Vjb25kIjoxNzQyMDgzMjAyLCJuYW5vIjo0Mjk0OTY3Mjk2fX19Cnsia2luZCI6InJlY29yZCIsInJlY29yZCI6eyJ3aXJlVHlwZSI6InNsZWVwIiwic3RhcnRfZGF0ZSI6eyJlcG9jaFNlY29uZCI6NTksIm5hbm8iOjEyMDAwMDAwMDB9LCJlbmRfdGltZSI6eyJlcG9jaFNlY29uZCI6NjAsIm5hbm8iOjEyMDAwMDAwMDB9fX0KeyJraW5kIjoicmVjb3JkIiwicmVjb3JkIjp7IndpcmVUeXBlIjoiZW1wdHktdGltZSIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiOTIyMzM3MjAzNjg1NDc3NTgwOCIsImVwb2NoU2Vjb25kIjoxfSwiZW5kX3RpbWUiOiIyMDI2LTAzLTE2IDEyOjM0OjU2eiJ9fQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJ6b25lLWFuZC1jYXNlIiwic3RhcnRUaW1lIjoiMjAyNi0wMy0xNXQwMDowMjowMy0yMzo0NSIsImVuZERhdGUiOiIyMDI2LTAzLTE2VDE0OjAwOjAwWiJ9fQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJvdXQtb2YtYm91bmRzIiwic3RhcnRfZGF0ZSI6eyJlcG9jaFNlY29uZEV4YWN0IjoiOTIyMzM3MjAzNjg1NDc3NTgwNyIsImVwb2NoU2Vjb25kIjoxfX19Cgp7ImtpbmQiOiJtYW5pZmVzdCIsIm1hbmlmZXN0Ijp7InNjaGVtYSI6ImhlYWx0aG1kLnJhdy1zbmFwc2hvdC5tYW5pZmVzdCIsInZlcnNpb24iOjEsInN0YXR1cyI6IkNPTVBMRVRFIiwic25hcHNob3RJZCI6InN5bnRoZXRpYyIsInJlY29yZENvdW50Ijo2fX0=",
+          1
+        ]
+      ],
+      "sourceFormat": "ndjson",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "d8bebf20868a04684acc040dda60f2904760ed7bc389fc917423e59f89ccf44a",
+          "relative_path": "ingest/d8bebf20868a04684acc040dda60f2904760ed7bc389fc917423e59f89ccf44a",
+          "byte_count_decimal": "1235",
+          "media_type": "application/x-ndjson",
+          "physical_format": "ndjson",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [],
+          "record_count_decimal": "0"
+        },
+        "records": []
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-snapshot-ndjson-data-after-manifest",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoibmRqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL3gtbmRqc29uIiwiYnl0ZV9jb3VudCI6MTI3MCwic2hhMjU2IjoiMTI5M2Q5YzY0ZmVjOGU1MDU5NTZlYmVhYzk3YjQzMzI0ZGQxZmFiMGUyNmE0NWQzMjFkZWIzMjMyNGQ1YWVlNCIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJraW5kIjoiaGVhZGVyIiwiaGVhZGVyIjp7InNjaGVtYSI6ImhlYWx0aG1kLnJhdy1zbmFwc2hvdCIsInZlcnNpb24iOjEsInNuYXBzaG90SWQiOiJzeW50aGV0aWMifX0NCnsia2luZCI6Imlzc3VlIiwiaXNzdWUiOnsiaWdub3JlZCI6dHJ1ZX19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJzdGVwcyIsInN0YXJ0X2RhdGUiOiIyMDI2LTAzLTE2VDAwOjEyOjEzLjEyMzQ1Njc4OSswMjowMCIsInN0YXJ0RGF0ZSI6IjIwMjYtMDEtMDFUMDA6MDA6MDBaIiwiZW5kX2RhdGUiOiIyMDI2LTAzLTE2VDAwOjIyOjEzKzAyOjAwIn19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJhL1wizrwiLCJzdGFydF9kYXRlIjoiaW52YWxpZCIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiKzAwMDE3NDIwODMyMDAiLCJuYW5vIjoyMX0sImVuZFRpbWUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6ImJhZCIsImVwb2NoU2Vjb25kIjoxNzQyMDgzMjAyLCJuYW5vIjo0Mjk0OTY3Mjk2fX19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJzbGVlcCIsInN0YXJ0X2RhdGUiOnsiZXBvY2hTZWNvbmQiOjU5LCJuYW5vIjoxMjAwMDAwMDAwfSwiZW5kX3RpbWUiOnsiZXBvY2hTZWNvbmQiOjYwLCJuYW5vIjoxMjAwMDAwMDAwfX19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJlbXB0eS10aW1lIiwidGltZXN0YW1wIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiI5MjIzMzcyMDM2ODU0Nzc1ODA4IiwiZXBvY2hTZWNvbmQiOjF9LCJlbmRfdGltZSI6IjIwMjYtMDMtMTYgMTI6MzQ6NTZ6In19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJ6b25lLWFuZC1jYXNlIiwic3RhcnRUaW1lIjoiMjAyNi0wMy0xNXQwMDowMjowMy0yMzo0NSIsImVuZERhdGUiOiIyMDI2LTAzLTE2VDE0OjAwOjAwWiJ9fQ0KeyJraW5kIjoicmVjb3JkIiwicmVjb3JkIjp7IndpcmVUeXBlIjoib3V0LW9mLWJvdW5kcyIsInN0YXJ0X2RhdGUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6IjkyMjMzNzIwMzY4NTQ3NzU4MDciLCJlcG9jaFNlY29uZCI6MX19fQ0KeyJraW5kIjoibWFuaWZlc3QiLCJtYW5pZmVzdCI6eyJzY2hlbWEiOiJoZWFsdGhtZC5yYXctc25hcHNob3QubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJzdGF0dXMiOiJDT01QTEVURSIsInNuYXBzaG90SWQiOiJzeW50aGV0aWMiLCJyZWNvcmRDb3VudCI6Nn19Cnsia2luZCI6Imlzc3VlIiwiaXNzdWUiOnt9fQ==",
+          1
+        ]
+      ],
+      "sourceFormat": "ndjson",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "1293d9c64fec8e505956ebeac97b43324dd1fab0e26a45d321deb32324d5aee4",
+          "relative_path": "ingest/1293d9c64fec8e505956ebeac97b43324dd1fab0e26a45d321deb32324d5aee4",
+          "byte_count_decimal": "1270",
+          "media_type": "application/x-ndjson",
+          "physical_format": "ndjson",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [],
+          "record_count_decimal": "0"
+        },
+        "records": []
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-snapshot-ndjson-no-manifest",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoibmRqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL3gtbmRqc29uIiwiYnl0ZV9jb3VudCI6MTA4Niwic2hhMjU2IjoiNDU0NjgyZGQ4YjgzN2EyMzBmOGZhYTIxMTI3ZWU0MjY1MWVkYjA5NWZjNzJlYjdlOTlhZjUyM2NmMDhmODI4MCIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJraW5kIjoiaGVhZGVyIiwiaGVhZGVyIjp7InNjaGVtYSI6ImhlYWx0aG1kLnJhdy1zbmFwc2hvdCIsInZlcnNpb24iOjEsInNuYXBzaG90SWQiOiJzeW50aGV0aWMifX0KeyJraW5kIjoiaXNzdWUiLCJpc3N1ZSI6eyJpZ25vcmVkIjp0cnVlfX0KeyJraW5kIjoicmVjb3JkIiwicmVjb3JkIjp7IndpcmVUeXBlIjoic3RlcHMiLCJzdGFydF9kYXRlIjoiMjAyNi0wMy0xNlQwMDoxMjoxMy4xMjM0NTY3ODkrMDI6MDAiLCJzdGFydERhdGUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsImVuZF9kYXRlIjoiMjAyNi0wMy0xNlQwMDoyMjoxMyswMjowMCJ9fQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJhL1wizrwiLCJzdGFydF9kYXRlIjoiaW52YWxpZCIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiKzAwMDE3NDIwODMyMDAiLCJuYW5vIjoyMX0sImVuZFRpbWUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6ImJhZCIsImVwb2NoU2Vjb25kIjoxNzQyMDgzMjAyLCJuYW5vIjo0Mjk0OTY3Mjk2fX19Cnsia2luZCI6InJlY29yZCIsInJlY29yZCI6eyJ3aXJlVHlwZSI6InNsZWVwIiwic3RhcnRfZGF0ZSI6eyJlcG9jaFNlY29uZCI6NTksIm5hbm8iOjEyMDAwMDAwMDB9LCJlbmRfdGltZSI6eyJlcG9jaFNlY29uZCI6NjAsIm5hbm8iOjEyMDAwMDAwMDB9fX0KeyJraW5kIjoicmVjb3JkIiwicmVjb3JkIjp7IndpcmVUeXBlIjoiZW1wdHktdGltZSIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiOTIyMzM3MjAzNjg1NDc3NTgwOCIsImVwb2NoU2Vjb25kIjoxfSwiZW5kX3RpbWUiOiIyMDI2LTAzLTE2IDEyOjM0OjU2eiJ9fQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJ6b25lLWFuZC1jYXNlIiwic3RhcnRUaW1lIjoiMjAyNi0wMy0xNXQwMDowMjowMy0yMzo0NSIsImVuZERhdGUiOiIyMDI2LTAzLTE2VDE0OjAwOjAwWiJ9fQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJvdXQtb2YtYm91bmRzIiwic3RhcnRfZGF0ZSI6eyJlcG9jaFNlY29uZEV4YWN0IjoiOTIyMzM3MjAzNjg1NDc3NTgwNyIsImVwb2NoU2Vjb25kIjoxfX19",
+          1
+        ]
+      ],
+      "sourceFormat": "ndjson",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "454682dd8b837a230f8faa21127ee42651edb095fc72eb7e99af523cf08f8280",
+          "relative_path": "ingest/454682dd8b837a230f8faa21127ee42651edb095fc72eb7e99af523cf08f8280",
+          "byte_count_decimal": "1086",
+          "media_type": "application/x-ndjson",
+          "physical_format": "ndjson",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [],
+          "record_count_decimal": "0"
+        },
+        "records": []
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-snapshot-ndjson-unknown-header",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoibmRqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL3gtbmRqc29uIiwiYnl0ZV9jb3VudCI6MTI0NSwic2hhMjU2IjoiYTMzMzY0YmJhOGQ3YzZhYzBlOWVmZWQzM2Q2Y2U0MDg3YjBlMzljZmFmMTg0ZWM1MmE3NDU0YjlkN2QwZDAwOCIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJraW5kIjoiaGVhZGVyIiwiaGVhZGVyIjp7InNjaGVtYSI6InN5bnRoZXRpYy51bmtub3duLXNjaGVtYSIsInZlcnNpb24iOjEsInNuYXBzaG90SWQiOiJzeW50aGV0aWMifX0NCnsia2luZCI6Imlzc3VlIiwiaXNzdWUiOnsiaWdub3JlZCI6dHJ1ZX19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJzdGVwcyIsInN0YXJ0X2RhdGUiOiIyMDI2LTAzLTE2VDAwOjEyOjEzLjEyMzQ1Njc4OSswMjowMCIsInN0YXJ0RGF0ZSI6IjIwMjYtMDEtMDFUMDA6MDA6MDBaIiwiZW5kX2RhdGUiOiIyMDI2LTAzLTE2VDAwOjIyOjEzKzAyOjAwIn19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJhL1wizrwiLCJzdGFydF9kYXRlIjoiaW52YWxpZCIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiKzAwMDE3NDIwODMyMDAiLCJuYW5vIjoyMX0sImVuZFRpbWUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6ImJhZCIsImVwb2NoU2Vjb25kIjoxNzQyMDgzMjAyLCJuYW5vIjo0Mjk0OTY3Mjk2fX19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJzbGVlcCIsInN0YXJ0X2RhdGUiOnsiZXBvY2hTZWNvbmQiOjU5LCJuYW5vIjoxMjAwMDAwMDAwfSwiZW5kX3RpbWUiOnsiZXBvY2hTZWNvbmQiOjYwLCJuYW5vIjoxMjAwMDAwMDAwfX19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJlbXB0eS10aW1lIiwidGltZXN0YW1wIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiI5MjIzMzcyMDM2ODU0Nzc1ODA4IiwiZXBvY2hTZWNvbmQiOjF9LCJlbmRfdGltZSI6IjIwMjYtMDMtMTYgMTI6MzQ6NTZ6In19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJ6b25lLWFuZC1jYXNlIiwic3RhcnRUaW1lIjoiMjAyNi0wMy0xNXQwMDowMjowMy0yMzo0NSIsImVuZERhdGUiOiIyMDI2LTAzLTE2VDE0OjAwOjAwWiJ9fQ0KeyJraW5kIjoicmVjb3JkIiwicmVjb3JkIjp7IndpcmVUeXBlIjoib3V0LW9mLWJvdW5kcyIsInN0YXJ0X2RhdGUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6IjkyMjMzNzIwMzY4NTQ3NzU4MDciLCJlcG9jaFNlY29uZCI6MX19fQ0KeyJraW5kIjoibWFuaWZlc3QiLCJtYW5pZmVzdCI6eyJzY2hlbWEiOiJoZWFsdGhtZC5yYXctc25hcHNob3QubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJzdGF0dXMiOiJDT01QTEVURSIsInNuYXBzaG90SWQiOiJzeW50aGV0aWMiLCJyZWNvcmRDb3VudCI6Nn19",
+          1
+        ]
+      ],
+      "sourceFormat": "ndjson",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "a33364bba8d7c6ac0e9efed33d6ce4087b0e39cfaf184ec52a7454b9d7d0d008",
+          "relative_path": "ingest/a33364bba8d7c6ac0e9efed33d6ce4087b0e39cfaf184ec52a7454b9d7d0d008",
+          "byte_count_decimal": "1245",
+          "media_type": "application/x-ndjson",
+          "physical_format": "ndjson",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [],
+          "record_count_decimal": "0"
+        },
+        "records": []
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-snapshot-ndjson-overlong-line",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoibmRqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL3gtbmRqc29uIiwiYnl0ZV9jb3VudCI6MjA5ODM5Niwic2hhMjU2IjoiNjc0Nzc0M2Q1MmQzM2RhZjhmOTUxY2JjOTdiMzU2NDYzYzgyZTQ1ODRlNTJhN2Y0NjkwNjA4ZWIzOWMzOTRhYSIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "IA==",
+          2097153
+        ],
+        [
+          "Cnsia2luZCI6ImhlYWRlciIsImhlYWRlciI6eyJzY2hlbWEiOiJoZWFsdGhtZC5yYXctc25hcHNob3QiLCJ2ZXJzaW9uIjoxLCJzbmFwc2hvdElkIjoic3ludGhldGljIn19DQp7ImtpbmQiOiJpc3N1ZSIsImlzc3VlIjp7Imlnbm9yZWQiOnRydWV9fQ0KeyJraW5kIjoicmVjb3JkIiwicmVjb3JkIjp7IndpcmVUeXBlIjoic3RlcHMiLCJzdGFydF9kYXRlIjoiMjAyNi0wMy0xNlQwMDoxMjoxMy4xMjM0NTY3ODkrMDI6MDAiLCJzdGFydERhdGUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsImVuZF9kYXRlIjoiMjAyNi0wMy0xNlQwMDoyMjoxMyswMjowMCJ9fQ0KeyJraW5kIjoicmVjb3JkIiwicmVjb3JkIjp7IndpcmVUeXBlIjoiYS9cIs68Iiwic3RhcnRfZGF0ZSI6ImludmFsaWQiLCJ0aW1lc3RhbXAiOnsiZXBvY2hTZWNvbmRFeGFjdCI6IiswMDAxNzQyMDgzMjAwIiwibmFubyI6MjF9LCJlbmRUaW1lIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiJiYWQiLCJlcG9jaFNlY29uZCI6MTc0MjA4MzIwMiwibmFubyI6NDI5NDk2NzI5Nn19fQ0KeyJraW5kIjoicmVjb3JkIiwicmVjb3JkIjp7IndpcmVUeXBlIjoic2xlZXAiLCJzdGFydF9kYXRlIjp7ImVwb2NoU2Vjb25kIjo1OSwibmFubyI6MTIwMDAwMDAwMH0sImVuZF90aW1lIjp7ImVwb2NoU2Vjb25kIjo2MCwibmFubyI6MTIwMDAwMDAwMH19fQ0KeyJraW5kIjoicmVjb3JkIiwicmVjb3JkIjp7IndpcmVUeXBlIjoiZW1wdHktdGltZSIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiOTIyMzM3MjAzNjg1NDc3NTgwOCIsImVwb2NoU2Vjb25kIjoxfSwiZW5kX3RpbWUiOiIyMDI2LTAzLTE2IDEyOjM0OjU2eiJ9fQ0KeyJraW5kIjoicmVjb3JkIiwicmVjb3JkIjp7IndpcmVUeXBlIjoiem9uZS1hbmQtY2FzZSIsInN0YXJ0VGltZSI6IjIwMjYtMDMtMTV0MDA6MDI6MDMtMjM6NDUiLCJlbmREYXRlIjoiMjAyNi0wMy0xNlQxNDowMDowMFoifX0NCnsia2luZCI6InJlY29yZCIsInJlY29yZCI6eyJ3aXJlVHlwZSI6Im91dC1vZi1ib3VuZHMiLCJzdGFydF9kYXRlIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiI5MjIzMzcyMDM2ODU0Nzc1ODA3IiwiZXBvY2hTZWNvbmQiOjF9fX0NCnsia2luZCI6Im1hbmlmZXN0IiwibWFuaWZlc3QiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90Lm1hbmlmZXN0IiwidmVyc2lvbiI6MSwic3RhdHVzIjoiQ09NUExFVEUiLCJzbmFwc2hvdElkIjoic3ludGhldGljIiwicmVjb3JkQ291bnQiOjZ9fQ==",
+          1
+        ]
+      ],
+      "sourceFormat": "ndjson",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "6747743d52d33daf8f951cbc97b356463c82e4584e52a7f4690608eb39c394aa",
+          "relative_path": "ingest/6747743d52d33daf8f951cbc97b356463c82e4584e52a7f4690608eb39c394aa",
+          "byte_count_decimal": "2098396",
+          "media_type": "application/x-ndjson",
+          "physical_format": "ndjson",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [],
+          "record_count_decimal": "0"
+        },
+        "records": []
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-snapshot-physical-format-mismatch",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoibmRqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL3gtbmRqc29uIiwiYnl0ZV9jb3VudCI6MTI0Miwic2hhMjU2IjoiNTg1NDYwZjYzNzJmOTMwZjExNTI4MjBlMmM3YTgyNmYzNjU2MTEzZDc4MjQ3YmEyODM2N2RmZGRmNTc3ODk5NCIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJraW5kIjoiaGVhZGVyIiwiaGVhZGVyIjp7InNjaGVtYSI6ImhlYWx0aG1kLnJhdy1zbmFwc2hvdCIsInZlcnNpb24iOjEsInNuYXBzaG90SWQiOiJzeW50aGV0aWMifX0NCnsia2luZCI6Imlzc3VlIiwiaXNzdWUiOnsiaWdub3JlZCI6dHJ1ZX19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJzdGVwcyIsInN0YXJ0X2RhdGUiOiIyMDI2LTAzLTE2VDAwOjEyOjEzLjEyMzQ1Njc4OSswMjowMCIsInN0YXJ0RGF0ZSI6IjIwMjYtMDEtMDFUMDA6MDA6MDBaIiwiZW5kX2RhdGUiOiIyMDI2LTAzLTE2VDAwOjIyOjEzKzAyOjAwIn19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJhL1wizrwiLCJzdGFydF9kYXRlIjoiaW52YWxpZCIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiKzAwMDE3NDIwODMyMDAiLCJuYW5vIjoyMX0sImVuZFRpbWUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6ImJhZCIsImVwb2NoU2Vjb25kIjoxNzQyMDgzMjAyLCJuYW5vIjo0Mjk0OTY3Mjk2fX19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJzbGVlcCIsInN0YXJ0X2RhdGUiOnsiZXBvY2hTZWNvbmQiOjU5LCJuYW5vIjoxMjAwMDAwMDAwfSwiZW5kX3RpbWUiOnsiZXBvY2hTZWNvbmQiOjYwLCJuYW5vIjoxMjAwMDAwMDAwfX19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJlbXB0eS10aW1lIiwidGltZXN0YW1wIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiI5MjIzMzcyMDM2ODU0Nzc1ODA4IiwiZXBvY2hTZWNvbmQiOjF9LCJlbmRfdGltZSI6IjIwMjYtMDMtMTYgMTI6MzQ6NTZ6In19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJ6b25lLWFuZC1jYXNlIiwic3RhcnRUaW1lIjoiMjAyNi0wMy0xNXQwMDowMjowMy0yMzo0NSIsImVuZERhdGUiOiIyMDI2LTAzLTE2VDE0OjAwOjAwWiJ9fQ0KeyJraW5kIjoicmVjb3JkIiwicmVjb3JkIjp7IndpcmVUeXBlIjoib3V0LW9mLWJvdW5kcyIsInN0YXJ0X2RhdGUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6IjkyMjMzNzIwMzY4NTQ3NzU4MDciLCJlcG9jaFNlY29uZCI6MX19fQ0KeyJraW5kIjoibWFuaWZlc3QiLCJtYW5pZmVzdCI6eyJzY2hlbWEiOiJoZWFsdGhtZC5yYXctc25hcHNob3QubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJzdGF0dXMiOiJDT01QTEVURSIsInNuYXBzaG90SWQiOiJzeW50aGV0aWMiLCJyZWNvcmRDb3VudCI6Nn19",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+          "relative_path": "ingest/585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+          "byte_count_decimal": "1242",
+          "media_type": "application/x-ndjson",
+          "physical_format": "ndjson",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [],
+          "record_count_decimal": "0"
+        },
+        "records": []
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "gateway-snapshot-physical-format-mismatch",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoibmRqc29uIiwibWVkaWFfdHlwZSI6ImFwcGxpY2F0aW9uL3gtbmRqc29uIiwiYnl0ZV9jb3VudCI6MTI0Miwic2hhMjU2IjoiNTg1NDYwZjYzNzJmOTMwZjExNTI4MjBlMmM3YTgyNmYzNjU2MTEzZDc4MjQ3YmEyODM2N2RmZGRmNTc3ODk5NCIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJraW5kIjoiaGVhZGVyIiwiaGVhZGVyIjp7InNjaGVtYSI6ImhlYWx0aG1kLnJhdy1zbmFwc2hvdCIsInZlcnNpb24iOjEsInNuYXBzaG90SWQiOiJzeW50aGV0aWMifX0NCnsia2luZCI6Imlzc3VlIiwiaXNzdWUiOnsiaWdub3JlZCI6dHJ1ZX19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJzdGVwcyIsInN0YXJ0X2RhdGUiOiIyMDI2LTAzLTE2VDAwOjEyOjEzLjEyMzQ1Njc4OSswMjowMCIsInN0YXJ0RGF0ZSI6IjIwMjYtMDEtMDFUMDA6MDA6MDBaIiwiZW5kX2RhdGUiOiIyMDI2LTAzLTE2VDAwOjIyOjEzKzAyOjAwIn19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJhL1wizrwiLCJzdGFydF9kYXRlIjoiaW52YWxpZCIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiKzAwMDE3NDIwODMyMDAiLCJuYW5vIjoyMX0sImVuZFRpbWUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6ImJhZCIsImVwb2NoU2Vjb25kIjoxNzQyMDgzMjAyLCJuYW5vIjo0Mjk0OTY3Mjk2fX19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJzbGVlcCIsInN0YXJ0X2RhdGUiOnsiZXBvY2hTZWNvbmQiOjU5LCJuYW5vIjoxMjAwMDAwMDAwfSwiZW5kX3RpbWUiOnsiZXBvY2hTZWNvbmQiOjYwLCJuYW5vIjoxMjAwMDAwMDAwfX19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJlbXB0eS10aW1lIiwidGltZXN0YW1wIjp7ImVwb2NoU2Vjb25kRXhhY3QiOiI5MjIzMzcyMDM2ODU0Nzc1ODA4IiwiZXBvY2hTZWNvbmQiOjF9LCJlbmRfdGltZSI6IjIwMjYtMDMtMTYgMTI6MzQ6NTZ6In19DQp7ImtpbmQiOiJyZWNvcmQiLCJyZWNvcmQiOnsid2lyZVR5cGUiOiJ6b25lLWFuZC1jYXNlIiwic3RhcnRUaW1lIjoiMjAyNi0wMy0xNXQwMDowMjowMy0yMzo0NSIsImVuZERhdGUiOiIyMDI2LTAzLTE2VDE0OjAwOjAwWiJ9fQ0KeyJraW5kIjoicmVjb3JkIiwicmVjb3JkIjp7IndpcmVUeXBlIjoib3V0LW9mLWJvdW5kcyIsInN0YXJ0X2RhdGUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6IjkyMjMzNzIwMzY4NTQ3NzU4MDciLCJlcG9jaFNlY29uZCI6MX19fQ0KeyJraW5kIjoibWFuaWZlc3QiLCJtYW5pZmVzdCI6eyJzY2hlbWEiOiJoZWFsdGhtZC5yYXctc25hcHNob3QubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJzdGF0dXMiOiJDT01QTEVURSIsInNuYXBzaG90SWQiOiJzeW50aGV0aWMiLCJyZWNvcmRDb3VudCI6Nn19",
+          1
+        ]
+      ],
+      "sourceFormat": "ndjson",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+          "relative_path": "ingest/585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+          "byte_count_decimal": "1242",
+          "media_type": "application/x-ndjson",
+          "physical_format": "ndjson",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [
+            "lossless"
+          ],
+          "record_count_decimal": "6"
+        },
+        "records": [
+          {
+            "record_id": "17f205b5b50d7f3a939341777ac70bbf8d3b68b098747be4e63525bf48406884",
+            "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 8
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:out-of-bounds"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": null,
+            "start_time": null,
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "3a2818c3bb79434ead55ed5b9783071612540e7ff3a225b33b9fd91676404a6e",
+            "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 3
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:steps"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-15",
+            "start_time": "2026-03-15T22:12:13.123456789+00:00",
+            "end_time": "2026-03-15T22:22:13+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "5f0b35f1fe44b8052e1956046b9fd3fe9cc6314743d14f3bb49265d0a8a9077b",
+            "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 4
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:a/\"μ"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2025-03-16",
+            "start_time": "2025-03-16T00:00:00.000000021+00:00",
+            "end_time": "2025-03-16T00:00:02+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "5f7a6368daeb5b185a0807bf4c7bc6e850a26ae3d34d8bcf9fd7e29a5c626d5b",
+            "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 5
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:sleep"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "1970-01-01",
+            "start_time": "1970-01-01T00:00:60.200+00:00",
+            "end_time": null,
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "e65497efa1ccef71798512194e4199c91221ff57d1a7a0a28cbdf19327625e3b",
+            "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 7
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:zone-and-case"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "2026-03-15",
+            "start_time": "2026-03-15T23:47:03+00:00",
+            "end_time": "2026-03-16T14:00:00+00:00",
+            "capture_status": "complete"
+          },
+          {
+            "record_id": "fb01c00d6ea45df507e0f8b903574fc42725b86e7b42cb8a754d00df12b0da1b",
+            "artifact_id": "585460f6372f930f1152820e2c7a826f3656113d78247ba28367dfddf5778994",
+            "locator": {
+              "type": "ndjson_line",
+              "line": 6
+            },
+            "metric_ids": [
+              "healthmd.raw-snapshot#wire:empty-time"
+            ],
+            "source_id": "healthmd.raw-snapshot",
+            "source_schema": "healthmd.raw-snapshot",
+            "source_schema_version_decimal": "1",
+            "detail_level": "lossless",
+            "owner_date": "1970-01-01",
+            "start_time": "1970-01-01T00:00:01+00:00",
+            "end_time": "2026-03-16T12:34:56+00:00",
+            "capture_status": "complete"
+          }
+        ]
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-snapshot-unsupported-extension",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoianNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwiYnl0ZV9jb3VudCI6MTAwNiwic2hhMjU2IjoiYWUzNDNjMDVmZjA1YTdhNmFiMmViNDk2M2FmOWJkMTNhZmY1Yjc5MmNhOWI0YTQ0Mjc2OTVlNTNmMDAwZGQ2NSIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "eyJoZWFkZXIiOnsic2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwidmVyc2lvbiI6MSwic25hcHNob3RJZCI6InN5bnRoZXRpYyJ9LCJtYW5pZmVzdCI6eyJzY2hlbWEiOiJoZWFsdGhtZC5yYXctc25hcHNob3QubWFuaWZlc3QiLCJ2ZXJzaW9uIjoxLCJzdGF0dXMiOiJDT01QTEVURSIsInNuYXBzaG90SWQiOiJzeW50aGV0aWMiLCJyZWNvcmRDb3VudCI6Nn0sInJlY29yZHMiOlt7IndpcmVUeXBlIjoic3RlcHMiLCJzdGFydF9kYXRlIjoiMjAyNi0wMy0xNlQwMDoxMjoxMy4xMjM0NTY3ODkrMDI6MDAiLCJzdGFydERhdGUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsImVuZF9kYXRlIjoiMjAyNi0wMy0xNlQwMDoyMjoxMyswMjowMCJ9LHsid2lyZVR5cGUiOiJhL1wizrwiLCJzdGFydF9kYXRlIjoiaW52YWxpZCIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiKzAwMDE3NDIwODMyMDAiLCJuYW5vIjoyMX0sImVuZFRpbWUiOnsiZXBvY2hTZWNvbmRFeGFjdCI6ImJhZCIsImVwb2NoU2Vjb25kIjoxNzQyMDgzMjAyLCJuYW5vIjo0Mjk0OTY3Mjk2fX0seyJ3aXJlVHlwZSI6InNsZWVwIiwic3RhcnRfZGF0ZSI6eyJlcG9jaFNlY29uZCI6NTksIm5hbm8iOjEyMDAwMDAwMDB9LCJlbmRfdGltZSI6eyJlcG9jaFNlY29uZCI6NjAsIm5hbm8iOjEyMDAwMDAwMDB9fSx7IndpcmVUeXBlIjoiZW1wdHktdGltZSIsInRpbWVzdGFtcCI6eyJlcG9jaFNlY29uZEV4YWN0IjoiOTIyMzM3MjAzNjg1NDc3NTgwOCIsImVwb2NoU2Vjb25kIjoxfSwiZW5kX3RpbWUiOiIyMDI2LTAzLTE2IDEyOjM0OjU2eiJ9LHsid2lyZVR5cGUiOiJ6b25lLWFuZC1jYXNlIiwic3RhcnRUaW1lIjoiMjAyNi0wMy0xNXQwMDowMjowMy0yMzo0NSIsImVuZERhdGUiOiIyMDI2LTAzLTE2VDE0OjAwOjAwWiJ9LHsid2lyZVR5cGUiOiJvdXQtb2YtYm91bmRzIiwic3RhcnRfZGF0ZSI6eyJlcG9jaFNlY29uZEV4YWN0IjoiOTIyMzM3MjAzNjg1NDc3NTgwNyIsImVwb2NoU2Vjb25kIjoxfX1dfQ==",
+          1
+        ]
+      ],
+      "sourceFormat": "unsupported",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+          "relative_path": "ingest/ae343c05ff05a7a6ab2eb4963af9bd13aff5b792ca9b4a4427695e53f000dd65",
+          "byte_count_decimal": "1006",
+          "media_type": "application/json",
+          "physical_format": "json",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "1"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [],
+          "record_count_decimal": "0"
+        },
+        "records": []
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-raw-manifest-only-fallback-version-saturation",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjE4NDQ2NzQ0MDczNzA5NTUxNjE1LCJvd25lcl9kYXRlIjoiMjAyNi0wMy0xNSIsInBoeXNpY2FsX2Zvcm1hdCI6Impzb24iLCJtZWRpYV90eXBlIjoiYXBwbGljYXRpb24veC1zeW50aGV0aWMiLCJieXRlX2NvdW50Ijo4LCJzaGEyNTYiOiI0MGI1Y2FmZTA0NWI5YzllMzFhMWMzZmRjZmJjODlmOTM0OTA2ZmYwNmE2Mjc2YjU1YzJhMGU1MTdiZTIxNjU1IiwiY29tcGxldGVuZXNzIjp7InR5cGUiOiJjb21wbGV0ZSJ9fQ==",
+      "artifact": [
+        [
+          "e2ludmFsaWQ=",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "40b5cafe045b9c9e31a1c3fdcfbc89f934906ff06a6276b55c2a0e517be21655",
+          "relative_path": "ingest/40b5cafe045b9c9e31a1c3fdcfbc89f934906ff06a6276b55c2a0e517be21655",
+          "byte_count_decimal": "8",
+          "media_type": "application/x-synthetic",
+          "physical_format": "json",
+          "schemas": [
+            {
+              "schema": "healthmd.raw-snapshot",
+              "schema_version_decimal": "9223372036854775807"
+            }
+          ],
+          "capture_status": "complete",
+          "detail_levels": [],
+          "record_count_decimal": "0"
+        },
+        "records": []
+      },
+      "outside_scope": false
+    },
+    {
+      "name": "local-nonraw-recognized-content-remains-outside-plan",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoianNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwiYnl0ZV9jb3VudCI6NzYsInNoYTI1NiI6IjA5N2UxYzVhMmY4YmZhMjM2YzI5ZmQ3MzI5MzIwYzMzODllYjExMWE4NmVjOTkwNDYzNGRiYjkzYWRmOGU4NTgiLCJjb21wbGV0ZW5lc3MiOnsidHlwZSI6ImNvbXBsZXRlIn19",
+      "artifact": [
+        [
+          "eyJzY2hlbWEiOiJoZWFsdGhtZC5oZWFsdGhfZGF0YSIsImRhdGUiOiIyMDI2LTAzLTE1IiwiYWN0aXZpdHkiOnsic3RlcHMiOjF9fQ==",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "097e1c5a2f8bfa236c29fd7329320c3389eb111a86ec9904634dbb93adf8e858",
+          "relative_path": "ingest/097e1c5a2f8bfa236c29fd7329320c3389eb111a86ec9904634dbb93adf8e858",
+          "byte_count_decimal": "76",
+          "media_type": "application/json",
+          "physical_format": "json",
+          "schemas": [
+            {
+              "schema": "healthmd.health_data",
+              "schema_version_decimal": "None"
+            }
+          ],
+          "capture_status": "legacy_unavailable",
+          "detail_levels": [
+            "common"
+          ],
+          "record_count_decimal": "1"
+        },
+        "records": [
+          {
+            "record_id": "f22835ccf58338d9b262e58ce0c20b5741140fc059cf5a82bcbe14ebe30d7d3f",
+            "artifact_id": "097e1c5a2f8bfa236c29fd7329320c3389eb111a86ec9904634dbb93adf8e858",
+            "locator": {
+              "type": "json_pointer",
+              "pointer": "/activity/steps"
+            },
+            "metric_ids": [
+              "healthmd.health_data#/activity/steps"
+            ],
+            "source_id": "healthmd.health_data",
+            "source_schema": "healthmd.health_data",
+            "source_schema_version_decimal": "None",
+            "detail_level": "common",
+            "owner_date": "2026-03-15",
+            "start_time": null,
+            "end_time": null,
+            "capture_status": "legacy_unavailable"
+          }
+        ]
+      },
+      "outside_scope": true
+    },
+    {
+      "name": "local-empty-json-daily-array-remains-outside-plan",
+      "manifest_base64": "eyJzY2hlbWEiOiJoZWFsdGhtZC5hZ2VudF9kYXRhX2luZ2VzdCIsInNjaGVtYV92ZXJzaW9uIjoxLCJhcnRpZmFjdF9raW5kIjoicmF3X3NuYXBzaG90IiwicGxhdGZvcm0iOiJhbmRyb2lkIiwiYXJ0aWZhY3Rfc2NoZW1hIjoiaGVhbHRobWQucmF3LXNuYXBzaG90IiwiYXJ0aWZhY3Rfc2NoZW1hX3ZlcnNpb24iOjEsIm93bmVyX2RhdGUiOiIyMDI2LTAzLTE1IiwicGh5c2ljYWxfZm9ybWF0IjoianNvbiIsIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi9qc29uIiwiYnl0ZV9jb3VudCI6Miwic2hhMjU2IjoiNGY1M2NkYTE4YzJiYWEwYzAzNTRiYjVmOWEzZWNiZTVlZDEyYWI0ZDhlMTFiYTg3M2MyZjExMTYxMjAyYjk0NSIsImNvbXBsZXRlbmVzcyI6eyJ0eXBlIjoiY29tcGxldGUifX0=",
+      "artifact": [
+        [
+          "W10=",
+          1
+        ]
+      ],
+      "sourceFormat": "json",
+      "expected": {
+        "status": "indexed",
+        "artifact": {
+          "artifact_id": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "relative_path": "ingest/4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "byte_count_decimal": "2",
+          "media_type": "application/json",
+          "physical_format": "json",
+          "schemas": [],
+          "capture_status": "",
+          "detail_levels": [],
+          "record_count_decimal": "0"
+        },
+        "records": []
+      },
+      "outside_scope": true
+    }
+  ]
+}
