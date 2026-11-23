@@ -1,7 +1,7 @@
 import type { NativeAgentDataBacking } from '../agent-data-catalog.types.js';
 import type { JsonValue } from '../../encoding/types.js';
 import type { NativeValueSha256Port } from '../agent-data-record-read.types.js';
-import type { AgentDataCatalogCursorPage, NativeCursorMacPort } from '../agent-data-cursor.types.js';
+import type { AgentDataCatalogCursorPage, AgentDataQueryCheckpoint, NativeCursorMacPort } from '../agent-data-cursor.types.js';
 import type { AgentDataMetadataSession, NativeAgentDataMetadataPort } from '../agent-data-metadata-session.types.js';
 import { AgentDataCatalogFailure, openAgentDataGrant, loadCatalogSnapshot, catalogFromSnapshot } from './agent-data.js';
 import { loadArtifactsSnapshot, artifactsFromSnapshot } from './artifacts.js';
@@ -25,9 +25,10 @@ export async function openMetadataSessionOwner(source: NativeAgentDataMetadataPo
   // The native owner admits one snapshot generation at a time. Hold it through
   // payload reads and cursor work, including when a caller overlaps operations.
   let tail = Promise.resolve();
-  function withSnapshot<T>(operation: () => Promise<T>): Promise<T> {
+  function withSnapshot<T>(operation: () => Promise<T>, checkpoint?: AgentDataQueryCheckpoint): Promise<T> {
     codec.live();
     const result = tail.then(() => {
+      checkpoint?.();
       codec.live();
       return operation();
     });
@@ -35,27 +36,33 @@ export async function openMetadataSessionOwner(source: NativeAgentDataMetadataPo
     return result;
   }
   const context: AgentDataMetadataSession = {
-    async catalog(page) {
+    async catalog(page, checkpoint) {
       const owned = copyCursorPage(page);
       return withSnapshot(async () => {
         const current = await loadCatalogSnapshot(source, 'query', backing); codec.live();
+        checkpoint?.();
         const fingerprint = await valueDigest(fingerprintRequest('catalog', owned), sha); codec.live();
+        checkpoint?.();
         const offset = owned.cursor === null ? 0n : await codec.decode(owned.cursor, current.revision, fingerprint);
         const result = await catalogFromSnapshot(grant, current, { maxItems: owned.maxItems, maxBytes: owned.maxBytes, offset }); codec.live();
+        checkpoint?.();
         const nextCursor = result.nextOffset === null ? null : await codec.encode(result.nextOffset, current.revision, fingerprint);
         return { ...result, nextCursor };
-      });
+      }, checkpoint);
     },
-    async artifacts(page) {
+    async artifacts(page, checkpoint) {
       const owned = copyCursorPage(page);
       return withSnapshot(async () => {
         const current = await loadArtifactsSnapshot(source, 'query', backing); codec.live();
+        checkpoint?.();
         const fingerprint = await valueDigest(fingerprintRequest('artifacts', owned), sha); codec.live();
+        checkpoint?.();
         const offset = owned.cursor === null ? 0n : await codec.decode(owned.cursor, current.revision, fingerprint);
         const result = await artifactsFromSnapshot(grant, current, { maxItems: owned.maxItems, maxBytes: owned.maxBytes, offset }); codec.live();
+        checkpoint?.();
         const nextCursor = result.nextOffset === null ? null : await codec.encode(result.nextOffset, current.revision, fingerprint);
         return { ...result, nextCursor };
-      });
+      }, checkpoint);
     },
     close: () => codec.close(),
   };

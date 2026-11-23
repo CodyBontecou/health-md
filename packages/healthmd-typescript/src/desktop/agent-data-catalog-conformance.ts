@@ -29,7 +29,7 @@ import { openAgentDataRecordReadCursor } from '../operations/agent-data-record-r
 import { openAgentDataRecordRead } from '../operations/agent-data-record-read.js';
 import type { NativeValueSha256Port } from '../operations/agent-data-record-read.types.js';
 import { openAgentDataCatalogCursor } from '../operations/agent-data-cursor.js';
-import type { NativeCursorMacPort } from '../operations/agent-data-cursor.types.js';
+import type { AgentDataQueryCheckpoint, NativeCursorMacPort } from '../operations/agent-data-cursor.types.js';
 import { openAgentDataArtifactReadCursor } from '../operations/agent-data-artifact-read-cursor.js';
 import { openAgentDataArtifactsCursor } from '../operations/agent-data-artifacts-cursor.js';
 import { openAgentDataArtifacts } from '../operations/agent-data-artifacts.js';
@@ -486,14 +486,14 @@ async function openAgentDataRouter(
   productVersion: string, framing: "private" | "incumbent", backing: NativeAgentDataBacking = 'database',
 ) {
   const context = await openAgentDataSession(port, sha256, mac, backing);
-  const session = createSession(productVersion, 'catalog', (page, query, cursor, operation) => {
+  const session = createSession(productVersion, 'catalog', (page, query, cursor, operation, checkpoint) => {
     const request = { maxItems: page.maxItems, maxBytes: page.maxBytes, cursor };
     switch (operation) {
-      case 'catalog': return context.catalog(request);
-      case 'artifacts': return context.artifacts(request);
-      case 'records': return context.records(request, query);
-      case 'record_read': return context.recordRead(request, string(field(query, 'record_id')) ?? '');
-      case 'artifact_read': return context.artifactRead(request, string(field(query, 'artifact_id')) ?? '');
+      case 'catalog': return context.catalog(request, checkpoint);
+      case 'artifacts': return context.artifacts(request, checkpoint);
+      case 'records': return context.records(request, query, checkpoint);
+      case 'record_read': return context.recordRead(request, string(field(query, 'record_id')) ?? '', checkpoint);
+      case 'artifact_read': return context.artifactRead(request, string(field(query, 'artifact_id')) ?? '', checkpoint);
     }
   }, true, 'all', 'all', framing === 'incumbent' ? incumbentMaximumDecodedBytes : undefined, backing);
   return { session, close: () => context.close() };
@@ -574,7 +574,8 @@ type PreparedQuery = {
 type PreparedFrame = Uint8Array | PreparedQuery | { readonly kind: 'cancel'; readonly key: string } | undefined;
 
 function createSession(productVersion: string, fixedOperation: AgentDataOperation,
-  run: (page: AgentDataCatalogPage, query: JsonValue, cursor: string | null, operation: AgentDataOperation) => Promise<AgentDataCatalogPageResult & { readonly nextCursor?: string | null }>,
+  run: (page: AgentDataCatalogPage, query: JsonValue, cursor: string | null, operation: AgentDataOperation,
+    checkpoint?: AgentDataQueryCheckpoint) => Promise<AgentDataCatalogPageResult & { readonly nextCursor?: string | null }>,
   cursors = false,
   allPages: 'catalog' | 'records' | 'record_read' | 'artifacts' | 'all' | false = false,
   routing: 'metadata' | 'records' | 'all' | false = false,
@@ -702,13 +703,16 @@ function createSession(productVersion: string, fixedOperation: AgentDataOperatio
       }), true),
       async run(cancel) {
         const interrupted = Symbol();
+        const checkpoint = cancel === undefined ? undefined : () => {
+          if (cancel.requested) throw interrupted;
+        };
         try {
           const query: JsonValue = args.kind === 'object' ? { kind: 'object', entries: args.entries.filter(entry => queryKeys.includes(entry.key)) } : object({});
           const fetchPage = async (cursor: string | null): Promise<JsonValue> => {
-            if (cancel?.requested) throw interrupted;
-            const result = await run({ maxItems, maxBytes, offset: 0n }, query, cursor, operation);
+            checkpoint?.();
+            const result = await run({ maxItems, maxBytes, offset: 0n }, query, cursor, operation, checkpoint);
             // Retain the page owner until it settles, then stop before following its cursor.
-            if (cancel?.requested) throw interrupted;
+            checkpoint?.();
             return queryPagePayload(operation, result, cursors, backing);
           };
           const payload = routing === 'all' ? await executeQueryPages(requestedCursor, fetchPage, traverse)

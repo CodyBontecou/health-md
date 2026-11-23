@@ -1,4 +1,5 @@
 import type { JsonValue } from '../../encoding/types.js';
+import type { AgentDataQueryCheckpoint } from '../agent-data-cursor.types.js';
 import { losslessJson } from '../../encoding/json.js';
 import { exactScalars } from '../../encoding/numbers.js';
 import { compareStrings } from '../../encoding/utf8.js';
@@ -212,13 +213,15 @@ async function readRecordValue(port: NativeAgentDataRecordsPort, current: Record
   return value;
 }
 /** Projection uses the exact already-admitted snapshot and its native capabilities. */
-export async function recordsFromSnapshot(port: NativeAgentDataRecordsPort, grant: Grant, current: RecordsSnapshot, p: AgentDataCatalogPage, q: Scope): Promise<AgentDataCatalogPageResult> {
+export async function recordsFromSnapshot(port: NativeAgentDataRecordsPort, grant: Grant, current: RecordsSnapshot, p: AgentDataCatalogPage, q: Scope, checkpoint?: AgentDataQueryCheckpoint): Promise<AgentDataCatalogPageResult> {
   const selected = current.records.filter(r => allowed(grant, r.scope) && matches(q, r.scope));
   if (p.offset > BigInt(selected.length)) return fail('healthmd_agent_cursor_invalid', 'The Agent Data cursor is invalid.');
   const cache = new Map<string, JsonValue>(), items: JsonValue[] = []; let total = 0;
   for (let at = Number(p.offset); at < selected.length && items.length < p.maxItems; at++) {
+    checkpoint?.();
     const r = selected[at]!;
     const value = await readRecordValue(port, current, r, cache);
+    checkpoint?.();
     let output = item(r, value), size = await length(output);
     if (size > p.maxBytes) {
       if (output.kind !== 'object') return fail('healthmd_agent_query_failed');

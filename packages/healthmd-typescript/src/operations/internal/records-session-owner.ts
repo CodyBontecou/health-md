@@ -19,19 +19,22 @@ export async function openRecordsSessionOwner(source: NativeAgentDataRecordsSess
   const { grant, codec, context, withSnapshot } = await openMetadataSessionOwner(source, sha, mac, backing);
   const recordsContext: AgentDataRecordsSession = {
     ...context,
-    async records(page, query) {
+    async records(page, query, checkpoint) {
       const owned = copyCursorPage(page);
       let invocation: ReturnType<typeof copyRecordsInvocation>;
       try { invocation = copyRecordsInvocation(query); }
       catch { throw new AgentDataCatalogFailure('query_arguments', 'invalid agent data records query', 'query'); }
       return withSnapshot(async () => {
         const current = await loadRecordsSnapshot(source, 'query', backing); codec.live();
+        checkpoint?.();
         const fingerprint = await valueDigest(fingerprintRequest(invocation.operation, owned), sha); codec.live();
+        checkpoint?.();
         const offset = owned.cursor === null ? 0n : await codec.decode(owned.cursor, current.revision, fingerprint);
-        const result = await recordsFromSnapshot(source, grant, current, { maxItems: owned.maxItems, maxBytes: owned.maxBytes, offset }, invocation.scope); codec.live();
+        const result = await recordsFromSnapshot(source, grant, current, { maxItems: owned.maxItems, maxBytes: owned.maxBytes, offset }, invocation.scope, checkpoint); codec.live();
+        checkpoint?.();
         const nextCursor = result.nextOffset === null ? null : await codec.encode(result.nextOffset, current.revision, fingerprint);
         return { ...result, nextCursor };
-      });
+      }, checkpoint);
     },
   };
   return { grant, codec, context: recordsContext, withSnapshot };

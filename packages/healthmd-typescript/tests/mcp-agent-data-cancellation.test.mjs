@@ -45,6 +45,7 @@ async function harness(beforeQuery, allowBackgroundReplies = false, controls = {
         schemaVersion: 1, backing: 'database', indexRevision: revision, records: structuredClone(scopes),
       };
     },
+    ...controls.recordsPort,
   };
   const mac = {
     async create() { calls.macCreate++; return {}; },
@@ -172,9 +173,97 @@ test('cancellation drains the admitted native page without following its continu
     await h.session.close();
   }
   assert.equal(h.calls.snapshot, 2, 'no second page was admitted');
-  assert.equal(signedCursors, 1, 'the owned page really had a continuation');
+  assert.equal(signedCursors, 0, 'cancelled snapshot did not sign a cursor');
   assert.equal(h.calls.macClose, 1);
   assert.equal(h.replies.length, 4, 'late page completion emitted no third reply');
+});
+
+test('cancellation drains one held record read and skips queued native snapshot work', { timeout: 5000 }, async () => {
+  const captured = readFixture('records-expansion-raw-v1.json', '60a34ff57a8e59e45100253bc5f82107f67112b3c18c3145998d8fb0d403fdd0');
+  const recordGrant = readFixture('records-expansion-rust-v1.json', 'ec30587537376dbe4d31c06170c704796feeaf6b287193659acf7b3d1b36ef85')
+    .cases.find(row => row.case_id === 'all-common-full').grant_json_utf8;
+  const recordTable = captured.tables.records;
+  const records = recordTable.rows.map(row => {
+    const r = Object.fromEntries(recordTable.columns.map((key, index) => [key, row[index]]));
+    return {
+      metricIdsJson: r.metric_ids, sourceId: r.source_id, detailLevel: r.detail_level,
+      ownerDate: r.owner_date, startTime: r.start_time, endTime: r.end_time, recordId: r.record_id,
+      artifactId: r.artifact_id, locatorType: r.locator_type, locatorValue: r.locator_value, sourceSchema: r.source_schema,
+      sourceSchemaVersion: r.source_schema_version === null ? null : String(r.source_schema_version), captureStatus: r.capture_status,
+    };
+  });
+  const payloads = new Map();
+  const artifacts = captured.artifact_payloads.map(row => {
+    const bytes = readFileSync(new URL(`records-expansion-payloads/${row.artifact_id}`, fixtures));
+    assert.equal(hash(bytes), row.payload_sha256);
+    const capability = Object.freeze({});
+    payloads.set(capability, bytes);
+    return { artifactId: row.artifact_id, byteCount: String(row.byte_count), capability };
+  });
+  const entered = Promise.withResolvers(), release = Promise.withResolvers();
+  let snapshots = 0, artifactSnapshots = 0, payloadReads = 0;
+  const h = await harness(async () => {}, false, {
+    recordsPort: {
+      async loadGrant() { return { status: 'success', grantJson: recordGrant }; },
+      async loadRecordsSnapshot() {
+        snapshots++;
+        return { status: 'success', schema: 'healthmd.native_agent_data_records_snapshot', schemaVersion: 1,
+          backing: 'database', indexRevision: captured.tables.store_meta.rows.find(([key]) => key === 'content_revision')[1],
+          records, artifacts };
+      },
+      async loadArtifactsSnapshot() {
+        artifactSnapshots++;
+        assert.fail('cancelled queued work opened an artifact snapshot');
+      },
+      async readVerifiedArtifact(capability) {
+        const bytes = payloads.get(capability);
+        assert.ok(bytes);
+        if (++payloadReads === 1) {
+          entered.resolve();
+          await release.promise;
+        }
+        return { status: 'success', bytes: new Uint8Array(bytes) };
+      },
+    },
+  });
+  const [initialize, catalog, notification] = active.requests;
+  const request = { ...catalog, params: {
+    name: 'healthmd_data_records', arguments: { metrics: { type: 'all_available' }, detail_level: 'common' },
+  } };
+  const queued = [
+    request.params,
+    { name: 'healthmd_data_catalog', arguments: {} },
+    { name: 'healthmd_data_artifacts', arguments: {} },
+    { name: 'healthmd_data_record_read', arguments: { record_id: 'a'.repeat(64) } },
+    { name: 'healthmd_data_artifact_read', arguments: { artifact_id: 'b'.repeat(64) } },
+  ];
+  try {
+    await h.request(encode(initialize), true);
+    await h.request(encode(request), false);
+    await entered.promise;
+    for (const [index, params] of queued.entries()) {
+      await h.request(encode({ ...request, id: index + 3, params }), false);
+    }
+    for (const index of queued.keys()) {
+      await h.request(encode({ ...notification, params: { requestId: index + 3 } }), true);
+    }
+    await h.request(encode(notification), true);
+    const [initialized, cancelled] = active.actual.stdout_utf8.split('\n');
+    const cancelledQueued = queued.map((_, index) => JSON.stringify({ ...JSON.parse(cancelled), id: index + 3 }));
+    assert.deepEqual(Buffer.concat(h.replies), Buffer.from([initialized, ...cancelledQueued, cancelled, ''].join('\n')));
+    assert.equal(snapshots, 1);
+    assert.equal(payloadReads, 1);
+    assert.equal(h.calls.macClose, 0);
+  } finally {
+    release.resolve();
+    await h.session.close();
+  }
+  assert.equal(snapshots, 1, 'cancelled queued request did not open a snapshot');
+  assert.equal(artifactSnapshots, 0);
+  assert.equal(h.calls.snapshot, 1, 'only startup took a catalog snapshot');
+  assert.equal(payloadReads, 1, 'cancelled page did not open another artifact');
+  assert.equal(h.calls.macClose, 1);
+  assert.equal(h.replies.length, (queued.length + 2) * 2);
 });
 
 test('scheduled stdio overload preserves the session and allows the same refused ID to retry', { timeout: 5000 }, async () => {

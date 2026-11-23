@@ -15,6 +15,8 @@ export interface AgentDataCatalogCursorPage {
 export interface AgentDataCatalogCursorResult extends AgentDataCatalogPageResult {
   readonly nextCursor: string | null;
 }
+/** A request-owned guard that throws when work should stop at the next safe boundary. */
+export type AgentDataQueryCheckpoint = () => void;
 export interface AgentDataCatalogCursorContext {
   catalog(page: AgentDataCatalogCursorPage): Promise<AgentDataCatalogCursorResult>;
   close(): Promise<void>;
