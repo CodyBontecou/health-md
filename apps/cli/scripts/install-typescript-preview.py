@@ -286,9 +286,11 @@ def write_slot(path: Path, identity: str, raw: bytes, files: dict[str, tuple[int
         sync_directory(Path(directory))
 
 
-def verify_slot(path: Path, identity: str) -> dict:
+def verify_slot(path: Path, identity: str, *, expected_manifest: bytes | None = None) -> dict:
     owned_directory(path)
     raw = read_regular(path / "manifest.json", file_limit("manifest.json"))
+    if expected_manifest is not None and raw != expected_manifest:
+        raise ValueError("retained preview manifest differs from the pinned archive")
     attestation = (identity + "\n" + sha256(raw).hexdigest() + "\n").encode()
     if read_regular(path / ".archive", 130) != attestation:
         raise ValueError("installed preview slot identity does not match")
@@ -349,9 +351,9 @@ def active_slot(prefix: Path) -> str:
     return match[1]
 
 
-def activate(prefix: Path, identity: str) -> str:
+def activate(prefix: Path, identity: str, *, expected_manifest: bytes | None = None) -> str:
     active_slot(prefix)
-    manifest = verify_slot(prefix / "versions" / identity, identity)
+    manifest = verify_slot(prefix / "versions" / identity, identity, expected_manifest=expected_manifest)
     with TemporaryDirectory(dir=prefix, prefix=".select-") as directory:
         selector = Path(directory) / "current"
         selector.symlink_to(f"versions/{identity}")
@@ -389,7 +391,7 @@ def install(prefix: Path, archive: Path, identity: str) -> str:
             staged.mkdir(mode=0o700)
             write_slot(staged, identity, raw, files)
             publish(staged, path)
-    return activate(prefix, identity)
+    return activate(prefix, identity, expected_manifest=raw)
 
 
 def main() -> None:

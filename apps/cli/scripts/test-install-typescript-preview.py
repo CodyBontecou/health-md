@@ -48,6 +48,20 @@ def bundle(path, version):
     return sha256(path.read_bytes()).hexdigest()
 
 
+def change_retained_payload(slot, identity):
+    payload = b"changed retained license"
+    member = "licenses/node.LICENSE"
+    manifest_path = slot / "manifest.json"
+    manifest = json.loads(manifest_path.read_bytes())
+    manifest["files"][member].update(bytes=len(payload), sha256=sha256(payload).hexdigest())
+    raw = json.dumps(manifest).encode()
+    binding = f"{identity}\n{sha256(raw).hexdigest()}\n".encode()
+    for path, data in ((slot / member, payload), (manifest_path, raw), (slot / ".archive", binding)):
+        path.chmod(0o644)
+        path.write_bytes(data)
+        path.chmod(0o444)
+
+
 class PreviewInstallTests(unittest.TestCase):
     def setUp(self):
         temporary = TemporaryDirectory()
@@ -81,6 +95,14 @@ class PreviewInstallTests(unittest.TestCase):
         file.chmod(0o444)
         with self.assertRaisesRegex(ValueError, "did not match"):
             module.activate(self.prefix, self.old_id)
+        self.assertEqual(module.active_slot(self.prefix), self.new_id)
+
+    def test_reinstall_refuses_a_self_consistent_slot_with_changed_payload(self):
+        module.install(self.prefix, self.old, self.old_id)
+        module.install(self.prefix, self.new, self.new_id)
+        change_retained_payload(self.prefix / "versions" / self.old_id, self.old_id)
+        with self.assertRaisesRegex(ValueError, "differs from the pinned archive"):
+            module.install(self.prefix, self.old, self.old_id)
         self.assertEqual(module.active_slot(self.prefix), self.new_id)
 
     def test_interrupted_publication_does_not_select_or_leave_a_partial_slot(self):
@@ -274,6 +296,10 @@ class PreviewVerifyTests(unittest.TestCase):
         corrupted.write_bytes(b"changed")
         with self.assertRaisesRegex(ValueError, "did not match"):
             installed.activate(candidate[1])
+        self.assertEqual((prefix / "current").read_text().strip(), older[1])
+        change_retained_payload(prefix / "versions" / candidate[1], candidate[1])
+        with self.assertRaisesRegex(ValueError, "differs from the pinned archive"):
+            installed.install(*candidate, dispatcher)
         self.assertEqual((prefix / "current").read_text().strip(), older[1])
 
     @unittest.skipIf(os.name == "nt", "simple POSIX symlinks exercise the portable filesystem shape guard")

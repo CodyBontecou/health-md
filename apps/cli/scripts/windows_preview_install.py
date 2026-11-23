@@ -223,9 +223,11 @@ class InstalledPreview:
             item.parent.mkdir(parents=True, exist_ok=True)
             write_file(item, data)
 
-    def verify_slot(self, path: Path, identity: str) -> dict:
+    def verify_slot(self, path: Path, identity: str, *, expected_manifest: bytes | None = None) -> dict:
         self.filesystem.directory(path)
         raw = self.filesystem.read(path / "manifest.json", INSTALLER["file_limit"]("manifest.json"))
+        if expected_manifest is not None and raw != expected_manifest:
+            raise ValueError("retained preview manifest differs from the pinned archive")
         binding = selector(identity) + selector(sha256(raw).hexdigest())
         if self.filesystem.read(path / ".archive", 130) != binding:
             raise ValueError("Windows preview slot identity changed")
@@ -265,10 +267,11 @@ class InstalledPreview:
             raise ValueError("Windows preview slot is missing a payload member")
         return manifest
 
-    def activate(self, identity: str) -> str:
+    def activate(self, identity: str, *, expected_manifest: bytes | None = None) -> str:
         selector(identity)
         self.check_layout(self.prefix)
-        manifest = self.verify_slot(self.prefix / "versions" / identity, identity)
+        manifest = self.verify_slot(self.prefix / "versions" / identity, identity,
+                                    expected_manifest=expected_manifest)
         with TemporaryDirectory(dir=self.prefix, prefix=".select-") as directory:
             candidate = Path(directory) / "current"
             write_file(candidate, selector(identity))
@@ -300,7 +303,7 @@ class InstalledPreview:
                 self.write_slot(staged, identity, raw, files)
                 self.verify_slot(staged, identity)
                 self.filesystem.move(staged, slot)
-        return self.activate(identity)
+        return self.activate(identity, expected_manifest=raw)
 
 
 def run_windows(args) -> str:
