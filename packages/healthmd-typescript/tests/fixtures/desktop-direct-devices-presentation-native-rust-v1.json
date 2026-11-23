@@ -1,0 +1,641 @@
+{
+  "schema": "healthmd.synthetic_direct_devices_presentation",
+  "version": 1,
+  "source": "8dbc3d0daa5dc24b7ace3114d7b9e2da00f78b44",
+  "cases": [
+    {
+      "name": "default-pipe",
+      "argv": [
+        "direct",
+        "devices"
+      ],
+      "case": "mixed-platforms",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 804,
+      "stdout_sha256": "598ed6d27db6b84867055d1e6cb438f6fee1b826e21900be5616c4ba8da9df95",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "terminal-color",
+      "argv": [
+        "direct",
+        "devices"
+      ],
+      "case": "mixed-platforms",
+      "terminal": true,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 666,
+      "stdout_sha256": "6f1a8d4ad9baa7c638a54f597756f5998b1fba532be7d78e0fe57b1a7765d3c3",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "terminal-plain-narrow",
+      "argv": [
+        "direct",
+        "devices"
+      ],
+      "case": "mixed-platforms",
+      "terminal": true,
+      "columns": "43",
+      "plain": true,
+      "stdout_bytes": 639,
+      "stdout_sha256": "bc48bc08f7c2b01315350b1e6d6bfec5e1a402936bac9e7d456fa9f8e62e94a8",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "terminal-force-json",
+      "argv": [
+        "--json",
+        "direct",
+        "devices"
+      ],
+      "case": "mixed-platforms",
+      "terminal": true,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 804,
+      "stdout_sha256": "598ed6d27db6b84867055d1e6cb438f6fee1b826e21900be5616c4ba8da9df95",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "force-human-before",
+      "argv": [
+        "--human",
+        "direct",
+        "devices"
+      ],
+      "case": "mixed-platforms",
+      "terminal": false,
+      "columns": "43",
+      "plain": false,
+      "stdout_bytes": 639,
+      "stdout_sha256": "bc48bc08f7c2b01315350b1e6d6bfec5e1a402936bac9e7d456fa9f8e62e94a8",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "force-human-between",
+      "argv": [
+        "direct",
+        "--human",
+        "devices"
+      ],
+      "case": "mixed-platforms",
+      "terminal": false,
+      "columns": "+41",
+      "plain": false,
+      "stdout_bytes": 651,
+      "stdout_sha256": "001932f5939184ea8a97b135b3197e6846693257fcea5ef560f081268580e927",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "force-human-after",
+      "argv": [
+        "direct",
+        "devices",
+        "--human"
+      ],
+      "case": "mixed-platforms",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 627,
+      "stdout_sha256": "ad68330e797b3da090c1aae44f95874d9dc56616b08ab3962b77f23d4b4e6e41",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "force-human-plain-dumb-terminal",
+      "argv": [
+        "direct",
+        "devices",
+        "--human"
+      ],
+      "case": "mixed-platforms",
+      "terminal": true,
+      "columns": null,
+      "plain": true,
+      "stdout_bytes": 627,
+      "stdout_sha256": "ad68330e797b3da090c1aae44f95874d9dc56616b08ab3962b77f23d4b4e6e41",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "empty",
+      "argv": [
+        "--human",
+        "direct",
+        "devices"
+      ],
+      "case": "empty",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 95,
+      "stdout_sha256": "0f616db1560ed3bd73fa33cd6adfccdf6718ec189a5d7eb381927c81706968eb",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "unicode-order-and-wrap",
+      "argv": [
+        "--human",
+        "direct",
+        "devices"
+      ],
+      "case": "unicode-order",
+      "terminal": false,
+      "columns": "40",
+      "plain": false,
+      "stdout_bytes": 1930,
+      "stdout_sha256": "736a20c40ea88b2fc34a96428af23e71123b6824d95ba1812df82ce5f9661885",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "control-names",
+      "argv": [
+        "--human",
+        "direct",
+        "devices"
+      ],
+      "case": "control-names",
+      "terminal": true,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 314,
+      "stdout_sha256": "5428643da90620ee0d88c5b4d9ef8774ba813b9559ded94caa549958bfc9a49c",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "duplicate-devices",
+      "argv": [
+        "--human",
+        "direct",
+        "devices"
+      ],
+      "case": "duplicate-clients",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 465,
+      "stdout_sha256": "e138e2d40de75732ce875c02ae5f86911230ccc8a5b3964626398bf9c386c29d",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "storage-unavailable",
+      "argv": [
+        "--human",
+        "direct",
+        "devices"
+      ],
+      "case": "store-unavailable",
+      "terminal": false,
+      "columns": "40",
+      "plain": false,
+      "stdout_bytes": 477,
+      "stdout_sha256": "651fe522b0162f82492d95f7ec508bd5f9260caf41eaebfe7c4d4cc8819b939d",
+      "stderr_bytes": 0,
+      "exit": 1,
+      "native_calls": 1
+    },
+    {
+      "name": "trust-invalid",
+      "argv": [
+        "direct",
+        "devices"
+      ],
+      "case": "corrupt-json",
+      "terminal": true,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 572,
+      "stdout_sha256": "f0c54ba1363cdf2842594df3f77904e2eb2028755e67909a4a32a46191314c40",
+      "stderr_bytes": 0,
+      "exit": 1,
+      "native_calls": 1
+    },
+    {
+      "name": "storage-outcome-unknown",
+      "argv": [
+        "--human",
+        "direct",
+        "devices"
+      ],
+      "case": "unknown-outcome",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 504,
+      "stdout_sha256": "4400533c1d4d13607f4b141f8751e8a57d84df114ad0b08bdbc10e7396b6c0ee",
+      "stderr_bytes": 0,
+      "exit": 1,
+      "native_calls": 1
+    },
+    {
+      "name": "port-valid",
+      "argv": [
+        "--port=+0",
+        "direct",
+        "--port",
+        "17647",
+        "devices",
+        "--port",
+        "65535"
+      ],
+      "case": "mixed-platforms",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 804,
+      "stdout_sha256": "598ed6d27db6b84867055d1e6cb438f6fee1b826e21900be5616c4ba8da9df95",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "device-valid",
+      "argv": [
+        "direct",
+        "devices",
+        "--device=urn:uuid:11111111-1111-4111-8111-111111111111"
+      ],
+      "case": "mixed-platforms",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 804,
+      "stdout_sha256": "598ed6d27db6b84867055d1e6cb438f6fee1b826e21900be5616c4ba8da9df95",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "transport-overridden",
+      "argv": [
+        "--transport=nearby",
+        "direct",
+        "--transport",
+        "manual-ip",
+        "devices"
+      ],
+      "case": "mixed-platforms",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 804,
+      "stdout_sha256": "598ed6d27db6b84867055d1e6cb438f6fee1b826e21900be5616c4ba8da9df95",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "nearby-no-owner",
+      "argv": [
+        "--human",
+        "direct",
+        "devices",
+        "--transport",
+        "nearby"
+      ],
+      "case": "unknown-flag",
+      "terminal": true,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 566,
+      "stdout_sha256": "5cdbba88bfe4589aadaa3b94167ea6c5febe0e5534365054c2ce53b667578da2",
+      "stderr_bytes": 0,
+      "exit": 1,
+      "native_calls": 0
+    },
+    {
+      "name": "json-human-cross-scope",
+      "argv": [
+        "--json",
+        "direct",
+        "--human",
+        "devices"
+      ],
+      "case": "mixed-platforms",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 804,
+      "stdout_sha256": "598ed6d27db6b84867055d1e6cb438f6fee1b826e21900be5616c4ba8da9df95",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "human-json-cross-scope",
+      "argv": [
+        "--human",
+        "direct",
+        "devices",
+        "--json"
+      ],
+      "case": "mixed-platforms",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 804,
+      "stdout_sha256": "598ed6d27db6b84867055d1e6cb438f6fee1b826e21900be5616c4ba8da9df95",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "json-each-scope",
+      "argv": [
+        "--json",
+        "direct",
+        "--json",
+        "devices",
+        "--json"
+      ],
+      "case": "mixed-platforms",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 804,
+      "stdout_sha256": "598ed6d27db6b84867055d1e6cb438f6fee1b826e21900be5616c4ba8da9df95",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "duplicate-in-leaf",
+      "argv": [
+        "direct",
+        "devices",
+        "--human",
+        "--human"
+      ],
+      "case": "unknown-flag",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 402,
+      "stdout_sha256": "0b756b8b233a35db5741836d4e769a81a7548af05c80309e160de782a3ba1e3a",
+      "stderr_bytes": 0,
+      "exit": 2,
+      "native_calls": 0
+    },
+    {
+      "name": "conflict-in-leaf",
+      "argv": [
+        "direct",
+        "devices",
+        "--json",
+        "--human"
+      ],
+      "case": "unknown-flag",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 605,
+      "stdout_sha256": "f4bcaee223ec1609bb46fe87ddbcb5235b7f976100ed70e1aa0c949495d4cbef",
+      "stderr_bytes": 0,
+      "exit": 2,
+      "native_calls": 0
+    },
+    {
+      "name": "unexpected-leaf-positional",
+      "argv": [
+        "--human",
+        "direct",
+        "devices",
+        "surplus"
+      ],
+      "case": "unknown-flag",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 403,
+      "stdout_sha256": "03a5940078747a84838c883657348291b8f879ab93ccdfac1164ab5028c36296",
+      "stderr_bytes": 0,
+      "exit": 2,
+      "native_calls": 0
+    },
+    {
+      "name": "unexpected-after-delimiter",
+      "argv": [
+        "--human",
+        "direct",
+        "devices",
+        "--",
+        "surplus"
+      ],
+      "case": "unknown-flag",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 403,
+      "stdout_sha256": "03a5940078747a84838c883657348291b8f879ab93ccdfac1164ab5028c36296",
+      "stderr_bytes": 0,
+      "exit": 2,
+      "native_calls": 0
+    },
+    {
+      "name": "end-delimiter",
+      "argv": [
+        "direct",
+        "devices",
+        "--"
+      ],
+      "case": "mixed-platforms",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 804,
+      "stdout_sha256": "598ed6d27db6b84867055d1e6cb438f6fee1b826e21900be5616c4ba8da9df95",
+      "stderr_bytes": 0,
+      "exit": 0,
+      "native_calls": 1
+    },
+    {
+      "name": "missing-port",
+      "argv": [
+        "--human",
+        "direct",
+        "devices",
+        "--port"
+      ],
+      "case": "unknown-flag",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 401,
+      "stdout_sha256": "7e63941f81e0ba81e59910b7b9ad9b6cef1d2efbb604dd603b8e200e84567497",
+      "stderr_bytes": 0,
+      "exit": 2,
+      "native_calls": 0
+    },
+    {
+      "name": "out-of-range-port",
+      "argv": [
+        "--human",
+        "direct",
+        "devices",
+        "--port=65536"
+      ],
+      "case": "unknown-flag",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 401,
+      "stdout_sha256": "7e63941f81e0ba81e59910b7b9ad9b6cef1d2efbb604dd603b8e200e84567497",
+      "stderr_bytes": 0,
+      "exit": 2,
+      "native_calls": 0
+    },
+    {
+      "name": "invalid-device",
+      "argv": [
+        "--human",
+        "direct",
+        "devices",
+        "--device=native-secret-marker"
+      ],
+      "case": "unknown-flag",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 401,
+      "stdout_sha256": "7e63941f81e0ba81e59910b7b9ad9b6cef1d2efbb604dd603b8e200e84567497",
+      "stderr_bytes": 0,
+      "exit": 2,
+      "native_calls": 0
+    },
+    {
+      "name": "invalid-transport",
+      "argv": [
+        "--human",
+        "direct",
+        "devices",
+        "--transport=magic"
+      ],
+      "case": "unknown-flag",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 401,
+      "stdout_sha256": "7e63941f81e0ba81e59910b7b9ad9b6cef1d2efbb604dd603b8e200e84567497",
+      "stderr_bytes": 0,
+      "exit": 2,
+      "native_calls": 0
+    },
+    {
+      "name": "unknown-root-flag",
+      "argv": [
+        "--json",
+        "--unknown",
+        "direct",
+        "devices"
+      ],
+      "case": "unknown-flag",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 605,
+      "stdout_sha256": "cbde9d39dd7283e02918ee949b189c9c0ba703bf634943487a027ff364102da3",
+      "stderr_bytes": 0,
+      "exit": 2,
+      "native_calls": 0
+    },
+    {
+      "name": "unknown-branch-flag",
+      "argv": [
+        "direct",
+        "--unknown",
+        "devices"
+      ],
+      "case": "unknown-flag",
+      "terminal": true,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 495,
+      "stdout_sha256": "b5212829de0fdc9a39798085ef195dc418a04b1d28cbc32519871b1f19c98ea5",
+      "stderr_bytes": 0,
+      "exit": 2,
+      "native_calls": 0
+    },
+    {
+      "name": "explicit-flag-value",
+      "argv": [
+        "--json=invalid",
+        "direct",
+        "devices"
+      ],
+      "case": "unknown-flag",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 605,
+      "stdout_sha256": "89e5d361dd093a654b77391708aa9205afea8b7cfa2539d6a1d4c98160bbe251",
+      "stderr_bytes": 0,
+      "exit": 2,
+      "native_calls": 0
+    },
+    {
+      "name": "pending-value-precedence",
+      "argv": [
+        "--human",
+        "direct",
+        "devices",
+        "--port",
+        "bad",
+        "excess"
+      ],
+      "case": "unknown-flag",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 403,
+      "stdout_sha256": "03a5940078747a84838c883657348291b8f879ab93ccdfac1164ab5028c36296",
+      "stderr_bytes": 0,
+      "exit": 2,
+      "native_calls": 0
+    },
+    {
+      "name": "delimited-branch",
+      "argv": [
+        "--json",
+        "direct",
+        "--",
+        "devices"
+      ],
+      "case": "unknown-flag",
+      "terminal": false,
+      "columns": null,
+      "plain": false,
+      "stdout_bytes": 605,
+      "stdout_sha256": "cbde9d39dd7283e02918ee949b189c9c0ba703bf634943487a027ff364102da3",
+      "stderr_bytes": 0,
+      "exit": 2,
+      "native_calls": 0
+    }
+  ]
+}

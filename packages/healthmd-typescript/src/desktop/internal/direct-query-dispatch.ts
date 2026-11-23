@@ -5,7 +5,7 @@ import { AgentDataCatalogFailure } from "../../operations/internal/agent-data.js
 import type { normalizeQueryInvocation } from "../../operations/internal/query-invocation.js";
 import { writeDesktopJson, type DesktopOutput } from "../json.js";
 import { canonical, dataFields, ownedBytes, prettyNativePage, sameBytes } from "./native-query.js";
-import { renderQueryPresentation } from "./query-presentation.js";
+import { renderDocumentPresentation } from "./document-presentation.js";
 import { writeCliError } from "./structured-presentation.js";
 
 type Normalized = Extract<ReturnType<typeof normalizeQueryInvocation>, { ok: true }>["invocation"];
@@ -137,7 +137,7 @@ export async function runBoundDirectQuery(
       return parsed.value;
     }, invocation.allPages);
     output.stdout.write(human
-      ? renderQueryPresentation(response, page => disclosures.get(page), output.presentation)
+      ? renderDocumentPresentation(response, output.presentation, page => disclosures.get(page))
       : await prettyNativePage(response));
     return 0;
   } catch (error) {

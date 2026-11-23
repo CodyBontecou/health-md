@@ -41,10 +41,10 @@ function withoutHistory(page: JsonValue, dropEmptyMetadata: boolean): JsonValue 
 }
 
 /** History disclosure is supplied by the native page owner. The formatter never interprets receipts. */
-export function renderQueryPresentation(
+export function renderDocumentPresentation(
   response: JsonValue,
-  disclosureFor: (page: JsonValue) => string | undefined,
   presentation: DesktopOutput["presentation"],
+  disclosureFor?: (page: JsonValue) => string | undefined,
 ): string {
   const { lines, wrap, heading, section, finish } = terminalPresentation(presentation);
   const fields = members(response);
@@ -105,7 +105,7 @@ export function renderQueryPresentation(
     }
   }
 
-  const title = status === "success" ? "Success" :
+  const title = status === "success" ? "Success" : schema === "healthmd.direct_devices" ? "Paired devices" :
     schema === undefined ? "Health.md result" : presentationLabel(schema.split(".").at(-1)!);
   heading(title);
   wrap(string(fields.get("message")));
@@ -128,7 +128,7 @@ export function renderQueryPresentation(
   }
   const disclosures = new Set<string>();
   for (const page of pages) {
-    const disclosure = disclosureFor(page);
+    const disclosure = disclosureFor?.(page);
     if (disclosure === undefined) throw Error("Native query history disclosure unavailable.");
     disclosures.add(disclosure);
   }

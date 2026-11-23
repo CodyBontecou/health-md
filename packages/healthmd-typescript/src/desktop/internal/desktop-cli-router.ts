@@ -1,7 +1,7 @@
 import { encodeUtf8 } from "../../encoding/utf8.js";
-import { listDirectDevices, listUnorderedDirectDevices, DirectDevicesFailure } from "../../operations/direct-devices.js";
-import type { NativePairedSourcesFailure, NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../../operations/direct-devices.types.js";
-import { writeDesktopJson, type DesktopOutput } from "../json.js";
+import { runDesktopDirectDevices } from "./direct-devices-host.js";
+import type { NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../../operations/direct-devices.types.js";
+import type { DesktopOutput } from "../json.js";
 import { runDesktopQuery } from "../query-discovery-host.js";
 import { offlineHelpText } from "../offline-help.js";
 import { runOfflineSchemaCli } from "../schema-host.js";
@@ -429,57 +429,6 @@ export async function runDesktopCliCore(
       executors.trainingAlignment, "healthmd: private native training alignment query unavailable\n");
     if (code !== undefined) return code;
   }
-  const positional = arguments_.filter(argument => argument !== "--json");
-  if (positional[0] !== "direct" || positional[1] !== "devices"
-      || arguments_.filter(argument => argument === "--json").length !== 1
-      || (capabilities.pairedSources === undefined && capabilities.unorderedPairedSources === undefined)) {
-    return runOfflineSchemaCli(arguments_, output);
-  }
-  if (positional.length !== 2) {
-    writeDesktopJson({
-      accepted_arguments: [], command: "healthmd direct devices", error: "invalid_request",
-      error_kind: "unknown_argument", help_command: "healthmd direct devices --help",
-      message: "One argument is not recognized for this command. Review the accepted arguments below.",
-      next_actions: [{ command: "healthmd direct devices --help",
-        description: "Review the accepted syntax, constraints, and examples, then retry with only documented arguments." }],
-      request_sent: false, schema: "healthmd.cli_error", schema_version: 1, status: "failure",
-    }, output);
-    return 2;
-  }
-  try {
-    let document;
-    if (capabilities.unorderedPairedSources !== undefined) {
-      if (capabilities.pairedSources !== undefined) throw new DirectDevicesFailure("direct_storage_unavailable");
-      document = await listUnorderedDirectDevices(capabilities.unorderedPairedSources);
-    } else if (capabilities.pairedSources !== undefined) {
-      document = await listDirectDevices(capabilities.pairedSources);
-    } else {
-      throw new DirectDevicesFailure("direct_storage_unavailable");
-    }
-    writeDesktopJson(document, output);
-    return 0;
-  } catch (error: unknown) {
-    if (!(error instanceof DirectDevicesFailure)) throw error;
-    writeDesktopJson(nativeFailureDocument(error.code), output);
-    return 1;
-  }
-}
-
-function nativeFailureDocument(code: NativePairedSourcesFailure): unknown {
-  const messages: Readonly<Record<NativePairedSourcesFailure, string>> = {
-    direct_trust_invalid: "The saved direct trust state is invalid. Reset trust explicitly before pairing again.",
-    direct_storage_unavailable: "The native credential or private state store is unavailable.",
-    direct_storage_outcome_unknown: "A native credential mutation may have completed. Inspect pairing state before retrying.",
-  };
-  const next = code === "direct_trust_invalid" ? [
-    { command: "healthmd direct devices", description: "Inspect local trust before destructive recovery." },
-    { command: "healthmd direct reset-trust", description: "Review the explicit reset requirements; this invocation does not remove trust." },
-  ] : [
-    { command: "healthmd direct devices", description: "Recheck the native credential store and current trust state before retrying a mutation." },
-    { command: "healthmd --help", description: "See the platform credential-store recovery guidance." },
-  ];
-  return {
-    command: "healthmd direct devices", error: code, help_command: "healthmd direct devices --help",
-    message: messages[code], next_actions: next, schema: "healthmd.cli_error", schema_version: 1, status: "failure",
-  };
+  const devices = await runDesktopDirectDevices(arguments_, output, isTerminal, capabilities);
+  return devices ?? runOfflineSchemaCli(arguments_, output);
 }
