@@ -1,0 +1,2378 @@
+{
+  "schema": "healthmd.native_direct_v2_job_status_oracle/v1",
+  "binary_sha256": "4258674f3bd358b471ee17ab0317968f5b815527563fa60ffb8bb45874e79f9b",
+  "cases": [
+    {
+      "name": "android_provider_native_snapshot_v1-queued",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000001",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "queued",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000001"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "77cf0fab711d0367134288c64890563f0613c0fd0e9ad67d25dd7d03b6d5c59a",
+          "stdoutBytes": 490
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000001"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "c1df7bb8d2cf19dd1da6e714ae34f7442e3070ccf834d66d259e00e4c02f8726",
+          "stdoutBytes": 426
+        }
+      ]
+    },
+    {
+      "name": "android_provider_native_snapshot_v1-connecting",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000002",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "connecting",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000002"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "f4ce9a6ec0440924b923da37c0e4e96a71c85897ab18e01527e0d046b8c89440",
+          "stdoutBytes": 511
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000002"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "82fe6c79a96331b07fc55e84aec2aea39a6e1fe56f16b4f03be89567790f636e",
+          "stdoutBytes": 447
+        }
+      ]
+    },
+    {
+      "name": "android_provider_native_snapshot_v1-sent",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000003",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "sent",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000003"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "491fa0155957e91b9442aacb4b3637c77126e88efc3c2ca0737f0473005b8734",
+          "stdoutBytes": 499
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000003"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "911536f72477bb7cf6e9aa4d570aedbf63e51fef3f4e7323253316abf4f688d1",
+          "stdoutBytes": 435
+        }
+      ]
+    },
+    {
+      "name": "android_provider_native_snapshot_v1-accepted",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000004",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "accepted",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000004"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "5727a6f1584b074cf4ecf8667b79a5b9e699b904d3e6bf81070e295c9544e27e",
+          "stdoutBytes": 513
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000004"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "fb27eb2df63d84bd7f53d81daf924b8052935779224becb6155b41dd5a43d262",
+          "stdoutBytes": 449
+        }
+      ]
+    },
+    {
+      "name": "android_provider_native_snapshot_v1-preparing",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000005",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "preparing",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000005"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "0f41a07562a88fbd1db15242aac337c4adbb41522c7ac3a0c37236c668d47e0b",
+          "stdoutBytes": 518
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000005"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "8c37d59a6159cc878c0bf6464ddf5e2d6194d73662c844448d6cad531d426362",
+          "stdoutBytes": 454
+        }
+      ]
+    },
+    {
+      "name": "android_provider_native_snapshot_v1-transferring",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000006",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "transferring",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000006"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "488d5dbbd6b73185671163dc0e41da7c381ec0e63326db73e7ce79bd7d67c16d",
+          "stdoutBytes": 510
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000006"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "defb76765d6de954d28fc191d3ad28756c86b89f841b2c94c3d50114253a68e2",
+          "stdoutBytes": 446
+        }
+      ]
+    },
+    {
+      "name": "android_provider_native_snapshot_v1-paused",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000007",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "paused",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000007"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "0f826928f446dda14b1f247ad0235dc6f87fabb6fe364b1fd3c35974fc2d93c6",
+          "stdoutBytes": 509
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000007"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "939b9df9e0bedc2b730640d8381294eccc9fbe95b453df29e4462a95bf8dca07",
+          "stdoutBytes": 445
+        }
+      ]
+    },
+    {
+      "name": "android_provider_native_snapshot_v1-awaiting_peer_acknowledgement",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000008",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "awaiting_peer_acknowledgement",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000008"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "3729333976dd9f0ef8bcaf0ca1f75a65ae11d7504e3d977f6b08eda03d80fbf6",
+          "stdoutBytes": 538
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000008"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "04c6e3146be12ed31ee68421b0ecb28dc6af144301f82dff4c6c07e52d2ceea3",
+          "stdoutBytes": 474
+        }
+      ]
+    },
+    {
+      "name": "android_provider_native_snapshot_v1-cancellation_pending",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000009",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "cancellation_pending",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000009"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "1298b62e358fdd9ea9c2e6674ae64198e75058198a1c46e5089d827dd8942d19",
+          "stdoutBytes": 535
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000009"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "7c7fc9b3656e591f186aa8ca79327b8cd5a3bb551180a530063a94d2ee5943fc",
+          "stdoutBytes": 469
+        }
+      ]
+    },
+    {
+      "name": "android_provider_native_snapshot_v1-completed",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000010",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "completed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000010"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "bbd84bf06bd15d0136bc7cabd5fcef3b0dc1290b1bbc63e49ba9b9935140c981",
+          "stdoutBytes": 494
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000010"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "33dd20efa51081118ed53a3236df020bce93032db238e6909b11b42d48d0b65d",
+          "stdoutBytes": 428
+        }
+      ]
+    },
+    {
+      "name": "android_provider_native_snapshot_v1-failed",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000011",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000011"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "390e4426313c7fd35c122135494a93892eae2d1a32eee1e66bffc4e0f79d4747",
+          "stdoutBytes": 488
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000011"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "725b45f34f1b2528b6a729813bc6ed5d1c48280330a18d4839594d798838c19a",
+          "stdoutBytes": 422
+        }
+      ]
+    },
+    {
+      "name": "android_provider_native_snapshot_v1-cancelled",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000012",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "cancelled",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000012"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "f98114879eb2c1bff6af8cc00382b0e98865edc45a98b1c952cc52e92192a5c9",
+          "stdoutBytes": 498
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000012"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "525198b2957cbac4d0add45a4201a503971d3065d034d7cf8e07a87c61ec90e6",
+          "stdoutBytes": 432
+        }
+      ]
+    },
+    {
+      "name": "generated_files_v1-queued",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000013",
+        "productId": "generated_files_v1",
+        "state": "queued",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000013"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "2f4e44f26806e6834f48ebc342c5336787752f40b69a3198e9a1b8e8274c6a3b",
+          "stdoutBytes": 505
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000013"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "37d90a2af6601968367db73ca5c607797722174be2c4db26324b76b89b5d7895",
+          "stdoutBytes": 439
+        }
+      ]
+    },
+    {
+      "name": "generated_files_v1-connecting",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000014",
+        "productId": "generated_files_v1",
+        "state": "connecting",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000014"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "aa0af2d32e186f700743844c632bda2ae4c0a0044bad1d93fedc35963819d421",
+          "stdoutBytes": 526
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000014"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "a4972619eb536b9483ada5ca25731f13dd1dbfea365c42635ed032503517c4e2",
+          "stdoutBytes": 460
+        }
+      ]
+    },
+    {
+      "name": "generated_files_v1-sent",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000015",
+        "productId": "generated_files_v1",
+        "state": "sent",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000015"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "35f72af51d55f094720049d386121ae50d0de00b8fc9121bba5c0d102eb25da7",
+          "stdoutBytes": 514
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000015"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "6fcf5969a1a7cd9e24822bd238b94acd33cefadccaf511955de1462f103cc4ba",
+          "stdoutBytes": 448
+        }
+      ]
+    },
+    {
+      "name": "generated_files_v1-accepted",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000016",
+        "productId": "generated_files_v1",
+        "state": "accepted",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000016"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "0fde1656a6c9a1d4efd38df7d586f32ef9b91a8c5847c7c1bde159310addd3cc",
+          "stdoutBytes": 528
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000016"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "fa29c5da4b17dccb6829e6bcbde2afa84714fc6a38e259117a9514daad6b8b15",
+          "stdoutBytes": 462
+        }
+      ]
+    },
+    {
+      "name": "generated_files_v1-preparing",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000017",
+        "productId": "generated_files_v1",
+        "state": "preparing",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000017"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "d656067928e115bf9d5b95142dd76357c2f38e2981192a89803cdda8245eba8e",
+          "stdoutBytes": 533
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000017"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "6c1d9a7ec315b27b2e95e3a83517df620e875f29ec33805501984c6450660f5f",
+          "stdoutBytes": 467
+        }
+      ]
+    },
+    {
+      "name": "generated_files_v1-transferring",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000018",
+        "productId": "generated_files_v1",
+        "state": "transferring",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000018"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "3fe9bd50938c7312bd95f16e1b1062d9e94f13f142dc3ed8b89ba146f5c596f1",
+          "stdoutBytes": 525
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000018"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "d5c4865e2b1d5881956f9d7af72bffb992a0cdc3d3d12a8b5bd0e31cbda0e93d",
+          "stdoutBytes": 459
+        }
+      ]
+    },
+    {
+      "name": "generated_files_v1-paused",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000019",
+        "productId": "generated_files_v1",
+        "state": "paused",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000019"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "23f6f8ba1c16a404aa92d3d4fe3798214d569d21722dbd30f613e47a0401578d",
+          "stdoutBytes": 524
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000019"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "23683b40e9d60fcff46d8af400e2572cd9f90b174b910f4e9a666fd109671e1f",
+          "stdoutBytes": 458
+        }
+      ]
+    },
+    {
+      "name": "generated_files_v1-awaiting_peer_acknowledgement",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000020",
+        "productId": "generated_files_v1",
+        "state": "awaiting_peer_acknowledgement",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000020"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "8fc58e6e4ff0f20268f79fc9f573262d0e585689b71a439b80090b0df58ca2a3",
+          "stdoutBytes": 553
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000020"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "06b4acddc5e4ee75b14ba9f8a3e7904f64759d6792a591bedfa9f5ad6cc83f5e",
+          "stdoutBytes": 487
+        }
+      ]
+    },
+    {
+      "name": "generated_files_v1-cancellation_pending",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000021",
+        "productId": "generated_files_v1",
+        "state": "cancellation_pending",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000021"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "3888a289a544799983547707d902f8f30926ed5d43fa1bdb41cb456306ea6a44",
+          "stdoutBytes": 550
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000021"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "1aebddd459239c2568115a0bf2679f8d08fa681d22d4ee4d4ba929dc89debf58",
+          "stdoutBytes": 482
+        }
+      ]
+    },
+    {
+      "name": "generated_files_v1-completed",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000022",
+        "productId": "generated_files_v1",
+        "state": "completed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000022"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "44d6c6ff5fc6e68a288054ce921ebf7086c0b8abbb736d56f9c784c0cd15d759",
+          "stdoutBytes": 509
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000022"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "d9f71fe89ab3bfea7dc75177fbd6569fb0b9e810b8da4ad54d4fea5a7e5c81c4",
+          "stdoutBytes": 441
+        }
+      ]
+    },
+    {
+      "name": "generated_files_v1-failed",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000023",
+        "productId": "generated_files_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000023"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "2915efaf6da14777a1590c161580670694e4380009551e893f6443b902264592",
+          "stdoutBytes": 503
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000023"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "f9fc046a49e9e444157fba5d90a7b2faa1ccbc6564a6e52d01f8cd236befb36d",
+          "stdoutBytes": 435
+        }
+      ]
+    },
+    {
+      "name": "generated_files_v1-cancelled",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000024",
+        "productId": "generated_files_v1",
+        "state": "cancelled",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000024"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "0ac323f8b17eb9e520b9b21740d8f9aaa8f89cf88f5a4970a481d8c3935e38ac",
+          "stdoutBytes": 513
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000024"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "3ef42728d59be0786bb6e0c45ab4efbbf57b02dd946449d47de960dcffa1748c",
+          "stdoutBytes": 445
+        }
+      ]
+    },
+    {
+      "name": "android_daily_records_v1-queued",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000025",
+        "productId": "android_daily_records_v1",
+        "state": "queued",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000025"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "8254d045d772358bc8cc04f92fe097f3afcddc2dedaae0189e52cff8d328c5a9",
+          "stdoutBytes": 479
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000025"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "f771401aa8472147c544916df1ff6b81043c83b0ae3cdb9ce9926abe368691df",
+          "stdoutBytes": 415
+        }
+      ]
+    },
+    {
+      "name": "android_daily_records_v1-connecting",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000026",
+        "productId": "android_daily_records_v1",
+        "state": "connecting",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000026"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "3f75e5c4550330191799320e1c156844195d3d8873ac5987f686b55a501b3ef8",
+          "stdoutBytes": 500
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000026"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "aa1eeaf998cc1f61504d165b1b915e84edd58ba22fb080b5f01f01245a1afac3",
+          "stdoutBytes": 436
+        }
+      ]
+    },
+    {
+      "name": "android_daily_records_v1-sent",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000027",
+        "productId": "android_daily_records_v1",
+        "state": "sent",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000027"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "03e1646b9fb9762665a31cf646da7c497d59f51e0a068e53915befbec99254da",
+          "stdoutBytes": 488
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000027"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "ac1af93e7cd32621bc46ff9ea78530a596292d0ab6b98c7ae518db777afc19e5",
+          "stdoutBytes": 424
+        }
+      ]
+    },
+    {
+      "name": "android_daily_records_v1-accepted",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000028",
+        "productId": "android_daily_records_v1",
+        "state": "accepted",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000028"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "0911de460a2655df45b1a2cb3df1355fa36ccbc3896ef37593776dac6eaf4b76",
+          "stdoutBytes": 502
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000028"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "94644916c6ede6cbdf4fce5ee1bf0b06df543c46eeecbd2e28435125aaf28c5f",
+          "stdoutBytes": 438
+        }
+      ]
+    },
+    {
+      "name": "android_daily_records_v1-preparing",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000029",
+        "productId": "android_daily_records_v1",
+        "state": "preparing",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000029"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "49645e99c5c8a150910280b4c24ed0ff31d972ed3a405088b40e471939f4c908",
+          "stdoutBytes": 507
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000029"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "8abfb60f9f6c9fab8c727d15d197518c11ec3c502a219304f382f31e76eef2d0",
+          "stdoutBytes": 443
+        }
+      ]
+    },
+    {
+      "name": "android_daily_records_v1-transferring",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000030",
+        "productId": "android_daily_records_v1",
+        "state": "transferring",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000030"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "ca1e35c3d8dbe5006407dbf2d5b60bd5b2d1cf41db457bd0edee310f929d8f46",
+          "stdoutBytes": 499
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000030"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "d68e1971edefd4a848f4ed979c82693b1d45895d37357c464955690794b52cdf",
+          "stdoutBytes": 435
+        }
+      ]
+    },
+    {
+      "name": "android_daily_records_v1-paused",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000031",
+        "productId": "android_daily_records_v1",
+        "state": "paused",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000031"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "a3a2e8f08f5b4a6ac1d2a99ee4c38a94c90b4ab2c18271b851ba9eea3145db8c",
+          "stdoutBytes": 498
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000031"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "318b63124ccf14d4199993532466e29613c4a4511127933a3f1c4f63b8061ae4",
+          "stdoutBytes": 434
+        }
+      ]
+    },
+    {
+      "name": "android_daily_records_v1-awaiting_peer_acknowledgement",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000032",
+        "productId": "android_daily_records_v1",
+        "state": "awaiting_peer_acknowledgement",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000032"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "3ffd39666a4a13815c3f0d55ceee3225e764726f5ffa74276703c40a7f45e104",
+          "stdoutBytes": 527
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000032"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "39f8cb34a07a59f59e42ca17c4cf0a6a8217ab350155e59bc31d04e2540472d7",
+          "stdoutBytes": 463
+        }
+      ]
+    },
+    {
+      "name": "android_daily_records_v1-cancellation_pending",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000033",
+        "productId": "android_daily_records_v1",
+        "state": "cancellation_pending",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000033"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "9d7af40ba46c7fe199b132a5a480fb234b9df74d1c18a400ab793a4f978f9ac8",
+          "stdoutBytes": 524
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000033"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "48210ecb41c5b341bb6c457464ed975f6e280f0b444350cbb5ffa3f454bda777",
+          "stdoutBytes": 458
+        }
+      ]
+    },
+    {
+      "name": "android_daily_records_v1-completed",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000034",
+        "productId": "android_daily_records_v1",
+        "state": "completed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000034"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "eda64a3393bf85db57d71b81da3d51c591816153d81df6522674332c05160ef3",
+          "stdoutBytes": 483
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000034"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "4727ff79a9dd6499ab296f3535c31ed4f465abf93e71e7cf863d2c4022490aab",
+          "stdoutBytes": 417
+        }
+      ]
+    },
+    {
+      "name": "android_daily_records_v1-failed",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000035",
+        "productId": "android_daily_records_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000035"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "6abdcc693d5f528a949c42902518616120d665ca7e40793eb242b58c8758b3d8",
+          "stdoutBytes": 477
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000035"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "ac13c9656bfb8273e336c1c22bb4a7939642ce99183bd57d71aef411df6c4195",
+          "stdoutBytes": 411
+        }
+      ]
+    },
+    {
+      "name": "android_daily_records_v1-cancelled",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000036",
+        "productId": "android_daily_records_v1",
+        "state": "cancelled",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": null
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000036"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "14b806ffbc112016b38924a85901678be2693070eec04d7d1bfc50b103a98c18",
+          "stdoutBytes": 487
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000036"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "26b901a6a2caced8f51d9438136222e98ab920a6799c9bb38cd687bfff0498ee",
+          "stdoutBytes": 421
+        }
+      ]
+    },
+    {
+      "name": "failure-incompatible_protocol",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000037",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": {
+          "jobId": "0b000000-0000-4000-8000-000000000037",
+          "code": "incompatible_protocol",
+          "phase": "reading",
+          "retryable": true
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000037"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "f74d8165ae6d210d8e2b12ca2c82abd464e16dfba16254d32da9858a82435853",
+          "stdoutBytes": 697
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000037"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "fbd08ef06449a68c610f21d218fb06e6e1bd77d5c60ee9e23020e49cec34205f",
+          "stdoutBytes": 591
+        }
+      ]
+    },
+    {
+      "name": "failure-authentication_failed",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000038",
+        "productId": "generated_files_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": {
+          "jobId": null,
+          "code": "authentication_failed",
+          "phase": "validating",
+          "retryable": true
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000038"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "83597dda190bb2cc8dfd03063c28588b1b68c7dee91df13e4e934514c5ba64cc",
+          "stdoutBytes": 681
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000038"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "be20daa58fc2944ca799b24b06b6b2902652f1478148d2598b06610151703d7f",
+          "stdoutBytes": 575
+        }
+      ]
+    },
+    {
+      "name": "failure-trust_missing",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000039",
+        "productId": "android_daily_records_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": {
+          "jobId": "0b000000-0000-4000-8000-000000000039",
+          "code": "trust_missing",
+          "phase": "transferring",
+          "retryable": false
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000039"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "5a494c3625df612ff8104f2534a08fd67ec710a776fbb2fc86eac642450a5027",
+          "stdoutBytes": 684
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000039"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "70414c3da5f76948cbf459065356b78d37f3c36284ae0dcbb4fe0df3053f6278",
+          "stdoutBytes": 576
+        }
+      ]
+    },
+    {
+      "name": "failure-unsupported_product",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000040",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": {
+          "jobId": null,
+          "code": "unsupported_product",
+          "phase": "awaiting_final_acknowledgement",
+          "retryable": true
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000040"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "1fe6103a6bf143545b963caea17bbabab9056c145b19105e0b1f13ca1abdc8de",
+          "stdoutBytes": 684
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000040"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "fd0108eed50aae451b6201a8ddd9480d83139f6ba320efd5ee205d67a742ab10",
+          "stdoutBytes": 580
+        }
+      ]
+    },
+    {
+      "name": "failure-unsupported_schema",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000041",
+        "productId": "generated_files_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": {
+          "jobId": "0b000000-0000-4000-8000-000000000041",
+          "code": "unsupported_schema",
+          "phase": "completed",
+          "retryable": true
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000041"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "c1a6560f42e1791845838b6107131221659940036ab1189bea1da91552eb71c5",
+          "stdoutBytes": 711
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000041"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "e17e0f5686f0b92b4d3391cf61c52b830aa2886e799e3226aca13bde35d700ef",
+          "stdoutBytes": 603
+        }
+      ]
+    },
+    {
+      "name": "failure-unsupported_provider",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000042",
+        "productId": "android_daily_records_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": {
+          "jobId": null,
+          "code": "unsupported_provider",
+          "phase": "preparing",
+          "retryable": false
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000042"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "c685a11585a9cfb8fe2fd43ccfb425832a0d86b7decfa02b8e13dac0007a31ae",
+          "stdoutBytes": 654
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000042"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "8b5cda0084976ab786eb42324d9897991cb5b1751ea8c6205cbfdf280e6501c8",
+          "stdoutBytes": 548
+        }
+      ]
+    },
+    {
+      "name": "failure-invalid_request",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000043",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": {
+          "jobId": "0b000000-0000-4000-8000-000000000043",
+          "code": "invalid_request",
+          "phase": "reading",
+          "retryable": true
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000043"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "6f1855c7920d0549551e8da975d97245e03221fc5046f9044b8bfaf2b08b3a9f",
+          "stdoutBytes": 691
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000043"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "55fcd6533d5372a989b7ef2d3cd27c24c1b0a8bf8186fe76d33d8cb33d4f7389",
+          "stdoutBytes": 585
+        }
+      ]
+    },
+    {
+      "name": "failure-clock_skew",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000044",
+        "productId": "generated_files_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": {
+          "jobId": null,
+          "code": "clock_skew",
+          "phase": "validating",
+          "retryable": true
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000044"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "1c9de191a42735622990539460a065b73eb156557a61ae52db226b2526d55da7",
+          "stdoutBytes": 670
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000044"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "38214c80252d89acb3f3cbfb5c1f34d7b6ad155b5820e0d694e6a93943c7eb35",
+          "stdoutBytes": 564
+        }
+      ]
+    },
+    {
+      "name": "failure-permission_required",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000045",
+        "productId": "android_daily_records_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": {
+          "jobId": "0b000000-0000-4000-8000-000000000045",
+          "code": "permission_required",
+          "phase": "transferring",
+          "retryable": false
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000045"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "2f82e9cb919f610fdf225ea9246565fa3f79abc448f5b13cd70b4e5b82b71003",
+          "stdoutBytes": 690
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000045"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "655085dc9b34cbe8e44a2df653154c9ed91b4d64c007ca2e20e1ef92edafbb0c",
+          "stdoutBytes": 582
+        }
+      ]
+    },
+    {
+      "name": "failure-device_locked",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000046",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": {
+          "jobId": null,
+          "code": "device_locked",
+          "phase": "awaiting_final_acknowledgement",
+          "retryable": true
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000046"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "a01fc1118c890847606a84eb9a647cccb5c222027aec41a804feb614205151ce",
+          "stdoutBytes": 678
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000046"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "c96646410e9f3103111f73e71e5859c567acf464c296ba7200573d30b4803135",
+          "stdoutBytes": 574
+        }
+      ]
+    },
+    {
+      "name": "failure-source_unavailable",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000047",
+        "productId": "generated_files_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": {
+          "jobId": "0b000000-0000-4000-8000-000000000047",
+          "code": "source_unavailable",
+          "phase": "completed",
+          "retryable": true
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000047"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "7bad20b77a20365d829ed8c417483692ff30d183e44e08ea5d6a0fb523a4ca3b",
+          "stdoutBytes": 711
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000047"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "5e3f962571212fd041444e21323416f6dcaa89833ac02ada7946e57d3e34a208",
+          "stdoutBytes": 603
+        }
+      ]
+    },
+    {
+      "name": "failure-busy",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000048",
+        "productId": "android_daily_records_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": {
+          "jobId": null,
+          "code": "busy",
+          "phase": "preparing",
+          "retryable": false
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000048"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "6398c506e22d0348f13f54fc5c0a9cab16f3126c1acc97de182ec9f5dc8da83e",
+          "stdoutBytes": 638
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000048"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "95b3706425a59de90cf9ddd319480c85d3bab8188e5ed6472152b8b7f48d8d32",
+          "stdoutBytes": 532
+        }
+      ]
+    },
+    {
+      "name": "failure-quota_exhausted",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000049",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": {
+          "jobId": "0b000000-0000-4000-8000-000000000049",
+          "code": "quota_exhausted",
+          "phase": "reading",
+          "retryable": true
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000049"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "d0662282ee10cabe1bf385acc4826bbc8601ab5a34c1f9b514afc6aeaf5ffe5a",
+          "stdoutBytes": 691
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000049"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "9b5bfb1d7f87fd22dda5c2029c5030c88f8ef97489ac3be8a06d547eabb93f5e",
+          "stdoutBytes": 585
+        }
+      ]
+    },
+    {
+      "name": "failure-staging_failed",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000050",
+        "productId": "generated_files_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": {
+          "jobId": null,
+          "code": "staging_failed",
+          "phase": "validating",
+          "retryable": true
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000050"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "765f505acbb50ef59780d8bccd7d4687b73367bbd92f1884c8c9a32dfadae7d4",
+          "stdoutBytes": 674
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000050"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "210e3efb8bbb3f5c9e144e32c1f25b9e832b376871c7b87adb9256e665560b88",
+          "stdoutBytes": 568
+        }
+      ]
+    },
+    {
+      "name": "failure-validation_failed",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000051",
+        "productId": "android_daily_records_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": {
+          "jobId": "0b000000-0000-4000-8000-000000000051",
+          "code": "validation_failed",
+          "phase": "transferring",
+          "retryable": false
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000051"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "1caa134bc3f6d0701fe8ab11b1a0dca8e117139c4b077e7cb320cad8e37c31b3",
+          "stdoutBytes": 688
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000051"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "ffb4149bbdf2d07aab48bca31468b8fe583980105466731e7c85ee3eef99f3c3",
+          "stdoutBytes": 580
+        }
+      ]
+    },
+    {
+      "name": "failure-spool_missing_restart_required",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000052",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": {
+          "jobId": null,
+          "code": "spool_missing_restart_required",
+          "phase": "awaiting_final_acknowledgement",
+          "retryable": true
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000052"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "1428476095eec1ae024b0e5eb26d85dee95edcc8ae6896dd0af149405cbe05e2",
+          "stdoutBytes": 695
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000052"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "3c324992d2a54dbf5a1cbf87561e1ce5fc72af6f50f3849e89f16b3e285fb0f9",
+          "stdoutBytes": 591
+        }
+      ]
+    },
+    {
+      "name": "failure-transfer_failed",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000053",
+        "productId": "generated_files_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": {
+          "jobId": "0b000000-0000-4000-8000-000000000053",
+          "code": "transfer_failed",
+          "phase": "completed",
+          "retryable": true
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000053"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "aed5e3c69444d80fb73dc1bb5233a78a479eb8b8f36017f29d433faf1b7b2e42",
+          "stdoutBytes": 708
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000053"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "ed2a834e09d8fc70d0c87ad7ea3d959e7f723f688cd921a8bb29868f6dc7def0",
+          "stdoutBytes": 600
+        }
+      ]
+    },
+    {
+      "name": "failure-destination_changed",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000054",
+        "productId": "android_daily_records_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": {
+          "jobId": null,
+          "code": "destination_changed",
+          "phase": "preparing",
+          "retryable": false
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000054"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "94f51031a41b75df8bdce87454c4a0f6eaf00a848d423a6f59a45e29b582cf30",
+          "stdoutBytes": 653
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000054"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "7e2974272d335065b2b36952721fbdd03c9c4a586bb89981b63bf99886f0128f",
+          "stdoutBytes": 547
+        }
+      ]
+    },
+    {
+      "name": "failure-destination_commit_failed",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000055",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": {
+          "jobId": "0b000000-0000-4000-8000-000000000055",
+          "code": "destination_commit_failed",
+          "phase": "reading",
+          "retryable": true
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000055"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "e731dcaa2d4e2a872cee4a9597834bb11d8a691e67dd62848fb41ca79980dcd6",
+          "stdoutBytes": 701
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000055"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "de9f53b286acbb71cde30f1324e4585038ed16ec4414fe94dad221006e2678d7",
+          "stdoutBytes": 595
+        }
+      ]
+    },
+    {
+      "name": "failure-cancelled",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000056",
+        "productId": "generated_files_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": "/SYNTHETIC/Archive/Mixed caf\u00e9 \u2600",
+        "failure": {
+          "jobId": null,
+          "code": "cancelled",
+          "phase": "validating",
+          "retryable": true
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000056"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "d7a6ad60b9e0642765ddebd1e738e081bc78338021a3a5e1275cf82415523a44",
+          "stdoutBytes": 669
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000056"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "b88c8500ed4fa27522ac80981cf01ddddda87288d3cd477ffbc6bf626e5cbb35",
+          "stdoutBytes": 563
+        }
+      ]
+    },
+    {
+      "name": "failure-job_expired",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000057",
+        "productId": "android_daily_records_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": {
+          "jobId": "0b000000-0000-4000-8000-000000000057",
+          "code": "job_expired",
+          "phase": "transferring",
+          "retryable": false
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000057"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "244ae8f7d024474852ea2d87afeb6e29d32ebd4b7ac7bf2a31ba49d715eb51f1",
+          "stdoutBytes": 682
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000057"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "8f1ddef3eab7fa350ec6603d06f3124f2005f31a830835ab58edcc423d3f78dc",
+          "stdoutBytes": 574
+        }
+      ]
+    },
+    {
+      "name": "failure-internal_failure",
+      "nativeView": {
+        "jobId": "0b000000-0000-4000-8000-000000000058",
+        "productId": "android_provider_native_snapshot_v1",
+        "state": "failed",
+        "createdAt": "2036-06-01T00:00:00.123Z",
+        "updatedAt": "2036-06-02T00:00:00.123456789Z",
+        "expiresAt": "2036-06-08T00:00:00.123Z",
+        "committedPartitions": "16384",
+        "committedBytes": "68719476736",
+        "destinationPath": null,
+        "failure": {
+          "jobId": null,
+          "code": "internal_failure",
+          "phase": "awaiting_final_acknowledgement",
+          "retryable": true
+        }
+      },
+      "outputs": [
+        {
+          "argv": [
+            "--json",
+            "status",
+            "--job=0B000000000040008000000000000058"
+          ],
+          "human": false,
+          "columns": "52",
+          "stdoutSha": "0598c1c0e02ac20e66e5bfe63e905045c4415e1e15e90ab8d5bc000fa7ad53cf",
+          "stdoutBytes": 681
+        },
+        {
+          "argv": [
+            "--human",
+            "status",
+            "--job=0B000000000040008000000000000058"
+          ],
+          "human": true,
+          "columns": "52",
+          "stdoutSha": "1b8155563095d2954ad7cb61041c17668d42906105c9056c332448a1632926f4",
+          "stdoutBytes": 577
+        }
+      ]
+    }
+  ]
+}

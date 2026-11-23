@@ -1,4 +1,6 @@
-import { runBoundDirectV1JobStatus, type NativeDirectV1JobStatus } from "./direct-v1-job-status.js";
+import {
+  runBoundDirectJobStatus, type NativeDirectV1JobStatus, type NativeDirectV2JobStatus,
+} from "./direct-job-status.js";
 import { runJobCommandPreflight } from "./job-command-preflight.js";
 import { runDesktopGroupDiscovery } from "./group-discovery.js";
 import { encodeUtf8 } from "../../encoding/utf8.js";
@@ -61,6 +63,7 @@ type BoundAgentDataExecutor = (capability: unknown, output: DesktopOutput) => Pr
 export interface DesktopCapabilities {
   readonly directQuery?: NativeDesktopQueryCapability;
   readonly directV1JobStatus?: NativeDirectV1JobStatus;
+  readonly directV2JobStatus?: NativeDirectV2JobStatus;
   readonly localAgentDataStdio?: NativeAgentDataStdioCapability;
   readonly localAgentDataIngestReplay?: NativeAgentDataIngestReplayCapability;
   readonly localDuplicateDirectoryImport?: NativeHostedDuplicateDirectoryImport;
@@ -315,10 +318,16 @@ export async function runDesktopCliCore(
     }
   }
   if (preflight !== undefined) {
-    const binding = Object.getOwnPropertyDescriptor(capabilities, "directV1JobStatus");
-    if (binding !== undefined && (!Object.hasOwn(binding, "value") || binding.value !== undefined)) {
-      return runBoundDirectV1JobStatus(binding, arguments_, preflight.jobId, output, preflight.human);
+    const v1 = Object.getOwnPropertyDescriptor(capabilities, "directV1JobStatus");
+    const v2 = Object.getOwnPropertyDescriptor(capabilities, "directV2JobStatus");
+    const installed = (binding: PropertyDescriptor | undefined): binding is PropertyDescriptor =>
+      binding !== undefined && (!Object.hasOwn(binding, "value") || binding.value !== undefined);
+    if (installed(v1) && installed(v2)) {
+      output.stderr.write("healthmd: private native job status unavailable\n");
+      return 1;
     }
+    if (installed(v1)) return runBoundDirectJobStatus(1, v1, arguments_, preflight.jobId, output, preflight.human);
+    if (installed(v2)) return runBoundDirectJobStatus(2, v2, arguments_, preflight.jobId, output, preflight.human);
   }
   if (!isTerminal && arguments_.length === 3 && arguments_[0] === "--json" &&
       arguments_[1] === "data" && arguments_[2] === "ingest") {

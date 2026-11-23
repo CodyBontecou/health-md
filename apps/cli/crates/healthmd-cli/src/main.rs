@@ -7,10 +7,12 @@ mod guidance;
 #[cfg(all(
     target_os = "macos",
     target_arch = "aarch64",
-    feature = "private-direct-v1-status-shadow",
-    healthmd_installed_direct_v1_status_shadow
+    any(
+        all(feature = "private-direct-v1-status-shadow", healthmd_installed_direct_v1_status_shadow),
+        all(feature = "private-direct-v2-status-shadow", healthmd_installed_direct_v2_status_shadow)
+    )
 ))]
-mod installed_direct_v1_status_shadow;
+mod installed_direct_job_status_shadow;
 #[allow(unexpected_cfgs)]
 #[cfg(all(
     target_os = "macos",
@@ -1874,13 +1876,22 @@ async fn direct_status(
                     feature = "private-direct-v1-status-shadow",
                     healthmd_installed_direct_v1_status_shadow
                 ))]
-                installed_direct_v1_status_shadow::observe(&record, &payload).await;
+                installed_direct_job_status_shadow::observe_v1(&record, &payload).await;
                 Ok(payload)
             }
-            Err(ClientError::JobNotFound) => client
-                .v2_job_record(job_id)
-                .map(|record| direct_v2_job_payload(&record))
-                .map_err(map_direct_client_error),
+            Err(ClientError::JobNotFound) => {
+                let record = client.v2_job_record(job_id).map_err(map_direct_client_error)?;
+                let payload = direct_v2_job_payload(&record);
+                #[allow(unexpected_cfgs)]
+                #[cfg(all(
+                    target_os = "macos",
+                    target_arch = "aarch64",
+                    feature = "private-direct-v2-status-shadow",
+                    healthmd_installed_direct_v2_status_shadow
+                ))]
+                installed_direct_job_status_shadow::observe_v2(&record, &payload).await;
+                Ok(payload)
+            }
             Err(error) => Err(map_direct_client_error(error)),
         };
     }

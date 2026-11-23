@@ -1,15 +1,24 @@
-//! Private installed comparison after the incumbent has read and validated a synthetic v1 job.
+//! Private installed comparison after the incumbent has read and validated a synthetic job.
 
 use std::{fs, io::IsTerminal as _, os::unix::fs::MetadataExt as _, path::Path, time::Duration};
 
 use chrono::SecondsFormat;
-use healthmd_client::{direct::PrivateAgentDataRunner, job::JobRecord, storage::StorageLayout};
+use healthmd_client::{direct::PrivateAgentDataRunner, storage::StorageLayout};
 use healthmd_protocol::transfer::sha256_hex;
 use serde_json::{Value, json};
 use tokio::time::{Instant, timeout_at};
 
 use crate::{output, requested_output_mode};
 
+#[cfg(all(
+    feature = "private-direct-v2-status-shadow",
+    healthmd_installed_direct_v2_status_shadow
+))]
+include!(env!("HEALTHMD_INSTALLED_DIRECT_V2_STATUS_SHADOW_CONFIG"));
+#[cfg(not(all(
+    feature = "private-direct-v2-status-shadow",
+    healthmd_installed_direct_v2_status_shadow
+)))]
 include!(env!("HEALTHMD_INSTALLED_DIRECT_V1_STATUS_SHADOW_CONFIG"));
 
 const STARTUP_LIMIT: Duration = Duration::from_secs(20);
@@ -32,9 +41,26 @@ fn qualification_store() -> bool {
         && fs::read(identity).is_ok_and(|bytes| sha256_hex(&bytes) == QUALIFICATION_IDENTITY_SHA256)
 }
 
-fn snapshot(record: &JobRecord) -> Value {
-    let utc =
-        |date: chrono::DateTime<chrono::Utc>| date.to_rfc3339_opts(SecondsFormat::AutoSi, true);
+fn utc(date: chrono::DateTime<chrono::Utc>) -> String {
+    date.to_rfc3339_opts(SecondsFormat::AutoSi, true)
+}
+
+#[cfg(all(
+    feature = "private-direct-v1-status-shadow",
+    healthmd_installed_direct_v1_status_shadow
+))]
+pub(super) async fn observe_v1(record: &healthmd_client::job::JobRecord, incumbent: &Value) {
+    observe("v1", record.request.job_id.0, incumbent, || {
+        v1_snapshot(record)
+    })
+    .await;
+}
+
+#[cfg(all(
+    feature = "private-direct-v1-status-shadow",
+    healthmd_installed_direct_v1_status_shadow
+))]
+fn v1_snapshot(record: &healthmd_client::job::JobRecord) -> Value {
     json!({
         "jobId": record.request.job_id.0.to_string(),
         "state": record.state,
@@ -51,7 +77,33 @@ fn snapshot(record: &JobRecord) -> Value {
     })
 }
 
-pub(super) async fn observe(record: &JobRecord, incumbent: &Value) {
+#[cfg(all(
+    feature = "private-direct-v2-status-shadow",
+    healthmd_installed_direct_v2_status_shadow
+))]
+pub(super) async fn observe_v2(record: &healthmd_client::v2_job::V2JobRecord, incumbent: &Value) {
+    observe("v2", record.request.job_id, incumbent, || json!({
+        "jobId": record.request.job_id.to_string(),
+        "productId": record.request.product.product_id(),
+        "state": record.state,
+        "createdAt": utc(record.request.created_at),
+        "updatedAt": utc(record.updated_at),
+        "expiresAt": utc(record.request.expires_at),
+        "committedPartitions": record.committed_partitions.to_string(),
+        "committedBytes": record.committed_bytes.to_string(),
+        "destinationPath": record.destination_root,
+        "failure": record.failure.as_ref().map(|failure| json!({
+            "jobId": failure.job_id, "code": failure.code, "phase": failure.phase, "retryable": failure.retryable,
+        })),
+    })).await;
+}
+
+async fn observe(
+    protocol: &str,
+    job_id: uuid::Uuid,
+    incumbent: &Value,
+    snapshot: impl FnOnce() -> Value,
+) {
     if !qualification_store() {
         return;
     }
@@ -63,14 +115,14 @@ pub(super) async fn observe(record: &JobRecord, incumbent: &Value) {
     else {
         return;
     };
-    let job = record.request.job_id.0.to_string();
+    let job = job_id.to_string();
     let Some((_, _, pinned_snapshot)) = ADMISSIONS
         .iter()
         .find(|(id, expected, _)| *id == job && *expected == argv.as_slice())
     else {
         return;
     };
-    let view = snapshot(record);
+    let view = snapshot();
     if !serde_json::to_vec(&view).is_ok_and(|bytes| sha256_hex(&bytes) == *pinned_snapshot) {
         return;
     }
@@ -93,11 +145,11 @@ pub(super) async fn observe(record: &JobRecord, incumbent: &Value) {
         "stderrBytes": 0, "consumed": 1,
     });
     let frame = json!({
-        "version": 1, "role": "direct_v1_job_status_replay", "argv": argv,
+        "version": 1, "role": format!("direct_{protocol}_job_status_replay"), "argv": argv,
         "view": view, "presentation": { "terminal": terminal, "color": color, "columns": columns },
     });
     let result = compare(frame, &receipt).await;
-    eprintln!("healthmd Direct v1 status shadow: {result}");
+    eprintln!("healthmd Direct {protocol} status shadow: {result}");
 }
 
 async fn compare(frame: Value, expected: &Value) -> &'static str {

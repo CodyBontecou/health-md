@@ -357,7 +357,7 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
         },
       });
       assert.deepEqual(await execute(argv, caps), { exit: 2, stdout: [], stderr: [offlineUsage] });
-      assert.deepEqual(lookedUp, [key, 'failedV1JobStatus', 'directV1JobStatus']);
+      assert.deepEqual(lookedUp, [key, 'failedV1JobStatus', 'directV1JobStatus', 'directV2JobStatus']);
     }
   });
 

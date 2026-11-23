@@ -5,10 +5,16 @@ import test from "node:test";
 import { runDesktopCli } from "../dist/desktop/host.js";
 import { runClosedDesktopCli } from "../dist/desktop/closed-host.js";
 
-const bytes = readFileSync(new URL("./fixtures/desktop-direct-v1-job-status-native-v1.json", import.meta.url));
 const digest = value => createHash("sha256").update(value).digest("hex");
-assert.equal(digest(bytes), "c0eacdc4ec286cc61e7841f550216633b301a552fb6629f8aba96bc408889dbd");
-const { cases } = JSON.parse(bytes);
+function load(version, expected) {
+  const bytes = readFileSync(new URL(`./fixtures/desktop-direct-v${version}-job-status-native-v1.json`, import.meta.url));
+  assert.equal(digest(bytes), expected);
+  return JSON.parse(bytes).cases.map(row => ({ ...row, version }));
+}
+const cases = [
+  ...load(1, "c0eacdc4ec286cc61e7841f550216633b301a552fb6629f8aba96bc408889dbd"),
+  ...load(2, "8a7d4a13770363e516cf3144ac6475a239adbdde44d4b58939ac4d65dede494e"),
+];
 const refusal = { exit: 1, stdout: "", stderr: "healthmd: private native job status unavailable\n" };
 
 async function execute(run, argv, capabilities, columns = "52") {
@@ -23,11 +29,11 @@ async function execute(run, argv, capabilities, columns = "52") {
 
 for (const run of [runDesktopCli, runClosedDesktopCli]) {
   for (const row of cases) {
-    test(run.name + " projects native legacy job " + row.name, async () => {
+    test(run.name + ` projects native v${row.version} job ` + row.name, async () => {
       for (const { argv, columns, stdoutBytes, stdoutSha } of row.outputs) {
         let reads = 0;
-        const directV1JobStatus = Object.freeze({
-          schema: "healthmd.native_direct_v1_job_status", schemaVersion: 1,
+        const binding = Object.freeze({
+          schema: `healthmd.native_direct_v${row.version}_job_status`, schemaVersion: 1,
           jobId: row.nativeView.jobId, argv: Object.freeze([...argv]),
           async readBoundJobStatus(...values) {
             assert.deepEqual(values, []);
@@ -35,7 +41,7 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
             return row.nativeView;
           },
         });
-        const result = await execute(run, argv, { directV1JobStatus }, columns);
+        const result = await execute(run, argv, { [`directV${row.version}JobStatus`]: binding }, columns);
         assert.equal(result.exit, 0);
         assert.equal(reads, 1);
         assert.equal(result.stderr, "");
@@ -85,5 +91,32 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
       assert.deepEqual(await execute(run, argv, { directV1JobStatus }), refusal);
       assert.equal(calls, 1);
     }
+  });
+  test(run.name + " rejects crossed v2 products, failure state or ambiguous native status authorities", async () => {
+    const row = cases.find(item => item.version === 2 && item.nativeView.failure !== null);
+    const argv = row.outputs[0].argv;
+    const good = row.nativeView;
+    const valid = makeV2(() => good);
+    function makeV2(readBoundJobStatus) {
+      return Object.freeze({ schema: "healthmd.native_direct_v2_job_status", schemaVersion: 1,
+        jobId: good.jobId, argv: Object.freeze([...argv]), readBoundJobStatus });
+    }
+    for (const view of [
+      { ...good, productId: "android_unknown_product" },
+      { ...good, destinationPath: "/foreign" },
+      { ...good, failure: { ...good.failure, jobId: cases[0].nativeView.jobId } },
+      { ...good, failure: { ...good.failure, code: "unknown" } },
+      { ...good, failure: { ...good.failure, phase: "unknown" } },
+      { ...good, failure: { ...good.failure, retryable: "true" } },
+    ]) {
+      assert.deepEqual(await execute(run, argv, {
+        directV2JobStatus: makeV2(() => view),
+      }), refusal);
+    }
+    const unavailable = makeV2(() => assert.fail("ambiguous binding ran"));
+    assert.deepEqual(await execute(run, argv, {
+      directV1JobStatus: unavailable, directV2JobStatus: unavailable,
+    }), refusal);
+    assert.equal((await execute(run, argv, { directV2JobStatus: valid })).exit, 0);
   });
 }
