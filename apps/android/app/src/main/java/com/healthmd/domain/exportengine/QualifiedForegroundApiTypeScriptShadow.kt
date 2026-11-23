@@ -335,7 +335,7 @@ internal object QualifiedScheduledApiTypeScriptShadow {
         }
     }
 
-    private fun admitsPin(pin: ExportEnginePin): Boolean = pin.engine == ExportEngineMode.shadow &&
+    fun admitsPin(pin: ExportEnginePin): Boolean = pin.engine == ExportEngineMode.shadow &&
         pin.profile == AndroidExportProfile.android_frozen_v4 && pin.ianaTimeZone == "UTC" &&
         pin.registrySha256 == HEALTHMD_CORE_REGISTRY_SHA256 &&
         pin.registryVersion == pin.profile.contractVersions.registry &&
@@ -344,13 +344,16 @@ internal object QualifiedScheduledApiTypeScriptShadow {
         pin.renderProfileRevision == HealthMdCoreService.EXPECTED_RENDER_PROFILE_REVISION && ExportEnginePinCodec.isStructurallyValid(pin)
 
     private fun admitsSettings(settings: ExportSettings): Boolean =
+        settings.dataTypes == activityOnly && admitsBaseSettings(settings)
+
+    fun admitsBaseSettings(settings: ExportSettings): Boolean =
         settings.executionEngineAuthorityIsFrozen && settings.executionSleepCaptureAuthorityIsFrozen &&
             settings.executionSleepCaptureContext?.zoneId?.id == "UTC" &&
             settings.executionSleepCaptureContext?.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
             settings.executionSleepCaptureContext?.exportProfileID == null &&
             settings.executionProviderCaptureAuthority == null && !settings.executionProviderCaptureAuthorityIsFrozen &&
             settings.exportMode == ExportMode.COMPATIBILITY && settings.exportTarget == ExportTarget.API_ENDPOINT &&
-            settings.dataTypes == activityOnly && settings.selectedExportFormats == setOf(ExportFormat.MARKDOWN) &&
+            settings.selectedExportFormats == setOf(ExportFormat.MARKDOWN) &&
             settings.includeMetadata && settings.groupByCategory && !settings.includeGranularData &&
             settings.exportDetailSelection() == ExportDetailSelection() && settings.metricSelection == MetricSelectionState() &&
             settings.formatCustomization.forFrozenApiV4() == FormatCustomization()

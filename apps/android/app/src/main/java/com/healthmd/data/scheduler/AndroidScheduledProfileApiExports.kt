@@ -26,20 +26,9 @@ internal class AndroidScheduledProfileApiExports(
             snapshotJson = settingsSnapshotJson,
             isFirstAttempt = isFirstAttempt,
         )
-        return if (scheduledOwner == null) {
-            runner.exportDates(
-                dates = dates,
-                settings = settings,
-                onProgress = onProgress,
-                expectedDestinationFingerprint = expectedDestinationFingerprint,
-                durableOperationId = durableOperationId,
-                durableSettingsSnapshotJson = settingsSnapshotJson,
-                requireExistingDurableOperation = requireExistingDurableOperation,
-            )
-        } else {
-            runner.exportFreshScheduledDates(
-                dates, settings, onProgress, expectedDestinationFingerprint, scheduledOwner,
-            )
-        }
+        return runner.exportScheduledDates(
+            dates, settings, onProgress, expectedDestinationFingerprint, durableOperationId,
+            settingsSnapshotJson, isFirstAttempt, requireExistingDurableOperation, scheduledOwner,
+        )
     }
 }

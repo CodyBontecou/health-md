@@ -231,6 +231,16 @@ class HealthMdRustAPIExportPlanner(
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : APIExportRustPlanner {
     override suspend fun plan(request: FrozenAPIExportRequest): APIExportRustPlan =
+        plan(request, nativeApiUnits = false)
+
+    /** Detached projection for comparison. The incumbent planner uses its original units. */
+    internal suspend fun compareNativeUnits(request: FrozenAPIExportRequest): APIExportRustPlan {
+        require(request.mode == ExportEngineMode.shadow && request.profile == AndroidExportProfile.android_frozen_v4 &&
+            request.suppliedPin != null)
+        return plan(request, nativeApiUnits = true)
+    }
+
+    private suspend fun plan(request: FrozenAPIExportRequest, nativeApiUnits: Boolean): APIExportRustPlan =
         withContext(defaultDispatcher) {
             if (request.profile == AndroidExportProfile.android_sleep_v6 &&
                 request.requestedDates.zipWithNext().any { (first, second) -> first.plusDays(1) != second }) {
@@ -315,6 +325,7 @@ class HealthMdRustAPIExportPlanner(
                     detail = request.settings.exportDetailSelection(),
                     rawCaptureStatus = "not_requested",
                     writeMode = "overwrite",
+                    nativeApiUnits = nativeApiUnits,
                     api = HealthMdRenderInputAdapter.ApiOptions(
                         envelopeVersion = request.envelopeVersion,
                         exportedAt = request.exportedAt.toString(),
