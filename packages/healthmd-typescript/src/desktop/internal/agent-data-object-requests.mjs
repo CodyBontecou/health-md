@@ -86,7 +86,7 @@ function signedRange(first, last) {
 }
 
 /** Owns one read-only bucket/prefix and signing key. No transport or ambient credentials. */
-export function openAgentDataObjectRequests(url, bucket, rawPrefix, { accessKeyId, secretAccessKey }) {
+export function openAgentDataObjectRequestPlans(url, bucket, rawPrefix, { accessKeyId, secretAccessKey }) {
   const endpoint = parseEndpoint(url);
   const bucketBytes = exactScalars.encodeUtf8(bucket);
   if (!bucketBytes || bucketBytes.length === 0 || bucketBytes.length > 255 || /[/?# \p{Cc}]/u.test(bucket)) {
@@ -106,12 +106,12 @@ export function openAgentDataObjectRequests(url, bucket, rawPrefix, { accessKeyI
     headers.push(['x-amz-content-sha256', payloadHash], ['x-amz-date', timestamp]);
     const { names, scope, signed } = signature(key, method, path, query, headers, timestamp);
     const target = query ? path + '?' + query : path;
-    const lines = [`${method} ${target} HTTP/1.1`, `Host: ${endpoint.hostHeader}`];
-    if (range !== undefined) lines.push('Range: ' + range);
-    lines.push('x-amz-content-sha256: ' + payloadHash, 'x-amz-date: ' + timestamp,
-      `Authorization: ${algorithm} Credential=${accessKeyId}/${scope}, SignedHeaders=${names}, Signature=${signed}`,
-      'Connection: close', '', '');
-    return Buffer.from(lines.join('\r\n'));
+    const wireHeaders = ['Host', endpoint.hostHeader];
+    if (range !== undefined) wireHeaders.push('Range', range);
+    wireHeaders.push('x-amz-content-sha256', payloadHash, 'x-amz-date', timestamp,
+      'Authorization', `${algorithm} Credential=${accessKeyId}/${scope}, SignedHeaders=${names}, Signature=${signed}`,
+      'Connection', 'close');
+    return { method, target, headers: wireHeaders };
   }
 
   function objectPath(relativeKey) {
@@ -138,4 +138,22 @@ export function openAgentDataObjectRequests(url, bucket, rawPrefix, { accessKeyI
     },
     close() { closed = true; key.fill(0); },
   });
+}
+
+/** Render the exact HTTP/1.1 request for byte-level comparison. */
+function wire(plan) {
+  const lines = [`${plan.method} ${plan.target} HTTP/1.1`];
+  for (let at = 0; at < plan.headers.length; at += 2) {
+    lines.push(plan.headers[at] + ': ' + plan.headers[at + 1]);
+  }
+  return Buffer.from([...lines, '', ''].join('\r\n'));
+}
+
+export function openAgentDataObjectRequests(...args) {
+  const plans = openAgentDataObjectRequestPlans(...args);
+  return Object.freeze({ endpoint: plans.endpoint, prefix: plans.prefix,
+    list: (...values) => wire(plans.list(...values)),
+    head: (...values) => wire(plans.head(...values)),
+    get: (...values) => wire(plans.get(...values)),
+    close: plans.close });
 }
