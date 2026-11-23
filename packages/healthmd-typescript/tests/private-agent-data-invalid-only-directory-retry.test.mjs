@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { runDesktopCli } from '../dist/desktop/host.js';
 import { runClosedDesktopCli } from '../dist/desktop/closed-host.js';
+import nativeWrite from './fixtures/desktop-agent-data-write-native-rust-v1.json' with { type: 'json' };
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const raw = await readFile(new URL('./fixtures/agent-data-invalid-only-closed-output-retry-native-v1.json', import.meta.url));
@@ -23,7 +24,7 @@ for (const item of fixture.cases) {
 const role = 'private_local_agent_data_invalid_only_directory_import_retry';
 const outcome = 'completed_invalid_only_retry_after_closed_output';
 const blocked = { stdout: '', stderr: 'healthmd: private native Agent Data first directory import unavailable\n', exitCode: 1 };
-const fallback = { stdout: '', stderr: 'Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n', exitCode: 2 };
+const missingArguments = { stdout: nativeWrite.responses.import.missing, stderr: '', exitCode: 2 };
 const argv = ['--json', 'data', 'import'];
 const sources = Object.freeze([Object.freeze({ ordinal: 0, kind: 'invalid', artifactId: null }),
   Object.freeze({ ordinal: 1, kind: 'excluded_unsupported', artifactId: null })]);
@@ -104,7 +105,7 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
     for (const [args, tty] of [[[...argv, '--directory', 'owned'], false], [argv, true], [['data', 'import'], false]]) {
       assert.deepEqual(await invoke(run, accessor, args, tty), await invoke(run, {}, args, tty));
     }
-    assert.deepEqual(await invoke(run, {}), fallback);
+    assert.deepEqual(await invoke(run, {}), missingArguments);
     assert.equal(calls, 0);
     assert.equal(getters, 0);
   });

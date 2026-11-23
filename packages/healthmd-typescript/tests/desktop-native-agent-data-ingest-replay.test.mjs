@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runDesktopCli } from '../dist/desktop/host.js';
 import { runClosedDesktopCli } from '../dist/desktop/closed-host.js';
+import nativeWrite from './fixtures/desktop-agent-data-write-native-rust-v1.json' with { type: 'json' };
 
 const fixtures = new URL('../../../apps/cli/tests/typescript-host/agent-data/ingest-replay/', import.meta.url);
 const manifest = readFileSync(new URL('manifest.json', fixtures));
@@ -16,7 +17,7 @@ const fresh = 'private_local_agent_data_sqlite_ingest_fresh_apple_v8';
 const argv = ['--json', 'data', 'ingest'];
 const unavailable = 'healthmd: private native Agent Data ingest replay unavailable\n';
 const uncertain = 'healthmd: private native Agent Data ingest replay outcome unknown\n';
-const usage = 'Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n';
+const missingArguments = nativeWrite.responses.ingest.missing;
 const expected = Object.freeze({ ownerDate: owner_date, revisionId: sha256, byteCountDecimal: String(byte_count),
   completeRevisionPresent: true, partialRevisionPresent: false });
 
@@ -81,9 +82,12 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
       [['data', 'ingest'], { localAgentDataIngestReplay: capability }],
     ];
     for (const [words, capabilities] of cases) {
-      const h = setup();
-      assert.equal(await run(words, h.output, capabilities), 2);
-      assert.deepEqual([h.stdout, h.stderr], [[], [usage]]);
+      const stdout = [], stderr = [];
+      assert.equal(await run(words, {
+        stdout: { write(text) { stdout.push(text); } },
+        stderr: { write(text) { stderr.push(text); } },
+      }, capabilities), 2);
+      assert.deepEqual([stdout, stderr], [[missingArguments], []]);
     }
     const h = setup();
     assert.equal(await run(argv, h.output, {
@@ -249,7 +253,7 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
     }
     const occupied = partialHost();
     assert.equal(await run(argv, occupied.output, {}), 2);
-    assert.deepEqual([occupied.stdout, occupied.stderr, occupied.calls], [[], [usage], []]);
+    assert.deepEqual([occupied.stdout, occupied.stderr, occupied.calls], [[missingArguments], [], []]);
   });
 
   test(`${run.name} withholds an unproved partial write or incompatible settlement without retry`, async () => {

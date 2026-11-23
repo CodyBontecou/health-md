@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runDesktopCli } from '../dist/desktop/host.js';
 import { runClosedDesktopCli } from '../dist/desktop/closed-host.js';
+import nativeWrite from './fixtures/desktop-agent-data-write-native-rust-v1.json' with { type: 'json' };
 import { writeDesktopJson } from '../dist/desktop/json.js';
 import {
   executePrivateDuplicateDirectoryImport, PrivateDuplicateDirectoryImportFailure,
@@ -211,9 +212,12 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
     const caps = { localDuplicateDirectoryImport: own.value };
     for (const [argv, authority, tty] of [
       [selector, {}], [selector, Object.create(caps)], [selector, caps, true], [selector.slice(1), caps],
-      [[...selector, '--database', '/synthetic/store', '--directory', '/synthetic/exports'], caps],
       [['--json', 'data', 'ingest'], caps],
-    ]) assert.deepEqual(await dispatch(argv, authority, tty), { exit: 2, stdout: [], stderr: [usage] });
+    ]) assert.deepEqual(await dispatch(argv, authority, tty),
+      { exit: 2, stdout: [nativeWrite.responses[argv.at(-1)].missing], stderr: [] });
+    assert.deepEqual(await dispatch([
+      ...selector, '--database', '/synthetic/store', '--directory', '/synthetic/exports',
+    ], caps), { exit: 2, stdout: [], stderr: [usage] });
     assert.deepEqual(await dispatch(selector, { get localDuplicateDirectoryImport() {
       assert.fail('accessor must not be called'); } }), { exit: 1, stdout: [], stderr: [unavailable] });
     assert.equal(own.calls(), 0);

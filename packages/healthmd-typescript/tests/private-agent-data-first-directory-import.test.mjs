@@ -4,11 +4,12 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { runDesktopCli } from '../dist/desktop/host.js';
 import { runClosedDesktopCli } from '../dist/desktop/closed-host.js';
+import nativeWrite from './fixtures/desktop-agent-data-write-native-rust-v1.json' with { type: 'json' };
 
 const role = 'private_local_agent_data_first_directory_import';
 const argv = ['--json', 'data', 'import'];
 const blocked = { stdout: '', stderr: 'healthmd: private native Agent Data first directory import unavailable\n', exitCode: 1 };
-const fallback = { stdout: '', stderr: 'Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n', exitCode: 2 };
+const missingArguments = { stdout: nativeWrite.responses.import.missing, stderr: '', exitCode: 2 };
 const fixture = JSON.parse(await readFile(new URL('./fixtures/agent-data-first-directory-native-v1.json', import.meta.url)));
 const [a, b] = fixture.cohorts;
 const sha = text => createHash('sha256').update(text).digest('hex');
@@ -81,7 +82,7 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
       const caps = { get localFirstDirectoryImport() { getters++; return value; } };
       assert.deepEqual(await invoke(run, selector, caps, tty), await invoke(run, selector, {}, tty));
     }
-    assert.deepEqual(await invoke(run, argv, {}), fallback);
+    assert.deepEqual(await invoke(run, argv, {}), missingArguments);
     assert.equal(calls, 0);
     assert.equal(getters, 0);
   });
@@ -384,7 +385,7 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
       const caps = { get localFirstDirectoryImport() { getters++; return value; } };
       assert.deepEqual(await invoke(run, selector, caps, tty), await invoke(run, selector, {}, tty));
     }
-    assert.deepEqual(await invoke(run, argv, {}), fallback);
+    assert.deepEqual(await invoke(run, argv, {}), missingArguments);
     assert.equal(calls, 0);
     assert.equal(getters, 0);
   });
@@ -482,7 +483,7 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
     }
     const caps = { localFirstDirectoryImport: excludedOnlyBinding(read), get localInvalidOnlyDirectoryRetry() { getters++; return {}; } };
     assert.deepEqual(await invoke(run, argv, caps), blocked);
-    assert.deepEqual(await invoke(run, argv, {}), fallback);
+    assert.deepEqual(await invoke(run, argv, {}), missingArguments);
     assert.equal(calls, 0);
     assert.equal(getters, 0);
   });

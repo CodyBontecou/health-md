@@ -1,0 +1,1026 @@
+{
+  "schema": "healthmd.native_cli_agent_data_write/v1",
+  "binary_sha256": "6edc810d4dceffb1496490e7cb1fef4259c47319999c6f86b849ad786bea90ca",
+  "responses": {
+    "import": {
+      "missing": "{\n  \"accepted_arguments\": [\n    \"--database <ABSOLUTE_SQLITE_FILE>\",\n    \"--directory <ABSOLUTE_EXPORTS_DIRECTORY>\"\n  ],\n  \"command\": \"healthmd data import\",\n  \"error\": \"invalid_request\",\n  \"error_kind\": \"missing_required_argument\",\n  \"help_command\": \"healthmd data import --help\",\n  \"message\": \"The command is incomplete. Add one of the required arguments or subcommands shown below.\",\n  \"next_actions\": [\n    {\n      \"command\": \"healthmd data import --help\",\n      \"description\": \"Review the accepted syntax, constraints, and examples, then retry with only documented arguments.\"\n    }\n  ],\n  \"request_sent\": false,\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+      "help": "Ingest recognized export artifacts into a Health.md-owned `SQLite` Agent Data database\n\nUsage: healthmd data import [OPTIONS] --database <DATABASE> --directory <DIRECTORY>\n\nOptions:\n      --database <DATABASE>    Absolute path of the `SQLite` Agent Data database to create or extend. Must live outside the import directory\n      --transport <TRANSPORT>  Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --device <DEVICE>        Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --directory <DIRECTORY>  Absolute directory of immutable Health.md JSON or NDJSON exports to ingest\n      --port <PORT>            TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --json                   Always emit stable machine-readable JSON for structured command output\n      --human                  Always emit readable terminal text, including when output is piped\n  -h, --help                   Print help\n\nEXAMPLES:\n  healthmd data import --database /absolute/private/agent-data.sqlite --directory /absolute/path/to/healthmd-exports\n\nThe import is idempotent and non-destructive: identical artifact bytes are never duplicated\nand no stored payload is deleted. Superseded artifacts stay recorded for user-controlled\nretention. Serve the database afterwards with `healthmd mcp serve-data --database ...`.\n",
+      "short-help": "Ingest recognized export artifacts into a Health.md-owned `SQLite` Agent Data database\n\nUsage: healthmd data import [OPTIONS] --database <DATABASE> --directory <DIRECTORY>\n\nOptions:\n      --database <DATABASE>    Absolute path of the `SQLite` Agent Data database to create or extend. Must live outside the import directory\n      --transport <TRANSPORT>  Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --device <DEVICE>        Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --directory <DIRECTORY>  Absolute directory of immutable Health.md JSON or NDJSON exports to ingest\n      --port <PORT>            TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --json                   Always emit stable machine-readable JSON for structured command output\n      --human                  Always emit readable terminal text, including when output is piped\n  -h, --help                   Print help\n\nEXAMPLES:\n  healthmd data import --database /absolute/private/agent-data.sqlite --directory /absolute/path/to/healthmd-exports\n\nThe import is idempotent and non-destructive: identical artifact bytes are never duplicated\nand no stored payload is deleted. Superseded artifacts stay recorded for user-controlled\nretention. Serve the database afterwards with `healthmd mcp serve-data --database ...`.\n"
+    },
+    "ingest": {
+      "missing": "{\n  \"accepted_arguments\": [\n    \"--database <ABSOLUTE_SQLITE_FILE>\",\n    \"--manifest <ABSOLUTE_MANIFEST_JSON>\",\n    \"--artifact <ABSOLUTE_ARTIFACT_FILE>\"\n  ],\n  \"command\": \"healthmd data ingest\",\n  \"error\": \"invalid_request\",\n  \"error_kind\": \"missing_required_argument\",\n  \"help_command\": \"healthmd data ingest --help\",\n  \"message\": \"The command is incomplete. Add one of the required arguments or subcommands shown below.\",\n  \"next_actions\": [\n    {\n      \"command\": \"healthmd data ingest --help\",\n      \"description\": \"Review the accepted syntax, constraints, and examples, then retry with only documented arguments.\"\n    }\n  ],\n  \"request_sent\": false,\n  \"schema\": \"healthmd.cli_error\",\n  \"schema_version\": 1,\n  \"status\": \"failure\"\n}\n",
+      "help": "Validate and store one manifest-described artifact upload (ingestion protocol v1)\n\nUsage: healthmd data ingest [OPTIONS] --database <DATABASE> --manifest <MANIFEST> --artifact <ARTIFACT>\n\nOptions:\n      --database <DATABASE>    Absolute path of the `SQLite` Agent Data database to create or extend\n      --transport <TRANSPORT>  Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --device <DEVICE>        Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --manifest <MANIFEST>    Absolute path of an `agent-data-ingest` v1 manifest JSON file describing the upload\n      --artifact <ARTIFACT>    Absolute path of the exact artifact bytes referenced by the manifest\n      --port <PORT>            TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --json                   Always emit stable machine-readable JSON for structured command output\n      --human                  Always emit readable terminal text, including when output is piped\n  -h, --help                   Print help\n\nEXAMPLES:\n  healthmd data ingest --database /absolute/private/agent-data.sqlite --manifest /absolute/upload/manifest.json --artifact /absolute/upload/day.json\n\nOne upload is one artifact described by one agent-data-ingest v1 manifest. The command prints\nthe health-free agent_ingest_response v1 receipt and exits 0 whenever the protocol completed,\neven for the four stable rejection codes (truncated, transient, checksum_invalid,\nmanifest_incomplete); inspect the outcome field. Promotion is atomic, idempotent by SHA-256,\nand never deletes stored revisions. A partial revision never displaces a complete one.\n",
+      "short-help": "Validate and store one manifest-described artifact upload (ingestion protocol v1)\n\nUsage: healthmd data ingest [OPTIONS] --database <DATABASE> --manifest <MANIFEST> --artifact <ARTIFACT>\n\nOptions:\n      --database <DATABASE>    Absolute path of the `SQLite` Agent Data database to create or extend\n      --transport <TRANSPORT>  Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --device <DEVICE>        Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --manifest <MANIFEST>    Absolute path of an `agent-data-ingest` v1 manifest JSON file describing the upload\n      --artifact <ARTIFACT>    Absolute path of the exact artifact bytes referenced by the manifest\n      --port <PORT>            TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --json                   Always emit stable machine-readable JSON for structured command output\n      --human                  Always emit readable terminal text, including when output is piped\n  -h, --help                   Print help\n\nEXAMPLES:\n  healthmd data ingest --database /absolute/private/agent-data.sqlite --manifest /absolute/upload/manifest.json --artifact /absolute/upload/day.json\n\nOne upload is one artifact described by one agent-data-ingest v1 manifest. The command prints\nthe health-free agent_ingest_response v1 receipt and exits 0 whenever the protocol completed,\neven for the four stable rejection codes (truncated, transient, checksum_invalid,\nmanifest_incomplete); inspect the outcome field. Promotion is atomic, idempotent by SHA-256,\nand never deletes stored revisions. A partial revision never displaces a complete one.\n"
+    }
+  },
+  "cases": [
+    {
+      "name": "import-missing",
+      "argv": [
+        "data",
+        "import"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 699,
+        "sha256": "5c60893780ca3428c25519380bef44afabb4ec02c938e9a4aeea2854e0e8089e"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-missing-human",
+      "argv": [
+        "--human",
+        "data",
+        "import"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 500,
+        "sha256": "17789f4ff2c0240a3e471b95fa6240363529c2da42e09d61a9f19785f8bf5e70"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-help",
+      "argv": [
+        "data",
+        "import",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": {
+        "bytes": 1494,
+        "sha256": "4c1b00fc2bfa58c735d5a964677e60f7ce2b83feb1957caf9810f83bb3269240"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-short-help",
+      "argv": [
+        "data",
+        "import",
+        "-h"
+      ],
+      "exit": 0,
+      "stdout": {
+        "bytes": 1494,
+        "sha256": "4c1b00fc2bfa58c735d5a964677e60f7ce2b83feb1957caf9810f83bb3269240"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-root-help",
+      "argv": [
+        "help",
+        "data",
+        "import"
+      ],
+      "exit": 0,
+      "stdout": {
+        "bytes": 1494,
+        "sha256": "4c1b00fc2bfa58c735d5a964677e60f7ce2b83feb1957caf9810f83bb3269240"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-branch-help",
+      "argv": [
+        "data",
+        "help",
+        "import"
+      ],
+      "exit": 0,
+      "stdout": {
+        "bytes": 1494,
+        "sha256": "4c1b00fc2bfa58c735d5a964677e60f7ce2b83feb1957caf9810f83bb3269240"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-group-help",
+      "argv": [
+        "data",
+        "--help",
+        "import"
+      ],
+      "exit": 0,
+      "stdout": {
+        "bytes": 1311,
+        "sha256": "1c131c63439961f1d5e54c73e615f68ce794823b65ca2f5ac4281f9434ed635a"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-root-bad-help",
+      "argv": [
+        "help",
+        "data",
+        "import",
+        "extra"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 682,
+        "sha256": "d75ac091eeca32f14c10735b844874f34e083bed7c42922dc2b16f225c5bb043"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-branch-bad-help",
+      "argv": [
+        "data",
+        "help",
+        "import",
+        "extra"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 682,
+        "sha256": "d75ac091eeca32f14c10735b844874f34e083bed7c42922dc2b16f225c5bb043"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-root-unknown",
+      "argv": [
+        "--unknown",
+        "data",
+        "import"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 687,
+        "sha256": "6ee42363bf4f36000423759a4830924b195274ed248c81f50f97af83c7e4509e"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-branch-unknown",
+      "argv": [
+        "data",
+        "--unknown",
+        "import"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 687,
+        "sha256": "6ee42363bf4f36000423759a4830924b195274ed248c81f50f97af83c7e4509e"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-branch-typo",
+      "argv": [
+        "data",
+        "typo",
+        "import"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 682,
+        "sha256": "d75ac091eeca32f14c10735b844874f34e083bed7c42922dc2b16f225c5bb043"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-missing-after-json",
+      "argv": [
+        "--json",
+        "data",
+        "import"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 699,
+        "sha256": "5c60893780ca3428c25519380bef44afabb4ec02c938e9a4aeea2854e0e8089e"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-no-database",
+      "argv": [
+        "data",
+        "import",
+        "--directory=/synthetic/exports"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 699,
+        "sha256": "5c60893780ca3428c25519380bef44afabb4ec02c938e9a4aeea2854e0e8089e"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-database-only",
+      "argv": [
+        "data",
+        "import",
+        "--database=/synthetic/store.sqlite"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 699,
+        "sha256": "5c60893780ca3428c25519380bef44afabb4ec02c938e9a4aeea2854e0e8089e"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-empty-database",
+      "argv": [
+        "data",
+        "import",
+        "--database="
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 682,
+        "sha256": "ebf55fbc6394a0bd1bdf46ea88bec05f6594a22d9ce68d0a34c161ae26fb90ae"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-detached-database",
+      "argv": [
+        "data",
+        "import",
+        "--database"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 682,
+        "sha256": "ebf55fbc6394a0bd1bdf46ea88bec05f6594a22d9ce68d0a34c161ae26fb90ae"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-empty-input",
+      "argv": [
+        "data",
+        "import",
+        "--database=/synthetic/store.sqlite",
+        "--directory="
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 682,
+        "sha256": "ebf55fbc6394a0bd1bdf46ea88bec05f6594a22d9ce68d0a34c161ae26fb90ae"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-duplicate-database",
+      "argv": [
+        "data",
+        "import",
+        "--database=/synthetic/store.sqlite",
+        "--database",
+        "/synthetic/other"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 687,
+        "sha256": "7ad8b0313d99bb779669dce23505774fbbc6a4376e17cba2fb6212f023b40d9e"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-duplicate-input",
+      "argv": [
+        "data",
+        "import",
+        "--directory=/synthetic/exports",
+        "--directory=/synthetic/exports"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 687,
+        "sha256": "7ad8b0313d99bb779669dce23505774fbbc6a4376e17cba2fb6212f023b40d9e"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-unknown-option",
+      "argv": [
+        "data",
+        "import",
+        "--database=/synthetic/store.sqlite",
+        "--private-case-marker-318"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 687,
+        "sha256": "6ee42363bf4f36000423759a4830924b195274ed248c81f50f97af83c7e4509e"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-unknown-positional",
+      "argv": [
+        "data",
+        "import",
+        "private-case-marker-318"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 687,
+        "sha256": "6ee42363bf4f36000423759a4830924b195274ed248c81f50f97af83c7e4509e"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-unknown-before-help",
+      "argv": [
+        "data",
+        "import",
+        "--unknown",
+        "--help"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 687,
+        "sha256": "6ee42363bf4f36000423759a4830924b195274ed248c81f50f97af83c7e4509e"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-help-after-path",
+      "argv": [
+        "data",
+        "import",
+        "--database=/synthetic/store.sqlite",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": {
+        "bytes": 1494,
+        "sha256": "4c1b00fc2bfa58c735d5a964677e60f7ce2b83feb1957caf9810f83bb3269240"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-bad-port",
+      "argv": [
+        "data",
+        "import",
+        "--port=65536"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 685,
+        "sha256": "7254973f6cc680fea694f2f42df311ff0527a2a06b148801548dedc71f41003a"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-bad-device",
+      "argv": [
+        "data",
+        "import",
+        "--device=nope"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 685,
+        "sha256": "7254973f6cc680fea694f2f42df311ff0527a2a06b148801548dedc71f41003a"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-bad-transport",
+      "argv": [
+        "data",
+        "import",
+        "--transport=private-case-marker-318"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 682,
+        "sha256": "ebf55fbc6394a0bd1bdf46ea88bec05f6594a22d9ce68d0a34c161ae26fb90ae"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "import-output-conflict",
+      "argv": [
+        "data",
+        "import",
+        "--human",
+        "--json"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 687,
+        "sha256": "7ad8b0313d99bb779669dce23505774fbbc6a4376e17cba2fb6212f023b40d9e"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-missing",
+      "argv": [
+        "data",
+        "ingest"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 737,
+        "sha256": "f206b7e38ab9c05eab046a9a563c6a7932157e6ece376633be49f5fe51c640b9"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-missing-human",
+      "argv": [
+        "--human",
+        "data",
+        "ingest"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 535,
+        "sha256": "f0ef6d6c90c6b6f452c666e0d347439cce1795c549c6c886a8c33c5d7bf45a41"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-help",
+      "argv": [
+        "data",
+        "ingest",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": {
+        "bytes": 1791,
+        "sha256": "d5f16da494ee34d3adfb30c871a01bbe09c4fe5adbae4e73b38e954049a37cfc"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-short-help",
+      "argv": [
+        "data",
+        "ingest",
+        "-h"
+      ],
+      "exit": 0,
+      "stdout": {
+        "bytes": 1791,
+        "sha256": "d5f16da494ee34d3adfb30c871a01bbe09c4fe5adbae4e73b38e954049a37cfc"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-root-help",
+      "argv": [
+        "help",
+        "data",
+        "ingest"
+      ],
+      "exit": 0,
+      "stdout": {
+        "bytes": 1791,
+        "sha256": "d5f16da494ee34d3adfb30c871a01bbe09c4fe5adbae4e73b38e954049a37cfc"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-branch-help",
+      "argv": [
+        "data",
+        "help",
+        "ingest"
+      ],
+      "exit": 0,
+      "stdout": {
+        "bytes": 1791,
+        "sha256": "d5f16da494ee34d3adfb30c871a01bbe09c4fe5adbae4e73b38e954049a37cfc"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-group-help",
+      "argv": [
+        "data",
+        "--help",
+        "ingest"
+      ],
+      "exit": 0,
+      "stdout": {
+        "bytes": 1311,
+        "sha256": "1c131c63439961f1d5e54c73e615f68ce794823b65ca2f5ac4281f9434ed635a"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-root-bad-help",
+      "argv": [
+        "help",
+        "data",
+        "ingest",
+        "extra"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 720,
+        "sha256": "c6b6abe8b380cd324014710ff2733b634cbbd380c8f3d95732622b7c3b293541"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-branch-bad-help",
+      "argv": [
+        "data",
+        "help",
+        "ingest",
+        "extra"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 720,
+        "sha256": "c6b6abe8b380cd324014710ff2733b634cbbd380c8f3d95732622b7c3b293541"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-root-unknown",
+      "argv": [
+        "--unknown",
+        "data",
+        "ingest"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 725,
+        "sha256": "b2f24b84d0952db7f779d0041e1e7ce5500d0fabf07b5cee31adbaba7f13d5f1"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-branch-unknown",
+      "argv": [
+        "data",
+        "--unknown",
+        "ingest"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 725,
+        "sha256": "b2f24b84d0952db7f779d0041e1e7ce5500d0fabf07b5cee31adbaba7f13d5f1"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-branch-typo",
+      "argv": [
+        "data",
+        "typo",
+        "ingest"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 720,
+        "sha256": "c6b6abe8b380cd324014710ff2733b634cbbd380c8f3d95732622b7c3b293541"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-missing-after-json",
+      "argv": [
+        "--json",
+        "data",
+        "ingest"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 737,
+        "sha256": "f206b7e38ab9c05eab046a9a563c6a7932157e6ece376633be49f5fe51c640b9"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-no-database",
+      "argv": [
+        "data",
+        "ingest",
+        "--manifest=/synthetic/manifest.json",
+        "--artifact=/synthetic/artifact.json"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 737,
+        "sha256": "f206b7e38ab9c05eab046a9a563c6a7932157e6ece376633be49f5fe51c640b9"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-database-only",
+      "argv": [
+        "data",
+        "ingest",
+        "--database=/synthetic/store.sqlite"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 737,
+        "sha256": "f206b7e38ab9c05eab046a9a563c6a7932157e6ece376633be49f5fe51c640b9"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-empty-database",
+      "argv": [
+        "data",
+        "ingest",
+        "--database="
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 720,
+        "sha256": "46b7fdfe8e799d5cb38989cbc0feed320d437e0f65125c182f980db42709c7fa"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-detached-database",
+      "argv": [
+        "data",
+        "ingest",
+        "--database"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 720,
+        "sha256": "46b7fdfe8e799d5cb38989cbc0feed320d437e0f65125c182f980db42709c7fa"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-empty-input",
+      "argv": [
+        "data",
+        "ingest",
+        "--database=/synthetic/store.sqlite",
+        "--manifest="
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 720,
+        "sha256": "46b7fdfe8e799d5cb38989cbc0feed320d437e0f65125c182f980db42709c7fa"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-duplicate-database",
+      "argv": [
+        "data",
+        "ingest",
+        "--database=/synthetic/store.sqlite",
+        "--database",
+        "/synthetic/other"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 725,
+        "sha256": "d1b3525617a19992c083cb2f8a0402fdfdb52f220e172aea979efad6c3fe25a8"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-duplicate-input",
+      "argv": [
+        "data",
+        "ingest",
+        "--manifest=/synthetic/manifest.json",
+        "--artifact=/synthetic/artifact.json",
+        "--manifest=/synthetic/manifest.json"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 725,
+        "sha256": "d1b3525617a19992c083cb2f8a0402fdfdb52f220e172aea979efad6c3fe25a8"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-unknown-option",
+      "argv": [
+        "data",
+        "ingest",
+        "--database=/synthetic/store.sqlite",
+        "--private-case-marker-318"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 725,
+        "sha256": "b2f24b84d0952db7f779d0041e1e7ce5500d0fabf07b5cee31adbaba7f13d5f1"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-unknown-positional",
+      "argv": [
+        "data",
+        "ingest",
+        "private-case-marker-318"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 725,
+        "sha256": "b2f24b84d0952db7f779d0041e1e7ce5500d0fabf07b5cee31adbaba7f13d5f1"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-unknown-before-help",
+      "argv": [
+        "data",
+        "ingest",
+        "--unknown",
+        "--help"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 725,
+        "sha256": "b2f24b84d0952db7f779d0041e1e7ce5500d0fabf07b5cee31adbaba7f13d5f1"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-help-after-path",
+      "argv": [
+        "data",
+        "ingest",
+        "--database=/synthetic/store.sqlite",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": {
+        "bytes": 1791,
+        "sha256": "d5f16da494ee34d3adfb30c871a01bbe09c4fe5adbae4e73b38e954049a37cfc"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-bad-port",
+      "argv": [
+        "data",
+        "ingest",
+        "--port=65536"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 723,
+        "sha256": "000c25bcecf7cb0eff583d0263319bea545024b61e6990d78d6ee6eba639ab65"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-bad-device",
+      "argv": [
+        "data",
+        "ingest",
+        "--device=nope"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 723,
+        "sha256": "000c25bcecf7cb0eff583d0263319bea545024b61e6990d78d6ee6eba639ab65"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-bad-transport",
+      "argv": [
+        "data",
+        "ingest",
+        "--transport=private-case-marker-318"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 720,
+        "sha256": "46b7fdfe8e799d5cb38989cbc0feed320d437e0f65125c182f980db42709c7fa"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-output-conflict",
+      "argv": [
+        "data",
+        "ingest",
+        "--human",
+        "--json"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 725,
+        "sha256": "d1b3525617a19992c083cb2f8a0402fdfdb52f220e172aea979efad6c3fe25a8"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-missing-artifact",
+      "argv": [
+        "data",
+        "ingest",
+        "--database=/synthetic/store.sqlite",
+        "--manifest=/synthetic/manifest.json"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 737,
+        "sha256": "f206b7e38ab9c05eab046a9a563c6a7932157e6ece376633be49f5fe51c640b9"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "ingest-missing-manifest",
+      "argv": [
+        "data",
+        "ingest",
+        "--database=/synthetic/store.sqlite",
+        "--artifact=/synthetic/artifact.json"
+      ],
+      "exit": 2,
+      "stdout": {
+        "bytes": 737,
+        "sha256": "f206b7e38ab9c05eab046a9a563c6a7932157e6ece376633be49f5fe51c640b9"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ]
+}

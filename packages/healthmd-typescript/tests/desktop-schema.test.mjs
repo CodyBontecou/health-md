@@ -100,7 +100,6 @@ test("installed desktop preview matches incumbent offline schema stdout, stderr 
     const rejected = run(executable, ["--json", "mcp", "schema", "private-synthetic-rejected-name"], temporary, env);
     assert.ok(!rejected.stdout.includes(Buffer.from("private-synthetic-rejected-name")), "Unknown input must not escape into public errors");
     for (const arguments_ of [["--json", "mcp", "serve"], ["--json", "direct", "devices"],
-      ["--json", "data", "ingest"],
       ["--json", "mcp", "--help", "schema"],
       ["--json", "mcp", "help", "schema"]]) {
       const unsupported = run(executable, arguments_, temporary, env);
