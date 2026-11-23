@@ -1,0 +1,15 @@
+{
+  "schema": "healthmd.native_agent_data_stdio_admission/v1",
+  "binary_sha256": "03e5f1cbb26623616ed75162f669d45618eddd8a7868f3f23ddfd0444fe7b7e1",
+  "in_flight_requests": 64,
+  "fresh_processes": 2,
+  "replies": {
+    "active_duplicate": "{\"error\":{\"code\":-32600,\"message\":\"Duplicate request identifier\"},\"id\":2,\"jsonrpc\":\"2.0\"}\n",
+    "completed_id_while_full": "{\"error\":{\"code\":-32001,\"message\":\"Server overloaded\"},\"id\":1,\"jsonrpc\":\"2.0\"}\n",
+    "overloaded_ping": "{\"error\":{\"code\":-32001,\"message\":\"Server overloaded\"},\"id\":66,\"jsonrpc\":\"2.0\"}\n",
+    "overloaded_string_ping": "{\"error\":{\"code\":-32001,\"message\":\"Server overloaded\"},\"id\":\"next\",\"jsonrpc\":\"2.0\"}\n",
+    "overloaded_tool": "{\"error\":{\"code\":-32001,\"message\":\"Server overloaded\"},\"id\":67,\"jsonrpc\":\"2.0\"}\n",
+    "retried_ping": "{\"id\":66,\"jsonrpc\":\"2.0\",\"result\":{}}\n",
+    "retried_ping_duplicate": "{\"error\":{\"code\":-32600,\"message\":\"Duplicate request identifier\"},\"id\":66,\"jsonrpc\":\"2.0\"}\n"
+  }
+}

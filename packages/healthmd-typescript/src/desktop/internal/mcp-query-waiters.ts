@@ -5,6 +5,7 @@ export interface AgentDataQueryCancellation {
 }
 
 export type AgentDataQueryStartStatus = "started" | "duplicate" | "full" | "closed";
+const maximumInFlight = 64;
 
 type Entry = {
   readonly signal: AgentDataQueryCancellation;
@@ -50,13 +51,21 @@ export class AgentDataQueryWaiters {
     return this.#entries.size;
   }
 
+  get atCapacity(): boolean {
+    return this.occupied >= maximumInFlight;
+  }
+
+  has(key: string): boolean {
+    return this.#entries.has(key);
+  }
+
   start(
     key: string,
     work: (cancel: AgentDataQueryCancellation) => Promise<void>,
   ): AgentDataQueryStartStatus {
     if (this.#closing) return "closed";
     if (this.#entries.has(key)) return "duplicate";
-    if (this.#entries.size >= 64) return "full";
+    if (this.atCapacity) return "full";
 
     const entry = createEntry();
     this.#entries.set(key, entry);

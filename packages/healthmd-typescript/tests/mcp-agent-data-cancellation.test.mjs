@@ -16,6 +16,7 @@ function readFixture(name, sha256) {
 
 const active = readFixture('agent-data-active-cancellation-rust-v1.json', '6dea4ee3312951ce2df150390d9966687be41ae04d02913162a4aec8521209af');
 const inactive = readFixture('agent-data-inactive-cancellation-rust-v1.json', '53eb44828b2e8635d858fc918028fae5f3e7fd354c5bf16d419107af618c3c3c');
+const admission = readFixture('stdio-admission-rust-v1.json', '009ce40c3c968c84574b15583b083839b23a7fa44da0c48476c7f1e0b9919f63');
 const catalog = readFixture('catalog-rust-v1.json', '3484a2288609ed7987c48fa7b1db6052c7e481d2e9cf9b117784a53bc6fe64ac');
 const raw = readFixture('catalog-raw-snapshot-v1.json', '1dc619e4141790da5ca77738de3898cb940f0d93e5f108817db2521e2ad2fc13');
 const grant = catalog.cases.find(entry => entry.case_id === 'full').grant_utf8;
@@ -32,7 +33,7 @@ const manifest = readFileSync(new URL('apps/cli/Cargo.toml', root), 'utf8');
 const version = manifest.match(/^version\s*=\s*"([^"]+)"/m)?.[1];
 assert.ok(version);
 
-async function harness(beforeQuery) {
+async function harness(beforeQuery, allowBackgroundReplies = false) {
   const calls = { grant: 0, snapshot: 0, macCreate: 0, macClose: 0, hash: 0, hashBytes: 0 };
   const port = {
     async loadGrant() { calls.grant++; return { status: 'success', grantJson: grant }; },
@@ -62,8 +63,8 @@ async function harness(beforeQuery) {
     replies.push(Buffer.from(reply), Buffer.from('\n'));
     const expected = received;
     received = undefined;
-    assert.ok(expected, 'unexpected reply');
-    expected.resolve();
+    if (expected === undefined) assert.ok(allowBackgroundReplies, 'unexpected reply');
+    else expected.resolve();
   }, beforeQuery);
 
   return {
@@ -129,4 +130,56 @@ test('unknown and finished cancellation controls plus progress silence match act
     await h.session.close();
   }
   assert.deepEqual(h.calls, { grant: 1, snapshot: 3, macCreate: 1, macClose: 1, hash: 2, hashBytes: 292 });
+});
+
+test('scheduled stdio overload preserves the session and allows the same refused ID to retry', { timeout: 5000 }, async () => {
+  const gates = [];
+  const h = await harness(() => {
+    const gate = Promise.withResolvers();
+    gates.push(gate);
+    return gate.promise;
+  }, true);
+  const [initialize, catalog] = active.requests;
+  const frame = (id, method, params) => encode({ jsonrpc: '2.0', id, method, params });
+  const last = () => JSON.parse(h.replies.at(-2));
+  const matchesNative = key => assert.deepEqual(Buffer.concat(h.replies.slice(-2)), Buffer.from(admission.replies[key]));
+  try {
+    await h.request(encode(initialize), true);
+    for (let id = 2; id <= 65; id++) await h.request(encode({ ...catalog, id }), false);
+    assert.equal(gates.length, admission.in_flight_requests);
+    assert.equal(h.calls.snapshot, 1);
+
+    await h.request(frame(2, 'ping'), true);
+    matchesNative('active_duplicate');
+    for (const [id, reply] of [[1, 'completed_id_while_full'], [66, 'overloaded_ping'], ['next', 'overloaded_string_ping']]) {
+      await h.request(frame(id, 'ping'), true);
+      matchesNative(reply);
+    }
+    await h.request(encode({ ...catalog, id: 67 }), true);
+    matchesNative('overloaded_tool');
+    assert.equal(gates.length, 64, 'refused tool call did not start a query');
+    const beforeNotification = h.replies.length;
+    await h.request(encode({ jsonrpc: 'other', method: 'notifications/initialized' }), false);
+    assert.equal(h.replies.length, beforeNotification);
+
+    await h.request(encode({ method: 'notifications/cancelled', params: { requestId: 2 } }), true);
+    assert.equal(last().id, 2);
+    assert.equal(JSON.parse(last().result.content[0].text).status, 'cancelled');
+    await h.request(frame(66, 'ping'), true);
+    matchesNative('overloaded_ping');
+    gates[0].resolve();
+    await new Promise(setImmediate);
+
+    await h.request(frame(66, 'ping'), true);
+    matchesNative('retried_ping');
+    await h.request(frame(66, 'ping'), true);
+    matchesNative('retried_ping_duplicate');
+    await h.request(encode({ ...catalog, id: 67 }), false);
+    assert.equal(gates.length, 65, 'same ID acquired the released slot');
+    assert.equal(h.calls.snapshot, 1, 'all admitted store requests are still held');
+  } finally {
+    for (const gate of gates) gate.resolve();
+    await h.session.close();
+  }
+  assert.equal(h.calls.macClose, 1);
 });

@@ -513,7 +513,7 @@ export async function openScheduledAgentDataSessionConformance(
   }
   return {
     async accept(frame) {
-      const prepared = await session.prepare(frame, true);
+      const prepared = await session.prepare(frame, waiters);
       if (prepared === undefined) return;
       if (prepared instanceof Uint8Array) {
         await emit(prepared);
@@ -582,18 +582,31 @@ function createSession(productVersion: string, fixedOperation: AgentDataOperatio
 ) {
   const used = new Set<string>();
   let uiEnabled = false;
-  const prepare = async (frame: Uint8Array, scheduled: boolean): Promise<PreparedFrame> => {
+  const prepare = async (frame: Uint8Array, waiters?: AgentDataQueryWaiters): Promise<PreparedFrame> => {
     const parsed = await losslessJson.parse(frame, { maximumBytes: maximumFrameBytes, yieldToHost: pause });
     const error = (id: JsonValue, code: number, message: string) => bytes(object({ id, jsonrpc: text('2.0'), error: object({ code: number(code), message: text(message) }) }));
     const success = (id: JsonValue, result: JsonValue) => bytes(object({ id, jsonrpc: text('2.0'), result }));
     if (!parsed.ok) return error(nil, -32700, 'Parse error');
     const request = parsed.value;
-    if (scheduled && string(field(request, 'method')) === 'notifications/cancelled') {
-      const target = field(field(request, 'params') ?? nil, 'requestId');
-      return target === undefined ? undefined : { kind: 'cancel', key: await jsonText(target) };
+    const id = field(request, 'id');
+    const methodValue = field(request, 'method');
+    const method = string(methodValue);
+    let transportKey: string | undefined;
+    if (waiters !== undefined) {
+      if (method === 'notifications/cancelled') {
+        const target = field(field(request, 'params') ?? nil, 'requestId');
+        return target === undefined ? undefined : { kind: 'cancel', key: await jsonText(target) };
+      }
+      if (id === undefined) {
+        if (methodValue !== undefined) return undefined;
+      } else {
+        transportKey = await jsonText(id);
+        // The stdio transport rejects before the dispatcher records a used ID.
+        if (waiters.has(transportKey)) return error(id, -32600, 'Duplicate request identifier');
+        if (waiters.atCapacity) return error(id, -32001, 'Server overloaded');
+      }
     }
     if (request.kind !== 'object' || string(field(request, 'jsonrpc')) !== '2.0') return error(nil, -32600, 'Invalid request');
-    const id = field(request, 'id'); const method = string(field(request, 'method'));
     if (method === undefined) return error(id ?? nil, -32600, 'Invalid request');
     if (id === undefined) return undefined;
     let validId = id.kind === 'string' && (encodeUtf8(id.value)?.length ?? Infinity) <= 128;
@@ -601,7 +614,7 @@ function createSession(productVersion: string, fixedOperation: AgentDataOperatio
       const value = exactScalars.parseSerdeNumber(id.lexeme);
       validId = value !== undefined && value.representation !== 'binary64' && exactScalars.parseI64(value.decimal) !== undefined;
     }
-    const key = await jsonText(id);
+    const key = transportKey ?? await jsonText(id);
     if (!validId || (encodeUtf8(key)?.length ?? Infinity) > 128) return error(id, -32600, 'Invalid request');
     if (used.has(key)) return error(id, -32600, 'Duplicate request identifier');
     if (used.size >= 16384) return error(id, -32001, 'Session request limit exceeded');
@@ -708,7 +721,7 @@ function createSession(productVersion: string, fixedOperation: AgentDataOperatio
   return {
     prepare,
     async handle(frame: Uint8Array): Promise<Uint8Array | undefined> {
-      const prepared = await prepare(frame, false);
+      const prepared = await prepare(frame);
       if (prepared instanceof Uint8Array) return prepared;
       if (prepared?.kind === 'query') return prepared.run();
       return undefined;
