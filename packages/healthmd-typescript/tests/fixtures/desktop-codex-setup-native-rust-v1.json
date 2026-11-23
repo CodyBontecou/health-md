@@ -1,0 +1,698 @@
+{
+  "schema": "healthmd.native_codex_setup/v1",
+  "source": "d1d904dfc60a6462a5b10ac61fef23048681e1b2",
+  "binary_sha256": "859b0801a6e8136c161a186b7860e5a17d577ec0b46ea30b985c05f4e5273c4b",
+  "path_normalization": "Native paths verified against the actual owned invocation and config, then replaced by fixed fixture paths.",
+  "cases": [
+    {
+      "case": "default-fresh",
+      "binding": {
+        "command": "/fixture installs/healthmd",
+        "configPath": "/fixture codex/default/config.toml",
+        "deviceId": null,
+        "port": 17647
+      },
+      "changed": true,
+      "expected": {
+        "settings": {
+          "command": "/fixture installs/healthmd",
+          "args": [
+            "mcp",
+            "serve"
+          ],
+          "enabled": true,
+          "startup_timeout_sec": 10,
+          "tool_timeout_sec": 1200,
+          "default_tools_approval_mode": "prompt",
+          "tools": {
+            "healthmd_export_files": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_raw": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_resume": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_cancel": {
+              "approval_mode": "prompt"
+            }
+          }
+        },
+        "receipt": {
+          "configuration": {
+            "args": [
+              "mcp",
+              "serve"
+            ],
+            "changed": true,
+            "command": "/fixture installs/healthmd",
+            "export_approval_mode": "prompt",
+            "host": "codex",
+            "path": "/fixture codex/default/config.toml",
+            "same_executable_identity": true
+          },
+          "message": "Codex is configured. Run `healthmd setup codex` with Health.md open on iPhone to pair.",
+          "pairing": {
+            "device_id": null,
+            "receipt": null,
+            "status": "skipped"
+          },
+          "restart_codex": true,
+          "schema": "healthmd.codex_setup",
+          "schema_version": 1,
+          "status": "success"
+        },
+        "public_stdout": {
+          "bytes": 587,
+          "sha256": "667111b0cef41e0d713425f4c858c126455afd5f6c58a4771bcaa61ab8ea4a3a"
+        }
+      }
+    },
+    {
+      "case": "default-repeat",
+      "binding": {
+        "command": "/fixture installs/healthmd",
+        "configPath": "/fixture codex/default/config.toml",
+        "deviceId": null,
+        "port": 17647
+      },
+      "changed": false,
+      "expected": {
+        "settings": {
+          "command": "/fixture installs/healthmd",
+          "args": [
+            "mcp",
+            "serve"
+          ],
+          "enabled": true,
+          "startup_timeout_sec": 10,
+          "tool_timeout_sec": 1200,
+          "default_tools_approval_mode": "prompt",
+          "tools": {
+            "healthmd_export_files": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_raw": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_resume": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_cancel": {
+              "approval_mode": "prompt"
+            }
+          }
+        },
+        "receipt": {
+          "configuration": {
+            "args": [
+              "mcp",
+              "serve"
+            ],
+            "changed": false,
+            "command": "/fixture installs/healthmd",
+            "export_approval_mode": "prompt",
+            "host": "codex",
+            "path": "/fixture codex/default/config.toml",
+            "same_executable_identity": true
+          },
+          "message": "Codex is configured. Run `healthmd setup codex` with Health.md open on iPhone to pair.",
+          "pairing": {
+            "device_id": null,
+            "receipt": null,
+            "status": "skipped"
+          },
+          "restart_codex": false,
+          "schema": "healthmd.codex_setup",
+          "schema_version": 1,
+          "status": "success"
+        },
+        "public_stdout": {
+          "bytes": 589,
+          "sha256": "bf8a7014d763a16bcb183748ba7327e2badcdd09524f4bb146bbd75ba5bbe9e8"
+        }
+      }
+    },
+    {
+      "case": "zero-fresh",
+      "binding": {
+        "command": "/fixture installs/healthmd",
+        "configPath": "/fixture codex/zero/config.toml",
+        "deviceId": null,
+        "port": 0
+      },
+      "changed": true,
+      "expected": {
+        "settings": {
+          "command": "/fixture installs/healthmd",
+          "args": [
+            "--port",
+            "0",
+            "mcp",
+            "serve"
+          ],
+          "enabled": true,
+          "startup_timeout_sec": 10,
+          "tool_timeout_sec": 1200,
+          "default_tools_approval_mode": "prompt",
+          "tools": {
+            "healthmd_export_files": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_raw": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_resume": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_cancel": {
+              "approval_mode": "prompt"
+            }
+          }
+        },
+        "receipt": {
+          "configuration": {
+            "args": [
+              "--port",
+              "0",
+              "mcp",
+              "serve"
+            ],
+            "changed": true,
+            "command": "/fixture installs/healthmd",
+            "export_approval_mode": "prompt",
+            "host": "codex",
+            "path": "/fixture codex/zero/config.toml",
+            "same_executable_identity": true
+          },
+          "message": "Codex is configured. Run `healthmd setup codex` with Health.md open on iPhone to pair.",
+          "pairing": {
+            "device_id": null,
+            "receipt": null,
+            "status": "skipped"
+          },
+          "restart_codex": true,
+          "schema": "healthmd.codex_setup",
+          "schema_version": 1,
+          "status": "success"
+        },
+        "public_stdout": {
+          "bytes": 611,
+          "sha256": "9318361e125b13b7cdc8e96830946ba54cf668f6caab156bd606f914af0fb6a3"
+        }
+      }
+    },
+    {
+      "case": "zero-repeat",
+      "binding": {
+        "command": "/fixture installs/healthmd",
+        "configPath": "/fixture codex/zero/config.toml",
+        "deviceId": null,
+        "port": 0
+      },
+      "changed": false,
+      "expected": {
+        "settings": {
+          "command": "/fixture installs/healthmd",
+          "args": [
+            "--port",
+            "0",
+            "mcp",
+            "serve"
+          ],
+          "enabled": true,
+          "startup_timeout_sec": 10,
+          "tool_timeout_sec": 1200,
+          "default_tools_approval_mode": "prompt",
+          "tools": {
+            "healthmd_export_files": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_raw": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_resume": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_cancel": {
+              "approval_mode": "prompt"
+            }
+          }
+        },
+        "receipt": {
+          "configuration": {
+            "args": [
+              "--port",
+              "0",
+              "mcp",
+              "serve"
+            ],
+            "changed": false,
+            "command": "/fixture installs/healthmd",
+            "export_approval_mode": "prompt",
+            "host": "codex",
+            "path": "/fixture codex/zero/config.toml",
+            "same_executable_identity": true
+          },
+          "message": "Codex is configured. Run `healthmd setup codex` with Health.md open on iPhone to pair.",
+          "pairing": {
+            "device_id": null,
+            "receipt": null,
+            "status": "skipped"
+          },
+          "restart_codex": false,
+          "schema": "healthmd.codex_setup",
+          "schema_version": 1,
+          "status": "success"
+        },
+        "public_stdout": {
+          "bytes": 613,
+          "sha256": "c5d97188ce425bdb7252e0f50bbb1eff44fd8624eb5b8f6535cdb0be75b35de9"
+        }
+      }
+    },
+    {
+      "case": "high-fresh",
+      "binding": {
+        "command": "/fixture installs/healthmd",
+        "configPath": "/fixture codex/high/config.toml",
+        "deviceId": null,
+        "port": 65535
+      },
+      "changed": true,
+      "expected": {
+        "settings": {
+          "command": "/fixture installs/healthmd",
+          "args": [
+            "--port",
+            "65535",
+            "mcp",
+            "serve"
+          ],
+          "enabled": true,
+          "startup_timeout_sec": 10,
+          "tool_timeout_sec": 1200,
+          "default_tools_approval_mode": "prompt",
+          "tools": {
+            "healthmd_export_files": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_raw": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_resume": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_cancel": {
+              "approval_mode": "prompt"
+            }
+          }
+        },
+        "receipt": {
+          "configuration": {
+            "args": [
+              "--port",
+              "65535",
+              "mcp",
+              "serve"
+            ],
+            "changed": true,
+            "command": "/fixture installs/healthmd",
+            "export_approval_mode": "prompt",
+            "host": "codex",
+            "path": "/fixture codex/high/config.toml",
+            "same_executable_identity": true
+          },
+          "message": "Codex is configured. Run `healthmd setup codex` with Health.md open on iPhone to pair.",
+          "pairing": {
+            "device_id": null,
+            "receipt": null,
+            "status": "skipped"
+          },
+          "restart_codex": true,
+          "schema": "healthmd.codex_setup",
+          "schema_version": 1,
+          "status": "success"
+        },
+        "public_stdout": {
+          "bytes": 615,
+          "sha256": "2091c9568537b1335c3072cee05df887a2e4323decff74973cb6aed7532ebcfe"
+        }
+      }
+    },
+    {
+      "case": "high-repeat",
+      "binding": {
+        "command": "/fixture installs/healthmd",
+        "configPath": "/fixture codex/high/config.toml",
+        "deviceId": null,
+        "port": 65535
+      },
+      "changed": false,
+      "expected": {
+        "settings": {
+          "command": "/fixture installs/healthmd",
+          "args": [
+            "--port",
+            "65535",
+            "mcp",
+            "serve"
+          ],
+          "enabled": true,
+          "startup_timeout_sec": 10,
+          "tool_timeout_sec": 1200,
+          "default_tools_approval_mode": "prompt",
+          "tools": {
+            "healthmd_export_files": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_raw": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_resume": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_cancel": {
+              "approval_mode": "prompt"
+            }
+          }
+        },
+        "receipt": {
+          "configuration": {
+            "args": [
+              "--port",
+              "65535",
+              "mcp",
+              "serve"
+            ],
+            "changed": false,
+            "command": "/fixture installs/healthmd",
+            "export_approval_mode": "prompt",
+            "host": "codex",
+            "path": "/fixture codex/high/config.toml",
+            "same_executable_identity": true
+          },
+          "message": "Codex is configured. Run `healthmd setup codex` with Health.md open on iPhone to pair.",
+          "pairing": {
+            "device_id": null,
+            "receipt": null,
+            "status": "skipped"
+          },
+          "restart_codex": false,
+          "schema": "healthmd.codex_setup",
+          "schema_version": 1,
+          "status": "success"
+        },
+        "public_stdout": {
+          "bytes": 617,
+          "sha256": "cefb7a3fd66779fc63894b5f861b2a5f8da4473b36f5fdf65e51e15c82341d42"
+        }
+      }
+    },
+    {
+      "case": "device-fresh",
+      "binding": {
+        "command": "/fixture installs/healthmd",
+        "configPath": "/fixture codex/device/config.toml",
+        "deviceId": "01234567-89ab-4cde-8012-3456789abcee",
+        "port": 17647
+      },
+      "changed": true,
+      "expected": {
+        "settings": {
+          "command": "/fixture installs/healthmd",
+          "args": [
+            "--device",
+            "01234567-89ab-4cde-8012-3456789abcee",
+            "mcp",
+            "serve"
+          ],
+          "enabled": true,
+          "startup_timeout_sec": 10,
+          "tool_timeout_sec": 1200,
+          "default_tools_approval_mode": "prompt",
+          "tools": {
+            "healthmd_export_files": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_raw": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_resume": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_cancel": {
+              "approval_mode": "prompt"
+            }
+          }
+        },
+        "receipt": {
+          "configuration": {
+            "args": [
+              "--device",
+              "01234567-89ab-4cde-8012-3456789abcee",
+              "mcp",
+              "serve"
+            ],
+            "changed": true,
+            "command": "/fixture installs/healthmd",
+            "export_approval_mode": "prompt",
+            "host": "codex",
+            "path": "/fixture codex/device/config.toml",
+            "same_executable_identity": true
+          },
+          "message": "Codex is configured. Run `healthmd setup codex` with Health.md open on iPhone to pair.",
+          "pairing": {
+            "device_id": "01234567-89ab-4cde-8012-3456789abcee",
+            "receipt": null,
+            "status": "skipped"
+          },
+          "restart_codex": true,
+          "schema": "healthmd.codex_setup",
+          "schema_version": 1,
+          "status": "success"
+        },
+        "public_stdout": {
+          "bytes": 684,
+          "sha256": "468441fc270d4b6571babed2dee5933ee2b9cf1ad5d47973a4bfa6edba7edafe"
+        }
+      }
+    },
+    {
+      "case": "device-repeat",
+      "binding": {
+        "command": "/fixture installs/healthmd",
+        "configPath": "/fixture codex/device/config.toml",
+        "deviceId": "01234567-89ab-4cde-8012-3456789abcee",
+        "port": 17647
+      },
+      "changed": false,
+      "expected": {
+        "settings": {
+          "command": "/fixture installs/healthmd",
+          "args": [
+            "--device",
+            "01234567-89ab-4cde-8012-3456789abcee",
+            "mcp",
+            "serve"
+          ],
+          "enabled": true,
+          "startup_timeout_sec": 10,
+          "tool_timeout_sec": 1200,
+          "default_tools_approval_mode": "prompt",
+          "tools": {
+            "healthmd_export_files": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_raw": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_resume": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_cancel": {
+              "approval_mode": "prompt"
+            }
+          }
+        },
+        "receipt": {
+          "configuration": {
+            "args": [
+              "--device",
+              "01234567-89ab-4cde-8012-3456789abcee",
+              "mcp",
+              "serve"
+            ],
+            "changed": false,
+            "command": "/fixture installs/healthmd",
+            "export_approval_mode": "prompt",
+            "host": "codex",
+            "path": "/fixture codex/device/config.toml",
+            "same_executable_identity": true
+          },
+          "message": "Codex is configured. Run `healthmd setup codex` with Health.md open on iPhone to pair.",
+          "pairing": {
+            "device_id": "01234567-89ab-4cde-8012-3456789abcee",
+            "receipt": null,
+            "status": "skipped"
+          },
+          "restart_codex": false,
+          "schema": "healthmd.codex_setup",
+          "schema_version": 1,
+          "status": "success"
+        },
+        "public_stdout": {
+          "bytes": 686,
+          "sha256": "58643e53d73ab308d01319a459828b462f4bded1f0aa435bf17d0371fe64d092"
+        }
+      }
+    },
+    {
+      "case": "device-nondefault-fresh",
+      "binding": {
+        "command": "/fixture installs/healthmd",
+        "configPath": "/fixture codex/device-nondefault/config.toml",
+        "deviceId": "01234567-89ab-4cde-8012-3456789abcee",
+        "port": 19117
+      },
+      "changed": true,
+      "expected": {
+        "settings": {
+          "command": "/fixture installs/healthmd",
+          "args": [
+            "--device",
+            "01234567-89ab-4cde-8012-3456789abcee",
+            "--port",
+            "19117",
+            "mcp",
+            "serve"
+          ],
+          "enabled": true,
+          "startup_timeout_sec": 10,
+          "tool_timeout_sec": 1200,
+          "default_tools_approval_mode": "prompt",
+          "tools": {
+            "healthmd_export_files": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_raw": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_resume": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_cancel": {
+              "approval_mode": "prompt"
+            }
+          }
+        },
+        "receipt": {
+          "configuration": {
+            "args": [
+              "--device",
+              "01234567-89ab-4cde-8012-3456789abcee",
+              "--port",
+              "19117",
+              "mcp",
+              "serve"
+            ],
+            "changed": true,
+            "command": "/fixture installs/healthmd",
+            "export_approval_mode": "prompt",
+            "host": "codex",
+            "path": "/fixture codex/device-nondefault/config.toml",
+            "same_executable_identity": true
+          },
+          "message": "Codex is configured. Run `healthmd setup codex` with Health.md open on iPhone to pair.",
+          "pairing": {
+            "device_id": "01234567-89ab-4cde-8012-3456789abcee",
+            "receipt": null,
+            "status": "skipped"
+          },
+          "restart_codex": true,
+          "schema": "healthmd.codex_setup",
+          "schema_version": 1,
+          "status": "success"
+        },
+        "public_stdout": {
+          "bytes": 726,
+          "sha256": "a3a4550abfc424e7321a857c6fb5fface2f7735784f40be6eeef69b0e0a16647"
+        }
+      }
+    },
+    {
+      "case": "device-nondefault-repeat",
+      "binding": {
+        "command": "/fixture installs/healthmd",
+        "configPath": "/fixture codex/device-nondefault/config.toml",
+        "deviceId": "01234567-89ab-4cde-8012-3456789abcee",
+        "port": 19117
+      },
+      "changed": false,
+      "expected": {
+        "settings": {
+          "command": "/fixture installs/healthmd",
+          "args": [
+            "--device",
+            "01234567-89ab-4cde-8012-3456789abcee",
+            "--port",
+            "19117",
+            "mcp",
+            "serve"
+          ],
+          "enabled": true,
+          "startup_timeout_sec": 10,
+          "tool_timeout_sec": 1200,
+          "default_tools_approval_mode": "prompt",
+          "tools": {
+            "healthmd_export_files": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_raw": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_resume": {
+              "approval_mode": "prompt"
+            },
+            "healthmd_export_job_cancel": {
+              "approval_mode": "prompt"
+            }
+          }
+        },
+        "receipt": {
+          "configuration": {
+            "args": [
+              "--device",
+              "01234567-89ab-4cde-8012-3456789abcee",
+              "--port",
+              "19117",
+              "mcp",
+              "serve"
+            ],
+            "changed": false,
+            "command": "/fixture installs/healthmd",
+            "export_approval_mode": "prompt",
+            "host": "codex",
+            "path": "/fixture codex/device-nondefault/config.toml",
+            "same_executable_identity": true
+          },
+          "message": "Codex is configured. Run `healthmd setup codex` with Health.md open on iPhone to pair.",
+          "pairing": {
+            "device_id": "01234567-89ab-4cde-8012-3456789abcee",
+            "receipt": null,
+            "status": "skipped"
+          },
+          "restart_codex": false,
+          "schema": "healthmd.codex_setup",
+          "schema_version": 1,
+          "status": "success"
+        },
+        "public_stdout": {
+          "bytes": 728,
+          "sha256": "f07baf388ae907896e97c4d9daf30ca6c5be81b6b7312a74846171c192ae8c6c"
+        }
+      }
+    }
+  ]
+}

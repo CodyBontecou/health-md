@@ -201,6 +201,16 @@ async function run() {
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;
     }
+    if (initial.role === 'codex_setup_configuration_compare') {
+      const { replayCodexSetup } = await import('./codex-setup-plan.js');
+      const { serializeDesktopJson } = await import('../json.js');
+      const { settings, receipt } = replayCodexSetup(initial);
+      const summary = text => ({ bytes: Buffer.byteLength(text), sha256: createHash('sha256').update(text).digest('hex') });
+      await send({ settings: summary(serializeDesktopJson(settings)), stdout: summary(serializeDesktopJson(receipt, 2) + '\n') });
+      const close = await receive();
+      if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
+      return;
+    }
     if (initial.version === 1 && initial.role === 'committed_ingest' && Object.keys(initial).length === 2) {
       const { projectAgentDataGatewayReceipt } = await import('./agent-data-gateway-receipt.js');
       const frame = await receive();
