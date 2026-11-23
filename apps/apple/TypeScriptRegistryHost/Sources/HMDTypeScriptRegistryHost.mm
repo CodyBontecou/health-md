@@ -318,18 +318,21 @@ protected:
   return [self newFixtureHostForOperation:HMDConformanceOperationComposerDraft];
 }
 
-+ (void)compareSyntheticComposerDraftRequest:(NSString *)request
++ (void)compareSyntheticApplicationRequest:(NSString *)request
                                    expected:(NSString *)expected
+                                  operation:(HMDConformanceOperation)operation
+                                   resource:(NSString *)resource
+                                  launchKey:(NSString *)launchKey
                                  completion:(void (^)(NSString *status))completion
 {
 #if TARGET_OS_SIMULATOR
   NSProcessInfo *process = NSProcessInfo.processInfo;
   if ([NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.codybontecou.obsidianhealth"]
       && [process.arguments containsObject:@"--uitesting"]
-      && [process.environment[@"HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_SHADOW"] isEqualToString:@"YES"]
-      && [NSBundle.mainBundle URLForResource:@"healthmd-automation-composer-draft.ios" withExtension:@"js"]) {
+      && [process.environment[launchKey] isEqualToString:@"YES"]
+      && [NSBundle.mainBundle URLForResource:resource withExtension:@"js"]) {
     HMDTypeScriptRegistryHost *host = [self new];
-    host->_operation = HMDConformanceOperationComposerDraft;
+    host->_operation = operation;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
       [host executeRequest:request completion:^(NSString *response, NSError *error) {
         NSString *status = response ? ([response isEqualToString:expected] ? @"matched" : @"mismatch")
@@ -342,6 +345,24 @@ protected:
   }
 #endif
   completion(@"unavailable");
+}
+
++ (void)compareSyntheticComposerDraftRequest:(NSString *)request
+                                   expected:(NSString *)expected
+                                 completion:(void (^)(NSString *status))completion
+{
+  [self compareSyntheticApplicationRequest:request expected:expected
+      operation:HMDConformanceOperationComposerDraft resource:@"healthmd-automation-composer-draft.ios"
+      launchKey:@"HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_SHADOW" completion:completion];
+}
+
++ (void)compareSyntheticProfileOverlapRequest:(NSString *)request
+                                       expected:(NSString *)expected
+                                     completion:(void (^)(NSString *status))completion
+{
+  [self compareSyntheticApplicationRequest:request expected:expected
+      operation:HMDConformanceOperationProfileOverlap resource:@"healthmd-profile-overlap.ios"
+      launchKey:@"HEALTHMD_SYNTHETIC_PROFILE_OVERLAP_SHADOW" completion:completion];
 }
 
 + (instancetype _Nullable)newAppleV8StepsJsonMarkdownPlanConformanceHostWithHashWitnessObserver:

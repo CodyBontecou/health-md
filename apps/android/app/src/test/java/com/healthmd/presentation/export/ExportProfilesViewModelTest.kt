@@ -144,6 +144,7 @@ class ExportProfilesViewModelTest {
             settingsRepository,
             profileCoordinator,
             mockk(relaxed = true),
+            mockk(),
         )
     }
 

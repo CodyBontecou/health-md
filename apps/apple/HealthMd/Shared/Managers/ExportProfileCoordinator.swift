@@ -960,10 +960,12 @@ final class ExportProfileCoordinator: ObservableObject {
     /// detail-card warning, because profile names never appear in file paths
     /// and the collision is otherwise invisible until files are overwritten.
     func overlappingProfileNames(for profileID: UUID) -> [String] {
-        ExportProfileOverlapDetector.overlappingProfileNames(
-            for: profileID,
-            among: profilePathIdentities()
-        )
+        let identities = profilePathIdentities()
+        let names = ExportProfileOverlapDetector.overlappingProfileNames(for: profileID, among: identities)
+        #if os(iOS) && HEALTHMD_SYNTHETIC_PROFILE_OVERLAP_OBSERVER && targetEnvironment(simulator)
+        SyntheticProfileOverlapObserver.observe(profileID: profileID, identities: identities)
+        #endif
+        return names
     }
 
     private func destinationRootKey(

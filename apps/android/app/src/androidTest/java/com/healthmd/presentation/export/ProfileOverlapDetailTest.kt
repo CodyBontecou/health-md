@@ -1,0 +1,141 @@
+package com.healthmd.presentation.export
+
+import android.content.Intent
+import android.os.ParcelFileDescriptor
+import android.os.Process
+import android.os.SystemClock
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.healthmd.BuildConfig
+import com.healthmd.R
+import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshot
+import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec
+import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportProfile
+import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.ExportTarget
+import com.healthmd.presentation.MainActivity
+import com.healthmd.presentation.navigation.SubRoutes
+import com.healthmd.rawexport.ExportMode
+import com.healthmd.sharedsetup.SharedSetupInstrumentationEntryPoint
+import com.healthmd.testing.TestMode
+import dagger.hilt.android.EntryPointAccessors
+import java.time.ZoneId
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ProfileOverlapDetailTest {
+    @get:Rule val compose = createEmptyComposeRule()
+
+    @Test fun savedProfileWarningMatchesHermesWithoutChangingProfiles() {
+        assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.PROFILE_OVERLAP_SHADOW)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        assertEquals("com.healthmd.android.e2e", context.packageName)
+        assertEquals("fdroid", BuildConfig.FLAVOR)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(TestMode.EXTRA_ENABLED, true)
+            putExtra(TestMode.KEY_HAS_COMPLETED_ONBOARDING, true)
+            putExtra(TestMode.KEY_HEALTH_AUTHORIZED, false)
+            putExtra(MainActivity.EXTRA_START_ROUTE, SubRoutes.EXPORT_PROFILES)
+        }
+        ActivityScenario.launch<MainActivity>(intent).use {
+            assertTrue(TestMode.isActive)
+            assertFalse(TestMode.healthAuthorized)
+            val access = EntryPointAccessors.fromApplication(context, SharedSetupInstrumentationEntryPoint::class.java)
+            val repository = access.exportProfileRepository()
+            val snapshot = AndroidExportSettingsSnapshotCodec.encodeCanonical(
+                AndroidExportSettingsSnapshot.capture(
+                    ExportSettings(
+                        exportMode = ExportMode.COMPATIBILITY,
+                        exportFormats = setOf(ExportFormat.MARKDOWN),
+                        filenameFormat = "synthetic-{year}",
+                    ),
+                    pin = null,
+                    zone = ZoneId.of("UTC"),
+                ),
+            )
+            val seeded = mutableListOf<ExportProfile>()
+            val root = "content://com.android.externalstorage.documents/tree/primary%3ASyntheticOverlap"
+            try {
+                runBlocking {
+                    withTimeout(10_000) {
+                        for ((name, folder) in listOf(
+                            "Profile overlap subject" to root,
+                            "Profile overlap peer" to root,
+                            "Profile overlap separate" to "${root}Separate",
+                        )) {
+                            seeded += repository.add(
+                                name = name,
+                                settingsSnapshotJson = snapshot,
+                                target = ExportTarget.DEVICE_FOLDER,
+                                folderUri = folder,
+                            )
+                        }
+                    }
+                }
+                val subject = seeded[0]
+                val peer = seeded[1]
+                val warning = context.getString(R.string.m3_profiles_overlap_body, peer.name)
+                awaitText(subject.name)
+                val before = outcomes()
+                compose.onNodeWithText(subject.name).performScrollTo().performClick()
+                awaitText(warning)
+                compose.onNodeWithText(warning).performScrollTo().assertIsDisplayed()
+                awaitMatchAfter(before)
+                runBlocking {
+                    withTimeout(10_000) {
+                        for (profile in seeded) {
+                            val stored = requireNotNull(repository.profileById(profile.id))
+                            assertEquals(profile.settingsSnapshotJson, stored.settingsSnapshotJson)
+                            assertEquals(profile.folderUri, stored.folderUri)
+                        }
+                    }
+                }
+            } finally {
+                runBlocking { withTimeout(10_000) { seeded.asReversed().forEach { repository.delete(it.id) } } }
+            }
+        }
+    }
+
+    private fun awaitText(text: String) {
+        compose.waitUntil(timeoutMillis = 15_000) {
+            compose.onAllNodesWithText(text).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+    }
+
+    private fun awaitMatchAfter(before: List<String>) {
+        val deadline = SystemClock.elapsedRealtime() + 65_000
+        var following: List<String>
+        do {
+            following = outcomes().drop(before.size)
+            if (following.isNotEmpty()) break
+            SystemClock.sleep(200)
+        } while (SystemClock.elapsedRealtime() < deadline)
+        assertEquals(listOf("matched"), following)
+    }
+
+    private fun outcomes(): List<String> {
+        val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(
+            "logcat --pid=${Process.myPid()} -d -v raw -s ProfileOverlapShadow:D",
+        )
+        return ParcelFileDescriptor.AutoCloseInputStream(descriptor).bufferedReader().useLines { lines ->
+            lines.filter { it in setOf("matched", "mismatch", "rejected", "unavailable") }.toList()
+        }
+    }
+}

@@ -942,10 +942,12 @@
 			inputPaths = (
 				"$(SRCROOT)/scripts/package-synthetic-composer-draft.sh",
 				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-automation-composer-draft.ios.js",
+				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-profile-overlap.ios.js",
 			);
 			name = "Package Synthetic Composer Draft";
 			outputPaths = (
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-automation-composer-draft.ios.js",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-profile-overlap.ios.js",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -2255,7 +2257,7 @@
 				REACT_NATIVE_PATH = "${PODS_ROOT}/../typescript-runtime/node_modules/react-native";
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER HEALTHMD_SYNTHETIC_PROFILE_OVERLAP_OBSERVER";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;

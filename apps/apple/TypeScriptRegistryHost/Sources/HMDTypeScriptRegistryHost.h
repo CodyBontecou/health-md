@@ -25,6 +25,11 @@ typedef void (^HMDRegistryHostCompletion)(NSString *_Nullable exactResponse, NSE
                                  completion:(void (^)(NSString *status))completion
     NS_SWIFT_NAME(compareSyntheticComposerDraft(_:expected:completion:));
 
++ (void)compareSyntheticProfileOverlapRequest:(NSString *)request
+                                       expected:(NSString *)expected
+                                     completion:(void (^)(NSString *status))completion
+    NS_SWIFT_NAME(compareSyntheticProfileOverlap(_:expected:completion:));
+
 @end
 
 NS_ASSUME_NONNULL_END

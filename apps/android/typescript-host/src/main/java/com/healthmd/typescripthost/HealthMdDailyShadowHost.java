@@ -73,6 +73,10 @@ public final class HealthMdDailyShadowHost implements AutoCloseable {
         return new HealthMdDailyShadowHost(context, "assets://healthmd-automation-composer-draft.android.js");
     }
 
+    public static HealthMdDailyShadowHost forProfileOverlapComparison(Context context) {
+        return new HealthMdDailyShadowHost(context, "assets://healthmd-profile-overlap.android.js");
+    }
+
     private HealthMdDailyShadowHost(Context context, String asset) {
         this.context = context.getApplicationContext();
         this.asset = asset;

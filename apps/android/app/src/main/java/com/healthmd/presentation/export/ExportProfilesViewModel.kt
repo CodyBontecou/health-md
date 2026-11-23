@@ -1,5 +1,6 @@
 package com.healthmd.presentation.export
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import android.net.Uri
@@ -23,6 +24,7 @@ import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.rawexport.ExportMode
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -116,12 +118,14 @@ class ExportProfilesViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val profileCoordinator: ExportProfileCoordinator,
     private val googleDriveSelectionStore: GoogleDriveSelectionStore,
+    @ApplicationContext context: Context,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ExportProfilesUiState())
     val uiState: StateFlow<ExportProfilesUiState> = _uiState.asStateFlow()
 
     private var overlapContext = OverlapPreviewContext()
+    private val overlapObserver = SyntheticProfileOverlapObserver(context)
 
     init {
         viewModelScope.launch {
@@ -325,6 +329,7 @@ class ExportProfilesViewModel @Inject constructor(
 
     fun openDetail(profileId: String?) {
         _uiState.update { it.copy(detailProfileId = profileId) }
+        if (profileId != null) overlapObserver.observe(viewModelScope, profileId, overlapContext.identities)
     }
 
     fun openScheduleEditor(profileId: String?) {

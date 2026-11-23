@@ -47,6 +47,26 @@ val exportEngineApiV1FrozenV4 = configuredEngineMode("EXPORT_ENGINE_API_V1_FROZE
 val directProtocolEngine = configuredEngineMode("DIRECT_PROTOCOL_ENGINE")
 val composerDraftShadow = providers.gradleProperty("healthmd.syntheticComposerDraftShadow")
     .map(String::toBooleanStrict).getOrElse(false)
+val profileOverlapShadow = providers.gradleProperty("healthmd.syntheticProfileOverlapShadow")
+    .map(String::toBooleanStrict).getOrElse(false)
+val profileOverlapAssets = layout.buildDirectory.dir("generated/synthetic-profile-overlap-assets")
+val packageProfileOverlapShadow = tasks.register("packageSyntheticProfileOverlapShadow") {
+    val typescript = rootProject.layout.projectDirectory.dir("../../packages/healthmd-typescript")
+    val bundle = typescript.file("build/profile-overlap-host-conformance/profile-overlap-host.js")
+    val js = rootProject.layout.projectDirectory.dir("typescript-host/src/main/js")
+    val entry = rootProject.layout.projectDirectory.file("planner-host-conformance/src/androidTest/js/profile-overlap-entry.js")
+    val glue = js.file("daily-shadow-native-glue.js")
+    dependsOn(":typescript-host:buildHealthMdRegistryBundle")
+    inputs.files(bundle, entry, glue)
+    outputs.dir(profileOverlapAssets)
+    doLast {
+        val destination = profileOverlapAssets.get().file("healthmd-profile-overlap.android.js").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(
+            bundle.asFile.readBytes() + byteArrayOf(10) + entry.asFile.readBytes() + byteArrayOf(10) + glue.asFile.readBytes(),
+        )
+    }
+}
 val composerDraftAssets = layout.buildDirectory.dir("generated/synthetic-composer-draft-assets")
 val packageComposerDraftShadow = tasks.register("packageSyntheticComposerDraftShadow") {
     val typescript = rootProject.layout.projectDirectory.dir("../../packages/healthmd-typescript")
@@ -92,6 +112,7 @@ android {
         // Launch-scoped UI test mode (com.healthmd.testing.TestMode); only the isolated e2e app honors it.
         buildConfigField("boolean", "TEST_MODE_AVAILABLE", "false")
         buildConfigField("boolean", "COMPOSER_DRAFT_SHADOW", "false")
+        buildConfigField("boolean", "PROFILE_OVERLAP_SHADOW", "false")
         // Clinic access stays hidden until it launches; existing sponsorships keep working.
         buildConfigField("boolean", "CLINIC_ACCESS_ENABLED", "false")
         // Trust is baked into the app build, never supplied by a clinic invitation.
@@ -198,11 +219,13 @@ android {
             versionNameSuffix = "-e2e"
             buildConfigField("boolean", "TEST_MODE_AVAILABLE", "true")
             buildConfigField("boolean", "COMPOSER_DRAFT_SHADOW", composerDraftShadow.toString())
+            buildConfigField("boolean", "PROFILE_OVERLAP_SHADOW", profileOverlapShadow.toString())
             matchingFallbacks += listOf("debug")
         }
     }
 
     if (composerDraftShadow) sourceSets.getByName("e2e").assets.srcDir(composerDraftAssets)
+    if (profileOverlapShadow) sourceSets.getByName("e2e").assets.srcDir(profileOverlapAssets)
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -240,6 +263,11 @@ android {
 if (composerDraftShadow) {
     tasks.matching { it.name.startsWith("merge") && it.name.endsWith("E2eAssets") }.configureEach {
         dependsOn(packageComposerDraftShadow)
+    }
+}
+if (profileOverlapShadow) {
+    tasks.matching { it.name.startsWith("merge") && it.name.endsWith("E2eAssets") }.configureEach {
+        dependsOn(packageProfileOverlapShadow)
     }
 }
 
