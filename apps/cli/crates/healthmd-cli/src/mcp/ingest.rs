@@ -28,7 +28,7 @@ use serde_json::{Value, json};
 
 use super::DataStoreOpenError;
 use super::data_backend::{
-    self, ArtifactEntry, ArtifactSchema, PhysicalFormat, RecordEntry, SourceFile, sha256_hex,
+    self, ArtifactEntry, ArtifactSchema, PhysicalFormat, RecordEntry, sha256_hex,
 };
 use super::data_sqlite;
 
@@ -488,12 +488,15 @@ pub(super) fn ingest_upload_observed(
         ));
     }
 
+    let artifact_format = data_backend::physical_format_from_extension(
+        artifact_path.extension().and_then(|value| value.to_str()),
+    );
     promote_verified_upload(
         &mut connection,
         &manifest,
         &manifest_bytes,
         &bytes,
-        artifact_path,
+        artifact_format,
         promotion,
     )?;
     let partition = partition_view_of_revision(&connection, &manifest)?
@@ -561,7 +564,7 @@ fn promote_verified_upload(
     manifest: &IngestManifest,
     manifest_bytes: &[u8],
     bytes: &[u8],
-    artifact_path: &Path,
+    artifact_format: Option<PhysicalFormat>,
     observer: Option<&dyn IngestPromotionObserver>,
 ) -> Result<(), DataStoreOpenError> {
     let mut source_format = "unsupported";
@@ -569,9 +572,7 @@ fn promote_verified_upload(
         let revisions = observer.admits_manifest(manifest_bytes);
         let mut raw_index = false;
         if manifest.artifact_kind.requires_complete() && bytes.len() <= 4 * 1_048_576 {
-            source_format = match data_backend::physical_format_from_extension(
-                artifact_path.extension().and_then(|value| value.to_str()),
-            ) {
+            source_format = match artifact_format {
                 Some(PhysicalFormat::Json) => "json",
                 Some(PhysicalFormat::Ndjson) => "ndjson",
                 None => "unsupported",
@@ -584,7 +585,7 @@ fn promote_verified_upload(
         connection,
         manifest,
         bytes,
-        artifact_path,
+        artifact_format,
         revisions,
         raw_index,
     )?;
@@ -661,19 +662,15 @@ pub(super) fn ingest_gateway_upload(
         }
         return receipt;
     }
-    let Some(spool) = spool_verified_artifact(&manifest, artifact_bytes) else {
-        return rejected_receipt(Rejection::Transient, None);
-    };
     let promoted = promote_verified_upload(
         &mut connection,
         &manifest,
         manifest_line,
         artifact_bytes,
-        &spool.path,
+        Some(manifest.physical_format),
         promotion,
     )
     .and_then(|()| partition_view_of_revision(&connection, &manifest));
-    drop(spool);
     match promoted {
         Ok(Some(partition)) => {
             let receipt = accepted_receipt(&manifest, partition);
@@ -738,32 +735,6 @@ fn receipt_or_transient(
         Ok(partition) => rejected_receipt(rejection, partition),
         Err(_) => rejected_receipt(Rejection::Transient, None),
     }
-}
-
-/// One verified upload spooled to a private temporary file for promotion.
-///
-/// The shared promotion machinery recognizes artifacts through the read
-/// model's file-backed parser, so the gateway re-materializes the exact
-/// verified bytes in a private temporary directory with the
-/// manifest-declared physical-format extension, promotes through the
-/// identical path, and deletes the spool. This keeps gateway promotion
-/// byte-identical to what `data import` would store for the same bytes
-/// instead of forking the parser.
-struct ArtifactSpool {
-    #[allow(dead_code)] // ownership handle; the path outlives use inside this module
-    directory: tempfile::TempDir,
-    path: PathBuf,
-}
-
-fn spool_verified_artifact(manifest: &IngestManifest, bytes: &[u8]) -> Option<ArtifactSpool> {
-    let directory = tempfile::tempdir().ok()?;
-    let extension = match manifest.physical_format {
-        PhysicalFormat::Json => "json",
-        PhysicalFormat::Ndjson => "ndjson",
-    };
-    let path = directory.path().join(format!("artifact.{extension}"));
-    std::fs::write(&path, bytes).ok()?;
-    Some(ArtifactSpool { directory, path })
 }
 
 enum ArtifactRead {
@@ -856,7 +827,7 @@ fn promote(
     connection: &mut Connection,
     manifest: &IngestManifest,
     bytes: &[u8],
-    artifact_path: &Path,
+    artifact_format: Option<PhysicalFormat>,
     capture: bool,
     capture_index: bool,
 ) -> Result<(Option<PromotionWitness>, Option<Value>), DataStoreOpenError> {
@@ -875,7 +846,7 @@ fn promote(
         )
         .map_err(|_| failure())?;
     if existed == 0 {
-        let (entry, records) = indexed_entry(manifest, artifact_path);
+        let (entry, records) = indexed_entry(manifest, bytes, artifact_format);
         data_sqlite::insert_parsed_artifact(&transaction, bytes, &entry, &records)?;
     }
     let previous_authoritative = authoritative_revision(&transaction, &manifest.owner_date)?;
@@ -1008,48 +979,43 @@ fn promotion_witness(
 
 /// Build the store entry for one upload.
 ///
-/// When the read model recognizes the artifact bytes, the row is exactly what
-/// directory import would store for the same bytes (guarded on the verified
-/// SHA-256 identity), so promotion and import stay byte-identity compatible.
+/// The read model parses the exact bytes that will be stored. Format still
+/// comes from the local extension or the gateway's verified declaration.
 /// Otherwise the row carries the manifest-declared identity with zero record
 /// rows — never a fabricated index.
 fn indexed_entry(
     manifest: &IngestManifest,
-    artifact_path: &Path,
+    bytes: &[u8],
+    artifact_format: Option<PhysicalFormat>,
 ) -> (ArtifactEntry, Vec<RecordEntry>) {
-    let source = SourceFile {
-        path: artifact_path.to_path_buf(),
-        relative_path: format!("ingest/{}", manifest.sha256),
-        byte_count: manifest.byte_count,
-        modified_nanos: 0,
-    };
-    match data_backend::parse_artifact(&source) {
-        Ok(Some((mut entry, records)))
-            if entry.artifact_id == manifest.sha256
-                && entry.byte_count == manifest.byte_count
-                && entry.physical_format == manifest.physical_format =>
-        {
-            entry.relative_path = source.relative_path;
-            (entry, records)
-        }
-        _ => {
-            let entry = ArtifactEntry {
-                artifact_id: manifest.sha256.clone(),
-                relative_path: source.relative_path,
-                byte_count: manifest.byte_count,
-                media_type: manifest.media_type.clone(),
-                physical_format: manifest.physical_format,
-                schemas: vec![ArtifactSchema {
-                    schema: manifest.artifact_schema.clone(),
-                    schema_version: Some(manifest.artifact_schema_version),
-                }],
-                capture_status: manifest.completeness.type_text().to_owned(),
-                detail_levels: Vec::new(),
-                record_count: 0,
-            };
-            (entry, Vec::new())
-        }
+    let relative_path = format!("ingest/{}", manifest.sha256);
+    if let Some(format) = artifact_format.filter(|format| *format == manifest.physical_format)
+        && let Ok(Some(index)) = data_backend::parse_verified_artifact_bytes(
+            &relative_path,
+            manifest.byte_count,
+            format,
+            manifest.sha256.clone(),
+            bytes,
+        )
+    {
+        return index;
     }
+
+    let entry = ArtifactEntry {
+        artifact_id: manifest.sha256.clone(),
+        relative_path,
+        byte_count: manifest.byte_count,
+        media_type: manifest.media_type.clone(),
+        physical_format: manifest.physical_format,
+        schemas: vec![ArtifactSchema {
+            schema: manifest.artifact_schema.clone(),
+            schema_version: Some(manifest.artifact_schema_version),
+        }],
+        capture_status: manifest.completeness.type_text().to_owned(),
+        detail_levels: Vec::new(),
+        record_count: 0,
+    };
+    (entry, Vec::new())
 }
 
 /// The authoritative revision of one owner-date partition: the newest complete
@@ -1226,6 +1192,43 @@ mod tests {
 
     fn partial() -> Value {
         json!({"type": "partial", "finalized": true, "covered_owner_dates": ["2026-03-15"]})
+    }
+
+    #[test]
+    fn promotion_indexes_verified_bytes_after_local_source_is_replaced() {
+        let root = temporary();
+        let source = root.path().join("day.JSON");
+        write_file(&source, DAY_BYTES);
+        let manifest_value = manifest_for(DAY_BYTES, &complete());
+        let manifest = validated_manifest(manifest_value.clone(), IngestSurface::LocalCli).unwrap();
+        let ArtifactRead::Bytes(bytes) = read_artifact_bytes(&source, manifest.byte_count) else {
+            panic!("synthetic upload must be readable");
+        };
+        assert_eq!(sha256_hex(&bytes), manifest.sha256);
+        let source_format = data_backend::physical_format_from_extension(
+            source.extension().and_then(|value| value.to_str()),
+        );
+        write_file(&source, &DAY_BYTES.replace("2026-03-15", "2026-03-16"));
+        let mut connection = Connection::open_in_memory().unwrap();
+        data_sqlite::migrate(&mut connection).unwrap();
+        promote_verified_upload(
+            &mut connection,
+            &manifest,
+            &serde_json::to_vec(&manifest_value).unwrap(),
+            &bytes,
+            source_format,
+            None,
+        )
+        .unwrap();
+
+        let payload: Vec<u8> = connection
+            .query_row("SELECT payload FROM artifacts", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(payload, DAY_BYTES.as_bytes());
+        let view = data_sqlite::committed_raw_index_view(&connection, &manifest.sha256).unwrap();
+        assert_eq!(view["artifact"]["record_count_decimal"], "1");
+        assert_eq!(view["records"][0]["locator"]["pointer"], "/activity/steps");
+        assert_eq!(view["records"][0]["owner_date"], "2026-03-15");
     }
 
     fn ingest_into(

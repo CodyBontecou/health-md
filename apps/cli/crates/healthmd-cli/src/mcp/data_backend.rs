@@ -759,7 +759,23 @@ pub(super) fn parse_artifact_bytes(
     ) else {
         return Ok(None);
     };
-    let artifact_id = sha256_hex(bytes);
+    parse_verified_artifact_bytes(
+        relative_path,
+        byte_count,
+        physical_format,
+        sha256_hex(bytes),
+        bytes,
+    )
+}
+
+/// Reuse the byte parser once the native caller has verified the identity.
+pub(super) fn parse_verified_artifact_bytes(
+    relative_path: &str,
+    byte_count: u64,
+    physical_format: PhysicalFormat,
+    artifact_id: String,
+    bytes: &[u8],
+) -> Result<Option<(ArtifactEntry, Vec<RecordEntry>)>, ()> {
     let parsed = match physical_format {
         PhysicalFormat::Json => {
             if byte_count > MAXIMUM_JSON_ARTIFACT_BYTES {
