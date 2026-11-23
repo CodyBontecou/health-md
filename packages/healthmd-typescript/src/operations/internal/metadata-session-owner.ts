@@ -18,26 +18,42 @@ export async function openMetadataSessionOwner(source: NativeAgentDataMetadataPo
   const grant = await openAgentDataGrant(source);
   await loadCatalogSnapshot(source, 'open');
   const codec = await openAgentDataCursorCodec(mac);
+  // The native owner admits one snapshot generation at a time. Hold it through
+  // payload reads and cursor work, including when a caller overlaps operations.
+  let tail = Promise.resolve();
+  function withSnapshot<T>(operation: () => Promise<T>): Promise<T> {
+    codec.live();
+    const result = tail.then(() => {
+      codec.live();
+      return operation();
+    });
+    tail = result.then(() => undefined, () => undefined);
+    return result;
+  }
   const context: AgentDataMetadataSession = {
     async catalog(page) {
-      const owned = copyCursorPage(page); codec.live();
-      const current = await loadCatalogSnapshot(source, 'query'); codec.live();
-      const fingerprint = await valueDigest(fingerprintRequest('catalog', owned), sha); codec.live();
-      const offset = owned.cursor === null ? 0n : await codec.decode(owned.cursor, current.revision, fingerprint);
-      const result = await catalogFromSnapshot(grant, current, { maxItems: owned.maxItems, maxBytes: owned.maxBytes, offset }); codec.live();
-      const nextCursor = result.nextOffset === null ? null : await codec.encode(result.nextOffset, current.revision, fingerprint);
-      return { ...result, nextCursor };
+      const owned = copyCursorPage(page);
+      return withSnapshot(async () => {
+        const current = await loadCatalogSnapshot(source, 'query'); codec.live();
+        const fingerprint = await valueDigest(fingerprintRequest('catalog', owned), sha); codec.live();
+        const offset = owned.cursor === null ? 0n : await codec.decode(owned.cursor, current.revision, fingerprint);
+        const result = await catalogFromSnapshot(grant, current, { maxItems: owned.maxItems, maxBytes: owned.maxBytes, offset }); codec.live();
+        const nextCursor = result.nextOffset === null ? null : await codec.encode(result.nextOffset, current.revision, fingerprint);
+        return { ...result, nextCursor };
+      });
     },
     async artifacts(page) {
-      const owned = copyCursorPage(page); codec.live();
-      const current = await loadArtifactsSnapshot(source, 'query'); codec.live();
-      const fingerprint = await valueDigest(fingerprintRequest('artifacts', owned), sha); codec.live();
-      const offset = owned.cursor === null ? 0n : await codec.decode(owned.cursor, current.revision, fingerprint);
-      const result = await artifactsFromSnapshot(grant, current, { maxItems: owned.maxItems, maxBytes: owned.maxBytes, offset }); codec.live();
-      const nextCursor = result.nextOffset === null ? null : await codec.encode(result.nextOffset, current.revision, fingerprint);
-      return { ...result, nextCursor };
+      const owned = copyCursorPage(page);
+      return withSnapshot(async () => {
+        const current = await loadArtifactsSnapshot(source, 'query'); codec.live();
+        const fingerprint = await valueDigest(fingerprintRequest('artifacts', owned), sha); codec.live();
+        const offset = owned.cursor === null ? 0n : await codec.decode(owned.cursor, current.revision, fingerprint);
+        const result = await artifactsFromSnapshot(grant, current, { maxItems: owned.maxItems, maxBytes: owned.maxBytes, offset }); codec.live();
+        const nextCursor = result.nextOffset === null ? null : await codec.encode(result.nextOffset, current.revision, fingerprint);
+        return { ...result, nextCursor };
+      });
     },
     close: () => codec.close(),
   };
-  return { grant, codec, context };
+  return { grant, codec, context, withSnapshot };
 }

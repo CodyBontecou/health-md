@@ -15,7 +15,7 @@ function fingerprintRequest(operation: JsonValue, page: AgentDataCatalogCursorPa
 }
 /** Catalog, artifact metadata and records use one retained grant and native key. */
 export async function openRecordsSessionOwner(source: NativeAgentDataRecordsSessionPort, sha: NativeValueSha256Port, mac: NativeCursorMacPort) {
-  const { grant, codec, context } = await openMetadataSessionOwner(source, sha, mac);
+  const { grant, codec, context, withSnapshot } = await openMetadataSessionOwner(source, sha, mac);
   const recordsContext: AgentDataRecordsSession = {
     ...context,
     async records(page, query) {
@@ -23,14 +23,15 @@ export async function openRecordsSessionOwner(source: NativeAgentDataRecordsSess
       let invocation: ReturnType<typeof copyRecordsInvocation>;
       try { invocation = copyRecordsInvocation(query); }
       catch { throw new AgentDataCatalogFailure('query_arguments', 'invalid agent data records query', 'query'); }
-      codec.live();
-      const current = await loadRecordsSnapshot(source, 'query'); codec.live();
-      const fingerprint = await valueDigest(fingerprintRequest(invocation.operation, owned), sha); codec.live();
-      const offset = owned.cursor === null ? 0n : await codec.decode(owned.cursor, current.revision, fingerprint);
-      const result = await recordsFromSnapshot(source, grant, current, { maxItems: owned.maxItems, maxBytes: owned.maxBytes, offset }, invocation.scope); codec.live();
-      const nextCursor = result.nextOffset === null ? null : await codec.encode(result.nextOffset, current.revision, fingerprint);
-      return { ...result, nextCursor };
+      return withSnapshot(async () => {
+        const current = await loadRecordsSnapshot(source, 'query'); codec.live();
+        const fingerprint = await valueDigest(fingerprintRequest(invocation.operation, owned), sha); codec.live();
+        const offset = owned.cursor === null ? 0n : await codec.decode(owned.cursor, current.revision, fingerprint);
+        const result = await recordsFromSnapshot(source, grant, current, { maxItems: owned.maxItems, maxBytes: owned.maxBytes, offset }, invocation.scope); codec.live();
+        const nextCursor = result.nextOffset === null ? null : await codec.encode(result.nextOffset, current.revision, fingerprint);
+        return { ...result, nextCursor };
+      });
     },
   };
-  return { grant, codec, context: recordsContext };
+  return { grant, codec, context: recordsContext, withSnapshot };
 }

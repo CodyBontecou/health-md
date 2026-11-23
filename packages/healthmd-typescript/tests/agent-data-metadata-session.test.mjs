@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 const dist = process.env.HEALTHMD_METADATA_SESSION_TEST_DIST;
 const moduleURL = p => dist ? pathToFileURL(`${dist}/${p}`) : new URL(`../dist/${p}`, import.meta.url);
 const { openAgentDataMetadataSession } = await import(moduleURL('operations/agent-data-metadata-session.js'));
+const { openAgentDataSession } = await import(moduleURL('operations/agent-data-session.js'));
 const { losslessJson } = await import(moduleURL('encoding/json.js'));
 const root = new URL('../../../apps/cli/tests/typescript-host/agent-data/fixtures/', import.meta.url);
 function fixture(name, sha) { const b = readFileSync(new URL(name, root)); assert.equal(createHash('sha256').update(b).digest('hex'), sha); return JSON.parse(b); }
@@ -68,6 +69,62 @@ async function response(operation,result) {
 const qError = code => error => error.phase==='query' && error.code===code;
 const catPage={maxItems:4,maxBytes:262144,cursor:null}, artPage={maxItems:3,maxBytes:262144,cursor:null};
 const actual=corpus.actual.responses.filter(r=>r.id!==1);
+
+function pausingPayload(source, calls) {
+  const admitted = new WeakMap();
+  const load = source.loadArtifactsSnapshot;
+  source.loadArtifactsSnapshot = async () => {
+    const snapshot = await load();
+    for (const item of snapshot.artifacts) {
+      admitted.set(item.capability, { generation: calls.artifactSnapshot, count: Number(item.byteCountRaw) });
+    }
+    return snapshot;
+  };
+  const entered = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  source.readVerifiedArtifact = async token => {
+    calls.payload++;
+    if (calls.payload === 1) { entered.resolve(); await release.promise; }
+    const saved = admitted.get(token);
+    assert.equal(saved?.generation, calls.artifactSnapshot, 'the payload token must still belong to the current native generation');
+    return { status: 'success', bytes: new Uint8Array(saved.count) };
+  };
+  return { entered: entered.promise, release: release.resolve };
+}
+
+test('overlapping payload and metadata calls hold one native generation until each result is finished', async () => {
+  const p = ports(), barrier = pausingPayload(p.source, p.calls);
+  const session = await openAgentDataSession(p.source, p.sha, p.mac);
+  const first = session.artifactRead(artPage, metadata[0].artifact_id);
+  await barrier.entered;
+  const list = session.artifacts(artPage);
+  const second = session.artifactRead(artPage, metadata[1].artifact_id);
+  const settled = Promise.allSettled([first, list, second]);
+  await new Promise(resolve => setImmediate(resolve));
+  const whilePaused = [p.calls.artifactSnapshot, p.calls.payload];
+  barrier.release();
+  const results = await settled;
+  assert.deepEqual(whilePaused, [1, 1]);
+  assert.deepEqual(results.map(result => result.status === 'fulfilled' ? result.value.items.length : result.status), [1, 3, 1]);
+  assert.equal(p.calls.artifactSnapshot, 3);
+  assert.equal(p.calls.payload, 2);
+  await session.close();
+});
+
+test('closing a session refuses queued snapshot work and an active unpublished result', async () => {
+  const p = ports(), barrier = pausingPayload(p.source, p.calls);
+  const session = await openAgentDataSession(p.source, p.sha, p.mac);
+  const active = assert.rejects(session.artifactRead(artPage, metadata[0].artifact_id), qError('healthmd_agent_query_failed'));
+  await barrier.entered;
+  const queued = assert.rejects(session.artifacts(artPage), qError('healthmd_agent_query_failed'));
+  await session.close();
+  barrier.release();
+  await Promise.all([active, queued]);
+  assert.equal(p.calls.artifactSnapshot, 1);
+  assert.equal(p.calls.payload, 1);
+  assert.equal(p.calls.macClose, 1);
+});
+
 test('one retained metadata session matches actual Rust four queries, shared MAC and exact frontiers twice',async()=>{
  for(let replay=0;replay<2;replay++){
   const p=ports(),ctx=await openAgentDataMetadataSession(p.source,p.sha,p.mac);

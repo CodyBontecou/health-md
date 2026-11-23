@@ -19,31 +19,34 @@ function fingerprintRequest(operation: 'record_read' | 'artifact_read', id: stri
 }
 /** Uses the existing native source, hash and MAC ports without adding authority. */
 export async function openAgentDataSession(source: NativeAgentDataRecordsSessionPort, sha: NativeValueSha256Port, mac: NativeCursorMacPort): Promise<AgentDataSession> {
-  const { grant, codec, context } = await openRecordsSessionOwner(source, sha, mac);
+  const { grant, codec, context, withSnapshot } = await openRecordsSessionOwner(source, sha, mac);
   return {
     ...context,
     async recordRead(page, recordId) {
       let owned: AgentDataCatalogCursorPage, id: string;
       try { owned = copyCursorPage(page); if (typeof recordId !== 'string' || !/^[0-9a-f]{64}$/.test(recordId)) throw Error(); id = recordId; }
       catch { throw new AgentDataCatalogFailure('query_arguments', 'invalid agent data record read query', 'query'); }
-      codec.live();
-      const current = await loadRecordsSnapshot(source, 'query'); codec.live();
-      const fingerprint = await valueDigest(fingerprintRequest('record_read', id, owned), sha); codec.live();
-      const offset = owned.cursor === null ? 0n : await codec.decode(owned.cursor, current.revision, fingerprint);
-      const result = await recordReadFromSnapshot(source, sha, grant, current, { maxBytes: owned.maxBytes, offset }, id); codec.live();
-      const nextCursor = result.nextOffset === null ? null : await codec.encode(result.nextOffset, current.revision, fingerprint);
-      return { ...result, nextCursor };
+      return withSnapshot(async () => {
+        const current = await loadRecordsSnapshot(source, 'query'); codec.live();
+        const fingerprint = await valueDigest(fingerprintRequest('record_read', id, owned), sha); codec.live();
+        const offset = owned.cursor === null ? 0n : await codec.decode(owned.cursor, current.revision, fingerprint);
+        const result = await recordReadFromSnapshot(source, sha, grant, current, { maxBytes: owned.maxBytes, offset }, id); codec.live();
+        const nextCursor = result.nextOffset === null ? null : await codec.encode(result.nextOffset, current.revision, fingerprint);
+        return { ...result, nextCursor };
+      });
     },
     async artifactRead(page, artifactId) {
       const owned = copyCursorPage(page);
       if (typeof artifactId !== 'string' || !/^[0-9a-f]{64}$/.test(artifactId)) throw new AgentDataCatalogFailure('query_arguments', 'invalid agent data artifact identifier', 'query');
-      const id = artifactId; codec.live();
-      const current = await loadArtifactsSnapshot(source, 'query'); codec.live();
-      const fingerprint = await valueDigest(fingerprintRequest('artifact_read', id, owned), sha); codec.live();
-      const offset = owned.cursor === null ? 0n : await codec.decode(owned.cursor, current.revision, fingerprint);
-      const result = await artifactReadFromSnapshot(source, grant, current, { maxBytes: owned.maxBytes, offset }, id); codec.live();
-      const nextCursor = result.nextOffset === null ? null : await codec.encode(result.nextOffset, current.revision, fingerprint);
-      return { ...result, nextCursor };
+      const id = artifactId;
+      return withSnapshot(async () => {
+        const current = await loadArtifactsSnapshot(source, 'query'); codec.live();
+        const fingerprint = await valueDigest(fingerprintRequest('artifact_read', id, owned), sha); codec.live();
+        const offset = owned.cursor === null ? 0n : await codec.decode(owned.cursor, current.revision, fingerprint);
+        const result = await artifactReadFromSnapshot(source, grant, current, { maxBytes: owned.maxBytes, offset }, id); codec.live();
+        const nextCursor = result.nextOffset === null ? null : await codec.encode(result.nextOffset, current.revision, fingerprint);
+        return { ...result, nextCursor };
+      });
     },
   };
 }
