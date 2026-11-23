@@ -73,46 +73,46 @@ fn qualification_store(database: &Path) -> bool {
 
 fn admit(observation: &IngestGatewayObservation<'_>) -> Option<Comparison> {
     let manifest_digest = sha256_hex(observation.manifest);
-    let (requested_role, _, _) =
-        INGEST_ADMISSIONS
-            .iter()
-            .copied()
-            .find(|(_, manifest, artifact)| {
-                *manifest == manifest_digest && *artifact == observation.declared_artifact_sha256
-            })?;
-    let authority = observation
-        .partition
-        .pointer("/authoritative/revision_id")?
-        .as_str()?;
-    let completeness = observation
-        .partition
-        .pointer("/authoritative/completeness/type")?
-        .as_str()?;
-    let known_authority = INGEST_ADMISSIONS.iter().any(|(role, _, digest)| {
-        *digest == authority
-            && matches!(
-                (*role, completeness),
-                ("complete", "complete") | ("finalized_partial", "partial")
-            )
-    });
-    let (role, label) = match observation.receipt.get("outcome")?.as_str()? {
-        "accepted" if known_authority => (requested_role, requested_role),
-        "rejected"
-            if requested_role == "complete"
-                && known_authority
-                && INGEST_INTEGRITY_ADMISSIONS.contains(&(
-                    observation.artifact_byte_count,
-                    observation.measured_artifact_sha256,
-                )) =>
-        {
-            let label = if observation.measured_artifact_sha256.is_some() {
-                "checksum_invalid"
-            } else {
-                "truncated"
+    let (role, label) = match observation.declared_artifact_sha256 {
+        None if INGEST_MANIFEST_REFUSALS.contains(&manifest_digest.as_str()) => {
+            let code = observation.receipt.pointer("/rejection/code")?.as_str()?;
+            let label = match code {
+                "manifest_incomplete" => "manifest_incomplete",
+                "transient" => "transient",
+                _ => return None,
             };
-            ("integrity_refusal", label)
+            ("manifest_refusal", label)
         }
-        _ => return None,
+        Some(declared) => {
+            let (requested_role, _, _) =
+                INGEST_ADMISSIONS
+                    .iter()
+                    .copied()
+                    .find(|(_, manifest, artifact)| {
+                        *manifest == manifest_digest && *artifact == declared
+                    })?;
+            let known_authority = observation.partition.is_some_and(known_authority);
+            match observation.receipt.get("outcome")?.as_str()? {
+                "accepted" if known_authority => (requested_role, requested_role),
+                "rejected"
+                    if requested_role == "complete"
+                        && (observation.partition.is_none() || known_authority)
+                        && INGEST_INTEGRITY_ADMISSIONS.contains(&(
+                            observation.artifact_byte_count,
+                            observation.measured_artifact_sha256,
+                        )) =>
+                {
+                    let label = if observation.measured_artifact_sha256.is_some() {
+                        "checksum_invalid"
+                    } else {
+                        "truncated"
+                    };
+                    ("integrity_refusal", label)
+                }
+                _ => return None,
+            }
+        }
+        None => return None,
     };
     Some(Comparison {
         role: label,
@@ -120,6 +120,22 @@ fn admit(observation: &IngestGatewayObservation<'_>) -> Option<Comparison> {
             "artifactByteCount":observation.artifact_byte_count.to_string(),
             "artifactSha256":observation.measured_artifact_sha256,"partition":observation.partition}),
         incumbent: observation.receipt.clone(),
+    })
+}
+
+fn known_authority(partition: &Value) -> bool {
+    let authority = partition
+        .pointer("/authoritative/revision_id")
+        .and_then(Value::as_str);
+    let completeness = partition
+        .pointer("/authoritative/completeness/type")
+        .and_then(Value::as_str);
+    INGEST_ADMISSIONS.iter().any(|(role, _, digest)| {
+        Some(*digest) == authority
+            && matches!(
+                (*role, completeness),
+                ("complete", Some("complete")) | ("finalized_partial", Some("partial"))
+            )
     })
 }
 

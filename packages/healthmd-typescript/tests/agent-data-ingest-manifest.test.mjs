@@ -72,3 +72,22 @@ test('acceptance reports the uploaded revision independently from the authoritat
   });
   assert.deepEqual(replay.partition, priorOwner, 'preserve the native fallback partition for identical bytes');
 });
+
+test('pre-commit and absent-partition refusals omit partition and stored fields', async () => {
+  for (const [manifest, role, artifactByteCount, artifactSha256, code] of [
+    ['{', 'manifest_refusal', '0', null, 'manifest_incomplete'],
+    [JSON.stringify({ completeness: { type: 'partial', finalized: false } }), 'manifest_refusal', '0', null, 'transient'],
+    [JSON.stringify(base), 'integrity_refusal', '9', null, 'truncated'],
+    [JSON.stringify(base), 'integrity_refusal', '10', retained, 'checksum_invalid'],
+  ]) {
+    assert.deepEqual(await project({ role, manifest: Buffer.from(manifest),
+      artifactByteCount, artifactSha256, partition: null }), {
+      schema: 'healthmd.agent_ingest_response', schema_version: 1,
+      outcome: 'rejected', rejection: { code },
+    });
+  }
+  await assert.rejects(project({ role: 'manifest_refusal', manifest: Buffer.from(JSON.stringify(base)),
+    artifactByteCount: '0', artifactSha256: null, partition: null }), /invalid manifest refusal/);
+  await assert.rejects(project({ role: 'complete', manifest: Buffer.from(JSON.stringify(base)),
+    artifactByteCount: '10', artifactSha256: digest, partition: null }), /invalid committed observation/);
+});

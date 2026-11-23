@@ -1602,3 +1602,120 @@ fn run_producer_uploads(
     }
     receipts
 }
+
+#[test]
+#[ignore = "requires the separately sealed private ingest CLI"]
+fn installed_ingest_compares_precommit_refusals() {
+    let _gateway_serialization = gateway_suite_lock();
+    let artifact =
+        include_bytes!("../../../tests/typescript-host/agent-data/ingest-replay/day.json");
+    let manifest = manifest_for(artifact, &complete(), &[]);
+    assert_eq!(
+        digest_of(&manifest[..manifest.len() - 1]),
+        "a6dd03f1a14262e3155279bfbc0216a7773fb4e587689602b2edb2ff4dce8abe"
+    );
+    let malformed = b"{\"completeness\":\n".as_slice();
+    let unknown = b"{\"extra\":true,\"completeness\":{\"type\":\"complete\"}}\n".as_slice();
+    let unfinalized =
+        b"{\"extra\":true,\"completeness\":{\"type\":\"partial\",\"finalized\":false}}\n"
+            .as_slice();
+    let cases = [
+        (malformed, "manifest_incomplete"),
+        (unknown, "manifest_incomplete"),
+        (unfinalized, "transient"),
+    ];
+    let refused_pins = [
+        "b00ea47258f08c097796a505b92ba0dd5f6f14317f6b4c1ded242e40a129b5ae",
+        "7d621b08eedd6fdb7921206fb49a6475253a43ecd19f87fa6f8ae8b3dd8e8264",
+        "09e04b334cb948c9323d5064c2e61cc17ebbfd943ed975a1514c316e22f68c9e",
+    ];
+    for ((wire, _), pin) in cases.iter().zip(refused_pins) {
+        assert_eq!(digest_of(&wire[..wire.len() - 1]), pin);
+        println!("qualification-manifest-refusal {pin}");
+    }
+    let stock = Path::new(env!("CARGO_BIN_EXE_healthmd"));
+    let native = run_precommit_refusals(stock, &cases, &manifest, artifact, false);
+    if let Some(candidate) = std::env::var_os("HEALTHMD_AGENT_INGEST_SHADOW_CLI") {
+        let observed =
+            run_precommit_refusals(Path::new(&candidate), &cases, &manifest, artifact, true);
+        assert!(observed == native, "pre-commit receipt bytes must match");
+        println!(
+            "qualification-refusals manifest incomplete, unfinalized, and absent-partition integrity; no artifact or revision written"
+        );
+    }
+}
+
+fn run_precommit_refusals(
+    binary: &Path,
+    cases: &[(&[u8], &str)],
+    manifest: &[u8],
+    artifact: &[u8],
+    compare: bool,
+) -> Vec<Vec<u8>> {
+    let layout = qualification_layout(compare);
+    let diagnostics = layout.root.path().join("ingest-refusals.stderr");
+    let server = GatewayServer::spawn_with(&layout, [48_347, 48_349], &[], binary, |_| {
+        Stdio::from(std::fs::File::create(&diagnostics).unwrap())
+    });
+    let original_path = layout.database();
+    let parked = original_path.with_extension("parked");
+    std::fs::rename(&original_path, &parked).unwrap();
+    let mut receipts: Vec<_> = cases
+        .iter()
+        .map(|(wire, code)| {
+            let response = post_ingest(server.port, wire, artifact);
+            assert_eq!(response.status, 200);
+            assert_eq!(response.json()["rejection"]["code"], *code);
+            assert!(response.json().get("partition").is_none());
+            assert!(
+                !original_path.exists(),
+                "manifest refusal opened the database"
+            );
+            response.body
+        })
+        .collect();
+    // Missing framing is still handled at the native HTTP boundary.
+    let unframed = post_ingest(server.port, b"{invalid but no newline", &[]);
+    assert_eq!(unframed.json()["rejection"]["code"], "manifest_incomplete");
+    assert!(!original_path.exists());
+    receipts.push(unframed.body);
+    std::fs::rename(parked, &original_path).unwrap();
+
+    let mut corrupt = artifact.to_vec();
+    corrupt[0] ^= 1;
+    for (bytes, code) in [
+        (&artifact[..artifact.len() - 1], "truncated"),
+        (corrupt.as_slice(), "checksum_invalid"),
+    ] {
+        let response = post_ingest(server.port, manifest, bytes);
+        assert_eq!(response.status, 200);
+        assert_eq!(response.json()["rejection"]["code"], code);
+        assert!(response.json().get("partition").is_none());
+        receipts.push(response.body);
+    }
+    if compare {
+        expect_ingest_observations(
+            &diagnostics,
+            &[
+                "manifest_incomplete",
+                "manifest_incomplete",
+                "transient",
+                "truncated",
+                "checksum_invalid",
+            ],
+        );
+    } else {
+        assert!(std::fs::read(&diagnostics).unwrap().is_empty());
+    }
+    let store = rusqlite::Connection::open_with_flags(
+        &original_path,
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .unwrap();
+    let rows: (u32,u32,u32) = store.query_row(
+        "SELECT (SELECT count(*) FROM artifacts), (SELECT count(*) FROM ingested_partitions), (SELECT count(*) FROM supersessions)",
+        [], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?)),
+    ).unwrap();
+    assert_eq!(rows, (0, 0, 0));
+    receipts
+}

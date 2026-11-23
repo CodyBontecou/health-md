@@ -480,10 +480,10 @@ pub(super) fn ingest_upload(
 #[doc(hidden)]
 pub struct IngestGatewayObservation<'a> {
     pub manifest: &'a [u8],
-    pub declared_artifact_sha256: &'a str,
+    pub declared_artifact_sha256: Option<&'a str>,
     pub measured_artifact_sha256: Option<&'a str>,
     pub artifact_byte_count: u64,
-    pub partition: &'a Value,
+    pub partition: Option<&'a Value>,
     pub receipt: &'a Value,
 }
 
@@ -506,14 +506,14 @@ pub(super) fn ingest_gateway_upload(
 ) -> Value {
     let Ok(manifest_value) = serde_json::from_slice::<Value>(manifest_line) else {
         // An unparseable manifest line is unidentifiable (case 4).
-        return rejected_receipt(Rejection::ManifestIncomplete, None);
+        return gateway_manifest_refusal(manifest_line, Rejection::ManifestIncomplete, observe);
     };
     let manifest = match validated_manifest(manifest_value, IngestSurface::Gateway) {
         Ok(manifest) => manifest,
         // Case 5 (unfinalized partial) classifies as `transient` before the
         // strict grammar runs; every other rejected shape (case 4) carries no
         // partition view because the manifest never validated.
-        Err(rejection) => return rejected_receipt(rejection, None),
+        Err(rejection) => return gateway_manifest_refusal(manifest_line, rejection, observe),
     };
     let Some(mut connection) = open_gateway_connection(database) else {
         return rejected_receipt(Rejection::Transient, None);
@@ -529,14 +529,14 @@ pub(super) fn ingest_gateway_upload(
         let receipt =
             receipt_or_transient(rejection, partition_view(&connection, &manifest.owner_date));
         if let Some(observe) = observe
-            && let Some(partition) = receipt.get("partition")
+            && receipt.pointer("/rejection/code").and_then(Value::as_str) == Some(rejection.code())
         {
             observe(IngestGatewayObservation {
                 manifest: manifest_line,
-                declared_artifact_sha256: &manifest.sha256,
+                declared_artifact_sha256: Some(&manifest.sha256),
                 measured_artifact_sha256: measured_digest.as_deref(),
                 artifact_byte_count: actual_count,
-                partition,
+                partition: receipt.get("partition"),
                 receipt: &receipt,
             });
         }
@@ -564,10 +564,10 @@ pub(super) fn ingest_gateway_upload(
             if let Some(observe) = observe {
                 observe(IngestGatewayObservation {
                     manifest: manifest_line,
-                    declared_artifact_sha256: &manifest.sha256,
+                    declared_artifact_sha256: Some(&manifest.sha256),
                     measured_artifact_sha256: measured_digest.as_deref(),
                     artifact_byte_count: actual_count,
-                    partition: &partition,
+                    partition: Some(&partition),
                     receipt: &receipt,
                 });
             }
@@ -577,6 +577,25 @@ pub(super) fn ingest_gateway_upload(
         // failure, is the retryable server-side class (case 6).
         Ok(None) | Err(_) => rejected_receipt(Rejection::Transient, None),
     }
+}
+
+fn gateway_manifest_refusal(
+    manifest: &[u8],
+    rejection: Rejection,
+    observe: Option<&IngestGatewayObserver>,
+) -> Value {
+    let receipt = rejected_receipt(rejection, None);
+    if let Some(observe) = observe {
+        observe(IngestGatewayObservation {
+            manifest,
+            declared_artifact_sha256: None,
+            measured_artifact_sha256: None,
+            artifact_byte_count: 0,
+            partition: None,
+            receipt: &receipt,
+        });
+    }
+    receipt
 }
 
 /// Open (or create) and migrate the store for one gateway request, mirroring
