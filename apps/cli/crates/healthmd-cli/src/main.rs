@@ -15,6 +15,14 @@ mod installed_codex_setup_shadow;
 #[cfg(all(
     target_os = "macos",
     target_arch = "aarch64",
+    feature = "private-codex-source-selection-shadow",
+    healthmd_installed_codex_source_selection_shadow
+))]
+mod installed_codex_source_selection_shadow;
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    target_arch = "aarch64",
     feature = "private-oauth-discovery-shadow",
     healthmd_installed_oauth_discovery_shadow
 ))]
@@ -1763,6 +1771,7 @@ fn select_codex_iphone(
     Ok(first)
 }
 
+#[allow(unexpected_cfgs)]
 async fn setup_codex_pairing(
     skip_pairing: bool,
     pairing_timeout: u64,
@@ -1778,10 +1787,20 @@ async fn setup_codex_pairing(
     }
     let client = DirectClient::open().map_err(client_error)?;
     let paired_devices = client.paired_devices().await.map_err(client_error)?;
-    let sources = paired_devices
-        .iter()
-        .map(|device| (device.installation_id.0, device.platform));
-    if let Some(device_id) = select_codex_iphone(sources, requested_device)? {
+    let sources = || {
+        paired_devices
+            .iter()
+            .map(|device| (device.installation_id.0, device.platform))
+    };
+    let selection = select_codex_iphone(sources(), requested_device);
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        feature = "private-codex-source-selection-shadow",
+        healthmd_installed_codex_source_selection_shadow
+    ))]
+    installed_codex_source_selection_shadow::observe(sources(), requested_device, &selection).await;
+    if let Some(device_id) = selection? {
         return Ok(SetupPairing {
             device_id: Some(device_id),
             status: "already_paired",
