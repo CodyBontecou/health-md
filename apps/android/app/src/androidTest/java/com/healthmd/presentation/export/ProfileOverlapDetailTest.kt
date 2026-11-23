@@ -106,7 +106,7 @@ class ProfileOverlapDetailTest {
                 val draftWarning = context.getString(R.string.m3_profiles_editor_overlap, peer.name)
                 val draftTag = "ProfileOverlapDraftShadow"
                 val beforeEditor = outcomes(draftTag)
-                compose.onNodeWithText(context.getString(R.string.automations_edit)).performScrollTo().performClick()
+                compose.onNodeWithText(context.getString(R.string.automations_edit)).assertIsDisplayed().performClick()
                 awaitText(draftWarning)
                 compose.onNodeWithText(draftWarning).performScrollTo().assertIsDisplayed()
                 awaitMatchAfter(beforeEditor, draftTag)
@@ -122,7 +122,7 @@ class ProfileOverlapDetailTest {
                     .performTextReplacement(originalFilename)
                 awaitText(draftWarning)
                 awaitMatchAfter(beforeRestore, draftTag)
-                compose.onNodeWithText(context.getString(R.string.cancel)).performScrollTo().performClick()
+                compose.onNodeWithText(context.getString(R.string.cancel)).assertIsDisplayed().performClick()
                 compose.onNodeWithText(context.getString(R.string.m3_profiles_editor_edit_title)).assertDoesNotExist()
                 runBlocking {
                     withTimeout(10_000) {
