@@ -1,6 +1,5 @@
-#if os(iOS) && DEBUG && targetEnvironment(simulator)
+#if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
 import Foundation
-import HealthMdTypeScriptRegistryHost
 import OSLog
 
 @MainActor

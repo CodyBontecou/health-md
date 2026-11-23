@@ -1346,7 +1346,7 @@ struct ComposerScreen: View {
     }
 
     private func toggleDraft(_ metricID: String?, saved: ExportSettingsSnapshot) {
-        #if DEBUG && targetEnvironment(simulator)
+        #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
         let before = draft
         #endif
         if let metricID {
@@ -1354,7 +1354,7 @@ struct ComposerScreen: View {
         } else {
             draft.toggleNote(saved: saved)
         }
-        #if DEBUG && targetEnvironment(simulator)
+        #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
         SyntheticComposerDraftObserver.observe(before: before, after: draft, metricID: metricID, saved: saved)
         #endif
     }

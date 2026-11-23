@@ -886,25 +886,6 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		6CB1841000000000000000F1 /* Package Synthetic Composer Draft */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-				"$(SRCROOT)/scripts/package-synthetic-composer-draft.sh",
-				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-automation-composer-draft.ios.js",
-			);
-			name = "Package Synthetic Composer Draft";
-			outputPaths = (
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-automation-composer-draft.ios.js",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "/bin/sh \"$SRCROOT/scripts/package-synthetic-composer-draft.sh\"\n";
-			showEnvVarsInLog = 0;
-		};
 		23D00B30D41D416EDA08C2B1 /* Embed CLI Helper */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -950,6 +931,25 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+		6CB1841000000000000000F1 /* Package Synthetic Composer Draft */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/scripts/package-synthetic-composer-draft.sh",
+				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-automation-composer-draft.ios.js",
+			);
+			name = "Package Synthetic Composer Draft";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-automation-composer-draft.ios.js",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$SRCROOT/scripts/package-synthetic-composer-draft.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
 		A44F81A892101B1B3488ED7A /* [CP] Copy Pods Resources */ = {
@@ -2255,7 +2255,9 @@
 				REACT_NATIVE_PATH = "${PODS_ROOT}/../typescript-runtime/node_modules/react-native";
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				"SWIFT_OBJC_BRIDGING_HEADER[sdk=iphonesimulator*]" = "TypeScriptRegistryHost/Sources/HMDTypeScriptRegistryHost.h";
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
