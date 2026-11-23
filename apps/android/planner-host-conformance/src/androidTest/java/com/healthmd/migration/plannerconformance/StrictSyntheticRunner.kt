@@ -64,7 +64,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
             QUALIFIED_THREE_DAY_INTERIOR_API_SELECTOR,
             QUALIFIED_EIGHT_DAY_DEFAULT_API_SELECTOR,
             QUALIFIED_MANUAL_API_CONTIGUOUS_SUCCESS_SELECTOR,
-            QUALIFIED_SCHEDULED_CREATED_API_SELECTOR,
+            QUALIFIED_SCHEDULED_CREATED_API_SELECTOR, QUALIFIED_SCHEDULED_MIXED_BODY_API_SELECTOR,
             LOS_ANGELES_OWNER_SELECTOR, FRESH_LOS_ANGELES_PAIR_SELECTOR, STEP_RANGE_MASKS_SELECTOR, THREE_DAY_STEPS_SELECTOR,
             PERSISTED_WORKOUT_OWNER_SELECTOR, MIXED_BODY_OWNER_SELECTOR, DIRECT_APPEND_OWNER_SELECTOR, DIRECT_UPDATE_OWNER_SELECTOR,
             DIRECT_OVERWRITE_OWNER_SELECTOR, DIRECT_MIXED_APPEND_OWNER_SELECTOR, DIRECT_MIXED_UPDATE_OWNER_SELECTOR,
@@ -154,6 +154,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val QUALIFIED_THREE_DAY_INTERIOR_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesFreshThreeDayInteriorNoDataThroughPackagedHermes"
         const val QUALIFIED_EIGHT_DAY_DEFAULT_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesFreshEightDayDefaultSplitThroughPackagedHermes"
         const val QUALIFIED_MANUAL_API_CONTIGUOUS_SUCCESS_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedApiPlannerComparesContiguousSuccessfulRangesThroughPackagedHermes"
+        const val QUALIFIED_SCHEDULED_MIXED_BODY_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedScheduledMixedBodyComparesCreatedJournalThroughPackagedHermes"
         const val QUALIFIED_SCHEDULED_CREATED_API_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedScheduledCreatedJournalComparesEightDayNativePlanThroughPackagedHermes"
         const val FRESH_LOS_ANGELES_PAIR_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedFreshLosAngelesMarkdownAndJsonMatchThroughPackagedHermes"
         const val THREE_DAY_STEPS_SELECTOR = "com.healthmd.migration.plannerconformance.PlannerHermesBoundaryTest#qualifiedManualThreeDayStepsMarkdownAndJsonMatchThroughPackagedHermes"

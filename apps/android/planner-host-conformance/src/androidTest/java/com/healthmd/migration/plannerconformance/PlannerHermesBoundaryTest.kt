@@ -5245,6 +5245,132 @@ class PlannerHermesBoundaryTest {
         hosts.single().assertComplete()
     }
 
+    @Test fun qualifiedScheduledMixedBodyComparesCreatedJournalThroughPackagedHermes() = runBlocking {
+        val context = isolatedContext()
+        val captures = readCorpus(context, "android-frozen-native-capture-v1.json", 40022,
+            "43eada4081b1bff8a05d55ede6948bee666dbe79a519a8d524113b9cc27d9b92")
+        val api = readCorpus(context, "android-frozen-api-native-capture-v1.json", 138816,
+            "421c6615663835913c19bd7c057bdfd96877632e787c563c92bf3b560de2657e")
+        val sample = findCase(captures, "steps-body-bmi")
+        val row = api.getValue("cases").jsonArray.map { it.jsonObject }.single { it.text("case_id") == "steps-body-bmi" }
+        val variant = row.getValue("variants").jsonArray.map { it.jsonObject }.single {
+            it.text("max_encoded_bytes") == FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_BYTES.toString()
+        }
+        val expected = variant.getValue("native_api_plan").jsonObject
+        val data = Json.decodeFromString(HealthData.serializer(), sample.text("capture_utf8"))
+        val dates = listOf(data.date)
+        val capture = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val core = HealthMdCoreService()
+        val profile = AndroidExportProfile.android_frozen_v4
+        val registry = core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+        val pin = ExportEnginePin.create(ExportEngineMode.shadow, profile, "UTC", core.checkReadiness(), registry)
+        assertTrue(QualifiedForegroundApiTypeScriptShadow.isQualifiedBuild())
+        val settings = ExportSettings(
+            exportTarget = ExportTarget.API_ENDPOINT, scheduledExportTarget = ExportTarget.API_ENDPOINT,
+            apiEndpointUrl = "https://synthetic.invalid/scheduled-mixed-body",
+            dataTypes = DataTypeSelection().deselectAll().copy(activity = true, body = true),
+            includeMetadata = true, groupByCategory = true, includeGranularData = false,
+        )
+        val snapshot = AndroidExportSettingsSnapshot.capture(settings, pin, capture.zoneId, capture)
+        val snapshotJson = AndroidExportSettingsSnapshotCodec.encodeCanonical(snapshot)
+        val accepted = AndroidExportSettingsSnapshotCodec.decodeScheduled(snapshotJson).restoreOnto(settings)
+            .copy(executionEnginePin = pin)
+        val request = FrozenAPIExportRequest.capture(
+            dates, listOf(data), emptyList(), accepted, ExportEngineMode.shadow,
+            APIExportIds(expected.text("request_id"), expected.text("session_id")), "UTC",
+            Instant.parse(row.text("exported_at")),
+        )
+        val id = "profile-api-synthetic-created-mixed-body"
+        assertTrue(QualifiedScheduledMixedBodyApiComparison.admits(request, id, snapshotJson))
+        assertFalse(QualifiedScheduledMixedBodyApiComparison.admits(request, id, null))
+        assertFalse(QualifiedScheduledMixedBodyApiComparison.admits(request, "manual", snapshotJson))
+        assertNull(QualifiedScheduledApiTypeScriptShadow.freshWorker(id, dates, accepted, snapshotJson, true))
+
+        val incumbent = ProductionAPIExportNativePlanBuilder(APIExportEnvelopeBuilder(JsonExporter())).plan(request)
+        val rust = HealthMdRustAPIExportPlanner(coreService = core)
+        val retained = rust.plan(request)
+        assertPlan(expected, incumbent, artifactCount = 1)
+        assertEquals(pin, retained.pin)
+        assertEquals(1096uL, retained.plan.totalByteCount)
+        assertEquals("1ec39a413caeed60bf2b2a9c9a72e770afeec3f15d795a02027f77aef549389a",
+            sha256(retained.plan.items.single().content))
+        assertEquals(setOf(ExportArtifactMismatchDimension.ARTIFACT_ID, ExportArtifactMismatchDimension.BYTE_LENGTH,
+            ExportArtifactMismatchDimension.SHA256, ExportArtifactMismatchDimension.BYTES),
+            ExportArtifactPlanComparator().compare(incumbent, retained.plan).dimensions)
+
+        val root = java.nio.file.Files.createTempDirectory(context.noBackupFilesDir.toPath(), "synthetic-mixed-api-").toFile()
+        try {
+            val ownedContext = object : android.content.ContextWrapper(context) {
+                override fun getNoBackupFilesDir(): java.io.File = root
+            }
+            val store = com.healthmd.data.export.FileAPIExportOperationStore(ownedContext)
+            val item = incumbent.items.single()
+            val journal = com.healthmd.data.export.DurableAPIExportOperation(
+                operationId = id, destinationFingerprint = "a".repeat(64), mode = request.mode,
+                enginePinJson = ExportEnginePinCodec.encodeCanonical(pin), settingsSnapshotJson = snapshotJson,
+                requestedDates = dates, recordDates = dates.toSet(), captureFailures = emptyList(),
+                batches = listOf(com.healthmd.data.export.DurableAPIExportBatch(0, item.relativePath, dates, item.content)),
+            )
+            assertNull(store.load(id))
+            assertEquals(com.healthmd.data.export.APIExportCreationDisposition.CREATED, store.createWithDisposition(journal))
+            val reopened = com.healthmd.data.export.FileAPIExportOperationStore(ownedContext)
+            val afterCreate = checkNotNull(reopened.load(id))
+            assertTrue(journal.immutableContentEquals(afterCreate))
+            assertEquals(0, afterCreate.acknowledgedBatchCount)
+            assertEquals(1061, afterCreate.batches.single().byteCount)
+            assertEquals("46addd7fa084e9883506cada2c206329abdc355de764fbfb103e00162ea1e0d4",
+                afterCreate.batches.single().sha256)
+            val refusal = QualifiedScheduledMixedBodyApiComparison(project = { retained },
+                candidate = { error("Crossed projection opened a candidate") },
+                evidence = { error("Crossed projection emitted comparison evidence") })
+            refusal.observe(request, incumbent)
+
+            val factory = nativeTypeScriptDailyShadowHostFactory(context)
+            val transports = mutableListOf<ObservedHermesTransport>()
+            val evidence = mutableListOf<TypeScriptApiShadowEvidence>()
+            var projections = 0
+            val observer = QualifiedScheduledMixedBodyApiComparison(
+                project = { supplied ->
+                    assertSame(request, supplied)
+                    assertTrue(journal.immutableContentEquals(checkNotNull(reopened.load(id))))
+                    projections++
+                    rust.compareNativeUnits(supplied).also { result ->
+                        assertEquals(pin, result.pin)
+                        assertPlan(expected, result.plan, artifactCount = 1)
+                    }
+                },
+                candidate = { currentRegistry ->
+                    assertEquals(registry, currentRegistry)
+                    val planner = NativeTypeScriptApiShadowPlanner({ currentRegistry },
+                        TypeScriptDailyShadowHostFactory { ObservedHermesTransport(factory.create()).also(transports::add) })
+                    APITypeScriptCandidatePlanner { supplied ->
+                        assertNull(supplied.suppliedPin)
+                        assertEquals(request.ids, supplied.ids)
+                        assertSame(data, supplied.records.single())
+                        planner.plan(supplied).also { assertPlan(expected, it, artifactCount = 1) }
+                    }
+                },
+                evidence = TypeScriptApiShadowEvidenceSink(evidence::add),
+            )
+            observer.observe(request, incumbent)
+            assertEquals(1, projections)
+            assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
+            val render = variant.text("render_configuration_utf8").replace(
+                "\"max_days_per_batch\":1,", "\"max_days_per_batch\":7,",
+            )
+            assertEquals("fc19d24d863ae8b133560f0518cc95195f74bb423c9c9be7e8b9c166299a4c9f",
+                sha256(render.encodeToByteArray()))
+            transports.single().assertExact(variant, render)
+            assertEquals(com.healthmd.data.export.APIExportCreationDisposition.ALREADY_PRESENT,
+                reopened.createWithDisposition(journal))
+            val afterComparison = checkNotNull(reopened.load(id))
+            assertTrue(afterCreate.immutableContentEquals(afterComparison))
+            assertEquals(0, afterComparison.acknowledgedBatchCount)
+        } finally {
+            check(root.deleteRecursively())
+        }
+    }
+
     @Test fun qualifiedScheduledCreatedJournalComparesEightDayNativePlanThroughPackagedHermes() = runBlocking {
         val context = isolatedContext()
         val owner = readCorpus(context, "android-frozen-manual-api-eight-day-host-frames-v1.json",
