@@ -66,6 +66,13 @@ try {
     ['operations/android-v7-body-preview-control.js'],
     '\nreturn Object.freeze({createControl: modules["operations/android-v7-body-preview-control.js"].createV7BodyPreviewControl});');
 
+  const overlapConformance = join(packageRoot, 'build', 'profile-overlap-host-conformance');
+  mkdirSync(overlapConformance, { recursive: true });
+  writeBundle('profile-overlap-host.js', 'HealthMdExportProfileOverlapHost',
+    ['operations/internal/export-profile-overlap-host.js'],
+    '\nreturn Object.freeze({execute: modules["operations/internal/export-profile-overlap-host.js"].compareExportProfileOverlap});',
+    overlapConformance);
+
   const setupConformance = join(packageRoot, 'build', 'shared-setup-host-conformance');
   mkdirSync(setupConformance, { recursive: true });
   const setupObservation = readFileSync(join(packageRoot, 'scripts/shared-setup-preview-observation.js'), 'utf8') + '\n';
