@@ -10,7 +10,10 @@ mod ingest_http;
 pub use data_backend::{DataServeOptions, DataStoreOpenError, DirectoryArtifactStore};
 pub use data_object::ObjectStoreArtifactStore;
 pub use data_sqlite::SqliteArtifactStore;
-pub use ingest_http::{IngestServeError, IngestServeOptions, serve_ingest_gateway};
+pub use ingest::IngestGatewayObservation;
+pub use ingest_http::{
+    IngestServeError, IngestServeOptions, serve_ingest_gateway, serve_ingest_gateway_observed,
+};
 
 #[cfg(feature = "streamable-http")]
 pub use healthmd_mcp::transport::streamable_http::{HttpServerError, HttpServerOptions};

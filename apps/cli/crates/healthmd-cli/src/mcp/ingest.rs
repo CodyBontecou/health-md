@@ -476,6 +476,18 @@ pub(super) fn ingest_upload(
     }))
 }
 
+/// Committed facts for the private ingest comparator. Artifact bytes stay with the store.
+#[doc(hidden)]
+pub struct IngestGatewayObservation<'a> {
+    pub manifest: &'a [u8],
+    pub artifact_sha256: &'a str,
+    pub artifact_byte_count: u64,
+    pub partition: &'a Value,
+    pub receipt: &'a Value,
+}
+
+pub(super) type IngestGatewayObserver = dyn for<'a> Fn(IngestGatewayObservation<'a>) + Send + Sync;
+
 /// Dispatch one framed gateway upload against the same `SQLite` store.
 ///
 /// The gateway fronts the store `healthmd data ingest` uses: per request it
@@ -489,6 +501,7 @@ pub(super) fn ingest_gateway_upload(
     database: &Path,
     manifest_line: &[u8],
     artifact_bytes: &[u8],
+    observe: Option<&IngestGatewayObserver>,
 ) -> Value {
     let Ok(manifest_value) = serde_json::from_slice::<Value>(manifest_line) else {
         // An unparseable manifest line is unidentifiable (case 4).
@@ -523,17 +536,29 @@ pub(super) fn ingest_gateway_upload(
         .and_then(|()| partition_view_of_revision(&connection, &manifest));
     drop(spool);
     match promoted {
-        Ok(Some(partition)) => json!({
-            "schema": INGEST_RESPONSE_SCHEMA,
-            "schema_version": INGEST_SCHEMA_VERSION,
-            "outcome": "accepted",
-            "stored": {
-                "revision_id": manifest.sha256,
-                "byte_count": manifest.byte_count,
-                "completeness": manifest.completeness.to_json()
-            },
-            "partition": partition
-        }),
+        Ok(Some(partition)) => {
+            let receipt = json!({
+                "schema": INGEST_RESPONSE_SCHEMA,
+                "schema_version": INGEST_SCHEMA_VERSION,
+                "outcome": "accepted",
+                "stored": {
+                    "revision_id": manifest.sha256,
+                    "byte_count": manifest.byte_count,
+                    "completeness": manifest.completeness.to_json()
+                },
+                "partition": partition
+            });
+            if let Some(observe) = observe {
+                observe(IngestGatewayObservation {
+                    manifest: manifest_line,
+                    artifact_sha256: &manifest.sha256,
+                    artifact_byte_count: manifest.byte_count,
+                    partition: &partition,
+                    receipt: &receipt,
+                });
+            }
+            receipt
+        }
         // A missing view after a committed promotion, or any read/dispatch
         // failure, is the retryable server-side class (case 6).
         Ok(None) | Err(_) => rejected_receipt(Rejection::Transient, None),
@@ -992,6 +1017,10 @@ mod tests {
         let mut keys: Vec<String> = value.as_object().expect("object").keys().cloned().collect();
         keys.sort();
         keys
+    }
+
+    fn unobserved_gateway_upload(database: &Path, manifest: &[u8], artifact: &[u8]) -> Value {
+        ingest_gateway_upload(database, manifest, artifact, None)
     }
 
     #[test]
@@ -1625,7 +1654,7 @@ mod tests {
             .as_object_mut()
             .unwrap()
             .insert("record_count".into(), json!(999));
-        let receipt = ingest_gateway_upload(
+        let receipt = unobserved_gateway_upload(
             &database,
             &serde_json::to_vec(&counted).unwrap(),
             DAY_BYTES.as_bytes(),
@@ -1637,14 +1666,14 @@ mod tests {
         );
 
         // Idempotent: identical manifest+bytes re-upload is byte-identical.
-        let again = ingest_gateway_upload(&database, &manifest_line, DAY_BYTES.as_bytes());
+        let again = unobserved_gateway_upload(&database, &manifest_line, DAY_BYTES.as_bytes());
         assert_eq!(
             serde_json::to_string(&receipt).unwrap(),
             serde_json::to_string(&again).unwrap()
         );
 
         // truncated: artifact bytes shorter than the declared byte_count.
-        let receipt = ingest_gateway_upload(
+        let receipt = unobserved_gateway_upload(
             &database,
             &manifest_line,
             &DAY_BYTES.as_bytes()[..DAY_BYTES.len() - 1],
@@ -1661,7 +1690,7 @@ mod tests {
             .as_object_mut()
             .unwrap()
             .insert("sha256".into(), json!("1".repeat(64)));
-        let receipt = ingest_gateway_upload(
+        let receipt = unobserved_gateway_upload(
             &database,
             &serde_json::to_vec(&wrong).unwrap(),
             DAY_BYTES.as_bytes(),
@@ -1676,7 +1705,7 @@ mod tests {
             }),
             &[],
         );
-        let receipt = ingest_gateway_upload(
+        let receipt = unobserved_gateway_upload(
             &database,
             &serde_json::to_vec(&unfinalized).unwrap(),
             DAY_BYTES.as_bytes(),
@@ -1685,7 +1714,7 @@ mod tests {
         assert!(receipt.get("partition").is_none());
 
         // manifest_incomplete (case 4): malformed JSON manifest line.
-        let receipt = ingest_gateway_upload(&database, b"{not json", DAY_BYTES.as_bytes());
+        let receipt = unobserved_gateway_upload(&database, b"{not json", DAY_BYTES.as_bytes());
         assert_eq!(receipt["rejection"], json!({"code": "manifest_incomplete"}));
 
         // manifest_incomplete (case 4): unknown field.
@@ -1694,7 +1723,7 @@ mod tests {
             .as_object_mut()
             .unwrap()
             .insert("extra".into(), json!(null));
-        let receipt = ingest_gateway_upload(
+        let receipt = unobserved_gateway_upload(
             &database,
             &serde_json::to_vec(&unknown).unwrap(),
             DAY_BYTES.as_bytes(),
@@ -1703,7 +1732,7 @@ mod tests {
 
         // transient (case 6): a server-side failure to open the store maps to
         // the retryable class, never to a health-bearing error.
-        let receipt = ingest_gateway_upload(
+        let receipt = unobserved_gateway_upload(
             &temporary
                 .path()
                 .join("missing-directory")

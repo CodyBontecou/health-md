@@ -25,7 +25,7 @@ use std::{
     fmt::Write as _,
     io::{BufRead as _, BufReader, Read as _, Write as _},
     net::{Shutdown, TcpListener, TcpStream},
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::{Child, Command, Output, Stdio},
     thread,
     time::{Duration, Instant},
@@ -364,6 +364,22 @@ impl GatewayServer {
     /// is claimed only after its listener answers, and a candidate held by a
     /// sibling run falls through to the alternate.
     fn spawn(layout: &Layout, ports: [u16; 2], extra_args: &[&str]) -> Self {
+        Self::spawn_with(
+            layout,
+            ports,
+            extra_args,
+            Path::new(env!("CARGO_BIN_EXE_healthmd")),
+            |port| gateway_stderr_log(port),
+        )
+    }
+
+    fn spawn_with(
+        layout: &Layout,
+        ports: [u16; 2],
+        extra_args: &[&str],
+        binary: &Path,
+        stderr: impl Fn(u16) -> Stdio,
+    ) -> Self {
         let mut arguments: Vec<String> = vec![
             "data".into(),
             "ingest-serve".into(),
@@ -383,11 +399,11 @@ impl GatewayServer {
             if let Some(position) = arguments.iter().position(|value| value == "--bind") {
                 arguments[position + 1] = format!("127.0.0.1:{port}");
             }
-            let mut child = Command::new(env!("CARGO_BIN_EXE_healthmd"))
+            let mut child = Command::new(binary)
                 .args(&arguments)
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
-                .stderr(gateway_stderr_log(port))
+                .stderr(stderr(port))
                 .spawn()
                 .expect("healthmd data ingest-serve should launch");
             if wait_for_listener(&mut child, port) {
@@ -1024,4 +1040,265 @@ fn absolute_database_paths_are_enforced_with_health_free_errors() {
         "health-free stable error, got: {stderr}"
     );
     assert!(!stderr.contains("relative.sqlite"));
+}
+
+#[test]
+#[ignore = "requires the private installed ingest CLI and exact synthetic replay fixtures"]
+fn installed_ingest_compares_commits_and_cold_replay() {
+    let _gateway_serialization = gateway_suite_lock();
+    let partial_source: Value = serde_json::from_str(include_str!(
+        "../../../tests/typescript-host/agent-data/ingest-replay/partial-finalized-first-native-v1.json"
+    )).unwrap();
+    let partial = partial_source["artifact_utf8"].as_str().unwrap().as_bytes();
+    let complete =
+        include_bytes!("../../../tests/typescript-host/agent-data/ingest-replay/day.json");
+    assert_eq!(digest_of(partial), partial_source["artifact_sha256"]);
+    assert_eq!(
+        digest_of(complete),
+        "5769a86804f5c3b6ade1f3f66025333a0f15bd03f8e4b3095625c3c3b2018bd5"
+    );
+
+    let partial_manifest = partial_source["manifest_utf8"].as_str().unwrap();
+    assert_eq!(
+        digest_of(partial_manifest.as_bytes()),
+        partial_source["manifest_sha256"]
+    );
+    let complete_manifest =
+        include_bytes!("../../../tests/typescript-host/agent-data/ingest-replay/manifest.json");
+    let frame_line = |bytes: &[u8]| {
+        let manifest: Value = serde_json::from_slice(bytes).unwrap();
+        let mut line = serde_json::to_vec(&manifest).unwrap();
+        line.push(b'\n');
+        line
+    };
+    let partial_line = frame_line(partial_manifest.as_bytes());
+    let complete_line = frame_line(complete_manifest);
+    assert_eq!(
+        digest_of(&partial_line[..partial_line.len() - 1]),
+        "7b0f72ef839bcae49304abef0a5a13e9c49d0ee7d5473952088f85cfb774a3d7"
+    );
+    assert_eq!(
+        digest_of(&complete_line[..complete_line.len() - 1]),
+        "a6dd03f1a14262e3155279bfbc0216a7773fb4e587689602b2edb2ff4dce8abe"
+    );
+    for (role, line, body) in [
+        ("finalized_partial", partial_line.as_slice(), partial),
+        ("complete", complete_line.as_slice(), complete.as_slice()),
+    ] {
+        println!(
+            "qualification-upload {role} {} {}",
+            digest_of(&line[..line.len() - 1]),
+            digest_of(body)
+        );
+    }
+
+    let stock = Path::new(env!("CARGO_BIN_EXE_healthmd"));
+    let fresh = run_fresh_complete(stock, &complete_line, complete, false);
+    let reference = run_ingest_commit_sequence(
+        stock,
+        &partial_line,
+        partial,
+        &complete_line,
+        complete,
+        false,
+    );
+    let frozen_partial: Value =
+        serde_json::from_str(partial_source["stdout_utf8"].as_str().unwrap()).unwrap();
+    assert_eq!(
+        serde_json::from_slice::<Value>(&reference[0]).unwrap(),
+        frozen_partial
+    );
+    if let Some(candidate) = std::env::var_os("HEALTHMD_AGENT_INGEST_SHADOW_CLI") {
+        assert!(
+            run_fresh_complete(Path::new(&candidate), &complete_line, complete, false) == fresh,
+            "an upload outside the qualification store must remain native"
+        );
+        assert!(run_fresh_complete(Path::new(&candidate), &complete_line, complete, true) == fresh);
+        let compared = run_ingest_commit_sequence(
+            Path::new(&candidate),
+            &partial_line,
+            partial,
+            &complete_line,
+            complete,
+            true,
+        );
+        assert!(
+            compared == reference,
+            "native HTTP receipt bytes must match"
+        );
+        println!(
+            "qualification-match HTTP fresh complete, finalized partial, supersession, rollback, duplicate, and cold replay; exactly two artifacts and one supersession"
+        );
+    }
+}
+
+fn run_fresh_complete(binary: &Path, manifest: &[u8], complete: &[u8], compare: bool) -> Vec<u8> {
+    let layout = qualification_layout(compare);
+    let diagnostics = layout.root.path().join("ingest-fresh.stderr");
+    let server = GatewayServer::spawn_with(&layout, [48_347, 48_349], &[], binary, |_| {
+        Stdio::from(std::fs::File::create(&diagnostics).unwrap())
+    });
+    let response = post_ingest(server.port, manifest, complete);
+    assert_eq!(response.status, 200);
+    assert_eq!(response.json()["outcome"], "accepted");
+    assert_eq!(
+        response.json()["partition"]["partial_revision_present"],
+        false
+    );
+    if compare {
+        expect_ingest_observations(&diagnostics, &["complete"]);
+    } else {
+        assert!(std::fs::read(&diagnostics).unwrap().is_empty());
+    }
+    response.body
+}
+
+fn run_ingest_commit_sequence(
+    binary: &Path,
+    partial_manifest: &[u8],
+    partial: &[u8],
+    complete_manifest: &[u8],
+    complete: &[u8],
+    compare: bool,
+) -> Vec<Vec<u8>> {
+    let layout = qualification_layout(compare);
+    let diagnostics = layout.root.path().join("ingest-shadow.stderr");
+    let spawn = || {
+        GatewayServer::spawn_with(&layout, [48_347, 48_349], &[], binary, |_port| {
+            Stdio::from(std::fs::File::create(&diagnostics).unwrap())
+        })
+    };
+
+    let server = spawn();
+    let first = post_ingest(server.port, partial_manifest, partial);
+    let store = rusqlite::Connection::open(layout.database()).unwrap();
+    store
+        .execute_batch(
+            "CREATE TRIGGER qualify_abort BEFORE INSERT ON ingested_partitions \
+         BEGIN SELECT RAISE(ABORT, 'synthetic commit failure'); END;",
+        )
+        .unwrap();
+    let rolled_back = post_ingest(server.port, complete_manifest, complete);
+    assert_eq!(rolled_back.status, 200);
+    assert_eq!(rolled_back.json()["rejection"]["code"], "transient");
+    let surviving: (u32, u32, u32) = store
+        .query_row(
+            "SELECT (SELECT count(*) FROM artifacts), (SELECT count(*) FROM ingested_partitions), \
+                (SELECT count(*) FROM supersessions)",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(surviving, (1, 1, 0));
+    store.execute_batch("DROP TRIGGER qualify_abort").unwrap();
+    drop(store);
+    let superseded = post_ingest(server.port, complete_manifest, complete);
+    let mut corrupt = complete.to_vec();
+    corrupt[0] ^= 1;
+    let refusal = post_ingest(server.port, complete_manifest, &corrupt);
+    assert_eq!(refusal.status, 200);
+    assert_eq!(refusal.json()["rejection"]["code"], "checksum_invalid");
+    let mut admitted_native_only: Value = serde_json::from_slice(complete_manifest).unwrap();
+    admitted_native_only["record_count"] = json!(999);
+    let mut different_manifest = serde_json::to_vec(&admitted_native_only).unwrap();
+    different_manifest.push(b'\n');
+    let native_only = post_ingest(server.port, &different_manifest, complete);
+    assert_eq!(native_only.status, 200);
+    assert!(native_only.body == superseded.body);
+    let duplicate = post_ingest(server.port, complete_manifest, complete);
+    for outcome in [&first, &superseded, &duplicate] {
+        assert_eq!(outcome.status, 200);
+        assert_eq!(outcome.json()["outcome"], "accepted");
+    }
+    assert!(duplicate.body == superseded.body);
+    assert!(superseded.json()["partition"]["partial_revision_present"] == json!(true));
+    if compare {
+        expect_ingest_observations(&diagnostics, &["finalized_partial", "complete", "complete"]);
+    } else {
+        assert!(std::fs::read(&diagnostics).unwrap().is_empty());
+    }
+    drop(server);
+
+    let server = spawn();
+    let cold = post_ingest(server.port, complete_manifest, complete);
+    assert_eq!(cold.status, 200);
+    assert!(
+        cold.body == superseded.body,
+        "cold retry must return the same receipt"
+    );
+    if compare {
+        expect_ingest_observations(&diagnostics, &["complete"]);
+    } else {
+        assert!(std::fs::read(&diagnostics).unwrap().is_empty());
+    }
+    drop(server);
+
+    let store = rusqlite::Connection::open_with_flags(
+        layout.database(),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .unwrap();
+    for (table, expected) in [
+        ("artifacts", 2),
+        ("ingested_partitions", 2),
+        ("supersessions", 1),
+    ] {
+        let count: u32 = store
+            .query_row(&format!("SELECT count(*) FROM {table}"), [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(count, expected);
+    }
+    let revisions: (String, String) = store
+        .query_row(
+            "SELECT superseded_artifact_id, superseding_artifact_id FROM supersessions",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(revisions, (digest_of(partial), digest_of(complete)));
+    vec![
+        first.body,
+        rolled_back.body,
+        superseded.body,
+        duplicate.body,
+        refusal.body,
+        native_only.body,
+        cold.body,
+    ]
+}
+
+fn qualification_layout(compare: bool) -> Layout {
+    if !compare {
+        return Layout::new();
+    }
+    let root = std::env::var_os("HEALTHMD_AGENT_INGEST_QUALIFICATION_ROOT").unwrap();
+    let root = tempfile::tempdir_in(root).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+    }
+    Layout { root }
+}
+
+fn expect_ingest_observations(path: &Path, roles: &[&str]) {
+    let deadline = Instant::now() + Duration::from_secs(35);
+    let expected: Vec<_> = roles
+        .iter()
+        .map(|role| format!("healthmd Agent Data ingest shadow: {role} match"))
+        .collect();
+    loop {
+        let bytes = std::fs::read_to_string(path).unwrap();
+        if bytes.lines().count() == expected.len() {
+            assert_eq!(bytes.lines().collect::<Vec<_>>(), expected);
+            return;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "the installed ingest comparator did not finish: {bytes}"
+        );
+        thread::sleep(Duration::from_millis(20));
+    }
 }

@@ -44,7 +44,8 @@ use std::{
 use super::DataStoreOpenError;
 use super::data_sqlite;
 use super::ingest::{
-    INGEST_MANIFEST_LINE_BOUND_BYTES, Rejection, ingest_gateway_upload, rejected_receipt,
+    INGEST_MANIFEST_LINE_BOUND_BYTES, IngestGatewayObservation, IngestGatewayObserver, Rejection,
+    ingest_gateway_upload, rejected_receipt,
 };
 
 /// Body bound: the 64 MiB artifact bound plus 64 KiB of manifest framing.
@@ -136,6 +137,22 @@ impl std::error::Error for IngestServeError {
 /// unusable; never for per-request outcomes, which are receipts or transport
 /// errors on the connection itself.
 pub async fn serve_ingest_gateway(options: IngestServeOptions) -> Result<(), IngestServeError> {
+    serve_ingest_gateway_inner(options, None).await
+}
+
+/// Use the normal gateway with an additional read-only committed-receipt observer.
+#[doc(hidden)]
+pub async fn serve_ingest_gateway_observed(
+    options: IngestServeOptions,
+    observe: impl for<'a> Fn(IngestGatewayObservation<'a>) + Send + Sync + 'static,
+) -> Result<(), IngestServeError> {
+    serve_ingest_gateway_inner(options, Some(Arc::new(observe))).await
+}
+
+async fn serve_ingest_gateway_inner(
+    options: IngestServeOptions,
+    observe: Option<Arc<IngestGatewayObserver>>,
+) -> Result<(), IngestServeError> {
     validate_policy(&options)?;
     open_and_migrate_store(&options.database)?;
     let listener = TcpListener::bind(options.bind).map_err(|_| IngestServeError::Listener)?;
@@ -143,6 +160,7 @@ pub async fn serve_ingest_gateway(options: IngestServeOptions) -> Result<(), Ing
         database: options.database.clone(),
         allowed_hosts: effective_allowed_hosts(&options),
         allowed_origins: options.allowed_origins.clone(),
+        observe,
     });
     let server = move || -> Result<(), IngestServeError> {
         for stream in listener.incoming() {
@@ -175,6 +193,7 @@ struct GatewayState {
     database: PathBuf,
     allowed_hosts: Vec<String>,
     allowed_origins: Vec<String>,
+    observe: Option<Arc<IngestGatewayObserver>>,
 }
 
 /// Open (or create) and migrate the store once at startup.
@@ -406,7 +425,7 @@ fn handle_connection(stream: TcpStream, state: &GatewayState) {
     let Some(body) = read_declared_body(&mut reader, content_length) else {
         return;
     };
-    dispatch_framed_upload(&mut reader, &state.database, &body);
+    dispatch_framed_upload(&mut reader, state, &body);
 }
 
 /// Parse the request line plus header block of one request.
@@ -520,7 +539,7 @@ fn read_declared_body(reader: &mut BufReader<TcpStream>, content_length: u64) ->
 
 /// Split the framed body and dispatch the shared ingestion path, answering
 /// HTTP 200 with the resulting receipt.
-fn dispatch_framed_upload(reader: &mut BufReader<TcpStream>, database: &Path, body: &[u8]) {
+fn dispatch_framed_upload(reader: &mut BufReader<TcpStream>, state: &GatewayState, body: &[u8]) {
     // Framing: one `\n`-terminated manifest line followed immediately by the
     // artifact bytes. A missing or oversized manifest line is an
     // unidentifiable manifest (protocol outcome, mirroring the local
@@ -533,7 +552,12 @@ fn dispatch_framed_upload(reader: &mut BufReader<TcpStream>, database: &Path, bo
     };
     let manifest_line = &body[..newline];
     let artifact_bytes = &body[newline + 1..];
-    let receipt = ingest_gateway_upload(database, manifest_line, artifact_bytes);
+    let receipt = ingest_gateway_upload(
+        &state.database,
+        manifest_line,
+        artifact_bytes,
+        state.observe.as_deref(),
+    );
     respond_receipt(reader, &receipt);
 }
 

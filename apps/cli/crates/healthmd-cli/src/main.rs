@@ -14,6 +14,14 @@ mod installed_agent_data_shadow;
 #[cfg(all(
     target_os = "macos",
     target_arch = "aarch64",
+    healthmd_installed_agent_ingest_shadow
+))]
+mod installed_agent_ingest_shadow;
+
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    target_arch = "aarch64",
     any(
         healthmd_installed_schema_shadow,
         healthmd_installed_query_catalog_shadow,
@@ -1170,13 +1178,26 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
         command: Some(DataCommand::IngestServe(options)),
     }) = &cli.command
     {
-        let result = mcp::serve_ingest_gateway(mcp::IngestServeOptions {
+        let options = mcp::IngestServeOptions {
             database: options.database.clone(),
             bind: options.bind,
             allowed_hosts: options.allowed_hosts.clone(),
             allowed_origins: options.allowed_origins.clone(),
-        })
-        .await;
+        };
+        #[allow(unexpected_cfgs)]
+        #[cfg(all(
+            target_os = "macos",
+            target_arch = "aarch64",
+            healthmd_installed_agent_ingest_shadow
+        ))]
+        let result = installed_agent_ingest_shadow::serve(options).await;
+        #[allow(unexpected_cfgs)]
+        #[cfg(not(all(
+            target_os = "macos",
+            target_arch = "aarch64",
+            healthmd_installed_agent_ingest_shadow
+        )))]
+        let result = mcp::serve_ingest_gateway(options).await;
         if let Err(error) = result {
             eprintln!("healthmd: {error}");
             return ExitCode::from(1);

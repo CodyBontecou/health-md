@@ -95,6 +95,16 @@ async function run() {
     if (Object.keys(probe).length !== 1 || probe.probe !== 1) throw Error('invalid native probe');
     await send({ version: 1, loadedLibraries: process.report.getReport().sharedObjects });
     const initial = await receive();
+    if (initial.version === 1 && initial.role === 'committed_ingest' && Object.keys(initial).length === 2) {
+      const { projectAgentDataGatewayReceipt } = await import('./agent-data-gateway-receipt.js');
+      const frame = await receive();
+      if (Object.keys(frame).length !== 5 || !['complete', 'finalized_partial'].includes(frame.role)) throw Error('invalid native ingest observation');
+      const receipt = await projectAgentDataGatewayReceipt({ ...frame, manifest: decode(frame.manifest, 1_048_576) });
+      await send({ receipt });
+      const close = await receive();
+      if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
+      return;
+    }
     if (Object.keys(initial).length !== 3 || initial.version !== 2 ||
       !['directory', 'object_store'].includes(initial.backing) || typeof initial.productVersion !== 'string') {
       throw Error('invalid native session');
