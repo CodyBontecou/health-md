@@ -12,7 +12,9 @@ pub use data_object::ObjectStoreArtifactStore;
 pub use data_sqlite::SqliteArtifactStore;
 pub use ingest::IngestObservation;
 pub use ingest_http::{
-    IngestServeError, IngestServeOptions, serve_ingest_gateway, serve_ingest_gateway_observed,
+    IngestServeError, IngestServeOptions, IngestTransportObservation, IngestTransportOutcome,
+    serve_ingest_gateway, serve_ingest_gateway_observed,
+    serve_ingest_gateway_with_transport_observer,
 };
 
 #[cfg(feature = "streamable-http")]

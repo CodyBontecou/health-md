@@ -137,7 +137,7 @@ impl std::error::Error for IngestServeError {
 /// unusable; never for per-request outcomes, which are receipts or transport
 /// errors on the connection itself.
 pub async fn serve_ingest_gateway(options: IngestServeOptions) -> Result<(), IngestServeError> {
-    serve_ingest_gateway_inner(options, None).await
+    serve_ingest_gateway_inner(options, None, None).await
 }
 
 /// Use the normal gateway with an additional read-only committed-receipt observer.
@@ -146,12 +146,52 @@ pub async fn serve_ingest_gateway_observed(
     options: IngestServeOptions,
     observe: impl for<'a> Fn(IngestObservation<'a>) + Send + Sync + 'static,
 ) -> Result<(), IngestServeError> {
-    serve_ingest_gateway_inner(options, Some(Arc::new(observe))).await
+    serve_ingest_gateway_inner(options, Some(Arc::new(observe)), None).await
 }
+
+/// Observe the native transport disposition after admission and response dispatch.
+#[doc(hidden)]
+pub async fn serve_ingest_gateway_with_transport_observer(
+    options: IngestServeOptions,
+    observe: impl for<'a> Fn(IngestObservation<'a>) + Send + Sync + 'static,
+    transport: impl for<'a> Fn(IngestTransportObservation<'a>) + Send + Sync + 'static,
+) -> Result<(), IngestServeError> {
+    serve_ingest_gateway_inner(options, Some(Arc::new(observe)), Some(Arc::new(transport))).await
+}
+
+/// Borrowed request facts from the incumbent HTTP listener.
+#[doc(hidden)]
+pub struct IngestTransportObservation<'a> {
+    pub method: &'a str,
+    pub path: &'a str,
+    pub headers: &'a [(String, String)],
+    pub body: Option<&'a [u8]>,
+    pub outcome: IngestTransportOutcome<'a>,
+}
+
+/// The native result of routing and reading the admitted request.
+#[doc(hidden)]
+pub enum IngestTransportOutcome<'a> {
+    TransportError {
+        status: u16,
+        code: &'static str,
+        message: &'static str,
+    },
+    Closed {
+        read_length: u64,
+    },
+    Receipt {
+        manifest_end: Option<usize>,
+        receipt: &'a Value,
+    },
+}
+
+type TransportObserver = dyn for<'a> Fn(IngestTransportObservation<'a>) + Send + Sync;
 
 async fn serve_ingest_gateway_inner(
     options: IngestServeOptions,
     observe: Option<Arc<IngestObserver>>,
+    transport: Option<Arc<TransportObserver>>,
 ) -> Result<(), IngestServeError> {
     validate_policy(&options)?;
     open_and_migrate_store(&options.database)?;
@@ -161,6 +201,7 @@ async fn serve_ingest_gateway_inner(
         allowed_hosts: effective_allowed_hosts(&options),
         allowed_origins: options.allowed_origins.clone(),
         observe,
+        transport,
     });
     let server = move || -> Result<(), IngestServeError> {
         for stream in listener.incoming() {
@@ -194,6 +235,7 @@ struct GatewayState {
     allowed_hosts: Vec<String>,
     allowed_origins: Vec<String>,
     observe: Option<Arc<IngestObserver>>,
+    transport: Option<Arc<TransportObserver>>,
 }
 
 /// Open (or create) and migrate the store once at startup.
@@ -411,10 +453,29 @@ fn handle_connection(stream: TcpStream, state: &GatewayState) {
         respond(&mut reader, 403, "Forbidden", None, &[]);
         return;
     }
+    let observe = |body, outcome| {
+        if let Some(transport) = &state.transport {
+            transport(IngestTransportObservation {
+                method: &request.method,
+                path: &request.path,
+                headers: &request.headers,
+                body,
+                outcome,
+            });
+        }
+    };
     let content_length = match route_transport_checks(&request) {
         Ok(content_length) => content_length,
         Err((status, code, message)) => {
             respond_transport_error(&mut reader, status, code, message);
+            observe(
+                None,
+                IngestTransportOutcome::TransportError {
+                    status,
+                    code,
+                    message,
+                },
+            );
             return;
         }
     };
@@ -423,9 +484,23 @@ fn handle_connection(stream: TcpStream, state: &GatewayState) {
     // Content-Length body arrives is closed without any receipt (case 1, the
     // phone-side retryable class).
     let Some(body) = read_declared_body(&mut reader, content_length) else {
+        observe(
+            None,
+            IngestTransportOutcome::Closed {
+                read_length: content_length,
+            },
+        );
         return;
     };
-    dispatch_framed_upload(&mut reader, state, &body);
+    let (receipt, manifest_end) = dispatch_framed_upload(state, &body);
+    respond_receipt(&mut reader, &receipt);
+    observe(
+        Some(&body),
+        IngestTransportOutcome::Receipt {
+            manifest_end,
+            receipt: &receipt,
+        },
+    );
 }
 
 /// Parse the request line plus header block of one request.
@@ -537,18 +612,15 @@ fn read_declared_body(reader: &mut BufReader<TcpStream>, content_length: u64) ->
     Some(body)
 }
 
-/// Split the framed body and dispatch the shared ingestion path, answering
-/// HTTP 200 with the resulting receipt.
-fn dispatch_framed_upload(reader: &mut BufReader<TcpStream>, state: &GatewayState, body: &[u8]) {
+/// Split the framed body and dispatch the shared ingestion path.
+fn dispatch_framed_upload(state: &GatewayState, body: &[u8]) -> (Value, Option<usize>) {
     // Framing: one `\n`-terminated manifest line followed immediately by the
     // artifact bytes. A missing or oversized manifest line is an
     // unidentifiable manifest (protocol outcome, mirroring the local
     // oversized-manifest mapping).
     let bound = INGEST_MANIFEST_LINE_BOUND_BYTES.min(body.len());
     let Some(newline) = body[..bound].iter().position(|byte| *byte == b'\n') else {
-        let receipt = rejected_receipt(Rejection::ManifestIncomplete, None);
-        respond_receipt(reader, &receipt);
-        return;
+        return (rejected_receipt(Rejection::ManifestIncomplete, None), None);
     };
     let manifest_line = &body[..newline];
     let artifact_bytes = &body[newline + 1..];
@@ -558,7 +630,7 @@ fn dispatch_framed_upload(reader: &mut BufReader<TcpStream>, state: &GatewayStat
         artifact_bytes,
         state.observe.as_deref(),
     );
-    respond_receipt(reader, &receipt);
+    (receipt, Some(newline))
 }
 
 const MALFORMED_REQUEST: &str =

@@ -1,14 +1,18 @@
-//! Build-only ingest receipt comparison. The ordinary gateway owns every commit.
+//! Build-only ingest transport and receipt comparisons. The ordinary gateway owns every commit.
 
 use std::{
     io::ErrorKind,
     os::unix::fs::MetadataExt as _,
     path::{Path, PathBuf},
+    sync::Arc,
     time::Duration,
 };
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use healthmd_cli::mcp::{self, IngestObservation, IngestServeError, IngestServeOptions};
+use healthmd_cli::mcp::{
+    self, IngestObservation, IngestServeError, IngestServeOptions, IngestTransportObservation,
+    IngestTransportOutcome,
+};
 use healthmd_client::direct::{PrivateAgentDataProcess, PrivateAgentDataRunner};
 use healthmd_protocol::transfer::sha256_hex;
 use serde_json::{Value, json};
@@ -20,11 +24,16 @@ use tokio::{
 include!(env!("HEALTHMD_INSTALLED_AGENT_INGEST_SHADOW_CONFIG"));
 
 const OBSERVATION_LIMIT: usize = 8;
+const TRANSPORT_OBSERVATION_LIMIT: usize = 32;
+const TRANSPORT_QUEUE_LIMIT: usize = 4;
+const MAXIMUM_WITNESS_BODY_BYTES: usize = 2 * 1_048_576;
+const TRANSPORT_PINS: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_TRANSPORT_PINS");
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(20);
 const FRAME_TIMEOUT: Duration = Duration::from_secs(3);
 
 struct Comparison {
     role: &'static str,
+    frame_role: &'static str,
     facts: Value,
     incumbent: Value,
 }
@@ -39,16 +48,44 @@ pub(super) async fn serve(options: IngestServeOptions) -> Result<(), IngestServe
         eprintln!("healthmd Agent Data ingest shadow: unavailable");
         return mcp::serve_ingest_gateway(options).await;
     };
+    let runner = Arc::new(runner);
     let (offer, receive) = mpsc::channel(OBSERVATION_LIMIT);
-    let worker = tokio::spawn(compare_committed(runner, receive));
-    let result = mcp::serve_ingest_gateway_observed(options, move |observation| {
+    let worker = tokio::spawn(compare_observations(
+        runner.clone(),
+        receive,
+        OBSERVATION_LIMIT,
+    ));
+    let receipts = move |observation: IngestObservation<'_>| {
         if let Ok(slot) = offer.try_reserve()
             && let Some(job) = admit(&observation)
         {
             slot.send(job);
         }
-    })
-    .await;
+    };
+    let result = if let Some(pins) = TRANSPORT_PINS {
+        let (offer, receive) = mpsc::channel(TRANSPORT_QUEUE_LIMIT);
+        let transport_worker = tokio::spawn(compare_observations(
+            runner,
+            receive,
+            TRANSPORT_OBSERVATION_LIMIT,
+        ));
+        let result = mcp::serve_ingest_gateway_with_transport_observer(
+            options,
+            receipts,
+            move |observation| {
+                if let Ok(slot) = offer.try_reserve()
+                    && let Some(job) = admit_transport(pins, observation)
+                {
+                    slot.send(job);
+                }
+            },
+        )
+        .await;
+        let _ = transport_worker.await;
+        result
+    } else {
+        mcp::serve_ingest_gateway_observed(options, receipts).await
+    };
     let _ = worker.await;
     result
 }
@@ -179,11 +216,83 @@ fn admit(observation: &IngestObservation<'_>) -> Option<Comparison> {
     };
     Some(Comparison {
         role: label,
+        frame_role: "committed_ingest",
         facts: json!({"role":role,"surface":observation.surface,"manifest":STANDARD.encode(observation.manifest),
             "artifactByteCount":observation.artifact_byte_count.map(|count| count.to_string()),
             "artifactSha256":observation.measured_artifact_sha256,"partition":observation.partition}),
-        incumbent: observation.receipt.clone(),
+        incumbent: json!({"receipt": observation.receipt}),
     })
+}
+
+fn admit_transport(pins: &str, observation: IngestTransportObservation<'_>) -> Option<Comparison> {
+    let IngestTransportObservation {
+        method,
+        path,
+        headers,
+        body,
+        outcome,
+    } = observation;
+    if body.is_some_and(|bytes| bytes.len() > MAXIMUM_WITNESS_BODY_BYTES) {
+        return None;
+    }
+    let key = json!([method, path, headers, body.map(sha256_hex)]);
+    let digest = sha256_hex(&serde_json::to_vec(&key).ok()?);
+    if !pins.split(',').any(|pin| pin == digest) {
+        return None;
+    }
+    let incumbent = match outcome {
+        IngestTransportOutcome::TransportError {
+            status,
+            code,
+            message,
+        } => json!({
+            "kind":"transport_error","status":status,"body":{"code":code,"message":message},"readLength":null
+        }),
+        IngestTransportOutcome::Closed { read_length } => {
+            json!({"kind":"closed","readLength":read_length})
+        }
+        IngestTransportOutcome::Receipt {
+            manifest_end,
+            receipt,
+        } => transport_receipt(body?, manifest_end, receipt)?,
+    };
+    Some(Comparison {
+        role: "transport",
+        frame_role: "ingest_transport_compare",
+        facts: json!({"method":method,"path":path,"headers":headers,"body":STANDARD.encode(body.unwrap_or_default())}),
+        incumbent,
+    })
+}
+
+fn transport_receipt(body: &[u8], manifest_end: Option<usize>, receipt: &Value) -> Option<Value> {
+    let rejection = receipt.pointer("/rejection/code").and_then(Value::as_str);
+    if rejection == Some("manifest_incomplete") {
+        return Some(
+            json!({"kind":"manifest_refusal","code":"manifest_incomplete","readLength":body.len()}),
+        );
+    }
+    let end = manifest_end?;
+    let manifest: Value = serde_json::from_slice(&body[..end]).ok()?;
+    // A transient store failure still reached dispatch with a valid manifest.
+    if rejection == Some("transient")
+        && manifest
+            .pointer("/completeness/type")
+            .and_then(Value::as_str)
+            == Some("partial")
+        && manifest
+            .pointer("/completeness/finalized")
+            .and_then(Value::as_bool)
+            == Some(false)
+    {
+        return Some(json!({"kind":"manifest_refusal","code":"transient","readLength":body.len()}));
+    }
+    let artifact = &body[end + 1..];
+    Some(json!({
+        "kind":"upload","readLength":body.len(),
+        "manifestSha256":manifest.get("sha256")?.as_str()?,
+        "manifestByteCount":manifest.get("byte_count")?.as_u64()?,
+        "artifactSha256":sha256_hex(artifact),"artifactByteCount":artifact.len()
+    }))
 }
 
 fn known_authority(partition: &Value) -> bool {
@@ -202,11 +311,12 @@ fn known_authority(partition: &Value) -> bool {
     })
 }
 
-async fn compare_committed(
-    runner: PrivateAgentDataRunner,
+async fn compare_observations(
+    runner: Arc<PrivateAgentDataRunner>,
     mut receive: mpsc::Receiver<Comparison>,
+    limit: usize,
 ) {
-    for _ in 0..OBSERVATION_LIMIT {
+    for _ in 0..limit {
         let Some(job) = receive.recv().await else {
             break;
         };
@@ -227,7 +337,7 @@ async fn compare(mut child: PrivateAgentDataProcess, job: Comparison) -> &'stati
     let deadline = Instant::now() + FRAME_TIMEOUT;
     let candidate = timeout_at(deadline, async {
         child
-            .send(json!({"version":1,"role":"committed_ingest"}))
+            .send(json!({"version":1,"role":job.frame_role}))
             .await?;
         child.send(job.facts).await?;
         child.receive().await
@@ -240,7 +350,7 @@ async fn compare(mut child: PrivateAgentDataProcess, job: Comparison) -> &'stati
     if child.close(Instant::now() + FRAME_TIMEOUT).await.is_err() {
         return "unavailable";
     }
-    if reply == json!({"receipt":job.incumbent}) {
+    if reply == job.incumbent {
         "match"
     } else {
         "mismatch"
