@@ -8,6 +8,7 @@ use chrono::{DateTime, Duration, Utc};
 use fs2::FileExt as _;
 use healthmd_protocol::{
     JOB_LIFETIME_SECONDS,
+    encoding::canonical_json,
     transfer::is_sha256,
     v2::{self, ExportProduct},
 };
@@ -160,6 +161,11 @@ pub struct V2JobStore {
     layout: StorageLayout,
 }
 
+pub(crate) enum V2ExportAdmission {
+    Completed,
+    Execute(JobExecutionGuard, Box<V2JobRecord>),
+}
+
 impl V2JobStore {
     /// Open the Android v2 durable job store.
     ///
@@ -177,11 +183,14 @@ impl V2JobStore {
     ///
     /// Returns an error for invalid state or inaccessible storage.
     pub fn save(&self, record: &V2JobRecord) -> Result<(), ClientError> {
+        self.write_record(record, true)
+    }
+
+    fn write_record(&self, record: &V2JobRecord, replace: bool) -> Result<(), ClientError> {
         record.validate()?;
         let directory = self.job_directory(record.request.job_id);
         let path = directory.join("record.json");
-        let bytes = healthmd_protocol::encoding::canonical_json(record)
-            .map_err(|_| ClientError::InvalidJob)?;
+        let bytes = canonical_json(record).map_err(|_| ClientError::InvalidJob)?;
         let byte_count = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
         if byte_count > MAXIMUM_JOB_RECORD_BYTES {
             return Err(ClientError::InvalidJob);
@@ -191,10 +200,13 @@ impl V2JobStore {
         } else {
             reserve_new_job(&self.layout.root, byte_count)?
         };
-        create_private_directory(&directory)?;
         let lock = self.lock(record.request.job_id, true)?;
         lock.lock_exclusive().map_err(storage_error)?;
-        let result = atomic_private_replace(&path, &bytes);
+        let result = if replace || !path.exists() {
+            atomic_private_replace(&path, &bytes)
+        } else {
+            Ok(())
+        };
         let _ = fs2::FileExt::unlock(&lock);
         result
     }
@@ -228,6 +240,52 @@ impl V2JobStore {
     /// Returns `JobBusy` or storage errors.
     pub fn acquire_execution(&self, job_id: Uuid) -> Result<JobExecutionGuard, ClientError> {
         let _ = self.load(job_id)?;
+        self.lock_execution(job_id)
+    }
+
+    /// Open a new or retained export and verify its immutable inputs under its execution lease.
+    pub(crate) fn open_for_export(
+        &self,
+        request: &v2::ExportRequest,
+        destination_root: Option<&str>,
+    ) -> Result<V2ExportAdmission, ClientError> {
+        let verify = |record: &V2JobRecord| {
+            // Compare the exact durable request when the caller carries subsecond timestamps
+            // that the existing v2 wire and disk codec rounds down to whole seconds.
+            let same_request = record.request == *request
+                || canonical_json(&record.request).map_err(|_| ClientError::InvalidJob)?
+                    == canonical_json(request).map_err(|_| ClientError::InvalidJob)?;
+            if !same_request || record.destination_root.as_deref() != destination_root {
+                return Err(ClientError::InvalidTransfer(
+                    "durable Android export request or destination changed".into(),
+                ));
+            }
+            Ok(())
+        };
+        let job_id = request.job_id;
+        match self.load(job_id) {
+            Ok(record) => {
+                verify(&record)?;
+                if record.state == JobState::Completed {
+                    return Ok(V2ExportAdmission::Completed);
+                }
+            }
+            Err(ClientError::JobNotFound) => self.write_record(
+                &V2JobRecord::new(request.clone(), destination_root.map(str::to_owned)),
+                false,
+            )?,
+            Err(error) => return Err(error),
+        }
+        let execution = self.lock_execution(job_id)?;
+        let record = self.load(job_id)?;
+        verify(&record)?;
+        if record.state == JobState::Completed {
+            return Ok(V2ExportAdmission::Completed);
+        }
+        Ok(V2ExportAdmission::Execute(execution, Box::new(record)))
+    }
+
+    fn lock_execution(&self, job_id: Uuid) -> Result<JobExecutionGuard, ClientError> {
         let lock = fs::OpenOptions::new()
             .read(true)
             .write(true)
@@ -434,6 +492,7 @@ fn storage_error(error: io::Error) -> ClientError {
 
 #[cfg(test)]
 mod tests {
+    use chrono::Timelike as _;
     use healthmd_protocol::v2::{
         DateSelection, ExportProduct, RawSnapshotFormat, RawSnapshotScope,
     };
@@ -458,6 +517,67 @@ mod tests {
             },
             destination: None,
         }
+    }
+
+    #[test]
+    fn stale_create_cannot_replace_the_request_or_committed_frontier() {
+        let temporary = tempfile::tempdir().unwrap();
+        let store = V2JobStore::new(StorageLayout {
+            root: temporary.path().join("state"),
+        })
+        .unwrap();
+        let original = request(Utc::now().with_nanosecond(123_456_789).unwrap());
+        let mut conflicting = original.clone();
+        conflicting.source_installation_id = Uuid::new_v4();
+        let V2ExportAdmission::Execute(_execution, mut record) =
+            store.open_for_export(&original, None).unwrap()
+        else {
+            panic!("fresh request should acquire the execution lease");
+        };
+        record.state = JobState::Paused;
+        record.committed_partitions = 1;
+        record.committed_bytes = 621;
+        store.save(&record).unwrap();
+        let path = store.job_directory(original.job_id).join("record.json");
+        let saved = fs::read(&path).unwrap();
+
+        // The competing creator already saw a missing record before this writer took the lease.
+        store
+            .write_record(&V2JobRecord::new(conflicting.clone(), None), false)
+            .unwrap();
+        assert_eq!(fs::read(path).unwrap(), saved);
+        assert!(matches!(
+            store.open_for_export(&conflicting, None),
+            Err(ClientError::InvalidTransfer(_))
+        ));
+        assert!(
+            matches!(store.open_for_export(&original, None), Err(ClientError::JobBusy(id)) if id == original.job_id)
+        );
+    }
+
+    #[test]
+    fn completed_admission_is_read_only_while_the_previous_execution_exits() {
+        let temporary = tempfile::tempdir().unwrap();
+        let store = V2JobStore::new(StorageLayout {
+            root: temporary.path().join("state"),
+        })
+        .unwrap();
+        let request = request(Utc::now());
+        let V2ExportAdmission::Execute(_execution, mut record) =
+            store.open_for_export(&request, None).unwrap()
+        else {
+            panic!("fresh request should acquire the execution lease");
+        };
+        record.state = JobState::Completed;
+        store.save(&record).unwrap();
+        assert!(matches!(
+            store.open_for_export(&request, None),
+            Ok(V2ExportAdmission::Completed)
+        ));
+        assert_eq!(
+            store.load(request.job_id).unwrap().state,
+            JobState::Completed
+        );
     }
 
     #[test]

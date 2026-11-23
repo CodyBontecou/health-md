@@ -32,7 +32,7 @@ use crate::{
     secure_channel::{SecureChannel, SecurePayload},
     storage::{ClientIdentity, IdentityStore, StorageLayout},
     trust::{TrustState, TrustStore, TrustedClient},
-    v2_job::{V2JobRecord, V2JobStore},
+    v2_job::{V2ExportAdmission, V2JobRecord, V2JobStore},
     v2_receiver::{V2ArtifactReceipt, V2ArtifactReceiver},
 };
 
@@ -1048,28 +1048,17 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             .transpose()?;
         let jobs = V2JobStore::new(self.layout.clone())?;
         let _ = jobs.remove_expired(Utc::now())?;
-        match jobs.load(request.job_id) {
-            Ok(existing) => {
-                if existing.request != request || existing.destination_root != destination_root {
-                    return Err(ClientError::InvalidTransfer(
-                        "durable Android export request or destination changed".into(),
-                    ));
-                }
-                if existing.state == JobState::Completed {
+        let (_execution, mut record) =
+            match jobs.open_for_export(&request, destination_root.as_deref())? {
+                V2ExportAdmission::Completed => {
                     return Ok(AndroidExportResult {
                         receipt: V2ArtifactReceiver::new(self.layout.clone(), jobs)
                             .receipt(request.job_id)?,
                         port,
                     });
                 }
-            }
-            Err(ClientError::JobNotFound) => {
-                jobs.save(&V2JobRecord::new(request.clone(), destination_root.clone()))?;
-            }
-            Err(error) => return Err(error),
-        }
-        let _execution = jobs.acquire_execution(request.job_id)?;
-        let mut record = jobs.load(request.job_id)?;
+                V2ExportAdmission::Execute(execution, record) => (execution, *record),
+            };
         let remaining_lifetime = request.expires_at - Utc::now();
         if remaining_lifetime
             <= chrono::Duration::from_std(timeout).map_err(|_| ClientError::JobExpired)?
