@@ -10,9 +10,9 @@ use std::{
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use healthmd_cli::mcp::{
-    self, HeadObserver, IngestHeadObservation, IngestHeadRefusal, IngestObservation,
-    IngestPromotionObserver, IngestServeError, IngestServeOptions, IngestTransportObservation,
-    IngestTransportOutcome, TransportObserver,
+    self, HeadObserver, IngestHeadObservation, IngestHeadRefusal, IngestIndexFamily,
+    IngestObservation, IngestPromotionObserver, IngestServeError, IngestServeOptions,
+    IngestTransportObservation, IngestTransportOutcome, TransportObserver,
 };
 use healthmd_client::direct::{PrivateAgentDataProcess, PrivateAgentDataRunner};
 use healthmd_protocol::transfer::sha256_hex;
@@ -38,6 +38,8 @@ const PROMOTION_MANIFEST_PINS: Option<&str> =
 const PROMOTION_PREIMAGE_PINS: Option<&str> =
     option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_PROMOTION_PREIMAGE_PINS");
 const RAW_INDEX_PINS: Option<&str> = option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_RAW_INDEX_PINS");
+const DAILY_INDEX_PINS: Option<&str> =
+    option_env!("HEALTHMD_INSTALLED_AGENT_INGEST_DAILY_INDEX_PINS");
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(20);
 const FRAME_TIMEOUT: Duration = Duration::from_secs(3);
 
@@ -50,21 +52,19 @@ struct Comparison {
 
 struct PromotionObserver {
     revision_pins: Option<(&'static str, &'static str)>,
-    raw_index_pins: Option<&'static str>,
     offer: mpsc::Sender<Comparison>,
 }
 
 impl PromotionObserver {
     fn channel() -> Option<(Arc<dyn IngestPromotionObserver>, mpsc::Receiver<Comparison>)> {
         let revision_pins = PROMOTION_MANIFEST_PINS.zip(PROMOTION_PREIMAGE_PINS);
-        if revision_pins.is_none() && RAW_INDEX_PINS.is_none() {
+        if revision_pins.is_none() && RAW_INDEX_PINS.is_none() && DAILY_INDEX_PINS.is_none() {
             return None;
         }
         let (offer, receive) = mpsc::channel(TRANSPORT_QUEUE_LIMIT);
         Some((
             Arc::new(Self {
                 revision_pins,
-                raw_index_pins: RAW_INDEX_PINS,
                 offer,
             }),
             receive,
@@ -102,24 +102,38 @@ impl IngestPromotionObserver for PromotionObserver {
         }
     }
 
-    fn admits_raw_index(&self, manifest: &[u8], source_format: &str) -> bool {
-        self.raw_index_pins.is_some_and(|pins| {
+    fn admits_index(
+        &self,
+        family: IngestIndexFamily,
+        manifest: &[u8],
+        source_format: &str,
+    ) -> bool {
+        let pins = match family {
+            IngestIndexFamily::Raw => RAW_INDEX_PINS,
+            IngestIndexFamily::Daily => DAILY_INDEX_PINS,
+        };
+        pins.is_some_and(|pins| {
             let key = format!("{}:{source_format}", sha256_hex(manifest));
             pins.split(',').any(|pin| pin == key)
         })
     }
 
-    fn raw_index_committed(
+    fn index_committed(
         &self,
+        family: IngestIndexFamily,
         manifest: &[u8],
         bytes: &[u8],
         source_format: &str,
         outcome: &Value,
     ) {
         if let Ok(slot) = self.offer.try_reserve() {
+            let (role, frame_role) = match family {
+                IngestIndexFamily::Raw => ("raw_index", "raw_ingest_index_compare"),
+                IngestIndexFamily::Daily => ("daily_index", "daily_ingest_index_compare"),
+            };
             slot.send(Comparison {
-                role: "raw_index",
-                frame_role: "raw_ingest_index_compare",
+                role,
+                frame_role,
                 facts: json!({"manifest":STANDARD.encode(manifest),"artifact":STANDARD.encode(bytes),
                     "sourceFormat":source_format}),
                 incumbent: outcome.clone(),

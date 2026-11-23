@@ -536,16 +536,30 @@ pub struct IngestObservation<'a> {
 
 pub(super) type IngestObserver = dyn for<'a> Fn(IngestObservation<'a>) + Send + Sync;
 
+/// Planner family selected from the validated ingest manifest.
+#[doc(hidden)]
+#[derive(Clone, Copy)]
+pub enum IngestIndexFamily {
+    Raw,
+    Daily,
+}
+
 /// Optional private comparison of committed revision metadata.
 #[doc(hidden)]
 pub trait IngestPromotionObserver: Send + Sync {
     fn admits_manifest(&self, manifest: &[u8]) -> bool;
     fn committed(&self, manifest: &[u8], preimage: &Value, outcome: &Value);
-    fn admits_raw_index(&self, _manifest: &[u8], _source_format: &str) -> bool {
+    fn admits_index(
+        &self,
+        _family: IngestIndexFamily,
+        _manifest: &[u8],
+        _source_format: &str,
+    ) -> bool {
         false
     }
-    fn raw_index_committed(
+    fn index_committed(
         &self,
+        _family: IngestIndexFamily,
         _manifest: &[u8],
         _bytes: &[u8],
         _source_format: &str,
@@ -567,19 +581,22 @@ fn promote_verified_upload(
     artifact_format: Option<PhysicalFormat>,
     observer: Option<&dyn IngestPromotionObserver>,
 ) -> Result<(), DataStoreOpenError> {
-    let mut source_format = "unsupported";
-    let (revisions, raw_index) = observer.map_or((false, false), |observer| {
-        let revisions = observer.admits_manifest(manifest_bytes);
-        let mut raw_index = false;
-        if manifest.artifact_kind.requires_complete() && bytes.len() <= 4 * 1_048_576 {
-            source_format = match artifact_format {
-                Some(PhysicalFormat::Json) => "json",
-                Some(PhysicalFormat::Ndjson) => "ndjson",
-                None => "unsupported",
-            };
-            raw_index = observer.admits_raw_index(manifest_bytes, source_format);
-        }
-        (revisions, raw_index)
+    let family = if manifest.artifact_kind.requires_complete() {
+        IngestIndexFamily::Raw
+    } else {
+        IngestIndexFamily::Daily
+    };
+    let source_format = match artifact_format {
+        Some(PhysicalFormat::Json) => "json",
+        Some(PhysicalFormat::Ndjson) => "ndjson",
+        None => "unsupported",
+    };
+    let (revisions, capture_index) = observer.map_or((false, false), |observer| {
+        (
+            observer.admits_manifest(manifest_bytes),
+            bytes.len() <= 4 * 1_048_576
+                && observer.admits_index(family, manifest_bytes, source_format),
+        )
     });
     let (revision, index) = promote(
         connection,
@@ -587,14 +604,14 @@ fn promote_verified_upload(
         bytes,
         artifact_format,
         revisions,
-        raw_index,
+        capture_index,
     )?;
     if let Some(observer) = observer {
         if let Some(witness) = revision {
             observer.committed(manifest_bytes, &witness.preimage, &witness.outcome);
         }
         if let Some(witness) = index {
-            observer.raw_index_committed(manifest_bytes, bytes, source_format, &witness);
+            observer.index_committed(family, manifest_bytes, bytes, source_format, &witness);
         }
     }
     Ok(())
@@ -904,7 +921,7 @@ fn promote(
     let witness =
         preimage.and_then(|rows| promotion_witness(&transaction, manifest, rows, supersession));
     let index = (capture_index && existed == 0)
-        .then(|| data_sqlite::committed_raw_index_view(&transaction, &manifest.sha256))
+        .then(|| data_sqlite::committed_index_view(&transaction, &manifest.sha256))
         .flatten();
     transaction.commit().map_err(|_| failure())?;
     Ok((witness, index))
@@ -1225,7 +1242,7 @@ mod tests {
             .query_row("SELECT payload FROM artifacts", [], |row| row.get(0))
             .unwrap();
         assert_eq!(payload, DAY_BYTES.as_bytes());
-        let view = data_sqlite::committed_raw_index_view(&connection, &manifest.sha256).unwrap();
+        let view = data_sqlite::committed_index_view(&connection, &manifest.sha256).unwrap();
         assert_eq!(view["artifact"]["record_count_decimal"], "1");
         assert_eq!(view["records"][0]["locator"]["pointer"], "/activity/steps");
         assert_eq!(view["records"][0]["owner_date"], "2026-03-15");

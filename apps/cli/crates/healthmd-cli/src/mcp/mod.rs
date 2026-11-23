@@ -10,7 +10,7 @@ mod ingest_http;
 pub use data_backend::{DataServeOptions, DataStoreOpenError, DirectoryArtifactStore};
 pub use data_object::ObjectStoreArtifactStore;
 pub use data_sqlite::SqliteArtifactStore;
-pub use ingest::{IngestObservation, IngestPromotionObserver};
+pub use ingest::{IngestIndexFamily, IngestObservation, IngestPromotionObserver};
 pub use ingest_http::{
     HeadObserver, IngestHeadObservation, IngestHeadRefusal, IngestServeError, IngestServeOptions,
     IngestTransportObservation, IngestTransportOutcome, TransportObserver,

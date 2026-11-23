@@ -563,7 +563,7 @@ pub(super) fn insert_parsed_artifact(
 }
 
 /// Read just the newly written artifact's stored metadata from the open ingest transaction.
-pub(super) fn committed_raw_index_view(connection: &Connection, artifact_id: &str) -> Option<Value> {
+pub(super) fn committed_index_view(connection: &Connection, artifact_id: &str) -> Option<Value> {
     let mut artifact = connection.query_row(
         "SELECT byte_count, media_type, physical_format, capture_status, record_count \
          FROM artifacts WHERE artifact_id = ?1",
