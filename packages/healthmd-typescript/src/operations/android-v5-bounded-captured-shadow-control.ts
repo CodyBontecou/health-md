@@ -1,5 +1,5 @@
 import { SemanticFailure } from '../domain/android-frozen-sdk.js';
-import { decodeUtf8 } from '../encoding/utf8.js';
+import { decodeUtf8, encodeUtf8 } from '../encoding/utf8.js';
 import type { DailyShadowControl } from './daily-shadow-control.js';
 import {
   decodeBoundedV5ComparisonFrame, decodeV5ComparisonFrame, encodeV5ComparisonFrame,
@@ -11,6 +11,8 @@ import {
 import { computeAndroidV5SemanticResultWithLength } from './android-v5-rich-semantic-result.js';
 
 const chunkSize = 65_536;
+const descriptorFields = ['units', 'formatMask', 'render', 'semanticConfiguration', 'semanticBatch'];
+const zonedDescriptorFields = [...descriptorFields, 'calendarTimeZone'];
 const command = (op: string, index?: number) => JSON.stringify({ version: 1, op, index });
 export const beginV5BoundedCapture = command('acceptBoundV5SizedPart', 0);
 const dispose = command('disposeSession');
@@ -41,7 +43,7 @@ function bindingFrom(frame: Uint8Array) {
   let value: unknown;
   try { value = JSON.parse(text); } catch { return undefined; }
   if (JSON.stringify(value) !== text ||
-      !record(value, ['units', 'formatMask', 'render', 'semanticConfiguration', 'semanticBatch']) ||
+      (!record(value, descriptorFields) && !record(value, zonedDescriptorFields)) ||
       (value.units !== 'metric' && value.units !== 'imperial') || !validWidth(value.formatMask, 15) ||
       !sourceFrame(value.semanticConfiguration, 4_096) || !sourceFrame(value.semanticBatch, 2 * chunkSize) ||
       !record(value.render, ['requestId', 'sessionId', 'ownerDate', 'frameSha256', 'frameByteLength'])) return undefined;
@@ -49,8 +51,10 @@ function bindingFrom(frame: Uint8Array) {
   if (!record(widths, ['renderConfiguration', 'renderBatch', 'semanticResult']) ||
       !validWidth(widths.renderConfiguration, 4_096) || !validWidth(widths.renderBatch, 2 * chunkSize) ||
       !validWidth(widths.semanticResult, chunkSize)) return undefined;
+  const zone = Object.hasOwn(value, 'calendarTimeZone') ? value.calendarTimeZone : 'UTC';
+  if (zone !== 'UTC' && zone !== 'America/Los_Angeles' && zone !== 'Europe/Berlin') return undefined;
   return {
-    units: value.units as RichUnits, mask: value.formatMask,
+    units: value.units as RichUnits, mask: value.formatMask, zone,
     render: value.render as unknown as AndroidV5NativeSizedRichJsonCsvBinding,
     semanticConfiguration: value.semanticConfiguration, semanticBatch: value.semanticBatch,
   };
@@ -58,6 +62,22 @@ function bindingFrom(frame: Uint8Array) {
 
 function parts(size: number): number[] {
   return size <= chunkSize ? [size] : [chunkSize, size - chunkSize];
+}
+
+function semanticConfigurationForReducer(configuration: Uint8Array, zone: string): Uint8Array {
+  if (zone === 'UTC') return configuration;
+  const text = decodeUtf8(configuration);
+  const capturedField = `"calendar_time_zone":"${zone}"`;
+  const fieldOffset = text?.indexOf(capturedField) ?? -1;
+  if (text === undefined || fieldOffset < 0 || text.lastIndexOf(capturedField) !== fieldOffset) {
+    throw new SemanticFailure('host_scope_unsupported');
+  }
+  // Android supplies the owner dates in the records. After the captured zone
+  // has been checked, the existing v5 reducer can validate the UTC projection
+  // without changing any other field or recalculating the dates.
+  const projected = encodeUtf8(text.replace(capturedField, '"calendar_time_zone":"UTC"'));
+  if (!projected) throw new SemanticFailure('invalid_semantic_config');
+  return projected;
 }
 
 function joined(chunks: readonly Uint8Array[]): Uint8Array {
@@ -128,8 +148,9 @@ export function createV5BoundedCapturedShadowControl(ports: AndroidV5RichJsonSin
         const sourceBatch = chunks.slice(1, sourceCount + 1);
         if (!await matchesV5CaptureDigest(ports, [sourceConfig], binding.semanticConfiguration.sha256) ||
             !await matchesV5CaptureDigest(ports, sourceBatch, binding.semanticBatch.sha256)) return invalid();
+        const configuration = semanticConfigurationForReducer(sourceConfig, binding.zone);
         const result = await computeAndroidV5SemanticResultWithLength(
-          sourceConfig, joined(sourceBatch), binding.render.frameByteLength.semanticResult,
+          configuration, joined(sourceBatch), binding.render.frameByteLength.semanticResult,
           { isCancelled: () => cancelled }, ports.yieldToHost,
         );
         if (!result) throw stopped;
@@ -142,7 +163,7 @@ export function createV5BoundedCapturedShadowControl(ports: AndroidV5RichJsonSin
         }, {
           renderConfiguration: chunks[sourceCount + 1]!,
           renderBatch: joined(chunks.slice(sourceCount + 2)), semanticResult: result,
-        }, binding.render, binding.mask, binding.units);
+        }, binding.render, binding.mask, binding.units, binding.zone);
         if (cancelled) throw stopped;
         return success({ plan: plan.plan, chunksBase64: plan.artifactBytes.map(encodeV5ComparisonFrame) });
       } catch (error) {

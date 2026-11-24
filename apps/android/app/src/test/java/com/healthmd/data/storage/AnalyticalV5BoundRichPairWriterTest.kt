@@ -154,6 +154,13 @@ class AnalyticalV5BoundRichPairWriterTest {
     @Test fun variedMetricCapturePreservesAllSelectedPlans() =
         verifyScopes(V5BoundComparison.entries, Owner.FOLLOWING, units = UnitPreference.METRIC, varied = true)
 
+    @Test fun losAngelesCapturePreservesAllSelectedPlans() =
+        verifyScopes(V5BoundComparison.entries, Owner.ORIGINAL, varied = true, calendarTimeZone = "America/Los_Angeles")
+
+    @Test fun berlinCapturePreservesAllSelectedPlans() =
+        verifyScopes(V5BoundComparison.entries, Owner.FOLLOWING, units = UnitPreference.METRIC, varied = true,
+            calendarTimeZone = "Europe/Berlin")
+
     private val measuredSelections = V5BoundComparison.entries.filter {
         it.requiresCapture && it != V5BoundComparison.MARKDOWN_BASES
     }
@@ -170,6 +177,10 @@ class AnalyticalV5BoundRichPairWriterTest {
         measuredCases("android-v5-rich-variable-format-native-v1.json")
     }
 
+    private val zonedCases by lazy {
+        measuredCases("android-v5-rich-zoned-format-native-v1.json")
+    }
+
     private fun measuredCases(name: String): kotlinx.serialization.json.JsonArray {
         val fixture = TypeScriptDailyShadowTestSupport.root()
             .resolve("packages/healthmd-typescript/tests/fixtures").resolve(name)
@@ -184,6 +195,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         scopes: List<V5BoundComparison>, owner: Owner, alternatePrimaries: Boolean = false,
         units: UnitPreference = UnitPreference.IMPERIAL,
         varied: Boolean = false,
+        calendarTimeZone: String = "UTC",
     ): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue("Configured debug v5 shadow and host JNI are required",
@@ -192,7 +204,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         val previous = System.getProperty(property)
         val previousZone = TimeZone.getDefault()
         try {
-            TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+            TimeZone.setDefault(TimeZone.getTimeZone(calendarTimeZone))
             System.setProperty(property, requireNotNull(library))
             val original = when (owner) {
                 Owner.ORIGINAL -> ExportSignatureFixtures.syntheticDay
@@ -208,7 +220,8 @@ class AnalyticalV5BoundRichPairWriterTest {
                         verifyWriter(scope, owner, data, Case.MARKED, primary)
                     }
                 } else {
-                    for (case in Case.entries) verifyWriter(scope, owner, data, case, units = units, varied = varied)
+                    for (case in Case.entries) verifyWriter(scope, owner, data, case, units = units, varied = varied,
+                        calendarTimeZone = calendarTimeZone)
                 }
             }
             if (alternatePrimaries) {
@@ -240,6 +253,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         primary: ExportFormat = expectedScope.formats.first(),
         units: UnitPreference = UnitPreference.IMPERIAL,
         varied: Boolean = false,
+        calendarTimeZone: String = "UTC",
     ) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-rich-pair-settings-").toFile()
@@ -273,7 +287,7 @@ class AnalyticalV5BoundRichPairWriterTest {
 
             val core = HealthMdCoreService()
             val profile = AndroidExportProfile.android_analytical_v5
-            val pin = if (case == Case.PINNED) ExportEnginePin.create(ExportEngineMode.shadow, profile, "UTC",
+            val pin = if (case == Case.PINNED) ExportEnginePin.create(ExportEngineMode.shadow, profile, calendarTimeZone,
                 core.checkReadiness(), core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry))
             else null
             val offers = mutableListOf<ExportRenderInput>()
@@ -294,7 +308,13 @@ class AnalyticalV5BoundRichPairWriterTest {
                 assertEquals(expectedScope, scope)
                 assertSame(offers.single(), input)
                 val capture = requireNotNull(input.v5CapturedSemanticInput)
-                assertEquals(1954, capture.configurationBytes().size)
+                assertEquals(calendarTimeZone, request.captureContext?.zoneId?.id)
+                val configurationSize = when (calendarTimeZone) {
+                    "America/Los_Angeles" -> 1_970
+                    "Europe/Berlin" -> 1_964
+                    else -> 1_954
+                }
+                assertEquals(configurationSize, capture.configurationBytes().size)
                 val firstBatchSize = if (units == UnitPreference.IMPERIAL) 77_736 else 77_733
                 val batchSize = if (varied) {
                     if (owner == Owner.ORIGINAL) 51_572 else 72_832
@@ -373,7 +393,12 @@ class AnalyticalV5BoundRichPairWriterTest {
                 val metric = units == UnitPreference.METRIC
                 val label = if (metric) "planBoundV5MetricSelection" else "planBoundV5Selection"
                 val mask = if (varied) expectedScope.formatMask.toString() else expectedScope.finishFor(units).removePrefix(label)
-                val cases = if (varied) variedCases else if (metric) metricCases else measuredCases
+                val cases = when {
+                    calendarTimeZone != "UTC" -> zonedCases
+                    varied -> variedCases
+                    metric -> metricCases
+                    else -> measuredCases
+                }
                 val evidence = cases.map { it.jsonObject }.single {
                     it.getValue("owner_date").jsonPrimitive.content == data.date.toString() &&
                         it.getValue("format_mask").jsonPrimitive.content == mask

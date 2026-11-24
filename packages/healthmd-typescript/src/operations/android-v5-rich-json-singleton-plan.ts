@@ -424,6 +424,7 @@ async function prepareRichDay(
   selection?: readonly RichFormat[],
   units: RichUnits = 'imperial',
   bounded = false,
+  calendarTimeZone = 'UTC',
 ) {
   const pair = scope === 'rich-json-csv';
   const csvOnly = scope === 'rich-csv';
@@ -464,7 +465,7 @@ async function prepareRichDay(
     schema: 'healthmd.render_session_config', render_input_version: 1, artifact_plan_version: 1,
     canonical_model_version: 1, registry_version: 1, registry_sha256: registryDigest,
     profile: androidV5SparseStepsProfile, profile_revision: 1, render_profile_revision: 2,
-    calendar_time_zone: 'UTC', locale: 'en-US', unit_system: units, write_mode: 'overwrite',
+    calendar_time_zone: calendarTimeZone, locale: 'en-US', unit_system: units, write_mode: 'overwrite',
     include_metadata: true, group_by_category: true, include_platform_extensions: false,
     raw_capture_status: 'not_requested', rollups: null, api: null,
   });
@@ -771,7 +772,7 @@ export async function planAndroidV5NativeBoundRichSelection(
 
 export async function planAndroidV5BoundedRichSelection(
   ports: AndroidV5RichJsonSingletonPorts, frames: RichFrames, binding: AndroidV5NativeSizedRichJsonCsvBinding,
-  formatMask: number, units: RichUnits,
+  formatMask: number, units: RichUnits, calendarTimeZone: string,
 ) {
   if (!Number.isInteger(formatMask) || formatMask < 1 || formatMask > 15 ||
       frames.renderConfiguration.length > 4_096 || frames.renderBatch.length > 131_072 ||
@@ -783,7 +784,8 @@ export async function planAndroidV5BoundedRichSelection(
     renderBatch: frames.renderBatch.length,
     semanticResult: frames.semanticResult.length,
   }]);
-  const prepared = await prepareRichDay(ports, frames, 'rich-kotlin-markdown-bases', owner, identity, formats, units, true);
+  const prepared = await prepareRichDay(ports, frames, 'rich-kotlin-markdown-bases', owner, identity,
+    formats, units, true, calendarTimeZone);
   return renderKotlinSelection(ports, prepared, formats, units);
 }
 

@@ -125,6 +125,7 @@ internal class NativeTypeScriptV5BoundPlanner(
             val capture = input.v5CapturedSemanticInput
             val units = request.customization.unitPreference
             val metric = units == UnitPreference.METRIC
+            val calendarTimeZone = request.captureContext?.zoneId?.id ?: "UTC"
             val sourceConfiguration = capture?.configurationBytes()
             val sourceBatch = capture?.batchBytes()
             val firstMeasuredSourceBatch = if (metric) 77_733 else 77_736
@@ -134,7 +135,7 @@ internal class NativeTypeScriptV5BoundPlanner(
             val measuredCapture = sourceConfiguration?.size == 1954 &&
                 ((sourceBatch?.size == firstMeasuredSourceBatch && semantic.size == 41_564) ||
                     (sourceBatch?.size == firstMeasuredSourceBatch - 1 && semantic.size == 41_563))
-            val bounded = !measured || (capture != null && !measuredCapture)
+            val bounded = calendarTimeZone != "UTC" || !measured || (capture != null && !measuredCapture)
             if (request.formats != scope.formats || request.ids.requestId != input.requestId ||
                 request.ids.sessionId != input.sessionId || batch == null ||
                 ((scope.requiresCapture || metric || bounded) && capture == null) ||
@@ -179,6 +180,7 @@ internal class NativeTypeScriptV5BoundPlanner(
                     val descriptor = buildJsonObject {
                         put("units", if (metric) "metric" else "imperial")
                         put("formatMask", scope.formatMask)
+                        put("calendarTimeZone", calendarTimeZone)
                         put("render", binding)
                         put("semanticConfiguration", identity(rawConfig))
                         put("semanticBatch", identity(rawBatch))

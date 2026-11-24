@@ -25,6 +25,7 @@ fun interface V5BoundShadowObserver {
 }
 
 internal object QualifiedForegroundV5BoundShadow {
+    private val qualifiedCalendarZones = setOf("UTC", "America/Los_Angeles", "Europe/Berlin")
     private val settingsByScope = V5BoundComparison.entries.associateWith { scope ->
         ExportSettings(
             exportFormat = scope.formats.first(),
@@ -69,7 +70,7 @@ internal object QualifiedForegroundV5BoundShadow {
         val clock = request.captureContext ?: return false
         return request.data == data &&
             request.profile == AndroidExportProfile.android_analytical_v5 && request.mode == ExportEngineMode.shadow &&
-            request.suppliedPin == null && clock.zoneId.id == "UTC" &&
+            request.suppliedPin == null && clock.zoneId.id in qualifiedCalendarZones &&
             clock.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
             clock.exportProfileID in setOf(null, request.profile.publicProfileId) &&
             request.formats == scope.formats && request.customization == settings.formatCustomization &&

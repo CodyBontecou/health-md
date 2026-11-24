@@ -361,16 +361,20 @@ test('metric rendering refuses an imperial reduction from the same capture owner
 const variableFixture = read('./fixtures/android-v5-rich-variable-format-native-v1.json');
 assert.equal(digest(variableFixture), 'f5f12ae54a2ef5150a8d8168f126fd0acb3b2cfd1d37bacd3ac4d3a9c5115349');
 const variableCaptures = JSON.parse(variableFixture);
+const zonedFixture = read('./fixtures/android-v5-rich-zoned-format-native-v1.json');
+assert.equal(digest(zonedFixture), '276fb299929b0c5175ee5044a950a8ca36dfaf4de1c09790675d4ac7f6306604');
+const zonedCaptures = JSON.parse(zonedFixture);
 
-function boundedFrames(row) {
-  const capture = variableCaptures.semantic_inputs[row.owner_date];
+function boundedFrames(row, fixture = variableCaptures) {
+  const capture = fixture.semantic_inputs[row.owner_date];
   const renderConfig = Buffer.from(row.render_configuration);
-  const renderBatch = Buffer.from(variableCaptures.render_batches[row.frame_sha256.renderBatch]);
+  const renderBatch = Buffer.from(fixture.render_batches[row.frame_sha256.renderBatch]);
   const rawConfig = Buffer.from(capture.configurationUtf8);
   const rawBatch = Buffer.from(capture.batchUtf8);
   const configuration = JSON.parse(row.render_configuration);
   const descriptor = {
     units: configuration.unit_system, formatMask: row.format_mask,
+    ...(fixture === zonedCaptures && { calendarTimeZone: configuration.calendar_time_zone }),
     render: { requestId: configuration.request_id, sessionId: configuration.session_id, ownerDate: row.owner_date,
       frameSha256: row.frame_sha256, frameByteLength: {
         renderConfiguration: renderConfig.length, renderBatch: renderBatch.length,
@@ -387,10 +391,10 @@ const sizedPart = 'acceptBoundV5SizedPart';
 const sizedPlan = 'planBoundV5Sized';
 const encoded = value => Buffer.from(JSON.stringify(value));
 
-test('bounded capture compares 30 varied native plans with exact signed-profile bytes', async () => {
-  assert.equal(variableCaptures.cases.length, 30);
-  for (const row of variableCaptures.cases) {
-    const { descriptor, parts } = boundedFrames(row);
+async function compareBoundedCaptures(fixture) {
+  assert.equal(fixture.cases.length, 30);
+  for (const row of fixture.cases) {
+    const { descriptor, parts } = boundedFrames(row, fixture);
     const host = bundledHost('v5-captured-shadow-host.js');
     await upload(host, [encoded(descriptor), ...parts], sizedPart);
     const reply = await host.execute(sizedPlan);
@@ -401,6 +405,44 @@ test('bounded capture compares 30 varied native plans with exact signed-profile 
     assert.equal(digest(nativeWire), row.native_plan_sha256, `${row.owner_date} mask ${row.format_mask}`);
     assert.deepEqual(await host.execute('disposeSession'), { ok: true, result: null });
   }
+}
+
+test('bounded capture compares 30 varied native plans with exact signed-profile bytes', async () => {
+  await compareBoundedCaptures(variableCaptures);
+});
+
+test('bounded capture compares all native plans from Los Angeles and Berlin', async () => {
+  await compareBoundedCaptures(zonedCaptures);
+});
+
+test('bounded capture binds the semantic and render time zones independently', async () => {
+  const { descriptor, parts } = boundedFrames(zonedCaptures.cases[0], zonedCaptures);
+  assert.equal(descriptor.calendarTimeZone, 'America/Los_Angeles');
+  const crossedSemantic = bundledHost('v5-captured-shadow-host.js');
+  const wrongZone = { ...descriptor, calendarTimeZone: 'Europe/Berlin' };
+  await upload(crossedSemantic, [encoded(wrongZone), ...parts], sizedPart);
+  assert.deepEqual(await crossedSemantic.execute(sizedPlan), {
+    ok: false, error: { stage: 'render', code: 'host_scope_unsupported', message: 'host_scope_unsupported' },
+  });
+
+  const crossedRender = bundledHost('v5-captured-shadow-host.js');
+  const [rawConfig, rawBatch, renderConfiguration, ...renderBatch] = parts;
+  const duplicateSemantic = bundledHost('v5-captured-shadow-host.js');
+  const duplicateZone = Buffer.from(`{"calendar_time_zone":"UTC",${rawConfig.toString().slice(1)}`);
+  const duplicateDescriptor = { ...descriptor,
+    semanticConfiguration: { byteLength: duplicateZone.length, sha256: digest(duplicateZone) } };
+  await upload(duplicateSemantic, [encoded(duplicateDescriptor), duplicateZone, ...parts.slice(1)], sizedPart);
+  assert.equal((await duplicateSemantic.execute(sizedPlan)).ok, false);
+
+  const wrongRender = Buffer.from(renderConfiguration.toString().replace('America/Los_Angeles', 'Europe/Berlin'));
+  const render = {
+    ...descriptor.render,
+    frameSha256: { ...descriptor.render.frameSha256, renderConfiguration: digest(wrongRender) },
+    frameByteLength: { ...descriptor.render.frameByteLength, renderConfiguration: wrongRender.length },
+  };
+  await upload(crossedRender, [encoded({ ...descriptor, render }), rawConfig, rawBatch, wrongRender, ...renderBatch],
+    sizedPart);
+  assert.deepEqual(await crossedRender.execute(sizedPlan), invalid);
 });
 
 test('bounded capture rejects oversized declarations, crossed frames, and cancellation', async () => {
