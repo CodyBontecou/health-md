@@ -92,7 +92,8 @@ internal object QualifiedForegroundV5BoundShadow {
             ) return@V5BoundShadowObserver
             val admitted = when (scope) {
                 V5BoundComparison.RICH_PAIR, V5BoundComparison.RICH_JSON, V5BoundComparison.RICH_CSV -> comparison.matches
-                V5BoundComparison.FOUR_FORMATS -> isKnownOrderDifference(incumbent, rust.plan, comparison)
+                V5BoundComparison.FOUR_FORMATS, V5BoundComparison.MARKDOWN_BASES ->
+                    isKnownOrderDifference(scope.formats.size, incumbent, rust.plan, comparison)
             }
             if (!admitted || !owner.claimed.compareAndSet(false, true)) return@V5BoundShadowObserver
             ComparingTypeScriptDailyShadowObserver({ candidate(scope, it, input) }, evidence)
@@ -101,9 +102,8 @@ internal object QualifiedForegroundV5BoundShadow {
     }
 
     private fun isKnownOrderDifference(
-        kotlin: ExportArtifactPlan, rust: ExportArtifactPlan, comparison: ExportArtifactPlanComparison,
+        formatCount: Int, kotlin: ExportArtifactPlan, rust: ExportArtifactPlan, comparison: ExportArtifactPlanComparison,
     ): Boolean {
-        val formatCount = V5BoundComparison.FOUR_FORMATS.formats.size
         if (kotlin.items.size != formatCount || rust.items.size != formatCount ||
             comparison.mismatches.size != 2 * knownDimensions.size ||
             comparison.mismatches.any { (it.artifactIndex != 0 && it.artifactIndex != 1) || it.dimension !in knownDimensions }

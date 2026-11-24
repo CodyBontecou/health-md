@@ -5,6 +5,7 @@ import type { DailyShadowControl } from './daily-shadow-control.js';
 import {
   AndroidV5RichJsonSingletonFailure, androidV5FourFormatFrameSizes, androidV5RichCsvFrameSizes,
   androidV5RichJsonCsvFrameSizes, androidV5RichJsonFrameSizes,
+  androidV5MarkdownBasesFrameSizes, planAndroidV5NativeBoundKotlinMarkdownBases,
   planAndroidV5NativeBoundRichCsv,
   planAndroidV5NativeBoundKotlinFourFormats, planAndroidV5NativeBoundRichJson, planAndroidV5NativeSizedRichJsonCsv,
   type AndroidV5NativeSizedRichJsonCsvBinding, type AndroidV5RichJsonSingletonPorts,
@@ -44,6 +45,11 @@ function frameLengths({ renderConfiguration, renderBatch, semanticResult }: {
 export function createV5FourFormatShadowControl(ports: AndroidV5RichJsonSingletonPorts): DailyShadowControl {
   return createV5NativeBoundShadowControl(ports, androidV5FourFormatFrameSizes.map(frameLengths),
     'acceptBoundV5FourFormatsPart', 'planBoundV5FourFormats', planAndroidV5NativeBoundKotlinFourFormats);
+}
+
+export function createV5MarkdownBasesShadowControl(ports: AndroidV5RichJsonSingletonPorts): DailyShadowControl {
+  return createV5NativeBoundShadowControl(ports, androidV5MarkdownBasesFrameSizes.map(frameLengths),
+    'acceptBoundV5MarkdownBasesPart', 'planBoundV5MarkdownBases', planAndroidV5NativeBoundKotlinMarkdownBases);
 }
 
 /** Comparison of a native-bound rich JSON/CSV pair, with a separate command surface. */

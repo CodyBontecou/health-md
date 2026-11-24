@@ -55,7 +55,8 @@ const measuredStepsBodyFrames = {
 
 const measuredStepsBodyKeys = ['steps', 'weight_kg', 'height_m', 'bmi'] as const;
 const fourFormatOrder = ['markdown', 'obsidian_bases', 'json', 'csv'] as const;
-type RichScope = 'rich-json' | 'rich-csv' | 'rich-json-csv' | 'measured-steps-body-json' | 'rich-kotlin-four-formats';
+type RichScope = 'rich-json' | 'rich-csv' | 'rich-json-csv' | 'measured-steps-body-json' |
+  'rich-kotlin-four-formats' | 'rich-kotlin-markdown-bases';
 const registryDigest = '56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99';
 type NativeFrame = keyof typeof nativeFrames;
 type FrameIdentity = { readonly length: number; readonly sha256: string };
@@ -80,6 +81,10 @@ export const androidV5RichCsvFrameSizes = Object.freeze([
 export const androidV5FourFormatFrameSizes = Object.freeze([
   Object.freeze({ renderConfiguration: 1243, renderBatch: 94_888, semanticResult: 41_564 }),
   Object.freeze({ renderConfiguration: 1243, renderBatch: 94_883, semanticResult: 41_563 }),
+]);
+export const androidV5MarkdownBasesFrameSizes = Object.freeze([
+  Object.freeze({ renderConfiguration: 1230, renderBatch: 51_065, semanticResult: 41_564 }),
+  Object.freeze({ renderConfiguration: 1230, renderBatch: 51_062, semanticResult: 41_563 }),
 ]);
 type FailureCode = 'invalid_request' | 'hash_unavailable';
 
@@ -380,13 +385,15 @@ function snapshotNativeSizedFrames(frames: RichFrames, identity: FrameIdentities
     semanticResult: frame('semanticResult') };
 }
 
-async function prepareRichJson(
+async function prepareRichDay(
   ports: AndroidV5RichJsonSingletonPorts, frames: RichFrames, scope: RichScope,
   binding?: AndroidV5BoundRichJsonCsvBinding, nativeSized?: FrameIdentities,
 ) {
   const pair = scope === 'rich-json-csv';
   const csvOnly = scope === 'rich-csv';
   const fourFormats = scope === 'rich-kotlin-four-formats';
+  const markdownBases = scope === 'rich-kotlin-markdown-bases';
+  const includesMarkdown = fourFormats || markdownBases;
   const includesCsv = csvOnly || pair || fourFormats;
   const measured = scope === 'measured-steps-body-json';
   const recordCount = measured ? measuredStepsBodyKeys.length : 148;
@@ -424,7 +431,8 @@ async function prepareRichJson(
     raw_capture_status: 'not_requested', rollups: null, api: null,
   });
   const formats = array(config.get('formats')).map(string);
-  const expectedFormats = fourFormats ? fourFormatOrder : pair ? ['json', 'csv'] : [csvOnly ? 'csv' : 'json'];
+  const expectedFormats = fourFormats ? fourFormatOrder : markdownBases ? fourFormatOrder.slice(0, 2)
+    : pair ? ['json', 'csv'] : [csvOnly ? 'csv' : 'json'];
   if (formats.length !== expectedFormats.length || expectedFormats.some((format, index) => format !== formats[index])) invalid();
   expectFields(batch, {
     schema: 'healthmd.render_input', render_input_version: 1, session_id: sessionId, batch_index: 0, final_batch: true,
@@ -445,14 +453,14 @@ async function prepareRichJson(
   const paths = object(config.get('paths'));
   expectFields(paths, { base_directory: 'health', filename_template: date, folder_template: '' });
   const formatFolders = object(paths.get('format_folders'));
-  if (!csvOnly) expectFields(formatFolders, { json: '' });
+  if (!csvOnly && !markdownBases) expectFields(formatFolders, { json: '' });
   if (includesCsv) expectFields(formatFolders, { csv: '' });
-  if (fourFormats) {
+  if (includesMarkdown) {
     expectFields(formatFolders, { markdown: '', obsidian_bases: '' });
     expectFields(paths, { bases_suffix: '-bases' });
   }
   const documents = object(renderDay.get('profile_documents'));
-  if (fourFormats) {
+  if (includesMarkdown) {
     const markdown = object(documents.get('markdown_body'));
     expectFields(markdown, { trailing_newline: true });
     if (array(markdown.get('lines')).some(line => line.kind !== 'string')) invalid();
@@ -472,10 +480,6 @@ async function prepareRichJson(
   }
   verifyPresentationKeys(semanticDay, renderDay, documents, recordCount, measured ? measuredStepsBodyKeys : undefined);
 
-  const artifactBytes = csvOnly
-    ? renderCsvOnly(configValue, renderDayValue, documents)
-    : renderJsonDocument(documents, date, measured);
-  if (artifactBytes.length > 16_384) invalid();
   return {
     identity: { requestIdBytes: utf8(requestId), sessionIdBytes: utf8(sessionId) },
     relativeStem: 'health/' + date,
@@ -488,8 +492,19 @@ async function prepareRichJson(
     } as const,
     configValue,
     renderDayValue,
-    artifactBytes,
+    documents,
+    date,
   };
+}
+
+async function prepareRichJson(...args: Parameters<typeof prepareRichDay>) {
+  const day = await prepareRichDay(...args);
+  const scope = args[2];
+  const artifactBytes = scope === 'rich-csv'
+    ? renderCsvOnly(day.configValue, day.renderDayValue, day.documents)
+    : renderJsonDocument(day.documents, day.date, scope === 'measured-steps-body-json');
+  if (artifactBytes.length > 16_384) invalid();
+  return { ...day, artifactBytes };
 }
 
 function renderCsvOnly(config: JsonValue, day: JsonValue, documents: ReadonlyMap<string, JsonValue>): Uint8Array {
@@ -681,25 +696,36 @@ export async function planAndroidV5NativeBoundKotlinFourFormats(
   return renderKotlinFourFormats(ports, await prepareRichJson(ports, frames, 'rich-kotlin-four-formats', owner, identity));
 }
 
-async function renderKotlinFourFormats(
+export async function planAndroidV5NativeBoundKotlinMarkdownBases(
   ports: AndroidV5RichJsonSingletonPorts,
-  prepared: Awaited<ReturnType<typeof prepareRichJson>>,
-): Promise<{
-  readonly plan: AndroidV5RichKotlinPlan;
-  readonly artifactBytes: readonly [Uint8Array, Uint8Array, Uint8Array, Uint8Array];
-}> {
-  const { configValue, renderDayValue, relativeStem, identity } = prepared;
-  const day = kotlinFrontmatterDay(renderDayValue);
-  const markdown = renderKotlinMarkdown(configValue, day, 'markdown');
-  const bases = renderKotlinMarkdown(configValue, day, 'obsidian_bases');
-  const json = prepared.artifactBytes;
-  const csv = utf8(Array.from(renderFragments(configValue, renderDayValue, 'csv', exactScalars)).join(''));
-  const artifactBytes = [markdown, bases, json, csv] as const;
-  if (artifactBytes.some(bytes => bytes.length > 16_384)) invalid();
+  frames: RichFrames,
+  binding: AndroidV5NativeSizedRichJsonCsvBinding,
+) {
+  const owner = snapshotNativeBinding(binding, 5);
+  const identity = nativeSizedIdentities(bindingField(binding, 'frameByteLength'), owner, androidV5MarkdownBasesFrameSizes);
+  const prepared = await prepareRichDay(ports, frames, 'rich-kotlin-markdown-bases', owner, identity);
+  expectFields(prepared.documents, { json_root: null });
+  const { items, artifactBytes } = await renderKotlinMarkdownPair(ports, prepared);
+  return {
+    plan: { ...prepared.plan, items, total_byte_count: artifactBytes[0].length + artifactBytes[1].length },
+    artifactBytes,
+  };
+}
+
+async function renderKotlinMarkdownPair(
+  ports: AndroidV5RichJsonSingletonPorts,
+  prepared: Awaited<ReturnType<typeof prepareRichDay>>,
+) {
+  const day = kotlinFrontmatterDay(prepared.renderDayValue);
+  const markdown = renderKotlinMarkdown(prepared.configValue, day, 'markdown');
+  const bases = renderKotlinMarkdown(prepared.configValue, day, 'obsidian_bases');
+  if (markdown.length > 16_384 || bases.length > 16_384) invalid();
 
   async function identify<MediaType extends string>(suffix: string, mediaType: MediaType, bytes: Uint8Array) {
     try {
-      return await identifyAndroidV5SparseStepsArtifact(identity, relativeStem + suffix, mediaType, bytes, ports.sha256);
+      return await identifyAndroidV5SparseStepsArtifact(
+        prepared.identity, prepared.relativeStem + suffix, mediaType, bytes, ports.sha256,
+      );
     } catch {
       throw new AndroidV5RichJsonSingletonFailure('hash_unavailable');
     }
@@ -707,13 +733,29 @@ async function renderKotlinFourFormats(
   const markdownItem = await identify('.md', 'text/markdown; charset=utf-8', markdown);
   await ports.yieldToHost();
   const basesItem = await identify('-bases.md', 'text/markdown; charset=utf-8', bases);
+  return { identify, items: [markdownItem, basesItem] as const, artifactBytes: [markdown, bases] as const };
+}
+
+async function renderKotlinFourFormats(
+  ports: AndroidV5RichJsonSingletonPorts,
+  prepared: Awaited<ReturnType<typeof prepareRichJson>>,
+): Promise<{
+  readonly plan: AndroidV5RichKotlinPlan;
+  readonly artifactBytes: readonly [Uint8Array, Uint8Array, Uint8Array, Uint8Array];
+}> {
+  const { configValue, renderDayValue } = prepared;
+  const json = prepared.artifactBytes;
+  const csv = utf8(Array.from(renderFragments(configValue, renderDayValue, 'csv', exactScalars)).join(''));
+  if (csv.length > 16_384) invalid();
+  const { identify, items, artifactBytes: markdownBytes } = await renderKotlinMarkdownPair(ports, prepared);
+  const artifactBytes = [...markdownBytes, json, csv] as const;
   await ports.yieldToHost();
   const jsonItem = await identify('.json', 'application/json', json);
   await ports.yieldToHost();
   const csvItem = await identify('.csv', 'text/csv; charset=utf-8', csv);
   return {
     plan: {
-      ...prepared.plan, items: [markdownItem, basesItem, jsonItem, csvItem],
+      ...prepared.plan, items: [...items, jsonItem, csvItem],
       total_byte_count: artifactBytes.reduce((total, bytes) => total + bytes.length, 0),
     },
     artifactBytes,

@@ -120,6 +120,11 @@ class AnalyticalV5BoundRichPairWriterTest {
     @Test fun followingRichFourFormatsMatchBeforeTheNativeWriter() =
         verifyScope(V5BoundComparison.FOUR_FORMATS, Owner.FOLLOWING)
 
+    @Test fun markdownAndBasesMatchBeforeTheNativeWriter() = verifyScope(V5BoundComparison.MARKDOWN_BASES)
+
+    @Test fun followingMarkdownAndBasesMatchBeforeTheNativeWriter() =
+        verifyScope(V5BoundComparison.MARKDOWN_BASES, Owner.FOLLOWING)
+
     private fun verifyScope(scope: V5BoundComparison, owner: Owner = Owner.ORIGINAL): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue("Configured debug v5 shadow and host JNI are required",
@@ -208,6 +213,8 @@ class AnalyticalV5BoundRichPairWriterTest {
                 assertEquals(if (owner == Owner.ORIGINAL) 77_736 else 77_735, capture.batchBytes().size)
                 val expectedFrames = when (scope) {
                     V5BoundComparison.FOUR_FORMATS -> owner.fourFrames
+                    V5BoundComparison.MARKDOWN_BASES -> if (owner == Owner.ORIGINAL)
+                        listOf(1230, 51_065, 41_564) else listOf(1230, 51_062, 41_563)
                     V5BoundComparison.RICH_JSON -> owner.jsonFrames
                     V5BoundComparison.RICH_CSV -> owner.csvFrames
                     else -> null
@@ -242,7 +249,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                 rustPlanner = { request ->
                     retained.plan(request).also {
                         val comparison = ExportArtifactPlanComparator().compare(nativePlans.single(), it.plan)
-                        if (expectedScope == V5BoundComparison.FOUR_FORMATS) {
+                        if (expectedScope in setOf(V5BoundComparison.FOUR_FORMATS, V5BoundComparison.MARKDOWN_BASES)) {
                             val differences = setOf(ExportArtifactMismatchDimension.ARTIFACT_ID,
                                 ExportArtifactMismatchDimension.SHA256, ExportArtifactMismatchDimension.BYTES)
                             assertEquals(mapOf(0 to differences, 1 to differences),
@@ -271,6 +278,9 @@ class AnalyticalV5BoundRichPairWriterTest {
             if (expectedScope == V5BoundComparison.FOUR_FORMATS) {
                 assertEquals(owner.markdownCounts + owner.counts, nativePlan.items.map { it.byteCount })
                 assertEquals(owner.markdownDigests + owner.digests, nativePlan.items.map { it.sha256 })
+            } else if (expectedScope == V5BoundComparison.MARKDOWN_BASES) {
+                assertEquals(owner.markdownCounts, nativePlan.items.map { it.byteCount })
+                assertEquals(owner.markdownDigests, nativePlan.items.map { it.sha256 })
             } else {
                 val expectedIndices = expectedScope.formats.map { format -> if (format == ExportFormat.JSON) 0 else 1 }
                 assertEquals(expectedIndices.map(owner.counts::get), nativePlan.items.map { it.byteCount })

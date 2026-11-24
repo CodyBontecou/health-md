@@ -214,6 +214,43 @@ test('the packaged capture host computes semantics before rendering and refuses 
   }
 });
 
+test('the packaged capture host reproduces both saved Markdown and Bases plans', async () => {
+  const fixture = read('./fixtures/android-v5-rich-kotlin-markdown-bases-native-v1.json');
+  assert.equal(digest(fixture), 'cec4340ffae9c09aafb85f65e8224b722aa5c319a6e5e5f4bbd16f1e0cbd653f');
+  const source = read('./fixtures/android-v5-rich-native-semantic-input-v1.json');
+  assert.equal(digest(source), 'c004cc7780d81e7ee604d09f7536c0a1275090f9f87a031fbc2eb5d41844c66c');
+  const captures = JSON.parse(source).cases;
+  const uploadFormat = 'acceptBoundV5MarkdownBasesPart';
+  const finishFormat = 'planBoundV5MarkdownBases';
+  for (const [index, sample] of JSON.parse(fixture).cases.entries()) {
+    const capture = captures[index];
+    assert.equal(sample.semantic_donor, capture.nativePairFixture);
+    const donor = samples(sample.semantic_donor.slice(0, -5), capture.nativePairSha256)[0];
+    const native = JSON.parse(sample.native_plan_utf8);
+    assert.equal(digest(sample.native_plan_utf8), sample.native_plan_sha256);
+    assert.ok(native.items.every((item, i) => item.sha256 !== sample.retained_rust_item_sha256[i]));
+    const formatFrames = frames({
+      frames_utf8: { ...sample.frames_utf8, semanticResult: donor.frames_utf8.semanticResult },
+      binding: { requestId: native.request_id, sessionId: native.session_id, ownerDate: donor.binding.ownerDate,
+        frameSha256: sample.frame_sha256 },
+    });
+    const bytes = Buffer.from(capture.batchUtf8);
+    const host = bundledHost('v5-captured-shadow-host.js');
+    await upload(host, [Buffer.from(JSON.stringify({
+      configuration: capture.configurationSha256, batch: capture.batchSha256,
+    })), Buffer.from(capture.configurationUtf8), bytes.subarray(0, 65_536), bytes.subarray(65_536)],
+    'acceptV5CapturedSemanticPart');
+    assert.deepEqual(await host.execute('produceV5CapturedSemantic'), { ok: true, result: null });
+    await upload(host, formatFrames.slice(0, -1), uploadFormat);
+    assert.deepEqual(await host.execute(uploadFormat, formatFrames.at(-1), { index: 3 }), invalid);
+    const items = native.items.map(({ content_base64, ...item }) => item);
+    assert.deepEqual(await host.execute(finishFormat), { ok: true, result: {
+      plan: { ...native, items }, chunksBase64: native.items.map(item => item.content_base64),
+    } });
+    assert.deepEqual(await host.execute('disposeSession'), { ok: true, result: null });
+  }
+});
+
 test('the bounded debug bundle and Android glue reproduce four native JSON/CSV plans', async () => {
   for (const sample of [...original, ...measured]) {
     const host = bundledHost();

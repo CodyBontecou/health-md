@@ -23,6 +23,10 @@ internal enum class V5BoundComparison(
         listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV),
         "acceptBoundV5FourFormatsPart", "planBoundV5FourFormats",
     ),
+    MARKDOWN_BASES(
+        listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES),
+        "acceptBoundV5MarkdownBasesPart", "planBoundV5MarkdownBases",
+    ),
     RICH_PAIR(listOf(ExportFormat.JSON, ExportFormat.CSV), "acceptBoundV5RichPairPart", "planBoundV5RichPair"),
     RICH_JSON(listOf(ExportFormat.JSON), "acceptBoundV5RichJsonPart", "planBoundV5RichJson"),
     RICH_CSV(listOf(ExportFormat.CSV), "acceptBoundV5RichCsvPart", "planBoundV5RichCsv");
@@ -30,6 +34,8 @@ internal enum class V5BoundComparison(
     fun admits(configuration: Int, batch: Int, semantic: Int): Boolean = when (this) {
         FOUR_FORMATS -> configuration == 1243 &&
             ((batch == 94_888 && semantic == 41_564) || (batch == 94_883 && semantic == 41_563))
+        MARKDOWN_BASES -> configuration == 1230 &&
+            ((batch == 51_065 && semantic == 41_564) || (batch == 51_062 && semantic == 41_563))
         RICH_PAIR -> configuration == 1215 &&
             ((batch == 89_733 && semantic == 41_564) || (batch == 89_729 && semantic == 41_563))
         RICH_JSON -> configuration == 1209 &&
@@ -47,6 +53,7 @@ internal fun nativeTypeScriptV5BoundHostFactory(
     TypeScriptDailyShadowHostFactory {
         val host = if (captured) HealthMdDailyShadowHost.forV5CapturedComparison(context) else when (scope) {
             V5BoundComparison.FOUR_FORMATS -> HealthMdDailyShadowHost.forV5FourFormatComparison(context)
+            V5BoundComparison.MARKDOWN_BASES -> error("Markdown and Bases comparison requires native capture")
             V5BoundComparison.RICH_PAIR -> HealthMdDailyShadowHost.forV5RichPairComparison(context)
             V5BoundComparison.RICH_JSON -> HealthMdDailyShadowHost.forV5RichJsonComparison(context)
             V5BoundComparison.RICH_CSV -> HealthMdDailyShadowHost.forV5RichCsvComparison(context)
@@ -68,9 +75,11 @@ internal class NativeTypeScriptV5BoundPlanner(
             val configuration = input.configurationBytes()
             val batch = input.renderBatches().singleOrNull()
             val semantic = input.semanticResultBytes()
+            val capture = input.v5CapturedSemanticInput
             if (request.formats != scope.formats || request.ids.requestId != input.requestId ||
                 request.ids.sessionId != input.sessionId || batch == null ||
-                !scope.admits(configuration.size, batch.size, semantic.size)
+                !scope.admits(configuration.size, batch.size, semantic.size) ||
+                (scope == V5BoundComparison.MARKDOWN_BASES && capture == null)
             ) {
                 throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
             }
@@ -99,7 +108,6 @@ internal class NativeTypeScriptV5BoundPlanner(
                         if (accepted.number("nextPart", parts.size) != index + 1) invalidResponse()
                     }
                 }
-                val capture = input.v5CapturedSemanticInput
                 if (capture != null) {
                     val sourceConfiguration = capture.configurationBytes()
                     val sourceBatch = capture.batchBytes()

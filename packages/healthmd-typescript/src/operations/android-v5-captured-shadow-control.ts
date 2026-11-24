@@ -5,6 +5,7 @@ import { computeAndroidV5RichSemanticResult } from './android-v5-rich-semantic-r
 import type { AndroidV5RichJsonSingletonPorts } from './android-v5-rich-json-singleton-plan.js';
 import {
   createV5FourFormatShadowControl, createV5RichCsvShadowControl, createV5RichJsonShadowControl, createV5RichPairShadowControl,
+  createV5MarkdownBasesShadowControl,
   decodeV5ComparisonFrame, encodeV5ComparisonFrame,
 } from './android-v5-native-bound-shadow-control.js';
 
@@ -17,6 +18,7 @@ const dispose = command('disposeSession');
 const semanticLengths = [[159], [1954], [65_536], [12_199, 12_200]];
 const formats = [
   ['acceptBoundV5FourFormatsPart', 'planBoundV5FourFormats', 4, createV5FourFormatShadowControl],
+  ['acceptBoundV5MarkdownBasesPart', 'planBoundV5MarkdownBases', 3, createV5MarkdownBasesShadowControl],
   ['acceptBoundV5RichPairPart', 'planBoundV5RichPair', 4, createV5RichPairShadowControl],
   ['acceptBoundV5RichJsonPart', 'planBoundV5RichJson', 4, createV5RichJsonShadowControl],
   ['acceptBoundV5RichCsvPart', 'planBoundV5RichCsv', 3, createV5RichCsvShadowControl],
