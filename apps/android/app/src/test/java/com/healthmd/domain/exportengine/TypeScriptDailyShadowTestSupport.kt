@@ -160,9 +160,13 @@ internal class TypeScriptDailyShadowCapturedCase(private val value: JsonObject) 
 }
 
 /** Persistent isolated Node test authority. Never shells out, prints data or accesses native SDKs. */
-internal class TypeScriptDailyShadowProcessHost(root: Path = TypeScriptDailyShadowTestSupport.root()) : TypeScriptDailyShadowHostClient {
+internal class TypeScriptDailyShadowProcessHost(
+    root: Path = TypeScriptDailyShadowTestSupport.root(),
+    richV5Pair: Boolean = false,
+) : TypeScriptDailyShadowHostClient {
     private val process = ProcessBuilder(System.getenv("HEALTHMD_NODE_BINARY") ?: "node",
         root.resolve("packages/healthmd-typescript/tests/helpers/native-shadow-stdio.mjs").toString())
+        .apply { if (richV5Pair) command().add("v5-rich-pair") }
         .directory(root.toFile()).start()
     private val output = BufferedInputStream(process.inputStream)
     private val readers = Executors.newFixedThreadPool(2) { work -> Thread(work, "synthetic-shadow-pipe").apply { isDaemon = true } }

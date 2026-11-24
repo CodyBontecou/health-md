@@ -1,7 +1,6 @@
 package com.healthmd.domain.exportengine
 
 import android.content.Context
-import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.HealthData
@@ -15,8 +14,8 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 
-/** Evidence on a separately qualified Kotlin presentation. The ordinary match-only observers keep their gate. */
-fun interface V5FourFormatShadowObserver {
+/** Read-only comparison against the selected Kotlin plan and its retained Rust counterpart. */
+fun interface V5BoundShadowObserver {
     suspend fun observe(
         request: FrozenDailyAggregateExportRequest,
         incumbent: ExportArtifactPlan,
@@ -25,67 +24,77 @@ fun interface V5FourFormatShadowObserver {
     )
 }
 
-internal object QualifiedForegroundV5FourFormatShadow {
-    private val formats = listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
-    private val settings = ExportSettings(
-        exportFormat = ExportFormat.MARKDOWN,
-        exportFormats = formats.toSet(),
-        formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = UnitPreference.IMPERIAL),
-    )
+internal object QualifiedForegroundV5BoundShadow {
+    private val settingsByScope = V5BoundComparison.entries.associateWith { scope ->
+        ExportSettings(
+            exportFormat = scope.formats.first(),
+            exportFormats = scope.formats.toSet(),
+            formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = UnitPreference.IMPERIAL),
+        )
+    }
     private val knownDimensions = setOf(
         ExportArtifactMismatchDimension.ARTIFACT_ID,
         ExportArtifactMismatchDimension.SHA256,
         ExportArtifactMismatchDimension.BYTES,
     )
 
-    private class Owner(val data: HealthData?) : AbstractCoroutineContextElement(Key) {
+    private class Owner(val data: HealthData?, val scope: V5BoundComparison?) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
         companion object Key : CoroutineContext.Key<Owner>
     }
 
     suspend fun <T> withFreshOwner(data: HealthData, saved: ExportSettings, block: suspend () -> T): T {
         val context = currentCoroutineContext()
-        if (context[Owner] != null) return withContext(Owner(null)) { block() }
+        if (context[Owner] != null) return withContext(Owner(null, null)) { block() }
         if (!NativeTypeScriptSparseV5FramedPlanner.isEnabled() ||
-            !context.allowsInteractiveRouteConsent() || saved != settings ||
+            !context.allowsInteractiveRouteConsent() ||
             data.workouts.isEmpty() || data.plannedWorkouts.isEmpty() || data.medicalResources.resources.isEmpty()
         ) return block()
-        return withContext(Owner(data)) { block() }
+        val scope = settingsByScope.entries.singleOrNull { it.value == saved }?.key ?: return block()
+        return withContext(Owner(data, scope)) { block() }
     }
 
     suspend fun owns(request: FrozenDailyAggregateExportRequest): Boolean {
-        val data = currentCoroutineContext()[Owner]?.data ?: return false
+        val owner = currentCoroutineContext()[Owner] ?: return false
+        val data = owner.data ?: return false
+        val scope = owner.scope ?: return false
+        val settings = settingsByScope.getValue(scope)
         val clock = request.captureContext ?: return false
         return request.data == data &&
             request.profile == AndroidExportProfile.android_analytical_v5 && request.mode == ExportEngineMode.shadow &&
             request.suppliedPin == null && clock.zoneId.id == "UTC" &&
             clock.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
             clock.exportProfileID in setOf(null, request.profile.publicProfileId) &&
-            request.formats == formats && request.customization == settings.formatCustomization &&
+            request.formats == scope.formats && request.customization == settings.formatCustomization &&
             request.metricSelection == settings.metricSelection && request.detail == settings.exportDetailSelection() &&
             request.includeMetadata && request.groupByCategory && !request.includeGranularData &&
             request.aggregateSubfolder == "health" && request.baseName == data.date.toString()
     }
 
-    fun productionObserver(context: Context): V5FourFormatShadowObserver? =
-        observer(TypeScriptDailyShadowEvidenceSink { }) { request, input ->
-            NativeTypeScriptV5FourFormatPlanner(nativeTypeScriptV5FourFormatHostFactory(context)).plan(request, input)
+    fun productionObserver(context: Context): V5BoundShadowObserver? =
+        observer(TypeScriptDailyShadowEvidenceSink { }) { scope, request, input ->
+            NativeTypeScriptV5BoundPlanner(scope, nativeTypeScriptV5BoundHostFactory(context, scope)).plan(request, input)
         }
 
     fun observer(
         evidence: TypeScriptDailyShadowEvidenceSink,
-        candidate: suspend (FrozenDailyAggregateExportRequest, ExportRenderInput) -> ExportArtifactPlan,
-    ): V5FourFormatShadowObserver? {
+        candidate: suspend (V5BoundComparison, FrozenDailyAggregateExportRequest, ExportRenderInput) -> ExportArtifactPlan,
+    ): V5BoundShadowObserver? {
         if (!NativeTypeScriptSparseV5FramedPlanner.isEnabled()) return null
-        return V5FourFormatShadowObserver { request, incumbent, rust, comparison ->
-            val input = rust.v5FourFormatComparisonInput ?: return@V5FourFormatShadowObserver
-            val owner = currentCoroutineContext()[Owner] ?: return@V5FourFormatShadowObserver
+        return V5BoundShadowObserver { request, incumbent, rust, comparison ->
+            val input = rust.v5BoundComparisonInput ?: return@V5BoundShadowObserver
+            val owner = currentCoroutineContext()[Owner] ?: return@V5BoundShadowObserver
+            val scope = owner.scope ?: return@V5BoundShadowObserver
             if (!owns(request) || rust.recoveredPresentationMismatch || input.pin != rust.pin ||
                 rust.pin.renderProfileRevision != 2u || rust.pin.registrySha256 != HEALTHMD_CORE_REGISTRY_SHA256 ||
-                input.requestId != request.ids.requestId || input.sessionId != request.ids.sessionId ||
-                !isKnownOrderDifference(incumbent, rust.plan, comparison) || !owner.claimed.compareAndSet(false, true)
-            ) return@V5FourFormatShadowObserver
-            ComparingTypeScriptDailyShadowObserver({ candidate(it, input) }, evidence)
+                input.requestId != request.ids.requestId || input.sessionId != request.ids.sessionId
+            ) return@V5BoundShadowObserver
+            val admitted = when (scope) {
+                V5BoundComparison.RICH_PAIR -> comparison.matches
+                V5BoundComparison.FOUR_FORMATS -> isKnownOrderDifference(incumbent, rust.plan, comparison)
+            }
+            if (!admitted || !owner.claimed.compareAndSet(false, true)) return@V5BoundShadowObserver
+            ComparingTypeScriptDailyShadowObserver({ candidate(scope, it, input) }, evidence)
                 .observeAdmitted(request, incumbent)
         }
     }
@@ -93,7 +102,8 @@ internal object QualifiedForegroundV5FourFormatShadow {
     private fun isKnownOrderDifference(
         kotlin: ExportArtifactPlan, rust: ExportArtifactPlan, comparison: ExportArtifactPlanComparison,
     ): Boolean {
-        if (kotlin.items.size != formats.size || rust.items.size != formats.size ||
+        val formatCount = V5BoundComparison.FOUR_FORMATS.formats.size
+        if (kotlin.items.size != formatCount || rust.items.size != formatCount ||
             comparison.mismatches.size != 2 * knownDimensions.size ||
             comparison.mismatches.any { (it.artifactIndex != 0 && it.artifactIndex != 1) || it.dimension !in knownDimensions }
         ) return false

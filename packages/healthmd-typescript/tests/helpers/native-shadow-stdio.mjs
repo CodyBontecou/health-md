@@ -1,12 +1,15 @@
 // Synthetic JVM integration adapter only. Not a product CLI, MCP endpoint or health-data service.
 import { createDailyShadowControl } from '../../dist/operations/daily-shadow-control.js';
+import { createV5RichPairShadowControl } from '../../dist/operations/android-v5-native-bound-shadow-control.js';
 import { executeRegistryRequest } from '../../dist/domain/registry.js';
 import { losslessJson } from '../../dist/encoding/json.js';
 import { createShadowTestPorts } from './shadow-ports.mjs';
 import { readFile } from 'node:fs/promises';
 import { createContext, runInContext } from 'node:vm';
 const native = createShadowTestPorts();
-const control = createDailyShadowControl(native.ports);
+const control = process.argv[2] === 'v5-rich-pair'
+  ? createV5RichPairShadowControl(native.ports)
+  : createDailyShadowControl(native.ports);
 const maximumLine = 111_616;
 const invalid = JSON.stringify({ ok: false, error: { stage: 'host', code: 'host_sequence_invalid', message: 'shadow input sequence is invalid' } });
 let setupHost;

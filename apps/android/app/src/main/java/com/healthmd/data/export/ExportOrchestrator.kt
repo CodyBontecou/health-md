@@ -7,7 +7,7 @@ import com.healthmd.domain.exportengine.AndroidExportProfile
 import com.healthmd.domain.exportengine.AnalyticalV7FolderOperation
 import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow
 import com.healthmd.domain.exportengine.QualifiedForegroundSparseV5Shadow
-import com.healthmd.domain.exportengine.QualifiedForegroundV5FourFormatShadow
+import com.healthmd.domain.exportengine.QualifiedForegroundV5BoundShadow
 import com.healthmd.domain.exportengine.QualifiedForegroundTypeScriptShadow
 import com.healthmd.domain.exportengine.QualifiedWakeDateV6PreviewShadow
 import com.healthmd.domain.exportengine.V5ShadowRenderDecimalCompatibility
@@ -300,7 +300,7 @@ class ExportOrchestrator(
                             QualifiedForegroundSparseV5Shadow.withFreshOwner(filteredData, settings, ::exportDay)
 
                         if (coroutineContext.allowsInteractiveRouteConsent()) {
-                            QualifiedForegroundV5FourFormatShadow.withFreshOwner(filteredData, settings) {
+                            QualifiedForegroundV5BoundShadow.withFreshOwner(filteredData, settings) {
                                 V5ShadowRenderDecimalCompatibility.withFreshOwner(filteredData, settings, ::exportWithSparseShadow)
                             }
                         } else {

@@ -41,7 +41,7 @@ import com.healthmd.domain.exportengine.ExportEnginePinCodec
 import com.healthmd.domain.exportengine.ExportEnginePinPlanner
 import com.healthmd.domain.exportengine.ProductionDailyAggregateNativePlanBuilder
 import com.healthmd.domain.exportengine.ShadowExportDiagnosticSink
-import com.healthmd.domain.exportengine.V5FourFormatShadowObserver
+import com.healthmd.domain.exportengine.V5BoundShadowObserver
 import com.healthmd.domain.exportengine.isFatalExportEngineFailure
 import com.healthmd.domain.model.CompatibilitySchemaProfile
 import com.healthmd.domain.model.ExportFailureReason
@@ -91,7 +91,7 @@ class ExportRepositoryImpl(
     scheduledFolderTypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     foregroundRichSummaryTypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     foregroundSparseV5TypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
-    foregroundV5FourFormatShadowObserver: V5FourFormatShadowObserver? = null,
+    foregroundV5BoundShadowObserver: V5BoundShadowObserver? = null,
     wakeDateV6PreviewShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     private val dailyAggregatePlanner: LocalDailyAggregateExportPlanner =
         AndroidDailyAggregateExportPlanner(
@@ -106,7 +106,7 @@ class ExportRepositoryImpl(
             scheduledFolderTypeScriptShadowObserver = scheduledFolderTypeScriptShadowObserver,
             foregroundRichSummaryTypeScriptShadowObserver = foregroundRichSummaryTypeScriptShadowObserver,
             foregroundSparseV5TypeScriptShadowObserver = foregroundSparseV5TypeScriptShadowObserver,
-            foregroundV5FourFormatShadowObserver = foregroundV5FourFormatShadowObserver,
+            foregroundV5BoundShadowObserver = foregroundV5BoundShadowObserver,
             wakeDateV6PreviewShadowObserver = wakeDateV6PreviewShadowObserver,
         ),
     /** Evidence only; absent by default and never selects a destination write plan. */

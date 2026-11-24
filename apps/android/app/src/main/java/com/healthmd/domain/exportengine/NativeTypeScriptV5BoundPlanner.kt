@@ -1,6 +1,7 @@
 package com.healthmd.domain.exportengine
 
 import android.content.Context
+import com.healthmd.domain.model.ExportFormat
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
 import java.util.Base64
 import kotlinx.coroutines.Dispatchers
@@ -13,9 +14,33 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-internal fun nativeTypeScriptV5FourFormatHostFactory(context: Context): TypeScriptDailyShadowHostFactory =
+internal enum class V5BoundComparison(
+    val formats: List<ExportFormat>,
+    val upload: String,
+    val finish: String,
+) {
+    FOUR_FORMATS(
+        listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV),
+        "acceptBoundV5FourFormatsPart", "planBoundV5FourFormats",
+    ),
+    RICH_PAIR(listOf(ExportFormat.JSON, ExportFormat.CSV), "acceptBoundV5RichPairPart", "planBoundV5RichPair");
+
+    fun admits(configuration: Int, batch: Int, semantic: Int): Boolean = when (this) {
+        FOUR_FORMATS -> configuration == 1243 && batch == 94_888 && semantic == 41_564
+        RICH_PAIR -> configuration == 1215 &&
+            ((batch == 89_733 && semantic == 41_564) || (batch == 89_729 && semantic == 41_563))
+    }
+}
+
+internal fun nativeTypeScriptV5BoundHostFactory(
+    context: Context,
+    scope: V5BoundComparison,
+): TypeScriptDailyShadowHostFactory =
     TypeScriptDailyShadowHostFactory {
-        val host = HealthMdDailyShadowHost.forV5FourFormatComparison(context)
+        val host = when (scope) {
+            V5BoundComparison.FOUR_FORMATS -> HealthMdDailyShadowHost.forV5FourFormatComparison(context)
+            V5BoundComparison.RICH_PAIR -> HealthMdDailyShadowHost.forV5RichPairComparison(context)
+        }
         object : TypeScriptDailyShadowHostClient {
             override fun execute(controlJSON: String, chunkBase64: String): String = host.execute(controlJSON, chunkBase64)
             override fun cancel() = host.cancel()
@@ -24,13 +49,19 @@ internal fun nativeTypeScriptV5FourFormatHostFactory(context: Context): TypeScri
     }
 
 /** The native renderer supplies its exact complete snapshots. This transport has no writer. */
-internal class NativeTypeScriptV5FourFormatPlanner(private val hostFactory: TypeScriptDailyShadowHostFactory) {
+internal class NativeTypeScriptV5BoundPlanner(
+    private val scope: V5BoundComparison,
+    private val hostFactory: TypeScriptDailyShadowHostFactory,
+) {
     suspend fun plan(request: FrozenDailyAggregateExportRequest, input: ExportRenderInput): ExportArtifactPlan =
         runInterruptible(Dispatchers.Default) {
             val configuration = input.configurationBytes()
             val batch = input.renderBatches().singleOrNull()
             val semantic = input.semanticResultBytes()
-            if (configuration.size != 1243 || batch?.size != 94_888 || semantic.size != 41_564) {
+            if (request.formats != scope.formats || request.ids.requestId != input.requestId ||
+                request.ids.sessionId != input.sessionId || batch == null ||
+                !scope.admits(configuration.size, batch.size, semantic.size)
+            ) {
                 throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
             }
             val frames = linkedMapOf("renderConfiguration" to configuration, "renderBatch" to batch, "semanticResult" to semantic)
@@ -51,11 +82,11 @@ internal class NativeTypeScriptV5FourFormatPlanner(private val hostFactory: Type
                 val transport = NativeTypeScriptDailyShadowPlanner.Transport(host)
                 val encoder = Base64.getEncoder()
                 chunks.forEachIndexed { index, chunk ->
-                    val accepted = transport.call("acceptBoundV5FourFormatsPart", "index" to JsonPrimitive(index),
+                    val accepted = transport.call(scope.upload, "index" to JsonPrimitive(index),
                         chunk = encoder.encodeToString(chunk)).record("nextPart")
                     if (accepted.number("nextPart", chunks.size) != index + 1) invalidResponse()
                 }
-                val result = readPlan(transport.call("planBoundV5FourFormats"), request)
+                val result = readPlan(transport.call(scope.finish), request)
                 if (transport.call("disposeSession") !== JsonNull) invalidResponse()
                 complete = true
                 result
@@ -76,7 +107,8 @@ internal class NativeTypeScriptV5FourFormatPlanner(private val hostFactory: Type
         ) invalidResponse()
         val descriptions = plan["items"] as? JsonArray ?: invalidResponse()
         val payloads = result["chunksBase64"] as? JsonArray ?: invalidResponse()
-        if (descriptions.size != 4 || payloads.size != 4) invalidResponse()
+        val count = scope.formats.size
+        if (descriptions.size != count || payloads.size != count) invalidResponse()
         val items = descriptions.zip(payloads).map { (descriptor, payload) ->
             val item = descriptor.record("artifact_id", "relative_path", "media_type", "write_mode", "byte_count", "sha256")
             if (item.text("write_mode") != "overwrite") invalidResponse()
@@ -89,7 +121,7 @@ internal class NativeTypeScriptV5FourFormatPlanner(private val hostFactory: Type
                 ExportArtifactWriteMode.overwrite, bytes, sha256 = item.text("sha256"))
         }
         return ExportArtifactPlan(ExportArtifactPlan.SCHEMA, 1u, request.ids.requestId, request.ids.sessionId,
-            request.profile, items, plan.number("total_byte_count", 65_536).toULong()).also {
+            request.profile, items, plan.number("total_byte_count", count * 16_384).toULong()).also {
             validatePlanShape(it, request)
         }
     }
