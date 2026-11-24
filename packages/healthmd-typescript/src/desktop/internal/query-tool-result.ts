@@ -1,34 +1,10 @@
-import { exactScalars } from '../../encoding/numbers.js';
 import type { JsonValue } from '../../encoding/types.js';
-import { compareStrings, decodeUtf8 } from '../../encoding/utf8.js';
-import { canonical } from './native-query.js';
+import { compareStrings } from '../../encoding/utf8.js';
+import { field, object, string, text, textBlock, toolResult, legacyHistory, versionOne } from './mcp-tool-result.js';
 
-const legacyHistory = 'History: legacy/unassessed. Completed capture and empty results do not prove full history.';
 const invalidHistory = 'History: invalid supplied evidence; historical access is unverified.';
 const unsupportedHistory = 'History: unsupported assessment semantics, preserved opaquely; historical access is unverified.';
 const suppliedHistory = 'History: supplied assessment metadata is unverified by this presenter; it is not current permission or full-history certification. See original metadata for timestamp, scope and sample-END evidence. Completed capture and empty results do not prove full history.';
-
-function field(value: JsonValue | undefined, key: string): JsonValue | undefined {
-  if (value?.kind === 'object') {
-    for (let index = value.entries.length - 1; index >= 0; index--) {
-      const entry = value.entries[index]!;
-      if (entry.key === key) return entry.value;
-    }
-  }
-  return undefined;
-}
-const string = (value: JsonValue | undefined) => value?.kind === 'string' ? value.value : undefined;
-const text = (value: string): JsonValue => ({ kind: 'string', value });
-const object = (fields: Readonly<Record<string, JsonValue>>): JsonValue => ({
-  kind: 'object', entries: Object.entries(fields).map(([key, value]) => ({ key, value })),
-});
-const textBlock = (value: string) => object({ text: text(value), type: text('text') });
-
-function versionOne(value: JsonValue | undefined): boolean {
-  if (value?.kind !== 'number') return false;
-  const parsed = exactScalars.parseSerdeNumber(value.lexeme);
-  return parsed !== undefined && parsed.representation !== 'binary64' && parsed.decimal === '1';
-}
 
 export function isMcpQueryReceipt(value: JsonValue): boolean {
   const schema = string(field(value, 'schema'));
@@ -50,9 +26,7 @@ export async function presentQueryToolResult(
   value: JsonValue,
   options: { isError: boolean; apps: boolean; pngBase64?: string; yieldToHost?: () => Promise<void> },
 ): Promise<JsonValue> {
-  const compact = decodeUtf8(await canonical(value, options.yieldToHost));
-  if (compact === undefined) throw new Error('Invalid MCP query result encoding.');
-  const content = [textBlock(compact)];
+  const content: JsonValue[] = [];
   if (options.pngBase64 !== undefined) {
     content.push(object({ data: text(options.pngBase64), mimeType: text('image/png'), type: text('image') }));
   }
@@ -64,9 +38,5 @@ export async function presentQueryToolResult(
       .map(historyDisclosure));
     for (const message of [...disclosures].sort(compareStrings)) content.push(textBlock(message));
   }
-  return object({
-    content: { kind: 'array', items: content },
-    isError: { kind: 'boolean', value: options.isError },
-    ...(options.apps && valid ? { structuredContent: value } : {}),
-  });
+  return toolResult(value, options.isError, content, options.apps && valid ? value : undefined, options.yieldToHost);
 }

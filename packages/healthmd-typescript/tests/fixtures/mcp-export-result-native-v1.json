@@ -1,0 +1,289 @@
+{
+  "cases": [
+    {
+      "apps": false,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\",\"files_written\":2}",
+      "is_error": false,
+      "name": "plain-files-legacy",
+      "operation": "healthmd_export_files",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"files_written\\\":2,\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"},{\"text\":\"History: legacy/unassessed. Completed capture and empty results do not prove full history.\",\"type\":\"text\"}],\"isError\":false}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\",\"files_written\":0}",
+      "is_error": false,
+      "name": "apps-files-legacy",
+      "operation": "healthmd_export_files",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"files_written\\\":0,\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"},{\"text\":\"History: legacy/unassessed. Completed capture and empty results do not prove full history.\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_files\",\"response\":{\"files_written\":0,\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\",\"schema\":\"healthmd.raw_export_receipt\"}",
+      "is_error": false,
+      "name": "apps-raw-legacy",
+      "operation": "healthmd_export_raw",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"schema\\\":\\\"healthmd.raw_export_receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"},{\"text\":\"History: legacy/unassessed. Completed capture and empty results do not prove full history.\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_raw\",\"response\":{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"schema\":\"healthmd.raw_export_receipt\",\"status\":\"success\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\",\"schema\":\"healthmd.raw_export_receipt\",\"history_observation\":{\"schema\":\"healthmd.export_history_observation\",\"schema_version\":1}}",
+      "is_error": false,
+      "name": "apps-raw-supplied-schema-only",
+      "operation": "healthmd_export_raw",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"history_observation\\\":{\\\"schema\\\":\\\"healthmd.export_history_observation\\\",\\\"schema_version\\\":1},\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"schema\\\":\\\"healthmd.raw_export_receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"},{\"text\":\"History: supplied admission observation is unverified by this presenter. It describes access observed before this job, not current permission or full history. Resume preserves the original observation; later permission changes are not assessed. See the original observation for its timestamp, metrics, range, and sample-END boundaries.\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_raw\",\"response\":{\"history_observation\":{\"schema\":\"healthmd.export_history_observation\",\"schema_version\":1},\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"schema\":\"healthmd.raw_export_receipt\",\"status\":\"success\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\",\"schema\":\"healthmd.raw_export_receipt\",\"history_observation\":null}",
+      "is_error": false,
+      "name": "apps-raw-invalid-observation",
+      "operation": "healthmd_export_raw",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"history_observation\\\":null,\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"schema\\\":\\\"healthmd.raw_export_receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"},{\"text\":\"History: invalid or unsupported supplied observation; historical access is unverified.\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_raw\",\"response\":{\"history_observation\":null,\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"schema\":\"healthmd.raw_export_receipt\",\"status\":\"success\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\",\"schema\":\"healthmd.raw_export_receipt\",\"history_observation\":{\"schema\":\"healthmd.export_history_observation\",\"schema_version\":2}}",
+      "is_error": false,
+      "name": "apps-raw-unsupported-observation",
+      "operation": "healthmd_export_raw",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"history_observation\\\":{\\\"schema\\\":\\\"healthmd.export_history_observation\\\",\\\"schema_version\\\":2},\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"schema\\\":\\\"healthmd.raw_export_receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"},{\"text\":\"History: invalid or unsupported supplied observation; historical access is unverified.\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_raw\",\"response\":{\"history_observation\":{\"schema\":\"healthmd.export_history_observation\",\"schema_version\":2},\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"schema\":\"healthmd.raw_export_receipt\",\"status\":\"success\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\",\"schema\":\"healthmd.raw_export_receipt\",\"history_observation\":{\"schema\":\"healthmd.export_history_observation\",\"schema_version\":1.0}}",
+      "is_error": false,
+      "name": "apps-raw-observation-float-version",
+      "operation": "healthmd_export_raw",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"history_observation\\\":{\\\"schema\\\":\\\"healthmd.export_history_observation\\\",\\\"schema_version\\\":1.0},\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"schema\\\":\\\"healthmd.raw_export_receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"},{\"text\":\"History: invalid or unsupported supplied observation; historical access is unverified.\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_raw\",\"response\":{\"history_observation\":{\"schema\":\"healthmd.export_history_observation\",\"schema_version\":1.0},\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"schema\":\"healthmd.raw_export_receipt\",\"status\":\"success\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"failure\",\"schema\":\"healthmd.raw_export_receipt\",\"history_observation\":{\"schema\":\"healthmd.export_history_observation\",\"schema_version\":1}}",
+      "is_error": true,
+      "name": "apps-raw-refused-marked-error",
+      "operation": "healthmd_export_raw",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"history_observation\\\":{\\\"schema\\\":\\\"healthmd.export_history_observation\\\",\\\"schema_version\\\":1},\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"schema\\\":\\\"healthmd.raw_export_receipt\\\",\\\"status\\\":\\\"failure\\\"}\",\"type\":\"text\"}],\"isError\":true,\"structuredContent\":{\"operation\":\"healthmd_export_raw\",\"response\":{\"history_observation\":{\"schema\":\"healthmd.export_history_observation\",\"schema_version\":1},\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"schema\":\"healthmd.raw_export_receipt\",\"status\":\"failure\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"schema\":\"healthmd.raw_export_receipt\",\"status\":\"success\"}",
+      "is_error": false,
+      "name": "raw-without-job-envelope",
+      "operation": "healthmd_export_raw",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"schema\\\":\\\"healthmd.raw_export_receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"},{\"text\":\"History: legacy/unassessed. Completed capture and empty results do not prove full history.\",\"type\":\"text\"}],\"isError\":false}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\",\"files_written\":18446744073709551615}",
+      "is_error": false,
+      "name": "file-uint64-max",
+      "operation": "healthmd_export_files",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"files_written\\\":18446744073709551615,\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"},{\"text\":\"History: legacy/unassessed. Completed capture and empty results do not prove full history.\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_files\",\"response\":{\"files_written\":18446744073709551615,\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\",\"files_written\":18446744073709551616}",
+      "is_error": false,
+      "name": "file-uint64-overflow",
+      "operation": "healthmd_export_files",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"files_written\\\":1.8446744073709552e+19,\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_files\",\"response\":{\"files_written\":1.8446744073709552e+19,\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\",\"files_written\":-1}",
+      "is_error": false,
+      "name": "file-negative",
+      "operation": "healthmd_export_files",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"files_written\\\":-1,\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_files\",\"response\":{\"files_written\":-1,\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\",\"files_written\":1.0}",
+      "is_error": false,
+      "name": "file-integral-float",
+      "operation": "healthmd_export_files",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"files_written\\\":1.0,\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_files\",\"response\":{\"files_written\":1.0,\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\": \"abcdef01-2345-6789-abcd-ef0123456789\", \"message\": \"Synthetic receipt\", \"status\": \"success\",\"files_written\":-0}",
+      "is_error": false,
+      "name": "file-negative-zero",
+      "operation": "healthmd_export_files",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"files_written\\\":-0.0,\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_files\",\"response\":{\"files_written\":-0.0,\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\",\"files_written\":\"2\"}",
+      "is_error": false,
+      "name": "file-uint64-string",
+      "operation": "healthmd_export_files",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"files_written\\\":\\\"2\\\",\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_files\",\"response\":{\"files_written\":\"2\",\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\",\"history_observation\":{\"schema\":\"healthmd.export_history_observation\",\"schema_version\":1}}",
+      "is_error": false,
+      "name": "file-history-without-count",
+      "operation": "healthmd_export_files",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"history_observation\\\":{\\\"schema\\\":\\\"healthmd.export_history_observation\\\",\\\"schema_version\\\":1},\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_files\",\"response\":{\"history_observation\":{\"schema\":\"healthmd.export_history_observation\",\"schema_version\":1},\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"accepted\"}",
+      "is_error": false,
+      "name": "status-accepted",
+      "operation": "healthmd_export_job_status",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"accepted\\\"}\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_job_status\",\"response\":{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"accepted\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"preparing\"}",
+      "is_error": false,
+      "name": "status-preparing",
+      "operation": "healthmd_export_job_status",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"preparing\\\"}\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_job_status\",\"response\":{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"preparing\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"timed_out\"}",
+      "is_error": false,
+      "name": "status-timeout",
+      "operation": "healthmd_export_job_status",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"timed_out\\\"}\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_job_status\",\"response\":{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"timed_out\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"unavailable\"}",
+      "is_error": true,
+      "name": "status-unavailable",
+      "operation": "healthmd_export_job_status",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"unavailable\\\"}\",\"type\":\"text\"}],\"isError\":true,\"structuredContent\":{\"operation\":\"healthmd_export_job_status\",\"response\":{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"unavailable\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"partial_success\"}",
+      "is_error": false,
+      "name": "resume-partial-success",
+      "operation": "healthmd_export_job_resume",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"partial_success\\\"}\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_job_resume\",\"response\":{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"partial_success\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"failure\"}",
+      "is_error": true,
+      "name": "resume-failure",
+      "operation": "healthmd_export_job_resume",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"failure\\\"}\",\"type\":\"text\"}],\"isError\":true,\"structuredContent\":{\"operation\":\"healthmd_export_job_resume\",\"response\":{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"failure\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"cancelled\"}",
+      "is_error": false,
+      "name": "cancel-cancelled",
+      "operation": "healthmd_export_job_cancel",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"cancelled\\\"}\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_job_cancel\",\"response\":{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"cancelled\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"accepted\"}",
+      "is_error": true,
+      "name": "cancel-detached",
+      "operation": "healthmd_export_job_cancel",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"accepted\\\"}\",\"type\":\"text\"}],\"isError\":true,\"structuredContent\":{\"operation\":\"healthmd_export_job_cancel\",\"response\":{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"accepted\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"unknown\"}",
+      "is_error": false,
+      "name": "status-unknown",
+      "operation": "healthmd_export_job_status",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"unknown\\\"}\",\"type\":\"text\"}],\"isError\":false}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"ABCDEF0123456789ABCDEF0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\"}",
+      "is_error": false,
+      "name": "simple-id",
+      "operation": "healthmd_export_job_status",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"job_id\\\":\\\"ABCDEF0123456789ABCDEF0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_job_status\",\"response\":{\"job_id\":\"ABCDEF0123456789ABCDEF0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"{ABCDEF01-2345-6789-ABCD-EF0123456789}\",\"message\":\"Synthetic receipt\",\"status\":\"success\"}",
+      "is_error": false,
+      "name": "braced-id",
+      "operation": "healthmd_export_job_status",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"job_id\\\":\\\"{ABCDEF01-2345-6789-ABCD-EF0123456789}\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_job_status\",\"response\":{\"job_id\":\"{ABCDEF01-2345-6789-ABCD-EF0123456789}\",\"message\":\"Synthetic receipt\",\"status\":\"success\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"urn:uuid:abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\"}",
+      "is_error": false,
+      "name": "urn-id",
+      "operation": "healthmd_export_job_status",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"job_id\\\":\\\"urn:uuid:abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_job_status\",\"response\":{\"job_id\":\"urn:uuid:abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"URN:UUID:abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"status\":\"success\"}",
+      "is_error": false,
+      "name": "uppercase-urn-invalid",
+      "operation": "healthmd_export_job_status",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"job_id\\\":\\\"URN:UUID:abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"}],\"isError\":false}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\\n\",\"message\":\"Synthetic receipt\",\"status\":\"success\"}",
+      "is_error": false,
+      "name": "trailing-newline-id-invalid",
+      "operation": "healthmd_export_job_status",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\\n\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"}],\"isError\":false}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"000\",\"message\":\"Synthetic receipt\",\"status\":\"success\"}",
+      "is_error": false,
+      "name": "invalid-id",
+      "operation": "healthmd_export_job_status",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"job_id\\\":\\\"000\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"}],\"isError\":false}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"status\":\"success\"}",
+      "is_error": false,
+      "name": "missing-message",
+      "operation": "healthmd_export_files",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"}],\"isError\":false}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":1,\"status\":\"success\"}",
+      "is_error": false,
+      "name": "message-not-string",
+      "operation": "healthmd_export_job_status",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":1,\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"}],\"isError\":false}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "\"Synthetic\"",
+      "is_error": true,
+      "name": "opaque-scalar-error",
+      "operation": "healthmd_export_job_status",
+      "result_json_utf8": "{\"content\":[{\"text\":\"\\\"Synthetic\\\"\",\"type\":\"text\"}],\"isError\":true}"
+    },
+    {
+      "apps": true,
+      "input_json_utf8": "{\"job_id\": \"abcdef01-2345-6789-abcd-ef0123456789\", \"message\": \"Synthetic receipt\", \"status\": \"success\",\"files_written\":-1,\"files_written\":9007199254740993,\"metric\":\"候補\",\"other\":{\"𐐀\":\"b\",\"\":\"a\"}}",
+      "is_error": false,
+      "name": "wide-and-duplicate-numeric-receipt",
+      "operation": "healthmd_export_files",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"files_written\\\":9007199254740993,\\\"job_id\\\":\\\"abcdef01-2345-6789-abcd-ef0123456789\\\",\\\"message\\\":\\\"Synthetic receipt\\\",\\\"metric\\\":\\\"候補\\\",\\\"other\\\":{\\\"\\\":\\\"a\\\",\\\"𐐀\\\":\\\"b\\\"},\\\"status\\\":\\\"success\\\"}\",\"type\":\"text\"},{\"text\":\"History: legacy/unassessed. Completed capture and empty results do not prove full history.\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"operation\":\"healthmd_export_files\",\"response\":{\"files_written\":9007199254740993,\"job_id\":\"abcdef01-2345-6789-abcd-ef0123456789\",\"message\":\"Synthetic receipt\",\"metric\":\"候補\",\"other\":{\"\":\"a\",\"𐐀\":\"b\"},\"status\":\"success\"},\"schema\":\"healthmd.mcp_export_result\",\"schema_version\":1}}"
+    }
+  ],
+  "source": {
+    "commit": "ca1de0cc1bf3ff767152d10a1586d2101849b030",
+    "receipt_sha256": "82efc6d84d830cf4c4eb8cd83db2a7c74953e0ad028a5cb45bf51f923dd05a1b",
+    "result_sha256": "067030a7a6fe1b3c851ba36a210e79d1d45a1821a35c88306c4aee14c8a46c4e"
+  }
+}
