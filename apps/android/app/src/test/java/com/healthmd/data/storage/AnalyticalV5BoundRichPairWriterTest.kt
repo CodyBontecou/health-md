@@ -58,6 +58,9 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -125,7 +128,25 @@ class AnalyticalV5BoundRichPairWriterTest {
     @Test fun followingMarkdownAndBasesMatchBeforeTheNativeWriter() =
         verifyScope(V5BoundComparison.MARKDOWN_BASES, Owner.FOLLOWING)
 
-    private fun verifyScope(scope: V5BoundComparison, owner: Owner = Owner.ORIGINAL): Unit = runBlocking {
+    @Test fun remainingSavedSelectionsMatchBeforeTheNativeWriter() = verifyScopes(measuredSelections, Owner.ORIGINAL)
+
+    @Test fun followingRemainingSavedSelectionsMatchBeforeTheNativeWriter() = verifyScopes(measuredSelections, Owner.FOLLOWING)
+
+    private val measuredSelections = V5BoundComparison.entries.filter {
+        it.requiresCapture && it != V5BoundComparison.MARKDOWN_BASES
+    }
+
+    private val measuredCases by lazy {
+        val fixture = TypeScriptDailyShadowTestSupport.root()
+            .resolve("packages/healthmd-typescript/tests/fixtures/android-v5-rich-remaining-format-native-v1.json")
+        Json.parseToJsonElement(Files.readAllBytes(fixture).decodeToString(throwOnInvalidSequence = true))
+            .jsonObject.getValue("cases").jsonArray
+    }
+
+    private fun verifyScope(scope: V5BoundComparison, owner: Owner = Owner.ORIGINAL): Unit =
+        verifyScopes(listOf(scope), owner)
+
+    private fun verifyScopes(scopes: List<V5BoundComparison>, owner: Owner): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue("Configured debug v5 shadow and host JNI are required",
             NativeTypeScriptSparseV5FramedPlanner.isEnabled() && library != null && Files.isRegularFile(Path.of(library)))
@@ -139,7 +160,9 @@ class AnalyticalV5BoundRichPairWriterTest {
                 Owner.ORIGINAL -> ExportSignatureFixtures.syntheticDay
                 Owner.FOLLOWING -> readFollowingCapture()
             }
-            for (case in Case.entries) verifyWriter(scope, owner, data, case)
+            for (scope in scopes) {
+                for (case in Case.entries) verifyWriter(scope, owner, data, case)
+            }
         } finally {
             TimeZone.setDefault(previousZone)
             if (previous == null) System.clearProperty(property) else System.setProperty(property, previous)
@@ -249,13 +272,13 @@ class AnalyticalV5BoundRichPairWriterTest {
                 rustPlanner = { request ->
                     retained.plan(request).also {
                         val comparison = ExportArtifactPlanComparator().compare(nativePlans.single(), it.plan)
-                        if (expectedScope in setOf(V5BoundComparison.FOUR_FORMATS, V5BoundComparison.MARKDOWN_BASES)) {
+                        if (expectedScope.leadingMarkdownArtifacts > 0) {
                             val differences = setOf(ExportArtifactMismatchDimension.ARTIFACT_ID,
                                 ExportArtifactMismatchDimension.SHA256, ExportArtifactMismatchDimension.BYTES)
-                            assertEquals(mapOf(0 to differences, 1 to differences),
+                            assertEquals((0 until expectedScope.leadingMarkdownArtifacts).associateWith { differences },
                                 comparison.mismatches.groupBy { mismatch -> mismatch.artifactIndex }
                                     .mapValues { (_, mismatches) -> mismatches.map { mismatch -> mismatch.dimension }.toSet() })
-                            assertEquals(6, comparison.mismatches.size)
+                            assertEquals(expectedScope.leadingMarkdownArtifacts * differences.size, comparison.mismatches.size)
                         } else assertTrue(comparison.matches)
                         if (case == Case.UNMARKED || case == Case.PINNED) assertEquals(null, it.v5BoundComparisonInput)
                         else assertSame(offers.single(), it.v5BoundComparisonInput)
@@ -281,6 +304,17 @@ class AnalyticalV5BoundRichPairWriterTest {
             } else if (expectedScope == V5BoundComparison.MARKDOWN_BASES) {
                 assertEquals(owner.markdownCounts, nativePlan.items.map { it.byteCount })
                 assertEquals(owner.markdownDigests, nativePlan.items.map { it.sha256 })
+            } else if (expectedScope in measuredSelections) {
+                val mask = expectedScope.finish.removePrefix("planBoundV5Selection")
+                val evidence = measuredCases.map { it.jsonObject }.single {
+                    it.getValue("owner_date").jsonPrimitive.content == data.date.toString() &&
+                        it.getValue("format_mask").jsonPrimitive.content == mask
+                }
+                val artifacts = evidence.getValue("native_artifacts").jsonArray.map { it.jsonObject }
+                assertEquals(artifacts.map { it.getValue("byte_count").jsonPrimitive.content.toULong() },
+                    nativePlan.items.map { it.byteCount })
+                assertEquals(artifacts.map { it.getValue("sha256").jsonPrimitive.content },
+                    nativePlan.items.map { it.sha256 })
             } else {
                 val expectedIndices = expectedScope.formats.map { format -> if (format == ExportFormat.JSON) 0 else 1 }
                 assertEquals(expectedIndices.map(owner.counts::get), nativePlan.items.map { it.byteCount })

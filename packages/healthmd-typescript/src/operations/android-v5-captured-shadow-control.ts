@@ -6,6 +6,7 @@ import type { AndroidV5RichJsonSingletonPorts } from './android-v5-rich-json-sin
 import {
   createV5FourFormatShadowControl, createV5RichCsvShadowControl, createV5RichJsonShadowControl, createV5RichPairShadowControl,
   createV5MarkdownBasesShadowControl,
+  v5MeasuredSelectionControls,
   decodeV5ComparisonFrame, encodeV5ComparisonFrame,
 } from './android-v5-native-bound-shadow-control.js';
 
@@ -22,6 +23,7 @@ const formats = [
   ['acceptBoundV5RichPairPart', 'planBoundV5RichPair', 4, createV5RichPairShadowControl],
   ['acceptBoundV5RichJsonPart', 'planBoundV5RichJson', 4, createV5RichJsonShadowControl],
   ['acceptBoundV5RichCsvPart', 'planBoundV5RichCsv', 3, createV5RichCsvShadowControl],
+  ...v5MeasuredSelectionControls,
 ] as const;
 
 async function matchesDigest(ports: AndroidV5RichJsonSingletonPorts, frames: readonly Uint8Array[], expected: string) {

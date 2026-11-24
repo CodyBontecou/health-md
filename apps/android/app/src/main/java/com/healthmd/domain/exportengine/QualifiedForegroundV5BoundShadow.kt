@@ -90,11 +90,8 @@ internal object QualifiedForegroundV5BoundShadow {
                 rust.pin.renderProfileRevision != 2u || rust.pin.registrySha256 != HEALTHMD_CORE_REGISTRY_SHA256 ||
                 input.requestId != request.ids.requestId || input.sessionId != request.ids.sessionId
             ) return@V5BoundShadowObserver
-            val admitted = when (scope) {
-                V5BoundComparison.RICH_PAIR, V5BoundComparison.RICH_JSON, V5BoundComparison.RICH_CSV -> comparison.matches
-                V5BoundComparison.FOUR_FORMATS, V5BoundComparison.MARKDOWN_BASES ->
-                    isKnownOrderDifference(scope.formats.size, incumbent, rust.plan, comparison)
-            }
+            val admitted = if (scope.leadingMarkdownArtifacts == 0) comparison.matches
+                else isKnownOrderDifference(scope, incumbent, rust.plan, comparison)
             if (!admitted || !owner.claimed.compareAndSet(false, true)) return@V5BoundShadowObserver
             ComparingTypeScriptDailyShadowObserver({ candidate(scope, it, input) }, evidence)
                 .observeAdmitted(request, incumbent)
@@ -102,13 +99,16 @@ internal object QualifiedForegroundV5BoundShadow {
     }
 
     private fun isKnownOrderDifference(
-        formatCount: Int, kotlin: ExportArtifactPlan, rust: ExportArtifactPlan, comparison: ExportArtifactPlanComparison,
+        scope: V5BoundComparison, kotlin: ExportArtifactPlan, rust: ExportArtifactPlan, comparison: ExportArtifactPlanComparison,
     ): Boolean {
+        val formatCount = scope.formats.size
+        val changed = 0 until scope.leadingMarkdownArtifacts
         if (kotlin.items.size != formatCount || rust.items.size != formatCount ||
-            comparison.mismatches.size != 2 * knownDimensions.size ||
-            comparison.mismatches.any { (it.artifactIndex != 0 && it.artifactIndex != 1) || it.dimension !in knownDimensions }
+            comparison.mismatches.size != changed.count() * knownDimensions.size ||
+            comparison.mismatches.map { it.artifactIndex to it.dimension }.toSet() !=
+                changed.flatMap { index -> knownDimensions.map { index to it } }.toSet()
         ) return false
-        return (0..1).all { index ->
+        return changed.all { index ->
             val native = kotlin.items[index]
             val retained = rust.items[index]
             native.byteCount in 1uL..16_384uL &&

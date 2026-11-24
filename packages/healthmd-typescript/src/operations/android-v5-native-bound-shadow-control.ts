@@ -6,6 +6,7 @@ import {
   AndroidV5RichJsonSingletonFailure, androidV5FourFormatFrameSizes, androidV5RichCsvFrameSizes,
   androidV5RichJsonCsvFrameSizes, androidV5RichJsonFrameSizes,
   androidV5MarkdownBasesFrameSizes, planAndroidV5NativeBoundKotlinMarkdownBases,
+  androidV5MeasuredRichSelections, planAndroidV5NativeBoundRichSelection,
   planAndroidV5NativeBoundRichCsv,
   planAndroidV5NativeBoundKotlinFourFormats, planAndroidV5NativeBoundRichJson, planAndroidV5NativeSizedRichJsonCsv,
   type AndroidV5NativeSizedRichJsonCsvBinding, type AndroidV5RichJsonSingletonPorts,
@@ -51,6 +52,16 @@ export function createV5MarkdownBasesShadowControl(ports: AndroidV5RichJsonSingl
   return createV5NativeBoundShadowControl(ports, androidV5MarkdownBasesFrameSizes.map(frameLengths),
     'acceptBoundV5MarkdownBasesPart', 'planBoundV5MarkdownBases', planAndroidV5NativeBoundKotlinMarkdownBases);
 }
+
+export const v5MeasuredSelectionControls = androidV5MeasuredRichSelections.map(selection => {
+  const accept = `acceptBoundV5Selection${selection.mask}Part`;
+  const finish = `planBoundV5Selection${selection.mask}`;
+  const shapes = selection.shapes.map(frameLengths);
+  return [accept, finish, shapes[0]!.length - 1, (ports: AndroidV5RichJsonSingletonPorts) =>
+    createV5NativeBoundShadowControl(ports, shapes, accept, finish,
+      (nativePorts, frames, binding) => planAndroidV5NativeBoundRichSelection(nativePorts, frames, binding, selection)),
+  ] as const;
+});
 
 /** Comparison of a native-bound rich JSON/CSV pair, with a separate command surface. */
 export function createV5RichPairShadowControl(ports: AndroidV5RichJsonSingletonPorts): DailyShadowControl {

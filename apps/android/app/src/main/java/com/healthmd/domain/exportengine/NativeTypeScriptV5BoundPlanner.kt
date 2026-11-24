@@ -14,10 +14,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+private val v5FormatOrder = listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
+
 internal enum class V5BoundComparison(
     val formats: List<ExportFormat>,
     val upload: String,
     val finish: String,
+    private val measuredSelection: Triple<Int, Int, Int>? = null,
 ) {
     FOUR_FORMATS(
         listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV),
@@ -29,7 +32,26 @@ internal enum class V5BoundComparison(
     ),
     RICH_PAIR(listOf(ExportFormat.JSON, ExportFormat.CSV), "acceptBoundV5RichPairPart", "planBoundV5RichPair"),
     RICH_JSON(listOf(ExportFormat.JSON), "acceptBoundV5RichJsonPart", "planBoundV5RichJson"),
-    RICH_CSV(listOf(ExportFormat.CSV), "acceptBoundV5RichCsvPart", "planBoundV5RichCsv");
+    RICH_CSV(listOf(ExportFormat.CSV), "acceptBoundV5RichCsvPart", "planBoundV5RichCsv"),
+    MARKDOWN(1, 1213, 51_065, 51_062),
+    BASES(2, 1219, 43_130, 43_128),
+    MARKDOWN_JSON(5, 1220, 77_711, 77_707),
+    BASES_JSON(6, 1226, 72_556, 72_553),
+    MARKDOWN_BASES_JSON(7, 1237, 77_711, 77_707),
+    MARKDOWN_CSV(9, 1219, 68_242, 68_238),
+    BASES_CSV(10, 1225, 63_087, 63_084),
+    MARKDOWN_BASES_CSV(11, 1236, 68_242, 68_238),
+    MARKDOWN_JSON_CSV(13, 1226, 94_888, 94_883),
+    BASES_JSON_CSV(14, 1232, 89_733, 89_729);
+
+    private constructor(mask: Int, configuration: Int, original: Int, following: Int) : this(
+        v5FormatOrder.filterIndexed { index, _ -> (mask and (1 shl index)) != 0 },
+        "acceptBoundV5Selection${mask}Part", "planBoundV5Selection$mask", Triple(configuration, original, following),
+    )
+
+    val requiresCapture: Boolean get() = measuredSelection != null || this == MARKDOWN_BASES
+    val leadingMarkdownArtifacts: Int get() =
+        formats.takeWhile { it == ExportFormat.MARKDOWN || it == ExportFormat.OBSIDIAN_BASES }.size
 
     fun admits(configuration: Int, batch: Int, semantic: Int): Boolean = when (this) {
         FOUR_FORMATS -> configuration == 1243 &&
@@ -42,6 +64,10 @@ internal enum class V5BoundComparison(
             ((batch == 72_556 && semantic == 41_564) || (batch == 72_553 && semantic == 41_563))
         RICH_CSV -> configuration == 1208 &&
             ((batch == 63_087 && semantic == 41_564) || (batch == 63_084 && semantic == 41_563))
+        else -> requireNotNull(measuredSelection).let { (config, original, following) ->
+            configuration == config &&
+                ((batch == original && semantic == 41_564) || (batch == following && semantic == 41_563))
+        }
     }
 }
 
@@ -53,10 +79,10 @@ internal fun nativeTypeScriptV5BoundHostFactory(
     TypeScriptDailyShadowHostFactory {
         val host = if (captured) HealthMdDailyShadowHost.forV5CapturedComparison(context) else when (scope) {
             V5BoundComparison.FOUR_FORMATS -> HealthMdDailyShadowHost.forV5FourFormatComparison(context)
-            V5BoundComparison.MARKDOWN_BASES -> error("Markdown and Bases comparison requires native capture")
             V5BoundComparison.RICH_PAIR -> HealthMdDailyShadowHost.forV5RichPairComparison(context)
             V5BoundComparison.RICH_JSON -> HealthMdDailyShadowHost.forV5RichJsonComparison(context)
             V5BoundComparison.RICH_CSV -> HealthMdDailyShadowHost.forV5RichCsvComparison(context)
+            else -> error("Format selection comparison requires native capture")
         }
         object : TypeScriptDailyShadowHostClient {
             override fun execute(controlJSON: String, chunkBase64: String): String = host.execute(controlJSON, chunkBase64)
@@ -79,7 +105,7 @@ internal class NativeTypeScriptV5BoundPlanner(
             if (request.formats != scope.formats || request.ids.requestId != input.requestId ||
                 request.ids.sessionId != input.sessionId || batch == null ||
                 !scope.admits(configuration.size, batch.size, semantic.size) ||
-                (scope == V5BoundComparison.MARKDOWN_BASES && capture == null)
+                (scope.requiresCapture && capture == null)
             ) {
                 throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
             }

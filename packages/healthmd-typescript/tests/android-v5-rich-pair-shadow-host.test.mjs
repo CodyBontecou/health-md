@@ -280,6 +280,43 @@ test('the bounded debug bundle and Android glue reproduce four native JSON/CSV p
   }
 });
 
+test('the captured host reproduces all 20 newly measured saved-format plans exactly', async () => {
+  const raw = read('./fixtures/android-v5-rich-remaining-format-native-v1.json');
+  assert.equal(digest(raw), 'b959ddf327ffe115a0b4bd556504a6cbeded2a3aeb498cc6d1a4677d34df478d');
+  const { cases, render_batches } = JSON.parse(raw);
+  const source = read('./fixtures/android-v5-rich-native-semantic-input-v1.json');
+  assert.equal(digest(source), 'c004cc7780d81e7ee604d09f7536c0a1275090f9f87a031fbc2eb5d41844c66c');
+  const captures = JSON.parse(source).cases;
+  for (const row of cases) {
+    const index = row.owner_date === '2026-03-15' ? 0 : 1;
+    const capture = captures[index];
+    const { semanticResult } = (index === 0 ? original : measured)[0].frames_utf8;
+    const batch = render_batches[row.frame_sha256.renderBatch];
+    const configuration = JSON.parse(row.render_configuration);
+    const render = frames({
+      frames_utf8: { renderConfiguration: row.render_configuration, renderBatch: batch, semanticResult },
+      binding: { requestId: configuration.request_id, sessionId: configuration.session_id, ownerDate: row.owner_date,
+        frameSha256: row.frame_sha256 },
+    });
+    const bytes = Buffer.from(capture.batchUtf8);
+    const host = bundledHost('v5-captured-shadow-host.js');
+    await upload(host, [Buffer.from(JSON.stringify({
+      configuration: capture.configurationSha256, batch: capture.batchSha256,
+    })), Buffer.from(capture.configurationUtf8), bytes.subarray(0, 65_536), bytes.subarray(65_536)],
+    'acceptV5CapturedSemanticPart');
+    assert.deepEqual(await host.execute('produceV5CapturedSemantic'), { ok: true, result: null });
+    await upload(host, render.slice(0, -1), `acceptBoundV5Selection${row.format_mask}Part`);
+    const reply = await host.execute(`planBoundV5Selection${row.format_mask}`);
+    assert.equal(reply.ok, true, JSON.stringify([row.owner_date, row.format_mask, reply.error]));
+    const { plan, chunksBase64 } = reply.result;
+    const { items, total_byte_count, ...headers } = plan;
+    const nativeWire = JSON.stringify({ ...headers, total_byte_count,
+      items: items.map((item, i) => ({ ...item, content_base64: chunksBase64[i] })) });
+    assert.equal(digest(nativeWire), row.native_plan_sha256, `${row.owner_date} mask ${row.format_mask}`);
+    assert.deepEqual(await host.execute('disposeSession'), { ok: true, result: null });
+  }
+});
+
 test('closed operation names, order and measured frame shapes fail before native hashing', async () => {
   const host = bundledHost();
   const first = frames(original[0]);
