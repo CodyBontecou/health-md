@@ -36,10 +36,12 @@ import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport
 import com.healthmd.domain.exportengine.V5BoundComparison
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.BodyData
+import com.healthmd.domain.model.CustomFrontmatterField
 import com.healthmd.domain.model.DateFormatPreference
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
+import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.HeartData
 import com.healthmd.domain.model.MindfulnessData
@@ -202,6 +204,42 @@ class AnalyticalV5BoundRichPairWriterTest {
     @Test fun displayFormatsMetricDates() = verifyDisplayFormats(Owner.FOLLOWING, true)
     @Test fun displayFormatsMetricTimes() = verifyDisplayFormats(Owner.FOLLOWING, false)
 
+    @Test fun frontmatterImperial() = verifyFrontmatter(Owner.ORIGINAL, UnitPreference.IMPERIAL)
+    @Test fun frontmatterMetric() = verifyFrontmatter(Owner.FOLLOWING, UnitPreference.METRIC)
+
+    private enum class FrontmatterCase(val dateFormat: DateFormatPreference = DateFormatPreference.ISO8601) {
+        RENAMED_HEADERS(DateFormatPreference.US_SHORT), HIDDEN_HEADERS(DateFormatPreference.EU_LONG),
+        STATIC_FIELDS, METRIC_FIELDS, BASES_ONLY_HEADER(DateFormatPreference.FRIENDLY);
+
+        fun configuration(): FrontmatterConfiguration {
+            val defaults = FrontmatterConfiguration()
+            fun fields(vararg changes: CustomFrontmatterField) =
+                defaults.fields.filterNot { original -> changes.any { it.originalKey == original.originalKey } } + changes
+            return when (this) {
+                RENAMED_HEADERS -> defaults.copy(customDateKey = "day", customTypeKey = "record_type", customTypeValue = "daily log")
+                HIDDEN_HEADERS -> defaults.copy(includeDate = false, includeType = false)
+                STATIC_FIELDS -> defaults.copy(customFields = mapOf("zebra" to "synthetic", "alpha" to "with: colon"),
+                    placeholderFields = listOf("z_note", "a_note"))
+                METRIC_FIELDS -> defaults.copy(fields = fields(
+                    CustomFrontmatterField("workout_count", "session_total"),
+                    CustomFrontmatterField("planned_workout_count", "planned_total"),
+                    CustomFrontmatterField("medical_resource_count", isEnabled = false),
+                    CustomFrontmatterField("steps", isEnabled = false),
+                ))
+                BASES_ONLY_HEADER -> defaults.copy(customDateKey = "day", includeType = false,
+                    customFields = mapOf("journal" to "synthetic"), placeholderFields = listOf("a_note"),
+                    fields = fields(CustomFrontmatterField("workout_count", isEnabled = false),
+                        CustomFrontmatterField("planned_workout_count", "planned_total")))
+            }
+        }
+    }
+
+    private fun verifyFrontmatter(owner: Owner, units: UnitPreference) {
+        for (frontmatter in FrontmatterCase.entries) verifyScopes(V5BoundComparison.entries, owner,
+            units = units, varied = true, dateFormat = frontmatter.dateFormat, frontmatter = frontmatter,
+            presentationFlags = if (frontmatter == FrontmatterCase.BASES_ONLY_HEADER) 2 else 3)
+    }
+
     private fun verifyDisplayFormats(owner: Owner, nonIsoDates: Boolean) {
         val pairs = if (nonIsoDates) DateFormatPreference.entries.drop(1).mapIndexed { index, format ->
             format to TimeFormatPreference.entries[index % TimeFormatPreference.entries.size]
@@ -268,6 +306,8 @@ class AnalyticalV5BoundRichPairWriterTest {
         measuredCases("android-v5-display-formats-native-v1.json")
     }
 
+    private val frontmatterCases by lazy { measuredCases("android-v5-frontmatter-native-v1.json") }
+
     private fun measuredCases(name: String) = measuredFixture(name).getValue("cases").jsonArray
 
     private fun measuredFixture(name: String): kotlinx.serialization.json.JsonObject {
@@ -291,6 +331,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         calendarPolicy: Boolean = false,
         dateFormat: DateFormatPreference = DateFormatPreference.ISO8601,
         timeFormat: TimeFormatPreference = TimeFormatPreference.HOUR_24,
+        frontmatter: FrontmatterCase? = null,
     ): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue("Configured debug v5 shadow and host JNI are required",
@@ -302,7 +343,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         try {
             TimeZone.setDefault(TimeZone.getTimeZone(calendarTimeZone))
             val customDisplay = dateFormat != DateFormatPreference.ISO8601 || timeFormat != TimeFormatPreference.HOUR_24
-            if (customDisplay) Locale.setDefault(if (owner == Owner.ORIGINAL) Locale.US else Locale.GERMANY)
+            if (customDisplay || frontmatter != null) Locale.setDefault(if (owner == Owner.ORIGINAL) Locale.US else Locale.GERMANY)
             System.setProperty(property, requireNotNull(library))
             val original = if (sparse) when (owner) {
                 Owner.ORIGINAL -> HealthData(LocalDate.of(2026, 3, 15), activity = ActivityData(steps = 4321))
@@ -328,13 +369,13 @@ class AnalyticalV5BoundRichPairWriterTest {
                         verifyWriter(scope, owner, data, Case.MARKED, primary)
                     }
                 } else {
-                    val allCases = presentationFlags == 3 && captureGroups == 7 && !calendarPolicy && !customDisplay
+                    val allCases = presentationFlags == 3 && captureGroups == 7 && !calendarPolicy && !customDisplay && frontmatter == null
                     val cases = if (allCases || scope == V5BoundComparison.FOUR_FORMATS) Case.entries
                     else listOf(Case.MARKED)
                     for (case in cases) verifyWriter(scope, owner, data, case, units = units, varied = varied,
                         calendarTimeZone = calendarTimeZone, sparse = sparse, presentationFlags = presentationFlags,
                         captureGroups = captureGroups, calendarPolicy = calendarPolicy,
-                        dateFormat = dateFormat, timeFormat = timeFormat)
+                        dateFormat = dateFormat, timeFormat = timeFormat, frontmatter = frontmatter)
                 }
             }
             if (alternatePrimaries) {
@@ -374,6 +415,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         calendarPolicy: Boolean = false,
         dateFormat: DateFormatPreference = DateFormatPreference.ISO8601,
         timeFormat: TimeFormatPreference = TimeFormatPreference.HOUR_24,
+        frontmatter: FrontmatterCase? = null,
     ) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-rich-pair-settings-").toFile()
@@ -390,7 +432,8 @@ class AnalyticalV5BoundRichPairWriterTest {
                 includeMetadata = presentationFlags and 1 != 0,
                 groupByCategory = presentationFlags and 2 != 0,
                 formatCustomization = FormatCustomization.analyticalDefault().copy(
-                    unitPreference = units, dateFormat = dateFormat, timeFormat = timeFormat))
+                        unitPreference = units, dateFormat = dateFormat, timeFormat = timeFormat,
+                        frontmatterConfig = frontmatter?.configuration() ?: FrontmatterConfiguration()))
             val store = PreferenceDataStoreFactory.create(scope = storeScope) { storeRoot.resolve("export.preferences_pb") }
             val repositorySettings = SettingsRepositoryImpl(store, context)
             repositorySettings.saveExportFolderUri(ForegroundOwnedDocumentsProvider.TREE_URI)
@@ -404,6 +447,7 @@ class AnalyticalV5BoundRichPairWriterTest {
             assertEquals(settings.groupByCategory, saved.groupByCategory)
             assertEquals(dateFormat, saved.formatCustomization.dateFormat)
             assertEquals(timeFormat, saved.formatCustomization.timeFormat)
+            assertEquals(settings.formatCustomization.frontmatterConfig, saved.formatCustomization.frontmatterConfig)
             val existingStepsObserverOwns = sparse && calendarTimeZone == "UTC" &&
                 NativeTypeScriptSparseV5FramedPlanner.acceptsCapture(data, saved)
             val observes = case in setOf(Case.MARKED, Case.CROSSED_INPUT, Case.CROSSED_CAPTURE)
@@ -453,6 +497,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                 assertEquals(saved.groupByCategory, request.groupByCategory)
                 assertEquals(dateFormat, request.customization.dateFormat)
                 assertEquals(timeFormat, request.customization.timeFormat)
+                assertEquals(saved.formatCustomization.frontmatterConfig, request.customization.frontmatterConfig)
                 val capture = requireNotNull(input.v5CapturedSemanticInput)
                 assertEquals(calendarTimeZone, request.captureContext?.zoneId?.id)
                 val expectedCalendarInput = if (calendarPolicy) calendarPolicyFixture.getValue("semantic_inputs").jsonObject
@@ -569,6 +614,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                 val label = if (metric) "planBoundV5MetricSelection" else "planBoundV5Selection"
                 val mask = if (bounded) expectedScope.formatMask.toString() else expectedScope.finishFor(units).removePrefix(label)
                 val cases = when {
+                    frontmatter != null -> frontmatterCases
                     customDisplay -> displayFormatCases
                     calendarPolicy -> calendarPolicyFixture.getValue("cases").jsonArray
                     captureGroups != 7 -> partialGroupFixture.getValue("cases").jsonArray
@@ -583,6 +629,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                     it.getValue("owner_date").jsonPrimitive.content == data.date.toString() &&
                         it.getValue("format_mask").jsonPrimitive.content == mask &&
                         when {
+                            frontmatter != null -> it.getValue("presentation_index").jsonPrimitive.content == frontmatter.ordinal.toString()
                             customDisplay -> it.getValue("date_format").jsonPrimitive.content == dateFormat.ordinal.toString() &&
                                 it.getValue("time_format").jsonPrimitive.content == timeFormat.ordinal.toString()
                             calendarPolicy -> it.getValue("calendar_time_zone").jsonPrimitive.content == calendarTimeZone

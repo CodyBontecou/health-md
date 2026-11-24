@@ -379,6 +379,9 @@ const calendarPolicyCaptures = JSON.parse(calendarPolicyFixture);
 const displayFormatsFixture = read('./fixtures/android-v5-display-formats-native-v1.json');
 assert.equal(digest(displayFormatsFixture), '8694e8f6963f394bcc8d535ede52be653a596dc29d273153084dce4972e1fa6a');
 const displayFormatCaptures = JSON.parse(displayFormatsFixture);
+const frontmatterFixture = read('./fixtures/android-v5-frontmatter-native-v1.json');
+assert.equal(digest(frontmatterFixture), '5b07b33ae14e2b6c02a6df9c01bf0b3ca9b121c6f4b34ee289e7fc861acaad2b');
+const frontmatterCaptures = JSON.parse(frontmatterFixture);
 
 function boundedFrames(row, fixture = variableCaptures) {
   const capture = fixture.semantic_inputs[row.cohort ?? row.owner_date];
@@ -392,7 +395,7 @@ function boundedFrames(row, fixture = variableCaptures) {
   const descriptor = {
     units: configuration.unit_system, formatMask: row.format_mask,
     ...(fixture !== variableCaptures && { calendarTimeZone: configuration.calendar_time_zone }),
-    ...((fixture === presentationCaptures || fixture === displayFormatCaptures) && { presentation: {
+    ...((fixture === presentationCaptures || row.date_format !== undefined) && { presentation: {
       includeMetadata: configuration.include_metadata, groupByCategory: configuration.group_by_category,
       ...(row.date_format > 0 && { displayDate: row.display_date }),
     } }),
@@ -454,6 +457,10 @@ test('bounded capture compares all 60 native plans for additional calendar label
 
 test('bounded capture compares 300 native plans with saved date and time formats', async () => {
   await compareBoundedCaptures(displayFormatCaptures, 300);
+});
+
+test('bounded capture compares 150 native plans with saved frontmatter fields', async () => {
+  await compareBoundedCaptures(frontmatterCaptures, 150);
 });
 
 test('bounded display dates cannot cross native Markdown, JSON or CSV captures', async () => {

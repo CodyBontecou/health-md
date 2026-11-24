@@ -3,6 +3,7 @@ package com.healthmd.domain.exportengine
 import android.content.Context
 import com.healthmd.domain.model.DateFormatPreference
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.TimeFormatPreference
 import com.healthmd.domain.model.UnitPreference
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
@@ -137,7 +138,9 @@ internal class NativeTypeScriptV5BoundPlanner(
             val customDate = request.customization.dateFormat != DateFormatPreference.ISO8601
             val customPresentation = !request.includeMetadata || !request.groupByCategory || customDate ||
                 request.customization.timeFormat != TimeFormatPreference.HOUR_24
-            val bounded = customPresentation || calendarTimeZone != "UTC" || !measured || (capture != null && !measuredCapture)
+            val customFrontmatter = request.customization.frontmatterConfig != FrontmatterConfiguration()
+            val bounded = customPresentation || customFrontmatter || calendarTimeZone != "UTC" || !measured ||
+                (capture != null && !measuredCapture)
             if (request.formats != scope.formats || request.ids.requestId != input.requestId ||
                 request.ids.sessionId != input.sessionId || batch == null ||
                 ((scope.requiresCapture || metric || bounded) && capture == null) ||

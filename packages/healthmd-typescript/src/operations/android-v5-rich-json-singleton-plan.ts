@@ -4,7 +4,7 @@ import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
 import { encodeUtf8 } from '../encoding/utf8.js';
 import { renderFragments } from '../render/android-frozen-v4-format.js';
-import { a, array as renderArray, b, fields, object as renderObject, t } from '../render/android-frozen-v4-model.js';
+import { a, array as renderArray, b, fields, get, object as renderObject, t } from '../render/android-frozen-v4-model.js';
 import type { Sha256Handle, ShadowSha256Port } from './android-frozen-daily-shadow.types.js';
 import {
   androidV5SparseStepsProfile, identifyAndroidV5SparseStepsArtifact,
@@ -737,9 +737,11 @@ function renderKotlinMarkdown(
   if (format === 'markdown' && !b(config, 'include_metadata')) return utf8(Array.from(fragments).join(''));
   if (fragments.next().value !== '---\n') invalid();
   let dateLine = '';
-  if (displayDate !== undefined && displayDate !== t(day, 'owner_date')) {
-    if (fragments.next().value !== `date: ${t(day, 'owner_date')}\n`) invalid();
-    dateLine = `date: ${displayDate}\n`;
+  const frontmatter = get(config, 'frontmatter');
+  if (b(frontmatter, 'include_date') && displayDate !== undefined && displayDate !== t(day, 'owner_date')) {
+    const key = t(frontmatter, 'date_key');
+    if (fragments.next().value !== `${key}: ${t(day, 'owner_date')}\n`) invalid();
+    dateLine = `${key}: ${displayDate}\n`;
   }
   return utf8('---\nhealthmd_schema_profile: android-analytical-v5\n' + dateLine + Array.from(fragments).join(''));
 }
