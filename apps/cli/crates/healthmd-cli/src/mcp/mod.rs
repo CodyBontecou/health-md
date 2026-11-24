@@ -331,13 +331,7 @@ pub async fn serve_with_query_result_comparison(
     installation: healthmd_client::direct::PrivateAgentDataRunner,
     report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
 ) -> Result<(), ServeError> {
-    let backend = direct_backend::DirectIphoneBackend::open(&options)?;
-    let dispatcher = stdio_dispatcher(Arc::new(backend), StdioSurface::LocalDirect);
-    crate::mcp_export_shadow::observe_stdio(installation, StdioResultKind::Query, report, |observer| {
-        serve_dispatcher(dispatcher, None, None, Some(observer))
-    })
-    .await;
-    Ok(())
+    serve_stdio_with_query_result_comparison(options, StdioSurface::LocalDirect, installation, report).await
 }
 
 /// Serve the 13-tool read-only Health.md MCP surface over local newline-delimited JSON-RPC stdio.
@@ -351,6 +345,37 @@ pub async fn serve_with_query_result_comparison(
 /// Returns [`ServeError`] when native direct-client state cannot be initialized.
 pub async fn serve_read_only(options: ServeOptions) -> Result<(), ServeError> {
     serve_stdio(options, StdioSurface::ReadOnly).await
+}
+
+/// Compare typed query results after native LocalReadOnly stdio delivery on Unix.
+///
+/// # Errors
+///
+/// Returns [`ServeError`] if the native Direct client cannot be initialized.
+#[cfg(all(unix, feature = "private-mcp-export-result-shadow"))]
+#[doc(hidden)]
+pub async fn serve_read_only_with_query_result_comparison(
+    options: ServeOptions,
+    installation: healthmd_client::direct::PrivateAgentDataRunner,
+    report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
+) -> Result<(), ServeError> {
+    serve_stdio_with_query_result_comparison(options, StdioSurface::ReadOnly, installation, report).await
+}
+
+#[cfg(all(unix, feature = "private-mcp-export-result-shadow"))]
+async fn serve_stdio_with_query_result_comparison(
+    options: ServeOptions,
+    surface: StdioSurface,
+    installation: healthmd_client::direct::PrivateAgentDataRunner,
+    report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
+) -> Result<(), ServeError> {
+    let backend = direct_backend::DirectIphoneBackend::open(&options)?;
+    let dispatcher = stdio_dispatcher(Arc::new(backend), surface);
+    crate::mcp_export_shadow::observe_stdio(installation, StdioResultKind::Query, report, |observer| {
+        serve_dispatcher(dispatcher, None, None, Some(observer))
+    })
+    .await;
+    Ok(())
 }
 
 /// Serve a data-only MCP surface over stdio from an explicitly configured export directory,

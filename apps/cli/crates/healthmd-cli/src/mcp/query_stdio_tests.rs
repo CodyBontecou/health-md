@@ -84,10 +84,24 @@ impl HealthDataBackend for Fixture {
 #[tokio::test]
 #[ignore = "requires a pinned private installed preview"]
 async fn sealed_query_comparison_follows_identical_local_stdio_deliveries() {
+    exercise_sealed_query_comparison(StdioSurface::LocalDirect).await;
+    println!("Six sealed query observations matched native stdio deliveries.");
+}
+
+#[tokio::test]
+#[ignore = "requires a pinned private installed preview"]
+async fn sealed_read_only_query_comparison_preserves_native_admission_and_delivery() {
+    exercise_sealed_query_comparison(StdioSurface::ReadOnly).await;
+    println!(
+        "Six sealed LocalReadOnly query observations matched; the 13-tool profile refused pairing and export calls."
+    );
+}
+
+async fn exercise_sealed_query_comparison(surface: StdioSurface) {
     for apps in [false, true] {
         let backend = Arc::new(Fixture::new());
-        let dispatcher = stdio_dispatcher(backend.clone(), StdioSurface::LocalDirect);
-        let baseline = stdio_dispatcher(Arc::new(Fixture::new()), StdioSurface::LocalDirect);
+        let dispatcher = stdio_dispatcher(backend.clone(), surface);
+        let baseline = stdio_dispatcher(Arc::new(Fixture::new()), surface);
         let (input, lines) = mpsc::channel(4);
         let (producer, consumer) = duplex(32);
         let mut responses = BufReader::new(consumer).lines();
@@ -114,15 +128,20 @@ async fn sealed_query_comparison_follows_identical_local_stdio_deliveries() {
                 ("tools/call", json!({"name":"healthmd_workouts","arguments":{"dates":dates}}), true),
                 ("tools/call", json!({"name":"healthmd_query","arguments":{}}), false),
                 ("tools/call", json!({"name":"healthmd_data_records","arguments":{}}), false),
-                ("tools/call", json!({"name":"healthmd_export_job_status","arguments":{}}), false),
+                ("tools/call", json!({"name":"healthmd_export_job_status","arguments":
+                    if surface == StdioSurface::ReadOnly {
+                        json!({"job_id":"00000000-0000-4000-8000-000000000001"})
+                    } else { json!({}) }
+                }), false),
+                ("tools/list", json!({}), false),
             ].into_iter().enumerate() {
                 let frame = json!({"jsonrpc":"2.0","id":id,"method":method,"params":params}).to_string();
                 let expected = baseline.handle(&frame, CancellationToken::new()).await.unwrap();
                 input.send(StdioLine { bytes: frame.into_bytes(), complete: true }).await.unwrap();
                 let wire = responses.next_line().await.unwrap().unwrap();
                 assert_eq!(wire, expected);
+                let reply: Value = serde_json::from_str(&wire).unwrap();
                 if observed {
-                    let reply: Value = serde_json::from_str(&wire).unwrap();
                     let result = &reply["result"];
                     assert_eq!(result["isError"], id == 3);
                     if id == 1 {
@@ -136,7 +155,37 @@ async fn sealed_query_comparison_follows_identical_local_stdio_deliveries() {
                     assert_eq!(reports.recv().await, Some(ResultComparison::Match), "request {id}, Apps {apps}");
                 } else {
                     assert!(reports.try_recv().is_err());
+                    if surface == StdioSurface::ReadOnly && id == 6 {
+                        assert_eq!(reply["error"]["code"], -32602);
+                    }
+                    if surface == StdioSurface::ReadOnly && id == 7 {
+                        let tools = reply["result"]["tools"].as_array().unwrap();
+                        assert_eq!(tools.len(), 13);
+                        assert!(tools.iter().all(|tool| {
+                            let name = tool["name"].as_str().unwrap();
+                            !name.contains("pairing") && !name.contains("export") && !name.contains("artifact")
+                        }));
+                    }
                 }
+            }
+            if surface == StdioSurface::ReadOnly {
+                let frame = r#"{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"healthmd_pairing_start","arguments":{}}}"#;
+                let expected = baseline
+                    .handle(frame, CancellationToken::new())
+                    .await
+                    .unwrap();
+                input
+                    .send(StdioLine {
+                        bytes: frame.as_bytes().to_vec(),
+                        complete: true,
+                    })
+                    .await
+                    .unwrap();
+                let wire = responses.next_line().await.unwrap().unwrap();
+                assert_eq!(wire, expected);
+                let reply: Value = serde_json::from_str(&wire).unwrap();
+                assert_eq!(reply["error"]["code"], -32602);
+                assert!(reports.try_recv().is_err());
             }
             drop(input);
         };
@@ -147,5 +196,4 @@ async fn sealed_query_comparison_follows_identical_local_stdio_deliveries() {
         .unwrap();
         assert_eq!(backend.calls.load(Ordering::Relaxed), 4);
     }
-    println!("Six sealed query observations matched native stdio deliveries.");
 }
