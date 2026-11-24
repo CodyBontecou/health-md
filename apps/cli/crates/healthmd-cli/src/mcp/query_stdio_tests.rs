@@ -1,0 +1,151 @@
+use std::{
+    sync::atomic::{AtomicUsize, Ordering},
+    time::Duration,
+};
+
+use async_trait::async_trait;
+use healthmd_operations::{
+    BackendCapabilities, BackendError, CallContext, HealthDataBackend, QueryPageRequest,
+};
+use tokio::{
+    io::{AsyncBufReadExt, BufReader, duplex},
+    time::timeout,
+};
+
+use super::*;
+use crate::mcp_export_shadow::{ResultComparison, observe_stdio, tests::pinned_installation};
+
+struct Fixture {
+    calls: AtomicUsize,
+    chart: Value,
+}
+
+impl Fixture {
+    fn new() -> Self {
+        let cases: Value = serde_json::from_str(include_str!(
+            "../../../../../../packages/healthmd-typescript/tests/fixtures/private-ios-v3-metric-series-native-v1.json"
+        )).unwrap();
+        Self {
+            calls: AtomicUsize::new(0),
+            chart: serde_json::from_str(cases["cases"][0]["response_json_utf8"].as_str().unwrap())
+                .unwrap(),
+        }
+    }
+}
+
+#[async_trait]
+impl HealthDataBackend for Fixture {
+    fn capabilities(&self) -> BackendCapabilities {
+        BackendCapabilities {
+            source_kind: "synthetic_fixture".into(),
+            transport: "in_process".into(),
+            supports_queries: true,
+            supports_local_file_exports: false,
+            requires_foreground_source: false,
+            instructions: "Synthetic fixture".into(),
+        }
+    }
+
+    async fn readiness(&self, _: &CallContext) -> Result<Value, BackendError> {
+        unreachable!()
+    }
+
+    async fn doctor(&self, _: &CallContext) -> Result<Value, BackendError> {
+        unreachable!()
+    }
+
+    async fn query_page(
+        &self,
+        _: &CallContext,
+        request: QueryPageRequest,
+    ) -> Result<Value, BackendError> {
+        let call = self.calls.fetch_add(1, Ordering::Relaxed);
+        match request
+            .query
+            .pointer("/operation/type")
+            .and_then(Value::as_str)
+        {
+            Some("metric_series") => Ok(self.chart.clone()),
+            Some("sleep_session_listing") if call == 1 => Ok(json!({
+                "schema":"healthmd.query_response","schema_version":1,"items":[],"next_cursor":"synthetic-next"
+            })),
+            Some("sleep_session_listing") => Ok(json!({
+                "schema":"healthmd.query_response","schema_version":1,"items":[],"next_cursor":null
+            })),
+            Some("workout_listing") => Err(BackendError::new(
+                "synthetic_unavailable",
+                "Synthetic source unavailable",
+            )),
+            operation => panic!("unexpected synthetic query: {operation:?}"),
+        }
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires a pinned private installed preview"]
+async fn sealed_query_comparison_follows_identical_local_stdio_deliveries() {
+    for apps in [false, true] {
+        let backend = Arc::new(Fixture::new());
+        let dispatcher = stdio_dispatcher(backend.clone(), StdioSurface::LocalDirect);
+        let baseline = stdio_dispatcher(Arc::new(Fixture::new()), StdioSurface::LocalDirect);
+        let (input, lines) = mpsc::channel(4);
+        let (producer, consumer) = duplex(32);
+        let mut responses = BufReader::new(consumer).lines();
+        let (statuses, mut reports) = mpsc::channel(1);
+        let serve = observe_stdio(
+            pinned_installation(),
+            StdioResultKind::Query,
+            statuses,
+            |observer| dispatch_stdio(dispatcher, lines, producer, None, None, Some(observer)),
+        );
+        let client = async {
+            let capabilities = if apps {
+                json!({"extensions":{"io.modelcontextprotocol/ui":{"mimeTypes":["text/html;profile=mcp-app"]}}})
+            } else {
+                json!({})
+            };
+            let dates = json!({"type":"all_available"});
+            for (id, (method, params, observed)) in [
+                ("initialize", json!({"protocolVersion":"2025-11-25","capabilities":capabilities}), false),
+                ("tools/call", json!({"name":"healthmd_metric_chart","arguments":{
+                    "dates":dates,"metrics":{"type":"explicit","metric_ids":["steps"]}
+                }}), true),
+                ("tools/call", json!({"name":"healthmd_sleep_sessions","arguments":{"dates":dates,"all_pages":true}}), true),
+                ("tools/call", json!({"name":"healthmd_workouts","arguments":{"dates":dates}}), true),
+                ("tools/call", json!({"name":"healthmd_query","arguments":{}}), false),
+                ("tools/call", json!({"name":"healthmd_data_records","arguments":{}}), false),
+                ("tools/call", json!({"name":"healthmd_export_job_status","arguments":{}}), false),
+            ].into_iter().enumerate() {
+                let frame = json!({"jsonrpc":"2.0","id":id,"method":method,"params":params}).to_string();
+                let expected = baseline.handle(&frame, CancellationToken::new()).await.unwrap();
+                input.send(StdioLine { bytes: frame.into_bytes(), complete: true }).await.unwrap();
+                let wire = responses.next_line().await.unwrap().unwrap();
+                assert_eq!(wire, expected);
+                if observed {
+                    let reply: Value = serde_json::from_str(&wire).unwrap();
+                    let result = &reply["result"];
+                    assert_eq!(result["isError"], id == 3);
+                    if id == 1 {
+                        assert_eq!(result.get("structuredContent").is_some(), apps);
+                        assert_eq!(result["content"][1]["type"] == "image", !apps);
+                    }
+                    if id == 2 {
+                        let page: Value = serde_json::from_str(result["content"][0]["text"].as_str().unwrap()).unwrap();
+                        assert_eq!(page["pages"].as_array().unwrap().len(), 2);
+                    }
+                    assert_eq!(reports.recv().await, Some(ResultComparison::Match), "request {id}, Apps {apps}");
+                } else {
+                    assert!(reports.try_recv().is_err());
+                }
+            }
+            drop(input);
+        };
+        timeout(Duration::from_secs(65), async {
+            tokio::join!(serve, client);
+        })
+        .await
+        .unwrap();
+        assert_eq!(backend.calls.load(Ordering::Relaxed), 4);
+    }
+    println!("Six sealed query observations matched native stdio deliveries.");
+}

@@ -1,4 +1,4 @@
-//! Read-only comparison of one completed native MCP export result in a sealed preview.
+//! Read-only comparison of completed native MCP results in a sealed preview.
 
 use std::{future::Future, time::Duration};
 
@@ -17,15 +17,19 @@ use tokio::time::timeout_at;
 use tokio::{sync::mpsc, time::Instant};
 use tokio_util::sync::CancellationToken;
 
+use crate::mcp::{StdioResultKind, StdioResultObservation, StdioResultObserver};
+
 const MAXIMUM_RESULT_BYTES: usize = 2 * 1024 * 1024;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ExportResultComparison {
+pub enum ResultComparison {
     Skipped,
     Match,
     Mismatch,
     Unavailable,
 }
+
+pub use ResultComparison as ExportResultComparison;
 
 /// Compare a completed result from the native LocalDirect session. The caller
 /// supplies the negotiated Apps mode and retains custody of the native response.
@@ -37,9 +41,31 @@ pub async fn compare_export_result(
     native: &Value,
     cancellation: &CancellationToken,
 ) -> ExportResultComparison {
-    use ExportResultComparison::{Match, Mismatch, Skipped, Unavailable};
+    if crate::mcp::export_operation(operation).is_none() {
+        return ResultComparison::Skipped;
+    }
+    compare_result(
+        installation,
+        StdioResultKind::Export,
+        operation,
+        apps,
+        native,
+        cancellation,
+    )
+    .await
+}
 
-    if cancellation.is_cancelled() || crate::mcp::export_operation(operation).is_none() {
+async fn compare_result(
+    installation: &ExportResultInstallation,
+    kind: StdioResultKind,
+    operation: &str,
+    apps: bool,
+    native: &Value,
+    cancellation: &CancellationToken,
+) -> ResultComparison {
+    use ResultComparison::{Match, Mismatch, Skipped, Unavailable};
+
+    if cancellation.is_cancelled() {
         return Skipped;
     }
     let Some(receipt) = native.pointer("/content/0/text").and_then(Value::as_str) else {
@@ -64,8 +90,13 @@ pub async fn compare_export_result(
         "resultSha256": format!("{:x}", Sha256::digest(&bytes)),
     });
 
+    let role = match kind {
+        StdioResultKind::Export => "mcp_export_result_replay",
+        #[cfg(unix)]
+        StdioResultKind::Query => "mcp_query_result_replay",
+    };
     let frame = json!({
-        "version":1, "role":"mcp_export_result_replay", "operation":operation, "apps":apps,
+        "version":1, "role":role, "operation":operation, "apps":apps,
         "isError":is_error, "receipt":STANDARD.encode(receipt),
     });
     match replay(installation, frame, cancellation).await {
@@ -127,10 +158,11 @@ async fn replay(
 /// and waits for the attested child to be reaped.
 pub(crate) async fn observe_stdio<F: Future<Output = ()>>(
     installation: ExportResultInstallation,
-    report: mpsc::Sender<ExportResultComparison>,
-    serve: impl FnOnce(mpsc::Sender<crate::mcp::StdioExportObservation>) -> F,
+    kind: StdioResultKind,
+    report: mpsc::Sender<ResultComparison>,
+    serve: impl FnOnce(StdioResultObserver) -> F,
 ) {
-    let (sender, mut receiver) = mpsc::channel::<crate::mcp::StdioExportObservation>(1);
+    let (sender, mut receiver) = mpsc::channel::<StdioResultObservation>(1);
     let cancellation = CancellationToken::new();
     let _cancel_on_drop = cancellation.clone().drop_guard();
     let worker_cancellation = cancellation.clone();
@@ -153,8 +185,9 @@ pub(crate) async fn observe_stdio<F: Future<Output = ()>>(
             else {
                 continue;
             };
-            let outcome = compare_export_result(
+            let outcome = compare_result(
                 &installation,
+                kind,
                 observation.operation,
                 observation.apps,
                 &result,
@@ -164,7 +197,7 @@ pub(crate) async fn observe_stdio<F: Future<Output = ()>>(
             let _ = report.try_send(outcome);
         }
     });
-    serve(sender).await;
+    serve(StdioResultObserver { kind, sender }).await;
     cancellation.cancel();
     let _ = worker.await;
 }

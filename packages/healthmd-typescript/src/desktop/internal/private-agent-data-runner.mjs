@@ -99,9 +99,11 @@ async function run() {
     if (Object.keys(probe).length !== 1 || probe.probe !== 1) throw Error('invalid native probe');
     await send({ version: 1, loadedLibraries: process.report.getReport().sharedObjects });
     const initial = await receive();
-    if (initial.role === 'mcp_export_result_replay') {
-      const { replayExportResult } = await import('./export-result-replay.mjs');
-      await send(await replayExportResult(initial));
+    if (initial.role === 'mcp_export_result_replay' || initial.role === 'mcp_query_result_replay') {
+      const replay = initial.role === 'mcp_export_result_replay'
+        ? (await import('./export-result-replay.mjs')).replayExportResult
+        : (await import('./query-result-replay.mjs')).replayQueryResult;
+      await send(await replay(initial));
       const close = await receive();
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;

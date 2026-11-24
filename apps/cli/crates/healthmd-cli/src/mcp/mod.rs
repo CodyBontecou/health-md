@@ -312,8 +312,29 @@ pub async fn serve_with_export_result_comparison(
 ) -> Result<(), ServeError> {
     let backend = direct_backend::DirectIphoneBackend::open(&options)?;
     let dispatcher = stdio_dispatcher(Arc::new(backend), StdioSurface::LocalDirect);
-    crate::mcp_export_shadow::observe_stdio(installation, report, |sender| {
-        serve_dispatcher(dispatcher, None, None, Some(sender))
+    crate::mcp_export_shadow::observe_stdio(installation, StdioResultKind::Export, report, |observer| {
+        serve_dispatcher(dispatcher, None, None, Some(observer))
+    })
+    .await;
+    Ok(())
+}
+
+/// Compare typed query results after native LocalDirect stdio delivery on Unix.
+///
+/// # Errors
+///
+/// Returns [`ServeError`] if the native Direct client cannot be initialized.
+#[cfg(all(unix, feature = "private-mcp-export-result-shadow"))]
+#[doc(hidden)]
+pub async fn serve_with_query_result_comparison(
+    options: ServeOptions,
+    installation: healthmd_client::direct::PrivateAgentDataRunner,
+    report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
+) -> Result<(), ServeError> {
+    let backend = direct_backend::DirectIphoneBackend::open(&options)?;
+    let dispatcher = stdio_dispatcher(Arc::new(backend), StdioSurface::LocalDirect);
+    crate::mcp_export_shadow::observe_stdio(installation, StdioResultKind::Query, report, |observer| {
+        serve_dispatcher(dispatcher, None, None, Some(observer))
     })
     .await;
     Ok(())
@@ -741,6 +762,7 @@ fn frozen_data_page(target: &FrozenPage, native_reply: &str) -> Option<String> {
 }
 
 type PendingDataPage = (&'static FrozenPage, DataPageObserver, Vec<u8>);
+#[cfg(all(any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
 pub(crate) fn export_operation(name: &str) -> Option<&'static str> {
     const OPERATIONS: [&str; 5] = [
         "healthmd_export_files",
@@ -752,7 +774,38 @@ pub(crate) fn export_operation(name: &str) -> Option<&'static str> {
     OPERATIONS.into_iter().find(|operation| *operation == name)
 }
 
-pub(crate) struct StdioExportObservation {
+#[derive(Clone, Copy)]
+pub(crate) enum StdioResultKind {
+    #[cfg(all(any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
+    Export,
+    #[cfg(all(unix, feature = "private-mcp-export-result-shadow"))]
+    Query,
+}
+
+impl StdioResultKind {
+    fn operation(self, name: &str) -> Option<&'static str> {
+        // No observer can be constructed in stock builds.
+        let _ = name;
+        match self {
+            #[cfg(all(any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
+            Self::Export => export_operation(name),
+            #[cfg(all(unix, feature = "private-mcp-export-result-shadow"))]
+            Self::Query => healthmd_operations::definition(name)
+                .filter(|operation| {
+                    operation.kind == healthmd_operations::OperationKind::Query
+                        && !operation.name.starts_with("healthmd_data_")
+                })
+                .map(|operation| operation.name),
+        }
+    }
+}
+
+pub(crate) struct StdioResultObserver {
+    pub kind: StdioResultKind,
+    pub sender: mpsc::Sender<StdioResultObservation>,
+}
+
+pub(crate) struct StdioResultObservation {
     pub operation: &'static str,
     pub apps: bool,
     pub response: String,
@@ -769,7 +822,7 @@ async fn serve_dispatcher(
     dispatcher: Arc<healthmd_mcp::JsonRpcSession>,
     initialize_observer: Option<InitializeObserver>,
     page_admission: Option<DataPageAdmission>,
-    export_observer: Option<mpsc::Sender<StdioExportObservation>>,
+    result_observer: Option<StdioResultObserver>,
 ) {
     let (line_sender, line_receiver) = mpsc::channel::<StdioLine>(32);
     std::thread::spawn(move || {
@@ -827,7 +880,7 @@ async fn serve_dispatcher(
         BufWriter::new(tokio::io::stdout()),
         initialize_observer,
         page_admission,
-        export_observer,
+        result_observer,
     )
     .await;
 }
@@ -839,7 +892,7 @@ async fn dispatch_stdio(
     mut output: impl tokio::io::AsyncWrite + Unpin,
     mut initialize_observer: Option<InitializeObserver>,
     mut page_admission: Option<DataPageAdmission>,
-    export_observer: Option<mpsc::Sender<StdioExportObservation>>,
+    result_observer: Option<StdioResultObserver>,
 ) {
     let (notification_sender, mut notification_receiver) = mpsc::channel::<String>(64);
     let mut tasks = JoinSet::<StdioCompletion>::new();
@@ -926,7 +979,7 @@ async fn dispatch_stdio(
                         .await;
                     if let Some(key) = key.as_ref() { in_flight.remove(key); }
                     if let Some(response) = response {
-                        if export_observer.is_some()
+                        if result_observer.is_some()
                             && let Ok(reply) = serde_json::from_str::<Value>(&response)
                             && let Some(result) = reply.get("result")
                         {
@@ -947,12 +1000,11 @@ async fn dispatch_stdio(
                     let dispatcher = Arc::clone(&dispatcher);
                     let notifications = notification_sender.clone();
                     let observed_page = observed_page.map(|(target, observer)| (target, observer, raw_line));
-                    let pending_export = parsed.as_ref()
-                        .filter(|request| export_observer.is_some() && is_complete
-                            && request["method"] == "tools/call")
+                    let pending_result = parsed.as_ref()
+                        .filter(|request| is_complete && request["method"] == "tools/call")
                         .and_then(|request| request.pointer("/params/name"))
                         .and_then(Value::as_str)
-                        .and_then(export_operation)
+                        .and_then(|name| result_observer.as_ref()?.kind.operation(name))
                         .map(|operation| (operation, initialize_epoch));
                     tasks.spawn(async move {
                         (
@@ -961,7 +1013,7 @@ async fn dispatch_stdio(
                                 .handle_with_notifications(&line, cancellation, notifications)
                                 .await,
                             observed_page,
-                            pending_export,
+                            pending_result,
                         )
                     });
                 }
@@ -972,7 +1024,7 @@ async fn dispatch_stdio(
                 }
             }
             completion = tasks.join_next(), if !tasks.is_empty() => {
-                if let Some(Ok((key, response, observed_page, pending_export))) = completion {
+                if let Some(Ok((key, response, observed_page, pending_result))) = completion {
                     if let Some(key) = key { in_flight.remove(&key); }
                     while let Ok(notification) = notification_receiver.try_recv() {
                         write_line(&mut output, &notification).await;
@@ -985,13 +1037,13 @@ async fn dispatch_stdio(
                                     observe(&raw_line, page.as_bytes(), &response);
                                 }
                             }));
-                        } else if let (Some(sender), Some((operation, epoch))) =
-                            (&export_observer, pending_export)
+                        } else if let (Some(observer), Some((operation, epoch))) =
+                            (&result_observer, pending_result)
                             && flushed && input_open && epoch == initialize_epoch
                             && response.len() <= MAXIMUM_INPUT_BYTES
                         {
                             // Queue only a completed native result. Saturation never delays delivery.
-                            let _ = sender.try_send(StdioExportObservation { operation, apps, response });
+                            let _ = observer.sender.try_send(StdioResultObservation { operation, apps, response });
                         }
                     }
                 }
@@ -1562,3 +1614,6 @@ mod tests {
 
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
 mod export_stdio_tests;
+
+#[cfg(all(test, unix, feature = "private-mcp-export-result-shadow"))]
+mod query_stdio_tests;

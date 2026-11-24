@@ -5,6 +5,7 @@ import test from 'node:test';
 import { losslessJson } from '../dist/encoding/json.js';
 import { canonical } from '../dist/desktop/internal/native-query.js';
 import { presentQueryToolResult } from '../dist/desktop/internal/query-tool-result.js';
+import { replayQueryResult } from '../dist/desktop/internal/query-result-replay.mjs';
 
 const fixture = readFileSync(new URL('./fixtures/mcp-query-result-native-v1.json', import.meta.url));
 assert.equal(createHash('sha256').update(fixture).digest('hex'),
@@ -20,5 +21,38 @@ for (const fixture of cases) {
     assert.equal(parsed.ok, true);
     const result = await presentQueryToolResult(parsed.value, { isError: fixture.is_error, apps: fixture.apps });
     assert.equal(Buffer.from(await canonical(result)).toString('utf8'), fixture.result_json_utf8);
+    assert.deepEqual(await replayQueryResult({
+      role: 'mcp_query_result_replay', version: 1, operation: 'healthmd_query',
+      apps: fixture.apps, isError: fixture.is_error, receipt: Buffer.from(fixture.input_json_utf8).toString('base64'),
+    }), {
+      resultBytes: Buffer.byteLength(fixture.result_json_utf8),
+      resultSha256: createHash('sha256').update(fixture.result_json_utf8).digest('hex'),
+    });
   });
 }
+
+test('query replay refuses other roles, foreign operations, and malformed receipts', async () => {
+  const frame = { role: 'mcp_query_result_replay', version: 1, operation: 'healthmd_query',
+    apps: false, isError: false, receipt: Buffer.from('{}').toString('base64') };
+  for (const fields of [{ role: 'mcp_export_result_replay' }, { operation: 'healthmd_data_records' },
+    { operation: 'healthmd_status' }, { receipt: '!!!!' }, { receipt: 'ew==' }, { extra: true }]) {
+    await assert.rejects(replayQueryResult({ ...frame, ...fields }));
+  }
+});
+
+test('query replay builds the exact native chart image block', async () => {
+  const pageFixture = readFileSync(new URL('./fixtures/private-ios-v3-metric-series-native-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(pageFixture).digest('hex'),
+    'edef35052b4d9e7126eb94aa9f03051d66a24a670096b24584f5024dfe94b7a7');
+  const page = JSON.parse(pageFixture).cases[0].response_json_utf8;
+  const png = readFileSync(new URL('./fixtures/private-streamable-http-chart-native-v1.png', import.meta.url));
+  const native = JSON.stringify({ content: [
+    { text: page, type: 'text' },
+    { data: png.toString('base64'), mimeType: 'image/png', type: 'image' },
+    { text: 'History: legacy/unassessed. Completed capture and empty results do not prove full history.', type: 'text' },
+  ], isError: false });
+  assert.deepEqual(await replayQueryResult({
+    role: 'mcp_query_result_replay', version: 1, operation: 'healthmd_metric_chart',
+    apps: false, isError: false, receipt: Buffer.from(page).toString('base64'),
+  }), { resultBytes: Buffer.byteLength(native), resultSha256: createHash('sha256').update(native).digest('hex') });
+});

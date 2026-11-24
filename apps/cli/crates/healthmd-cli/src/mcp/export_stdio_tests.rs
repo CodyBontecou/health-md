@@ -40,7 +40,10 @@ async fn export_observation_follows_flush_and_never_waits_for_queue_capacity() {
         producer,
         None,
         None,
-        Some(send_comparison),
+        Some(StdioResultObserver {
+            kind: StdioResultKind::Export,
+            sender: send_comparison,
+        }),
     ));
     send(&input, INIT).await;
     responses.next_line().await.unwrap().unwrap();
@@ -76,9 +79,12 @@ async fn sealed_export_comparison_follows_identical_local_stdio_deliveries() {
     let (producer, consumer) = duplex(32);
     let mut responses = BufReader::new(consumer).lines();
     let (statuses, mut reports) = mpsc::channel(2);
-    let serve = observe_stdio(installation, statuses, |sender| {
-        dispatch_stdio(dispatcher, lines, producer, None, None, Some(sender))
-    });
+    let serve = observe_stdio(
+        installation,
+        StdioResultKind::Export,
+        statuses,
+        |observer| dispatch_stdio(dispatcher, lines, producer, None, None, Some(observer)),
+    );
     let client = async {
         for frame in [INIT.to_owned(), export(2)] {
             let expected = baseline

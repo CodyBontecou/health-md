@@ -15,7 +15,7 @@ for (const file of ['private-direct-v2-runner.mjs', 'private-agent-data-runner.m
   'private-agent-data-directory-serve-main.mjs', 'private-agent-data-object-serve-main.mjs', 'agent-data-object-requests.mjs', 'agent-data-object-transport.mjs',
   'agent-data-http-policy.mjs', 'agent-data-http-listener.mjs', 'private-agent-data-serve-cli.mjs',
   'oauth-jwks-verifier.mjs', 'oauth-http-listener.mjs', 'oauth-native-read-bridge.mjs', 'remote-mcp-session.mjs',
-  'private-oauth-http-main.mjs', 'metric-chart-observer.mjs']) {
+  'private-oauth-http-main.mjs', 'metric-chart-observer.mjs', 'query-result-replay.mjs']) {
   copyFileSync(
     new URL(`../src/desktop/internal/${file}`, import.meta.url),
     new URL(`../dist/desktop/internal/${file}`, import.meta.url),
